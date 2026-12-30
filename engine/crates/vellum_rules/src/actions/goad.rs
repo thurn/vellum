@@ -10,7 +10,7 @@
 //!
 //! Implements: CR 701.15
 
-use vellum_card::{GOADED, Objects};
+use vellum_card::{Filter, GOADED, Objects, Types};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -24,9 +24,9 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::resolution::Resolution;
-use crate::state::{AttackTarget, Continuous, Duration, RuleKind, State, Subject};
+use crate::state::{AttackTarget, Continuous, Duration, RuleKind, State, Subject, Zone};
 use crate::table::GameTable;
-use vellum_kernel::reference::Permanent;
+use vellum_kernel::reference::{Permanent, Permanents};
 
 /// `player` goads the creature `permanent` ([CR 701.15a]): "Certain spells and abilities can
 /// goad a creature. Until the next turn of the controller of that spell or ability, that
@@ -70,8 +70,37 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
+    let permanents = run.permanents(objects);
+    each(run, permanents)
+}
+
+/// [`KeywordEffect::GoadNamedHere`](vellum_card::KeywordEffect::GoadNamedHere): "goad all creatures
+/// with a name chosen for this", of the names its source remembers
+/// ([`State::names_chosen_by`]) and the one this resolution chose. The creatures are those on the battlefield now, so one
+/// that enters later is not goaded.
+#[cold]
+#[inline(never)]
+pub(crate) fn named_here<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Full> {
+    let mut values: Vec<_> = (run.scene().subject.of.source)
+        .map_or_default(|source| run.state().names_chosen_by(source));
+    values.extend(run.chosen_value());
+    let creatures = run.permanents(Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Types(Types::CREATURE),
+    });
+    let table = run.game().table;
+    let s = run.state();
+    let named = creatures.filter(|slot| {
+        (values.iter())
+            .filter_map(|value| value.card_name(table))
+            .any(|name| !name.is_empty() && s.has_name(table, slot, name))
+    });
+    each(run, named)
+}
+
+/// The controller of what is resolving goads each of the permanents `left`.
+fn each<L: Layout>(run: &mut Run<'_, '_, L>, mut left: Permanents<L>) -> Result<Outcome<L>, Full> {
     let player = run.resolution().entry.controller();
-    let mut left = run.permanents(objects);
     let mut goaded = Bitboard::EMPTY;
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         let (game, resolution) = run.resolving();

@@ -41,7 +41,8 @@ pub(super) fn show_modes<L: Layout>(
     // With one legal mode, the player picks it directly (krskVfn2v5Q 16:53.0).
     let budget = (modal.choose.budget != 0).then_some(modal.choose.budget);
     // A repeating "up to" picks one mode at a time, as other repeated modes do.
-    let up_to_repeats = modal.repeat && modal.choose.min == 0 && budget.is_none();
+    let up_to_repeats =
+        modal.repeat && modal.choose.min == 0 && !modal.choose.x && budget.is_none();
     let range = !modal.spree
         && modal.extra.is_none()
         && modal.choose.is_range()

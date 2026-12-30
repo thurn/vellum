@@ -11,6 +11,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::ids::{CardId, Seat, SlotId, SlotPlace};
+use crate::last_known::OtherNames as _;
 use crate::layout::{Item, Layout, Number, Queue, Table, UnsignedNumber as _};
 use crate::object::{Derived, Object};
 use crate::pending::{CastStep, Casting, Pending, Resolving, hidden_pick_of};
@@ -66,6 +67,9 @@ pub enum Misfit {
     /// A game with commanders requires a layout that keeps a command zone
     /// ([`crate::command_zone`]).
     Commanders,
+    /// A permanent that left had several names chosen for it, which its abilities may still read
+    /// ([`crate::last_known::OtherNames`]).
+    DepartedNames,
     /// A game for ante requires a layout that keeps an ante zone ([`crate::ante`]).
     Ante,
     /// The shared-deck format can't be played for ante in any layout, since a card in its
@@ -95,6 +99,9 @@ impl fmt::Display for Misfit {
             Misfit::TokenStack => f.write_str("token stacks require the Large layout"),
             Misfit::BatchedTrigger => f.write_str("batched triggers require the Large layout"),
             Misfit::Commanders => f.write_str("commanders require the Large layout"),
+            Misfit::DepartedNames => {
+                f.write_str("several names of a departed permanent require the Large layout")
+            }
             Misfit::Ante => f.write_str("a game for ante requires the Large layout"),
             Misfit::AnteShared => f.write_str("a shared deck can't be played for ante"),
             Misfit::NeedsAnte => {
@@ -429,6 +436,10 @@ impl<L: Layout> State<L> {
             fits_number::<M::Count>("the kinds of crewer", row.crewer_kinds.to_i64())?;
             fits_number::<M::Count>("damage taken that turn", row.damage_taken.to_i64())?;
             row.helped.fits::<M>()?;
+            let mut names = M::OtherNames::default();
+            for &name in row.other_names.numbers() {
+                names.push(name).map_err(|_| Misfit::DepartedNames)?;
+            }
         }
         for row in stack_damage.iter() {
             for &share in row.shares.as_slice() {

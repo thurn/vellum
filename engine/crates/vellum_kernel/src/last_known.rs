@@ -32,6 +32,7 @@ mod epic;
 mod flags;
 mod gift;
 mod helped;
+mod names;
 mod standing;
 
 pub use announced::Announced;
@@ -40,6 +41,8 @@ pub use departed_spell::{DEPARTED_SPELLS, DepartedSpell};
 pub use flags::KnownFlags;
 pub use gift::ColorsAndGift;
 pub use helped::Helped;
+pub use names::OtherNames;
+pub(crate) use names::relayout as relayout_names;
 pub use standing::Standing;
 
 use vellum_card::Keywords;
@@ -103,6 +106,10 @@ pub struct LastKnown<L: Layout = Small> {
     /// The values it had chosen as it entered ([`State::all_chosen`]), read with
     /// [`State::chosen_by`].
     pub(crate) chosen: choice::KnownChoices,
+    /// The other card names chosen for it, by number ([`crate::chosen::ChosenValue::number`]):
+    /// each beyond the first, and each that an ability of it chose once it had left
+    /// ([`State::names_chosen_by`]).
+    pub(crate) other_names: L::OtherNames,
     /// The costs paid for the spell it was ([`crate::memos::Memo::Paid`]).
     pub(crate) paid: vellum_card::CastingKinds,
 
@@ -221,6 +228,11 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if !self.chosen.is_none() {
             self.chosen.hash(h);
         }
+        // Tagged with a kind that `chosen` never starts with.
+        if !self.other_names.numbers().is_empty() {
+            u8::MAX.hash(h);
+            self.other_names.numbers().hash(h);
+        }
         // The same of the costs that were paid for it.
         if self.paid != vellum_card::CastingKinds::NONE {
             self.paid.hash(h);
@@ -303,6 +315,7 @@ impl<L: Layout> LastKnown<L> {
             && self.combat_history == other.combat_history
             && self.modes_chosen == other.modes_chosen
             && self.chosen == other.chosen
+            && self.other_names == other.other_names
             && self.copiable == other.copiable
             && self.attached_to() == other.attached_to()
             && self.enchanted_player() == other.enchanted_player()
@@ -441,6 +454,7 @@ impl<L: Layout> State<L> {
             combat_history: self.combat_history(slot),
             modes_chosen: 0,
             chosen: choice::KnownChoices::of(self.all_chosen(slot)),
+            other_names: self.other_names(slot)?,
             paid: self.costs_paid(slot),
 
             copiable: self.copiable(slot),

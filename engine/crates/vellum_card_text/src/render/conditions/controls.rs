@@ -181,6 +181,9 @@ impl Ctx {
         {
             return "the player guessed wrong".to_owned();
         }
+        if condition == Condition::Did && super::super::guesses::guessed_by_them(previous) {
+            return "they guessed wrong".to_owned();
+        }
         // The instruction before moved it out of combat: "If it was attacking".
         if let Condition::Is(objects, Filter::Attacking) = condition
             && let Some(

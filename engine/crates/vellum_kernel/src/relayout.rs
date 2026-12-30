@@ -184,6 +184,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             combat_history: self.combat_history,
             modes_chosen: self.modes_chosen,
             chosen: self.chosen,
+            other_names: crate::last_known::relayout_names(&self.other_names),
             paid: self.paid,
 
             copiable: self.copiable.relayout(),

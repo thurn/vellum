@@ -116,3 +116,28 @@ def test_a_payment_of_one_or_more_is_offered_before_its_number(
     monkeypatch.setattr(xmage_classes, "pays_one_or_more", lambda _card: one_or_more)
     assert number_answer("playerA", "Localized Destruction", n, AT) == expected
     assert number_answer("playerA", None, n, AT) == [f'setChoice(playerA, "X={n}");']
+
+
+def test_a_secret_number_names_the_one_opponent_who_guesses(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """XMage asks which opponent guesses even where only one can, and Vellum does not."""
+    monkeypatch.setattr(xmage_classes, "uses", lambda name, _: name == "Trap")
+    lines: list[str] = []
+    exporter = cast(
+        Exporter,
+        SimpleNamespace(
+            emit=lines.append, player=lambda seat: "playerAplayerB"[seat * 7 :][:7]
+        ),
+    )
+    position = cast(
+        Position,
+        SimpleNamespace(stack=[{"name": "Trap", "controller": 0}], creatures=[0, 0]),
+    )
+    for who, n in [("playerA", 4), ("playerB", 2)]:
+        assert queue_number(exporter, who, "choose-number", {"n": n}, position, None)
+    assert lines == [
+        'setChoice(playerA, "4");',
+        'setChoice(playerA, "PlayerB");',
+        'setChoice(playerB, "2");',
+    ]

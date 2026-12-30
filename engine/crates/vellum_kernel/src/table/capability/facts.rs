@@ -111,8 +111,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             found |= abilities_watched(event.event) | cast_facts(event) | draw_facts(event);
         }
     }
-    if ability.modes().is_some_and(|modal| modal.choose.unchosen) || ability.copies_unchosen_card()
-    {
+    if ability.modes().is_some_and(|modal| modal.choose.unchosen) || ability.chooses_unchosen() {
         found |= Capability::RemembersModes.bit();
     }
     found |= Capabilities::when(ability.names_attacked(), Capability::NamesAttacked);

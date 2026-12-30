@@ -392,14 +392,27 @@ impl Ability {
         })
     }
 
-    /// Whether its effect has its controller choose the name of a card to copy among those not
-    /// chosen before ([`super::ChoiceEffect::ChooseUnchosenCardCopy`]), so that it must know which
-    /// were chosen even once its source has left.
-    pub fn copies_unchosen_card(&self) -> bool {
+    /// Whether its effect goads the creatures with a name chosen for its source
+    /// ([`crate::KeywordEffect::GoadNamedHere`]), so that the names must be known even once the source
+    /// has left.
+    pub fn goads_named_here(&self) -> bool {
+        self.runs_effect(&|effect| {
+            matches!(effect, Effect::Keyword(crate::KeywordEffect::GoadNamedHere))
+        })
+    }
+
+    /// Whether its effect has its controller choose, as it resolves, the name of a card to copy or a
+    /// number among those not chosen before ([`super::ChoiceEffect::ChooseUnchosenCardCopy`],
+    /// [`super::ChoiceEffect::GuessUnused`]), so that it must know which were chosen even once its
+    /// source has left.
+    pub fn chooses_unchosen(&self) -> bool {
         self.runs_effect(&|effect| {
             matches!(
                 effect,
-                Effect::Choice(super::ChoiceEffect::ChooseUnchosenCardCopy(_))
+                Effect::Choice(
+                    super::ChoiceEffect::ChooseUnchosenCardCopy(_)
+                        | super::ChoiceEffect::GuessUnused { .. }
+                )
             )
         })
     }

@@ -96,6 +96,18 @@ impl Scope<'_> {
     }
 }
 
+/// Whether no mode of `modal` has a target.
+const fn no_mode_targets(modal: &crate::Modal) -> bool {
+    let mut i = 0;
+    while i < modal.modes.len() {
+        if !modal.modes[i].targets.is_empty() {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
 /// Whether `modal` chooses a number of modes its wording says and a casting can hold
 /// ([`Malformed::ModeRange`]). Spree's count is every mode, and it says its own word.
 const fn mode_count_fits(modal: &crate::Modal) -> bool {
@@ -122,6 +134,20 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
     }
     if modal.escalates() && !escalate_fits(modal) {
         return false;
+    }
+    // "Choose X. You may choose the same mode more than once." says nothing else of its count, and
+    // the stack entry has no room for the targets of so many modes.
+    if count.x {
+        return count.min == 0
+            && count.max == crate::ModePicks::MAX_PICKS
+            && modal.repeat
+            && modal.extra.is_none()
+            && !(modal.spree || modal.tiered || modal.escalates() || modal.has_mode_costs())
+            && !(count.unchosen || count.or_none || count.distinct_targets)
+            && !(count.together || count.random)
+            && count.up_to.is_none()
+            && count.budget == 0
+            && no_mode_targets(modal);
     }
     if modal.spree {
         return count.min == 1 && count.max as usize == modes && count.budget == 0;

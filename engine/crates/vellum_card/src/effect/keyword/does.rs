@@ -55,6 +55,7 @@ impl KeywordEffect {
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
             | KeywordEffect::Ungoad(_)
+            | KeywordEffect::GoadNamedHere
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
@@ -164,6 +165,7 @@ impl KeywordEffect {
             | KeywordEffect::PhaseIn(_)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
+            | KeywordEffect::GoadNamedHere
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase

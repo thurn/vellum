@@ -58,7 +58,7 @@ pub(super) fn keep<L: Layout>(
         keep_hosts(s, t, leaving.clone())?;
     }
     if t.can(Capability::ReadsChosen) {
-        keep_choosers(s, leaving.clone())?;
+        keep_choosers(s, t, leaving.clone())?;
     }
     if t.can(Capability::ExploresAfterLeaving) {
         keep_explorers(s, t, leaving.clone())?;
@@ -343,7 +343,7 @@ fn keep_source_stats<L: Layout>(
 
 /// Keeps the last-known information of each departing permanent that chose a value as it entered,
 /// such as a color or a player, and is the source of an ability waiting, delayed or on the stack,
-/// which may read that value (see [CR 608.2h]): "if it's no longer in that zone ... the effect
+/// which may read that value, or that is yet to choose a name for such an ability to read (see [CR 608.2h]): "if it's no longer in that zone ... the effect
 /// uses the object's last known information."
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
@@ -351,13 +351,34 @@ fn keep_source_stats<L: Layout>(
 #[inline(never)]
 fn keep_choosers<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
+    // Only an ability that goads by name reads one that is yet to be chosen.
+    let names = t.rule_id(&vellum_card::GOADED).is_some();
     for (slot, _) in leaving {
-        let Some(permanent) = s.permanent_at(slot).filter(|_| s.chosen(slot).is_some()) else {
+        let Some(permanent) = s.permanent_at(slot) else {
             continue;
         };
         let source = Some(permanent.into());
+        if s.chosen(slot).is_none() {
+            if !names {
+                continue;
+            }
+            // Two such abilities may each choose a name with nothing chosen before.
+            let waiting = (s.triggers().iter()).any(|pending| {
+                pending.of.source == source && ability(t, &pending.of).goads_named_here()
+            });
+            if waiting
+                || s.stack().iter().any(|entry| {
+                    entry.source() == source
+                        && (entry.ability_in(t)).is_some_and(Ability::goads_named_here)
+                })
+            {
+                s.record_last_known(permanent)?;
+            }
+            continue;
+        }
         if s.stack().iter().any(|entry| entry.source() == source)
             || (s.triggers().iter()).any(|pending| pending.of.source == source)
             || (s.delayed().iter()).any(|delayed| delayed.of.source == source)

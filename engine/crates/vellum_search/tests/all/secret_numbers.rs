@@ -4,15 +4,16 @@
 use std::collections::BTreeSet;
 
 use vellum_engine::card::{
-    Ability, CardDef, CardShape, ChoiceEffect, Effect, Face, Players, Types,
+    Ability, CardDef, CardShape, ChoiceEffect, Effect, Face, Players, Purpose, Types,
 };
 use vellum_engine::event::Sink;
+use vellum_engine::layout::Queue as _;
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::Pending;
 use vellum_engine::zone::Place;
 use vellum_engine::{
-    CardTable, Choice, DecisionKind, Decklist, Format, GameTable, Observation, Opt, Profile,
-    Replay, Scratch, Seat, Slot, State, Step, Zone, ZoneKey, apply, next,
+    CardTable, Choice, DecisionKind, Decklist, Format, GameTable, Large, Layout, Observation, Opt,
+    Profile, Replay, Scratch, Seat, Slot, Small, State, Step, Zone, ZoneKey, apply, next,
 };
 
 use crate::Other as _;
@@ -106,14 +107,14 @@ fn second_question(t: &GameTable, x: &mut Scratch) -> (State, Seat) {
 }
 
 /// The answers recorded in a state dealt for `viewer` with each of several seeds.
-fn dealt(s: &State, t: &GameTable, viewer: Seat) -> BTreeSet<Vec<usize>> {
+fn dealt<L: Layout>(s: &State<L>, t: &GameTable, viewer: Seat) -> BTreeSet<Vec<usize>> {
     (0..20)
         .map(|seed| {
             let state = Observation::new(s, viewer).determinize(t, &mut SplitMix64::new(seed));
             let Pending::Resolving(paused) = state.pending() else {
                 panic!("the resolution waits");
             };
-            paused.record.iter().map(|&n| usize::from(n)).collect()
+            paused.record.iter().map(|&n| n.into()).collect()
         })
         .collect()
 }
@@ -148,5 +149,66 @@ fn numbers_already_revealed_are_dealt_as_they_are() {
             let dealt = dealt(&s, &t, viewer);
             assert_eq!(dealt, BTreeSet::from([known.clone()]));
         }
+    }
+}
+
+/// The Toymaker's Trap on its controller's upkeep in a game of `seats`, answered until `stop` says
+/// so: each question for a number is answered with its third option, and any other with its first.
+fn trap_until<L: Layout>(
+    seats: u8,
+    stop: impl Fn(&vellum_engine::Decision<L>) -> bool,
+) -> (GameTable, State<L>, vellum_engine::Decision<L>) {
+    use vellum_cards::names;
+    use vellum_scenario::{P0, Scenario};
+    // The turn before the controller's next upkeep.
+    let turn = u16::from(seats);
+    let last = vellum_engine::Seat::new(seats - 1);
+    let scenario = Scenario::new("a number chosen in secret")
+        .seats(seats)
+        .at(turn, last, vellum_engine::TurnStep::PostcombatMain)
+        .battlefield(P0, &[names::THE_TOYMAKERS_TRAP])
+        .library(P0, &[names::SWAMP; 6]);
+    let (t, mut s) = vellum_scenario::position_in(&vellum_cards::CARDS, &scenario).unwrap();
+    let mut x = Scratch::<L>::new();
+    for _ in 0..60 {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        if stop(&d) {
+            return (t, s, d);
+        }
+        let number = d.prompt.purpose == Purpose::ChooseNumber;
+        apply(
+            &mut s,
+            &t,
+            &mut x,
+            &mut Replay,
+            Choice(if number { 2 } else { 0 }),
+        );
+    }
+    panic!("the question was never asked");
+}
+
+/// An opponent who guesses the number, or who watches another opponent be chosen to guess it, can
+/// be dealt every number that is left, and its chooser is dealt the one they chose.
+#[test]
+fn a_number_to_guess_is_dealt_anew_for_every_opponent() {
+    let guess = |d: &vellum_engine::Decision| {
+        d.prompt.purpose == Purpose::ChooseNumber && d.prompt.most == 1
+    };
+    let (t, s, d) = trap_until::<Small>(2, guess);
+    assert_eq!(d.len(), 5, "no number was used before");
+    let me = d.player.other();
+    assert_eq!(dealt(&s, &t, me), BTreeSet::from([vec![2]]));
+    let theirs = dealt(&s, &t, d.player);
+    assert_eq!(theirs, (0..5).map(|n| vec![n]).collect());
+
+    // The controller is asked who guesses, and a third player learns nothing either.
+    let whom = |d: &vellum_engine::Decision<Large>| d.prompt.purpose == Purpose::Choose;
+    let (t, s, d) = trap_until::<Large>(3, whom);
+    let me = d.player;
+    assert_eq!(dealt(&s, &t, me), BTreeSet::from([vec![2]]));
+    for viewer in s.opponents_of(me).in_seat_order() {
+        assert_eq!(dealt(&s, &t, viewer), (0..5).map(|n| vec![n]).collect());
     }
 }

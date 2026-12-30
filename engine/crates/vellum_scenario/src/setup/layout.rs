@@ -68,6 +68,7 @@ fn play_with_layout<T, Table: Borrow<GameTable>, Context>(
         && !t.can(Capability::SpentOnX)
         && !has_large_change(t)
         && !large::overfills_the_pool(t)
+        && !large::keeps_names(t)
         && let Ok(s) = State::new(t, seed, Profile::EXACT)
     {
         let s = arrange(t, s, scenario, slots)?;

@@ -204,40 +204,6 @@ pub(super) fn land_guess<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<
     }
 }
 
-/// "[Player] guesses whether the card's mana value is greater than `over`": `player` guesses
-/// whether the card privately chosen by the preceding instruction has mana value greater than
-/// `over` (see CR 608.2d, see CR 202.3d, see CR 202.3e, see CR 709.4b). The card stays
-/// unrevealed. When the guess is wrong, the outcome carries that hidden card so a following
-/// `Condition::Did` branch can offer to cast it without revealing a right guess or a declined
-/// cast.
-pub(super) fn guess_mv<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Players,
-    over: u8,
-) -> Result<Outcome<L>, Stop> {
-    let Some(card) = run.scene().objects(Objects::Those).sole() else {
-        return Ok(Outcome::NOTHING);
-    };
-    let Some(guesser) = run.one(player) else {
-        return Ok(Outcome::NOTHING);
-    };
-    crate::interpret::note_guess_or_pile(run)?;
-    let (game, resolution) = run.resolving();
-    let prompt = Prompt::new(Purpose::GuessManaValue).count(u16::from(over));
-    // Option 0 is "Greater than `over`" and option 1 is "`over` or less".
-    let guess = choices::number_among(game, resolution, guesser, [0, 1], prompt)?;
-    let guessed_over = guess == 0;
-    let actually_over = game.state.mana_value(game.table, card) > u64::from(over);
-    if guessed_over == actually_over {
-        Ok(Outcome::NOTHING)
-    } else {
-        Ok(Outcome {
-            hidden: true,
-            ..Outcome::acted_on(game.state, Bitboard::single(card))
-        })
-    }
-}
-
 /// "Choose a card name that hasn't been chosen from among [names]. Create a copy of the card with
 /// the chosen name. You may cast the copy." The controller chooses as the instruction is reached
 /// (see [CR 608.2d]): "the player announces these while applying the effect." The source remembers

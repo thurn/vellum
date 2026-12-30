@@ -373,6 +373,13 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.15a]: https://yawgatog.com/resources/magic-rules/#R70115a
     Ungoad(Objects),
+    /// "Goad all creatures with a name chosen for this" ([CR 701.15a]): each creature on the
+    /// battlefield, whoever controls it, that has any of the card names chosen for the source, those
+    /// that [`Effect::LinkChosen`] kept for it and the one this resolution chose. A source that has
+    /// left is read as it was. Day of the Moon.
+    ///
+    /// [CR 701.15a]: https://yawgatog.com/resources/magic-rules/#R70115a
+    GoadNamedHere,
     /// "Remove [objects] from combat" ([CR 506.4]): "A creature that’s removed from combat stops
     /// being an attacking, blocking, blocked, and/or unblocked creature." It deals no combat
     /// damage from then on, and what blocked it stays blocking. It stays tapped or untapped

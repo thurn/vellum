@@ -114,6 +114,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::SeparateObjects { .. }
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
         | ChoiceEffect::GuessChosenManaValue { .. }
+        | ChoiceEffect::GuessAbove { .. }
         | ChoiceEffect::ChooseLandOrNonlandRevealUntil
         | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
         | ChoiceEffect::GreatestExiledTakesExtraTurn
@@ -179,6 +180,15 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         // One option has nothing to vote between, and a tally is kept for each.
         ChoiceEffect::Vote { options, .. } | ChoiceEffect::SecretVote { options, .. } => {
             if options.len() > 1 && options.len() <= ChoiceEffect::MOST_VOTE_OPTIONS {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
+        // One number has nothing to choose between, a guess of 0 would read as none, and the source
+        // remembers each number as it does a mode.
+        ChoiceEffect::GuessUnused { first, last } => {
+            if *first > 0 && *first < *last && ((*last - *first) as usize) < ModePicks::MAX_MODES {
                 Ok(())
             } else {
                 Err(Malformed::Chosen)

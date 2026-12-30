@@ -15,6 +15,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::CreateOneOf { .. }
         | ChoiceEffect::ChooseUnchosenCardCopy(_)
+        | ChoiceEffect::GuessUnused { .. }
         | ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
         | ChoiceEffect::ChooseLandOrNonlandRevealUntil
         | ChoiceEffect::ChooseLandOrNonlandRevealUntilAnyOrder
@@ -72,6 +73,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::ExileOneOfOwn { .. }
         | ChoiceEffect::PutTappedFromEither { .. }
         | ChoiceEffect::GuessChosenManaValue { .. }
+        | ChoiceEffect::GuessAbove { .. }
         | ChoiceEffect::OneOfBy { .. }
         | ChoiceEffect::CollectOptions { .. }
         | ChoiceEffect::SeparatePermanentsRandom { .. }

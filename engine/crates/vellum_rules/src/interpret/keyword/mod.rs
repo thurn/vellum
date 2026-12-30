@@ -186,6 +186,7 @@ pub(crate) fn keyword<L: Layout>(
             run, cards, false, None, None,
         )?),
         KeywordEffect::Ungoad(objects) => Ok(crate::actions::goad::end(run, objects)),
+        KeywordEffect::GoadNamedHere => Ok(crate::actions::goad::named_here(run)?),
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
         KeywordEffect::GainInExile(given) => Ok(gain_in_exile::instruction(run, given)?),
         KeywordEffect::GrantSpellAbility(given) => Ok(gain_in_exile::grant_spell(run, given)?),

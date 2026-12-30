@@ -99,6 +99,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     {
         return Operands::of_objects(objects).amount(count);
     }
+    if let ChoiceEffect::GuessAbove { player, over } = choice {
+        return Operands::of_players(player).amount(over);
+    }
     if let ChoiceEffect::ChooseOneOfEach { .. } = choice {
         return Operands::of_players(&Players::You);
     }

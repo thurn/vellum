@@ -242,6 +242,31 @@ pub enum ChoiceEffect {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 709.4b]: https://yawgatog.com/resources/magic-rules/#R7094b
     GuessChosenManaValue { player: Players, over: u8 },
+    /// "[Player] guesses whether that card's mana value is greater than [over]", where `over` is
+    /// counted as the instruction is reached ([CR 608.2h]), as "the number of artifacts you control"
+    /// is. It is [`ChoiceEffect::GuessChosenManaValue`] in every other way. With no card chosen nobody
+    /// guesses and it did nothing. The Seventh Doctor.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    GuessAbove {
+        player: Players,
+        over: &'static super::Amount,
+    },
+    /// "Secretly choose a number between `first` and `last` that hasn't been chosen. If you do, an
+    /// opponent guesses which number you chose, then you reveal the number you chose." It is the
+    /// first instruction of a triggered ability. The controller chooses, then which opponent guesses
+    /// where there are several, and no other player learns the number before the guess is made
+    /// ([CR 608.2d]). The guess is among the same numbers, so the last one left is guessed right. The source remembers each revealed
+    /// number as it remembers a mode ([`crate::ModeCount::ONE_UNCHOSEN`]), until it is a new object
+    /// ([CR 400.7]). With every number chosen before, it does nothing.
+    ///
+    /// The instruction did something when the guess was wrong, [`super::Amount::ThatMany`] is the
+    /// number guessed (0 where nobody guessed), and [`Players::ClashOpponent`] is who guessed.
+    /// [`super::build::if_guessed`] reads all three. The Toymaker's Trap.
+    ///
+    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    GuessUnused { first: u8, last: u8 },
     /// "Choose land or nonland. Reveal cards from the top of your library until you reveal a card
     /// of the chosen kind. Put that card into your hand and the rest on the bottom of your library
     /// in a random order." The ability's controller chooses the kind as the instruction is reached

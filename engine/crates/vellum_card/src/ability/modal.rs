@@ -70,6 +70,8 @@ pub struct ModeCount {
     /// "Choose one at random": no player chooses, and the game picks one legal mode uniformly
     /// at random as the triggered ability is put on the stack ([`ModeCount::ONE_AT_RANDOM`]).
     pub random: bool,
+    /// "Choose X.": exactly as many modes as the X announced ([`ModeCount::exactly_x`]).
+    pub x: bool,
 }
 
 impl ModeCount {
@@ -109,6 +111,17 @@ impl ModeCount {
         ModeCount::range(n, n)
     }
 
+    /// "Choose X. You may choose the same mode more than once.": choose exactly the announced X
+    /// modes, of a [`Modal::repeating`] spell whose modes have no targets. X is announced before
+    /// the modes, whose number it is, and with X at 0 the spell is cast with no mode. A spell can
+    /// hold [`ModePicks::most_by_x`] picks, and no greater X is offered. Doomsday Confluence.
+    pub const fn exactly_x() -> ModeCount {
+        ModeCount {
+            x: true,
+            ..ModeCount::range(0, ModePicks::MAX_PICKS)
+        }
+    }
+
     /// From `min` to `max` modes: "Choose one or both —" is `range(1, 2)`, "Choose one or
     /// more —" `range(1, n)` for a spell of `n` modes. "Choose up to four. You may choose the
     /// same mode more than once." is `range(0, 4)` of a [`Modal::repeating`] spell, which
@@ -125,6 +138,7 @@ impl ModeCount {
             distinct_targets: false,
             together: false,
             random: false,
+            x: false,
         }
     }
 
@@ -440,6 +454,17 @@ impl ModePicks {
     pub const MAX_MODES: usize = 8;
     pub const MAX_PICKS: u8 = 5;
 
+    /// The most picks that a spell of `modes` modes holds where it chooses as many as its X
+    /// ([`ModeCount::exactly_x`]). The last pick of the last mode sets bit `modes + picks - 2`,
+    /// and the highest bit stays clear, so that a departed spell's modes are told apart from a
+    /// creature type (`vellum_kernel::last_known::Announced`).
+    pub const fn most_by_x(modes: usize) -> u8 {
+        assert!(modes >= 1 && modes <= Self::MAX_MODES);
+        #[allow(clippy::cast_possible_truncation, reason = "at most eight modes")]
+        let modes = modes as u8;
+        16 - modes
+    }
+
     pub fn len(self) -> u8 {
         u8::try_from(u16::from_le_bytes(self.0).count_ones()).expect("at most sixteen bits")
     }
@@ -478,7 +503,7 @@ impl ModePicks {
     /// Adds one pick and keeps the picks in printed order.
     #[must_use]
     pub fn with(self, mode: ModeIx) -> Self {
-        assert!(self.len() < Self::MAX_PICKS && mode.index() < Self::MAX_MODES);
+        assert!(self.0[1] < 0x80 && mode.index() < Self::MAX_MODES);
         let at = self
             .iter()
             .take_while(|old| old.index() <= mode.index())

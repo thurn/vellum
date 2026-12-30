@@ -65,11 +65,37 @@ def queue_number(
     n = cast(int, pick["n"])
     if not 0 <= n <= 2**31 - 1:
         raise Unsupported(f"{n} counters: outside XMage's integer range")
+    if asked == "choose-number" and secret_guess(exporter, who, p, of, n):
+        return True
     if asked == "put-counters" and emit_move_any_counters(exporter, who, p, of, n):
         return True
     payer = payer_name(asked, of, p)
     for line in number_answer(who, payer, n, exporter.at(p)):
         exporter.emit(line)
+    return True
+
+
+# What `TheToymakersTrapEffect` asks an opponent about the number its controller chose.
+GUESSED_NUMBER = '"Guess which number was chosen"'
+
+
+def secret_guess(
+    exporter: Exporter, who: str, p: Position, of: str | None, n: int
+) -> bool:
+    """Queue a number chosen in secret, or an opponent's guess of it, which XMage asks for as one of
+    a list of words. After the number it asks the controller which opponent guesses, even where
+    only one can, which Vellum does not ask."""
+    source = of or (cast(str, p.stack[-1]["name"]) if p.stack else None)
+    if source is None or not xmage_classes.uses(source, GUESSED_NUMBER):
+        return False
+    exporter.emit(f"setChoice({who}, {java_string(str(n))});")
+    if (
+        p.stack
+        and exporter.player(p.stack[-1]["controller"]) == who
+        and len(p.creatures) == 2
+    ):
+        other = "PlayerB" if who == "playerA" else "PlayerA"
+        exporter.emit(f"setChoice({who}, {java_string(other)});")
     return True
 
 

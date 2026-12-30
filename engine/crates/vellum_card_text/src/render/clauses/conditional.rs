@@ -26,6 +26,9 @@ impl Ctx {
         if let Some(clauses) = plays::copy_if_cast(previous, condition, then, otherwise) {
             return clauses;
         }
+        if let Some(clauses) = self.after_guess(condition, then, otherwise, previous) {
+            return clauses;
+        }
         if let Some(clauses) = self.unpreventable_by_rider(condition, then, otherwise) {
             return clauses;
         }
@@ -130,6 +133,7 @@ impl Ctx {
                 Some(Effect::Choice(
                     crate::ChoiceEffect::ChooseLandOrNonlandOpponentGuesses
                         | crate::ChoiceEffect::GuessChosenManaValue { .. }
+                        | crate::ChoiceEffect::GuessAbove { .. }
                 ))
             );
         let greatest = greatest_power_of_all(condition);

@@ -2484,6 +2484,12 @@ recordings do not show them.
   has taken a free mulligan" under the title, where Arena's opening says "Your
   opponent has taken 1 mulligan and may take another", so the revealed hand
   reads as the mulligan's reveal and not as hidden information shown by mistake.
+- **A guess at a secret number.** As The Toymaker's Trap's ability resolves, its
+  controller reads "Choose a number." in the number picker, which offers only
+  the numbers not chosen before for that permanent. The opponent who guesses
+  then reads "Guess the number." over the same numbers. No other player is shown
+  the number until the guess is made, and then both numbers are announced, the
+  guess first. With one number left neither player is asked.
 - **A guess at the top card.** As Gollum, Scheming Guide's ability resolves, its
   controller answers "Choose land or nonland" in the bar with the buttons "Land"
   and "Nonland". The opponent who guesses then reads "Is the top card of their

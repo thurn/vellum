@@ -544,6 +544,7 @@ impl<'a, L: Layout> Observation<'a, L> {
         }
         if t.can(Capability::SecretNumbers) {
             secret_numbers::redraw(s, t, self.viewer, rng);
+            secret_numbers::redraw_guessed(s, t, self.viewer, rng);
         }
         if t.can(Capability::SecretVotes) {
             secret_numbers::redraw_secret_votes(s, t, self.viewer, rng);

@@ -6,6 +6,7 @@ mod put_tapped;
 use super::Ctx;
 use super::choice_piles::is_land;
 use super::filters::Kind;
+use super::guesses;
 use super::reveal_capped::GREATEST_EXILED;
 use super::turns::{bidding, redistributing};
 use super::words::{list, types, with_article};
@@ -651,6 +652,8 @@ impl Ctx {
                  library is the chosen kind. Reveal that card"
                     .to_owned()
             }
+            ChoiceEffect::GuessAbove { player, over } => self.guess_above(*player, **over),
+            ChoiceEffect::GuessUnused { first, last } => guesses::unused_number(*first, *last),
             ChoiceEffect::GuessChosenManaValue { player, over } => {
                 let who = self.player(*player);
                 let verb = if *player == Players::You {

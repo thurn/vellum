@@ -6,8 +6,8 @@
 //! Implements: none. The rule on choices made on resolution belongs to the choices module.
 
 use vellum_card::{
-    ChoiceEffect, ChosenKind, CounterChoice, Filter, LeftRight, LibraryOrder, ManaCost, Objects,
-    Players, Prompt, Purpose, Subtype,
+    Amount, ChoiceEffect, ChosenKind, CounterChoice, Filter, LeftRight, LibraryOrder, ManaCost,
+    Objects, Players, Prompt, Purpose, Subtype,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
@@ -28,6 +28,7 @@ mod draft_exiled;
 mod each_of;
 mod exile_offers;
 mod graveyard;
+mod guess;
 mod hand_reveal;
 mod join_mana;
 mod joint;
@@ -160,7 +161,11 @@ pub(super) fn instruction<L: Layout>(
             (chosen_zone, chosen_under_chooser, other_zone),
         ),
         ChoiceEffect::ChooseLandOrNonlandOpponentGuesses => misc::land_guess(run),
-        ChoiceEffect::GuessChosenManaValue { player, over } => misc::guess_mv(run, player, over),
+        ChoiceEffect::GuessChosenManaValue { player, over } => {
+            guess::mana_value_above(run, player, Amount::Fixed(over))
+        }
+        ChoiceEffect::GuessAbove { player, over } => guess::mana_value_above(run, player, *over),
+        ChoiceEffect::GuessUnused { first, last } => guess::unused_number(run, first..=last),
         ChoiceEffect::ChooseLandOrNonlandRevealUntil => {
             kinds::land_or_nonland_until(run, LibraryOrder::Random)
         }

@@ -194,6 +194,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Convert(objects) => status(objects, KeywordEffect::Convert, add),
         KeywordEffect::Unsuspect(objects) => status(objects, KeywordEffect::Unsuspect, add),
         KeywordEffect::Ungoad(objects) => status(objects, KeywordEffect::Ungoad, add),
+        KeywordEffect::GoadNamedHere => {
+            add(Kind::Keyword, "goads nothing".to_owned(), Effect::NOTHING);
+        }
         KeywordEffect::GainSuspend(objects) => suspend(objects, add),
         KeywordEffect::GainInExile(_) => add(
             Kind::Keyword,

@@ -23,10 +23,12 @@ use super::costs::{Payability, add_mode_costs, as_mana_pays, base_spell_cost, fi
 use super::parts::escalate;
 use super::steps::top;
 use super::targets::costs as target_costs;
-use super::targets::{Itself, distinct, paid};
+use super::targets::{Itself, distinct};
 
+mod bounds;
 mod by_x;
 mod legality;
+pub(super) use bounds::{chosen_after_x, mode_bounds, x_with_room};
 pub(super) use by_x::some_complete;
 pub(super) use legality::legal_modes;
 
@@ -35,7 +37,11 @@ pub(super) use legality::legal_modes;
 /// before X ([`before_x`]).
 #[inline]
 pub(super) fn first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> CastStep<L> {
-    if t.can(Capability::ModalSpells) && definition(t, entry).is_some() && !chosen(s, entry) {
+    if t.can(Capability::ModalSpells)
+        && let Some(modal) = definition(t, entry)
+        && !chosen(s, entry)
+        && !(modal.choose.x && vellum_kernel::UnsignedNumber::to_u64(entry.x) == 0)
+    {
         CastStep::Modes(ModePicks::default())
     } else {
         CastStep::TargetCount
@@ -46,12 +52,13 @@ pub(super) fn first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L
 /// them ([CR 601.2b]): "If the spell is modal, the player announces the mode choice (see rule
 /// 700.2). ... If the spell has a variable cost that will be paid as it's being cast (such as
 /// an {X} in its mana cost; see rule 107.3), the player announces the value of that
-/// variable." Kozilek's Command asks its two modes, then X, then its targets.
+/// variable." Kozilek's Command asks its two modes, then X, then its targets. A spell that chooses
+/// X modes asks for X first, because that says how many modes to announce ([`chosen_after_x`]).
 ///
 /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b
 #[inline]
 pub(super) fn before_x<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> CastStep<L> {
-    if t.can(Capability::ModalSpells) && definition(t, entry).is_some() {
+    if t.can(Capability::ModalSpells) && definition(t, entry).is_some_and(|modal| !modal.choose.x) {
         CastStep::Modes(ModePicks::default())
     } else {
         CastStep::X
@@ -73,64 +80,6 @@ pub(crate) fn definition<L: Layout>(
     entry.ability_in(t)?.modes()
 }
 
-/// The minimum and maximum number of modes `player` chooses for `modal` as it is cast
-/// (see CR 601.2b, CR 700.2a): its printed count, as "Choose one or both —" is one
-/// to two. A spell cast with its entwine cost chooses every mode without being asked
-/// ([`choose_all`]).
-///
-/// "Choose one. If this spell was kicked, choose any number instead" is one mode, or for the
-/// kicked spell from none to all of them ([`Modal::any_if_kicked`]).
-///
-/// A spree spell chooses one or more ([CR 702.172a]): "Spree means 'Choose one or more modes.
-/// As an additional cost to cast this spell, pay the costs associated with those modes.'"
-///
-/// [CR 702.172a]: https://yawgatog.com/resources/magic-rules/#R702172a
-#[cold]
-#[inline(never)]
-pub(super) fn mode_bounds<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    modal: &Modal,
-    player: crate::ids::Seat,
-    itself: Itself<L>,
-) -> (u8, u8) {
-    if modal.spree {
-        return (1, every_mode(modal));
-    }
-    if modal.choose.up_to.is_some() && modal.extra.is_none() {
-        return (0, most_up_to(s, t, modal));
-    }
-    let printed = (modal.choose.min, modal.choose.max);
-    let Some(extra) = modal.extra else {
-        return printed;
-    };
-    let holds = if let Some(slot) = itself.spell {
-        // What the spell being cast pays is on its stack entry, which no ability reads yet.
-        if let vellum_card::Condition::Paid(kind) = extra.condition {
-            paid::kinds(s, t, itself).contains(kind)
-        } else {
-            crate::interpret::holds_for(s, t, slot, player, &extra.condition)
-        }
-    } else {
-        // "When you cast this spell, choose one. If it was kicked, choose both instead."
-        choosing_trigger(s)
-            .is_some_and(|trigger| crate::interpret::holds(s, t, &trigger, &extra.condition))
-    };
-    if holds {
-        // "Choose any number instead": none too (see CR 700.2a).
-        let min = if modal.any_number_if_kicked() {
-            0
-        } else if extra.optional {
-            modal.choose.min
-        } else {
-            extra.max
-        };
-        (min, extra.max)
-    } else {
-        printed
-    }
-}
-
 /// The triggered ability on top of the stack, whose modes are being chosen, as the interpreter
 /// reads a trigger. It remembers the spell it triggered on, so what was paid for that spell is
 /// known even once the spell has left the stack. None for a spell or an activated ability.
@@ -146,26 +95,6 @@ pub(super) fn choosing_trigger<L: Layout>(s: &State<L>) -> Option<PendingTrigger
         info,
         words: Some(entry.words),
         batch: entry.batch,
-    })
-}
-
-/// The most modes the spell or triggered ability on top of the stack may choose where it says
-/// "choose up to" a number or an amount ([`vellum_card::ModeCount::up_to`]): the amount, read of the ability as its
-/// modes are chosen, and never more than it has modes, since none is chosen twice (see
-/// CR 700.2d).
-#[cold]
-#[inline(never)]
-fn most_up_to<L: Layout>(s: &State<L>, t: &GameTable, modal: &Modal) -> u8 {
-    if let Some(number) = modal.choose.up_to_number() {
-        return number;
-    }
-    let (Some(&amount), Some(trigger)) = (modal.choose.up_to, choosing_trigger(s)) else {
-        return modal.choose.max;
-    };
-    let most = crate::interpret::amount_of_trigger(s, t, &trigger, amount);
-    // An amount too large to read is more than the ability has modes.
-    most.map_or(modal.choose.max, |most| {
-        u8::try_from(most).map_or(modal.choose.max, |most| most.min(modal.choose.max))
     })
 }
 
@@ -238,7 +167,7 @@ pub(super) fn of_trigger<L: Layout>(
 
 /// Whether a player can announce a complete set of legal modes (see CR 601.2b). A spell with a
 /// budget of pawprints can be cast with no mode, so with none legal too (see CR 700.2i), and so can
-/// one that says "choose up to" a number.
+/// one that says "choose up to" a number or "choose X".
 #[cold]
 #[inline(never)]
 pub(super) fn can_choose<L: Layout>(
@@ -250,7 +179,7 @@ pub(super) fn can_choose<L: Layout>(
     x: u64,
     source: Option<ObjectRef<L>>,
 ) -> bool {
-    if modal.choose.budget != 0 {
+    if modal.choose.budget != 0 || modal.choose.x {
         return true;
     }
     let (min_choose, _) = mode_bounds(s, t, modal, player, itself);

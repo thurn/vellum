@@ -62,6 +62,7 @@ impl KeywordEffect {
             | KeywordEffect::PhaseIn(Objects::Carried)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
+            | KeywordEffect::GoadNamedHere
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase

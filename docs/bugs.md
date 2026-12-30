@@ -13926,3 +13926,11 @@ was not found and fixed in the same session. Newest first.
   (`keep_modified`), and the departed-source condition reads it. Guard:
   `a_modified_creature_that_left_still_deals_its_last_power` in `vellum_cards`'
   `departed_modified` tests.
+- A card name that an ability chose while its source was phased out, as when its
+  controller casts Teferi's Protection in response, was forgotten, so the
+  source's later abilities did not know it. `interpret::named::link_chosen` kept
+  a name only for a permanent on the battlefield that is phased in, though a
+  phased-out permanent is still the same object. It now asks whether the source
+  is the same object. Guard: the scenario "Day of the Moon remembers a name
+  chosen while it is phased out" in
+  `vellum_cards::library::guesses_and_x_modes`.

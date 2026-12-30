@@ -526,8 +526,10 @@ prompt-option-for =
     .player = For { $player }.
 
 # Composed: no recording shows a number choice; "Submit" is `prompt-submit-alone`.
+# `.guess-title` asks an opponent for the number chosen in secret, in as few words.
 prompt-choose-number =
     .title = Choose a number.
+    .guess-title = Guess the number.
 
 # Composed: the recordings show Sagas with read ahead only from the opponent's seat, so none shows
 # the choice.
