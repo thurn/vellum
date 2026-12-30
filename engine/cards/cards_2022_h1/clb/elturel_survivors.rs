@@ -53,6 +53,10 @@ pub mod scenarios {
                     },
                 ),
                 ME.pt(SURVIVORS, 3, 4),
+                // Myriad offers a copy attacking the other opponent.
+                Resolve,
+                ME.yes(),
+                ME.controls(SURVIVORS, 2),
             ]),
     ];
 }
