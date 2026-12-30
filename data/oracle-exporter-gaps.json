@@ -16768,5 +16768,47 @@
     "card": "Pollen Remedy",
     "scenario": "generated 102: cast from hand then deal 2 damage to each creature",
     "gap": "Forge asks for a divided damage share that the script does not supply for Pollen Remedy's prevention. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Reincarnation",
+    "scenario": "Reincarnation returns a card of the dead creature's owner to that owner",
+    "gap": "XMage chooses the returned card as a target of the delayed ability, and the exporter queues Vellum's choice on resolution as a plain choice, so the XMage player has no target to give."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bounty of the Hunt",
+    "scenario": "Bounty of the Hunt's counters come off at the cleanup step",
+    "gap": "The exporter finds a division only in a spell's own instructions, not inside an instruction done for each target, so it queues no amount for XMage's TargetCreaturePermanentAmount. Forge plays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "From the Ashes",
+    "scenario": "generated 14: cast from hand with filter partners",
+    "gap": "Forge asks a player once for each land destroyed, where Vellum asks once whether to search, so the harness's one answer leaves Forge's later optional searches to be taken."
+  },
+  {
+    "oracle": "forge",
+    "card": "Burning of Xinye",
+    "scenario": "generated 29: cast from hand with a creature of toughness 10 with names apart",
+    "gap": "Forge takes the four lands destroyed as one selection, where Vellum picks them one at a time, and the harness cannot give Forge those picks."
+  },
+  {
+    "oracle": "forge",
+    "card": "Orcish Librarian",
+    "scenario": "generated 10: take the last of 4 cards looked at on the battlefield",
+    "gap": "Forge exiles its own four cards at random, which the harness cannot set, so the cards Vellum's answers then order are not the ones Forge has left."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bounty of the Hunt",
+    "scenario": "generated 11: cast with options 1 from hand with another green card in hand",
+    "gap": "The exporter finds a division only in a spell's own instructions, not inside an instruction done for each target, so it queues no amount for XMage's TargetCreaturePermanentAmount. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bounty of the Hunt",
+    "scenario": "Bounty of the Hunt divides its counters between two creatures",
+    "gap": "The exporter finds a division only in a spell's own instructions, not inside an instruction done for each target, so it queues no amount for XMage's TargetCreaturePermanentAmount. Forge plays it."
   }
 ]

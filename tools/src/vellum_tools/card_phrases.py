@@ -251,6 +251,83 @@ GENERAL_PHRASES: list[tuple[str, str]] = [
     (r"\bwill of the council\b", "council's dilemma"),
 ]
 
+# Whole sentences, read before every other phrase has reworded a part of them.
+SENTENCES: list[tuple[str, str]] = [
+    # "You destroy four lands you control, then target opponent destroys four" is each player
+    # choosing theirs, which the renderer says with the destruction after each choice. A land
+    # with indestructible cannot be chosen to be destroyed.
+    (
+        r"\bchoose (\w+) cards from among lands without indestructible you control ?\. destroy "
+        r"them ?\. target opponent chooses (\w+) lands without indestructible they control ?\. "
+        r"destroy them\b",
+        r"you destroy \1 lands you control , then target opponent destroys \2 lands they control",
+    ),
+    # Every player discards before any player chooses, and then the chosen cards go back.
+    (
+        r"\beach player discards their hand ?\. each player chooses up to (\w+)\s+from among "
+        r"their graveyard ?\. return them to their owners' hands\b",
+        r"each player discards their hand , then returns up to \1 cards from their graveyard to "
+        r"their hand",
+    ),
+    # Discarding one of the cards just drawn.
+    (
+        r"(\bdraw \w+ cards) ?\. choose a card from among them ?\. the owner of that card "
+        r"discards it\b",
+        r"\1 , then discard one of them",
+    ),
+    # A card chosen on resolution in the dead creature's owner's graveyard, and returned.
+    (
+        r"\bchoose a creature card in its owner's graveyard ?\. return it to the battlefield "
+        r"under its owner's control\b",
+        "return a creature card from its owner's graveyard to the battlefield under the control "
+        "of that creature's owner",
+    ),
+    # Four of the top eight cards exiled at random, and the other four put back.
+    (
+        r"\bchoose four objects at random from among the top eight cards of your library ?\. "
+        r"exile them ?\. look at the top four cards of your library ?, then put them back in any "
+        r"order\b",
+        "exile four of them at random , then put the rest on top of your library in any order",
+    ),
+    # Counters divided as targets were announced, and as many removed from each creature as
+    # were put on it.
+    (
+        r"\bchoose one ?, two ?, or three target creatures ?\. for each of them ?, (distribute "
+        r"three \+1/\+1 counters among one ?, two ?, or three target creatures) ?\. remove that "
+        r"many \+1/\+1 counters from them at\b",
+        r"\1 . for each +1/+1 counter you put on a creature this way , remove a +1/+1 counter "
+        r"from that creature at",
+    ),
+    # Each player searches once, for as many cards as they lost lands, and then shuffles.
+    (
+        r"\bif the number of them each player controlled is at least 1 ?, each player may search "
+        r"their library for a basic land card for each of those permanents they controlled ?, "
+        r"put them onto the battlefield ?, then shuffle\b",
+        "for each land destroyed this way , its controller may search their library for a basic "
+        "land card and put it onto the battlefield . then each player who searched their "
+        "library this way shuffles",
+    ),
+    # A permission that ends as your next upkeep begins, then a card still in exile moved.
+    (
+        r"\byou may play it until your next upkeep ?\. put that card into its owner's graveyard "
+        r"at the beginning of your next upkeep\b",
+        "until the beginning of your next upkeep , you may play that card . at the beginning of "
+        "your next upkeep , if you haven't played it , put it into its owner's graveyard",
+    ),
+    # The cards of the chosen color in a hand just revealed are those revealed this way.
+    (
+        r"\bchoose a color ?\. that player reveals their hand ?\. ~ deals damage equal to the "
+        r"number of cards of the chosen color in that player's hand to that player\b",
+        "choose a color , then that player reveals their hand and ~ deals damage to the player "
+        "equal to the number of cards of that color revealed this way",
+    ),
+    # A creature of yours that dies is one put into your graveyard from the battlefield.
+    (
+        r"\bwhenever a creature you own dies\b",
+        "whenever a creature is put into your graveyard from the battlefield",
+    ),
+]
+
 PHRASES: list[tuple[str, str]] = [
     # A delayed block trigger that lasts the turn is printed with its duration first
     # (Benefactor's Draught) or after the event (Mage Hunters' Onslaught). The comparison has

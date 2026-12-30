@@ -290,6 +290,66 @@ class Phrases(unittest.TestCase):
             "if there are no creatures on the battlefield , sacrifice ~ .",
         )
 
+    def test_each_player_destroys_their_lands(self) -> None:
+        self.assert_same_words(
+            "you destroy four lands you control , then target opponent destroys four lands they control .",
+            "choose four cards from among lands without indestructible you control . destroy them . target opponent chooses four lands without indestructible they control . destroy them .",
+        )
+
+    def test_every_hand_discarded_before_cards_return(self) -> None:
+        self.assert_same_words(
+            "each player discards their hand , then returns up to three cards from their graveyard to their hand .",
+            "each player discards their hand . each player chooses up to three  from among their graveyard . return them to their owners' hands .",
+        )
+
+    def test_discarding_one_of_the_cards_drawn(self) -> None:
+        self.assert_same_words(
+            "draw three cards , then discard one of them .",
+            "draw three cards . choose a card from among them . the owner of that card discards it .",
+        )
+
+    def test_returning_a_card_from_the_owners_graveyard(self) -> None:
+        self.assert_same_words(
+            "return a creature card from its owner's graveyard to the battlefield under the control of that creature's owner .",
+            "choose a creature card in its owner's graveyard . return it to the battlefield under its owner's control .",
+        )
+
+    def test_exiling_at_random_among_the_top_cards(self) -> None:
+        self.assert_same_words(
+            "exile four of them at random , then put the rest on top of your library in any order .",
+            "choose four objects at random from among the top eight cards of your library . exile them . look at the top four cards of your library , then put them back in any order .",
+        )
+
+    def test_removing_the_counters_put_this_way(self) -> None:
+        self.assert_same_words(
+            "distribute three +1/+1 counters among one , two , or three target creatures . for each +1/+1 counter you put on a creature this way , remove a +1/+1 counter from that creature at the beginning of the next cleanup step .",
+            "choose one , two , or three target creatures . for each of them , distribute three +1/+1 counters among one , two , or three target creatures . remove that many +1/+1 counters from them at the beginning of the next cleanup step .",
+        )
+
+    def test_a_search_for_each_land_lost(self) -> None:
+        self.assert_same_words(
+            "for each land destroyed this way , its controller may search their library for a basic land card and put it onto the battlefield . then each player who searched their library this way shuffles .",
+            "if the number of them each player controlled is at least 1 , each player may search their library for a basic land card for each of those permanents they controlled , put them onto the battlefield , then shuffle .",
+        )
+
+    def test_playing_a_card_until_your_next_upkeep(self) -> None:
+        self.assert_same_words(
+            "until the beginning of your next upkeep , you may play that card . at the beginning of your next upkeep , if you haven't played it , put it into its owner's graveyard .",
+            "you may play it until your next upkeep . put that card into its owner's graveyard at the beginning of your next upkeep .",
+        )
+
+    def test_cards_of_the_chosen_color_revealed(self) -> None:
+        self.assert_same_words(
+            "choose a color , then that player reveals their hand and ~ deals damage to the player equal to the number of cards of that color revealed this way .",
+            "choose a color . that player reveals their hand . ~ deals damage equal to the number of cards of the chosen color in that player's hand to that player .",
+        )
+
+    def test_a_creature_you_own_dying(self) -> None:
+        self.assert_same_words(
+            "whenever a creature is put into your graveyard from the battlefield , return it to your hand .",
+            "whenever a creature you own dies , return it to your hand .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
