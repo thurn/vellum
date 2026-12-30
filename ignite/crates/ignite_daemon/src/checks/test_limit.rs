@@ -29,7 +29,7 @@ const COSTLIEST: usize = 3;
 
 /// How long a family's recorded costs are kept. Reading the record of 17,680 Rust tests took
 /// 6 seconds, which every `ignite test` of one would otherwise pay.
-const KEPT_SECONDS: i64 = 60 * 60;
+const KEPT_SECONDS: f64 = 60.0 * 60.0;
 
 /// Each family's recorded CPU seconds by check, and when they were read.
 pub(super) type Recorded = Mutex<HashMap<String, (Timestamp, Arc<HashMap<CheckName, f64>>)>>;
