@@ -340,6 +340,8 @@ impl ChosenKind {
             | Purpose::CostChoice
             | Purpose::Forage
             | Purpose::ForageCost
+            | Purpose::AssistHelper
+            | Purpose::AssistPay
             | Purpose::MayPayEither => None,
         }
     }

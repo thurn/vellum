@@ -11,7 +11,8 @@ from collections.abc import Mapping, Sequence
 from typing import cast
 
 from .card_facts import Cards, Unsupported, payment_position
-from .forge_payment import payment, resolved_in_cast
+from .forge_payment import resolved_in_cast
+from .forge_sources import payment
 from .payment_trace import paying_position
 
 JsonObject = dict[str, object]

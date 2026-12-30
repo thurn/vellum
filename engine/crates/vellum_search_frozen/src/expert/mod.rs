@@ -1358,6 +1358,7 @@ impl Expert<'_> {
                 | CastingOption::ReducingExileFromHand { .. }
                 | CastingOption::ReducingExileFromGraveyard { .. }
                 | CastingOption::ReducingTap { .. }
+                | CastingOption::Assist
                 | CastingOption::RemoveCountersForReduction { .. }
                 | CastingOption::FromExile
                 | CastingOption::Retrace

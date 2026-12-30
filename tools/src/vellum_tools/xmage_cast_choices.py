@@ -70,6 +70,7 @@ def cast_answers(
                 SACRIFICES_ANY_NUMBER,
                 OPTIONAL_SACRIFICE_MANY,
                 REMOVES_COUNTERS,
+                "Assist",
             )
         ):
             answers.append(("", None))

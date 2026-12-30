@@ -14,6 +14,7 @@ import forge.ai.ComputerUtilCost;
 import forge.ai.LobbyPlayerAi;
 import forge.ai.PlayerControllerAi;
 import forge.StaticData;
+import forge.ai.ComputerUtilMana;
 import forge.card.CardType;
 import forge.card.ColorSet;
 import forge.card.CardStateName;
@@ -85,6 +86,7 @@ import forge.game.ability.AbilityKey;
 import forge.game.ability.AbilityUtils;
 import forge.game.ability.ApiType;
 import forge.game.ability.effects.CharmEffect;
+import forge.game.mana.ManaCostBeingPaid;
 import forge.game.replacement.ReplacementEffect;
 import forge.game.replacement.ReplacementType;
 import forge.game.spellability.AbilitySub;
@@ -4615,6 +4617,57 @@ public final class VellumForgeHarness {
                 mana.setPayCosts(printed);
             }
             noteManaActivation(mana);
+            return true;
+        }
+
+        /**
+         * The player the script has help to pay for `sa` with assist, or nobody. Forge asks each time
+         * it works out the cost, also only to see whether it can be paid while the card is not on
+         * the stack yet, so the answers are taken only as the cost is paid. Vellum doesn't ask
+         * which player where only one could help enough.
+         */
+        @Override
+        public Player choosePlayerToAssistPayment(FCollectionView<Player> options, SpellAbility sa, String title, int max) {
+            boolean paying = sa.getHostCard().isInZone(ZoneType.Stack);
+            int at = run.next;
+            if (at < run.steps.size() && run.isAnswerFor(run.steps.get(at), player, "assist-helper")) {
+                JsonObject pick = run.steps.get(at).getAsJsonObject("pick");
+                if (paying) {
+                    run.next++;
+                }
+                return pick.get("pick").getAsString().equals("Player") ? (Player) run.resolvePick(pick, List.copyOf(options)) : null;
+            }
+            for (Player option : options) {
+                if (at < run.steps.size() && run.isAnswerFor(run.steps.get(at), option, "assist-pay")) {
+                    return option;
+                }
+            }
+            return null;
+        }
+
+        /** Pays what the script has this player pay for assist, with the sources Vellum tapped. */
+        @Override
+        public boolean helpPayForAssistSpell(ManaCostBeingPaid cost, SpellAbility sa, int max, int requested) {
+            int at = run.next;
+            while (at < run.steps.size() && !run.isAnswerFor(run.steps.get(at), player, "assist-pay")) {
+                at++;
+            }
+            if (at == run.steps.size()) {
+                return true;
+            }
+            JsonObject pick = run.steps.get(at).getAsJsonObject("pick");
+            int amount = pick.get("n").getAsInt();
+            if (sa.getHostCard().isInZone(ZoneType.Stack)) {
+                run.next = at + 1;
+                if (amount > 0) {
+                    floatTaps(sa, pick.getAsJsonArray("taps"), false);
+                    ManaCostBeingPaid share = new ManaCostBeingPaid(ManaCost.get(amount));
+                    if (!ComputerUtilMana.payManaCost(share, sa, player, false)) {
+                        throw new StepFailed("Forge could not pay {" + amount + "} to assist " + sa);
+                    }
+                }
+            }
+            cost.decreaseGenericMana(amount);
             return true;
         }
 

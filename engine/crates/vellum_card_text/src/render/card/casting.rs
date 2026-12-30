@@ -256,6 +256,7 @@ pub(super) fn casting_line(
         }
         CastingOption::FromExile => (false, "You may cast this card from exile.".to_owned()),
         CastingOption::Retrace => (false, "Retrace".to_owned()),
+        CastingOption::Assist => (true, "Assist".to_owned()),
         // An ability no keyword names, in its Oracle words, the last line of the text.
         CastingOption::FromGraveyard {
             only_if,

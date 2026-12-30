@@ -113,6 +113,15 @@ impl Pick {
                 players.aim = None;
                 Some(Pick::Objects(Box::new(players)))
             }
+            // The players who can help to pay, chosen as a chosen player is. Nobody is Decline.
+            (Purpose::AssistHelper, _) => {
+                let mut players = Objects::targets(table, decision);
+                players.confirmed = true;
+                players.ends = (decision.candidates.iter()).any(|c| c.option == Candidate::Done);
+                players.friendly = None;
+                players.aim = None;
+                Some(Pick::Objects(Box::new(players)))
+            }
             // A yes or no before a pick of permanents is the pick, picked where they lie, as
             // Arena's "Sacrifice a creature?" over Decline and Submit 0 (`XYkigNjhINU 33:11.0`).
             (_, PartName::Whether)

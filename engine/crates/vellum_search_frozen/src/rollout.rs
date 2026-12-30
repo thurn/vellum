@@ -394,7 +394,7 @@ impl Policy<'_> {
                 | CastingOption::Offspring(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::Replicate { .. }
-                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::RemoveCountersForReduction { .. }
+                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::Assist | CastingOption::RemoveCountersForReduction { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::FlashbackMinX { .. }

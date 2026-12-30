@@ -661,6 +661,8 @@ impl<L: Layout> State<L> {
             | CastStep::Reduced
             | CastStep::CostChoice
             | CastStep::GrantedReplicateLife
+            | CastStep::AssistHelper
+            | CastStep::AssistPay(_)
             | CastStep::Gift => None,
         };
         if let Some(cost) = remaining {

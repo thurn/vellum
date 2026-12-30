@@ -420,7 +420,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::MoreThanMeetsTheEye(_)
                 | CastingOption::FromExile
                 | CastingOption::Retrace
-                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::RemoveCountersForReduction { .. }
+                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::Assist | CastingOption::RemoveCountersForReduction { .. }
                 | CastingOption::Bargain
                 | CastingOption::Casualty(_) | CastingOption::CasualtyX { .. } | CastingOption::Evidence(_) | CastingOption::Teamwork(_) | CastingOption::TeamworkFlash(_)
                 | CastingOption::AdditionalForFlash { .. } | CastingOption::FlashUntilCleanup

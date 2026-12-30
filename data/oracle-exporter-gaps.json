@@ -15495,5 +15495,17 @@
     "card": "Shorikai, Genesis Engine",
     "scenario": "generated 73: create Pilot Token and fail to saddle Caustic Bronco with it alone on the battlefield",
     "gap": "XMage offers the saddle activation with too little power and refuses the payment, so the script's check that the activation is not available fails."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Game Plan",
+    "scenario": "Too little help returns Game Plan to its owner's hand with nothing tapped",
+    "gap": "XMage's test player reaches its assist action only while every payment of mana in the game is a scripted click."
+  },
+  {
+    "oracle": "forge",
+    "card": "Game Plan",
+    "scenario": "Too little help returns Game Plan to its owner's hand with nothing tapped",
+    "gap": "The Forge harness can't begin a cast that its caster then can't pay for."
   }
 ]

@@ -85,7 +85,8 @@ pub struct Casting<L: Layout = Small> {
     /// count of color `c` is `(paid_colors >> (3 * c)) & 7`. Generic mana they paid is in
     /// `substituted`. The steps after that part read it ([`Casting::paid`]). An activation, which
     /// nothing convokes, keeps [`Casting::pays_nothing`], [`Casting::lent_spending`] and
-    /// [`Casting::added_parts`] here.
+    /// [`Casting::added_parts`] here. While another player pays for assist, which is before any
+    /// creature convokes the spell, it holds [`Casting::assisting`].
     pub paid_colors: u16,
     /// Which hybrid symbols were paid by tapping creatures for convoke (see CR 702.51a).
     pub paid_hybrid: vellum_card::Hybrid,
@@ -317,6 +318,43 @@ impl<L: Layout> Casting<L> {
     pub fn add_parts(&mut self, count: u8) {
         debug_assert!(matches!(self.kind, CastKind::Activation));
         self.paid_colors |= u16::from(count);
+    }
+
+    /// The same bit as [`Casting::pays_nothing`], which only an activation uses.
+    const ASSISTING: u16 = Self::PAYS_NOTHING;
+    /// Whether [`Casting::begin_assist`] kept the total.
+    const ASSIST_TOTAL: u16 = 1 << 8;
+
+    /// The generic mana that the player chosen for the spell's assist has undertaken to pay, while
+    /// they pay it (see CR 702.132a). [`Casting::player`] is that player meanwhile, and the spell's
+    /// controller is still its caster.
+    #[inline]
+    pub fn assisting(&self) -> Option<u8> {
+        (self.paid_colors & Self::ASSISTING != 0 && matches!(self.kind, CastKind::Spell(_)))
+            .then(|| self.paid_colors.to_le_bytes()[0])
+    }
+
+    /// Hands the payment over to `helper`, who pays `generic` mana for assist, of the `total` generic
+    /// mana that the spell costs. The total is kept in [`Casting::activation_reduction`], where a spell
+    /// cast for an emerge, harmonize or offering cost has no room for it.
+    pub fn begin_assist(&mut self, helper: Seat, generic: u8, total: L::Mana) {
+        debug_assert!(matches!(self.kind, CastKind::Spell(_)) && self.paid_colors == 0);
+        self.player = helper;
+        self.paid_colors = Self::ASSISTING | u16::from(generic);
+        if self.activation_reduction.is_zero() {
+            self.activation_reduction = total;
+            self.paid_colors |= Self::ASSIST_TOTAL;
+        }
+    }
+
+    /// Hands the payment back to `caster`, once the other player has paid or has left the game.
+    /// Returns the generic mana of the total cost as it was before ([`Casting::begin_assist`]), if it
+    /// was kept: "Then the resulting total cost becomes 'locked in.'" (see CR 601.2f)
+    pub fn end_assist(&mut self, caster: Seat) -> Option<L::Mana> {
+        self.player = caster;
+        let kept = self.paid_colors & Self::ASSIST_TOTAL != 0;
+        self.paid_colors = 0;
+        kept.then(|| std::mem::replace(&mut self.activation_reduction, L::Mana::ZERO))
     }
 
     /// The spell is cast under a permanent's permission to cast from a graveyard:

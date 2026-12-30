@@ -131,6 +131,8 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::OpponentMode(_)
         | CastStep::Reduced
         | CastStep::CostChoice
+        | CastStep::AssistHelper
+        | CastStep::AssistPay(_)
         | CastStep::Gift => Ok(()),
     }
 }
@@ -204,6 +206,8 @@ pub(super) fn advance<L: Layout>(
             | CastStep::OpponentMode(_)
             | CastStep::Reduced
             | CastStep::CostChoice
+            | CastStep::AssistHelper
+            | CastStep::AssistPay(_)
             | CastStep::Gift => {
                 break;
             }
@@ -374,6 +378,31 @@ pub(super) fn pay_total<L: Layout>(
             parts::pay(s, t, sink, c, 0)
         };
     }
+    if super::assist::asks(s, t, &c)? {
+        return Ok(());
+    }
+    pay_spell(s, t, sink, c)
+}
+
+/// [`pay_total`] of a spell with assist, once another player has paid for it or nobody helps.
+pub(super) fn pay_beside_assist<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+) -> Result<(), Full> {
+    c.step = CastStep::Plan;
+    pay_spell(s, t, sink, c)
+}
+
+/// Pays a spell's total cost, which its caster pays or what another player left of it.
+#[inline]
+fn pay_spell<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: Casting<L>,
+) -> Result<(), Full> {
     // A game whose cards have no delve, convoke or improvise pays a spell's mana alone.
     if t.can(Capability::PaysWithObjects) {
         return parts::pay_substitutes(s, t, sink, c);
@@ -453,6 +482,9 @@ pub(super) fn after_mana<L: Layout>(
     sink: &mut Sink<L>,
     c: Casting<L>,
 ) -> Result<(), Full> {
+    if c.assisting().is_some() {
+        return super::assist::paid(s, t, sink, c);
+    }
     if c.added_parts() > 0 {
         super::added_part::pay(s, t, sink, &c)?;
     }

@@ -277,6 +277,7 @@ pub(super) fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::AdditionalForFlash { .. }
                 | CastingOption::TeamworkFlash(_)
                 | CastingOption::AlternativeAsInstant { .. } => Capability::FlashConditions.bit(),
+                CastingOption::Assist => Capability::Assist.bit(),
                 CastingOption::Foretell(_)
                 | CastingOption::Bargain
                 | CastingOption::Evidence(_)

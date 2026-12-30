@@ -361,6 +361,19 @@ impl Holes<'_> {
                 confirm: Msg::prompt_decline(),
                 ..Said::default()
             },
+            // Submit takes the player picked, and Decline takes nobody.
+            Purpose::AssistHelper => Said {
+                title: Msg::prompt_assist_helper(),
+                confirm: Msg::prompt_submit_alone(),
+                counted: Msg::prompt_submit_alone(),
+                decline: Msg::prompt_decline(),
+                ..Said::default()
+            },
+            Purpose::AssistPay => Said {
+                title: Msg::prompt_assist_pay_title(),
+                confirm: Msg::prompt_assist_pay_confirm(0),
+                ..Said::default()
+            },
             Purpose::BidLife => Said {
                 title: match prompt.count.checked_sub(1) {
                     Some(high) => Msg::prompt_bid_life_title(i64::from(high)),

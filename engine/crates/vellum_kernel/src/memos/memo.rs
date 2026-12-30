@@ -760,4 +760,9 @@ pub enum Memo<L: Layout = Small> {
     /// the ability from another card, and "the exiled card" of each card's abilities is then
     /// another one (see CR 607.5). Written only with [`crate::Capability::LendsAbilities`].
     ExiledByAbilityOf(L::Card),
+    /// The last cast of this card, a spell with assist, was undone because the player chosen to help
+    /// paid too little for its caster to pay the rest (see CR 734.1): how much mana the caster could
+    /// pay with then, or 255 for more. It ends as any player passes priority
+    /// ([`State::forget_undone_assists`]). Written only with [`crate::Capability::Assist`].
+    AssistUndone(u8),
 }

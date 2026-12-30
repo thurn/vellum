@@ -182,6 +182,7 @@ pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool
         Purpose::LegendRule
             | Purpose::EmpowerJace
             | Purpose::ChoosePlayer
+            | Purpose::AssistHelper
             | Purpose::Forage
             | Purpose::ForageCost
             | Purpose::Behold

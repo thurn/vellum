@@ -26,8 +26,8 @@ from vellum_tools.forge_payment import (
     resolve_after_activation,
     resolve_after_cast,
     resolve_after_choice,
-    taps,
 )
+from vellum_tools.forge_sources import taps
 
 Json = dict[str, object]
 

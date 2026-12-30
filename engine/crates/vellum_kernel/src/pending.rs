@@ -125,6 +125,12 @@ pub enum CastStep<L: Layout = Small> {
     /// An opponent of the caster choosing the one mode (see CR 700.2e). The casting stays the
     /// caster's.
     OpponentMode(Seat),
+    /// Choosing the player who may help to pay for a spell with assist, or nobody, once its total
+    /// cost is known (see CR 702.132a).
+    AssistHelper,
+    /// The player chosen for assist choosing how much generic mana to pay (see CR 702.132a). The
+    /// casting stays the caster's.
+    AssistPay(Seat),
 }
 
 /// The payment to resume after activating a mana ability (see CR 601.2g).

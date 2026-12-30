@@ -85,7 +85,7 @@ pub(in crate::casting) fn only_sets<'a>(
                 | CastingOption::Fuse
                 | CastingOption::Prototype { .. }
                 | CastingOption::Replicate { .. }
-                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::RemoveCountersForReduction { .. }
+                | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::Assist | CastingOption::RemoveCountersForReduction { .. }
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)
                 | CastingOption::Blitz { .. }

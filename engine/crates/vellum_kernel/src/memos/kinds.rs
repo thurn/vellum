@@ -56,6 +56,7 @@ impl Kinds {
     /// [`Memo::ManaSpentFrom`], [`Memo::PhyrexianLife`], [`Memo::ConvokedBy`], [`Memo::NumberForSpell`],
     /// [`Memo::DelvedKeywords`], [`Memo::DelvedHexproof`] and [`Memo::GrantedReplicateLife`], how a spell was paid for.
     pub(super) const MANA_SPENT: u32 = 1 << 29;
+    /// Shared by [`Memo::Drawn`] and [`Memo::AssistUndone`], both of a card in a hand.
     pub(super) const DRAWN: u32 = 1 << 30;
     pub(super) const COST_ATTACKED: u32 = 1 << 31;
     /// The kinds whose memo names a slot ([`Memo::names`]).

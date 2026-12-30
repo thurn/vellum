@@ -21,11 +21,11 @@ from .payment_mana import made_by
 from .forge_payment import (
     add_mode_mana,
     add_position_details,
+    add_assist_payment,
     add_unless_payment,
     chooses_as_cost,
     floating_mana,
     mixed_mana,
-    payment,
     record_payment_pick,
     refuse_cost_choice,
     refuse_payment_choice,
@@ -35,8 +35,8 @@ from .forge_payment import (
     resolved_silently,
     sick_setup,
     starts_payment,
-    taps,
 )
+from .forge_sources import payment, taps
 from .forge_rad import rad_setup
 from .forge_positions import (
     advance_step,
@@ -624,6 +624,8 @@ def export(
                     add_moved(converted, described, actions, trace, i)
                     if purpose in ("unless-pays", "may-pay") and i + 1 < len(trace):
                         add_unless_payment(converted, trace[i + 1], described)
+                    if purpose == "assist-pay":
+                        add_assist_payment(converted, actions, trace, i, described)
                     kind = converted.get("kind")
                     if kind == "TakeByType" and "take_by_type_limit" in position:
                         converted["limit"] = position["take_by_type_limit"]

@@ -17,6 +17,7 @@ pub mod announced_costs;
 mod ante;
 mod around_the_table;
 mod assigned_results;
+mod assist;
 mod attach_and_instruct;
 mod attach_each;
 mod attached_auras;

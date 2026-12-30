@@ -13,6 +13,7 @@ use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::{Number as _, PaymentCost};
 
 use super::super::activation_payment::ActivationPayment;
+use super::super::assist;
 use super::super::color_for_life;
 use super::super::convoke;
 use super::super::life_for_less;
@@ -67,7 +68,8 @@ impl<L: Layout> Payability<L> {
     }
 
     /// Whether the player casting `c` can pay `cost`, counting the creatures and artifacts
-    /// convoke and improvise may tap, and the life its targets add ([`target_life`]).
+    /// convoke and improvise may tap, the life its targets add ([`target_life`]) and what another
+    /// player could pay for assist ([`assist`]).
     #[inline]
     pub(in crate::casting) fn covers(
         &self,
@@ -77,7 +79,9 @@ impl<L: Layout> Payability<L> {
         entry: &StackEntry<L>,
         cost: PaymentCost<L>,
     ) -> Result<bool, Full> {
-        self.covers_by(s, t, c, entry, cost, self.symbols)
+        Ok(self.covers_by(s, t, c, entry, cost, self.symbols)?
+            || t.can(Capability::Assist)
+                && assist::covers(s, t, c, entry, (cost, self.symbols), self)?)
     }
 
     /// [`Payability::covers`] for a cost that is `symbols` by its own symbols, where the entry does

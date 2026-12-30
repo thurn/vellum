@@ -286,6 +286,16 @@ prompt-pay-up-to =
     .unnamed = Choose times to pay.
     .confirm = Pay { $count }
 
+# Composed: Arena has no card with assist. It is asked on the other players' avatars, as a chosen
+# player is, and its button Decline chooses nobody.
+prompt-assist-helper = Choose a player to help pay.
+
+# Composed: what the player chosen for assist is asked. It is drawn as the payment of any amount of
+# {E} above.
+prompt-assist-pay =
+    .title = Pay how much?
+    .confirm = Pay { $count }
+
 # Composed: the recordings show no choice of how many counters to put, as Esper Terra's "Put up
 # to three lore counters on it" asks. Its words are the card's own, and its button says the
 # number, as Arena's "Submit 0" does (IHPV6yRaFlk 35:30.0). `$counter` is the counter's name

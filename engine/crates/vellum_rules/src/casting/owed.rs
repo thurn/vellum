@@ -297,6 +297,9 @@ pub(super) fn beside_cast<L: Layout>(
 /// The payment of the mana of the spell or ability on top of the stack, which `c` is casting.
 #[inline]
 pub(super) fn paying<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> Paying<L> {
+    if c.assisting().is_some() {
+        return super::assist::paying(s, t, c);
+    }
     let entry = top(s);
     let paying = Paying::of_cast(s, t, entry, c);
     if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {

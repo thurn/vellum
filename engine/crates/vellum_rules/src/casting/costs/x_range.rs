@@ -110,6 +110,7 @@ fn x_range_with_costs(
                 | CastingOption::ReducingExileFromHand { .. }
                 | CastingOption::ReducingExileFromGraveyard { .. }
                 | CastingOption::ReducingTap { .. }
+                | CastingOption::Assist
                 | CastingOption::RemoveCountersForReduction { .. }
                 | CastingOption::Impending { .. }
                 | CastingOption::Awaken { .. }

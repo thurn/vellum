@@ -20,7 +20,7 @@ pub use crate::scratch::{Counts, Scratch};
 use vellum_kernel::{CombatPosition, StepPosition};
 
 use crate::state::{Pending, StackEntry, StackItem, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use crate::turn::paused_step;
 use crate::{
     casting, combat, continuous::layers, mana, objects::face_down, sba, stack::resolve,
@@ -789,6 +789,9 @@ fn pass<L: Layout>(
     a: &mut dyn Answers<L>,
 ) -> Result<(), Full> {
     let player = s.turn().priority();
+    if t.can(Capability::Assist) {
+        s.forget_undone_assists();
+    }
     if s.profile().passes_identical_triggers.contains(player)
         && matches!(
             s.stack().last(),

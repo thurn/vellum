@@ -477,6 +477,17 @@ pub enum CastingOption {
         cost: Cost,
         less: &'static crate::Amount,
     },
+    /// Assist ([CR 702.132a]): "If the total cost to cast a spell with assist includes a generic
+    /// mana component, before you activate mana abilities while casting it, you may choose another
+    /// player. That player has a chance to activate mana abilities. Once that player chooses not to
+    /// activate any more mana abilities, you have a chance to activate mana abilities. Before you
+    /// begin to pay the total cost of the spell, the player you chose may pay for any amount of the
+    /// generic mana in the spell's total cost." It costs nothing and is no way of casting the spell
+    /// of its own: the other player is chosen, and pays, once the total cost is known, beside
+    /// whatever other options the cast uses. Game Plan and Out of Bounds have it.
+    ///
+    /// [CR 702.132a]: https://yawgatog.com/resources/magic-rules/#R702132a
+    Assist,
 }
 
 mod any_number;
@@ -549,6 +560,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::Assist
             | CastingOption::RemoveCountersForReduction { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Awaken { .. }
@@ -628,6 +640,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::Assist
             | CastingOption::RemoveCountersForReduction { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Awaken { .. }

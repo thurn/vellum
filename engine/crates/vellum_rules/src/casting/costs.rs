@@ -286,7 +286,8 @@ fn with_options(
 
 /// The mana still to pay for the spell or ability being cast, once X is announced: its total
 /// cost, less the generic mana objects paid for rather than mana ([`Casting::substituted`])
-/// and the colored mana creatures paid for convoke ([`Casting::paid_colors`]).
+/// and the colored mana creatures paid for convoke ([`Casting::paid_colors`]). While another player
+/// pays for assist it is what they undertook to pay ([`Casting::assisting`]).
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face of the stack entry being paid for"
@@ -306,6 +307,12 @@ pub(super) fn total_cost<L: Layout>(
     } = c.step
     {
         return Ok(cost);
+    }
+    if let Some(generic) = c.assisting() {
+        return Ok(PaymentCost::<L> {
+            generic: L::Mana::from(generic),
+            ..PaymentCost::<L>::default()
+        });
     }
     total_cost_with(s, t, entry, c, 0)
 }
