@@ -210,9 +210,7 @@ impl Ctx {
                 | CounterChoice::MoveChosenCounters { .. }
                 | CounterChoice::SpreadChosenKind { .. }
                 | CounterChoice::SubstituteEachKind { .. },
-            )) => {
-                self.later_choice(c)
-            }
+            )) => self.later_choice(c),
             ChoiceEffect::Joint(joint) => self.joint(joint),
             c @ (ChoiceEffect::KeepAmountSacrificeRest { .. }
             | ChoiceEffect::KeepInHandDiscardRest { .. }

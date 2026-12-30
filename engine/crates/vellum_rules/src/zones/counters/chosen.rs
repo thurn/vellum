@@ -5,7 +5,7 @@
 //! counters those of CR 122.1.
 
 use vellum_card::{CounterChoice, Objects, Players, Prompt, Purpose};
-use vellum_kernel::{Number as _, UnsignedNumber as _};
+use vellum_kernel::Number as _;
 
 use super::together::{Together, listened};
 use super::{Putter, any};
@@ -14,7 +14,7 @@ use crate::card::Stop;
 use crate::ids::{Permanent, Seat};
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use crate::replacement::Full;
+use vellum_kernel::fixed::Full;
 use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
 use crate::zones::tokens::stack::split_one;

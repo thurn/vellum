@@ -8,9 +8,7 @@
 //!
 //! Implements: CR 107.3f
 
-use vellum_card::{
-    Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure, Removed,
-};
+use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure, Removed};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::color_for_life::payable;
