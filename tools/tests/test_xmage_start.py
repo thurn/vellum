@@ -6,7 +6,7 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import xmage_java, xmage_start
+from vellum_tools import xmage_classes, xmage_java, xmage_start
 from vellum_tools.card_facts import Cards, Unsupported
 from vellum_tools.xmage_java import Json
 
@@ -202,6 +202,30 @@ def test_linked_exile_uses_the_source_alias_and_separate_card_aliases() -> None:
         'addCard(Zone.EXILED, playerB, "Forest@vellum_link_playerB_2_exiled_0");',
         'addCard(Zone.EXILED, playerB, "Forest@vellum_link_playerB_2_exiled_1");',
     ]
+
+
+@pytest.mark.parametrize(
+    ("counted", "offset"),
+    [
+        # Dinosaur Headdress, whose materials XMage exiles under the number of the card before it.
+        (
+            "getZoneChangeCounter(equipment.getMainCard().getId()) - 1",
+            "-1, true, false",
+        ),
+        # Cosmium Catalyst.
+        ("getZoneChangeCounter(source.getSourceId()) - 2", "-2, false, false"),
+    ],
+)
+def test_cards_that_crafted_a_permanent_are_exiled_where_its_class_looks(
+    monkeypatch: pytest.MonkeyPatch, counted: str, offset: str
+) -> None:
+    monkeypatch.setattr(xmage_classes, "uses", lambda _card, text: text == counted)
+    commands = xmage_start.linked_exile(
+        "playerA", "source", ["Forest"], Cards({}, {}), "Crafted"
+    )
+    assert commands[-1] == (
+        f'linkExileAtStartWith(playerA, "source", {offset}, "source_exiled_0");'
+    )
 
 
 def test_starting_counters_are_worked_out_once_for_each_text(

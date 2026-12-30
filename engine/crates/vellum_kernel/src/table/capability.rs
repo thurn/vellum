@@ -413,4 +413,8 @@ with_first_capabilities! {
     /// ([`Amount::GreatestDamageThisTurn`]), so dealing damage notes it
     /// ([`crate::State::note_greatest_damage`]).
     GreatestDamage = 377,
+    /// A permanent does something as it becomes attached
+    /// ([`vellum_card::Replaced::ThisAttaches`]), so an instruction that attaches one reads its
+    /// abilities and may ask a player something.
+    ActsAsAttached = 378,
 }

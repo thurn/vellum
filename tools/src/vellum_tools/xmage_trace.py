@@ -39,6 +39,8 @@ FORCED_COSTS = (
     "improvise",
     # The one type offered where no card of the game is a planeswalker.
     "planeswalker-type",
+    # The one card type that the two materials of a craft ability share.
+    "card-type",
 )
 # Others XMage asks when the one answer stands for several identical cards.
 FORCED_CHOICES = ("ChooseObject", "ChooseUpTo")

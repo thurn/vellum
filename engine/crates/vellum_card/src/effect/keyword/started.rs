@@ -3,6 +3,7 @@
 use super::KeywordEffect;
 #[cfg(doc)]
 use crate::effect::Effect;
+use crate::effect::next_spell::names_chosen_card_type;
 
 impl KeywordEffect {
     /// The rule changes it starts that the game numbers and no ability is said to name, so that
@@ -16,6 +17,10 @@ impl KeywordEffect {
             core::slice::from_ref(extra.rule)
         } else if let KeywordEffect::NextSpellMayFlash(next) = self {
             core::slice::from_ref(next.flash)
+        } else if let KeywordEffect::NextSpellFree(_, rule) = self
+            && names_chosen_card_type(rule)
+        {
+            &crate::NEXT_SPELL_OF_TYPE_FREE
         } else if let KeywordEffect::NextSpellFree(_, rule)
         | KeywordEffect::NextSpellHasStorm(_, rule) = self
         {

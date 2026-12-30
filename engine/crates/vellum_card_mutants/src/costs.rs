@@ -313,6 +313,12 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
                         (n.to_string(), CostPart::Materials(chosen))
                     })
                     .collect(),
+                // As many, with no word of their card types.
+                Measure::SharedCardType(n) => {
+                    let measure = Measure::Count(n);
+                    let any = vellum_card::Chosen { measure, ..chosen };
+                    vec![("any types".to_owned(), CostPart::Materials(any))]
+                }
                 // "A Dinosaur, a Merfolk, a Pirate, and a Vampire": the kinds are the filter too.
                 Measure::EachOf(kinds) => {
                     return one_of_each(kinds, Zone::Graveyard, |kinds| {
@@ -493,6 +499,8 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         // The rules pair a card with one other, so no other number is a cost.
         | Measure::SameName(_)
         | Measure::SharedCreatureType(_)
+        // Only craft's materials share a card type.
+        | Measure::SharedCardType(_)
         | Measure::ForMana
         | Measure::UpTo(_)
         | Measure::All

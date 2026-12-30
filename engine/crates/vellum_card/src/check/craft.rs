@@ -17,7 +17,7 @@ pub(super) const fn face(face: &Face) -> Checked {
     while i < abilities.len() {
         let ability = &abilities[i];
         let fits = if ability.is_craft() {
-            ability.is_well_formed_craft() && names_two_to_four_kinds(ability)
+            ability.is_well_formed_craft() && counts_its_materials(ability)
         } else {
             !has_materials(ability)
         };
@@ -38,12 +38,16 @@ pub(super) const fn face(face: &Face) -> Checked {
 }
 
 /// Whether the materials of `ability`, a craft ability, are of a number of kinds the rules
-/// match objects to ([`Measure::EachOf`]). True of materials with any other measure.
-const fn names_two_to_four_kinds(ability: &Ability) -> bool {
-    if let Some(materials) = ability.craft_materials()
-        && let Measure::EachOf(filters) = materials.measure
-    {
+/// match objects to ([`Measure::EachOf`]), or at least two that share a card type
+/// ([`Measure::SharedCardType`]). True of materials with any other measure.
+const fn counts_its_materials(ability: &Ability) -> bool {
+    let Some(materials) = ability.craft_materials() else {
+        return true;
+    };
+    if let Measure::EachOf(filters) = materials.measure {
         2 <= filters.len() && filters.len() <= Measure::MOST_OF_EACH
+    } else if let Measure::SharedCardType(n) = materials.measure {
+        n >= 2
     } else {
         true
     }

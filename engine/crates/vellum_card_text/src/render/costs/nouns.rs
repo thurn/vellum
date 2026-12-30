@@ -55,6 +55,11 @@ impl Ctx {
             Measure::SameName(n) => {
                 format!("{} {} with the same name", number(n), noun.plural(kind))
             }
+            // "Two that share a card type" names no kind of object, so a prompt says what they are.
+            Measure::SharedCardType(1) => noun.indefinite(kind),
+            Measure::SharedCardType(n) => {
+                format!("{} {} that share a card type", number(n), noun.plural(kind))
+            }
             Measure::TotalManaValueX => format!(
                 "one or more {}{}",
                 if chosen.other { "other " } else { "" },

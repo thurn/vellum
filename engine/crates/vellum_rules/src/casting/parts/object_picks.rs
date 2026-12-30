@@ -123,6 +123,7 @@ pub(super) fn pay_with_object<L: Layout>(
         | Measure::DifferentNames(_)
         | Measure::SameName(_)
         | Measure::SharedColor(_)
+        | Measure::SharedCardType(_)
         | Measure::SharedCreatureType(_)
         | Measure::UpTo(_)
         | Measure::ExactlyX

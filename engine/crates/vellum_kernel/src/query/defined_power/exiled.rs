@@ -185,6 +185,26 @@ impl<L: Layout> State<L> {
         usize::try_from(total).unwrap_or(usize::MAX)
     }
 
+    /// The card types that at least `cards` of the cards exiled to craft the card in `slot` have in
+    /// exile, asked before that card has returned (see [CR 702.167c]): "This refers to cards in exile
+    /// that were exiled to pay the activation cost of the craft ability that put this permanent onto
+    /// the battlefield." A token is not a card. None for a card that no craft ability exiled.
+    ///
+    /// [CR 702.167c]: https://yawgatog.com/resources/magic-rules/#R702167c
+    #[cold]
+    #[inline(never)]
+    pub fn types_shared_to_craft(&self, t: &GameTable, slot: L::Slot, cards: u8) -> Types {
+        let materials = self.materials_to_craft(slot);
+        let materials = materials.filter(|slot| !self.object(slot).is_token());
+        (0..u16::BITS)
+            .map(|k| Types(1 << k))
+            .filter(|&one| {
+                let of_it = materials.filter(|slot| self.types_in_exile(t, slot).intersects(one));
+                of_it.count() >= u32::from(cards)
+            })
+            .fold(Types::NONE, Types::union)
+    }
+
     fn types_in_exile(&self, t: &GameTable, slot: L::Slot) -> Types {
         if t.can(Capability::OtherZoneCharacteristics) {
             self.types_without_reach(t, slot)

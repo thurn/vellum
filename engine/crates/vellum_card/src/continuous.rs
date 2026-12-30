@@ -25,16 +25,16 @@ pub use mana_change::{Added, ChosenManaAmount, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
 pub use protection::{Protection, SparedAuras};
 pub use pt_signs::PtSigns;
-pub use rule_change::payment_keyword;
 pub use rule_change::{
     AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CANT_BE_COUNTERED, CrewPower,
     DETAINED, EquipRule, ExiledCasts, FirstKeyword, GOADED, Governed, GraveyardCasts, Group,
     HandSize, IGNORED, LinkedCast, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST,
-    NEXT_SPELL_REDUCTION, Named, PermanentRule, RuleChange, SeatDirection, SpellCost, TriggerCause,
-    TriggerSources, When,
+    NEXT_SPELL_OF_TYPE_FREE, NEXT_SPELL_REDUCTION, Named, PermanentRule, RuleChange, SeatDirection,
+    SpellCost, TriggerCause, TriggerSources, When,
 };
 pub use rule_change::{cap_docs, combat_docs, exile_docs, land_docs, life_docs};
 pub(crate) use rule_change::{next_spell_costs_less_rule, next_spell_has_rule};
+pub use rule_change::{next_spell_of_type_free_rule, payment_keyword};
 
 mod replacement;
 pub use replacement::{
@@ -593,7 +593,9 @@ pub enum Modification {
     /// copiable values captured by this source's entry choice in layer 1: those that the
     /// permanent chosen as this one entered ([`Rewrite::ChoosePermanent`]) had then, whatever
     /// becomes of that permanent later. Only a static ability with no condition that affects
-    /// [`Objects::AttachedTo`] says it. Metamorphic Alteration.
+    /// [`Objects::AttachedTo`] says it. Metamorphic Alteration. Where the permanent chooses a card
+    /// each time it becomes attached ([`Rewrite::ChooseCard`]), it copies "the last chosen card":
+    /// the values printed on it, kept as it was chosen. Dinosaur Headdress.
     ///
     /// [CR 613.1a]: https://yawgatog.com/resources/magic-rules/#R6131a
     CopyEntryChoice,

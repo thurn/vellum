@@ -313,8 +313,10 @@ fn read<L: Layout>(
     let (Some(spec), Some(by)) = (said_by.layer(), by) else {
         unreachable!("a static ability's part names its ability and its controller");
     };
+    let modification = &spec.modifications[usize::from(part)];
+    let sets = !matches!(modification, Modification::ModifyPtBy { .. });
     let number = |amount| {
-        if let Some(value) = amounts::of_last_exiled(s, t, amount, by, member)? {
+        if let Some(value) = amounts::signed_of_exiled(s, t, amount, by, member, sets)? {
             return <L::Pt as vellum_kernel::Number>::try_from_i64(value).ok_or(Full::here());
         }
         if let Some(value) = s.signed_definition(amount, Some(by.you)) {
@@ -323,7 +325,7 @@ fn read<L: Layout>(
         let value = defined(s, t, amount, by, member)?;
         <L::Pt as vellum_kernel::Number>::try_from_usize(value).ok_or(Full::here())
     };
-    Ok(match spec.modifications[usize::from(part)] {
+    Ok(match *modification {
         Modification::DefinePt {
             power: Some(power),
             toughness: None,

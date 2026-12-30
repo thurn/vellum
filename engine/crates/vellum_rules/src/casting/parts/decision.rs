@@ -42,6 +42,8 @@ pub(super) fn choices<L: Layout>(
         let able = if let Measure::EachOf(kinds) = chosen.measure {
             let kinds = materials::Kinds::of(s, t, c.player, itself(entry), chosen, kinds, words);
             kinds.leaving_the_rest(s, picked, able & !picked)
+        } else if let Measure::SharedCardType(_) = chosen.measure {
+            super::shared_card_type::next(s, t, able & !picked, picked, left)
         } else {
             able & !picked
         };
@@ -352,6 +354,7 @@ pub(in crate::casting) fn decision<L: Layout>(
         | Measure::DifferentNames(_)
         | Measure::SameName(_)
         | Measure::SharedColor(_)
+        | Measure::SharedCardType(_)
         | Measure::SharedCreatureType(_)
         | Measure::ExactlyX
         | Measure::HalfUp

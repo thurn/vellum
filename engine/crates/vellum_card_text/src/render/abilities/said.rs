@@ -33,7 +33,8 @@ impl Ctx {
 }
 
 /// `text` with ", where X is `x`" after the first clause that says X: before the ", then"
-/// that follows it, else at the end of its sentence.
+/// that follows it, else at the end of its sentence. Where what comes after ", then" says X too, the
+/// end of the sentence explains both: "draw X cards, then mill X cards, where X is ...".
 pub(super) fn saying_x(text: &str, x: &str) -> String {
     let said = text
         .match_indices('X')
@@ -41,8 +42,11 @@ pub(super) fn saying_x(text: &str, x: &str) -> String {
         .find(|&at| !text[at + 1..].starts_with(|c: char| c.is_alphabetic()));
     let Some(end) = said.and_then(|at| {
         let rest = &text[at..];
-        let end = [rest.find('.'), rest.find(", then ")];
-        end.into_iter().flatten().min().map(|end| at + end)
+        let stop = rest.find('.');
+        let then = rest
+            .find(", then ")
+            .filter(|&then| !rest[then..stop.unwrap_or(rest.len()).max(then)].contains(" X "));
+        [stop, then].into_iter().flatten().min().map(|end| at + end)
     }) else {
         return text.to_owned();
     };

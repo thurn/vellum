@@ -8,8 +8,8 @@ use crate::ability::Ability;
 use crate::continuous::Modification;
 use crate::continuous::Rewrite;
 use crate::{
-    ChoiceEffect, ChosenKind, Colors, Effect, ExceptIx, Filter, Objects, Regeneration, Supertypes,
-    TriggerEvent, Types,
+    ChoiceEffect, ChosenKind, Colors, Effect, ExceptIx, Filter, Objects, Regeneration, Replaced,
+    Supertypes, TriggerEvent, Types,
 };
 
 /// The player a permanent chose as it entered, or a resolution chose
@@ -19,6 +19,15 @@ pub(super) const PLAYER: &str = "the chosen player";
 /// "As this creature enters, choose a player": `this` chooses a value of `kind` as it enters.
 pub(super) fn as_enters(this: &str, kind: ChosenKind) -> String {
     format!("as {this} enters, choose {}", self::kind(kind))
+}
+
+/// "As this artifact enters, choose a card type shared among two exiled cards used to craft it"
+/// ([`Rewrite::ChooseSharedCardType`]).
+pub(super) fn shared_type_as_enters(this: &str, cards: u8) -> String {
+    format!(
+        "as {this} enters, choose a card type shared among {} exiled cards used to craft it",
+        super::words::number(cards)
+    )
 }
 
 /// "As this land enters, choose a color other than red".
@@ -139,6 +148,14 @@ impl Ctx {
     /// "The chosen creature": the permanent the face's object chose as it entered
     /// ([`Rewrite::ChoosePermanent`]), by the card type it was chosen for.
     pub(super) fn chosen_permanent(&self) -> String {
+        let chooses_cards = self.face.is_some_and(|face| {
+            (face.abilities.iter()).any(|ability| {
+                (ability.replacement()).is_some_and(|r| matches!(r.rewrite, Rewrite::ChooseCard(_)))
+            })
+        });
+        if chooses_cards {
+            return "the last chosen card".to_owned();
+        }
         let creature = self.face.is_some_and(|face| {
             face.abilities.iter().any(|ability| {
                 let Some(&Rewrite::ChoosePermanent { among, .. }) = ability
@@ -189,6 +206,34 @@ impl Ctx {
         let into = self.transforms_into(TriggerEvent::Transforms);
         super::clauses::prefix(&mut clauses, &format!("as {this} {into}, "));
         clauses
+    }
+
+    /// "As this Equipment becomes attached to a creature, choose an exiled creature card used to
+    /// craft this Equipment" ([`Replaced::ThisAttaches`]).
+    pub(super) fn chooses_as_attached(
+        &mut self,
+        this: &str,
+        when: Replaced,
+        rewrite: Rewrite,
+    ) -> String {
+        let to = if let Replaced::ThisAttaches(&to) = when {
+            to
+        } else {
+            Filter::Any
+        };
+        let to = self.noun(to, Kind::Permanent).indefinite(Kind::Permanent);
+        let card = if let Rewrite::ChooseCard(of) = rewrite
+            && let Objects::Matching(&Objects::ExiledWithThis, filter) = of
+        {
+            let kind = Kind::Card(None);
+            super::words::with_article(&format!(
+                "exiled {}",
+                self.noun(filter, kind).singular(kind)
+            ))
+        } else {
+            "an exiled card".to_owned()
+        };
+        format!("as {this} becomes attached to {to}, choose {card} used to craft {this}")
     }
 
     /// "It becomes a copy of a creature card exiled with it, except ..." (CR 707.9).

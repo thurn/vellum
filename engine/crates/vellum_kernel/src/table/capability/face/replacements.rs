@@ -113,10 +113,9 @@ pub(super) fn replacement_capabilities(
     if asks_while_paying(replacement) {
         found |= Capability::ManaReplacementOrder.bit();
     }
-    if matches!(replacement.replaces, Replaced::ThisTransforms) {
-        found |= Capability::ActsAsTransforms.bit();
-    } else if matches!(replacement.replaces, Replaced::ThisTurnedFaceUp) {
-        found |= Capability::ActsAsTurnedUp.bit();
+    let acts = acts_as(replacement.replaces);
+    if acts != Capabilities::NONE {
+        found |= acts;
     } else if replacement.replaces.is_destruction() {
         found |= Capability::ReplacesDestruction.bit();
     } else if matches!(replacement.rewrite, vellum_card::Rewrite::EnterAsCopyOf(_)) {
@@ -125,6 +124,17 @@ pub(super) fn replacement_capabilities(
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }
     found
+}
+
+/// What a permanent that does something as it transforms, becomes attached or is turned face up
+/// needs, or nothing for an event of another kind.
+fn acts_as(replaces: Replaced) -> Capabilities {
+    let transforms = matches!(replaces, Replaced::ThisTransforms);
+    let attaches = matches!(replaces, Replaced::ThisAttaches(_));
+    let turned_up = matches!(replaces, Replaced::ThisTurnedFaceUp);
+    Capabilities::when(transforms, Capability::ActsAsTransforms)
+        | Capabilities::when(attaches, Capability::ActsAsAttached)
+        | Capabilities::when(turned_up, Capability::ActsAsTurnedUp)
 }
 
 /// What `rewrite` has the game ask each time damage is dealt to a permanent: whether a planeswalker

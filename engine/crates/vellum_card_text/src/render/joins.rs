@@ -383,8 +383,12 @@ fn reads_sacrificed(walk: impl FnOnce(&mut dyn FnMut(crate::Node<'_>))) -> bool 
 }
 
 /// "Draw X cards, then you may put a permanent card with mana value X or less from your hand
-/// onto the battlefield, where X is ...": one sentence, so that its end explains both.
+/// onto the battlefield, where X is ...", or "draw X cards, then mill X cards, where X is that
+/// creature's power": one sentence, so that its end explains both.
 fn draws_and_puts_x(before: &Effect, after: &Effect) -> bool {
+    if let (Effect::Draw { count, .. }, Effect::Mill { count: milled, .. }) = (before, after) {
+        return count == milled && reads_sacrificed(|visit| count.walk(visit));
+    }
     let (Effect::Draw { count, .. }, Effect::Choose { hidden: true, .. }) = (before, after) else {
         return false;
     };

@@ -2274,11 +2274,14 @@ public final class VellumForgeHarness {
             public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
                 // "One or more other artifacts you control with total mana value X": the total is no
                 // property of a card, and the picks say how many there are.
-                String type = getType().split("\\+withTotalCMCEQ")[0];
+                // "Two that share a card type": what they share is no property of one card either,
+                // and Vellum offered only picks that share one.
+                String costType = getType().replace("+withSharedCardType", "");
+                String type = costType.split("\\+withTotalCMCEQ")[0];
                 CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(getFrom()),
                         type.split(";"), payer, ability.getHostCard(), ability);
                 candidates = CardLists.filter(candidates, CardPredicates.canExiledBy(ability, effect));
-                if (!type.equals(getType())) {
+                if (!type.equals(costType)) {
                     CardCollection exiled = new CardCollection();
                     while (!picks.isEmpty()) {
                         Card card = (Card) resolvePick(picks.poll(), List.copyOf(candidates));

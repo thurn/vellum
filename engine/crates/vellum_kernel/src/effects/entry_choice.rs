@@ -1,6 +1,8 @@
 //! "As this Aura enters, choose a creature. Enchanted creature is a copy of the chosen creature":
 //! the copiable values an attachment keeps from the permanent chosen as it entered
-//! ([`Continuous::EntryChoice`]), and the copy effects its static ability makes with them.
+//! ([`Continuous::EntryChoice`]), and the copy effects its static ability makes with them. "Equipped
+//! creature is a copy of the last chosen card" keeps those of a card in the same way, and a card
+//! chosen later takes their place.
 //!
 //! The values are read once, as the effect first begins to apply, so they stay the same whatever
 //! becomes of the chosen permanent (see [CR 707.2]). They are an effect on the attachment that
@@ -55,8 +57,9 @@ fn settled<L: Layout>(e: &ContinuousEffect<L>) -> bool {
 }
 
 impl<L: Layout> State<L> {
-    /// Has `attachment`, which just entered, keep `values`, those of the permanent chosen as it
-    /// did. The layer results are stale from here.
+    /// Has `attachment` keep `values`, those of the permanent chosen as it entered or of the card
+    /// chosen as it became attached, in place of any it kept before. The layer results are stale
+    /// from here.
     ///
     /// # Errors
     ///
@@ -68,7 +71,16 @@ impl<L: Layout> State<L> {
         attachment: Permanent<L>,
         values: Copiable<L>,
     ) -> Result<(), Full> {
-        let source = self.card_really_is(attachment.slot());
+        let slot = attachment.slot();
+        let source = self.card_really_is(slot);
+        let before = |e: &ContinuousEffect<L>| {
+            matches!(e.payload, Payload::EntryChoice(_))
+                && matches!(e.affected, Affects::Object { slot: on, .. } if on == slot)
+        };
+        if self.effects.of(Kinds::ENTRY_CHOICE).iter().any(before) {
+            let done = self.effects.end(|e| !before(e));
+            self.settle_ended(done);
+        }
         let kept = Continuous::EntryChoice(attachment, values);
         self.start_effect(source, kept, Duration::Indefinite)?;
         self.flags.derived_dirty = true;

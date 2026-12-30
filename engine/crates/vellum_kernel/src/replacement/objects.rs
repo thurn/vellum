@@ -224,6 +224,7 @@ pub(super) fn with_objects(
             Replaced::None
             | Replaced::ThisEnters
             | Replaced::ThisTransforms
+            | Replaced::ThisAttaches(_)
             | Replaced::ThisTurnedFaceUp
             | Replaced::Draw(..)
             | Replaced::DrawOfAny(_)
@@ -327,6 +328,8 @@ pub(super) fn with_objects(
             | Rewrite::ChooseByOpponent(_)
             | Rewrite::ChooseNamesWithOpponent { .. }
             | Rewrite::ChooseRandomNumber { .. }
+            | Rewrite::ChooseCard(_)
+            | Rewrite::ChooseSharedCardType(_)
             | Rewrite::Multiply(_)
             | Rewrite::Plus(_)
             | Rewrite::OneThenChangeRule

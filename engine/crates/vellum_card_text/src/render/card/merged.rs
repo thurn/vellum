@@ -305,9 +305,17 @@ fn first_discounted_with_flash(before: &Ability, ability: &Ability) -> bool {
 fn entry_choice_or_its_mana(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
     if tapped_then_chooses_color(before, ability) {
         let first = format!("{} enters tapped", ctx.this);
-        let chooses = match ability.replacement().and_then(excluded_colors) {
-            Some(colors) => as_enters_other_than("it", colors),
-            None => "as it enters, choose a color".to_owned(),
+        let shared = ability.replacement().and_then(|r| match r.rewrite {
+            Rewrite::ChooseSharedCardType(n) => Some(n),
+            _ => None,
+        });
+        let chooses = if let Some(cards) = shared {
+            crate::render::chosen::shared_type_as_enters("it", cards)
+        } else {
+            match ability.replacement().and_then(excluded_colors) {
+                Some(colors) => as_enters_other_than("it", colors),
+                None => "as it enters, choose a color".to_owned(),
+            }
         };
         return Some(sentences(&[first, chooses]));
     }
@@ -368,7 +376,7 @@ fn tapped_then_chooses_color(before: &Ability, ability: &Ability) -> bool {
             }),
             Some(Replacement {
                 replaces: Replaced::ThisEnters,
-                rewrite: Rewrite::Choose(ChosenKind::Color, _),
+                rewrite: Rewrite::Choose(ChosenKind::Color, _) | Rewrite::ChooseSharedCardType(_),
             }),
         )
     )

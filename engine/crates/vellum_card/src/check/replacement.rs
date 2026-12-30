@@ -208,6 +208,8 @@ impl Scope<'_> {
                 | Rewrite::ChooseByOpponent(_)
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::ChooseRandomNumber { .. }
+                | Rewrite::ChooseCard(_)
+                | Rewrite::ChooseSharedCardType(_)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
                 | Rewrite::ExileAndTakeTurn

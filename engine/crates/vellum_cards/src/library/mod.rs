@@ -122,6 +122,7 @@ pub mod counters;
 pub mod counters_and_shields;
 pub mod counters_of;
 pub mod craft;
+pub mod craft_materials;
 pub mod created_tokens;
 pub mod crew_and_day;
 pub mod crimes;

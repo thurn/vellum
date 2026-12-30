@@ -3,7 +3,7 @@
 //! ([`storm_spells`]).
 
 use super::Players;
-use crate::continuous::{Governed, RuleChange, When};
+use crate::continuous::{ChosenKind, Governed, RuleChange, When};
 use crate::counter::CounterKind;
 use crate::filter::Filter;
 
@@ -69,6 +69,17 @@ pub const fn free_spells(rule: &'static RuleChange) -> Option<&'static Filter> {
     } else {
         None
     }
+}
+
+/// Whether `rule`, which a [`crate::KeywordEffect::NextSpellFree`] has, is about spells "of the chosen
+/// type": the card type that the permanent with the ability chose
+/// ([`crate::ChosenKind::CardType`]). It starts the one of [`crate::NEXT_SPELL_OF_TYPE_FREE`] for
+/// that type. Apex Observatory.
+pub const fn names_chosen_card_type(rule: &'static RuleChange) -> bool {
+    matches!(
+        free_spells(rule),
+        Some(Filter::Chosen(ChosenKind::CardType))
+    )
 }
 
 /// "The next [kind of] spell [player] casts this turn has storm"

@@ -359,13 +359,24 @@ def linked_exile(
     joined = ", ".join(map(java_string, aliases))
     zone_offset = 0
     main_card = False
-    if card_name and xmage_classes.uses(
-        card_name, "permanent.getMainCard().getZoneChangeCounter(game) - 1"
+    if card_name and any(
+        xmage_classes.uses(card_name, counted)
+        for counted in (
+            "permanent.getMainCard().getZoneChangeCounter(game) - 1",
+            # Dinosaur Headdress and Wretched Bonemass.
+            "getZoneChangeCounter(equipment.getMainCard().getId()) - 1",
+            "permanent.getMainCard().getId(), permanent.getZoneChangeCounter(game) - 1",
+        )
     ):
         zone_offset = -1
         main_card = True
-    elif card_name and xmage_classes.uses(
-        card_name, "CardUtil.getExileZoneId(game, source, -2)"
+    elif card_name and any(
+        xmage_classes.uses(card_name, counted)
+        for counted in (
+            "CardUtil.getExileZoneId(game, source, -2)",
+            # Cosmium Catalyst.
+            "getZoneChangeCounter(source.getSourceId()) - 2",
+        )
     ):
         zone_offset = -2
     save_state = bool(

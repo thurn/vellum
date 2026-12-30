@@ -182,6 +182,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 Measure::Count(n)
                 | Measure::SameName(n)
                 | Measure::SharedColor(n)
+                | Measure::SharedCardType(n)
                 | Measure::SharedCreatureType(n) => {
                     out.count = Some(n);
                 }

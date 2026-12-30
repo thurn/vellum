@@ -4,7 +4,10 @@
 use super::Ctx;
 use super::filters::{Kind, names_noncreatures};
 use crate::continuous::When;
-use crate::effect::{Amount, KeywordEffect, NextSpellFlash, Players, free_spells, storm_spells};
+use crate::effect::{
+    Amount, KeywordEffect, NextSpellFlash, Players, free_spells, names_chosen_card_type,
+    storm_spells,
+};
 use crate::{Filter, RuleChange};
 
 impl Ctx {
@@ -23,6 +26,13 @@ impl Ctx {
                 )]
             }
             KeywordEffect::NextSpellFree(player, free) => {
+                // "The next spell you cast this turn of the chosen type".
+                if names_chosen_card_type(free) {
+                    let next = self.next_spell_of(player, "spell");
+                    return vec![format!(
+                        "{next} of the chosen type can be cast without paying its mana cost"
+                    )];
+                }
                 let spells = *free_spells(free).unwrap_or(&Filter::Any);
                 let spell = self.noun(spells, Kind::Spell).singular(Kind::Spell);
                 let next = self.next_spell_of(player, &spell);

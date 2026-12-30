@@ -23,6 +23,7 @@ use crate::replacement::protection;
 use crate::state::{Continuous, Duration, LayerChange, State};
 use crate::table::{Capability, GameTable};
 
+mod as_attached;
 pub(crate) mod each_to_opponent;
 
 /// Whether the Aura in `aura`, on the battlefield, may enchant the object in `host`, on the
@@ -638,12 +639,22 @@ fn attach_one<L: Layout>(
         .permanent_at(attached)
         .expect("a selected attachment");
     let target = game.state.permanent_at(host).expect("a selected host");
+    let chosen = if game.table.can(Capability::ActsAsAttached) {
+        as_attached::chosen(game, attached, host)?
+    } else {
+        None
+    };
     // Moving from another host is becoming unattached from it (see CR 701.3d).
     if game.state.object(attached).attached_to().is_some() {
         crate::stack::trigger::unattaching(game.state, game.table, attached)?;
         end_while_attached(game.state, attachment);
     }
     game.state.attach(attachment, target);
+    // Before the layers are read again, so that what it is attached to is never a copy of the
+    // card chosen before.
+    if let Some(values) = chosen {
+        game.state.keep_entry_choice(attachment, values)?;
+    }
     if !aura {
         stop_being_a_creature(game.state, game.table, attachment)?;
     }

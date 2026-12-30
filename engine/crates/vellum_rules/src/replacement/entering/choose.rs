@@ -17,7 +17,7 @@
 //! Implements: none. Asks the choice the parent module's rule makes.
 
 use vellum_card::{ChosenKind, Colors, Face, Filter, Prompt, Purpose, Rewrite, Words};
-use vellum_kernel::chosen::{ANOTHER, ChosenValue};
+use vellum_kernel::chosen::{ANOTHER, CARD_TYPES, ChosenValue};
 use vellum_kernel::memos::{LinkKind, Memo};
 use vellum_kernel::query::Copiable;
 
@@ -245,6 +245,34 @@ pub(crate) fn two_colors<L: Layout>(
         }
     }
     Ok(ChosenValue::Color(chosen))
+}
+
+/// "As this enters, choose a card type shared among two exiled cards used to craft it"
+/// ([`Rewrite::ChooseSharedCardType`]): one card type of those that at least `cards` of the materials
+/// have ([`State::types_shared_to_craft`]), chosen by `player` before the permanent enters (see CR
+/// 614.12a at [`by_opponent`]). With no such type nothing is chosen.
+///
+/// Out of line: only a game with such a card comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn shared_card_type<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    cards: u8,
+) -> Result<(), Full> {
+    let shared = s.types_shared_to_craft(t, slot, cards);
+    let asked = (Prompt::new(Purpose::CardType), Bitboard::single(slot));
+    let keep = |n| shared.intersects(CARD_TYPES[usize::from(n)].0);
+    let (d, _) = catalog::page(t, player, ChosenKind::CardType, asked, &keep, 0)?;
+    if d.is_empty() {
+        return Ok(());
+    }
+    let chosen = d.candidates.option(answer(s, sink, &d)?);
+    let value = catalog::value(ChosenKind::CardType, chosen);
+    sink.chosen.push((slot, value))
 }
 
 /// The anchor word of `face`, the face the permanent in `slot` enters with, that `player`

@@ -167,6 +167,8 @@ impl Change {
             | Rewrite::ChooseByOpponent(_)
             | Rewrite::ChooseNamesWithOpponent { .. }
             | Rewrite::ChooseRandomNumber { .. }
+            | Rewrite::ChooseCard(_)
+            | Rewrite::ChooseSharedCardType(_)
             | Rewrite::Madness
             | Rewrite::RevealAndPutOnBottom
             | Rewrite::RevealAndShuffleIntoLibrary

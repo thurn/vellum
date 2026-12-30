@@ -371,7 +371,7 @@ pub(super) fn chosen_rewrite(rewrite: Rewrite) -> Option<(&'static str, Rewrite)
         Rewrite::Choose(ChosenKind::Opponent, among) => {
             Some(("Player", Rewrite::Choose(ChosenKind::Player, among)))
         }
-        Rewrite::Choose(ChosenKind::CardType, Some(_)) => {
+        Rewrite::ChooseSharedCardType(_) | Rewrite::Choose(ChosenKind::CardType, Some(_)) => {
             Some(("any card type", Rewrite::Choose(ChosenKind::CardType, None)))
         }
         Rewrite::Choose(ChosenKind::CreatureType, Some(_)) => Some((

@@ -18869,5 +18869,111 @@
       "determine the controller of a delayed triggered ability, see rules ",
       "603.7d-g.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Eye of Ojer Taq",
+    "scenario": [
+      "Eye of Ojer Taq crafts with a permanent and a card that share a card ",
+      "type"
+    ],
+    "reason": [
+      "Forge carries out what an entering permanent chooses before it hands ",
+      "the crafted permanent the cards its craft cost exiled, so Apex ",
+      "Observatory finds no shared card type and has none chosen."
+    ],
+    "code": "forge-game/src/main/java/forge/game/GameAction.java#changeZone",
+    "cr": [
+      "CR 702.167c (https://yawgatog.com/resources/magic-rules/#R702167c): ",
+      "\"An ability of a permanent may refer to the exiled cards used to ",
+      "craft it. This refers to cards in exile that were exiled to pay the ",
+      "activation cost of the craft ability that put this permanent onto the ",
+      "battlefield.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Eye of Ojer Taq",
+    "scenario": [
+      "Apex Observatory chooses one of two card types that its materials share"
+    ],
+    "reason": [
+      "Forge carries out what an entering permanent chooses before it hands ",
+      "the crafted permanent the cards its craft cost exiled, so Apex ",
+      "Observatory finds no shared card type and has none chosen."
+    ],
+    "code": "forge-game/src/main/java/forge/game/GameAction.java#changeZone",
+    "cr": [
+      "CR 702.167c (https://yawgatog.com/resources/magic-rules/#R702167c): ",
+      "\"An ability of a permanent may refer to the exiled cards used to ",
+      "craft it. This refers to cards in exile that were exiled to pay the ",
+      "activation cost of the craft ability that put this permanent onto the ",
+      "battlefield.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Eye of Ojer Taq",
+    "scenario": [
+      "Apex Observatory offers a free spell after it was destroyed in response"
+    ],
+    "reason": [
+      "Forge carries out what an entering permanent chooses before it hands ",
+      "the crafted permanent the cards its craft cost exiled, so Apex ",
+      "Observatory finds no shared card type and has none chosen."
+    ],
+    "code": "forge-game/src/main/java/forge/game/GameAction.java#changeZone",
+    "cr": [
+      "CR 702.167c (https://yawgatog.com/resources/magic-rules/#R702167c): ",
+      "\"An ability of a permanent may refer to the exiled cards used to ",
+      "craft it. This refers to cards in exile that were exiled to pay the ",
+      "activation cost of the craft ability that put this permanent onto the ",
+      "battlefield.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eye of Ojer Taq",
+    "scenario": [
+      "Apex Observatory chooses no type where one of its two materials was a ",
+      "token"
+    ],
+    "reason": [
+      "XMage compares how many of the exiled cards have a type with how many ",
+      "there are, so the one card left beside a token counts as two cards ",
+      "that share its types, and it asks for one."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/e/EyeOfOjerTaq.java#ChooseCardTypeEffect.apply"
+    ],
+    "cr": [
+      "CR 702.167c (https://yawgatog.com/resources/magic-rules/#R702167c): ",
+      "\"An ability of a permanent may refer to the exiled cards used to ",
+      "craft it. This refers to cards in exile that were exiled to pay the ",
+      "activation cost of the craft ability that put this permanent onto the ",
+      "battlefield.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Paleontologist's Pick-Axe",
+    "scenario": [
+      "Dinosaur Headdress copies its last chosen card again once it ",
+      "transforms back"
+    ],
+    "reason": [
+      "Forge gives the equipped creature a copy effect that lasts until the ",
+      "Equipment is unattached, so the creature stays a copy while the ",
+      "Equipment has its front face up, which has no such ability."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/p/paleontologists_pick_axe_dinosaur_headdress",
+      ".txt#SVar:DBClone"
+    ],
+    "cr": [
+      "CR 712.6c (https://yawgatog.com/resources/magic-rules/#R7126c): ",
+      "\"While a double-faced permanent has its front face up, it has only ",
+      "the characteristics of its front face.\""
+    ]
   }
 ]

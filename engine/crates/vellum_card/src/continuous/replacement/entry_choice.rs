@@ -5,7 +5,7 @@
 use super::{ChosenKind, Replacement, Rewrite};
 use crate::characteristics::{Colors, Keywords};
 use crate::counter::CounterKind;
-use crate::effect::Players;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::index::ExceptIx;
 use crate::mana::ManaColor;
@@ -116,6 +116,27 @@ impl Replacement {
     /// remembers the type for as long as it stays ([`Replacement::choose_as_enters`]).
     pub const fn choose_card_type_as_enters_among(among: &'static Filter) -> Replacement {
         Replacement::this_enters(Rewrite::Choose(ChosenKind::CardType, Some(among)))
+    }
+
+    /// "As this enters, choose a card type shared among `cards` exiled cards used to craft it"
+    /// ([CR 702.167c]): a type that at least that many of the materials have, as they are in exile.
+    /// So a land that was a creature as it was exiled is a land alone. Where there is no such type,
+    /// as when the materials were tokens, nothing is chosen. The permanent remembers the type for as
+    /// long as it stays ([`Replacement::choose_as_enters`]). Apex Observatory.
+    ///
+    /// [CR 702.167c]: https://yawgatog.com/resources/magic-rules/#R702167c
+    pub const fn choose_shared_card_type_as_enters(cards: u8) -> Replacement {
+        Replacement::this_enters(Rewrite::ChooseSharedCardType(cards))
+    }
+
+    /// "As this becomes attached to a [permanent `to` accepts], choose [one of `cards`]"
+    /// ([`super::Replaced::ThisAttaches`], [`Rewrite::ChooseCard`]). Its controller is asked each
+    /// time it becomes attached, and may choose the same card again. Dinosaur Headdress.
+    pub const fn choose_as_attached(to: &'static Filter, cards: Objects) -> Replacement {
+        Replacement {
+            replaces: super::Replaced::ThisAttaches(to),
+            rewrite: Rewrite::ChooseCard(cards),
+        }
     }
 
     /// "As this enters, choose a color other than red" (Thriving Bluff): a color other than the
@@ -460,6 +481,7 @@ impl Rewrite {
         matches!(
             self,
             Rewrite::Choose(..)
+                | Rewrite::ChooseSharedCardType(_)
                 | Rewrite::ChooseByOpponent(_)
                 | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::EntersAttachedToChosen(_)

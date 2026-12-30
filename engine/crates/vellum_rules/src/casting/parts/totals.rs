@@ -69,6 +69,7 @@ impl Total {
             | Measure::DifferentNames(_)
             | Measure::SameName(_)
             | Measure::SharedColor(_)
+            | Measure::SharedCardType(_)
             | Measure::SharedCreatureType(_)
             | Measure::EachOf(_)
             | Measure::UpTo(_)
