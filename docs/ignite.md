@@ -402,12 +402,11 @@ The verbs an agent uses while working:
   another workspace, a card's name or a package that does not exist, is refused
   before anything is listed or built, unless a check of the newest listing
   matches it. Listing the family whole to refuse it built every test program.
-  Before this, a
-  prefixed name listed every package changed since the newest listing, which was
-  most of the workspace once a tree moved to a newer base: in the 24 hours to
-  10:30 AM Pacific on 2026-12-23, 176 builds that compiled the test programs of
-  eight or more packages took 36 of the 56 core-hours of the agents' Rust test
-  builds.
+  Before this, a prefixed name listed every package changed since the newest
+  listing, which was most of the workspace once a tree moved to a newer base: in
+  the 24 hours to 10:30 AM Pacific on 2026-12-23, 176 builds that compiled the
+  test programs of eight or more packages took 36 of the 56 core-hours of the
+  agents' Rust test builds.
 
   A name with a family's prefix is looked for in that family alone. When such a
   name matches nothing there, it is refused without listing the families whose
