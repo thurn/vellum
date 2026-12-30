@@ -134,7 +134,6 @@ was not found and fixed in the same session. Newest first.
   operand outside it is silently nothing. Guard: the scenario "attacking, it
   becomes a copy of the creature the opponent reveals".
 
-
 - Embiggen gave +2/+2 instead of +3/+3 to a legendary creature that Unnatural
   Selection had made a creature type no card of the game names. The set of a
   permanent's subtypes numbers only the types that the game's cards name, so
