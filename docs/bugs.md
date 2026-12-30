@@ -13,12 +13,14 @@ was not found and fixed in the same session. Newest first.
   from one permanent, because `Permanent` names both. Guard:
   `each_token_entering_together_gets_one_counter_from_that_creature` in
   `vellum_rules_tests`.
+
 - A game whose cards asked for more than two ways of paying a cost beside a
   cast's others, as Osteomancer Adept's two ways to forage with any other such
   permission, was refused before its first choice. A cast named the way by one
   of the two codes left in `Castings`, and nothing tied that limit to the number
   of cards a game holds. The number now has a byte of its own. Guard:
   `osteomancer_adept_shares_a_deck_with_other_cards_that_add_a_cost_to_a_cast`.
+
 - A static bonus counting what the defending player owns, such as "+X/+0, where
   X is the number of lands defending player owns", passed the card checks once
   bonuses could count for that player, and would have stopped the game as its
@@ -26,11 +28,13 @@ was not found and fixed in the same session. Newest first.
   player. No card says it. The card table now refuses it. Guard:
   `a_bonus_counting_what_the_defending_player_owns_is_refused` in
   `vellum_kernel`.
+
 - Decoy Gambit, while being written, let a creature's controller choose that its
   caster draws a card when the draw could not happen (Narset's limit), so the
   creature stayed and nothing was drawn (CR 121.3a). No type ties a choice that
   offers a draw to the draw being possible. Guard: the Decoy Gambit scenario
   "only one opponent can give a card while you may draw one each turn".
+
 - The player chosen to pick the second target "that opponent chooses" was read
   from the first target's controller without asking whether they were still in
   the game. No type tells a seat from a seated player. Guard: the chooser is now
