@@ -394,12 +394,16 @@ impl Timeline {
             .queue_turn_ends
             .filter(|until| now >= *until)
             .map(|_| self.ended.len() + 1);
-        self.limited_passes.iter().copied().chain(running).map(|pass| {
-            line(
-                "queue",
-                format!("in pass {pass}: {}", limit_ended().trim_end()),
-            )
-        })
+        self.limited_passes
+            .iter()
+            .copied()
+            .chain(running)
+            .map(|pass| {
+                line(
+                    "queue",
+                    format!("in pass {pass}: {}", limit_ended().trim_end()),
+                )
+            })
     }
 
     /// The lines that account for the landing's time up to `now`, given that the last pass's
