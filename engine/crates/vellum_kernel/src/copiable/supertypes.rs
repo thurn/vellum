@@ -36,6 +36,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::SetCardTypes(_)
                 | CopyChange::CreatureType(_)
+                | CopyChange::OnlySubtype(_)
                 | CopyChange::Name(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost

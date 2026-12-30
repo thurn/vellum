@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A token that The Eleventh Hour made as a copy of a crewed Vehicle was still a
+  Vehicle. The card said `CopyChange::CreatureType`, which replaces creature
+  types only, though its ruling says the token loses every non-Alien subtype. It
+  now says `CopyChange::OnlySubtype`. Guard: the card's scenario copying a
+  crewed Vehicle. No check reads rulings against definitions.
+
 - Absorb Identity returned its target creature and then never asked whether
   Shapeshifters become copies of it. The may step took a target that had moved
   for one that was never chosen. It now also looks for the target's last known

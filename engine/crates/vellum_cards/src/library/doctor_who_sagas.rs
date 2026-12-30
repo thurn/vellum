@@ -1,5 +1,6 @@
 //! Saga chapters of the Doctor Who Sagas that pay, permit or destroy as they resolve.
 
+use vellum_card::Subtype;
 use vellum_card_shared::props::Prop;
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
@@ -13,6 +14,12 @@ const HEAVEN: &str = names::HEAVEN_SENT;
 const FENRIC: &str = names::THE_CURSE_OF_FENRIC;
 const DAY: &str = names::THE_DAY_OF_THE_DOCTOR;
 const DOCTOR: &str = names::THE_SECOND_DOCTOR;
+const ELEVENTH: &str = names::THE_ELEVENTH_HOUR;
+const COPTER: &str = names::SMUGGLERS_COPTER;
+const BASTION: &str = names::KARNS_BASTION;
+const PILOT: &str = Prop::Vanilla;
+const PRISONER: &str = "Prisoner Zero";
+const ARBOR: &str = names::DRYAD_ARBOR;
 const MYR: &str = names::DARKSTEEL_MYR;
 const ISLAND: &str = names::ISLAND;
 const MOUNTAIN: &str = names::MOUNTAIN;
@@ -154,9 +161,59 @@ const PERMISSION: &[Scenario] = &[
         ]),
 ];
 
+/// "Create a token that's a copy of target creature, except it's a legendary Alien named
+/// Prisoner Zero." The token loses any non-Alien subtypes, such as Vehicle. Crewing is not
+/// copied, so a Vehicle's token is no creature and can't have a creature type (CR 205.3d).
+const PRISONER_ZERO: &[Scenario] = &[
+    Scenario::new("Prisoner Zero copying a crewed Vehicle is no longer a Vehicle")
+        .interaction(&[COPTER, BASTION])
+        .battlefield(
+            P0,
+            &[COPTER, PILOT, BASTION, ISLAND, ISLAND, ISLAND, ISLAND],
+        )
+        .permanents(
+            P0,
+            &[Permanent::new(ELEVENTH).counters(CounterKind::Lore, 2)],
+        )
+        .library(P0, &[ISLAND; 3])
+        .library(P1, &[ISLAND; 3])
+        .actions(&[
+            ME.activates(COPTER, 2),
+            Resolve,
+            ME.activates(BASTION, 1),
+            Resolve,
+            ME.picks_up_to(ELEVENTH),
+            ME.targets(COPTER),
+            Resolve,
+            ME.controls(PRISONER, 1),
+            ME.has_subtype(PRISONER, Subtype::Vehicle, false),
+            ME.has_subtype(PRISONER, Subtype::Alien, false),
+        ]),
+    Scenario::new("Prisoner Zero copying a land creature is only an Alien")
+        .interaction(&[ARBOR, BASTION])
+        .battlefield(P0, &[ARBOR, BASTION, ISLAND, ISLAND, ISLAND, ISLAND])
+        .permanents(
+            P0,
+            &[Permanent::new(ELEVENTH).counters(CounterKind::Lore, 2)],
+        )
+        .library(P0, &[ISLAND; 3])
+        .library(P1, &[ISLAND; 3])
+        .actions(&[
+            ME.activates(BASTION, 1),
+            Resolve,
+            ME.picks_up_to(ELEVENTH),
+            Resolve,
+            ME.controls(PRISONER, 1),
+            ME.has_subtype(PRISONER, Subtype::Alien, true),
+            ME.has_subtype(PRISONER, Subtype::Dryad, false),
+            ME.has_subtype(PRISONER, Subtype::Forest, false),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (JUDOON, PAIR),
     (HEAVEN, LAST_DAMAGE),
     (FENRIC, DESTRUCTION),
     (DAY, PERMISSION),
+    (ELEVENTH, PRISONER_ZERO),
 ];

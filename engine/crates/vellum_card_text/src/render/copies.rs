@@ -181,6 +181,7 @@ impl Ctx {
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::CreatureType(_)
+                | CopyChange::OnlySubtype(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
@@ -339,7 +340,7 @@ impl Ctx {
                 let lose = if plural { "they lose" } else { "it loses" };
                 format!("{is} {types} and {lose} all other card types")
             }
-            CopyChange::CreatureType(subtype) => {
+            CopyChange::CreatureType(subtype) | CopyChange::OnlySubtype(subtype) => {
                 format!("{is} {}", with_article(subtype.name()))
             }
             CopyChange::Name(name) => format!("{possessive} name is {name}"),
@@ -478,6 +479,7 @@ impl Ctx {
                     | CopyChange::StartingLoyaltyOfSacrificed
                     | CopyChange::WithSupertypes(_)
                     | CopyChange::CreatureType(_)
+                    | CopyChange::OnlySubtype(_)
                     | CopyChange::Has(_)
                     | CopyChange::WithoutManaCost
                     | CopyChange::IfCreature { .. }

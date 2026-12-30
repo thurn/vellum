@@ -325,6 +325,7 @@ impl<L: Layout> Copiable<L> {
     /// - [`CopyChange::WithoutSupertypes`] and [`CopyChange::WithSupertypes`] say nothing new
     ///   unless a later exception changed supertypes.
     /// - [`CopyChange::PowerToughness`], [`CopyChange::Name`], [`CopyChange::CreatureType`],
+    ///   [`CopyChange::OnlySubtype`],
     ///   [`CopyChange::SetCardTypes`], [`CopyChange::Colors`] and [`CopyChange::KeepColors`] set a value, and the last
     ///   exception to set it wins ([CR 707.9b]): "The final set of values for that
     ///   characteristic becomes part of the copiable values of the copy." Setting it again to
@@ -368,6 +369,7 @@ impl<L: Layout> Copiable<L> {
             | CopyChange::HalfLastPowerToughnessUp
             | CopyChange::Name(_)
             | CopyChange::CreatureType(_)
+            | CopyChange::OnlySubtype(_)
             | CopyChange::SetCardTypes(_) => last,
             CopyChange::Colors(_) | CopyChange::KeepColors => last && self.read.at(place) == read,
             CopyChange::AddColors(_) => self.read.at(place) == read,
@@ -488,6 +490,7 @@ impl<L: Layout> Copiable<L> {
                             | CopyChange::StartingLoyaltyOfSacrificed
                             | CopyChange::WithSupertypes(_)
                             | CopyChange::CreatureType(_)
+                            | CopyChange::OnlySubtype(_)
                             | CopyChange::AddSubtype(_)
                             | CopyChange::AddCardTypes(_)
                             | CopyChange::SetCardTypes(_)
@@ -766,6 +769,7 @@ impl<L: Layout> Copiable<L> {
                     | CopyChange::AddCardTypes(_)
                     | CopyChange::SetCardTypes(_)
                     | CopyChange::CreatureType(_)
+                    | CopyChange::OnlySubtype(_)
                     | CopyChange::Name(_)
                     | CopyChange::WithoutSupertypes(_)
                     | CopyChange::StartingLoyalty(_)

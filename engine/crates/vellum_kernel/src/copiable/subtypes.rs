@@ -97,6 +97,12 @@ impl<L: Layout> Copiable<L> {
                     let others = subtypes.without_types(t.subtypes(), subtype.card_type());
                     with(others, subtype, read)
                 }
+                // "The token loses any non-Alien subtypes it has": those of every card type go,
+                // and the named one stays if the copy can have it (see CR 205.3d).
+                CopyChange::OnlySubtype(subtype) if types.intersects(subtype.card_type()) => {
+                    with(GameSubtypes::NONE, subtype, read)
+                }
+                CopyChange::OnlySubtype(_) => GameSubtypes::NONE,
                 // See CR 205.1a: "If an object’s card type is removed, the subtypes correlated with
                 // that card type will remain if they are also the subtypes of a card type the
                 // object currently has; otherwise, they are also removed".
