@@ -58,14 +58,10 @@ impl Ctx {
             .is_some_and(|wording| wording.names_the_number())
     }
 
-    /// The word between a counter and the permanents that have it, "for each quest counter among
-    /// permanents you control" ([`crate::Wording::says_among`]), where another card says "on".
-    pub(super) fn among_or_on(&self) -> &'static str {
-        if self.wording.is_some_and(|wording| wording.names_among()) {
-            "among"
-        } else {
-            "on"
-        }
+    /// Whether the text says "for each quest counter among permanents you control", where another
+    /// card says "on" ([`crate::Wording::says_among`]).
+    pub(super) fn says_among(&self) -> bool {
+        self.wording.is_some_and(|wording| wording.names_among())
     }
 
     /// "Return this card to your hand", said of the card a permanent of yours became

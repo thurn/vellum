@@ -250,10 +250,13 @@ impl Ctx {
                 let others = self.counted_objects(objects);
                 return format!("+1/+1 for each {} counter on {others}", kind.name());
             }
+            if self.says_among() {
+                let among = self.counted_objects(objects);
+                return format!("+1/+1 for each {} counter among {among}", kind.name());
+            }
             return format!(
-                "+1/+1 for each {} counter {} {}",
+                "+1/+1 for each {} counter on {}",
                 kind.name(),
-                self.among_or_on(),
                 self.objects(objects)
             );
         }

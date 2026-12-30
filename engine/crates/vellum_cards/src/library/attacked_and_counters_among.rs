@@ -91,6 +91,7 @@ const INDESTRUCTIBLE_ONCE_IT_ATTACKED: &[Scenario] = &[
             ME.attacking(HORRIGAN, 1),
             Resolve,
             ME.casts(MURDER),
+            ME.targets(HORRIGAN),
             Resolve,
             ME.has(Zone::Graveyard, HORRIGAN, 1),
         ]),
@@ -237,7 +238,6 @@ const COUNTERS_AMONG_YOURS: &[Scenario] = &[
         .library(P1, &[ISLAND, ISLAND])
         .actions(&[
             ME.activates(GUIDE, 1),
-            ME.targets(BEARS),
             Resolve,
             ME.pt(BEARS, 4, 4),
             advance_to(2, TurnStep::PrecombatMain),

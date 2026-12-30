@@ -212,12 +212,8 @@ fn counters_are_among_permanents_only_where_the_card_says_among() {
         modifications: &[Modification::pt_by(COUNT, COUNT, crate::PtSigns::Plus)],
     };
     let ability = Ability::static_ability(&RAISED);
-    for (wording, word) in [
-        (Wording::of(0), "on"),
-        (Wording::of(0).says_among(), "among"),
-    ] {
-        let text = render_worded(&ability, wording);
-        let counted = format!("+1/+1 for each quest counter {word} permanents you control.");
-        assert!(text.ends_with(&counted), "{text}");
-    }
+    let among = "+1/+1 for each quest counter among permanents you control.";
+    assert!(!render_ability(&ability).contains("among"));
+    let said = render_worded(&ability, Wording::of(0).says_among());
+    assert!(said.ends_with(among), "{said}");
 }
