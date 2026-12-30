@@ -254,6 +254,11 @@ impl TreeDesk for TreeDeskOver {
         self.trees.set_ticket(tree, ticket)
     }
 
+    fn base(&self, tree: &TreeId, tip: &Commit) -> Result<Commit> {
+        let path = self.path(tree);
+        refs::merge_base(&path, &refs::head(&path)?, tip)
+    }
+
     fn lease(
         &self,
         ticket: &TicketId,

@@ -338,6 +338,8 @@ pub struct FakeTrees {
     /// Saved branches by ticket: the uncommitted files they took in.
     pub saved: Mutex<BTreeMap<TicketId, Vec<String>>>,
     pub save_fails: Mutex<bool>,
+    /// The base every tree reports, instead of the commit it was leased at.
+    pub base: Mutex<Option<Commit>>,
     /// Makes every reset fail, as a tree that cannot be cleaned would.
     pub reset_fails: Mutex<bool>,
     pub leases: Mutex<Vec<(TicketId, bool)>>,
@@ -378,6 +380,10 @@ impl FakeTrees {
 }
 
 impl TreeDesk for FakeTrees {
+    fn base(&self, _tree: &TreeId, tip: &Commit) -> Result<Commit> {
+        Ok(lock(&self.base).clone().unwrap_or_else(|| tip.clone()))
+    }
+
     fn set_ticket(&self, tree: &TreeId, ticket: &TicketId) -> Result<()> {
         lock(&self.renamed).push((tree.clone(), ticket.clone()));
         Ok(())
