@@ -102,6 +102,7 @@ mod choices_edges;
 mod choose_cards;
 mod chosen;
 mod chosen_cast_lock;
+mod chosen_color_costs;
 mod chosen_color_mana;
 mod chosen_filters;
 mod chosen_lands;

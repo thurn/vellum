@@ -430,6 +430,7 @@ fn cost_openings(
         SpellCost::LessMana(_)
         | SpellCost::LessColoredMana(_)
         | SpellCost::LessManaForEach(_)
+        | SpellCost::LessPerChosenColor
         | SpellCost::LessPerSharedCardType(_) => 1,
         _ => 0,
     };

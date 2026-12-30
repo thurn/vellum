@@ -11,7 +11,7 @@ use vellum_kernel::rule_changes::RuleKind;
 
 use super::casters::is_for_caster;
 use super::changes::CostChanges;
-use super::{Spelled, accepts_through as accepts, cost_rule_holds, count_of, own, types_of};
+use super::{Spelled, accepts_through as accepts, cost_rule_holds, count_of, own};
 use crate::filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -124,9 +124,17 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 let by = if change.counts_targets() {
                     1
                 } else {
-                    let types = types_of(face, spelled.as_ref());
-                    let cast = spell.map(|spell| (spell, face));
-                    count_of(s, t, source, you, player, cast, types, change)?
+                    count_of(
+                        s,
+                        t,
+                        source,
+                        you,
+                        player,
+                        spell,
+                        face,
+                        spelled.as_ref(),
+                        change,
+                    )?
                 };
                 changes.add(change, by);
                 changes.settle_buyback(t, face, costs);

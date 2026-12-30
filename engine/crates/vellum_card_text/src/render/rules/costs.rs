@@ -221,6 +221,10 @@ impl Ctx {
                     self.less_per_type(*objects, "they share")
                 )
             }
+            SpellCost::LessPerChosenColor => format!(
+                "each {} costs {{1}} less to cast for each of the chosen colors it is",
+                noun.singular(Kind::Spell)
+            ),
             SpellCost::LessPerSameNameInGraveyard { whose } => {
                 format!("{plural} cost {}", less_per_same_name(whose))
             }
@@ -393,6 +397,9 @@ impl Ctx {
             SpellCost::LessColoredMana(mana) => format!("{one} {}", less_colored(mana)),
             SpellCost::LessManaForEach((mana, amount)) => {
                 format!("{one} {}", self.less_mana_for_each(mana, *amount))
+            }
+            SpellCost::LessPerChosenColor => {
+                format!("{one} {{1}} less to cast for each of the chosen colors it is")
             }
             SpellCost::LessPerSharedCardType(objects) => {
                 format!("{one} {}", self.less_per_type(*objects, "it shares"))
@@ -686,6 +693,9 @@ impl Ctx {
                     "this spell costs {}",
                     self.less_mana_for_each(mana, *amount)
                 )
+            }
+            SpellCost::LessPerChosenColor => {
+                "this spell costs {1} less to cast for each of the chosen colors it is".to_owned()
             }
             SpellCost::LessPerSharedCardType(objects) => format!(
                 "this spell costs {}",

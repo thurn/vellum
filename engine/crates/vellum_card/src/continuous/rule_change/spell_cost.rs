@@ -131,6 +131,15 @@ pub enum SpellCost {
     ///
     /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
     LessPerSharedCardType(&'static Objects),
+    /// "Costs {1} less to cast for each of the chosen colors it is": a cost reduction of {1} for
+    /// each color that both the spell and the permanent that says this have, the permanent's being
+    /// the color or colors chosen as it entered ([`crate::ChosenKind::Color`],
+    /// [`crate::ChosenKind::TwoColors`]), with the same limits as [`SpellCost::Less`]. A spell of
+    /// both chosen colors costs {2} less ([CR 601.2f]), and a colorless spell costs what it did.
+    /// Only a permanent's own static ability says it. Seal of the Guildpact.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    LessPerChosenColor,
     /// "Each spell that would cost less than N mana to cast costs N mana to cast": a floor on
     /// the total mana, X counted at its value, applied after every increase and reduction,
     /// as an effect that directly affects the total cost ([CR 601.2f]): "Once the total
@@ -267,6 +276,7 @@ impl SpellCost {
             | SpellCost::NextUndaunted
             | SpellCost::NextAffinity(_)
             | SpellCost::LessPerSharedCardType(_)
+            | SpellCost::LessPerChosenColor
             | SpellCost::AtLeast(_)
             | SpellCost::PerExtraTarget(_)
             | SpellCost::Life(_)
@@ -303,6 +313,9 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
         }
         SpellCost::LessPerSharedCardType(_) => {
             format!("paying less for {spells} for each shared card type")
+        }
+        SpellCost::LessPerChosenColor => {
+            format!("paying less for {spells} for each of the chosen colors")
         }
         SpellCost::NextUndaunted => {
             format!("paying less for the next of {spells} for each opponent")
