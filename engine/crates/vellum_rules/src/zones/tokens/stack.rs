@@ -9,7 +9,7 @@ use vellum_card::{
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Sink;
 use vellum_kernel::reference::Permanent;
-use vellum_kernel::stacks::{TokenMerge, TokenMultiplicity as _};
+use vellum_kernel::stacks::{TokenMerge, TokenMultiplicity as _, TriggerBatch as _};
 
 use crate::bitboard::Bitboard;
 use crate::filter::Evaluate as _;
