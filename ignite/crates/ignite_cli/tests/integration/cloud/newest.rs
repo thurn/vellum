@@ -17,6 +17,54 @@ impl Started {
         let cloud = Cloud::new(name);
         let (id, code) = cloud.reserved("Alpha doubles a number", SESSION);
         let session = cloud.container("box");
+        let transport = cloud.root.join("upload-pack");
+        std::fs::write(
+            &transport,
+            r#"#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+mode=$(cat transport-mode 2>/dev/null || :)
+printf '%s\n' "${mode:-connected}" >> transport-log
+case "$mode" in
+    denied)
+        echo 'fatal: access denied to https://fixture-token@example.invalid/repo' >&2
+        echo 'fatal: remote end hung up unexpectedly' >&2
+        exit 128 ;;
+    transient-once) rm transport-mode ;;
+esac
+case "$mode" in
+    transient*) echo 'fatal: connection reset by https://fixture-token@example.invalid/repo' >&2; exit 128 ;;
+esac
+exec git upload-pack "$@"
+"#,
+        )
+        .unwrap();
+        make_executable(&transport);
+        git(
+            &session.checkout,
+            &[
+                "config",
+                "remote.origin.uploadpack",
+                transport.to_str().unwrap(),
+            ],
+        );
+        for branch in ["staging", "master"] {
+            git(
+                &session.checkout,
+                &[
+                    "fetch",
+                    "--quiet",
+                    "--no-tags",
+                    "--dry-run",
+                    "origin",
+                    branch,
+                ],
+            );
+        }
+        assert_eq!(
+            std::fs::read_to_string(cloud.root.join("transport-log")).unwrap(),
+            "connected\nconnected\n"
+        );
         let own = stored(&session, &cloud.remote_rev("master"));
         std::fs::create_dir_all(own.parent().unwrap()).unwrap();
         if std::fs::hard_link(crate::bin::ignite_path(), &own).is_err() {
@@ -71,6 +119,15 @@ impl Started {
         self.cloud.remote_rev("master")
     }
 
+    fn fail_transport(&self, mode: &str) {
+        std::fs::write(self.cloud.root.join("transport-mode"), mode).unwrap();
+        std::fs::remove_file(self.cloud.root.join("transport-log")).unwrap();
+    }
+
+    fn transport_attempts(&self) -> String {
+        std::fs::read_to_string(self.cloud.root.join("transport-log")).unwrap()
+    }
+
     fn assert_landed(&self) {
         assert_eq!(self.cloud.ticket(&self.id)["status"], "closed");
     }
@@ -81,10 +138,10 @@ fn stored(session: &Container, commit: &str) -> PathBuf {
     session.home.join("bin").join(commit).join("ignite")
 }
 
-/// The newer `ignite` here is a script that records its arguments. It runs once, in place of the
-/// older one, and its output and exit code are the command's.
+/// A failed read can recover after setup and claim. The retry must pick up the new release,
+/// whose fixture executable records its arguments and supplies the exit code.
 #[test]
-fn a_landing_behind_the_release_branch_runs_the_newer_ignite_once() {
+fn a_landing_retries_a_release_transport_error_and_runs_the_newer_ignite_once() {
     let started = Started::new("newest-runs");
     let newest = started.release_changes_ignite();
     let newer = stored(&started.session, &newest);
@@ -100,7 +157,9 @@ fn a_landing_behind_the_release_branch_runs_the_newer_ignite_once() {
     .unwrap();
     make_executable(&newer);
 
+    started.fail_transport("transient-once");
     let (status, text, errors) = started.ignite(&["--json", "land", "-m", "Two words."]);
+    assert_eq!(started.transport_attempts(), "transient-once\nconnected\n");
     assert_eq!(status, Some(3), "{text}{errors}");
     assert_eq!(text, "{\"newer\":true}\n", "{errors}");
     assert_eq!(
@@ -164,24 +223,7 @@ fn a_refused_release_fetch_saves_the_head_before_landing() {
     let started = Started::new("newest-refused");
     let checkout = &started.session.checkout;
     let head = stdout(&git(checkout, &["rev-parse", "HEAD"]));
-    git(
-        checkout,
-        &[
-            "remote",
-            "set-url",
-            "origin",
-            "ssh://private-remote.invalid/project",
-        ],
-    );
-    git(checkout, &["config", "ssh.variant", "simple"]);
-    git(
-        checkout,
-        &[
-            "config",
-            "core.sshCommand",
-            r#"sh -c 'echo attempt >>.git/transport; echo "Permission denied (publickey). private-remote.invalid" >&2; exit 128' --"#,
-        ],
-    );
+    started.fail_transport("denied");
 
     let (status, text, errors) = started.ignite(&["land", "-m", "Alpha doubles."]);
 
@@ -190,9 +232,11 @@ fn a_refused_release_fetch_saves_the_head_before_landing() {
         text.contains("fetching master before ignite land"),
         "{text}"
     );
+    assert!(text.contains("access to the remote was refused"), "{text}");
     assert!(text.contains(&format!("saved    {head}")), "{text}");
     assert!(text.contains("ignite release -m"), "{text}");
-    assert!(!format!("{text}{errors}").contains("private-remote.invalid"));
+    assert!(!format!("{text}{errors}").contains("fixture-token"));
+    assert!(!format!("{text}{errors}").contains("example.invalid"));
     let saved = format!("refs/ignite/tickets/{}", started.id);
     assert_eq!(started.cloud.remote_rev(&saved), head);
     assert_eq!(started.cloud.pushes(), [(saved, head, false)]);
@@ -202,8 +246,48 @@ fn a_refused_release_fetch_saves_the_head_before_landing() {
     assert_eq!(status, Some(0), "{text}{errors}");
     assert_eq!(started.cloud.ticket(&started.id)["status"], "open");
     assert_eq!(started.cloud.pushes().len(), 1);
+    assert_eq!(started.transport_attempts(), "denied\n");
+}
+
+#[test]
+fn a_persistent_release_transport_error_stops_before_the_gate_and_saves_the_head() {
+    let started = Started::new("newest-offline");
+    let checkout = &started.session.checkout;
+    let head = stdout(&git(checkout, &["rev-parse", "HEAD"]));
+    let cached = started.cloud.remote_rev("master");
+    started.release_changes_ignite();
+    started.fail_transport("transient");
+
+    let (status, text, errors) = started.ignite(&["land", "-m", "Alpha doubles."]);
+
+    assert_eq!(status, Some(4), "{text}{errors}");
+    assert!(
+        text.contains("Git transport error persisted after retrying"),
+        "{text}"
+    );
+    assert!(
+        text.contains("fetching master before ignite land"),
+        "{text}"
+    );
+    assert!(text.contains("run ignite land again"), "{text}");
+    assert!(text.contains(&format!("saved    {head}")), "{text}");
+    assert!(!format!("{text}{errors}").contains("fixture-token"));
+    assert!(!format!("{text}{errors}").contains("example.invalid"));
+    assert_eq!(started.transport_attempts(), "transient\ntransient\n");
     assert_eq!(
-        std::fs::read_to_string(checkout.join(".git/transport")).unwrap(),
-        "attempt\n"
+        stdout(&git(checkout, &["rev-parse", "origin/master"])),
+        cached
+    );
+    assert_eq!(started.cloud.ticket(&started.id)["status"], "in_progress");
+    assert_eq!(
+        started.cloud.pushes().last(),
+        Some(&(format!("refs/ignite/tickets/{}", started.id), head, false))
+    );
+    assert!(
+        started
+            .cloud
+            .pushes()
+            .iter()
+            .all(|(name, _, _)| name != "refs/heads/staging")
     );
 }

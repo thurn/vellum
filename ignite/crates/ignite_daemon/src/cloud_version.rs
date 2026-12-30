@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ignite_core::ids::Commit;
-use ignite_core::refname;
 use ignite_core::traits::{Error, Result};
+use ignite_git::{refs, run as git};
 
 use crate::cloud_progress::{CheckoutStep, ProgressSink};
 use crate::update::{Builder, CheckoutBuilder, ExecutableStore};
@@ -49,54 +49,59 @@ pub enum Need<'a> {
     Recent(&'a Commit),
 }
 
-/// Fetches the remote's `release` ref into its tracking ref, which [`compare`] reads. A clone
-/// fetches only branches, and the release ref is usually outside `refs/heads/` (such as
-/// `refs/ignite/release`), so without this a container never has it to compare with.
-pub fn fetch_release(repo: &Path, remote: &str, release: &str) -> Result<()> {
-    let refspec = format!(
-        "+{}:{}",
-        refname::remote_ref(release),
-        refname::tracking_ref(remote, release)
-    );
-    git(repo, &["fetch", "--quiet", "--no-tags", remote, &refspec]).map(|_| ())
+/// Fetches the remote's release ref, including custom refs outside `refs/heads/`, and returns
+/// the fetched commit. A failed fetch must stop the version check.
+pub fn fetch_release(repo: &Path, remote: &str, release: &str) -> Result<Commit> {
+    retry_transport(|| refs::remote_tip(repo, remote, release))
 }
 
-/// Fetches the whole history when `repo` is a shallow clone, as a cloud container's checkout
-/// is. Leasing a tree for a ticket with saved work runs `git log` from the staging tip back to
-/// the saved commits, and [`compare`] asks for the last commit that changed Ignite's source;
-/// both fail or answer wrongly when the commits they walk were never fetched. A full clone
-/// is left alone.
+/// Fetches the whole history when `repo` is a shallow clone. Leasing saved work and comparing
+/// the executable against the release both need the commits that a shallow clone omits.
 pub fn unshallow(repo: &Path, remote: &str) -> Result<bool> {
-    if git(repo, &["rev-parse", "--is-shallow-repository"])?.trim() != "true" {
-        return Ok(false);
-    }
-    git(
-        repo,
-        &["fetch", "--quiet", "--no-tags", "--unshallow", remote],
-    )?;
-    Ok(true)
+    retry_transport(|| {
+        if git(repo, ["rev-parse", "--is-shallow-repository"])?.trim() != "true" {
+            return Ok(false);
+        }
+        refs::fetch_history(repo, remote)?;
+        Ok(true)
+    })
 }
 
-/// Compares `own`, the commit the running executable was built from, with the remote's
-/// `release` branch as the checkout `repo` last fetched it.
-pub fn compare(repo: &Path, remote: &str, release: &str, own: Option<&Commit>) -> Result<Version> {
+fn retry_transport<T>(mut fetch: impl FnMut() -> Result<T>) -> Result<T> {
+    match fetch() {
+        Err(error) if error.transient_transport() => fetch(),
+        result => result,
+    }
+}
+
+/// Compares the executable's commit with the commit returned by the release fetch. Other
+/// commands can update the tracking ref while this comparison runs.
+pub fn compare(repo: &Path, master: &Commit, own: Option<&Commit>) -> Result<Version> {
     let Some(own) = own else {
         return Ok(Version::Unknown);
     };
-    let tracking = refname::tracking_ref(remote, release);
     let newest = git(
         repo,
-        &["log", "-1", "--format=%H", &tracking, "--", IGNITE_SOURCE],
+        [
+            "log",
+            "-1",
+            "--format=%H",
+            master.as_str(),
+            "--",
+            IGNITE_SOURCE,
+        ],
     )?;
-    let Ok(newest) = Commit::new(newest.trim()) else {
-        return Ok(Version::Current);
-    };
-    if newest == *own || ignite_git::refs::is_ancestor(repo, &newest, own).unwrap_or(false) {
+    if newest.trim().is_empty() {
         return Ok(Version::Current);
     }
-    let master = Commit::new(git(repo, &["rev-parse", &tracking])?.trim())
-        .map_err(|error| Error::Invalid(error.to_string()))?;
-    Ok(Version::Behind { newest, master })
+    let newest = Commit::new(newest.trim()).map_err(|error| Error::Invalid(error.to_string()))?;
+    if newest == *own || refs::is_ancestor(repo, &newest, own)? {
+        return Ok(Version::Current);
+    }
+    Ok(Version::Behind {
+        newest,
+        master: master.clone(),
+    })
 }
 
 /// Whether the store that holds `own` (the running executable) already has `master`'s `ignite`,
@@ -163,7 +168,7 @@ pub fn rebuild(
     if !tree.join(".git").exists() {
         git(
             repo,
-            &[
+            [
                 "worktree",
                 "add",
                 "--no-checkout",
@@ -177,11 +182,11 @@ pub fn rebuild(
     // root files (including the toolchain) and leaves the ticket's checkout alone.
     git(
         &tree,
-        &["sparse-checkout", "set", "--cone", "ignite", ".cargo"],
+        ["sparse-checkout", "set", "--cone", "ignite", ".cargo"],
     )?;
     git(
         &tree,
-        &[
+        [
             "checkout",
             "--quiet",
             "--force",
@@ -233,27 +238,6 @@ fn store_of(own: &Path) -> Result<ExecutableStore> {
         .and_then(Path::parent)
         .map(ExecutableStore::new)
         .ok_or_else(|| Error::Invalid(format!("{} is in no executable store", own.display())))
-}
-
-fn git(repo: &Path, args: &[&str]) -> Result<String> {
-    let out = std::process::Command::new("git")
-        .current_dir(repo)
-        .args(args)
-        // A fetch that needs credentials fails instead of waiting for someone to type them.
-        .env("GIT_TERMINAL_PROMPT", "0")
-        .output()
-        .map_err(|e| Error::Io(format!("cannot run git: {e}")))?;
-    if out.status.success() {
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-    } else {
-        let stderr = String::from_utf8_lossy(&out.stderr);
-        let message = format!("git {}: {}", args.join(" "), stderr.trim());
-        if args.first() == Some(&"fetch") {
-            Err(Error::remote_fetch(&stderr, message))
-        } else {
-            Err(Error::Invalid(message))
-        }
-    }
 }
 
 #[cfg(test)]

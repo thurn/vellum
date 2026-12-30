@@ -32,7 +32,7 @@ pub(super) fn install(
     if !cfg!(target_os = "linux") {
         return None;
     }
-    let config = git(repo, &["show", &format!("{release}:ignite.toml")]).ok()?;
+    let config = git(repo, ["show", &format!("{release}:ignite.toml")]).ok()?;
     let mirror = Config::parse("ignite.toml", &config).ok()?.hub.mirror?;
     let url = mirror.url.trim_end_matches('/');
     if !url.starts_with("https://") {
@@ -77,7 +77,7 @@ pub(super) fn nearest(repo: &Path, release: &Commit, own: &Commit, recent: &str)
         .find(|commit| within(commit, release))?;
     let source = git(
         repo,
-        &[
+        [
             "log",
             "-1",
             "--format=%H",
@@ -125,7 +125,7 @@ fn matching_inputs(
     let inputs = |commit: &Commit| {
         git(
             repo,
-            &[
+            [
                 "ls-tree",
                 commit.as_str(),
                 "--",
