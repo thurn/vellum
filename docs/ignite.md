@@ -4681,7 +4681,7 @@ carries over.
 
 Landings that change Ignite's own source go one after another. Each holds the
 hub's lease `release-queue` from its first pass until it lands, is refused or
-stops, and the others wait for it before a pass, in the order in which they
+stops, within the limit below, and the others wait for it before a pass, in the order in which they
 asked. In the 6 hours to 8:45 AM Pacific on December 28, 2026, 82 passes of such
 landings, 930 minutes of gate time, were lost because another change to Ignite
 had landed meanwhile, and one landing needed nine passes. Whichever finished
@@ -4694,6 +4694,12 @@ first threw away the work of the others.
   `staging` lease. The wait has the family `land:release-queue`. A cloud
   session's pass comment names the landings it waited for, and the landing's
   reply gives the seconds.
+- A turn lasts 30 minutes at most, counted from the grant across passes. The
+  landing then gives the lease back during its pass, which goes on and lands if
+  the tip has not moved. A further pass queues behind the landings that wait.
+  The pass comment and the reply say that the limit ended the turn. On December
+  30, 2026 one landing kept the lease for 179 minutes through six passes, and
+  three others waited over 150 minutes behind it.
 - The holder renews the lease, which expires after 180 seconds without a
   renewal, so a dead container does not block the queue. A landing whose lease
   expired waits again before its next pass.

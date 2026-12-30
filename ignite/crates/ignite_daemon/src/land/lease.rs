@@ -8,7 +8,7 @@ use std::time::Duration;
 use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
 use ignite_core::time::Timestamp;
-use ignite_core::traits::{Hub, Result};
+use ignite_core::traits::{Clock, Hub, Result};
 
 use super::kept_tree::{Kept, round_holds};
 use crate::server::Context;
@@ -161,6 +161,30 @@ fn turn_of(busy: &LeaseBusy) -> Option<String> {
 /// How often a held lease is renewed.
 const RENEW_EVERY: Duration = Duration::from_secs(60);
 
+/// How often the renewing thread of a lease with a limit reads the clock.
+const LIMIT_TICK: Duration = if cfg!(test) {
+    Duration::from_millis(1)
+} else {
+    Duration::from_secs(1)
+};
+
+/// What a [`HeldLease`] shares with its renewing thread. The thread and the landing hold the
+/// lock while they ask the hub, so that no renewal follows the release at the limit.
+#[derive(Default)]
+struct Shared {
+    stopped: bool,
+    /// The clock and the time at which the hold ends, for a lease with a limit.
+    limit: Option<(Arc<dyn Clock>, Timestamp)>,
+}
+
+impl Shared {
+    fn over_limit(&self) -> bool {
+        self.limit
+            .as_ref()
+            .is_some_and(|(clock, until)| clock.now() >= *until)
+    }
+}
+
 /// The integration branch's lease while this landing holds it. A thread renews it every
 /// [`RENEW_EVERY`]; dropping the guard stops the thread and releases the lease.
 ///
@@ -178,7 +202,7 @@ pub(crate) struct HeldLease {
     lost: Arc<AtomicBool>,
     /// Whether the hub never granted this lease.
     assumed: bool,
-    stop: Arc<(Mutex<bool>, Condvar)>,
+    shared: Arc<(Mutex<Shared>, Condvar)>,
     renewer: Option<JoinHandle<()>>,
     /// The landings whose turn this one waited for before it got the lease.
     waited_for: Vec<String>,
@@ -197,6 +221,15 @@ fn renew(hub: &dyn Hub, name: &str, holder: &str) -> Result<LeaseReply> {
 
 fn renew_once(hub: &dyn Hub, name: &str, holder: &str, lost: &AtomicBool) -> bool {
     note_renewal(renew(hub, name, holder), name, lost)
+}
+
+/// Gives the lease back.
+fn release(hub: &dyn Hub, name: &str, holder: &str) -> Result<LeaseReply> {
+    let op = LeaseOp::Release {
+        holder: holder.to_owned(),
+        if_revision: None,
+    };
+    hub.lease(name, op)
 }
 
 /// Reads the hub's answer to a renewal. Returns false, and records the loss, when the hub says
@@ -230,29 +263,52 @@ fn moved_during(tip: &Commit, now: &Commit, waited_for: &[String]) -> String {
 
 impl HeldLease {
     pub(crate) fn start(hub: Arc<dyn Hub>, name: String, holder: String) -> HeldLease {
-        let stop = Arc::new((Mutex::new(false), Condvar::new()));
+        let shared = Arc::new((Mutex::new(Shared::default()), Condvar::new()));
         let lost = Arc::new(AtomicBool::new(false));
         let renewer = {
-            let (hub, name, holder, stop, lost) = (
+            let (hub, name, holder, shared, lost) = (
                 hub.clone(),
                 name.clone(),
                 holder.clone(),
-                stop.clone(),
+                shared.clone(),
                 lost.clone(),
             );
             std::thread::spawn(move || {
-                let (stopped, wake) = &*stop;
-                let mut guard = stopped.lock().unwrap_or_else(PoisonError::into_inner);
+                let (state, wake) = &*shared;
+                let mut guard = state.lock().unwrap_or_else(PoisonError::into_inner);
+                let mut unrenewed = Duration::ZERO;
                 loop {
-                    let (next, _) = wake
-                        .wait_timeout_while(guard, RENEW_EVERY, |stopped| !*stopped)
+                    let limited = guard.limit.is_some();
+                    let tick = if limited { LIMIT_TICK } else { RENEW_EVERY };
+                    let (next, waited) = wake
+                        .wait_timeout_while(guard, tick, |s| {
+                            !s.stopped && s.limit.is_some() == limited
+                        })
                         .unwrap_or_else(PoisonError::into_inner);
                     guard = next;
-                    if *guard {
+                    if guard.stopped {
                         return;
                     }
-                    if !renew_once(hub.as_ref(), &name, &holder, &lost) {
+                    if guard.over_limit() {
+                        // A release the hub does not answer is tried again on drop, and the
+                        // lease expires unrenewed meanwhile.
+                        match release(hub.as_ref(), &name, &holder) {
+                            Ok(_) => lost.store(true, Ordering::SeqCst),
+                            Err(error) => {
+                                eprintln!("ignite: the {name} lease was not released: {error}");
+                            }
+                        }
                         return;
+                    }
+                    if !waited.timed_out() {
+                        continue;
+                    }
+                    unrenewed += tick;
+                    if unrenewed >= RENEW_EVERY {
+                        unrenewed = Duration::ZERO;
+                        if !renew_once(hub.as_ref(), &name, &holder, &lost) {
+                            return;
+                        }
                     }
                 }
             })
@@ -263,10 +319,18 @@ impl HeldLease {
             holder,
             lost,
             assumed: false,
-            stop,
+            shared,
             renewer: Some(renewer),
             waited_for: Vec::new(),
         }
+    }
+
+    /// Ends this hold at `until` by `clock`: the lease is then given back, though the landing
+    /// still works, and [`HeldLease::still_held`] is false.
+    pub(super) fn end_at(&self, clock: Arc<dyn Clock>, until: Timestamp) {
+        let (state, wake) = &*self.shared;
+        state.lock().unwrap_or_else(PoisonError::into_inner).limit = Some((clock, until));
+        wake.notify_all();
     }
 
     /// Whether the landing took this lease for granted because the hub gave no usable answer.
@@ -306,15 +370,17 @@ impl HeldLease {
     /// Whether the lease is still this landing's: asks the hub to renew it now, which also
     /// restarts its time to live for the push that follows.
     pub(crate) fn still_held(&self) -> bool {
-        renew_once(self.hub.as_ref(), &self.name, &self.holder, &self.lost)
+        let state = self.shared.0.lock().unwrap_or_else(PoisonError::into_inner);
+        !state.over_limit()
+            && renew_once(self.hub.as_ref(), &self.name, &self.holder, &self.lost)
             && !self.lost.load(Ordering::SeqCst)
     }
 }
 
 impl Drop for HeldLease {
     fn drop(&mut self) {
-        let (stopped, wake) = &*self.stop;
-        *stopped.lock().unwrap_or_else(PoisonError::into_inner) = true;
+        let (state, wake) = &*self.shared;
+        state.lock().unwrap_or_else(PoisonError::into_inner).stopped = true;
         wake.notify_all();
         if let Some(renewer) = self.renewer.take() {
             let _ = renewer.join();
@@ -323,11 +389,7 @@ impl Drop for HeldLease {
         if self.lost.load(Ordering::SeqCst) {
             return;
         }
-        let op = LeaseOp::Release {
-            holder: self.holder.clone(),
-            if_revision: None,
-        };
-        if let Err(error) = self.hub.lease(&self.name, op) {
+        if let Err(error) = release(self.hub.as_ref(), &self.name, &self.holder) {
             eprintln!("ignite: the {} lease was not released: {error}", self.name);
         }
     }

@@ -12,6 +12,8 @@
 //! covers the landings of fleet machines and cloud sessions alike.
 //!
 //! - A landing that waits holds no lease on the integration branch, no landing tree and no cores.
+//! - A turn lasts [`HOLD_LIMIT_S`] at most. The lease is then given back during the pass, which
+//!   goes on and may still land. A further pass queues again, behind those already waiting.
 //! - The holder renews the lease while it works. One that dies lets it expire, and the next
 //!   landing goes on. A holder that lost the lease so, such as a container that was frozen, waits
 //!   again before its next pass.
@@ -46,6 +48,9 @@ use crate::steps::waited::RELEASE_QUEUE_WAIT;
 const FIRST_UPDATE_S: f64 = 60.0;
 /// How long to wait between ticket comments while the landing remains queued.
 const UPDATE_INTERVAL_S: f64 = 300.0;
+/// The longest a landing holds its turn, counted from the grant across its passes. One landing
+/// kept it for 179 minutes through six passes while every other change to Ignite waited.
+pub(super) const HOLD_LIMIT_S: f64 = 30.0 * 60.0;
 
 /// A landing's place in the release queue.
 pub(super) struct Queue {
@@ -90,6 +95,7 @@ impl Landing {
             return Ok(());
         }
         queue.lease = None;
+        timeline.leaves_queue(ctx.clock.now());
         turns.end();
         let began = ctx.clock.now();
         let mut waited_for = Vec::new();
@@ -101,6 +107,11 @@ impl Landing {
                 next_update_s = seconds + UPDATE_INTERVAL_S;
             }
         })?;
+        if let Some(lease) = &queue.lease {
+            let until = ctx.clock.now().plus_seconds(HOLD_LIMIT_S);
+            lease.end_at(ctx.clock.clone(), until);
+            timeline.holds_queue_until(until);
+        }
         let seconds = ctx.clock.now().seconds_since(began);
         if seconds >= 1.0 || !waited_for.is_empty() {
             timeline.queued(ctx, seconds, &waited_for);

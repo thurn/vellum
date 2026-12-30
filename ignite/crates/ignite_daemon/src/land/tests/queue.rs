@@ -8,6 +8,7 @@ use ignite_core::config::LandMode;
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::leases::RELEASE_QUEUE;
 use ignite_core::protocol::tickets::{LeaseOp, LeaseReply, Operation};
+use ignite_core::traits::Clock as _;
 
 use super::protection::in_each_pause;
 use super::races::{CORE, IGNITE_B, cloud_ignite_change_with, comments, judged};
@@ -229,6 +230,102 @@ fn a_landing_whose_turn_expired_waits_without_its_tree_and_says_for_whom() {
         posted[1].contains("s in the release queue for the landing of t.9) took"),
         "{posted:?}"
     );
+}
+
+/// Holds the first gate of `world` for 30 minutes, until the landing asks to give its turn back,
+/// which it must do during the gate. Then `then` runs, still during the gate.
+fn gate_past_the_limit(world: &Arc<World>, then: impl FnOnce(&World) + Send + 'static) {
+    let (asked, releases) = mpsc::channel();
+    *world.hub.release_asked.lock().unwrap() = Some(asked);
+    let during = world.clone();
+    world.queue_hook(move || {
+        // Stands for the renewals, which run by real time: only a release frees the lease.
+        let kept = during.clock.now().plus_seconds(24.0 * 3600.0);
+        during.hub.leases.lock().unwrap().get_mut(RELEASE_QUEUE).unwrap().1 = kept;
+        during.clock.advance(30.0 * 60.0);
+        // A hang guard only.
+        let lease = releases.recv_timeout(std::time::Duration::from_secs(120));
+        assert_eq!(lease.as_deref(), Ok(RELEASE_QUEUE));
+        then(&during);
+    });
+}
+
+#[test]
+fn a_turn_past_30_minutes_passes_to_the_next_landing_and_its_pass_still_lands() {
+    let world = Arc::new(ignite_change());
+    gate_past_the_limit(&world, |world| {
+        assert!(other_asks(&world.hub));
+        world.clock.advance(31.0 * 60.0);
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(judged(&world).len(), 1);
+    assert_eq!(world.git.pushes().len(), 1);
+    assert!(reply.text.contains("30-minute limit"), "{}", reply.text);
+}
+
+#[test]
+fn a_pass_after_the_limit_that_loses_the_tip_queues_behind_the_next_landing() {
+    let mut world = ignite_change();
+    let hub = world.hub.clone();
+    let paused = Arc::new(AtomicUsize::new(0));
+    let count = paused.clone();
+    in_each_pause(&mut world, move |_| {
+        count.fetch_add(1, Ordering::SeqCst);
+        other_ends(&hub);
+    });
+    let world = Arc::new(world);
+    gate_past_the_limit(&world, |world| {
+        assert!(other_asks(&world.hub));
+        world.git.land_other(&[(IGNITE_B, "meanwhile")]);
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(paused.load(Ordering::SeqCst), 1);
+    assert_eq!(judged(&world).len(), 2);
+    let posted = comments(&world);
+    assert!(posted[0].contains("30-minute limit"), "{posted:?}");
+}
+
+/// The hub does not answer when the lease is given back, and nobody waits for it.
+#[test]
+fn a_turn_that_cannot_be_given_back_at_the_limit_holds_nothing_up() {
+    let world = Arc::new(ignite_change());
+    *world.hub.unanswered.lock().unwrap() =
+        Some(Box::new(|op| matches!(op, LeaseOp::Release { .. })));
+    gate_past_the_limit(&world, |world| {
+        *world.hub.unanswered.lock().unwrap() = None;
+        world.git.land_other(&[(IGNITE_B, "meanwhile")]);
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(judged(&world).len(), 2);
+    assert_eq!(world.hub.holder(RELEASE_QUEUE), None);
+}
+
+#[test]
+fn a_turn_of_29_minutes_is_kept_for_the_next_pass() {
+    let world = Arc::new(ignite_change());
+    let during = world.clone();
+    world.queue_hook(move || {
+        during.clock.advance(29.0 * 60.0);
+        during.git.land_other(&[(IGNITE_B, "meanwhile")]);
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(judged(&world).len(), 2);
+    assert!(!reply.text.contains("30-minute limit"), "{}", reply.text);
+    let asked = world.hub.acquired.lock().unwrap();
+    let turns = asked.iter().filter(|said| said["lease"] == RELEASE_QUEUE);
+    assert_eq!(turns.count(), 1);
 }
 
 /// The queue saves work and protects nothing, so a hub that is down holds no landing up for long.

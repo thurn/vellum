@@ -72,6 +72,10 @@ pub(super) struct Timeline {
     queued_s: f64,
     /// What to add to the comment on the pass running now when it waited in that queue first.
     queued: String,
+    /// When the present turn in the release queue ends by its limit, until that is reported.
+    queue_turn_ends: Option<Timestamp>,
+    /// The passes during which a turn in the release queue ended at its limit.
+    limited_passes: Vec<usize>,
 }
 
 struct Comment {
@@ -206,6 +210,8 @@ impl Timeline {
             checked: None,
             queued_s: 0.0,
             queued: String::new(),
+            queue_turn_ends: None,
+            limited_passes: Vec::new(),
         }
     }
 
@@ -250,6 +256,10 @@ impl Timeline {
             }
             let seconds = now.seconds_since(began).max(0.0);
             self.ended.push((seconds, cause.to_owned()));
+            if self.queue_turn_ends.is_some_and(|until| now >= until) {
+                self.queue_turn_ends = None;
+                self.limited_passes.push(self.ended.len());
+            }
             self.post_pass(ctx, seconds, cause, &longest(began));
         }
         self.pass_began = Some(now);
@@ -285,6 +295,16 @@ impl Timeline {
             format!(" for the landing of {}", waited_for.join(", then of "))
         };
         self.queued = format!(", after {seconds:.0} s in the release queue{of}");
+    }
+
+    /// The landing has its turn in the release queue, which ends by its limit at `until`.
+    pub(super) fn holds_queue_until(&mut self, until: Timestamp) {
+        self.queue_turn_ends = Some(until);
+    }
+
+    /// The landing no longer has its turn. Before the limit, something else ended it.
+    pub(super) fn leaves_queue(&mut self, now: Timestamp) {
+        self.queue_turn_ends.take_if(|until| now < *until);
     }
 
     /// The pass running now passed its checks: `reused` with an earlier result, `ran` afresh.
@@ -340,10 +360,15 @@ impl Timeline {
     /// Posts the pass that just ended as a comment on the ticket.
     fn post_pass(&self, ctx: &Context, seconds: f64, cause: &str, steps: &str) {
         let pass = self.ended.len();
+        let limit = if self.limited_passes.last() == Some(&pass) {
+            limit_ended()
+        } else {
+            String::new()
+        };
         if let Some(comment) = self.comment(ctx, |handle| {
             format!(
                 "Landing{handle} pass {pass} ({}{}{}) took {seconds:.0} s and ended without landing: \
-                 {cause}. {}{}Pass {} starts now.",
+                 {cause}. {limit}{}{}Pass {} starts now.",
                 self.mode.words(),
                 self.turn,
                 self.queued,
@@ -421,6 +446,13 @@ impl Timeline {
                 "resumed",
                 "from the gate that an earlier run of this landing passed, without running it again",
             ));
+        }
+        let running = self
+            .queue_turn_ends
+            .filter(|until| now >= *until)
+            .map(|_| self.ended.len() + 1);
+        for pass in self.limited_passes.iter().copied().chain(running) {
+            lines.push(line("queue", format!("in pass {pass}: {}", limit_ended().trim_end())));
         }
         let mut parts = Vec::new();
         if let Some(cut_off) = self.cut_off_s {
@@ -567,6 +599,14 @@ pub(super) fn with_waits(mut reply: Reply, now: Timestamp) -> Reply {
     reply
 }
 
+/// What a pass comment and the landing's reply say of a turn that the limit ended.
+fn limit_ended() -> String {
+    format!(
+        "The turn in the release queue ended at its {:.0}-minute limit. ",
+        super::queue::HOLD_LIMIT_S / 60.0
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -598,6 +638,8 @@ mod tests {
             checked: None,
             queued_s: 0.0,
             queued: String::new(),
+            queue_turn_ends: None,
+            limited_passes: Vec::new(),
         };
         let refused = Reply {
             exit: Exit::CheckFailed,
@@ -658,6 +700,8 @@ mod tests {
             checked: None,
             queued_s: 0.0,
             queued: String::new(),
+            queue_turn_ends: None,
+            limited_passes: Vec::new(),
         };
         let _retry = waiting("the hub retry for POST /results/lookup");
         clock.advance(2.0);
@@ -700,6 +744,8 @@ mod tests {
             checked: None,
             queued_s: 0.0,
             queued: String::new(),
+            queue_turn_ends: None,
+            limited_passes: Vec::new(),
         };
         assert_eq!(
             timeline.lines(at(40.0), 31.0),
