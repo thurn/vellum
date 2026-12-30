@@ -1,0 +1,21 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Wanderlust {2}{G}
+//! Enchantment — Aura
+//!
+//! Enchant creature
+//! At the beginning of the upkeep of enchanted creature's controller, this Aura deals 1 damage to
+//! that player.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::Wanderlust
+    .abilities(&[Ability::spell().target(&TargetSpec::creature())])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}

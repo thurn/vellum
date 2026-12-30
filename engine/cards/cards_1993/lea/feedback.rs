@@ -1,0 +1,23 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Feedback {2}{U}
+//! Enchantment — Aura
+//!
+//! Enchant enchantment
+//! At the beginning of the upkeep of enchanted enchantment's controller, this Aura deals 1 damage
+//! to that player.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::Feedback
+    .abilities(
+        &[Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::ENCHANTMENT)))],
+    )
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}
