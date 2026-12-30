@@ -82,6 +82,7 @@ was not found and fixed in the same session. Newest first.
   a time. The choices and the counters are now one instruction
   (`CountersOnChosen`). Guard: the three-player scenario of Eye of Doom. No type
   stops another card from writing the same steps.
+
 - The game stopped with a panic when Traveler's Cloak left the battlefield in a
   game that keeps what departed permanents were. That record lists each kind of
   value that a permanent can choose, and the list lacked a land type. Guard:
