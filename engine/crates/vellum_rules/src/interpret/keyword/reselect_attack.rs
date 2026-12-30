@@ -41,6 +41,7 @@ pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     attackers: Objects,
     optional: bool,
+    players_only: bool,
 ) -> Result<Outcome<L>, Stop> {
     let mut named = run.permanents(attackers);
     let mut attacking = Bitboard::EMPTY;
@@ -54,7 +55,11 @@ pub(super) fn instruction<L: Layout>(
     let chooser = resolution.controller();
     for &slot in game.state.in_game_order(game.table, attacking)?.iter() {
         let targets = combat::attack_targets(game.state)?;
+        // Keeping what it attacks now stays a choice, which may be a planeswalker.
         let now = attacked_now(game.state, slot);
+        let targets: Vec<Opt<L>> = (targets.as_slice().iter().copied())
+            .filter(|&at| !players_only || !matches!(at, Opt::Defender(Some(_))))
+            .collect();
         if now.is_some_and(|now| targets.as_slice() == [now]) {
             continue;
         }

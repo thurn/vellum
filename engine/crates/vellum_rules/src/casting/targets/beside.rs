@@ -102,7 +102,12 @@ pub(super) fn stands<L: Layout>(
             || own().all(|&other| controller_of(other) == controller_of(target)))
         && spec
             .owned_by_target
-            .is_none_or(|n| of(n).is_some_and(|other| other.as_player() == owner(s, target)))
+            .or(spec.owned_by_controller_of_target)
+            .is_none_or(|n| {
+                of(n).is_some_and(|other| {
+                    other.as_player().or_else(|| controller_of(other)) == owner(s, target)
+                })
+            })
         && spec.attached_to_target.is_none_or(|n| {
             let host = of(n).and_then(Target::as_object).map(|host| host.slot);
             let attached = |slot| s.object(slot).attached_to();

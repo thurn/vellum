@@ -183,6 +183,12 @@ pub enum StackEffect {
     ///
     /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
     CounterOpposingEntries,
+    /// "Counter all abilities [these players] control": the activated and triggered abilities
+    /// on the stack that they control, and no spells ([CR 701.6a]). What can't be countered
+    /// stays. Kadena's Silencer.
+    ///
+    /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+    CounterAbilities(crate::Players),
     /// "Counter [spell]. If [condition], you may copy the spell countered this way. You may
     /// choose new targets for the copy." On a successful counter, check the condition and offer
     /// a copy of the spell as it last existed. No copy is offered of a spell that is no longer
@@ -282,6 +288,7 @@ impl StackEffect {
             | StackEffect::SetX { .. }
             | StackEffect::CounterOpponentsUnlessPaid(_)
             | StackEffect::CounterOpposingEntries
+            | StackEffect::CounterAbilities(_)
             | StackEffect::CounterThenMayCopy { .. }
             | StackEffect::CounterToLibraryEnd(_)
             | StackEffect::CopyForPaidTargets(_)
@@ -316,6 +323,10 @@ pub enum TargetChange {
     /// Deflecting Swat say: each target may be left as it is, even an illegal one, or changed
     /// to a legal one.
     ChooseNew,
+    /// "[These players] may choose new targets for it" (see CR 115.7d): as
+    /// [`TargetChange::ChooseNew`], but the player named chooses, as the spell's new controller
+    /// does after Sudden Substitution exchanges it.
+    ChooseNewBy(crate::Players),
     /// "Change a target of [spell] to [object]" (see CR 115.7b), as Spellskite and Mizzium
     /// Meddler say of themselves: one target that can legally become the object does; if
     /// none can, nothing changes.

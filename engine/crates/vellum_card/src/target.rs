@@ -126,6 +126,8 @@ pub struct TargetSpec {
     /// "Cards from their graveyard": only cards owned by the player who is the target of the
     /// spec at this index ([`TargetSpec::owned_by_target`]).
     pub owned_by_target: Option<u8>,
+    /// "In that player's graveyard" ([`TargetSpec::owned_by_controller_of_target`]).
+    pub owned_by_controller_of_target: Option<u8>,
     /// "Attached to that creature" ([`TargetSpec::attached_to_target`]).
     pub attached_to_target: Option<u8>,
     /// "That player controls", after an earlier target permanent or player: only permanents
@@ -187,6 +189,7 @@ impl TargetSpec {
             same_owner: false,
             per: PerPlayer::No,
             owned_by_target: None,
+            owned_by_controller_of_target: None,
             attached_to_target: None,
             controlled_by_target: None,
             controlled_by_opponent_of_target: None,
@@ -224,6 +227,22 @@ impl TargetSpec {
     pub const fn owned_by_target(self, spec: u8) -> TargetSpec {
         TargetSpec {
             owned_by_target: Some(spec),
+            ..self
+        }
+    }
+
+    /// "Target artifact card in that player's graveyard" after a target permanent: only cards
+    /// owned by the player who controls the permanent chosen for the earlier spec at `spec`. It
+    /// is part of what makes a target legal, both as targets are chosen and as the ability
+    /// resolves ([CR 608.2b]): "If the spell or ability specifies targets, it checks whether the
+    /// targets are still legal". The earlier spec is offered only permanents whose controller's
+    /// graveyard holds such a card. Goblin Welder.
+    ///
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn owned_by_controller_of_target(self, spec: u8) -> TargetSpec {
+        TargetSpec {
+            owned_by_controller_of_target: Some(spec),
             ..self
         }
     }

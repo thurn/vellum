@@ -290,6 +290,8 @@ impl Ctx {
             format!("{named} other than {that}")
         } else if spec.owned_by_target.is_some() {
             format!("{named} from their graveyard")
+        } else if spec.owned_by_controller_of_target.is_some() {
+            format!("{named} in that player's graveyard")
         } else if let Some(of) = spec.controlled_by_target {
             // After "target player or planeswalker", "that player" does not name them both.
             let either = (self.targets.get(usize::from(of)))

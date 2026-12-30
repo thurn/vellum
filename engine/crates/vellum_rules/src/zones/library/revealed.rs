@@ -2,9 +2,10 @@
 //!
 //! Implements: none. Uses the library's ordering and the kernel's reveal and zone moves.
 
-use vellum_card::{Amount, DistinctTypes, Filter, Players, Types, prompt};
+use vellum_card::{Amount, DistinctTypes, Filter, Players, PutTo, Types, prompt};
 
 use super::may_take_from_look;
+use super::put::put_to;
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
 use crate::decision::{Decision, DecisionKind};
@@ -275,4 +276,41 @@ pub(super) fn alternate<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), taken))
+}
+
+/// [`vellum_card::Taken::OneOfEachThenOne`]: a card for each kind among those `looked` at, as
+/// many as can be filled with no card for two (see [`choose_cards::most_of_each`]), then one of
+/// the permanent cards chosen goes to `first` and the rest of those chosen go to `others`. With
+/// one permanent card chosen nothing is asked, and with none every card chosen goes to `others`.
+/// Returns every card chosen.
+///
+/// [`choose_cards::most_of_each`]: crate::actions::choose_cards::most_of_each
+#[cold]
+#[inline(never)]
+pub(super) fn choose_each_then_one<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    looked: Bitboard<L::Slot>,
+    kinds: Filter,
+    (first, others): (PutTo, PutTo),
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let Filter::AnyOf(listed) = kinds else {
+        return Ok(Bitboard::EMPTY);
+    };
+    let among = run.scene().passing(looked, kinds);
+    let prompt = Prompt::new(Purpose::Choose).places(prompt::Place::Hand, prompt::Place::Graveyard);
+    let chosen = crate::actions::choose_cards::most_of_each(run, player, among, listed, prompt)?;
+    let chosen = chosen.objects;
+    let permanents = run.scene().passing(chosen, Filter::Types(Types::PERMANENT));
+    let one = if permanents.count() > 1 {
+        let prompt = Prompt::new(Purpose::Choose)
+            .places(prompt::Place::Battlefield, prompt::Place::Hand);
+        let (game, resolution) = run.resolving();
+        choices::pick_up_to(game, resolution, player, permanents, 1, 1, prompt)?
+    } else {
+        permanents
+    };
+    put_to(run.resolving().0, player, one, first)?;
+    put_to(run.resolving().0, player, chosen & !one, others)?;
+    Ok(chosen)
 }

@@ -189,6 +189,13 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 18] {
                 ..*spec
             },
         )),
+        spec.owned_by_controller_of_target.is_some().then_some((
+            "from any graveyard",
+            TargetSpec {
+                owned_by_controller_of_target: None,
+                ..*spec
+            },
+        )),
         spec.attached_to_target.is_some().then_some((
             "attached to anything",
             TargetSpec {

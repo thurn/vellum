@@ -377,6 +377,7 @@ const fn links_twice(spec: &TargetSpec) -> bool {
         + spec.shares_card_type_with.is_some() as u8
         + spec.at_most_target.is_some() as u8
         + spec.blocked_this_turn_by_target.is_some() as u8
+        + spec.owned_by_controller_of_target.is_some() as u8
         > 1
 }
 

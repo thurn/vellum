@@ -54,6 +54,7 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(());
     };
     let before = NewTargets::of(run.state(), &run.state().stack()[place]);
+    let mut chooser_of_new = run.you();
     let changed = match how {
         TargetChange::ChangeTheTarget => change_every_target(run, place)?,
         TargetChange::ChangeSingleTargetToAnotherCreature { must_target_this } => {
@@ -61,6 +62,13 @@ pub(crate) fn instruction<L: Layout>(
         }
         TargetChange::ChangeEveryTarget => every::change_every_target(run, place)?,
         TargetChange::ChooseNew => choose_new_targets(run, run.you(), place, &mut [])?,
+        TargetChange::ChooseNewBy(by) => {
+            let Some(by) = run.one(by) else {
+                return Ok(());
+            };
+            chooser_of_new = by;
+            choose_new_targets(run, by, place, &mut [])?
+        }
         TargetChange::ReselectAtRandomExcluding(excluding) => {
             random::reselect(run, place, Some(excluding))?
         }
@@ -80,7 +88,7 @@ pub(crate) fn instruction<L: Layout>(
     ) {
         Chooser::Chance
     } else {
-        Chooser::Player(run.you(), None)
+        Chooser::Player(chooser_of_new, None)
     };
     settle(run, &before, changed, chooser)
 }

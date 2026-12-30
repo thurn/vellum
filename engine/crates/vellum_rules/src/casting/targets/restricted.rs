@@ -258,6 +258,8 @@ fn pairs<L: Layout>(
         others.filter(|other| s.filter_stat(t, other, stat) <= most)
     } else if spec.blocked_this_turn_by_target.is_some() {
         others & s.blocked_this_turn_by(s.object_ref(slot))
+    } else if spec.owned_by_controller_of_target.is_some() {
+        others.filter(|other| s.object(other).owner() == Some(s.controller(slot)))
     } else {
         others.filter(|other| s.controller(other) == s.controller(slot))
     };
@@ -346,6 +348,9 @@ pub(super) fn narrow_host<L: Layout>(
                     set.objects = set
                         .objects
                         .filter(|slot| s.filter_stat(t, slot, stat) >= least);
+                } else if spec.owned_by_controller_of_target.is_some() {
+                    let owner = s.object(object.slot).owner();
+                    set.objects = set.objects.filter(|slot| Some(s.controller(slot)) == owner);
                 } else if spec.blocked_this_turn_by_target.is_some() {
                     set.objects = set.objects.filter(|slot| blocked(s, slot, object.slot));
                 } else {
@@ -412,7 +417,10 @@ pub(super) fn owned_by_chosen<L: Layout>(
 ) -> bool {
     placed(entry.targets.as_slice())
         .filter(|&(_, target)| target.spec().index() == usize::from(owner))
-        .any(|(_, target)| target.as_player() == s.object(object).owner())
+        .any(|(_, target)| {
+            let controller = || target.as_object().map(|of| s.controller(of.slot));
+            target.as_player().or_else(controller) == s.object(object).owner()
+        })
 }
 
 /// Takes out of `set`, the options of the player spec at `ix`, the players whose graveyard
@@ -549,7 +557,7 @@ pub(super) fn narrow<L: Layout>(
             }
         }
     }
-    if let Some(owner) = spec.owned_by_target {
+    if let Some(owner) = spec.owned_by_target.or(spec.owned_by_controller_of_target) {
         set.objects = set
             .objects
             .filter(|slot| owned_by_chosen(s, entry, owner, slot));
@@ -682,7 +690,7 @@ pub(crate) fn may_keep<L: Layout>(
         return super::unshared::may_keep(s, t, entry, at);
     }
     // A card stays only while its owner is still the target player.
-    if let Some(player) = spec.owned_by_target {
+    if let Some(player) = spec.owned_by_target.or(spec.owned_by_controller_of_target) {
         return kept
             .as_object()
             .filter(|&object| s.is_current(object))

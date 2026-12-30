@@ -796,6 +796,14 @@ pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
         || !(matches!(spec.per, PerPlayer::No)
             || matches!(spec.kind, TargetKind::Permanent)
             || cards)
+        // "In that player's graveyard" follows one required target permanent.
+        || spec.owned_by_controller_of_target.is_some_and(|of| {
+            !(cards
+                && (of as usize) < i
+                && matches!(targets[of as usize].kind, TargetKind::Permanent)
+                && targets[of as usize].count == 1
+                && !targets[of as usize].optional)
+        })
         || (spec.owned_by_target.is_some()
             && !(cards
                 && owner < i

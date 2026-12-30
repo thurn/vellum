@@ -281,7 +281,7 @@ impl TargetSpec {
     /// ([`TargetSpec::sharing_card_type_with`]), by their mana value
     /// ([`TargetSpec::with_mana_value_at_most_target`]) or by whether it blocked them
     /// ([`TargetSpec::blocked_this_turn_by_target`]). The load check lets a spec have only one
-    /// of the four.
+    /// of the four, or of [`TargetSpec::owned_by_controller_of_target`].
     pub const fn follows(&self) -> Option<u8> {
         if self.controlled_by_target.is_some() {
             self.controlled_by_target
@@ -289,6 +289,8 @@ impl TargetSpec {
             self.shares_card_type_with
         } else if let Some((_, earlier)) = self.at_most_target {
             Some(earlier)
+        } else if self.owned_by_controller_of_target.is_some() {
+            self.owned_by_controller_of_target
         } else {
             self.blocked_this_turn_by_target
         }

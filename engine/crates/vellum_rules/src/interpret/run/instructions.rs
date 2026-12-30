@@ -8,7 +8,7 @@ use vellum_card::{Effect, Objects};
 use crate::actions::{
     airbend, amass, assimilate, attach, choose_cards, coins, counter, destroy, dice, discard,
     discover, earthbend, exile, explore, fateseal, manifest_dread, meld, mill, regenerate,
-    sacrifice, scry, search, shuffle, surveil, tap, transform,
+    sacrifice, sacrifice_return, scry, search, shuffle, surveil, tap, transform,
 };
 use crate::casting::{payment, start};
 use crate::combat::damage;
@@ -228,6 +228,10 @@ impl<L: Layout> Run<'_, '_, L> {
             }
             Effect::ExileLinked(cards) => linked::exile_instruction(self, cards)?,
             Effect::Sacrifice(objects) => sacrifice::instruction(self, objects)?,
+            Effect::SacrificeAndReturn {
+                sacrifice,
+                give_back,
+            } => sacrifice_return::instruction(self, sacrifice, give_back)?,
             Effect::SacrificeChosen {
                 player,
                 filter,

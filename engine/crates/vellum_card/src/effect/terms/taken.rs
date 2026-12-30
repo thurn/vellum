@@ -107,6 +107,17 @@ pub enum Taken {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     ExiledOneOfEachType,
+    /// "Reveal them. Choose a card of each of these kinds" (a [`crate::Filter::AnyOf`]), "put one
+    /// of the chosen cards onto the battlefield, the other chosen cards into your hand". As many
+    /// kinds are filled as can be and no card for two ([CR 609.3]), and one chosen permanent card
+    /// goes to `first`. Selective Adaptation.
+    ///
+    /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
+    OneOfEachThenOne {
+        kinds: &'static Filter,
+        first: PutTo,
+        others: PutTo,
+    },
     /// "Reveal the top N cards of your library. You may put a creature card and/or a land card
     /// from among them [somewhere]": the filter is a [`Filter::AnyOf`] of the kinds named, and
     /// the player may take one card for each, in their order. The cards taken are moved together,

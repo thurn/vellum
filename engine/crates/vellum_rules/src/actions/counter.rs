@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 701.6
 
-use vellum_card::{Ability, Act, Filter, Objects, Replacement, Span, Types, Words, prompt};
+use vellum_card::{Ability, Act, Filter, Objects, Players, Replacement, Span, Types, Words, prompt};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};
@@ -466,8 +466,30 @@ pub(crate) fn opposing_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
 ) -> Result<Outcome<L>, Stop> {
     let opponents = run.state().opponents_of(run.you());
+    counter_entries(run, |entry| opponents.contains(entry.controller()))
+}
+
+/// [`StackEffect::CounterAbilities`](vellum_card::StackEffect::CounterAbilities): "Counter all
+/// abilities these players control", activated and triggered, and no spells.
+#[cold]
+#[inline(never)]
+pub(crate) fn abilities_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Stop> {
+    let players = run.scene().players(players);
+    counter_entries(run, |entry| {
+        entry.spell().is_none() && players.contains(entry.controller())
+    })
+}
+
+/// Counters each entry on the stack that `which` accepts, topmost first.
+fn counter_entries<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    which: impl Fn(&StackEntry<L>) -> bool,
+) -> Result<Outcome<L>, Stop> {
     let entries = (run.state().stack().iter().enumerate().rev())
-        .filter(|(_, entry)| opponents.contains(entry.controller()))
+        .filter(|(_, entry)| which(entry))
         .map(|(place, entry)| Named {
             place,
             spell: entry.spell(),
