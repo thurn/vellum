@@ -21049,5 +21049,68 @@
       "among",
       "permanent"
     ]
+  },
+  "Regal Behemoth": {
+    "reason": "wording",
+    "note": "The mana is added as the land is tapped, so \"while you're the monarch\" and \"if you're the monarch\" are checked at the same moment, and \"one mana\" added beside the land's is the additional one.",
+    "missing": [
+      "while"
+    ],
+    "extra": []
+  },
+  "Agitator Ant": {
+    "reason": "wording",
+    "note": "Each player chooses one of their creatures and it gets the two counters. The goaded creatures are those chosen that you put +1/+1 counters on this turn, which are the ones that had counters put on them this way.",
+    "missing": [
+      "had"
+    ],
+    "extra": [
+      "+1/+1",
+      "1",
+      "among",
+      "card",
+      "least",
+      "turn",
+      "you"
+    ]
+  },
+  "Glass-Cast Heart": {
+    "reason": "wording",
+    "note": "\"Whenever you attack with one or more Vampires\" is the same event as one or more Vampires you control attacking, and the two sacrifices are one cost.",
+    "missing": [],
+    "extra": [],
+    "order": "create, sacrifice, lose 13 -> create, sacrifice, sacrifice, lose 13"
+  },
+  "Spectacular Showdown": {
+    "reason": "wording",
+    "note": "The goaded creatures are those just targeted or taken by overload that you put a counter on this turn, which are the ones that had a double strike counter put on them this way.",
+    "missing": [
+      "had"
+    ],
+    "extra": [
+      "among",
+      "card",
+      "turn",
+      "you"
+    ],
+    "order": "double, goad, double -> double, goad"
+  },
+  "Frenzied Gorespawn": {
+    "reason": "wording",
+    "note": "The target is chosen once for each opponent, which is \"for each opponent\".",
+    "missing": [
+      "every-opponent"
+    ],
+    "extra": []
+  },
+  "Havoc Eater": {
+    "reason": "wording",
+    "note": "The targets are up to one creature for each opponent. X is the total power of those targets, which are the creatures goaded this way.",
+    "missing": [
+      "every-opponent",
+      "goaded",
+      "total"
+    ],
+    "extra": []
   }
 }

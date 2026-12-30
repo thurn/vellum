@@ -14579,5 +14579,23 @@
     "card": "Vault 13: Dweller's Journey",
     "scenario": "The exiled cards return when Vault 13 leaves before chapter three",
     "gap": "The exporter queues the Vault as Disenchant's target, and XMage reports the queued target as unused after chapter one had a player with no target to skip. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Agitator Ant",
+    "scenario": "generated 14: to End of turn 4 on the battlefield",
+    "gap": "XMage asks each player which creature takes the counters as an optional target choice, even with only one creature. The exporter supplies no answer to it, so that player's creature gets no counters. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hakbal of the Surging Soul",
+    "scenario": "generated 10: to BeginningOfCombat of turn 4 on the battlefield",
+    "gap": "XMage asks whether to choose the order in which the Merfolk explore, even with one Merfolk. The exporter has no answer to this extra question, so the later explore and land answers go to the wrong prompts. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hakbal of the Surging Soul",
+    "scenario": "generated 110: choose from a hand without a match after drawing on the battlefield",
+    "gap": "XMage asks whether to choose the order in which the Merfolk explore, even with one Merfolk. The exporter has no answer to this extra question, so the later explore and land answers go to the wrong prompts. Forge plays the scenario."
   }
 ]
