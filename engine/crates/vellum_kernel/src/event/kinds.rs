@@ -383,7 +383,9 @@ vellum_card::bit_kinds! {
         Draw,
         /// Draws replaced by instructions the rules carry out (`vellum_rules`' `Instead::Instructions`),
         /// which may ask a player a question in the middle of a step. Each such card also has
-        /// [`ReplacementKind::Draw`].
+        /// [`ReplacementKind::Draw`]. A replacement of a whole instruction to draw that has another
+        /// player draw (`Rewrite::SplitOpponentDraw`) has this kind and
+        /// [`ReplacementKind::DrawCount`], since its order among others is a choice.
         DrawInstructions,
         /// An object being put into a zone (`vellum_card`'s `Replaced::PutInto` and
         /// `Replaced::PutIntoNotCycled`), or entering the battlefield (`Replaced::Enters`).

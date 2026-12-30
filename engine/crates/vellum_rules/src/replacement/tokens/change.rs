@@ -155,6 +155,7 @@ impl Change {
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
+            | Rewrite::SplitOpponentDraw
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Instead

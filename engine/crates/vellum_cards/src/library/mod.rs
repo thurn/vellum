@@ -429,6 +429,7 @@ pub mod spell_control;
 pub mod spell_exchanges;
 mod spell_grants;
 mod spell_mana_values;
+mod split_draws;
 mod stack_entries;
 pub mod standing_conditions;
 mod standing_counts;

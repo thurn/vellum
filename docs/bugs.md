@@ -58,6 +58,15 @@ was not found and fixed in the same session. Newest first.
   opposite reading as a fix (068a2f4bf5) and is removed. Guard: Multiversal
   Passage's scenarios with an older and a newer Urborg.
 
+- In a shared-deck game, a player who chose to draw two cards for Temporary
+  Truce drew them as two instructions to draw one card, so an effect that
+  replaces a whole instruction to draw (CR 121.2a) applied to each card: Quantum
+  Riddler added two cards instead of one. The loop that deals one card to each
+  player in turn asked for a new draw each round. Those draws now go through
+  `drawing::replaced_count::draw_each`, which rewrites every instruction before
+  it deals a card. Guard: the scenario "From a shared library a number of cards
+  a player says to draw is one instruction".
+
 - "Choose a creature at random" chose a Dragon half the time beside 100
   identical Saproling tokens, where it should choose it once in 101 times. A
   large game keeps identical tokens in one slot, and `chance::pick_at_random`

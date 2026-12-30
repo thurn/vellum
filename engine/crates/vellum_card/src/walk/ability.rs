@@ -383,6 +383,7 @@ impl Ability {
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
+                | Rewrite::SplitOpponentDraw
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead

@@ -311,6 +311,14 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::DrawCount;
             }
+            // The player who would draw may have to choose which of several applies first, so the
+            // runs of a game with one must be able to wait for the answer.
+            (Replaced::DrawOfAny(players), Rewrite::SplitOpponentDraw) => {
+                if players != Players::EachOpponent {
+                    return Err(Unreplaced::Players);
+                }
+                mask = mask | ReplacementKind::DrawCount | ReplacementKind::DrawInstructions;
+            }
             // "If this creature would die, exile it instead", "if another creature would die" or "if
             // a creature dealt damage by this creature this turn would die": replaces moving a permanent from the battlefield to
             // a graveyard.

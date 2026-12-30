@@ -65,6 +65,8 @@ pub(crate) use umbra_armor::{
 
 mod discarded;
 pub(crate) use discarded::in_game as replaces_discards;
+mod draw_plan;
+pub(crate) use draw_plan::{DrawShare, draw_plan};
 mod draws;
 mod enchant;
 mod entering;
@@ -84,8 +86,8 @@ pub mod turns;
 pub(crate) use damage::{ability_of, may_take_damage, shown_of};
 pub use draws::dredges;
 pub(crate) use draws::{
-    CycledDraw, DrawReplacement, DrawnInstead, ability_card, counts_would_draw, draw, draw_count,
-    dredge, next_instruction,
+    CycledDraw, DrawReplacement, DrawnInstead, ability_card, counts_would_draw, draw, dredge,
+    next_instruction,
 };
 pub(crate) use enchant::{
     Attaches, Enchants, could_enchant, could_have_enchanted, enchants, has_nothing_to_enchant,

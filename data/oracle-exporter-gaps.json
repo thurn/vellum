@@ -7,6 +7,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Alms Collector",
+    "scenario": "The drawing player chooses which of two opponents draws",
+    "gap": "XMage's chooseReplacementEffect lists both opponents' Alms Collectors under the same text, and the exporter's choice names an effect only by its card. XMage takes the first in its own order, which is the other opponent's. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Aminatou's Augury",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage uses choose(cardsToCast, TargetCard(Zone.EXILED)) to put a land from among the exiled cards onto the battlefield, and the exporter does not supply that target choice, so the land stays in exile."

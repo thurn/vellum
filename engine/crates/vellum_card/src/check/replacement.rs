@@ -212,6 +212,7 @@ impl Scope<'_> {
                 | Rewrite::ChooseSharedCardType(_)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
+                | Rewrite::SplitOpponentDraw
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Multiply(_)

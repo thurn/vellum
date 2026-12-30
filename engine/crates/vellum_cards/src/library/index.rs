@@ -26,6 +26,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     first_cast_keywords::BY_CARD,
     first_draw::BY_CARD,
     first_extra_draw::BY_CARD,
+    split_draws::BY_CARD,
     former_attachments::BY_CARD,
     treasure_grants::BY_CARD,
     ability_costs::BY_CARD,

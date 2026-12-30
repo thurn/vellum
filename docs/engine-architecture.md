@@ -1150,6 +1150,9 @@ For each event a primitive builds:
    its cards are drawn one at a time, and each card's own replacements then
    apply as usual. `ReplacementKind::DrawCount` is in the `Replaces` mask, so a
    game with none pays one test. Two such effects each apply once (CR 614.5).
+   `Rewrite::SplitOpponentDraw` ("instead you and that player each draw a card")
+   also adds a player who draws, so `replacement::draw_plan` rewrites every
+   instruction into one share of cards for each player before any card is drawn.
 2. **Ordering** (CR 616.1). Self-replacement effects apply first. Within a
    class, effects whose rewrites are the same data are one candidate; if more
    than one is left, the affected player or the affected object's controller

@@ -36,6 +36,8 @@ use vellum_kernel::format::SimultaneousDraws;
 use vellum_kernel::replacement::{self as card_replacement, Instead};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
+pub(crate) mod replaced_count;
+
 /// A player draws cards, one at a time ([CR 121.2]): "If a player is instructed to draw multiple
 /// cards, that player performs that many individual card draws." The event counts the cards
 /// actually drawn, if any.
@@ -134,30 +136,9 @@ fn modified_draws<L: Layout>(
 ) -> Result<(), Full> {
     let table_replacements = game.table.replaces_any();
     if table_replacements.replaces(ReplacementKind::DrawCount) {
-        return draw_with_replaced_count(game, player, cards, cycled, record);
+        return replaced_count::draw_each(game, &[(player, cards)], cycled, record);
     }
     draw_cards(game, player, cards.to_u64(), cycled, record)
-}
-
-/// Rewrites the instruction once and keeps that replacement history across all of its draws.
-/// Only the draws that may happen are offered to the rewrite ([`rule_change::draws_allowed`]):
-/// a draw that can't happen can't be replaced (see CR 614.17c).
-#[cold]
-#[inline(never)]
-fn draw_with_replaced_count<L: Layout>(
-    game: &mut Game<'_, L>,
-    player: Seat,
-    cards: L::Count,
-    cycled: Option<replacement::CycledDraw<L>>,
-    record: Option<&mut Bitboard<L::Slot>>,
-) -> Result<(), Full> {
-    rule_change::settle_for_draws(game.state, game.table, game.sink)?;
-    let cards = rule_change::draws_allowed(game.state, game.table, player, cards);
-    let plan = replacement::draw_count(game, player, cards)?;
-    plan.with_applied(game, |game| {
-        let record = if plan.rewritten() { None } else { record };
-        draw_cards(game, player, plan.cards, cycled, record)
-    })
 }
 
 /// Draws a count that has already been offered to replacements of the whole instruction.
@@ -573,14 +554,14 @@ pub(crate) fn instruction<L: Layout>(
     {
         return alternately(run, &drawers, count);
     }
-    let cycled = if run
-        .game()
-        .table
-        .replaces_any()
-        .replaces(ReplacementKind::Draw)
-    {
+    let replaces = run.game().table.replaces_any();
+    let cycled = if replaces.replaces_any([ReplacementKind::Draw, ReplacementKind::DrawCount]) {
         let (game, resolving) = run.resolving();
-        cycling_source(game.state, game.table, &resolving.entry)
+        let cycled = cycling_source(game.state, game.table, &resolving.entry);
+        if replaces.replaces(ReplacementKind::DrawCount) {
+            return replaced_count::instruction(game, drawers, count, cycled);
+        }
+        cycled
     } else {
         None
     };
@@ -653,8 +634,9 @@ fn cycling_source<L: Layout>(
 /// by the shared-deck format's rule: "Whenever multiple players are drawing cards
 /// simultaneously, they are dealt one at a time, starting with the active player". Each card
 /// is a draw of its own, so a per-card replacement or trigger sees one card at a time.
-/// Rewrite each player's instruction before dealing any cards. The outcome is the cards
-/// drawn. Out of line: only that format reaches it.
+/// Each player's instruction is rewritten before any cards are dealt
+/// ([`replaced_count`]). The outcome is the cards drawn. Out of line: only that format
+/// reaches it.
 #[cold]
 #[inline(never)]
 fn alternately<L: Layout>(
@@ -668,33 +650,11 @@ fn alternately<L: Layout>(
         .replaces_any()
         .replaces(ReplacementKind::DrawCount)
     {
-        return deal_alternately::<L, true>(run, drawers, count);
+        return replaced_count::instruction(run.game(), drawers.clone(), count, None);
     }
-    deal_alternately::<L, false>(run, drawers, count)
-}
-
-/// Specialize the shared-deck loop so decks without draw-count replacements keep the
-/// ordinary dealing path.
-#[cold]
-#[inline(never)]
-fn deal_alternately<L: Layout, const REWRITE: bool>(
-    run: &mut Run<'_, '_, L>,
-    drawers: &(impl Iterator<Item = Seat> + Clone),
-    count: L::Count,
-) -> Result<Outcome<L>, Full> {
     let mut drawn = Drawn::NOTHING;
-    let mut plans = [const { None }; Seat::MAX];
     let mut rounds = count.to_u64();
-    if REWRITE {
-        for player in drawers.clone() {
-            let game = run.game();
-            rule_change::settle_for_draws(game.state, game.table, game.sink)?;
-            let count = rule_change::draws_allowed(game.state, game.table, player, count);
-            let plan = replacement::draw_count(game, player, count)?;
-            rounds = rounds.max(plan.cards);
-            plans[player.index()] = Some(plan);
-        }
-    } else if !run
+    if !run
         .game()
         .table
         .replaces_any()
@@ -708,24 +668,11 @@ fn deal_alternately<L: Layout, const REWRITE: bool>(
             .unwrap_or(0);
         rounds = rounds.min(max_lib.saturating_add(1));
     }
-    for round in 0..rounds {
+    for _ in 0..rounds {
         for player in drawers.clone() {
             let game = run.game();
             let before = game.sink.drawn_tally[player.index()];
-            if REWRITE {
-                let plan = plans[player.index()]
-                    .as_ref()
-                    .expect("a plan for each drawer");
-                if round >= plan.cards {
-                    continue;
-                }
-                plan.with_applied(game, |game| {
-                    let record = (!plan.rewritten()).then_some(&mut drawn.cards);
-                    draw_cards(game, player, 1, None, record)
-                })?;
-            } else {
-                draw_cards(game, player, 1, None, Some(&mut drawn.cards))?;
-            }
+            draw_cards(game, player, 1, None, Some(&mut drawn.cards))?;
             drawn.number += game.sink.drawn_tally[player.index()].wrapping_sub(before);
             if game.state.outcome().is_some() {
                 return drawn.outcome();

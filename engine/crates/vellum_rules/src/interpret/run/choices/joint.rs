@@ -16,6 +16,8 @@ use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
+use crate::replacement::event::ReplacementKind;
+use crate::zones::drawing;
 
 #[cold]
 #[inline(never)]
@@ -211,7 +213,23 @@ fn draw_then_gain<L: Layout>(
     }
     // Players who share a library are dealt one card at a time in turn (see CR 121.2c).
     let dealt = run.game().table.format().simultaneous_draws() != SimultaneousDraws::Together;
-    let rounds = if dealt { max } else { 1 };
+    // An effect that replaces a whole instruction reads the number each player said (see CR
+    // 121.2a), not the one card of a round.
+    let replaced = (run.game().table.replaces_any()).replaces(ReplacementKind::DrawCount);
+    if replaced {
+        let drawers: Vec<_> = (said.iter())
+            .map(|&(player, number, _)| (player, L::Count::from(number)))
+            .collect();
+        drawing::replaced_count::draw_each(run.game(), &drawers, None, None)?;
+        if run.state().outcome().is_some() {
+            return Ok(Outcome::NOTHING);
+        }
+    }
+    let rounds = match (replaced, dealt) {
+        (true, _) => 0,
+        (false, true) => max,
+        (false, false) => 1,
+    };
     for round in 0..rounds {
         for &(player, number, _) in &said {
             let cards = if dealt {
@@ -219,7 +237,7 @@ fn draw_then_gain<L: Layout>(
             } else {
                 number
             };
-            crate::zones::drawing::draw(run.game(), player, L::Count::from(cards))?;
+            drawing::draw(run.game(), player, L::Count::from(cards))?;
             // See CR 104.1: "A game ends immediately when a player wins".
             if run.state().outcome().is_some() {
                 return Ok(Outcome::NOTHING);

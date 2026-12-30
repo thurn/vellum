@@ -151,6 +151,9 @@ pub enum Rewrite {
     /// dealt): "that many plus one" is 1 (Hardened Scales, Chatterfang), "that much damage
     /// plus 2" is 2 (Torbran, Thane of Red Fell).
     Plus(u8),
+    /// "Instead you and that player each draw a card", for an instruction to draw two or more cards
+    /// ([`Replacement::splits_opponent_draws`]). An instruction to draw one card is left alone.
+    SplitOpponentDraw,
     /// One counter is put, however many would be ([`Replaced::Counters`] of a player), and the
     /// ability's [`body`](crate::Ability::body), a rule change for "you", starts: "If you would get
     /// one or more poison counters, instead you get one poison counter and you can't get additional

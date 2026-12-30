@@ -368,6 +368,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::ChooseSharedCardType(_)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
+            | Rewrite::SplitOpponentDraw
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)

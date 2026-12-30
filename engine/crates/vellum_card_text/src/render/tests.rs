@@ -319,6 +319,15 @@ fn draw_count_renders_the_condition_and_the_whole_instruction() {
     );
 }
 
+#[test]
+fn a_split_draw_renders_both_drawers() {
+    static ABILITY: Ability = Ability::replacing(&Replacement::splits_opponent_draws());
+    assert_eq!(
+        render_ability(&ABILITY),
+        "If an opponent would draw two or more cards, instead you and that player each draw a card."
+    );
+}
+
 /// An ability with no card to read refers to itself generically, and a Rust body, which
 /// has no text, renders as a marked placeholder.
 #[test]

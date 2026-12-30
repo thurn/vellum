@@ -19211,5 +19211,47 @@
       "\"While a double-faced permanent has its front face up, it has only ",
       "the characteristics of its front face.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alms Collector",
+    "scenario": "The drawing player adds a card before the draw is split",
+    "reason": [
+      "XMage's Quantum Riddler replaces each single card drawn, not the ",
+      "instruction, so it adds its card only after Alms Collector has split ",
+      "the draw, and the drawing player ends up with two cards."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/q/QuantumRiddler.java",
+      "#QuantumRiddlerReplacementEffect.checksEventType"
+    ],
+    "cr": [
+      "CR 121.2a (https://yawgatog.com/resources/magic-rules/#R1212a): \"An ",
+      "instruction to draw multiple cards can be modified by replacement ",
+      "effects that refer to the number of cards drawn. This modification ",
+      "occurs before considering any of the individual card draws. See rule ",
+      "616.1g.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Alms Collector",
+    "scenario": "The drawing player adds a card after the draw is split",
+    "reason": [
+      "XMage's Quantum Riddler replaces each single card drawn, not the ",
+      "instruction, so XMage never asks which of the two effects applies to ",
+      "the instruction first and the scripted choice is left over."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/q/QuantumRiddler.java",
+      "#QuantumRiddlerReplacementEffect.checksEventType"
+    ],
+    "cr": [
+      "CR 121.2a (https://yawgatog.com/resources/magic-rules/#R1212a): \"An ",
+      "instruction to draw multiple cards can be modified by replacement ",
+      "effects that refer to the number of cards drawn. This modification ",
+      "occurs before considering any of the individual card draws. See rule ",
+      "616.1g.\""
+    ]
   }
 ]

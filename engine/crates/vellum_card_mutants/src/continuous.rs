@@ -403,7 +403,7 @@ pub(super) fn replacements(
         Rewrite::Minus(n) => numbers(n, &Rewrite::Minus),
         Rewrite::SearchTop(n) => numbers(n, &Rewrite::SearchTop),
         Rewrite::DamageLifeFloor(n) => numbers(n, &Rewrite::DamageLifeFloor),
-        Rewrite::OneThenChangeRule => numbers(1, &Rewrite::Plus),
+        Rewrite::OneThenChangeRule | Rewrite::SplitOpponentDraw => numbers(1, &Rewrite::Plus),
         Rewrite::Choose(..)
         | Rewrite::ChooseNamesWithOpponent { .. }
         | Rewrite::ChooseRandomNumber { .. }

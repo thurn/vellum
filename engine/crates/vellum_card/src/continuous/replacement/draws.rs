@@ -66,6 +66,19 @@ impl Replacement {
         }
     }
 
+    /// "If an opponent would draw two or more cards, instead you and that player each draw a card."
+    /// It replaces one opponent's whole instruction before any card is drawn ([CR 121.2a]): "This
+    /// modification occurs before considering any of the individual card draws." So two
+    /// instructions to draw one card are not replaced, and one to draw two is. Alms Collector.
+    ///
+    /// [CR 121.2a]: https://yawgatog.com/resources/magic-rules/#R1212a
+    pub const fn splits_opponent_draws() -> Replacement {
+        Replacement {
+            replaces: Replaced::DrawOfAny(Players::EachOpponent),
+            rewrite: Rewrite::SplitOpponentDraw,
+        }
+    }
+
     /// Dredge N ([CR 702.52a]): "Dredge is a static ability that functions only while the
     /// card with dredge is in a player's graveyard. 'Dredge N' means 'As long as you have at
     /// least N cards in your library, if you would draw a card, you may instead mill N cards

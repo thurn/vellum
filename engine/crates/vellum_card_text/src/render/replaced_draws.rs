@@ -31,6 +31,14 @@ impl Ctx {
         )
     }
 
+    /// "If [player] would draw two or more cards, instead you and that player each draw a card."
+    pub(super) fn split_draw(&mut self, players: Players) -> String {
+        let who = self.would_draw(players);
+        format!(
+            "if {who} would draw two or more cards, instead you and that player each draw a card"
+        )
+    }
+
     /// "If [player] would draw a card", including any restriction on which draws it replaces.
     pub(super) fn replaced_draw(
         &mut self,

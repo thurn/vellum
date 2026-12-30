@@ -477,6 +477,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ReturnToBattlefield
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
+            | Rewrite::SplitOpponentDraw
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)

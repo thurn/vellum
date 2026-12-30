@@ -476,6 +476,9 @@ impl Ctx {
             (Replaced::DrawOfAny(players), Rewrite::Plus(n)) => {
                 return vec![self.replaced_draw_count(ability, players, n)];
             }
+            (Replaced::DrawOfAny(players), Rewrite::SplitOpponentDraw) => {
+                vec![self.split_draw(players)]
+            }
             (Replaced::ThisUntapsInUntapStep, Rewrite::RemoveCounterToUntap(kind)) => {
                 let counter = super::words::with_article(&format!("{} counter", kind.name()));
                 vec![format!(
@@ -700,6 +703,7 @@ impl Ctx {
                 | Rewrite::ExileThenTrigger(_)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
+                | Rewrite::SplitOpponentDraw
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead
