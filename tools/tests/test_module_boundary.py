@@ -2,6 +2,7 @@
 
 import json
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -220,7 +221,7 @@ def test_gate_checks_new_registration(
             )
         return subprocess.CompletedProcess(args, 0, output, "")
 
-    check = commands.check
+    check: Callable[..., None] = commands.check
 
     def record(root: Path, module_id: str, *, role_only: str, run_tests: bool) -> None:
         check(root, module_id, spy, role_only=role_only, run_tests=run_tests)
