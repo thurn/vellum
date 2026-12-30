@@ -688,6 +688,7 @@ mod grave_arrival;
 pub mod identity_docs;
 mod last_known;
 mod other_auras;
+mod party;
 mod past;
 mod printed;
 mod queries;

@@ -376,6 +376,12 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectPlayers, name, Effect::Choice(changed));
             }
         }
+        ChoiceEffect::ChooseParty(players) => {
+            for (name, players) in chooser(players) {
+                let changed = ChoiceEffect::ChooseParty(players);
+                add(Kind::EffectPlayers, name, Effect::Choice(changed));
+            }
+        }
         ChoiceEffect::PayItsManaCostOrSacrifice { players, among } => {
             for (name, players) in chooser(players) {
                 let changed = ChoiceEffect::PayItsManaCostOrSacrifice { players, among };

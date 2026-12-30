@@ -7407,6 +7407,9 @@ public final class VellumForgeHarness {
             return sa.getTargets();
         }
 
+        /** The party this player chose, less those already given to one of Forge's types. */
+        private final List<Card> party = new ArrayList<>();
+
         @Override
         public <T extends GameEntity> T chooseSingleEntityForEffect(FCollectionView<T> options, DelayedReveal delayedReveal, SpellAbility sa, String title, boolean isOptional, Player targetedPlayer, Map<String, Object> params) {
             stopIfAbandoned();
@@ -7422,6 +7425,31 @@ public final class VellumForgeHarness {
                         }
                     }
                 }
+            }
+            // "Each player chooses a party": Vellum asks for a creature of each type in turn. Forge
+            // asks in no fixed order of the types, offers every player's creatures, and offers one
+            // again for each of its types. So all of this player's answers are taken at the first
+            // question, and each type gets one of those creatures: those with the fewest types to
+            // choose from first, so that each finds a place.
+            if (sa != null && "Party".equals(sa.getParam("ChooseEach")) && run.mode != Run.Mode.ADVANCE) {
+                if (run.isAnswerFor(run.peekPastAsserts(), player, "keep-up-to")) {
+                    party.clear();
+                    List<Card> mine = new ArrayList<>(player.getCreaturesInPlay());
+                    for (JsonObject pick = run.takeFor(player, "keep-up-to"); pick != null;
+                            pick = run.takeFor(player, "keep-up-to")) {
+                        if (pick.has("card")) {
+                            Card member = (Card) run.resolvePick(pick, mine);
+                            mine.remove(member);
+                            party.add(member);
+                        }
+                    }
+                }
+                T member = options.stream().filter(option -> option instanceof Card c && party.contains(c))
+                        .min(Comparator.comparingLong(option -> CardType.Constant.PARTY_TYPES.stream()
+                                .filter(type -> ((Card) option).getType().hasCreatureType(type)).count()))
+                        .orElse(null);
+                party.remove(member);
+                return member;
             }
             // The creature a card with cipher is encoded on, which Forge asks for even of one.
             if (sa != null && sa.getApi() == ApiType.Encode) {

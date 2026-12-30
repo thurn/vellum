@@ -31,6 +31,23 @@ impl Ctx {
                      sacrifices the rest"
                 )
             }
+            ChoiceEffect::ChooseParty(players) => {
+                let theirs = if players == Players::You {
+                    "you"
+                } else {
+                    "they"
+                };
+                let (choose, sacrifice) = if players == Players::You {
+                    ("choose", "sacrifice")
+                } else {
+                    ("chooses", "sacrifices")
+                };
+                self.clause(players, (choose, choose), |_| {
+                    format!(
+                        "a party from among creatures {theirs} control, then {sacrifice} the rest"
+                    )
+                })
+            }
             // "Each player discards cards the same way": as the keep of permanents before it.
             ChoiceEffect::KeepInHandDiscardRest {
                 player: Players::EachPlayer,

@@ -766,6 +766,13 @@ pub const fn manifest_dread(player: Players) -> Effect {
     Effect::ManifestDread(player)
 }
 
+/// [`ChoiceEffect::ChooseParty`](crate::ChoiceEffect::ChooseParty): "[players] chooses a party
+/// from among creatures they control, then sacrifices the rest". A player may leave any of the
+/// four places empty. Stick Together.
+pub const fn choose_party_and_sacrifice_rest(players: Players) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::ChooseParty(players))
+}
+
 /// [`ChoiceEffect::KeepAmountSacrificeRest`](crate::ChoiceEffect::KeepAmountSacrificeRest):
 /// "[players] chooses a number of [permanents] they control equal to [count], then sacrifices
 /// the rest".

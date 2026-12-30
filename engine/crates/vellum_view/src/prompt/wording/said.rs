@@ -477,7 +477,12 @@ impl Holes<'_> {
                 Said::picks(Msg::prompt_sacrifice_by_power(i64::from(count))).declining()
             }
             Purpose::KeepByPower => Said::picks(Msg::prompt_keep_power(i64::from(count))),
-            Purpose::KeepUpTo => Said::picks(Msg::prompt_keep_up_to(i64::from(count))),
+            // A party asks for each creature type in turn: "Choose a Cleric."
+            Purpose::KeepUpTo => Said::picks(named(
+                what,
+                |what| Msg::prompt_choose_of_color(what),
+                Msg::prompt_keep_up_to(i64::from(count)),
+            )),
             Purpose::KeepExactly => Said::picks(Msg::prompt_keep_exactly(i64::from(count))),
             // A search for several says how many, and "up to" where it may find fewer.
             Purpose::Search | Purpose::SearchDifferentNames | Purpose::SearchDifferentPowers

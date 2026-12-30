@@ -365,6 +365,7 @@ pub(super) fn instruction<L: Layout>(
             among,
             count,
         } => keeps::permanents(run, players, among, count),
+        ChoiceEffect::ChooseParty(players) => keeps::party(run, players),
         ChoiceEffect::KeepInHandDiscardRest { player, count } => keeps::hand(run, player, count),
         ChoiceEffect::ExchangeChosenControl { between, among } => {
             continuous::control::exchange_chosen(run, between, among)

@@ -1,11 +1,12 @@
 //! Keeping as many permanents or cards as an amount says, and losing the rest
 //! ([`vellum_card::ChoiceEffect::KeepAmountSacrificeRest`],
-//! [`vellum_card::ChoiceEffect::KeepInHandDiscardRest`] and
+//! [`vellum_card::ChoiceEffect::KeepInHandDiscardRest`],
+//! [`vellum_card::ChoiceEffect::ChooseParty`] and
 //! [`vellum_card::ChoiceEffect::PhaseOutUnchosen`]).
 //!
 //! Implements: none. Delegates APNAP order, discard, phasing, and sacrifice rules to their owning modules.
 
-use vellum_card::{Amount, Filter, Objects, Players, Prompt, Purpose};
+use vellum_card::{Amount, Filter, Objects, Players, Prompt, Purpose, Types};
 use vellum_kernel::event::Event;
 
 use crate::actions::discard;
@@ -31,6 +32,18 @@ pub(super) fn permanents<L: Layout>(
     let count = run.scene().count_amount(count)?;
     let limit = Some(KeepLimit::Exactly(count));
     sacrifice::keep_from(run, players, (among, among), (&[], false), limit)
+}
+
+/// "Each player chooses a party from among creatures they control, then sacrifices the rest."
+#[cold]
+#[inline(never)]
+pub(super) fn party<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Stop> {
+    const CREATURE: Filter = Filter::Types(Types::CREATURE);
+    let limit = Some(KeepLimit::Party);
+    sacrifice::keep_from(run, players, (CREATURE, CREATURE), (&[], false), limit)
 }
 
 /// "Starting with you, each player chooses up to [keep] permanents they control. All permanents

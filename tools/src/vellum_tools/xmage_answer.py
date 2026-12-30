@@ -101,6 +101,7 @@ from .xmage_keep import (
     keep_up_to,
     queue_joined,
     sacrifice_by_power,
+    take_of_each_type,
     takes_one_of_each_milled,
 )
 from .xmage_unasked import stop_short_of_most
@@ -278,6 +279,7 @@ def queue_answer(
     if purpose == "look" and (
         cascade_land_pick(exporter, who, p, source, kind, card)
         or puts_one_looked_at(exporter, who, source or "", (kind, what), card)
+        or take_of_each_type(exporter, who, source or "", (kind, what), card)
     ):
         return
     if picks_entry(exporter, action, p, source, who):

@@ -593,7 +593,7 @@ prompt-choose-attachment = Choose a card to attach.
 prompt-choose-attachment-to = Choose a card to attach to { $name }.
 
 # Composed: the instruction of an effect that does something "for each color", asked once for
-# each. `$what` is "a white Dragon".
+# each. `$what` is "a white Dragon", or "a Cleric" for each creature of a party to keep.
 prompt-choose-of-color = Choose { $what }.
 
 # Composed: the instruction of an effect that puts a counter of each kind on a permanent its player
