@@ -223,7 +223,7 @@ def test_module_idle_rejects_transitive_registry_edge(tmp_path: Path) -> None:
     lock = LOCK + extra("vellum_app") + f'dependencies = ["{REGISTRY}"]\n'
     clean = workspace(tmp_path / "clean", lock)
     assert (
-        idle.registry_paths(
+        idle.module_paths(
             clean,
             fixture_graph(clean, graph.Policy()).metadata,
             graph.lock_packages(manifest.table(clean / "Cargo.lock")),
@@ -233,11 +233,24 @@ def test_module_idle_rejects_transitive_registry_edge(tmp_path: Path) -> None:
 
     lock += extra("consumer") + 'dependencies = ["vellum_app"]\n'
     dirty = workspace(tmp_path / "dirty", lock)
-    assert idle.registry_paths(
+    assert idle.module_paths(
         dirty,
         fixture_graph(dirty, graph.Policy()).metadata,
         graph.lock_packages(manifest.table(dirty / "Cargo.lock")),
     ) == [f"module-idle/registry-dependency: consumer -> vellum_app -> {REGISTRY}"]
+
+
+def test_module_idle_rejects_core_dependency_on_module_without_registry(
+    tmp_path: Path,
+) -> None:
+    # Cargo.lock records this edge even when Cargo declares it only for tests.
+    lock = LOCK + extra("consumer") + f'dependencies = ["{MODULE}"]\n'
+    dirty = workspace(tmp_path / "dirty", lock)
+    assert idle.module_paths(
+        dirty,
+        fixture_graph(dirty, graph.Policy()).metadata,
+        graph.lock_packages(manifest.table(dirty / "Cargo.lock")),
+    ) == [f"module-idle/module-dependency: consumer -> {MODULE}"]
 
 
 @pytest.fixture

@@ -135,7 +135,7 @@ color choices.
 
 The installed app selects a module at setup and supplies only its contributions
 to the table. Keep catalogs and setup state out of games and frames. Ignite's
-`source:module-idle` check covers those declarations, the locked registry
+`source:module-idle` check covers those declarations, the locked module and registry
 dependency paths and the `Small` layout assertions.
 
 Dandân must stay in the `Small` layout, where the AI's search is fastest. Never
