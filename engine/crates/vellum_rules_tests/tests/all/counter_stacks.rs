@@ -1,14 +1,20 @@
-//! Counters removed "from among" permanents when one place holds a stack of identical tokens.
+//! Counters put on or removed from permanents when one place holds a stack of identical tokens.
 
 use vellum_card::definition::Shape;
-use vellum_card::effect::build::{may_pay_cost, sequence};
-use vellum_card::{Ability, CardDef, Cost, CostPart, CounterKind, Face, Filter, Players, Types};
+use vellum_card::effect::build::{
+    add_counters, create_tokens, may_pay_cost, sequence, that_card, you,
+};
+use vellum_card::{
+    Ability, CardDef, Cost, CostPart, CounterKind, Face, Filter, ManaCost, Players, Subject,
+    Trigger, TriggerEvent, Types,
+};
 
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Replay, Scratch, apply};
 
 use super::LAND;
 use super::stacks::{
-    WHITE_TOKEN_SOURCE, large_game_of, put_token_stack_on_battlefield, refresh_and_decide,
+    WHITE_TOKEN_SOURCE, cast_the_spell, large_game_of, put_token_stack_on_battlefield,
+    refresh_and_decide,
 };
 
 /// "You may remove three quest counters from among permanents you control."
@@ -83,4 +89,71 @@ fn counters_are_removed_from_one_token_of_a_stack_at_a_time() {
         .map(|&slot| s.counters_of(slot, CounterKind::Quest) * s.multiplicity(slot))
         .sum();
     assert_eq!(left, 3);
+}
+
+/// "Whenever another creature you control enters, put a +1/+1 counter on that creature."
+static GREETER: CardDef = CardDef {
+    name: "Test Greeter",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        abilities: &[Ability::triggered(
+            &const {
+                Trigger::of(
+                    TriggerEvent::Enters,
+                    Subject::Another(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::You),
+                    ])),
+                )
+            },
+        )
+        .effect(&add_counters(that_card(), CounterKind::PlusOne, 1))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// "Create three 2/2 creature tokens."
+static MUSTER: CardDef = CardDef {
+    name: "Test Muster",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::NONE,
+        has_mana_cost: true,
+        abilities: &[Ability::spell().effect(&create_tokens(you(), &WHITE_TOKEN_SOURCE, 3))],
+        ..Face::EMPTY
+    }],
+    tokens: &[&WHITE_TOKEN_SOURCE],
+};
+
+static MUSTER_CARDS: CardTable = CardTable::new(&[&LAND, &WHITE_TOKEN_SOURCE, &GREETER, &MUSTER]);
+
+const MUSTER_DECK: &Decklist = &[
+    (48, "Test Land"),
+    (4, "Test Greeter"),
+    (4, "Test Muster"),
+];
+
+/// Three tokens created at once share one place. Each of the three triggers puts its counter on
+/// its own "that creature", never on the whole stack.
+#[test]
+fn each_token_entering_together_gets_one_counter_from_that_creature() {
+    let (t, mut s) = large_game_of(&MUSTER_CARDS, MUSTER_DECK);
+    let me = refresh_and_decide(&t, &mut s).player;
+    let greeter = put_token_stack_on_battlefield(&t, &mut s, me, &GREETER, 1);
+    cast_the_spell(&t, &mut s, "Test Muster", greeter);
+    let mut counters: Vec<u64> = (s.battlefield().iter())
+        .filter(|&&slot| slot != greeter)
+        .flat_map(|&slot| {
+            let each = s.counters_of(slot, CounterKind::PlusOne);
+            (0..s.multiplicity(slot)).map(move |_| each)
+        })
+        .collect();
+    counters.sort_unstable();
+    assert_eq!(counters, [1, 1, 1]);
 }
