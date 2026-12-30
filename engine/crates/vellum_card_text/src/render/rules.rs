@@ -476,6 +476,8 @@ impl Ctx {
             Governed::MayVoteAgain => {
                 return format!("while voting, {who} may vote an additional time");
             }
+            // "You choose how each player votes this turn.", whose duration the effect adds.
+            Governed::ChooseVotes => return format!("{who} choose how each player votes"),
             Governed::LandDuringCascade => return super::bring::land_during_cascade(&who),
             // "You can't play lands."
             Governed::PlayLands => {

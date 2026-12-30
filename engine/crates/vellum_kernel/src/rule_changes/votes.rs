@@ -1,7 +1,8 @@
-//! Additional votes from static abilities ([`vellum_card::Governed::MayVoteAgain`]). The rules
-//! module that has the players vote says when they are cast.
+//! Additional votes from static abilities ([`vellum_card::Governed::MayVoteAgain`]), and who chooses
+//! how the players vote ([`vellum_card::Governed::ChooseVotes`]). The rules module that has the
+//! players vote says when the votes are cast.
 //!
-//! Implements: none. Reads rule changes that let a player vote more than once.
+//! Implements: none. Reads rule changes about votes.
 
 use vellum_card::{AbilityKind, Governed};
 
@@ -44,5 +45,21 @@ impl<L: Layout> State<L> {
             votes = votes.saturating_add(made.count().saturating_mul(copies));
         }
         votes
+    }
+
+    /// The player who chooses how each player votes, or `None` while each voter does: "You choose how
+    /// each player votes this turn." Of several effects that say so the one that began last is
+    /// obeyed (see CR 613.11). One whose player has left the game is not (see CR 800.4a). The rules ask it as a vote
+    /// begins, and a state dealt for one player asks it again to find who gave each recorded answer
+    /// of a secret vote ([`crate::observation`]). One load and a test in a game with no card that
+    /// says so.
+    #[inline]
+    pub fn chooser_of_votes(&self, t: &GameTable) -> Option<Seat> {
+        let of_kind = t.rules_of(RuleKind::ChoosesVotes);
+        if of_kind.is_empty() {
+            return None;
+        }
+        self.latest_player_of_rule(of_kind)
+            .filter(|&player| self.players().contains(player))
     }
 }

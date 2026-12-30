@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Checks the state-based actions declared by the parent module.
 
+pub(crate) use super::instead_of_losing::next_instruction;
 use super::{Causes, end, instead_of_losing};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -53,8 +54,8 @@ pub(super) fn check_losses<L: Layout>(
 /// Only copy the state for a possible loss while a source of replacements is present.
 /// A prohibition can still prevent the loss (see CR 101.2).
 pub(crate) fn may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    s.replacing()
-        .is_some_and(|r| r.replaces(ReplacementKind::LosingGame))
+    (s.has_next_losses()
+        || (s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::LosingGame)))
         && reasons(s, t).iter().any(Option::is_some)
 }
 
@@ -255,7 +256,8 @@ pub(crate) fn explicit<L: Layout>(
 /// it leaves no loss for a second source (see [CR 614.5]: "it gets only one opportunity
 /// to affect an event"). The table admits only the controller's starting life total,
 /// which the format supplies even after the source has left (see CR 103.4), or instructions of the
-/// ability ([`instead_of_losing`]), whose source stays unless they move it.
+/// ability ([`instead_of_losing`]), whose source stays unless they move it. An effect of a resolved
+/// spell or ability ([`vellum_card::NextTime::LoseGame`]) also gives instructions, and is used up.
 ///
 /// A failed draw expires at the check that finds it (see CR 704.5b), before those instructions draw
 /// any card. Poison and commander damage are still there when state-based actions are checked again.
@@ -270,17 +272,26 @@ fn replace<L: Layout>(
     let mut exile = Bitboard::EMPTY;
     let mut restored = PlayerSet::NOBODY;
     let mut instructed = Vec::new();
+    // Those whose permanent gives the instructions, which may move their other permanents.
+    let mut by_permanent = PlayerSet::NOBODY;
     for player in game.state.players_in_turn_order(losers) {
-        let options = sources(game.state, game.table, player)?;
-        let Some(slot) = choose(game, player, options)? else {
+        let Some(by) = instead_of_losing::which(game, player)? else {
             continue;
         };
         saved.insert(player);
         if state_based {
             game.state.clear_empty_draw(player);
         }
+        let slot = match by {
+            instead_of_losing::By::Permanent(slot) => slot,
+            instead_of_losing::By::Effect(instead) => {
+                instructed.push((player, instead));
+                continue;
+            }
+        };
         if let Some(instead) = instead_of_losing::of(game.state, game.table, slot) {
             instructed.push((player, instead));
+            by_permanent.insert(player);
             continue;
         }
         restored.insert(player);
@@ -310,7 +321,8 @@ fn replace<L: Layout>(
     }
     let mut left_behind = Bitboard::EMPTY;
     if state_based {
-        // See CR 704.3: "performs all applicable state-based actions simultaneously as
+        // An effect that waited for the loss moves no permanent, so nothing is asked about those that
+        // die with it. See CR 704.3: "performs all applicable state-based actions simultaneously as
         // a single event." A creature dying now cannot trigger on the life gain.
         let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
         let (mut dying, tokens, _) = super::doomed(s, t);
@@ -318,7 +330,7 @@ fn replace<L: Layout>(
         if t.can(Capability::Battles) {
             crate::combat::battles::state_actions(s, t, &mut dying)?;
         }
-        for &(player, _) in &instructed {
+        for &(player, _) in instructed.iter().filter(|(p, _)| by_permanent.contains(*p)) {
             let doomed = (&mut dying, &mut extra.sacrifices);
             left_behind |= instead_of_losing::dying_too(s, t, sink, player, doomed)?;
         }

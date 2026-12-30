@@ -194,6 +194,11 @@ impl Ctx {
                 "that shares a color with that card".to_owned(),
                 "that share a color with that card".to_owned(),
             ),
+            // "Creatures controlled by players who chose war".
+            Filter::Whose(players @ Players::WhoChose(_)) => {
+                let who = self.player(*players);
+                noun.suffix(format!("controlled by {who}"));
+            }
             Filter::Whose(players) => self.add_whose(noun, *players, kind),
             // "Spells your opponents cast from graveyards": whose zone it is belongs to the words
             // about casting (`cast_from`), not to the spell.

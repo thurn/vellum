@@ -92,6 +92,18 @@
 //! [CR 701.38c]: https://yawgatog.com/resources/magic-rules/#R70138c
 //! [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
 //!
+//! # `ChooseVotes`
+//!
+//! The player this is for chooses the result of every vote that any player casts, secret or not. The
+//! player whose vote it is still votes ([CR 701.38a]): "To vote, each player, starting with a
+//! specified player and proceeding in turn order, chooses one of those choices." So what counts the
+//! votes of a player, or triggers as one votes, sees them as the voter. A player with an additional
+//! vote ([`Governed::MayVoteAgain`]) decides for themselves whether to take it. Of several such
+//! effects the one that began last is obeyed, and one whose player has left the game is not. Only a
+//! resolved effect says it. Illusion of Choice.
+//!
+//! [CR 701.38a]: https://yawgatog.com/resources/magic-rules/#R70138a
+//!
 //! # `GrantEvoke`
 //!
 //! Matching permanent spells gain evoke while cast from the specified zone, as "Elemental permanent

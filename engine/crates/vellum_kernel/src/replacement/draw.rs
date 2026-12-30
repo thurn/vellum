@@ -50,6 +50,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::RightOfController
         | Players::OneOfChosen
         | Players::OtherChosen
+        | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
         | Players::YouAndAttacked
@@ -100,4 +101,13 @@ pub(super) fn starts_next_draw(def: &CardDef) -> bool {
         .flat_map(|face| face.abilities.iter().chain(face.grants))
         .flat_map(Ability::data_effects)
         .any(|effect| effect.any(&|e| matches!(e, Effect::ReplaceNextDraw { .. })))
+}
+
+/// Whether a spell or ability of the card replaces its controller's next loss of the game as it
+/// resolves ([`vellum_card::NextTime::LoseGame`]).
+pub(super) fn starts_next_loss(def: &CardDef) -> bool {
+    (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .flat_map(Ability::data_effects)
+        .any(|effect| effect.any(&|e| e.next_loss().is_some()))
 }

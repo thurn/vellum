@@ -1,11 +1,11 @@
 //! [`NextTime`]: instructions about the next time something would happen.
 
-use super::{Objects, Players};
+use super::{Effect, Objects, Players};
 use crate::{TurnPhase, Types};
 
 /// An effect that waits for the next time something happens to a player or a permanent, and ends
 /// with it ([`crate::KeywordEffect::NextTime`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug)]
 pub enum NextTime {
     /// "[Player] skips their next untap step" (see [CR 614.10a]). It waits however many turns it
     /// takes, and two such effects skip two untap steps. Dovin, Architect of Law.
@@ -64,4 +64,14 @@ pub enum NextTime {
     ///
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     KeepAllTapped(Players, Types),
+    /// "The next time you would lose the game this turn, instead [effect]" (see [CR 614.1a]):
+    /// "Effects that use the word “instead” are replacement effects." It replaces one loss, for a
+    /// state-based action or an effect that says "you lose the game", and ends with it or with the
+    /// turn, and two such effects replace two losses. "You" is the player who controlled the spell or
+    /// ability. It replaces neither a concession (see CR 104.3a) nor another player's win (see
+    /// CR 104.2b), and it waits while that player can't lose the game (see CR 614.17). Stunning
+    /// Reversal.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    LoseGame { instead: &'static Effect },
 }

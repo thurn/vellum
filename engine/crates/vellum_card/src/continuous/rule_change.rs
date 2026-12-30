@@ -671,6 +671,8 @@ pub enum Governed {
     EchoCostZero,
     /// "While voting, you may vote an additional time." ([rules](keyword_docs#mayvoteagain)).
     MayVoteAgain,
+    /// "You choose how each player votes this turn." ([rules](keyword_docs#choosevotes)).
+    ChooseVotes,
     /// "As you cascade, you may put a land card from among the exiled cards onto the battlefield tapped." ([rules](land_docs#landduringcascade)).
     LandDuringCascade,
     /// "Effects from spells named [name] count it as a card named [name]." ([rules](graveyard_docs#countedasnamedbyspell)).

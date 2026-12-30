@@ -21,7 +21,7 @@
 use vellum_card::{ControlSpan, CounterKind, GrantIx, TextChange, Words};
 
 use crate::fixed::Full;
-use crate::ids::{CardId, Seat, SlotId};
+use crate::ids::{CardId, Seat};
 use crate::layout::{Layout, Queue, Small, Table};
 use crate::mana_memory::RestrictionId;
 use crate::object::ObjectRef;
@@ -46,10 +46,12 @@ pub mod damage_sources;
 pub mod enters_with;
 mod entry_choice;
 pub mod extra_turn;
+mod hash;
 mod kinds;
 mod mana;
 mod moves;
 mod next_draw;
+mod next_loss;
 mod on;
 mod one_time;
 mod one_use;
@@ -210,6 +212,8 @@ pub enum Continuous<L: Layout = Small> {
     SpellResolved(Seat, Copiable<L>),
     /// Replaces the player's next draw, or each of their draws ([`next_draw`]).
     NextDraw(Seat, NextDraw<L>),
+    /// Replaces the player's next loss of the game ([`next_loss`]).
+    NextLoss(Seat, NextDraw<L>),
     /// Gives a card that is no permanent the activated ability at this place of its
     /// source card's grants ([`crate::object::GrantRef`], [`State::card_grant`]). It ends as the card moves (see CR 400.7).
     CardAbility(ObjectRef<L>, GrantIx),
@@ -363,6 +367,8 @@ pub enum Payload<L: Layout = Small> {
     SpellResolved(Copiable<L>),
     /// Replaces the affected player's next draw ([`Continuous::NextDraw`]).
     NextDraw(NextDraw<L>),
+    /// Replaces the affected player's next loss of the game ([`Continuous::NextLoss`]).
+    NextLoss(NextDraw<L>),
     /// The values of the permanent chosen as the affected one entered ([`Continuous::EntryChoice`]).
     EntryChoice(Copiable<L>),
     /// What happens to the affected player or permanent the next time ([`one_time`]).
@@ -403,42 +409,6 @@ pub struct ContinuousEffect<L: Layout = Small> {
 /// halves of a [`Continuous`] apart ([`Affects`]).
 const _: () = assert!(size_of::<ContinuousEffect<Small>>() == 24);
 
-/// The variant and its fields, as a derived `Hash` would; a canonical hash reads an object's
-/// incarnation as how long ago it was current ([`crate::repeats`]).
-impl<L: Layout> std::hash::Hash for Affects<L> {
-    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
-        std::mem::discriminant(self).hash(h);
-        match *self {
-            Affects::Object { slot, incarnation } => {
-                slot.hash(h);
-                crate::repeats::reference(slot.index(), incarnation).hash(h);
-            }
-            Affects::Player(seat) => seat.hash(h),
-            Affects::Set(set) => set.hash(h),
-            Affects::Game => {}
-        }
-    }
-}
-
-/// The fields in order, as a derived `Hash` would; a canonical hash reads the timestamp as
-/// its rank ([`crate::repeats`]).
-impl<L: Layout> std::hash::Hash for ContinuousEffect<L> {
-    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
-        let ContinuousEffect {
-            source,
-            timestamp,
-            duration,
-            affected,
-            payload,
-        } = self;
-        source.hash(h);
-        crate::repeats::timestamp(*timestamp, true).hash(h);
-        duration.hash(h);
-        affected.hash(h);
-        payload.hash(h);
-    }
-}
-
 impl<L: Layout> Default for ContinuousEffect<L> {
     fn default() -> Self {
         ContinuousEffect {
@@ -466,19 +436,6 @@ pub struct Effects<L: Layout = Small> {
 }
 
 impl Copy for Effects<Small> {}
-
-/// The entries, and the members of each set one names: the kinds and the players' rules
-/// are indices of them, and a hash of a state is a hash of the game.
-impl<L: Layout> std::hash::Hash for Effects<L> {
-    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
-        self.entries.hash(h);
-        for e in self.entries.iter() {
-            if let Affects::Set(set) = e.affected {
-                self.sets.members(set).hash(h);
-            }
-        }
-    }
-}
 
 impl<L: Layout> Effects<L> {
     /// The timestamp of each entry, to number again ([`crate::state::State`]'s timestamps).
@@ -725,6 +682,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Replacing(..)
                 | Continuous::ReplacingAbout(..)
                 | Continuous::NextDraw(..)
+                | Continuous::NextLoss(..)
                 | Continuous::SkipNext(..)
                 | Continuous::KeepTapped(..)
                 | Continuous::NextAdaptAsBare(_)

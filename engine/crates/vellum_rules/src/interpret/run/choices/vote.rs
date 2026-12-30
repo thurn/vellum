@@ -127,7 +127,8 @@ pub(crate) fn finish_ballot<L: Layout>(
 /// Has each player vote for one of `options` and then carries out `then`, which reads the
 /// tallies ([CR 701.38a]): "To vote, each player, starting with a specified player and proceeding
 /// in turn order, chooses one of those choices." The controller is the player each vote so far
-/// starts with. Every player learns a vote before the next is cast, or all of them together once
+/// starts with. Another player may choose how each player votes
+/// ([`vellum_card::Governed::ChooseVotes`]), and is asked in the voter's place. Every player learns a vote before the next is cast, or all of them together once
 /// the last is cast if the players vote `in_secret`, and nobody gets priority until the spell or
 /// ability has resolved. The outcome is that of `then`.
 ///
@@ -151,7 +152,16 @@ pub(super) fn instruction<L: Layout>(
     let mut tallies = [0_u8; ChoiceEffect::MOST_VOTE_OPTIONS];
     let mut cast = Vec::new();
     let mut recorded = Vec::new();
-    for Vote { voter, again } in votes(run)? {
+    let ballots = if in_secret {
+        secret_votes(run)?
+    } else {
+        votes(run)?
+    };
+    for one in ballots {
+        let caster = one.voter;
+        let Some((asked, again)) = one.asks(run)? else {
+            continue;
+        };
         let (game, resolution) = run.resolving();
         let words = (0_u8..)
             .take(options.len())
@@ -159,10 +169,10 @@ pub(super) fn instruction<L: Layout>(
         let answer = choices::option(
             game,
             resolution,
-            voter,
+            asked,
             DecisionKind::Mode,
             words.chain(again.then_some(Opt::Done)),
-            Prompt::new(Purpose::Vote),
+            one.prompt(Purpose::Vote),
             Bitboard::EMPTY,
         )?;
         let Opt::Number(place) = answer else {
@@ -172,11 +182,11 @@ pub(super) fn instruction<L: Layout>(
         let place = usize::from(choice);
         tallies[place] = tallies[place].saturating_add(1);
         recorded.push(VoteRecord {
-            voter,
+            voter: caster,
             choice: VoteChoice::Option(choice),
         });
         let voted = Event::Voted {
-            player: voter,
+            player: caster,
             option: options[place],
         };
         if in_secret {
@@ -203,7 +213,67 @@ pub(super) fn instruction<L: Layout>(
 pub(super) struct Vote {
     pub(super) voter: Seat,
     /// Whether it is an additional vote, which the player may decline.
-    pub(super) again: bool,
+    again: bool,
+    /// The other player who chooses its result, if one does
+    /// ([`vellum_card::Governed::ChooseVotes`]).
+    pub(super) chooser: Option<Seat>,
+}
+
+impl Vote {
+    /// Who is asked for its result, and whether they may decline it. Where another player chooses it,
+    /// the voter first says whether they take an additional vote, and nobody is asked for one they
+    /// don't take: "that player decides whether they are taking the additional vote. If there is an
+    /// additional vote, you again choose the result."
+    pub(super) fn asks<L: Layout>(
+        &self,
+        run: &mut Run<'_, '_, L>,
+    ) -> Result<Option<(Seat, bool)>, Stop> {
+        let Some(chooser) = self.chooser else {
+            return Ok(Some((self.voter, self.again)));
+        };
+        if self.again && !takes_another(run, self.voter)? {
+            return Ok(None);
+        }
+        Ok(Some((chooser, false)))
+    }
+
+    /// The prompt that asks for its result, which says whose vote it is where another player chooses
+    /// it.
+    pub(super) fn prompt(&self, purpose: Purpose) -> Prompt {
+        let prompt = Prompt::new(purpose);
+        match self.chooser {
+            Some(_) => prompt.vote_of(self.voter.get()),
+            None if matches!(purpose, Purpose::Choose) => prompt.most(1),
+            None => prompt,
+        }
+    }
+}
+
+/// Asks `voter` whether they vote an additional time, for another player to choose the result.
+fn takes_another<L: Layout>(run: &mut Run<'_, '_, L>, voter: Seat) -> Result<bool, Stop> {
+    let (game, resolution) = run.resolving();
+    let prompt = Prompt::new(Purpose::MayVoteAgain);
+    choices::yes_no(game, resolution, voter, prompt, Bitboard::EMPTY)
+}
+
+/// The [`votes`] of a secret ballot. Where one player chooses every vote, each player first says
+/// whether they take their additional votes, in the order they would vote. That is no secret, and no
+/// vote is cast before all have said so, so a state dealt for another player finds the votes at the
+/// places after those answers ([`vellum_kernel::Capability::SecretVotes`]).
+pub(super) fn secret_votes<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Vec<Vote>, Stop> {
+    let all = votes(run)?;
+    let game = run.game();
+    if game.state.chooser_of_votes(game.table).is_none() {
+        return Ok(all);
+    }
+    let mut cast = Vec::with_capacity(all.len());
+    for mut vote in all {
+        if !vote.again || takes_another(run, vote.voter)? {
+            vote.again = false;
+            cast.push(vote);
+        }
+    }
+    Ok(cast)
 }
 
 /// The votes the players cast, in order: the controller's first, and all of one player's before the
@@ -220,12 +290,14 @@ pub(super) fn votes<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Vec<Vote>, St
     };
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
+    let chooser = game.state.chooser_of_votes(game.table);
     let mut voter = first;
     loop {
         let extra = game.state.extra_votes(game.table, voter);
         ballots.extend((0..=extra).map(|n| Vote {
             voter,
             again: n > 0,
+            chooser: chooser.filter(|&chooser| chooser != voter),
         }));
         voter = game.state.next_player(voter);
         if voter == first {
@@ -290,15 +362,19 @@ pub(super) fn for_one<L: Layout>(
     }
     let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
     let mut recorded: Vec<VoteRecord<L>> = Vec::new();
-    for Vote { voter, again } in votes(run)? {
+    for one in votes(run)? {
+        let voter = one.voter;
+        let Some((asked, again)) = one.asks(run)? else {
+            continue;
+        };
         let (game, resolution) = run.resolving();
         let distinct = distinct_by_tally(game.state, candidates, &tallies);
-        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let prompt = one.prompt(Purpose::Choose);
         let picked = resolution.described_by(described, |resolution| {
             if again {
-                vote_or_decline(game, resolution, voter, distinct, prompt)
+                vote_or_decline(game, resolution, asked, distinct, prompt)
             } else {
-                choices::pick_prepared(game, resolution, voter, distinct, prompt, Bitboard::EMPTY)
+                choices::pick_prepared(game, resolution, asked, distinct, prompt, Bitboard::EMPTY)
                     .map(Some)
             }
         })?;
@@ -383,15 +459,19 @@ pub(super) fn for_cards<L: Layout>(
     }
     let mut tallies: Vec<(L::Slot, u8)> = Vec::new();
     let mut recorded: Vec<VoteRecord<L>> = Vec::new();
-    for Vote { voter, again } in votes(run)? {
+    for one in votes(run)? {
+        let voter = one.voter;
+        let Some((asked, again)) = one.asks(run)? else {
+            continue;
+        };
         let (game, resolution) = run.resolving();
         let distinct = distinct_by_tally(game.state, candidates, &tallies);
-        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let prompt = one.prompt(Purpose::Choose);
         let picked = resolution.described_by(among, |resolution| {
             if again {
-                vote_or_decline(game, resolution, voter, distinct, prompt)
+                vote_or_decline(game, resolution, asked, distinct, prompt)
             } else {
-                choices::pick_prepared(game, resolution, voter, distinct, prompt, Bitboard::EMPTY)
+                choices::pick_prepared(game, resolution, asked, distinct, prompt, Bitboard::EMPTY)
                     .map(Some)
             }
         })?;

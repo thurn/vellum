@@ -539,6 +539,11 @@ kinds! {
         /// once its costs are paid (`vellum_card`'s `CostedAbilities::FirstPowerUpFree`). Kept only
         /// in a game with a card that says so, which reads whether it is 0.
         PowerUpActivations = "power-up abilities activated this turn" => None,
+        /// The greatest damage that one source dealt one permanent or player at one time this turn,
+        /// after replacement and prevention effects (`vellum_card`'s
+        /// `Amount::GreatestDamageThisTurn`). It is no player's: the row of the player whose turn
+        /// it is holds it ([`State::note_greatest_damage`]).
+        GreatestDamage = "greatest damage dealt by one source to one recipient this turn" => None,
     }
 }
 

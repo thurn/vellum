@@ -229,6 +229,7 @@ const NUMBERED: &[&str] = &[
     "damage-source",
     "nonbasic-land-type",
     "time-travel",
+    "may-vote-again",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes
@@ -240,4 +241,16 @@ fn purposes_keep_their_numbers() {
         names, NUMBERED,
         "add a new purpose at the end of `purposes!`, and its name at the end of `NUMBERED`"
     );
+}
+
+/// A prompt that names whose vote it asks for is told from every other choice of one thing.
+#[test]
+fn only_a_vote_of_another_player_names_a_voter() {
+    for purpose in [Purpose::Vote, Purpose::Choose, Purpose::ChoosePlayer] {
+        assert_eq!(Prompt::new(purpose).vote_of(0).votes_for(), Some(0));
+        assert_eq!(Prompt::new(purpose).vote_of(5).votes_for(), Some(5));
+        assert_eq!(Prompt::new(purpose).most(1).votes_for(), None);
+        assert_eq!(Prompt::new(purpose).count(2).votes_for(), None);
+    }
+    assert_eq!(Prompt::exile_one_of_own().votes_for(), None);
 }

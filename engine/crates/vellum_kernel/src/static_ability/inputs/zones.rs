@@ -85,6 +85,8 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
+        | Amount::InstantsAndSorceriesCastBefore
+        | Amount::GreatestDamageThisTurn
         | Amount::ModesChosen
         | Amount::TriggeringX
         | Amount::TriggeringTargets
@@ -210,6 +212,8 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
+        | Amount::InstantsAndSorceriesCastBefore
+        | Amount::GreatestDamageThisTurn
         | Amount::ModesChosen
         | Amount::TriggeringX
         | Amount::TriggeringTargets

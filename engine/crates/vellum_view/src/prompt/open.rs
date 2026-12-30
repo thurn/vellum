@@ -172,6 +172,7 @@ pub fn prompt_view<L: Layout>(
     word_hand_pick(&mut view, &holes);
     word_selection(&mut view, t, obs, d, &holes);
     show_answers(&mut view, t, obs, d, &holes);
+    super::vote_of::word(&mut view, obs, d);
     if d.prompt.purpose == Purpose::Target
         && d.prompt.part == Part::Pick
         && let Some((spec, words, pick, total)) = crate::protocol::rules_text::modal_target(t, obs)

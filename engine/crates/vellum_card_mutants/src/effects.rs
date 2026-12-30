@@ -196,6 +196,15 @@ pub(super) fn effect_neighbours(
                 }),
             );
         }
+        Effect::Keyword(vellum_card::KeywordEffect::NextTime(
+            vellum_card::NextTime::LoseGame { instead },
+        )) => {
+            child(
+                instead,
+                format!("{at}, instead of the loss"),
+                Rc::new(instead_of_loss),
+            );
+        }
         Effect::ForEachObject { objects, effect } => {
             child(
                 effect,
@@ -666,6 +675,13 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         })) => vec![action, per_acceptance],
         _ => Vec::new(),
     }
+}
+
+/// "The next time you would lose the game this turn, instead [instead]".
+pub(crate) fn instead_of_loss(instead: &'static Effect) -> Effect {
+    Effect::Keyword(leak(vellum_card::KeywordEffect::NextTime(
+        vellum_card::NextTime::LoseGame { instead },
+    )))
 }
 
 /// Records the instruction's own sites, including any condition or counter kind.

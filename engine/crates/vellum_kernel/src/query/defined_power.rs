@@ -550,6 +550,8 @@ impl<L: Layout> State<L> {
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::InstantsAndSorceriesCastBefore
+            | Amount::GreatestDamageThisTurn
             | Amount::ModesChosen
             | Amount::TriggeringX
             | Amount::TriggeringTargets

@@ -260,6 +260,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(
             Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::InstantsAndSorceriesCastBefore
             | Amount::ModesChosen,
         ) => Capability::SpellsCast.bit(),
         Node::Condition(Condition::AsCast(_)) | Node::Amount(Amount::AsCast(_)) => {
@@ -589,6 +590,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::DamageToPlayersBySource.bit() | Capability::DealtDamageThisTurn.bit()
         }
         Node::Amount(Amount::DamageBySourceThisTurn(_)) => Capability::DamageBySource.bit(),
+        Node::Amount(Amount::GreatestDamageThisTurn) => Capability::GreatestDamage.bit(),
         Node::Amount(Amount::AttacksThisTurn(_))
         | Node::Players(Players::AttackedByThisTurn(_)) => Capability::RemembersAttacks.bit(),
         // An attacker that has left keeps a row, for "if it's attacking the player ...".

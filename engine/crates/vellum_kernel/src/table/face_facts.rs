@@ -401,9 +401,6 @@ pub(super) fn designated_by_face(
     defs: &[&'static CardDef],
     capabilities: Capabilities,
 ) -> Designated {
-    if !capabilities.contains(Capability::DesignatedAbilities) {
-        return Designated::default();
-    }
     let words = |&def: &&'static CardDef| {
         def.face_ixs().flat_map(move |face| {
             (0u8..)
@@ -411,7 +408,15 @@ pub(super) fn designated_by_face(
                 .map(move |(word, _)| Anchor { def, face, word })
         })
     };
+    // A face may list words that mark no ability, for each player to choose one
+    // ([`vellum_card::ChosenKind::WordOfEach`]).
     let anchors = defs.iter().flat_map(words).collect();
+    if !capabilities.contains(Capability::DesignatedAbilities) {
+        return Designated {
+            anchors,
+            ..Designated::default()
+        };
+    }
     Designated {
         by_face: (defs.iter())
             .map(|def| std::array::from_fn(|i| def.faces.get(i).map_or(0, designated)))

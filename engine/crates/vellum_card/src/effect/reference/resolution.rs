@@ -98,6 +98,7 @@ impl Players {
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)
+            | Players::WhoChose(_)
             | Players::Chosen => false,
             Players::Target(_)
             | Players::YouAndTarget(_)

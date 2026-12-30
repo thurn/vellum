@@ -69,6 +69,7 @@ pub(super) fn instruction<L: Layout>(
             }
             Ok(Outcome::acted_on(run.state(), marked))
         }
+        NextTime::LoseGame { instead } => crate::sba::losses::next_instruction(run, instead),
         NextTime::AdaptAsBare(objects) => {
             let mut left = run.permanents(objects);
             let mut named = Bitboard::EMPTY;

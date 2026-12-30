@@ -30,7 +30,7 @@ mod unreplaced;
 
 use chosen::{chooses_among, permanents_chosen};
 pub use draw::{Instead, instead_of_drawing, replaces_draws};
-use draw::{draw_kinds, starts_next_draw};
+use draw::{draw_kinds, starts_next_draw, starts_next_loss};
 pub use unreplaced::Unreplaced;
 
 /// [`reads`] as a result.
@@ -53,10 +53,14 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
         .filter(|ability| crate::listener::replaces_for_itself(ability));
     kinds(def, &mut granted)?;
     let mask = kinds(def, &mut def.faces.iter().flat_map(|face| face.abilities))?;
+    let mut started = Replaces::NONE;
     if starts_next_draw(def) {
-        return Ok(mask | ReplacementKind::Draw | ReplacementKind::DrawInstructions);
+        started = started | ReplacementKind::Draw | ReplacementKind::DrawInstructions;
     }
-    Ok(mask)
+    if starts_next_loss(def) {
+        started = started | ReplacementKind::LosingGame;
+    }
+    Ok(mask | started)
 }
 
 /// The kinds of event that `abilities`, each of a face of `def` or granted by one, replace, or
@@ -137,8 +141,8 @@ fn kinds(
                     })))
                 ) => {}
             // A land being played asks what it chooses as a catalog, before it moves
-            // (`Pending::EnterChoosing`), which an anchor word is not.
-            (Replaced::ThisEnters, Rewrite::Choose(ChosenKind::Anchor, _))
+            // (`Pending::EnterChoosing`), which an anchor word and a word of each player are not.
+            (Replaced::ThisEnters, Rewrite::Choose(ChosenKind::Anchor | ChosenKind::WordOfEach, _))
                 if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
             {
                 return Err(Unreplaced::Rewrite);

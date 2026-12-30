@@ -10,9 +10,19 @@ pub(super) fn anchored(face: &Face, word: u8, text: &str) -> String {
 }
 
 /// What choosing the anchor word at `word` gives a permanent with `face` of `def`: each ability
-/// the word marks, after the word, as "Sultai — Whenever a counter is put on ...".
+/// the word marks, after the word, as "Sultai — Whenever a counter is put on ...". The word alone, as
+/// "War", where the face marks no ability with its words, since each player chooses one
+/// ([`crate::ChosenKind::WordOfEach`]).
 pub fn render_anchor(def: &CardDef, face: FaceIx, word: u8) -> String {
     let printed = def.face(face);
+    let marks = |ability: &crate::Ability| matches!(ability.designation(), Designation::Anchor(_));
+    if !printed.abilities.iter().any(marks) {
+        let mut word = printed.anchors[usize::from(word)].to_owned();
+        if let Some(first) = word.get_mut(..1) {
+            first.make_ascii_uppercase();
+        }
+        return word;
+    }
     printed
         .abilities
         .iter()

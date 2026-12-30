@@ -299,6 +299,25 @@ static FURNACE: CardDef = vellum_card::definition::card(
         .types(Types::ENCHANTMENT)
         .abilities(&[Ability::replacing(&Replacement::multiplies_damage(2))])],
 );
+/// "This deals X damage divided as you choose among any number of target creatures, where X is the
+/// greatest amount of damage dealt by a source to a permanent or player this turn."
+static ECHO: CardDef = vellum_card::definition::card(
+    "Test Echo",
+    &[Face {
+        has_mana_cost: true,
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&vellum_card::TargetSpec::creature().range(0, u8::MAX))
+            .effect(&Effect::DealDamage {
+                to: Recipients::Permanents(Objects::Target(vellum_card::SpecIx::new(0))),
+                amount: Amount::Divided {
+                    spec: vellum_card::SpecIx::new(0),
+                    total: vellum_card::DividedTotal::Of(&Amount::GreatestDamageThisTurn),
+                },
+            })],
+        ..Face::EMPTY
+    }],
+);
 static BEAR: CardDef =
     vellum_card::definition::card("Test Bear", &[creature("Test Bear", 2, 2, &[])]);
 static WALL: CardDef =
@@ -307,7 +326,7 @@ static WALL: CardDef =
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &BRUISER, &SCRAPPER, &HUNTER, &WRATH, &GUARD, &BEAR, &WALL, &TRICK, &CHASM, &TURTLE,
     &TRAMPLER, &SWEEP, &SCORCH, &PATROL, &GREATER, &LESSER, &TWICE, &TRAMPLING, &CLIFF, &SPLASHER,
-    &FURNACE,
+    &FURNACE, &ECHO,
 ]);
 
 const DECK: &Decklist = &[
@@ -333,6 +352,7 @@ const DECK: &Decklist = &[
     (1, CLIFF.name),
     (1, SPLASHER.name),
     (1, FURNACE.name),
+    (1, ECHO.name),
 ];
 
 fn game() -> Game {
@@ -693,4 +713,70 @@ fn each_player_dealt_enough_damage_triggers_once() {
         }
         assert_eq!(g.s.player(g.me).life(), life);
     }
+}
+
+/// `amount` damage from `source` to `to` outside combat.
+fn deal(g: &mut Game, source: Slot, to: Recipient, amount: u8) {
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let from = g.s.object_ref(source);
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    crate::facade::combat::damage::deal(&mut game, from, to, amount, false).unwrap();
+}
+
+/// The most that one source dealt one permanent or player at one time counts, whoever controls the
+/// source. Neither damage to several nor damage at several times is added up, prevented damage is
+/// none, and the next turn begins at 0.
+#[test]
+fn the_greatest_damage_of_the_turn_is_of_one_source_to_one_recipient() {
+    let mut g = game();
+    let (mine, theirs) = (
+        on_battlefield(&mut g, true, BEAR.name),
+        on_battlefield(&mut g, false, TRAMPLER.name),
+    );
+    assert_eq!(g.s.greatest_damage(&g.t), 0);
+    // 2 damage to each creature and each player.
+    let sweep = g.give(g.me, SWEEP.name, Zone::Hand);
+    g.pick(cast(sweep));
+    g.pass_both();
+    assert_eq!(g.s.greatest_damage(&g.t), 2);
+    let me = Recipient::Player(g.me);
+    let them = Recipient::Player(g.them);
+    deal(&mut g, mine, them, 2);
+    assert_eq!(g.s.greatest_damage(&g.t), 2, "not a total");
+    deal(&mut g, theirs, me, 5);
+    deal(&mut g, theirs, me, 3);
+    assert_eq!(g.s.greatest_damage(&g.t), 5);
+    on_battlefield(&mut g, true, CHASM.name);
+    deal(&mut g, theirs, me, 9);
+    assert_eq!(
+        g.s.greatest_damage(&g.t),
+        5,
+        "prevented damage is not dealt"
+    );
+    let walker = Recipient::Permanent(g.s.object_ref(theirs));
+    deal(&mut g, theirs, walker, 6);
+    assert_eq!(g.s.greatest_damage(&g.t), 6, "a permanent counts too");
+    g.s.begin_turn(&g.t).unwrap();
+    assert_eq!(g.s.greatest_damage(&g.t), 0);
+}
+
+/// See CR 601.2d: the damage is divided as the spell is cast, so damage dealt before it resolves
+/// changes nothing.
+#[test]
+fn the_divided_amount_is_fixed_as_the_spell_is_cast() {
+    let mut g = game();
+    let turtle = on_battlefield(&mut g, false, CLIFF.name);
+    let them = Recipient::Player(g.them);
+    deal(&mut g, turtle, them, 2);
+    let echo = g.give(g.me, ECHO.name, Zone::Hand);
+    g.pick(cast(echo));
+    if g.current().kind == DecisionKind::TargetCount {
+        g.pick(Opt::Number(1));
+    }
+    if g.current().kind == DecisionKind::Target {
+        g.pick_object(turtle);
+    }
+    deal(&mut g, turtle, them, 7);
+    g.pass_both();
+    assert_eq!(marked(&g, turtle), 2);
 }

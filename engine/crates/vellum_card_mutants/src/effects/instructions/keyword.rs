@@ -75,7 +75,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
         KeywordEffect::Pair { .. }
         | KeywordEffect::Exploit
-        | KeywordEffect::LookAgainForLife { .. } => {}
+        | KeywordEffect::LookAgainForLife { .. }
+        // Its instructions have neighbours of their own.
+        | KeywordEffect::NextTime(NextTime::LoseGame { .. }) => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
         KeywordEffect::Champion { filter } => champion(*filter, add),
         KeywordEffect::WishUnrevealed { filter, to } => {

@@ -210,7 +210,7 @@ impl Malformed {
                 "this tally is kept as yes or no, so it can only be compared with 0 or 1 this turn (`Condition::Compare` with `AtLeast 1`, `MoreThan 0`, `Equal 0` or `LessThan 1`); only `Tally::SpellsCast` is kept for `Span::ThisGame`, and the filter of `Tally::EnteredMatching`, `Tally::SacrificedMatching` or `Tally::ZoneMoves` reads only the object that moved and the players; `Tally::ZoneMoves` counts moves into a graveyard and from the battlefield into a hand, by controller only from the battlefield into a graveyard"
             }
             Malformed::CastBefore => {
-                "`Amount::SpellsCastBefore` works only in a cast trigger (`TriggerEvent::Casts`), and `Amount::TimesReplicated` only in a \"when you cast this spell\" one (with `Subject::This`): move the instruction there"
+                "`Amount::SpellsCastBefore` and the other counts of the spells cast before that one work only in a cast trigger (`TriggerEvent::Casts`), and `Amount::TimesReplicated` only in a \"when you cast this spell\" one (with `Subject::This`): move the instruction there"
             }
             Malformed::AttacksWithFilter => {
                 "only \"attacks alone\" names a creature by filter; say \"this creature\" or \"equipped creature\""

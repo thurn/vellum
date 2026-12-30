@@ -383,7 +383,12 @@ pub(super) fn entering<L: Layout>(
                 let word = choose::anchor(s, t, sink, slot, controller, face)?;
                 sink.chosen.push((slot, word))?;
             }
-            Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
+            Rewrite::Choose(ChosenKind::WordOfEach, _) => {
+                choose::word_of_each(s, t, sink, slot, face)?;
+            }
+            Rewrite::Choose(kind, among) => {
+                choose(s, t, sink, slot, controller, (kind, among))?;
+            }
             Rewrite::ChooseByOpponent(kind) => {
                 choose::by_opponent(s, t, sink, slot, controller, kind)?;
             }

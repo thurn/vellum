@@ -20990,5 +20990,13 @@
       "exactly",
       "otherwise"
     ]
+  },
+  "Sentinel Tower": {
+    "reason": "wording",
+    "note": "The renderer names \"a player\" as the caster where the card says a spell \"is cast\", and puts the 1 after the number instead of before it.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

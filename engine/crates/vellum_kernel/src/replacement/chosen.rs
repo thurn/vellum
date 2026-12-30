@@ -60,6 +60,7 @@ pub(super) fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         | ChosenKind::ColorOrColorless
         | ChosenKind::ArtifactOrColor
         | ChosenKind::Anchor
+        | ChosenKind::WordOfEach
         | ChosenKind::Player
         | ChosenKind::Opponent
         | ChosenKind::TwoPlayers

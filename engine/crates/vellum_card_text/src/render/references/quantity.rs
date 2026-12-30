@@ -182,6 +182,8 @@ impl Ctx {
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::InstantsAndSorceriesCastBefore
+            | Amount::GreatestDamageThisTurn
             | Amount::ModesChosen
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber

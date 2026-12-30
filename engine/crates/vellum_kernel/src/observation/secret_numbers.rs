@@ -111,7 +111,9 @@ pub(super) fn redraw<L: Layout>(
 /// The question is the first instruction of its ability. Every player votes in turn order, all the
 /// votes of one before the next player's, and answers one question for each vote they may cast
 /// whether or not they decline it ([`State::extra_votes`]). So each recorded answer's place tells
-/// whose it is.
+/// whose it is. Where one player chooses how everyone votes ([`State::chooser_of_votes`]), the
+/// players first say whether they take each additional vote, which is no secret, and every answer
+/// after those is that player's.
 #[cold]
 #[inline(never)]
 pub(super) fn redraw_secret_votes<L: Layout>(
@@ -165,10 +167,20 @@ pub(super) fn redraw_secret_votes<L: Layout>(
     if !asks_it {
         return;
     }
-    let answers = secret_answers(s, t, choice, controller, question.len() as u64);
+    let offered = question.len() as u64;
+    // How many answers before the first vote are public.
+    let (public, answers) = if votes_in_secret(choice)
+        && let Some(chooser) = s.chooser_of_votes(t)
+    {
+        chosen_votes(s, t, paused.record.as_slice(), chooser, offered)
+    } else {
+        (0, secret_answers(s, t, choice, controller, offered))
+    };
     // Once everyone has answered the answers are public, and a later question is about something
     // else.
-    let recorded = paused.record.len();
+    let Some(recorded) = paused.record.len().checked_sub(public) else {
+        return;
+    };
     if recorded >= answers.len() {
         return;
     }
@@ -179,7 +191,8 @@ pub(super) fn redraw_secret_votes<L: Layout>(
     let Pending::Resolving(paused) = &mut s.pending else {
         return;
     };
-    for (place, (player, offered)) in paused.record.as_mut_slice().iter_mut().zip(answers) {
+    let votes = &mut paused.record.as_mut_slice()[public..];
+    for (place, (player, offered)) in votes.iter_mut().zip(answers) {
         if player != viewer
             && let Ok(drawn) = usize::try_from(rng.below(offered))
             && let Ok(drawn) = L::Index::try_from(drawn)
@@ -187,6 +200,37 @@ pub(super) fn redraw_secret_votes<L: Layout>(
             *place = drawn;
         }
     }
+}
+
+/// Whether the players vote in the secret `choice`, rather than choose a word or a number.
+fn votes_in_secret(choice: &ChoiceEffect) -> bool {
+    !matches!(
+        choice,
+        ChoiceEffect::SecretBinary { .. } | ChoiceEffect::SecretNumbers { .. }
+    )
+}
+
+/// How many answers of `record` say whether a player takes an additional vote, and the votes that
+/// `chooser` then chooses for everyone, one for each player and for each additional vote taken, each
+/// among the `offered` answers of the open question. A vote that offers one answer is not asked, and
+/// in a ballot for another player each offers as many as the next.
+fn chosen_votes<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    record: &[L::Index],
+    chooser: Seat,
+    offered: u64,
+) -> (usize, Vec<(Seat, u64)>) {
+    let everyone = s.players();
+    let additional: usize = (everyone.in_seat_order())
+        .map(|voter| s.extra_votes(t, voter))
+        .sum();
+    // Yes is the first answer.
+    let taken = (record.iter().take(additional))
+        .filter(|&&answer| answer == L::Index::default())
+        .count();
+    let votes = everyone.count() as usize + taken;
+    (additional, vec![(chooser, offered); votes])
 }
 
 /// Who gives each answer to the secret `choice` of an ability `controller` has, in the order they

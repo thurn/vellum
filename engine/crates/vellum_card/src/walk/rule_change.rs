@@ -370,6 +370,7 @@ impl crate::RuleChange {
             | Governed::BlockSameSector
             | Governed::CycleCards
             | Governed::MayVoteAgain
+            | Governed::ChooseVotes
             | Governed::EchoCostZero
             | Governed::LandDuringCascade
             | Governed::CountedAsNamedBySpell { .. }

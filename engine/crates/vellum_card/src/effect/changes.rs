@@ -207,6 +207,55 @@ impl Ability {
     }
 }
 
+impl Ability {
+    /// The place of the [`crate::NextTime::LoseGame`] that has `target` happen instead (by pointer
+    /// identity) among those in this ability, those of its modes included, in pre-order.
+    pub fn next_loss_part(&self, target: &'static Effect) -> Option<u8> {
+        let seen = std::cell::Cell::new(0u8);
+        self.any_instruction(&|instruction| {
+            let Some(instead) = instruction.next_loss() else {
+                return false;
+            };
+            let found = core::ptr::eq(instead, target);
+            seen.set(seen.get().saturating_add(u8::from(!found)));
+            found
+        })
+        .then(|| seen.get())
+    }
+
+    /// What the [`crate::NextTime::LoseGame`] at `part` ([`Ability::next_loss_part`]) has happen
+    /// instead of the loss.
+    pub fn next_loss_at(&self, part: u8) -> Option<&'static Effect> {
+        let (seen, found) = (std::cell::Cell::new(0u8), std::cell::Cell::new(None));
+        self.any_instruction(&|instruction| {
+            if let Some(instead) = instruction.next_loss() {
+                if seen.get() == part {
+                    found.set(Some(instead));
+                    return true;
+                }
+                seen.set(seen.get().saturating_add(1));
+            }
+            false
+        });
+        found.get()
+    }
+}
+
+impl Effect {
+    /// What this instruction has happen instead of its controller's next loss of the game, if it says
+    /// so ([`crate::NextTime::LoseGame`]).
+    pub const fn next_loss(&self) -> Option<&'static Effect> {
+        if let Effect::Keyword(crate::KeywordEffect::NextTime(crate::NextTime::LoseGame {
+            instead,
+        })) = *self
+        {
+            Some(instead)
+        } else {
+            None
+        }
+    }
+}
+
 /// Whether carrying out the instruction starts an entry of the store of lasting replacements.
 const fn starts_a_lasting_replacement(instruction: &Effect) -> bool {
     matches!(

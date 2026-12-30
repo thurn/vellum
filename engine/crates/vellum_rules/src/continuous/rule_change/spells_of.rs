@@ -78,6 +78,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::MorphCost(_)
         | Governed::CycleCards
         | Governed::MayVoteAgain
+        | Governed::ChooseVotes
         | Governed::EchoCostZero
         | Governed::LandDuringCascade
         | Governed::AlternativeCost { .. }

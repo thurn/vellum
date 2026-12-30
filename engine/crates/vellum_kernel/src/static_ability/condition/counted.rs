@@ -362,6 +362,8 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
+        | Amount::InstantsAndSorceriesCastBefore
+        | Amount::GreatestDamageThisTurn
         | Amount::ModesChosen
         | Amount::TriggeringX
         | Amount::TriggeringTargets
@@ -476,6 +478,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::RightOfController
         | Players::OneOfChosen
         | Players::OtherChosen
+        | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
         | Players::YouAndAttacked

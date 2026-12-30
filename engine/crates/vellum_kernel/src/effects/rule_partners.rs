@@ -182,6 +182,18 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// The player still in the game for whom the last effect to begin of those that make one of
+    /// `among` for a player does so, or `None` while no effect does.
+    #[cold]
+    #[inline(never)]
+    pub fn latest_player_of_rule(&self, among: Rules) -> Option<Seat> {
+        (self.effects.of(Kinds::RULE).iter())
+            .filter_map(|e| Some((e.timestamp, e.player_rule()?)))
+            .filter(|&(_, (player, rule))| among.contains(rule) && self.players().contains(player))
+            .max_by_key(|&(began, _)| began)
+            .map(|(_, (player, _))| player)
+    }
+
     /// The number that the last effect to begin of those that make one of `among` for `player`
     /// began with ([`Continuous::RuleBy`]), or `None` while no effect makes one: of two effects
     /// that each say who chooses how a player's creatures block, the later one is obeyed.

@@ -70,6 +70,7 @@ impl RuleKind {
                 | RuleKind::CantActivateAny
                 | RuleKind::CantCycleCards
                 | RuleKind::MayVoteAgain
+                | RuleKind::ChoosesVotes
                 | RuleKind::EchoCostZero
                 | RuleKind::LandDuringCascade
                 | RuleKind::CantCastNamed

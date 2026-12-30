@@ -401,6 +401,8 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::InstantsAndSorceriesCastBefore
+            | Amount::GreatestDamageThisTurn
             | Amount::ModesChosen
             | Amount::TriggeringX
             | Amount::TriggeringTargets
@@ -577,6 +579,8 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
+        | Amount::InstantsAndSorceriesCastBefore
+        | Amount::GreatestDamageThisTurn
         | Amount::ModesChosen
         | Amount::TriggeringX
         | Amount::TriggeringTargets

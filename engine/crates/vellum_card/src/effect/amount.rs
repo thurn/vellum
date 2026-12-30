@@ -253,6 +253,13 @@ pub enum Amount {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     YourInstantsAndSorceriesCastBefore,
+    /// "The number of instant and sorcery spells cast before that spell this turn" (Sentinel
+    /// Tower): [`Amount::YourInstantsAndSorceriesCastBefore`] of every player's spells.
+    InstantsAndSorceriesCastBefore,
+    /// "The greatest amount of damage dealt by a source to a permanent or player this turn"
+    /// (Impact Resonance): the most that one source, whoever controls it, dealt one of them at one
+    /// time. What several sources or several recipients were dealt is never added together.
+    GreatestDamageThisTurn,
     /// The number of times this ability has resolved this turn, counting this resolution.
     TimesResolvedThisTurn,
     /// The total number of counters of this kind the players have.

@@ -215,11 +215,16 @@ impl Ctx {
 }
 
 /// "As this enchantment enters, choose Sultai or Abzan": `this` chooses one of `words`
-/// ([`ChosenKind::Anchor`]).
-pub(super) fn anchors(this: &str, words: &[&str]) -> String {
+/// ([`ChosenKind::Anchor`]). Or "each player chooses war or peace" ([`ChosenKind::WordOfEach`]).
+pub(super) fn of_words(this: &str, kind: ChosenKind, words: &[&str]) -> String {
     let words: Vec<String> = words.iter().map(|&word| word.to_owned()).collect();
+    let choose = if kind == ChosenKind::WordOfEach {
+        "each player chooses"
+    } else {
+        "choose"
+    };
     format!(
-        "as {this} enters, choose {}",
+        "as {this} enters, {choose} {}",
         super::words::list(&words, "or")
     )
 }
@@ -245,6 +250,7 @@ pub(super) fn kind(kind: ChosenKind) -> String {
         ChosenKind::Parity => "odd or even".to_owned(),
         // The face's own words are listed instead ([`anchors`]).
         ChosenKind::Anchor => "an anchor word".to_owned(),
+        ChosenKind::WordOfEach => "a word for each player".to_owned(),
         // The most a number can be is no limit.
         ChosenKind::A_NUMBER
         | ChosenKind::Number {
@@ -281,7 +287,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         }
         ChosenKind::Word => "with the chosen word",
         ChosenKind::Parity => "with mana value of the chosen quality",
-        ChosenKind::Anchor => "of the chosen word",
+        ChosenKind::Anchor | ChosenKind::WordOfEach => "of the chosen word",
         ChosenKind::Number { .. } => "of the chosen number",
     }
 }
@@ -302,7 +308,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         | ChosenKind::NonbasicLandType
         | ChosenKind::CardType => ("type", "types"),
         ChosenKind::CardName => ("name", "names"),
-        ChosenKind::Word | ChosenKind::Anchor => ("word", "words"),
+        ChosenKind::Word | ChosenKind::Anchor | ChosenKind::WordOfEach => ("word", "words"),
         ChosenKind::Player | ChosenKind::Opponent | ChosenKind::TwoPlayers => ("player", "players"),
         ChosenKind::Parity => ("quality", "qualities"),
         ChosenKind::Number { .. } => ("number", "numbers"),

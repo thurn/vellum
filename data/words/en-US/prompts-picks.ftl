@@ -834,6 +834,17 @@ prompt-may-reveal-top =
 prompt-may-shuffle =
     .title = Shuffle?
 
+# Composed: as `prompt-may-shuffle`. No recording shows a vote. It is asked only where another player
+# chooses how this one votes.
+prompt-may-vote-again =
+    .title = Vote again?
+
+# Composed: no recording shows a vote. The line below the title where a player chooses how another
+# one votes. `$player` is `hud-shortcut-seat`.
+prompt-vote-of =
+    .opponent = Your opponent's vote
+    .player = { POSSESSIVE($player) } vote
+
 # Arena: UrGalw_f35w 57:17.0, XYkigNjhINU 1:17:11.0 ("Draw a card?").
 # Composed: the title for several cards, as "you may draw that many cards" asks. `$count` is
 # how many.

@@ -54,6 +54,11 @@ impl KnownChoices {
         }
         let mut known = KnownChoices::default();
         for value in chosen {
+            // Only a static ability reads the words the players chose, and a permanent that has left
+            // has none.
+            if value.kind() == ChosenKind::WordOfEach {
+                continue;
+            }
             if let ChosenValue::Player(seat) = value {
                 known.kind_and_player |= (seat.get() + 1) << 4;
                 continue;

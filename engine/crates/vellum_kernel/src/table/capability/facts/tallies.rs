@@ -14,6 +14,10 @@ use crate::trackers::Count;
 /// and attacker a condition asks about ([`Count::SpellKindsCast`], [`Count::AttackerKinds`]) and of source of combat
 /// damage ([`Count::CombatDamagerKinds`], [`Count::CombatDamageDealtKinds`]), skipping the tally of a comparison read
 /// from its flag, and sets `seen` if any [`Amount::Tally`] is visited.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one branch per node that reads a count"
+)]
 pub(super) fn tally_reader<'a>(
     reads: &'a mut Vec<(Count, Span)>,
     seen: &'a mut bool,
@@ -104,8 +108,13 @@ pub(super) fn tally_reader<'a>(
             read_this_turn(reads, Count::AttackedPlayersOwnTurn);
         } else if let Node::Condition(Condition::FaceDownPlay(_)) = node {
             read_this_turn(reads, Count::FaceDownPlays);
-        } else if let Node::Amount(Amount::YourInstantsAndSorceriesCastBefore) = node {
+        } else if let Node::Amount(
+            Amount::YourInstantsAndSorceriesCastBefore | Amount::InstantsAndSorceriesCastBefore,
+        ) = node
+        {
             read_this_turn(reads, Count::InstantsAndSorceriesCast);
+        } else if let Node::Amount(Amount::GreatestDamageThisTurn) = node {
+            read_this_turn(reads, Count::GreatestDamage);
         } else if let Node::Condition(Condition::BentAll(_)) = node {
             if !reads.contains(&(Count::Bends, Span::ThisTurn)) {
                 reads.push((Count::Bends, Span::ThisTurn));

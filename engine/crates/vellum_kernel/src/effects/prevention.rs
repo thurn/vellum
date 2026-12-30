@@ -644,6 +644,7 @@ impl<L: Layout> State<L> {
                 | Payload::Replacing(_)
                 | Payload::ReplacingAbout(..)
                 | Payload::NextDraw(_)
+                | Payload::NextLoss(_)
                 | Payload::OneTime(_)
                 | Payload::DamageSource(_)
                 | Payload::DamageToPlayer(..)

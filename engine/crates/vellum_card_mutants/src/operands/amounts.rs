@@ -640,6 +640,21 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             "every spell cast before".to_owned(),
             Amount::SpellsCastBefore,
         )],
+        // The spells of the ability's controller alone, and spells of every kind.
+        Amount::InstantsAndSorceriesCastBefore => vec![
+            (
+                "your instants and sorceries cast before".to_owned(),
+                Amount::YourInstantsAndSorceriesCastBefore,
+            ),
+            (
+                "every spell cast before".to_owned(),
+                Amount::SpellsCastBefore,
+            ),
+        ],
+        Amount::GreatestDamageThisTurn => vec![(
+            "greatest damage + 1".to_owned(),
+            Amount::Plus(1, &Amount::GreatestDamageThisTurn),
+        )],
         // One of the permanents that entered, not all of them, and one mana already spent.
         Amount::ManaSpentOnEntrants => vec![
             (

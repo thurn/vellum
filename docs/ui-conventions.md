@@ -2657,7 +2657,11 @@ recordings do not show them.
   in secret are announced together once everyone has voted, and until then the
   other seats see only who must answer. A vote for a permanent is chosen on the
   table as any permanent an effect has a player choose is, and the permanent is
-  marked for every player before the next one votes.
+  marked for every player before the next one votes. Where a player chooses how
+  each player votes (Illusion of Choice), that player reads the same question
+  for each vote, with "Your opponent's vote" below the title, or "Opponent 2's
+  vote" with several opponents, and a player with an additional vote is asked
+  "Vote again?" with "Take Action" and "Decline".
 - **A werewolf transforming at upkeep.** The upkeep trigger and the
   transformation use the usual trigger and transform animations. The table omits
   the previous turn’s spell count.

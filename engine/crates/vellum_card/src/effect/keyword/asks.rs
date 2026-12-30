@@ -8,6 +8,10 @@ impl KeywordEffect {
     /// Whether carrying it out may ask a player to choose ([`Effect::asks`]).
     pub const fn asks(&self) -> bool {
         match self {
+            // Its instructions may ask as they are carried out instead of the loss.
+            KeywordEffect::NextTime(next) => {
+                matches!(next, crate::NextTime::LoseGame { instead } if instead.asks())
+            }
             // Bolster: which of the creatures tied for the least toughness. Blight: which creature
             // gets the counters. Connive, recruit: which cards to discard. Learn: which action to take. Clash:
             // top or bottom. Fabricate, endure: counters or tokens. Exploit: what to sacrifice.
@@ -110,7 +114,6 @@ impl KeywordEffect {
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
-            | KeywordEffect::NextTime(_)
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::ChangeLoyalty(_)
             | KeywordEffect::FightPairedTokens { .. }

@@ -406,4 +406,8 @@ with_first_capabilities! {
     /// so creating a token links it to the object whose ability creates it
     /// ([`crate::Memo::PutOntoBattlefieldWith`]).
     LinksCreatedTokens = 375,
+    /// A card reads the greatest damage that one source dealt one permanent or player this turn
+    /// ([`Amount::GreatestDamageThisTurn`]), so dealing damage notes it
+    /// ([`crate::State::note_greatest_damage`]).
+    GreatestDamage = 376,
 }

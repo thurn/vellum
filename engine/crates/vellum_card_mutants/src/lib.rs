@@ -402,6 +402,10 @@ fn rewrite_after_vote(
 }
 
 /// Replaces matching instructions, copying only the branches that contain them.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm per instruction that holds others"
+)]
 fn rewrite(
     effect: &'static Effect,
     replace: &impl Fn(&Effect) -> Option<Effect>,
@@ -474,6 +478,9 @@ fn rewrite(
             instead,
             lasting,
         }),
+        Effect::Keyword(vellum_card::KeywordEffect::NextTime(
+            vellum_card::NextTime::LoseGame { instead },
+        )) => inner(instead).map(effects::instead_of_loss),
         Effect::ForEachColor(body) => inner(body).map(Effect::ForEachColor),
         Effect::Choice(choice) => rewrite_after_vote(choice, &inner),
         Effect::WithSavedCount(count, body) => {

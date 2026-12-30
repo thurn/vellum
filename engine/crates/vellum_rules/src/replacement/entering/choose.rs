@@ -11,7 +11,8 @@
 //! among those on the battlefield, and remembers which chose it. One of its controller's own that it
 //! puts a counter on ([`vellum_card::Rewrite::PutCounterOnControlled`]) is chosen the same way, and
 //! so is the one an attachment enters attached to ([`vellum_card::Rewrite::EntersAttachedToChosen`]).
-//! An anchor word of the entering face ([`ChosenKind::Anchor`]) is one option of a mode.
+//! An anchor word of the entering face ([`ChosenKind::Anchor`]) is one option of a mode, and so is
+//! the word that each player chooses ([`ChosenKind::WordOfEach`]).
 //!
 //! Implements: none. Asks the choice the parent module's rule makes.
 
@@ -32,7 +33,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::{Layout, Queue as _};
-use crate::replacement::event::{Entry, Sink};
+use crate::replacement::event::{Entry, Event, Sink};
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use crate::zones::counters::{self, Putter};
@@ -268,6 +269,39 @@ pub(super) fn anchor<L: Layout>(
         .about(Bitboard::single(slot));
     let chosen = d.candidates.option(answer(s, sink, &d)?);
     Ok(catalog::value(ChosenKind::Anchor, chosen))
+}
+
+/// "As this enters, each player chooses [one word] or [another]" ([`ChosenKind::WordOfEach`]): each
+/// player chooses among the words of `face`, the face the permanent in `slot` enters with, in turn
+/// order from the active player (see CR 101.4), before it enters (see CR 614.12a). Each is told of
+/// the choices before theirs. The permanent keeps the players who chose each word.
+#[cold]
+#[inline(never)]
+pub(super) fn word_of_each<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    face: &Face,
+) -> Result<(), Full> {
+    let mut chosen: Vec<(u8, PlayerSet)> = Vec::new();
+    for player in s.players_in_turn_order(s.players()) {
+        let value = anchor(s, t, sink, slot, player, face)?;
+        let ChosenValue::Anchor(word) = value else {
+            continue;
+        };
+        if let Some((_, players)) = chosen.iter_mut().find(|(known, _)| *known == word) {
+            players.insert(player);
+        } else {
+            chosen.push((word, PlayerSet::only(player)));
+        }
+        sink.note(Event::ValueChosen { player, value });
+    }
+    for (word, players) in chosen {
+        let value = ChosenValue::WordOf { word, players };
+        sink.chosen.push((slot, value))?;
+    }
+    Ok(())
 }
 
 /// Has `player`, who will control the permanent in `slot`, choose one of the permanents `among`

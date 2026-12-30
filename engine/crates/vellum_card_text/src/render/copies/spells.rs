@@ -94,6 +94,8 @@ impl Ctx {
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::InstantsAndSorceriesCastBefore
+            | Amount::GreatestDamageThisTurn
             | Amount::ModesChosen
             | Amount::TriggeringX
             | Amount::TriggeringTargets

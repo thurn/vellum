@@ -125,8 +125,31 @@ static UNCOUNTERABLE: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Whenever an instant or sorcery spell is cast during your turn, you gain life equal to 1 plus the
+/// number of instant and sorcery spells cast before that spell this turn."
+static TOWER: CardDef = CardDef {
+    name: "Test Tower",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::triggered(&Trigger::casts(
+            Players::EachPlayer,
+            vellum_card::prelude::instant_or_sorcery(),
+        ))
+        .triggers_while(&vellum_card::Condition::TurnOf(Players::You))
+        .effect(&vellum_card::Effect::GainLife {
+            player: Players::You,
+            amount: Amount::Plus(1, &Amount::InstantsAndSorceriesCastBefore),
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
+    &TOWER,
     &CHALICE,
     &ONE_DROP,
     &X_SPELL,
@@ -143,6 +166,7 @@ const DECK: &Decklist = &[
     (2, "Test Counterspell"),
     (2, "Test Cast Exiler"),
     (2, "Test Uncounterable"),
+    (2, "Test Tower"),
 ];
 
 fn game() -> Game {
@@ -378,5 +402,52 @@ fn mana_value_is_is_refused_outside_cast_trigger_subjects() {
             "{}",
             card.name
         );
+    }
+}
+
+/// The spells of every player before the one that triggered it count, a countered one and one still
+/// on the stack included, and those cast in response don't. Only its controller's turn matters, and
+/// two of them count alike.
+#[test]
+fn every_players_instants_and_sorceries_before_the_spell_count() {
+    for during_mine in [true, false] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        let owner = if during_mine { me } else { them };
+        g.give(owner, TOWER.name, Zone::Battlefield);
+        g.give(owner, TOWER.name, Zone::Battlefield);
+        for player in [me, them] {
+            for _ in 0..3 {
+                g.give(player, LAND.name, Zone::Battlefield);
+            }
+        }
+        let life = |g: &Game| i64::from(g.s.player(owner).life());
+        let before = life(&g);
+        let first = g.give(me, ONE_DROP.name, Zone::Hand);
+        let answer = g.give(them, COUNTERSPELL.name, Zone::Hand);
+        g.pick(cast(first));
+        // The Towers' triggers of the first spell wait under those of the answer.
+        g.choose(crate::facade::Choice(0));
+        while g.current().kind != DecisionKind::Priority || g.current().player != them {
+            g.choose(crate::facade::Choice(0));
+        }
+        g.pick(cast(answer));
+        if g.current().kind == DecisionKind::Target {
+            g.pick_object(first);
+        }
+        while !g.s.stack().is_empty() || !g.s.triggers().is_empty() {
+            g.choose(crate::facade::Choice(0));
+        }
+        let gained = if during_mine { 2 * (1 + 2) } else { 0 };
+        assert_eq!(life(&g) - before, gained, "the first spell was countered");
+        assert_eq!(g.s.object(first).zone(), Zone::Graveyard);
+        // The third counts both.
+        let third = g.give(me, ONE_DROP.name, Zone::Hand);
+        g.pick(cast(third));
+        while !g.s.stack().is_empty() || !g.s.triggers().is_empty() {
+            g.choose(crate::facade::Choice(0));
+        }
+        let gained = if during_mine { gained + 2 * 3 + 1 } else { 0 };
+        assert_eq!(life(&g) - before, gained);
     }
 }

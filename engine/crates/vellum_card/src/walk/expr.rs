@@ -323,6 +323,7 @@ impl Players {
             | Players::RightOfController
             | Players::OneOfChosen
             | Players::OtherChosen
+            | Players::WhoChose(_)
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
             | Players::YouAndAttacked
@@ -384,6 +385,8 @@ impl Amount {
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::InstantsAndSorceriesCastBefore
+            | Amount::GreatestDamageThisTurn
             | Amount::ModesChosen
             | Amount::TriggeringX
             | Amount::TriggeringTargets

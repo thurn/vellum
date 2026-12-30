@@ -746,7 +746,8 @@ impl Face {
     }
 
     /// The anchor words of "As this enchantment enters, choose Sultai or Abzan", in the order
-    /// printed ([`crate::ChosenKind::Anchor`]). [`Ability::anchored`] marks the abilities.
+    /// printed ([`crate::ChosenKind::Anchor`]). [`Ability::anchored`] marks the abilities. Or the
+    /// words that each player chooses one of ([`crate::ChosenKind::WordOfEach`]).
     #[must_use]
     pub const fn anchors(self, anchors: &'static [&'static str]) -> Face {
         Face { anchors, ..self }

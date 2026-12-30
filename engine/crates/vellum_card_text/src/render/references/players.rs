@@ -117,6 +117,11 @@ impl Ctx {
             Players::YouAndAttacked => "you and those players".to_owned(),
             Players::OneOfChosen => "one of the chosen players".to_owned(),
             Players::OtherChosen => "the other chosen player".to_owned(),
+            Players::WhoChose(place) => {
+                let words = self.face.map_or(&[][..], |face| face.anchors);
+                let word = words.get(usize::from(place)).copied().unwrap_or_default();
+                format!("players who chose {word}")
+            }
             Players::RightOfController => "the player to your right".to_owned(),
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
             Players::LeastLife => "the player with the lowest life total".to_owned(),
@@ -196,6 +201,7 @@ impl Ctx {
                 | Players::RightOfController
                 | Players::OneOfChosen
                 | Players::OtherChosen
+                | Players::WhoChose(_)
                 | Players::YouAndChosen
                 | Players::YouAndThatPlayer
                 | Players::YouAndAttacked
@@ -338,6 +344,7 @@ impl Ctx {
             | Players::RightOfController
             | Players::OneOfChosen
             | Players::OtherChosen
+            | Players::WhoChose(_)
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
             | Players::YouAndAttacked

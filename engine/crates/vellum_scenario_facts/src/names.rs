@@ -41,6 +41,7 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         Players::YouAndAttacked => "YouAndAttacked".to_owned(),
         Players::OneOfChosen => "OneOfChosen".to_owned(),
         Players::OtherChosen => "OtherChosen".to_owned(),
+        Players::WhoChose(place) => format!("WhoChose {place}"),
         Players::RightOfController => "RightOfController".to_owned(),
         Players::MostLife => "MostLife".to_owned(),
         Players::LeastLife => "LeastLife".to_owned(),

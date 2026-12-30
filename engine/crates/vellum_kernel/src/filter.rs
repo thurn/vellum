@@ -722,6 +722,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut bound_casting_player = false;
     let mut that_player = 0;
     let mut enchanted = 0;
+    let mut who_chose = 0;
     let mut extreme_life = 0;
     let mut active_opponent = 0;
     def.filters(&mut |filter| {
@@ -739,6 +740,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         | Filter::Owned(Players::Enchanted) = filter
         {
             enchanted += 1;
+        } else if let Filter::Whose(Players::WhoChose(_)) = filter {
+            who_chose += 1;
         } else if let Filter::AttackingPlayer(players) = filter {
             read &= reads(players) || filter.attacks_a_player_an_ability_finds();
         } else if let Filter::ProtectedBy(players) = filter {
@@ -777,6 +780,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                 + that_player_among_milled(def)
                 + that_player_of_what_left(def))
         && (enchanted == 0 || enchanted == players::enchanted_in_statics(def))
+        && (who_chose == 0 || who_chose == players::who_chose_in_statics(def))
         && (active_opponent == 0 || active_opponent == players::active_opponent_targets(def))
         && (extreme_life == 0 || extreme_life == players::extreme_life_choices(def))
 }

@@ -442,6 +442,8 @@ impl Ctx {
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::InstantsAndSorceriesCastBefore
+            | Amount::GreatestDamageThisTurn
             | Amount::AbilitiesAmong(..)
             | Amount::ModesChosen
             | Amount::TriggeringX

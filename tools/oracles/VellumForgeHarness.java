@@ -5624,11 +5624,13 @@ public final class VellumForgeHarness {
                             .findFirst().orElseThrow(() -> new StepFailed("paying life among " + spells)));
                 }
             }
-            // "As this enchantment enters, choose Sultai or Abzan": an ability named by each word.
-            JsonObject anchor = sa.hasParam("SetChosenMode") ? run.takeFollowingFor(player, "anchor") : null;
+            // "As this enchantment enters, choose Sultai or Abzan", or "each player chooses war or
+            // peace": an ability named by each word, which Forge may capitalize.
+            JsonObject anchor = sa.hasParam("SetChosenMode") || sa.getApi() == ApiType.GenericChoice
+                    ? run.takeFollowingFor(player, "anchor") : null;
             if (anchor != null) {
                 String chosen = anchor.get("name").getAsString();
-                return List.of(spells.stream().filter(spell -> chosen.equals(spell.getDescription())).findFirst()
+                return List.of(spells.stream().filter(spell -> chosen.equalsIgnoreCase(spell.getDescription())).findFirst()
                         .orElseThrow(() -> new StepFailed("anchor word " + chosen + " among " + spells)));
             }
             // "Target opponent may have you [do the first]. If they don't, [do the second]":
