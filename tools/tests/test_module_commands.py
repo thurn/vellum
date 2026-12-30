@@ -763,13 +763,13 @@ def test_mixed_roles_share_setup_within_one_invocation(
     monkeypatch.setattr(subprocess, "run", cargo)
     monkeypatch.setattr(subprocess, "check_output", metadata)
     monkeypatch.setattr(Path, "read_text", read)
-    checks = [
+    checks: list[str] = [
         "module:sample:rules:test",
         "module:sample:client:test",
         "module:unrelated:rules:lint",
         "module:unrelated:client:test",
     ]
-    root = module_root.resolve()
+    root: Path = module_root.resolve()
 
     def verdicts() -> list[str]:
         return [result.outcome for result in module_checks.run_checks(root, checks)]
