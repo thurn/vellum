@@ -42,11 +42,19 @@ pub mod scenarios {
     const GIANT: &str = Card::BonecrusherGiant;
     const SPIRIT: &str = Prop::Flier;
     const WOLF: &str = Prop::GreenWhiteCreature;
-    const LANDS: [&str; 4] = [Card::Island; 4];
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Spectral Arcanist casts from an opponent's graveyard and exiles the spell")
-            .battlefield(P0, &LANDS)
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    SPIRIT,
+                ],
+            )
             .hand(P0, &[ARCANIST])
             .graveyard(P1, &[OUST, COUNTER])
             .battlefield(P1, &[WOLF])

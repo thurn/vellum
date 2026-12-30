@@ -22480,5 +22480,56 @@
       "refers only to cards in the exile zone that were put there as a result ",
       "of an instruction to exile them in the first ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spectral Arcanist",
+    "scenario": "Spectral Arcanist casts the instant half of a creature card",
+    "reason": [
+      "XMage offers only mana values less than the number of Spirits ",
+      "(ComparisonType.FEWER_THAN), so a spell with mana value equal to the ",
+      "number is refused."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SpectralArcanist.java",
+      "#SpectralArcanistCastEffect"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Spectral Arcanist",
+    "scenario": [
+      "Spectral Arcanist casts from an opponent's graveyard and exiles the ",
+      "spell"
+    ],
+    "reason": [
+      "Forge offers only cards you own (Valid$ Card.YouOwn), so nothing in an ",
+      "opponent's graveyard is offered."
+    ],
+    "code": "forge-gui/res/cardsfolder/s/spectral_arcanist.txt#TrigChangeZone",
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]
