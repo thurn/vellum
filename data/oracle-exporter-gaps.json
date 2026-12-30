@@ -90,6 +90,18 @@
     "gap": "XMage asks for the zero or one creature card directly, and the script queues no matching answer for Vellum's look, so XMage's test player reports a wrong choice command."
   },
   {
+    "oracle": "forge",
+    "card": "Collision of Realms",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The card puts whichever creature its shuffled library shows first onto the battlefield. Forge shuffles from its own random source, which the exporter cannot set, so it reveals another creature."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Collision of Realms",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The card puts whichever creature its shuffled library shows first onto the battlefield. XMage shuffles from its own random source, which the exporter cannot set, so it reveals another creature."
+  },
+  {
     "oracle": "xmage",
     "card": "Composer of Spring",
     "scenario": "generated 7: cast a matching spell on the battlefield",
@@ -244,6 +256,18 @@
     "card": "Immovable Rod",
     "scenario": "untapping the Rod releases the held creature and ventures",
     "gap": "The Forge harness throws a NullPointerException reading the exported dungeon choice, which carries no name for it to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Grime Gorger",
+    "scenario": "Grime Gorger exiles one card for each card type it chooses",
+    "gap": "The exporter answers one pick for each card type in Vellum's order. Forge asks about the card types in its own order, so it is offered only the land when the answer names the artifact."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grime Gorger",
+    "scenario": "Grime Gorger may exile nothing of a card type",
+    "gap": "XMage asks once for all the cards (a single 0 to any number target in GrimeGorgerTarget). The exporter's answer that declines the first card type ends XMage's whole selection, so nothing is exiled."
   },
   {
     "oracle": "xmage",

@@ -499,7 +499,13 @@ impl<L: Layout> Scene<'_, L> {
                 let mut cards = Bitboard::EMPTY;
                 for player in self.players(*players).in_seat_order() {
                     for &zone in zones {
-                        cards |= s.zone(ZoneKey::Of(player, zone));
+                        // The command zone has no part for each player: its cards are
+                        // told apart by owner (see CR 408.1).
+                        cards |= if zone == Zone::Command {
+                            (s.in_zone(zone)).filter(|slot| s.object(slot).owner() == Some(player))
+                        } else {
+                            s.zone(ZoneKey::Of(player, zone))
+                        };
                     }
                 }
                 s.only_cards(cards)

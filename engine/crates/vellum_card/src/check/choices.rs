@@ -151,6 +151,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::RedistributeLifeTotals
         | ChoiceEffect::AlternateExileFromHand { .. }
         | ChoiceEffect::RevealForDestroyed { .. }
+        | ChoiceEffect::Linked(_)
         | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
         | ChoiceEffect::PayItsManaCostOrSacrifice { .. }
         | ChoiceEffect::DealDividedDamage { .. }

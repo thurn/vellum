@@ -1,7 +1,8 @@
 //! Builders for what each player does apart: what each loses to a destroy or sacrifices.
 
 use crate::CounterKind;
-use crate::effect::{ChoiceEffect, Effect, JointChoice, Objects, Players};
+use crate::Zone;
+use crate::effect::{ChoiceEffect, Effect, JointChoice, LinkedChoice, Objects, Players};
 use crate::filter::Filter;
 use crate::index::AbilityIx;
 use crate::prompt::Prompt;
@@ -127,6 +128,25 @@ pub const fn sacrifice_by_filters(players: Players, filters: &'static [Filter]) 
 /// accepts] they control unless they pay its mana cost".
 pub const fn pay_its_mana_cost_or_sacrifice(players: Players, among: Filter) -> Effect {
     Effect::Choice(ChoiceEffect::PayItsManaCostOrSacrifice { players, among })
+}
+
+/// [`ChoiceEffect::ShuffleThenRevealOne`]: "each player shuffles all [shuffled] they own into
+/// their library. Each player who shuffled a nontoken one reveals until a [matching] card and
+/// puts it onto the battlefield, and the rest on the bottom in a random order."
+pub const fn shuffle_then_reveal_one(shuffled: &'static Filter, matching: Filter) -> Effect {
+    Effect::Choice(ChoiceEffect::Linked(LinkedChoice::ShuffleThenRevealOne {
+        shuffled,
+        matching,
+    }))
+}
+
+/// [`ChoiceEffect::ExileByCardType`]: "exile up to one card of each card type from [player]'s
+/// [zone]".
+pub const fn exile_by_card_type(player: Players, zone: Zone) -> Effect {
+    Effect::Choice(ChoiceEffect::Linked(LinkedChoice::ExileByCardType {
+        player,
+        zone,
+    }))
 }
 
 /// [`ChoiceEffect::RevealForDestroyed`], after an instruction that destroys: "For each

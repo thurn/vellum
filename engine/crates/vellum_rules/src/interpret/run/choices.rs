@@ -39,6 +39,7 @@ mod keep_color;
 mod keeps;
 mod kinds;
 mod left_right;
+mod linked;
 mod look_offer;
 mod misc;
 mod most_life;
@@ -292,6 +293,7 @@ pub(super) fn instruction<L: Layout>(
             zones,
         } => graveyard::put_tapped_from_either(run, player, filter, zones),
         ChoiceEffect::RevealForDestroyed { matching } => destroyed::reveal_for_each(run, matching),
+        ChoiceEffect::Linked(choice) => linked::instruction(run, choice),
         ChoiceEffect::DealDividedDamage {
             from,
             among,

@@ -6,7 +6,7 @@
 //! [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
 
 use vellum_card::definition::Shape;
-use vellum_card::effect::build::{draw, may_cast_free, target, you};
+use vellum_card::effect::build::{draw, may_cast_free, shuffle_then_reveal_one, target, you};
 use vellum_card::{
     Amount, Condition, CounterKind, Filter, Objects, Replacement, TargetSpec, Trigger,
 };
@@ -60,9 +60,31 @@ static RECALL: CardDef = CardDef {
     }],
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &TOY, &RECALL]);
+/// "Each player shuffles all creatures they own into their library. Each player who shuffled a
+/// nontoken creature into their library this way reveals until a creature card ..."
+static COLLIDE: CardDef = CardDef {
+    name: "Test Collide",
+    shape: Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&shuffle_then_reveal_one(
+            &Filter::Types(Types::CREATURE),
+            Filter::Types(Types::CREATURE),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
 
-const DECK: &Decklist = &[(30, "Test Land"), (5, "Test Toy"), (5, "Test Recall")];
+static CARDS: CardTable = CardTable::new(&[&LAND, &TOY, &RECALL, &COLLIDE]);
+
+const DECK: &Decklist = &[
+    (30, "Test Land"),
+    (5, "Test Toy"),
+    (5, "Test Recall"),
+    (1, "Test Collide"),
+];
 
 /// The -1/-1 counters on the permanent in `slot`.
 fn shrunk(g: &Game, slot: Slot) -> u8 {
@@ -110,4 +132,20 @@ fn a_permanent_cast_from_a_graveyard_was_not_cast_from_a_hand() {
     assert_eq!(shrunk(&g, toy), 0);
     assert_eq!(hand(&g), 0);
     assert_eq!(g.s.cast_from(toy), Some(Zone::Graveyard));
+}
+
+/// The creature the reveal puts onto the battlefield comes from a library, so it was not cast
+/// from a hand and enters without counters.
+#[test]
+fn a_permanent_put_from_a_library_after_a_shuffle_was_not_cast_from_a_hand() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let toy = g.give(g.me, "Test Toy", Zone::Battlefield);
+    let collide = g.give(g.me, "Test Collide", Zone::Hand);
+    g.pick(cast(collide));
+    resolve_all(&mut g);
+    let entered: Vec<Slot> = g.s.battlefield().to_vec();
+    assert_eq!(entered.len(), 1, "one creature was revealed for {toy:?}");
+    assert_eq!(shrunk(&g, entered[0]), 0);
+    assert_eq!(g.s.cast_from(entered[0]), None);
+    assert_eq!(hand(&g), 0);
 }

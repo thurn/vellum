@@ -2,7 +2,7 @@
 
 use super::Operands;
 use crate::cost::{Chosen, Cost, CostPart};
-use crate::effect::{ChoiceEffect, CounterChoice, Objects, Players, Recipients};
+use crate::effect::{ChoiceEffect, CounterChoice, LinkedChoice, Objects, Players, Recipients};
 use crate::filter::Filter;
 
 /// The filter of the objects a cost is paid with, where it is such a cost: what an
@@ -110,6 +110,15 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
     }
     if let ChoiceEffect::RevealForDestroyed { matching } = choice {
         return Operands::of_objects(&Objects::DestroyedBySpell).filter(Some(matching));
+    }
+    if let ChoiceEffect::Linked(linked) = choice {
+        return match linked {
+            LinkedChoice::ShuffleThenRevealOne { shuffled, matching } => Operands {
+                also: Some(matching),
+                ..Operands::of_players(&Players::EachPlayer).filter(Some(shuffled))
+            },
+            LinkedChoice::ExileByCardType { player, .. } => Operands::of_players(player),
+        };
     }
     if let ChoiceEffect::MayRevealAnyNumberFromHand { filter } = choice {
         return Operands::of_players(&Players::You).filter(Some(filter));

@@ -117,12 +117,12 @@ pub use effect::{
     ColorChooser, Comparison, Condition, ControlSpan, CopyChange, CopyException, CounterChoice,
     CounteredTokens, Defenders, Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect,
     ExileMatch, FaceDownWay, Found, GraveyardKeyword, GroupRoll, JointChoice, KeepEffect,
-    KeptManaInColors, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, ManaGain,
-    ManaInColorsOf, Manifest, NextSpellFlash, NextTime, Objects, OneColorTerms, OwnRecipient,
-    Parity, PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto, Quality,
-    Recipients, Regeneration, ReplacementRoll, Roll, SizedTokens, Span, StackEffect, Stop, Taken,
-    Tally, TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed, TurnPoint, TwoColorMana,
-    UpkeepAction, UpkeepLimit, ZoneMoves,
+    KeptManaInColors, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, LinkedChoice,
+    ManaGain, ManaInColorsOf, Manifest, NextSpellFlash, NextTime, Objects, OneColorTerms,
+    OwnRecipient, Parity, PermitStatus, PickLimit, Players, PreventSide, Prevention, PutOnto,
+    Quality, Recipients, Regeneration, ReplacementRoll, Roll, SizedTokens, Span, StackEffect, Stop,
+    Taken, Tally, TargetChange, Throw, TimeOfDay, TransformedAttached, TurnDeed, TurnPoint,
+    TwoColorMana, UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{
     ByType, CastBudget, Choose, ChooseTotal, LeftRight, NumberRank, PutTo, RevealCapped,
