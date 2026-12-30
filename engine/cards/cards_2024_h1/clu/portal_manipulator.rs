@@ -50,14 +50,12 @@ pub mod scenarios {
                 ME.casts(PORTAL),
                 Resolve,
                 ME.targets_player(Player(P2)),
-                ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                ME.answers(DecisionKind::TargetCount, Pick::Number { n: 2 }),
                 ME.targets(Prop::Vanilla),
-                ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
-                
                 Resolve,
                 advance_to(2, TurnStep::PostcombatMain),
                 ME.life(20),
-                Player(P2).life(16),
+                Player(P2).life(15),
             ]),
         Scenario::new("an attacker of your planeswalker is moved to you")
             .at(2, P1, TurnStep::BeginningOfCombat)
@@ -82,6 +80,7 @@ pub mod scenarios {
                 ME.targets_player(Player(P0)),
                 ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
                 Resolve,
+                THEM.passes(),
                 ME.answers(DecisionKind::Blocker, Pick::Done),
                 advance_to(2, TurnStep::PostcombatMain),
                 ME.life(18),

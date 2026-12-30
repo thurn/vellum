@@ -817,6 +817,7 @@ pub(in crate::casting) fn most<L: Layout>(
 ) -> u64 {
     if spec.owned_by_target.is_some()
         || spec.attached_to_target.is_some()
+        || spec.controlled_by_opponent_of_target.is_some()
         || spec.follows().is_some()
     {
         // Each token of a stack is a target of its own.
