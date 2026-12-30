@@ -1,6 +1,7 @@
 //! Which targets an instruction about a spell or ability on the stack may name.
 
 use crate::Filter;
+use crate::check::{Checked, Malformed};
 use crate::effect::Objects;
 use crate::ids::Zone;
 
@@ -35,7 +36,7 @@ pub(super) const fn change_targets_ok(
         ) && matches!(
             ability.trigger(),
             Some(crate::Trigger {
-                event: crate::TriggerEvent::PutOntoStack,
+                event: crate::TriggerEvent::PutOntoStack | crate::TriggerEvent::ChoosesTargets,
                 ..
             })
         ) || crate::check::history::changes_cast_spell(ability, of, how);
@@ -119,6 +120,7 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
         | crate::StackEffect::MayExileLinkedAsResolves(_)
         | crate::StackEffect::CounterOpposingEntries
         | crate::StackEffect::RetargetAnyOthers
+        | crate::StackEffect::RetargetByGreatestReveal { .. }
         | crate::StackEffect::ExileOtherSpellsAndCounterAbilities
         | crate::StackEffect::CopyForEachPermanentOrPlayer(_)
         | crate::StackEffect::CopyControlledExceptSelf
@@ -135,5 +137,22 @@ pub(super) const fn copies_the_trigger(copy: crate::StackEffect) -> Result<(), s
         Err(super::Malformed::NotYet(
             "a copy that targets something else",
         ))
+    }
+}
+
+/// "The target or targets" of [`crate::StackEffect::RetargetByGreatestReveal`] are those that were
+/// just chosen, so its ability triggers on the choice.
+pub(super) const fn retargets_what_was_targeted(ability: &crate::Ability, of: &Objects) -> Checked {
+    let chosen = matches!(
+        ability.trigger(),
+        Some(crate::Trigger {
+            event: crate::TriggerEvent::ChoosesTargets,
+            ..
+        })
+    );
+    if chosen && matches!(of, Objects::TriggeredOn) {
+        Ok(())
+    } else {
+        Err(Malformed::ChangeTargets)
     }
 }

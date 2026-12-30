@@ -53,6 +53,9 @@ pub enum ClassifiedTrigger {
     /// A spell or ability is put onto the stack ([`TriggerEvent::PutOntoStack`]). It is indexed
     /// with what becomes a target, since both are matched once the targets are chosen.
     PutOntoStack,
+    /// A player chooses the targets of a spell or ability, or new ones
+    /// ([`TriggerEvent::ChoosesTargets`]). It is indexed with what becomes a target.
+    ChoosesTargets,
     Mutated,
     TurnedFaceUp,
     ClassLevel(u8),

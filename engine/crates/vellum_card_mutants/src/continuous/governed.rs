@@ -194,6 +194,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             while_untapped,
         }),
         G::CantTargetWithAbilities(o) => objects_of(o, G::CantTargetWithAbilities),
+        G::MustTarget(o) => objects_of(o, G::MustTarget),
         G::BeAttacked(o) => objects_of(o, G::BeAttacked),
         G::StationsWith { creatures, by } => assigns::stationing_neighbours(creatures, by),
         G::StationsWithPowerTimes { creatures, factor } => {

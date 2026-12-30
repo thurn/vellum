@@ -465,6 +465,9 @@ impl RuleKind {
             (Governed::CantTargetWithAbilities(objects), when) => {
                 super::targeting::of_abilities(objects, when).and_then(for_players)
             }
+            (Governed::MustTarget(objects), when) => {
+                super::targeting::of_requirement(objects, when).and_then(for_players)
+            }
             (
                 Governed::IgnoreHexproof(_)
                 | Governed::TriggerWard(_)

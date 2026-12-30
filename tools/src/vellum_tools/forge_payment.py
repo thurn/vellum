@@ -202,6 +202,14 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
     return {"op": "resolve", "stack": len(remaining) + 1}
 
 
+def retargets_as_it_resolves(steps: Sequence[JsonObject], purpose: object) -> bool:
+    """Whether an answer that chooses new targets belongs to a "resolve" step before it, as that of
+    Psychic Battle's ability does. That step ends once the ability has left Forge's stack, so
+    another would resolve the spell under it."""
+    last = next((s for s in reversed(steps) if s["op"] not in ("answer", "assert")), {})
+    return purpose == "retarget" and last.get("op") == "resolve"
+
+
 def resolve_after_cast(
     before: JsonObject, after: JsonObject, *, before_assert: bool = False
 ) -> JsonObject | None:

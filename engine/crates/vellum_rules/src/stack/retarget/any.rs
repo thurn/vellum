@@ -9,7 +9,7 @@
 
 use vellum_card::{Prompt, Purpose};
 
-use super::{choose_new_targets, every, settle};
+use super::{Chooser, choose_new_targets, every, settle};
 use crate::bitboard::Bitboard;
 use crate::card::{Flow, Stop};
 use crate::casting::NewTargets;
@@ -31,8 +31,9 @@ pub(crate) fn any_others_instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Flo
         let (done, waiting) = picked.split_at_mut(at + 1);
         let place = done[at];
         let before = NewTargets::of(run.state(), &run.state().stack()[place]);
-        let changed = choose_new_targets(run, place, waiting)?;
-        settle(run, &before, changed)?;
+        let changed = choose_new_targets(run, run.you(), place, waiting)?;
+        let chooser = Chooser::Player(run.you(), None);
+        settle(run, &before, changed, chooser)?;
     }
     Ok(())
 }

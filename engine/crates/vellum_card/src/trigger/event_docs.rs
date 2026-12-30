@@ -264,9 +264,22 @@
 //! [`Filter::Any`] for a player's act. Archivist of Oghma's, Dimir Spybug's.
 //!
 //! [CR 104.2a]: https://yawgatog.com/resources/magic-rules/#R1042a
+//! # `ChoosesTargets`
+//!
+//! "Whenever a player chooses one or more targets" ([CR 601.2c], [CR 603.3d]). Once for each spell
+//! or ability put onto the stack with a target that a player chose, after all of its targets are
+//! chosen, however many there are. Once too when a player chooses a new target for a copy
+//! ([CR 707.10c]) or changes the targets of a spell or ability on the stack ([CR 115.7]), but not
+//! if they leave every target as it is. A copy that keeps its targets has had none chosen, and a
+//! target chosen at random is no player's choice. The subject is not read. The player is the one
+//! who chose, and the object is the spell or ability ([`crate::Objects::TriggeredOn`]). An effect
+//! may say that its own changes of targets don't trigger abilities of some permanents
+//! ([`crate::StackEffect::RetargetByGreatestReveal`]). Psychic Battle.
+//!
 //! [CR 104.3]: https://yawgatog.com/resources/magic-rules/#R1043
 //! [CR 104.3a]: https://yawgatog.com/resources/magic-rules/#R1043a
 //! [CR 115.1a]: https://yawgatog.com/resources/magic-rules/#R1151a
+//! [CR 115.7]: https://yawgatog.com/resources/magic-rules/#R1157
 //! [CR 119.9]: https://yawgatog.com/resources/magic-rules/#R1199
 //! [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
 //! [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
@@ -277,11 +290,13 @@
 //! [CR 509.3d]: https://yawgatog.com/resources/magic-rules/#R5093d
 //! [CR 509.3g]: https://yawgatog.com/resources/magic-rules/#R5093g
 //! [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+//! [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
 //! [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
 //! [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
 //! [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 //! [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
 //! [CR 603.2g]: https://yawgatog.com/resources/magic-rules/#R6032g
+//! [CR 603.3d]: https://yawgatog.com/resources/magic-rules/#R6033d
 //! [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
 //! [CR 603.8]: https://yawgatog.com/resources/magic-rules/#R6038
 //! [CR 700.13]: https://yawgatog.com/resources/magic-rules/#R70013
@@ -290,6 +305,7 @@
 //! [CR 702.15e]: https://yawgatog.com/resources/magic-rules/#R70215e
 //! [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
 //! [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+//! [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
 //! [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
 
 #[cfg(doc)]

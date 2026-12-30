@@ -758,6 +758,8 @@ pub enum Governed {
     TargetedBySource(Objects, Filter),
     /// The affected players can't target these objects with abilities they control ([rules](opponent_docs#canttargetwithabilities)).
     CantTargetWithAbilities(Objects),
+    /// The affected players must choose at least one of these objects as a target if able ([rules](opponent_docs#musttarget)).
+    MustTarget(Objects),
     /// Opponents and their permanents with hexproof can be targeted by your spells and abilities as though they didn't have hexproof ([rules](opponent_docs#ignoreopponenthexproof)).
     IgnoreOpponentHexproof,
     /// Ignore opponents' hexproof and that of matching permanents they control when this rule's controller chooses targets ([rules](opponent_docs#ignoreopponenthexprooffor)).

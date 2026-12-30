@@ -194,6 +194,24 @@ pub(super) fn of_abilities(objects: Objects, when: When) -> Result<RuleKind, Unc
         .ok_or(Unchecked::Filter)
 }
 
+/// The kind of [`Governed::MustTarget`]: "must choose at least one [permanent] if able", of the
+/// permanents a filter accepts. The filter is read of each as targets are chosen.
+pub(super) fn of_requirement(objects: Objects, when: When) -> Result<RuleKind, Unchecked> {
+    if when != When::AsUsual {
+        return Err(Unchecked::Rule);
+    }
+    if let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = objects
+        && of_a_permanent(filter)
+    {
+        Ok(RuleKind::MustTarget)
+    } else {
+        Err(Unchecked::Filter)
+    }
+}
+
 fn of_battlefield_or_graveyard(objects: Objects) -> bool {
     if let Objects::All {
         zone: Zone::Battlefield | Zone::Graveyard,

@@ -164,6 +164,9 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
             crate::actions::counter::dismiss_instruction(run)?;
         }
         StackEffect::RetargetAnyOthers => retarget::any_others_instruction(run)?,
+        StackEffect::RetargetByGreatestReveal { of, silent } => {
+            retarget::by_greatest_reveal(run, of, silent)?;
+        }
         StackEffect::CounterOpponentsUnlessPaid(mana) => {
             crate::casting::payment::counter_unless_paid(run, mana)?;
         }

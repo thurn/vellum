@@ -7,6 +7,12 @@ use vellum_card::Governed;
 use super::RuleKind;
 
 impl RuleKind {
+    pub(super) const fn index(self) -> usize {
+        self as usize
+    }
+
+    pub(super) const COUNT: usize = Self::MustTarget as usize + 1;
+
     /// The kind of a rule that gives a keyword or additional payment to the spells or cards a
     /// filter accepts, which asks only for their characteristics: rebound, split second, conspire,
     /// casualty, madness, emerge, replicate or paying extra mana for counters.
@@ -352,6 +358,7 @@ impl RuleKind {
                 | RuleKind::PlayerAttackersLimited
                 | RuleKind::LoyaltyCost
                 | RuleKind::MayVoteAgain
+                | RuleKind::MustTarget
                 | RuleKind::ExtraDevotion
                 | RuleKind::CantBeTargeted
                 | RuleKind::CantBeEnchanted

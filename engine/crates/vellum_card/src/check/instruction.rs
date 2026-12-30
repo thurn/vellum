@@ -105,6 +105,9 @@ impl Scope<'_> {
                     Err(Malformed::ChangeTargets)
                 }
             }
+            Effect::OnStack(crate::StackEffect::RetargetByGreatestReveal { of, .. }) => {
+                stack_targets::retargets_what_was_targeted(self.ability, of)
+            }
             Effect::OnStack(
                 crate::StackEffect::GainControl { of }
                 | crate::StackEffect::CopyForEachPermanentOrPlayer(of)

@@ -206,6 +206,7 @@ impl ClassifiedTrigger {
             }
             TriggerEvent::YouBecomeTargetOfSpell => Self::YouTargeted { spell_only: true },
             TriggerEvent::PutOntoStack => Self::PutOntoStack,
+            TriggerEvent::ChoosesTargets => Self::ChoosesTargets,
             TriggerEvent::BecomesTargetOfBackupAbility => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfBackupAbility)
             }
@@ -352,9 +353,10 @@ impl ClassifiedTrigger {
             Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,
             Self::PutIntoExile { .. } | Self::ExiledFromLibrary { .. } => EventKind::PutIntoExile,
             Self::Draw(_) => EventKind::Draw,
-            Self::Targeted(_) | Self::YouTargeted { .. } | Self::PutOntoStack => {
-                EventKind::Targeted
-            }
+            Self::Targeted(_)
+            | Self::YouTargeted { .. }
+            | Self::PutOntoStack
+            | Self::ChoosesTargets => EventKind::Targeted,
             Self::Mutated => EventKind::Mutated,
             Self::TurnedFaceUp => EventKind::TurnedFaceUp,
             Self::ClassLevel(_) => EventKind::ClassLevel,

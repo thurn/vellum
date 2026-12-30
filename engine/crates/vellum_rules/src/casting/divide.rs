@@ -230,6 +230,23 @@ pub fn divides_among<L: Layout>(
     division(state, table, entry, spec).is_some()
 }
 
+/// The most targets that the text of `spec`, a target of `entry`, allows. "Up to X" reads the X
+/// announced, "up to that many" the number carried (see CR 601.2c).
+pub(super) fn up_to<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    spec: &vellum_card::TargetSpec,
+) -> Result<u8, Full> {
+    // "Up to X target ..., where X is your devotion to black" counts it now (see CR 601.2c).
+    if let Some(amount) = spec.up_to_amount {
+        return Ok(total_of(s, t, entry, DividedTotal::Of(amount))?.to_u8_saturating());
+    }
+    let carried = (spec.up_to_carried.then(|| entry.info()).flatten())
+        .map_or(0, |i| i.amount.to_u8_saturating());
+    Ok(spec.most(entry.x.to_u8_saturating(), carried))
+}
+
 /// Asks how many targets the player chooses for `spec`. An amount divided among them, X
 /// included, limits only how many there may be, since each receives at least one (see
 /// CR 601.2d). "Any number of targets" still allows none (see CR 115.6): "A spell or ability
@@ -242,14 +259,7 @@ pub(super) fn target_count_decision<L: Layout>(
     candidates: u64,
 ) -> Result<Decision<L>, Full> {
     let entry = top(s);
-    // "Up to X" reads the X announced, "up to that many" the number carried (see CR 601.2c).
-    let carried = (spec.up_to_carried.then(|| entry.info()).flatten())
-        .map_or(0, |i| i.amount.to_u8_saturating());
-    let mut up_to = spec.most(entry.x.to_u8_saturating(), carried);
-    // "Up to X target ..., where X is your devotion to black" counts it now (see CR 601.2c).
-    if let Some(amount) = spec.up_to_amount {
-        up_to = total_of(s, t, entry, DividedTotal::Of(amount))?.to_u8_saturating();
-    }
+    let up_to = up_to(s, t, entry, spec)?;
     // "With total mana value X or less": as many as fit together.
     let candidates = match spec.total {
         Some(total) => {
@@ -289,6 +299,19 @@ pub(super) fn target_count_decision<L: Layout>(
             most = super::strive::payable_most(s, t, entry, c, min, most)?;
         }
         for n in min..=most {
+            list.push(Opt::Number(L::Count::from(n)))?;
+        }
+    }
+    if list.len() > 1 && super::targets::required::possible(t) {
+        let mut numbers = Vec::new();
+        for number in list.iter() {
+            if let Opt::Number(n) = number {
+                numbers.push(n.to_u8_saturating());
+            }
+        }
+        super::targets::required::narrow_numbers(s, t, c, &mut numbers)?;
+        list = Default::default();
+        for n in numbers {
             list.push(Opt::Number(L::Count::from(n)))?;
         }
     }

@@ -33,6 +33,7 @@ from .forge_payment import (
     replays_plan,
     resolve_after_choice,
     resolved_silently,
+    retargets_as_it_resolves,
     sick_setup,
     starts_payment,
 )
@@ -479,6 +480,9 @@ def export(
                         replay is not None
                         and action["action"] != "Resolve"
                         and not replays_move(steps, trace[i - 1].get("purpose"))
+                        and not retargets_as_it_resolves(
+                            steps, trace[i - 1].get("purpose")
+                        )
                     ):
                         # The last mode can leave forced targets for this cast.
                         at = len(steps) if previous == "Mode" else forced_start

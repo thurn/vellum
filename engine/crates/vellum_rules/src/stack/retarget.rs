@@ -16,9 +16,11 @@
 
 mod any;
 mod every;
+mod greatest;
 mod random;
 
 pub(crate) use any::any_others_instruction;
+pub(crate) use greatest::by_greatest_reveal;
 
 use vellum_card::{Filter, Objects, TargetChange, Types, Words};
 use vellum_kernel::filter::Evaluate as _;
@@ -27,11 +29,13 @@ use crate::bitboard::Bitboard;
 use crate::card::{Flow, Prompt, Purpose};
 use crate::casting::{self, NewTargets, TargetSet};
 use crate::decision::Opt;
+use crate::ids::Seat;
 use crate::interpret::Run;
 use crate::layout::{Layout, Queue as _};
 use crate::objects::copy::{choose_target, option_of};
 use crate::replacement::event::EventKind;
-use crate::state::{State, Target, TargetPlace, placed};
+use crate::state::{State, Target, TargetPlace, Zone, placed};
+use crate::table::Capability;
 
 /// [`StackEffect::ChangeTargets`](vellum_card::StackEffect::ChangeTargets): changes the targets
 /// of the spell or ability `of` names as `how` says. A spell or ability that has left the
@@ -56,7 +60,7 @@ pub(crate) fn instruction<L: Layout>(
             change_creature_target(run, place, must_target_this)?
         }
         TargetChange::ChangeEveryTarget => every::change_every_target(run, place)?,
-        TargetChange::ChooseNew => choose_new_targets(run, place, &mut [])?,
+        TargetChange::ChooseNew => choose_new_targets(run, run.you(), place, &mut [])?,
         TargetChange::ReselectAtRandomExcluding(excluding) => {
             random::reselect(run, place, Some(excluding))?
         }
@@ -70,15 +74,33 @@ pub(crate) fn instruction<L: Layout>(
             change_all_to(run, place, to)
         }
     };
-    settle(run, &before, changed)
+    let chooser = if matches!(
+        how,
+        TargetChange::ReselectAtRandom | TargetChange::ReselectAtRandomExcluding(_)
+    ) {
+        Chooser::Chance
+    } else {
+        Chooser::Player(run.you(), None)
+    };
+    settle(run, &before, changed, chooser)
+}
+
+/// Who chose the new targets that [`settle`] is told of.
+#[derive(Clone, Copy)]
+enum Chooser {
+    /// Nobody: they were chosen at random.
+    Chance,
+    /// This player, and the permanents the filter accepts don't trigger on it.
+    Player(Seat, Option<&'static Filter>),
 }
 
 /// Carries out what follows from `changed`, a change of the targets of an entry whose targets were
-/// `before`: what is chosen now becomes a target.
+/// `before`: what is chosen now becomes a target, and `chooser` chose it.
 fn settle<L: Layout>(
     run: &mut Run<'_, '_, L>,
     before: &NewTargets<L>,
     changed: Changed<L>,
+    chooser: Chooser,
 ) -> Flow {
     let Some((place, new_targets)) = changed else {
         return Ok(());
@@ -92,6 +114,17 @@ fn settle<L: Layout>(
     let new_targets = new_targets.without(before);
     if !new_targets.is_empty() && game.table.listens_anywhere().hears(EventKind::Targeted) {
         casting::targeted(game.state, game.table, place, &new_targets)?;
+    }
+    if let Chooser::Player(player, silent) = chooser
+        && game.table.can(Capability::WatchesStack)
+    {
+        let you = run.you();
+        let game = run.game();
+        let silent = silent.map_or(Bitboard::EMPTY, |silent| {
+            (game.state.in_zone(Zone::Battlefield))
+                .filter(|slot| silent.matches(game.state, game.table, slot, you, &Words::NONE))
+        });
+        casting::targets_chosen(game.state, game.table, place, player, silent)?;
     }
     Ok(())
 }
@@ -277,16 +310,17 @@ fn change_creature_target<L: Layout>(
 /// "You may choose new targets for [spell]" ([CR 115.7d]): "the player may leave any number of
 /// the targets unchanged, even if those targets would be illegal. If the player chooses to
 /// change some or all of the targets, the new targets must be legal". Each target in the
-/// order chosen, kept with the first option or changed to another. `waiting` are the places of
+/// order chosen by `chooser`, kept with the first option or changed to another. What is legal is
+/// read for the entry's own controller, whoever chooses. `waiting` are the places of
 /// other entries, which move up past an entry a choice peels off a batch below them.
 ///
 /// [CR 115.7d]: https://yawgatog.com/resources/magic-rules/#R1157d
 fn choose_new_targets<L: Layout>(
     run: &mut Run<'_, '_, L>,
+    chooser: Seat,
     mut place: usize,
     waiting: &mut [usize],
 ) -> Result<Changed<L>, crate::card::Stop> {
-    let you = run.you();
     let prompt = Prompt::new(Purpose::Retarget).most(1);
     let count = run.state().stack()[place].targets.len();
     let mut new_targets = NewTargets::NONE;
@@ -310,7 +344,16 @@ fn choose_new_targets<L: Layout>(
         let target = game.state.stack()[place].targets.as_slice()[at.index()];
         let kept = keep.then(|| option_of(target));
         let depth = game.state.stack().len();
-        let new = choose_target(game, resolution, you, target, kept, others, prompt, &mut [])?;
+        let new = choose_target(
+            game,
+            resolution,
+            chooser,
+            target,
+            kept,
+            others,
+            prompt,
+            &mut [],
+        )?;
         if new != target {
             changed = true;
             if let Some(peeled) = note(game.state, new, depth, &mut place, &mut new_targets) {

@@ -232,7 +232,8 @@ impl Ctx {
             | TriggerEvent::PhasesIn
             | TriggerEvent::PhasesOut
             // "Whenever a spell or ability is put onto the stack, if it has a single target".
-            | TriggerEvent::PutOntoStack => "it",
+            | TriggerEvent::PutOntoStack
+            | TriggerEvent::ChoosesTargets => "it",
             TriggerEvent::CombatDamageBatch
             | TriggerEvent::CombatDamageBatchOrBattle
             | TriggerEvent::CombatDamageToPlayersTogether(_)

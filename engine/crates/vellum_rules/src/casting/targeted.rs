@@ -14,7 +14,7 @@ use crate::stack::trigger;
 use crate::state::{AbilityTarget, Count, StackEntry, State, Zone};
 use crate::table::{Capability, GameTable};
 
-use super::steps::top;
+use super::steps::{target_spec, top};
 
 /// Matches the triggers of the objects the spell or ability on top of the stack targets, now
 /// that its targets are chosen and it is cast, activated or put on the stack. Asked only in a
@@ -126,6 +126,72 @@ pub(crate) fn targeted<L: Layout>(
         trigger::you_or_yours(s, t, place.into(), new.objects, new.players)?;
     }
     Ok(())
+}
+
+/// Raises [`MatchedEvent::TargetsChosen`] for the spell or ability on top of the stack, now cast,
+/// activated or put on the stack, if a player chose a target of it: "Whenever a player chooses one
+/// or more targets". One event for all of its targets (see CR 603.2c). A target chosen at random is
+/// nobody's choice.
+#[cold]
+#[inline(never)]
+fn top_chosen<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    let entry = top(s);
+    let by_a_player = |spec| !target_spec(s, t, entry, spec).is_some_and(|spec| spec.random);
+    if entry.targets.iter().any(|x| by_a_player(x.spec())) {
+        let (player, place) = (entry.controller(), s.stack().len() - 1);
+        targets_chosen(s, t, place, player, Bitboard::EMPTY)?;
+    }
+    Ok(())
+}
+
+/// [`top_targeted`] of a spell or ability whose controller has just chosen its targets, rather than
+/// of a copy, which was given them.
+#[cold]
+#[inline(never)]
+pub(crate) fn top_announced<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    top_targeted(s, t)?;
+    if t.can(Capability::WatchesStack) {
+        top_chosen(s, t)?;
+    }
+    Ok(())
+}
+
+/// Raises [`MatchedEvent::TargetsChosen`] if `player` chose new targets for the copy on top of the
+/// stack, which are then not those of `original`, the entry it copies (see CR 707.10c). Asked only
+/// in a game with [`Capability::WatchesStack`].
+#[cold]
+#[inline(never)]
+pub(crate) fn copy_chosen<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    original: &StackEntry<L>,
+    player: Seat,
+) -> Result<(), Full> {
+    if top(s).targets.as_slice() == original.targets.as_slice() {
+        return Ok(());
+    }
+    targets_chosen(s, t, s.stack().len() - 1, player, Bitboard::EMPTY)
+}
+
+/// Raises [`MatchedEvent::TargetsChosen`]: `player` chose the targets of the entry at `place` on
+/// the stack, counted from the bottom. It triggers no ability of the permanents in `silent`. Asked
+/// only in a game with [`Capability::WatchesStack`].
+#[cold]
+#[inline(never)]
+pub(crate) fn targets_chosen<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    place: usize,
+    player: Seat,
+    silent: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let event = MatchedEvent::TargetsChosen {
+        player,
+        spell: s.stack()[place].spell(),
+        place: L::Index::try_from(place).map_err(|_| Full::here())?,
+        silent,
+    };
+    trigger::match_built(s, t, &event)
 }
 
 /// Counts the crime and raises [`Event::Crime`] if the spell or ability on top of the stack, now

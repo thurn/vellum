@@ -203,6 +203,8 @@ pub(super) fn watched(
         // The player whose spell or ability targets the ability's controller.
         | ClassifiedTrigger::YouTargeted { .. }
         | ClassifiedTrigger::PutOntoStack
+        // The player who chose the targets.
+        | ClassifiedTrigger::ChoosesTargets
         // The criminal.
         | ClassifiedTrigger::Crime
         // The player the Ring tempted.

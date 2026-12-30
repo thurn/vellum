@@ -252,6 +252,7 @@ impl Ctx {
             | TriggerEvent::YouBecomeTargetOfSpellOrAbility
             | TriggerEvent::YouBecomeTargetOfSpell
             | TriggerEvent::PutOntoStack
+            | TriggerEvent::ChoosesTargets
             | TriggerEvent::CommitsCrime
             | TriggerEvent::RingTempts
             | TriggerEvent::ChoosesRingBearer

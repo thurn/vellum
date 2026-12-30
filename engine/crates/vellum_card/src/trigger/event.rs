@@ -94,6 +94,7 @@ impl TriggerEvent {
                 | Self::YouBecomeTargetOfSpellOrAbility
                 | Self::YouBecomeTargetOfSpell
                 | Self::PutOntoStack
+                | Self::ChoosesTargets
         )
     }
 
@@ -148,6 +149,7 @@ impl TriggerEvent {
                     | Self::YouBecomeTargetOfSpellOrAbility
                     | Self::YouBecomeTargetOfSpell
                     | Self::PutOntoStack
+                | Self::ChoosesTargets
                     | Self::BecomesTargetOfBackupAbility
                     | Self::PlayerOrPermanentBecomesTargetOfAbility
                     | Self::BecomesTargetOfAbilityOf(_)

@@ -146,7 +146,8 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::CommitsCrime
         | TriggerEvent::YouBecomeTargetOfSpellOrAbility
         | TriggerEvent::YouBecomeTargetOfSpell
-        | TriggerEvent::PutOntoStack => on(event, Recipe::Crimes),
+        | TriggerEvent::PutOntoStack
+        | TriggerEvent::ChoosesTargets => on(event, Recipe::Crimes),
         TriggerEvent::RolledDice
         | TriggerEvent::DiceKept
         | TriggerEvent::NaturalMaximum

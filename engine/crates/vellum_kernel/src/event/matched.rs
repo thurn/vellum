@@ -119,6 +119,16 @@ pub enum MatchedEvent<L: Layout> {
         spell: Option<ObjectRef<L>>,
         place: L::Index,
     },
+    /// `player` chose one or more targets for a spell or ability, or new ones: `spell` and `place`
+    /// say which, as in [`MatchedEvent::Targeted`]. It triggers no ability of the permanents in
+    /// `silent`. Only from the rules, in a game with an ability that listens for it or for
+    /// [`MatchedEvent::PutOntoStack`] ([`crate::Capability::WatchesStack`]).
+    TargetsChosen {
+        player: Seat,
+        spell: Option<ObjectRef<L>>,
+        place: L::Index,
+        silent: Bitboard<L::Slot>,
+    },
     Mutated {
         object: ObjectRef<L>,
         controller: Seat,
@@ -466,9 +476,10 @@ impl<L: Layout> MatchedEvent<L> {
             Self::PutIntoGraveyard { .. } => EventKind::PutIntoGraveyard,
             Self::LeavesGraveyard { .. } => EventKind::LeavesGraveyard,
             Self::Draw { .. } => EventKind::Draw,
-            Self::Targeted { .. } | Self::PlayerTargeted { .. } | Self::PutOntoStack { .. } => {
-                EventKind::Targeted
-            }
+            Self::Targeted { .. }
+            | Self::PlayerTargeted { .. }
+            | Self::PutOntoStack { .. }
+            | Self::TargetsChosen { .. } => EventKind::Targeted,
             Self::Mutated { .. } => EventKind::Mutated,
             Self::TurnedFaceUp { .. } => EventKind::TurnedFaceUp,
             Self::Transformed { .. } => EventKind::Transformed,

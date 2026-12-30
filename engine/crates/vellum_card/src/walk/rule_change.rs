@@ -374,7 +374,8 @@ impl crate::RuleChange {
             }
             Governed::PlayerProtection(protection) => protection.walk(visit),
             Governed::CantBeTargetedByOpponents(objects)
-            | Governed::CantTargetWithAbilities(objects) => objects.walk(visit),
+            | Governed::CantTargetWithAbilities(objects)
+            | Governed::MustTarget(objects) => objects.walk(visit),
             Governed::CantBeTargetedByOnly(objects, only) => {
                 objects.walk(visit);
                 only.walk(visit);

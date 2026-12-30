@@ -63,6 +63,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Targeted { .. }
         | MatchedEvent::PlayerTargeted { .. }
         | MatchedEvent::PutOntoStack { .. }
+        | MatchedEvent::TargetsChosen { .. }
         | MatchedEvent::Mutated { .. }
         | MatchedEvent::TurnedFaceUp { .. }
         | MatchedEvent::Transformed { .. }
@@ -609,6 +610,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Targeted { .. }
         | MatchedEvent::PlayerTargeted { .. }
         | MatchedEvent::PutOntoStack { .. }
+        | MatchedEvent::TargetsChosen { .. }
         | MatchedEvent::Mutated { .. }
         | MatchedEvent::TurnedFaceUp { .. }
         | MatchedEvent::DoorUnlocked { .. }

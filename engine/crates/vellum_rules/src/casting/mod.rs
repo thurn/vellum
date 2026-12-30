@@ -152,7 +152,7 @@ pub(crate) use steps::{
     begin_activate, begin_cast, cast_before, decision, from_elsewhere, note_played, perform,
     target_spec,
 };
-pub(crate) use targeted::{NewTargets, targeted, top_targeted};
+pub(crate) use targeted::{NewTargets, copy_chosen, targeted, targets_chosen, top_targeted};
 pub use targets::together::{Together, Total, targets_together};
 pub(crate) use targets::{
     Itself, TargetSet, changed_targets, choose_new_at, chosen_type, have_a_single_target, may_keep,

@@ -330,6 +330,32 @@ pub(super) fn untargetable_by_abilities(
     )
 }
 
+/// "While an opponent is choosing targets as part of casting a spell they control or activating an
+/// ability they control, that player must choose at least one [object] on the battlefield if able"
+/// ([`Governed::MustTarget`]).
+pub(super) fn must_target(
+    ctx: &mut Ctx,
+    players: Players,
+    objects: crate::effect::Objects,
+) -> String {
+    let (chooser, they, who) = if players == Players::You {
+        ("you're", "you", "you")
+    } else if players == Players::EachPlayer {
+        ("a player is", "they", "that player")
+    } else {
+        ("an opponent is", "they", "that player")
+    };
+    let one = if let crate::effect::Objects::All { filter, .. } = objects {
+        ctx.noun(filter, Kind::Permanent).singular(Kind::Permanent)
+    } else {
+        ctx.group(objects)
+    };
+    format!(
+        "while {chooser} choosing targets as part of casting a spell {they} control or activating \
+         an ability {they} control, {who} must choose at least one {one} on the battlefield if able"
+    )
+}
+
 fn targeted_zones(ctx: &mut Ctx, objects: crate::effect::Objects) -> String {
     match objects {
         crate::effect::Objects::And(one, other) => {

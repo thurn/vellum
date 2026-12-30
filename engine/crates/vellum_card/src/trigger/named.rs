@@ -237,6 +237,10 @@ impl Trigger {
     /// Chaos's. Its effect names that spell or ability as [`crate::Objects::TriggeredOn`].
     pub const PUT_ONTO_STACK: Trigger =
         Trigger::of(TriggerEvent::PutOntoStack, Subject::A(Filter::Any));
+    /// "Whenever a player chooses one or more targets" ([`TriggerEvent::ChoosesTargets`]), Psychic
+    /// Battle's. Its effect names the spell or ability as [`crate::Objects::TriggeredOn`].
+    pub const CHOOSES_TARGETS: Trigger =
+        Trigger::of(TriggerEvent::ChoosesTargets, Subject::A(Filter::Any));
     /// "Whenever a permanent entering causes a triggered ability to trigger"
     /// ([`TriggerEvent::AbilityTriggers`]), Strict Proctor's. Its effect names that ability as
     /// [`crate::Objects::TriggeredOn`].

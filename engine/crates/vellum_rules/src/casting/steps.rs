@@ -34,13 +34,14 @@ mod counts;
 mod coverage;
 mod propose;
 mod question;
-use super::targeted::{asks_crime, top_crime, top_targeted};
+use super::targeted::{asks_crime, top_announced, top_crime};
 pub(crate) use activate::begin_activate;
 pub(super) use activate::granter;
 use counts::count_spell;
 pub(crate) use counts::{cast_before, from_elsewhere, instants_and_sorceries_before, note_played};
 use coverage::{hit_casting_options, hit_graveyard_cast_coverage};
 pub(crate) use propose::begin_cast;
+pub(super) use question::chosen_for_player;
 pub(crate) use question::{announce_chosen, decision, perform};
 
 /// Turns to the first thing the spell's caster announces, once it is settled what lets them cast
@@ -326,7 +327,7 @@ pub(super) fn finish_announcing<L: Layout>(
     sink.push(event);
     sink.read_through(|| s.entry_words(top(s)));
     if t.listens_anywhere().hears(EventKind::Targeted) {
-        top_targeted(s, t)?;
+        top_announced(s, t)?;
     }
     if asks_crime(t) {
         top_crime(s, t, sink)?;
@@ -642,7 +643,7 @@ pub(super) fn finish<L: Layout>(
         }
     }
     if t.listens_anywhere().hears(EventKind::Targeted) {
-        top_targeted(s, t)?;
+        top_announced(s, t)?;
     }
     if asks_crime(t) {
         top_crime(s, t, sink)?;

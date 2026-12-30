@@ -20,6 +20,7 @@ from vellum_tools.casting_facts import GIVEN_WARP, KEYED
 from vellum_tools.payment_trace import paying_position, payment_position
 from vellum_tools.forge_abilities import activate_step
 from vellum_tools.forge_payment import (
+    retargets_as_it_resolves,
     floating_mana,
     record_payment_pick,
     refuse_payment_choice,
@@ -4571,3 +4572,12 @@ def test_a_given_equip_ability_is_told_apart_from_the_others() -> None:
     assert selector("Treasure Token", {"Granted": 1}) == "Equip Pirate {1}"
     assert selector("Treasure Token", {"Granted": 2}) == "Equip {3}"
     assert selector(scimitar, {"Own": 1}) == "Equip {1}"
+
+
+def test_new_targets_chosen_in_a_resolve_need_no_other_resolve() -> None:
+    answer: dict[str, object] = {"op": "answer", "purpose": "retarget"}
+    resolving = [{"op": "cast"}, {"op": "resolve"}, answer]
+    assert retargets_as_it_resolves(resolving, "retarget")
+    # A spell that resolved as it was cast still has to resolve in Forge.
+    assert not retargets_as_it_resolves([{"op": "cast"}, answer], "retarget")
+    assert not retargets_as_it_resolves(resolving, "target")

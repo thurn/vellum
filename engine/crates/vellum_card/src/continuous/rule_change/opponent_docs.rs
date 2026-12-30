@@ -215,6 +215,21 @@
 //! any other player. What an ability affects without targeting it is not stopped. It is not
 //! hexproof, so effects that ignore hexproof do not bypass it. Shanna, Sisay's Legacy says it.
 //!
+//! # `MustTarget`
+//!
+//! "While an opponent is choosing targets as part of casting a spell they control or activating an
+//! ability they control, that player must choose at least one Flagbearer on the battlefield if
+//! able." ([CR 601.2c]). Made with [`crate::When::AsUsual`] by a static ability, for the players who
+//! must: [`crate::Players::EachOpponent`] here. The objects are permanents that a filter accepts,
+//! whoever controls them, read for the controller of the permanent with the ability. It is a
+//! requirement on the whole announcement: one such target among all of them is enough, however many
+//! permanents require one, and a target is left free while a later one can still be such an object.
+//! "Up to" a number of targets then includes one. The player need not choose what they can't target
+//! or what would leave a required target without a choice. Modes are chosen before targets, so it
+//! does not limit them. Triggered abilities, changes of targets and new targets for a copy are not
+//! covered, and neither is a target that is chosen at random or by another player. Standard Bearer
+//! and Coalition Honor Guard say it.
+//!
 //! # `IgnoreOpponentHexproof`
 //!
 //! "Your opponents and permanents your opponents control with hexproof can be the targets of
