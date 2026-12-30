@@ -6075,5 +6075,10 @@
     "label": "When cygnus is off or late, jarvis cross-builds the release's Linux `ignite` and publishes it, so cloud landings stop compiling Ignite before their gate. One cold cross-build took 191 s and 663 CPU-seconds.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A relative instruction count stores the count of its base commit, so a retry from an unchanged base builds and counts only the checkout. In the test workspace, a repeated comparison fell from 2 counts to 1. A side that fails to build also stops the comparison before the other side is counted.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

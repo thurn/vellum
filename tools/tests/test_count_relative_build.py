@@ -116,6 +116,9 @@ def native_workspace(
     monkeypatch.setattr(bench.paths, "REPO", repo)
     monkeypatch.setattr(bench.paths, "worktree_names", lambda: [])
     monkeypatch.setattr(bench, "provision_script", lambda *_: "")
+    monkeypatch.setattr(count_gate, "observe_runtime", lambda _: {"rustc": "one"})
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    (tmp_path / "cache").mkdir()
     return repo, compiled
 
 
@@ -154,16 +157,127 @@ def test_relative_counts_rebuild_only_what_differs(
     # The base builds both dependencies, and this checkout only the one that differs.
     assert sorted(built) == ["altered", "altered", "gungraun"]
 
-    # The next attempt reuses the unchanged dependency on both sides.
+    # The next attempt reuses the base's stored count and builds only this checkout.
     (crates / "altered/src/lib.rs").write_text("pub const COST: u64 = 20_000;")
     code, verdict, built = compare()
     assert code == 1
     assert "1,000,007 instructions before, 1,020,008 after" in verdict
     assert "over the 1.0% tolerance" in verdict
-    assert built == ["altered", "altered"]
+    assert built == ["altered"]
     # The base's sources come from git's objects: no comparison checks them out first.
     assert any("archive" in cmd for cmd in commands)
     assert not any("worktree" in cmd for cmd in commands)
+
+
+class Comparisons:
+    """Relative counts of the small workspace, with the sides each one builds and counts."""
+
+    def __init__(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        self.capsys = capsys
+        self.counted: list[str] = []
+        run_count: Callable[..., tuple[int, str]] = bench.run_count
+
+        def recording(*args: Any, **kwargs: Any) -> tuple[int, str]:
+            root = kwargs.get("root")
+            is_base = isinstance(root, bench.vm_host.Commit)
+            self.counted.append("base" if is_base else "checkout")
+            return run_count(*args, **kwargs)
+
+        monkeypatch.setattr(bench, "run_count", recording)
+
+    def run(self) -> tuple[int, str, list[str]]:
+        """The exit code, the counts before and after (empty when nothing was judged), and
+        the sides that were counted."""
+        self.counted.clear()
+        code = count_relative.relative_gate("HEAD")
+        verdict = next(
+            (x for x in self.capsys.readouterr().err.splitlines() if " before," in x),
+            "",
+        )
+        return code, verdict, list(self.counted)
+
+
+def commit_all(repo: Path) -> None:
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "change")
+
+
+def test_a_stored_base_count_is_reused_only_for_the_same_inputs(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo: Path
+    repo, _ = native_workspace(tmp_path, monkeypatch)
+    cost = repo / "engine/crates/altered/src/lib.rs"
+    comparisons = Comparisons(monkeypatch, capsys)
+
+    cost.write_text("pub const COST: u64 = 5_000;")
+    first = comparisons.run()
+    assert first[0] == 0 and first[2] == ["base", "checkout"]
+    # The same comparison again gives the same counts and decision with one build fewer.
+    assert comparisons.run() == (*first[:2], ["checkout"])
+
+    # Another compiler or other build flags count the base again.
+    monkeypatch.setattr(count_gate, "observe_runtime", lambda _: {"rustc": "two"})
+    assert comparisons.run() == first
+    monkeypatch.setenv("CARGO_PROFILE_BENCH_OPT_LEVEL", "1")
+    assert comparisons.run() == first
+    monkeypatch.delenv("CARGO_PROFILE_BENCH_OPT_LEVEL")
+    assert comparisons.run()[2] == ["checkout"]
+
+    # A new base is counted from its own sources, although the target holds the artifacts of
+    # the checkout and the old base. Against it, the same checkout gives another decision.
+    commit_all(repo)
+    cost.write_text("pub const COST: u64 = 30_000;")
+    code, verdict, counted = comparisons.run()
+    assert (code, counted) == (1, ["base", "checkout"])
+    assert "1,005,007 instructions before, 1,030,007 after" in verdict
+
+    # A clean checkout of the base is the same commit, so nothing is counted twice.
+    commit_all(repo)
+    code, verdict, counted = comparisons.run()
+    assert (code, counted) == (0, ["base"])
+    assert "1,030,007 instructions before, 1,030,007 after" in verdict
+
+
+def test_a_failed_side_never_passes_or_stores_a_count(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    repo: Path
+    repo, _ = native_workspace(tmp_path, monkeypatch)
+    cost = repo / "engine/crates/altered/src/lib.rs"
+    comparisons = Comparisons(monkeypatch, capsys)
+
+    cost.write_text("pub const COST: u64 = broken;")
+    commit_all(repo)
+    cost.write_text("pub const COST: u64 = 0;")
+    for _ in range(2):
+        code, verdict, counted = comparisons.run()
+        assert code != 0 and not verdict
+        assert counted == ["base"]
+
+    # A checkout that fails before its base is counted leaves the base uncounted.
+    monkeypatch.setattr(bench, "native_count_owns_target", lambda *_: True)
+    commit_all(repo)
+    cost.write_text("pub const COST: u64 = broken;")
+    code, verdict, counted = comparisons.run()
+    assert code != 0 and not verdict
+    assert counted == ["checkout"]
+
+    # Without the tools' versions, no count is stored or reused.
+    def unknown(_root: Path) -> dict[str, str]:
+        raise calibration.SetupError("unknown tools")
+
+    monkeypatch.setattr(count_gate, "observe_runtime", unknown)
+    cost.write_text("pub const COST: u64 = 1;")
+    for _ in range(2):
+        code, _, counted = comparisons.run()
+        assert (code, counted) == (0, ["checkout", "base"])
 
 
 def test_a_commit_sends_the_files_a_checkout_of_it_holds(
