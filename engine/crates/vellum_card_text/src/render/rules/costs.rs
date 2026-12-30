@@ -308,7 +308,8 @@ impl Ctx {
             return format!("the next {spell} this turn costs {{{n}}} less to cast");
         }
         let less = self.less_by(amount, "cast");
-        let settled = if less.contains("where X is") {
+        // What a scry looked at was counted before the ability resolves.
+        let settled = if less.contains("where X is") && amount != Amount::Carried {
             " as this ability resolves"
         } else {
             ""

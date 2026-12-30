@@ -155,7 +155,7 @@ pub(super) fn blocked<L: Layout>(s: &State<L>, blocker: L::Slot, attacker: L::Sl
 }
 
 /// The card types that `object` has, or had as it last existed once it has left (see CR 608.2h).
-fn types_now_or_last<L: Layout>(
+pub(super) fn types_now_or_last<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     object: ObjectRef<L>,
@@ -165,21 +165,6 @@ fn types_now_or_last<L: Layout>(
     } else {
         s.last_known(object).map(|row| row.derived.types)
     }
-}
-
-/// The members of `within` that have a card type of `that`, what the ability triggered on
-/// ([`TargetSpec::shares_card_type_with_that`]), none where nothing says what it was.
-#[cold]
-#[inline(never)]
-pub(super) fn sharing_type_with_that<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    within: Bitboard<L::Slot>,
-    that: Option<ObjectRef<L>>,
-) -> Bitboard<L::Slot> {
-    let types = that.and_then(|that| types_now_or_last(s, t, that));
-    let types = types.unwrap_or(Types::NONE);
-    within.filter(|slot| s.types(t, slot).intersects(types))
 }
 
 /// Whether the number `stat` of the permanent `object`, its mana value or power, is at most that

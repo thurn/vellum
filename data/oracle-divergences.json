@@ -21386,5 +21386,52 @@
       "reveals that choice as they put their commander into the command zone ",
       "before the game begins. See rules 103.2c and 607.2p.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elminster",
+    "scenario": [
+      "Elminster counts only the cards that the library had to look at"
+    ],
+    "reason": [
+      "XMage passes the instructed scry count (2) instead of the number of ",
+      "cards actually looked at (1) when scrying 2 with a 1-card library, so ",
+      "Elminster lowers the next spell's cost by {2} instead of {1}. Forge ",
+      "agrees with Vellum."
+    ],
+    "code": "Mage/src/main/java/mage/players/PlayerImpl.java#PlayerImpl.scry",
+    "cr": [
+      "CR 701.22a (https://yawgatog.com/resources/magic-rules/#R70122a): \"To ",
+      "'scry N' means to look at the top N cards of your library, then put ",
+      "any number of them on the bottom of your library in any order and the ",
+      "rest on top of your library in any order.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zevlor, Elturel Exile",
+    "scenario": [
+      "Zevlor makes no copy where the chosen player can't be its target"
+    ],
+    "reason": [
+      "XMage offers only what the copy could target, so its controller can't ",
+      "choose the other opponent and is made to copy Terror onto that ",
+      "opponent's creature. The card's ruling of 2022-06-10 says that any ",
+      "choice may be made, and that the copy won't be created if the chosen ",
+      "player or permanent isn't a legal target. Forge agrees with Vellum."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/z/ZevlorElturelExile.java",
+      "#ZevlorElturelExileEffect.prepareCopiesWithTargets"
+    ],
+    "cr": [
+      "CR 707.10c (https://yawgatog.com/resources/magic-rules/#R70710c): ",
+      "\"Some effects copy a spell or ability and state that its controller ",
+      "may choose new targets for the copy. The player may leave any number ",
+      "of the targets unchanged, even if those targets would be illegal. If ",
+      "the player chooses to change some or all of the targets, the new ",
+      "targets must be legal. Once the player has decided what the copy's ",
+      "targets will be, the copy is put onto the stack with those targets.\""
+    ]
   }
 ]

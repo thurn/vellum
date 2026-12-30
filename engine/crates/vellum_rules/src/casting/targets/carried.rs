@@ -1,13 +1,17 @@
-//! Targets limited to what the player a triggered ability carries controls or owns.
+//! Targets limited to what the player a triggered ability carries controls or owns, or by the card
+//! types of the object it triggered on.
 //!
 //! Implements: none. Narrows the candidates; the parent module owns the rules.
 
 use crate::bitboard::Bitboard;
-use crate::card::TargetSpec;
+use crate::card::{TargetSpec, Types};
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, StackEntry, State, Zone};
-use vellum_card::CarriedChoice;
+use crate::state::{AttackTarget, ObjectRef, StackEntry, State, Zone};
+use crate::table::GameTable;
+use vellum_card::{CarriedChoice, TypesOfThat};
+
+use super::restricted::types_now_or_last;
 
 /// The members of `within` that `carried`, the player a triggered ability carries, controls,
 /// or that are cards in their graveyard.
@@ -100,4 +104,25 @@ pub(super) fn target_chooser<L: Layout>(
         Some(player) => crate::game::leave::chooser(s, controller, player),
         None => controller,
     }
+}
+
+/// The members of `within` whose card types `spec` admits beside those of `that`, what the ability
+/// triggered on ([`TargetSpec::types_of_that`]), none where nothing says what it was.
+#[cold]
+#[inline(never)]
+pub(super) fn by_types_of_that<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    within: Bitboard<L::Slot>,
+    that: Option<ObjectRef<L>>,
+    spec: &TargetSpec,
+) -> Bitboard<L::Slot> {
+    let types = that.and_then(|that| {
+        types_now_or_last(s, t, that).or_else(|| s.departed_spell(that).map(|row| row.types))
+    });
+    let types = match (types, spec.types_of_that) {
+        (Some(types), TypesOfThat::OtherOf(pair)) => pair.minus(types),
+        (types, _) => types.unwrap_or(Types::NONE),
+    };
+    within.filter(|slot| s.types(t, slot).intersects(types))
 }

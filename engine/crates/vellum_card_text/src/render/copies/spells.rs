@@ -1,11 +1,31 @@
 //! Copying spells, including how many copies to make and who may choose new targets.
 
 use super::Ctx;
-use crate::effect::{Amount, CopyChange, Objects, Players};
+use crate::effect::{Amount, CopyChange, Effect, Objects, Players};
 use crate::index::ExceptIx;
 use crate::{Quality, Subject, TriggerEvent};
 
 impl Ctx {
+    /// Whether a delayed ability of this face carries the X announced for the spell that makes it:
+    /// "When you next cast an instant or sorcery spell this turn, copy that spell X times."
+    fn delays_carrying_x(&self) -> bool {
+        let carries_x = |effect: &Effect| {
+            matches!(
+                effect,
+                Effect::Delay {
+                    carrying: Some(Amount::X),
+                    ..
+                }
+            )
+        };
+        self.trigger.is_some_and(|trigger| trigger.delayed)
+            && self.face.is_some_and(|face| {
+                (face.abilities.iter())
+                    .flat_map(crate::Ability::data_effects)
+                    .any(|effect| effect.any(&carries_x))
+            })
+    }
+
     /// How many copies: "", " twice", " 3 times", " X times" or " for each of [amount]".
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     fn copy_times(&mut self, count: Amount) -> String {
@@ -14,6 +34,7 @@ impl Ctx {
             Amount::Fixed(2) => " twice".to_owned(),
             Amount::Fixed(n) => format!(" {n} times"),
             Amount::X => " X times".to_owned(),
+            Amount::Carried if self.delays_carrying_x() => " X times".to_owned(),
             Amount::YourInstantsAndSorceriesCastBefore => {
                 " for each other instant and sorcery spell you've cast before it this turn"
                     .to_owned()

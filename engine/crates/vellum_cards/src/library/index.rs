@@ -556,6 +556,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     life_gain_loss::BY_CARD,
     paid_arrivals::BY_CARD,
     copy_exceptions::BY_CARD,
+    copies_for_other_opponents::BY_CARD,
     offers::BY_CARD,
     halved_and_legend_copies::BY_CARD,
     gained_keywords_and_replaced_types::BY_CARD,

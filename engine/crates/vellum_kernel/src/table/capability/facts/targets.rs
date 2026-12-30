@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads target specs; the parent module owns the rules.
 
-use vellum_card::{Ability, Filter, Quality, TargetSpec};
+use vellum_card::{Ability, Filter, Quality, TargetSpec, TypesOfThat};
 
 use super::super::{Capabilities, Capability};
 
@@ -33,6 +33,11 @@ fn facts_of(targets: &[TargetSpec]) -> Capabilities {
         | Capabilities::when(
             targets.iter().any(reads_source_types),
             Capability::ReadsSourceStats,
+        )
+        // "Of the other type" than the spell cast, which may have been countered since.
+        | Capabilities::when(
+            (targets.iter()).any(|spec| matches!(spec.types_of_that, TypesOfThat::OtherOf(_))),
+            Capability::ReadsDepartedTriggeringSpell,
         )
         | targets.iter().fold(Capabilities::NONE, |found, spec| {
             found

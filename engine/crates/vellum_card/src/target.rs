@@ -8,6 +8,7 @@ mod elsewhere;
 mod kind;
 pub use kind::{Abilities, PerPlayer, Takes, TargetKind, TargetTone};
 mod linked;
+pub use linked::TypesOfThat;
 mod scaled;
 
 mod one_each;
@@ -135,9 +136,9 @@ pub struct TargetSpec {
     pub controlled_by_opponent_of_target: Option<u8>,
     /// "That shares a card type with it" ([`TargetSpec::sharing_card_type_with`]).
     pub shares_card_type_with: Option<u8>,
-    /// "That shares a card type with it", of what the ability triggered on
-    /// ([`TargetSpec::sharing_card_type_with_that`]).
-    pub shares_card_type_with_that: bool,
+    /// What its card types have to do with those of what the ability triggered on
+    /// ([`TypesOfThat`]).
+    pub types_of_that: TypesOfThat,
     /// "With equal or lesser mana value" ([`TargetSpec::with_mana_value_at_most_target`]) and
     /// "with power less than or equal to that creature's power"
     /// ([`TargetSpec::with_power_at_most_target`]): the number compared, and the index of the
@@ -189,7 +190,7 @@ impl TargetSpec {
             controlled_by_target: None,
             controlled_by_opponent_of_target: None,
             shares_card_type_with: None,
-            shares_card_type_with_that: false,
+            types_of_that: TypesOfThat::Any,
             at_most_target: None,
             blocked_this_turn_by_target: None,
             random: false,

@@ -17,7 +17,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
-use vellum_card::{CarriedChoice, OpponentsChoice};
+use vellum_card::{CarriedChoice, OpponentsChoice, TypesOfThat};
 
 /// What [`candidates`] chooses from: the players and abilities a spec can choose, and the
 /// objects its filter is still to pass on. This excludes permanents with shroud or protection
@@ -204,8 +204,8 @@ fn domain_of_kind<L: Layout>(
     {
         within.remove(slot);
     }
-    if spec.shares_card_type_with_that {
-        within = restricted::sharing_type_with_that(s, t, within, itself.triggered_on);
+    if spec.types_of_that != TypesOfThat::Any {
+        within = carried::by_types_of_that(s, t, within, itself.triggered_on, spec);
     }
     TargetSet {
         objects: within,

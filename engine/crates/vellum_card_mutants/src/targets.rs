@@ -203,14 +203,16 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 18] {
                 ..*spec
             },
         )),
-        (spec.shares_card_type_with.is_some() || spec.shares_card_type_with_that).then_some((
-            "of any card type",
-            TargetSpec {
-                shares_card_type_with: None,
-                shares_card_type_with_that: false,
-                ..*spec
-            },
-        )),
+        (spec.shares_card_type_with.is_some()
+            || spec.types_of_that != vellum_card::TypesOfThat::Any)
+            .then_some((
+                "of any card type",
+                TargetSpec {
+                    shares_card_type_with: None,
+                    types_of_that: vellum_card::TypesOfThat::Any,
+                    ..*spec
+                },
+            )),
         spec.controlled_by_opponent_of_target.is_some().then_some((
             "controlled by anyone",
             TargetSpec {

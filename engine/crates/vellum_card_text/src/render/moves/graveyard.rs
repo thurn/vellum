@@ -27,6 +27,12 @@ impl Ctx {
         regeneration: Regeneration,
     ) -> Vec<String> {
         let destroy = self.acts(("destroy", "destroys"), objects, "");
+        // "If a permanent's ability is countered this way, destroy that permanent."
+        if objects == Objects::CounteredSources {
+            return vec![format!(
+                "if a permanent's ability is countered this way, {destroy}"
+            )];
+        }
         match regeneration {
             Regeneration::Allowed => vec![destroy],
             Regeneration::Forbidden => vec![destroy, self.not_regenerated(objects)],

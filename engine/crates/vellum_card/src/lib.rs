@@ -152,7 +152,8 @@ pub use shortcut::{
     ShortcutPick, ShortcutStep,
 };
 pub use target::{
-    Abilities, CarriedChoice, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec, TargetTone,
+    Abilities, CarriedChoice, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec,
+    TargetTone, TypesOfThat,
 };
 pub use trigger::{
     Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, Exact, ManaEvent,

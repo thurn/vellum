@@ -2,7 +2,9 @@
 //! says "Copy that spell. The copy targets [this]", or "copy that spell for each other creature
 //! you control that the spell could target", and [`vellum_card::StackEffect::CopyForEachLegal`]
 //! says the latter of the spell's caster. [`vellum_card::StackEffect::CopyForEachPermanentOrPlayer`]
-//! says it of a target spell, "for each other permanent or player the spell could target".
+//! says it of a target spell, "for each other permanent or player the spell could target", and
+//! [`vellum_card::StackEffect::CopyForOtherOpponents`] has one target chosen for each other
+//! opponent.
 //!
 //! Implements: none. Applies the parent module's rules to copies with their targets given.
 
@@ -15,6 +17,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::casting;
 use crate::continuous::rule_change;
+use crate::decision::{Candidates, DecisionKind, OPTIONS, Opt};
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::{Layout, Queue as _};
@@ -52,6 +55,9 @@ pub(crate) enum AimedAt {
     /// Those of [`StackEffect::PAID_COPY_AMONG`] the controller chooses and pays this much for,
     /// each.
     Paid(ManaCost),
+    /// For each opponent whom the original leaves alone, that player or a permanent they control,
+    /// as the controller of the copies chooses ([`StackEffect::CopyForOtherOpponents`]).
+    OtherOpponents,
 }
 
 /// `original` as a spell or ability that `controller` controls and that is not the one on the stack, which
@@ -185,6 +191,7 @@ pub(crate) fn instruction<L: Layout>(
         ),
         AimedAt::Paid(_) => (run.permanents(StackEffect::PAID_COPY_AMONG), true),
         AimedAt::EveryOther => (run.state().permanents_in(Bitboard::EMPTY), true),
+        AimedAt::OtherOpponents => (run.state().permanents_in(Bitboard::EMPTY), false),
     };
     let Some(found) = Original::find(run, of) else {
         return Ok(Outcome::NOTHING);
@@ -250,6 +257,10 @@ pub(crate) fn instruction<L: Layout>(
     if let AimedAt::Paid(cost) = to {
         left = paid_for(run, controller, left, cost)?;
     }
+    if matches!(to, AimedAt::OtherOpponents) {
+        let could = every_target(run.state(), t, &probe, modes, itself);
+        (left, players) = one_for_each_other_opponent(run, controller, &original, &could)?;
+    }
     let copies = Copies {
         count: run.scene().amount(Amount::Fixed(1))?,
         controller,
@@ -297,6 +308,98 @@ fn paid_for<L: Layout>(
         return Ok(Bitboard::EMPTY);
     }
     Ok(chosen.filter(|slot| run.state().object(slot).zone() == Zone::Battlefield))
+}
+
+/// What `you` choose for a copy of `original` to target, for each other opponent in turn order:
+/// that player or a permanent they control ([`StackEffect::CopyForOtherOpponents`]). `could` is
+/// what the copy could target, and nothing else is offered. A choice of anything else makes no
+/// copy (see [CR 707.10c]): "If the player chooses to change some or all of the targets, the new
+/// targets must be legal." So `you` may choose nothing where there is such a choice. An opponent
+/// with one legal choice and no other isn't asked about.
+///
+/// "Other" leaves out the opponents whom the original targets, and those who control a permanent
+/// it targets, or controlled it as it left the battlefield (see [CR 608.2h]): "the effect uses the
+/// object’s last known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+/// [CR 707.10c]: https://yawgatog.com/resources/magic-rules/#R70710c
+#[cold]
+#[inline(never)]
+fn one_for_each_other_opponent<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    you: Seat,
+    original: &StackEntry<L>,
+    could: &casting::TargetSet<L>,
+) -> Result<(Bitboard<L::Slot>, PlayerSet), Stop> {
+    let s = run.state();
+    let mut others = s.opponents_of(you);
+    for target in original.targets.as_slice() {
+        let aimed = target.as_player().or_else(|| {
+            let object = target.as_object()?;
+            if s.is_current(object) {
+                Some(s.controller(object.slot))
+            } else {
+                s.last_known(object).map(|row| row.derived.controller)
+            }
+        });
+        if let Some(aimed) = aimed {
+            others.remove(aimed);
+        }
+    }
+    let (mut permanents, mut players) = (Bitboard::EMPTY, PlayerSet::NOBODY);
+    let mut waiting = others;
+    while let Some(opponent) = {
+        let s = run.state();
+        s.players_in_turn_order(waiting).next()
+    } {
+        waiting.remove(opponent);
+        let s = run.state();
+        let theirs = (s.in_zone(Zone::Battlefield)).filter(|slot| s.controller(slot) == opponent);
+        let legal = theirs & could.objects;
+        let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
+        if legal != theirs || !could.players.contains(opponent) {
+            options.push(Opt::Done)?;
+        }
+        if could.players.contains(opponent) {
+            options.push(Opt::Player(opponent))?;
+        }
+        let shown = crate::engine::collapse(s, legal);
+        Candidates::<L>::extend_options(&mut options, shown, |out, slot| {
+            out.push(Opt::Object(slot))
+        })?;
+        let chosen = match *options.as_slice() {
+            [] | [Opt::Done] => continue,
+            [only] => only,
+            [first, ..] => {
+                let kind = if first == Opt::Done {
+                    DecisionKind::ChooseUpTo
+                } else {
+                    DecisionKind::ChooseObject
+                };
+                let prompt = Prompt::new(Purpose::Choose).most(1);
+                let options = options.as_slice().iter().copied();
+                let (game, resolution) = run.resolving();
+                choices::option(
+                    game,
+                    resolution,
+                    you,
+                    kind,
+                    options,
+                    prompt,
+                    Bitboard::EMPTY,
+                )?
+            }
+        };
+        if let Opt::Player(player) = chosen {
+            players.insert(player);
+        } else if let Opt::Object(slot) = chosen {
+            // One token of a stack is chosen, and only it is the copy's target.
+            let (game, _) = run.resolving();
+            let slot = crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?;
+            permanents.insert(slot);
+        }
+    }
+    Ok((permanents, players))
 }
 
 /// Puts one of `copies` of the spell on the stack for each permanent of `left` and each of
@@ -438,7 +541,7 @@ fn targeted_already<L: Layout>(
     let others = match to {
         AimedAt::EveryOther => true,
         AimedAt::Permanents(to) => by == CopiedBy::Caster && !matches!(to, Objects::Other(_)),
-        AimedAt::Paid(_) => false,
+        AimedAt::Paid(_) | AimedAt::OtherOpponents => false,
     };
     if !others {
         return Bitboard::EMPTY;
