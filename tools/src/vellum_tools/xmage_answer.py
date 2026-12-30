@@ -438,7 +438,7 @@ def queue_answer(
     if (
         kind == "YesNo"
         and purpose == "sacrifice"
-        and xmage_classes.sacrifices_up_to_one(resolving)
+        and xmage_classes.sacrifices_up_to_one(exporter.cards.card_of(resolving))
     ):
         # A yes is told by the pick that follows. XMage asks nothing with nothing to pick.
         if what == "No":

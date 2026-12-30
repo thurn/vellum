@@ -825,4 +825,10 @@ pub enum KeywordEffect {
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     CombatOnly(Objects),
+    /// Deal damage to a creature, its excess to its controller instead (see CR 120.4a). It is done
+    /// ([`crate::Condition::Did`]) if any was excess. Megatron, Destructive Force.
+    ExcessToController { to: Objects, amount: Amount },
+    /// "Choose [keyword] or [keyword] at random. [Objects] gains that ability until end of turn."
+    /// Blitzwing, Adaptive Assailant.
+    ModifyAtRandom(super::ByChoice),
 }

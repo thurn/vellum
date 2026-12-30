@@ -79,17 +79,8 @@ impl Ctx {
         } else {
             "gains"
         };
-        let offered: Vec<String> = (by.choices.iter())
-            .filter_map(|choice| match choice {
-                Modification::AddKeywords(set) => Some(list(&keywords(*set), "and")),
-                Modification::AddProtection(from) => {
-                    Some(self.protection(*from, super::protection::SaidBy::Resolving))
-                }
-                _ => None,
-            })
-            .collect();
         let objects = self.objects(by.objects);
-        let choices = list(&offered, "or");
+        let choices = self.offered_keywords(by.choices);
         let after = super::words::duration_suffix(by.duration, &self.this);
         format!("{objects} {verb} your choice of {choices}{after}")
     }

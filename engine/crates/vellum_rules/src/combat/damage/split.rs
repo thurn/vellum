@@ -192,6 +192,33 @@ pub(crate) fn excess_to_controller<L: Layout>(
     to: Recipients,
     amount: Amount,
 ) -> Result<Outcome<L>, Full> {
+    Ok(split_excess(run, from, to, amount)?.0)
+}
+
+/// [`KeywordEffect::ExcessToController`](vellum_card::KeywordEffect::ExcessToController): the same
+/// damage from the ability's source, whose outcome says whether any of it was excess. That is
+/// settled as the damage event is modified (see [CR 120.4a]), before prevention or replacement
+/// changes what is dealt, so damage that is all prevented can still have had excess.
+///
+/// [CR 120.4a]: https://yawgatog.com/resources/magic-rules/#R1204a
+#[cold]
+#[inline(never)]
+pub(crate) fn excess_reported<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+    amount: Amount,
+) -> Result<Outcome<L>, Full> {
+    let (dealt, did) = split_excess(run, Objects::This, Recipients::Permanents(to), amount)?;
+    Ok(Outcome { did, ..dealt })
+}
+
+/// Deals the damage that [`excess_to_controller`] describes, and says whether any was excess.
+fn split_excess<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Recipients,
+    amount: Amount,
+) -> Result<(Outcome<L>, bool), Full> {
     let source = if from == Objects::This {
         run.resolution().needed_source()
     } else {
@@ -199,8 +226,9 @@ pub(crate) fn excess_to_controller<L: Layout>(
         run.state().next_permanent(&mut sources).map(Into::into)
     };
     let Some(source) = source else {
-        return Ok(Outcome::NOTHING);
+        return Ok((Outcome::NOTHING, false));
     };
+    let mut any_excess = false;
     let lost = run.sum_life_lost();
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
@@ -223,13 +251,14 @@ pub(crate) fn excess_to_controller<L: Layout>(
             }
             let rest = amount.to_u64() - dealt;
             if rest > 0 {
+                any_excess = true;
                 add::<L>(&mut hits, Recipient::Player(controller), count(rest)?)?;
             }
         }
     }
     let dealt = deal(run, source, &hits, Bitboard::EMPTY, true)?;
     run.match_life_lost(lost)?;
-    Ok(dealt)
+    Ok((dealt, any_excess))
 }
 
 /// Each recipient once, with all the damage it is dealt.

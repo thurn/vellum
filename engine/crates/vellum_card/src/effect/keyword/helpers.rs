@@ -29,6 +29,8 @@ impl KeywordEffect {
     pub const fn modifications(&self) -> &'static [crate::Modification] {
         if let KeywordEffect::Suspect(_) = self {
             crate::ability::SUSPECTED
+        } else if let KeywordEffect::ModifyAtRandom(by) = self {
+            by.choices
         } else {
             &[]
         }

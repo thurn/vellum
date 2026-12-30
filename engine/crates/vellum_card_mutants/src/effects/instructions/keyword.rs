@@ -126,6 +126,10 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 );
             }
         }
+        KeywordEffect::ExcessToController { to, amount } => {
+            super::damage::excess_reported(to, amount, add);
+        }
+        KeywordEffect::ModifyAtRandom(by) => super::modify::at_random(by, add),
         KeywordEffect::ChangeLoyalty(delta) => {
             for next in [delta.saturating_add(1), delta.saturating_sub(1)] {
                 if next != delta {

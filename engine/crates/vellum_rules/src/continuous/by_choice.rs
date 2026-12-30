@@ -6,6 +6,7 @@ use vellum_card::effect::ByChoice;
 use vellum_card::{Modification, Prompt, Purpose};
 
 use crate::card::Stop;
+use crate::fixed::Full;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
@@ -63,6 +64,31 @@ pub(crate) fn by_choice_instruction<L: Layout>(
         )?;
         usize::from(chosen)
     };
+    super::instruction(
+        run,
+        by.objects,
+        std::slice::from_ref(&by.choices[at]),
+        by.duration,
+    )
+}
+
+/// [`vellum_card::KeywordEffect::ModifyAtRandom`]: one of the keywords, each as likely, and no
+/// player decides. The draw is from the game's randomness, or while a save replays, its record
+/// ([`crate::chance`]). With nothing to give it to, nothing is drawn (see CR 609.3).
+#[cold]
+#[inline(never)]
+pub(crate) fn modify_at_random<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    by: ByChoice,
+) -> Result<Outcome<L>, Stop> {
+    if run.permanents(by.objects).slots().is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let player = run.you();
+    let last = u32::try_from(by.choices.len() - 1).map_err(|_| Full::here())?;
+    let game = run.game();
+    let at = crate::chance::random_number(game.state, game.sink, player, 0, last)?;
+    let at = usize::try_from(at).map_err(|_| Full::here())?;
     super::instruction(
         run,
         by.objects,

@@ -259,6 +259,22 @@ impl Ctx {
         )
     }
 
+    /// "Put all exiled cards you own with intel counters on them into your hand": the cards their
+    /// owner has in exile, all of which go to that player's hand.
+    pub(super) fn own_exiled_with_counters(&mut self, objects: Objects) -> Option<String> {
+        let Objects::All {
+            zone: Zone::Exile,
+            filter: Filter::All(&[Filter::Owned(&Players::You), ..]),
+        } = objects
+        else {
+            return None;
+        };
+        let what = self.objects(objects);
+        let what = what.replacen(" in all exiles", "", 1);
+        let what = what.replacen("all cards", "all exiled cards", 1);
+        Some(format!("put {what} into your hand"))
+    }
+
     /// "Return target creature to its owner's hand".
     pub(super) fn return_to_hand(&mut self, objects: Objects) -> Vec<String> {
         self.note_returned(objects);

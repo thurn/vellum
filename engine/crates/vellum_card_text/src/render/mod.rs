@@ -35,6 +35,7 @@ mod ante;
 mod any_player;
 mod arrival;
 mod assigns;
+mod at_random;
 mod attached;
 mod attached_creature;
 mod attack_keywords;

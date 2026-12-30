@@ -126,6 +126,8 @@ impl KeywordEffect {
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
             | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::ExcessToController { .. }
+            | KeywordEffect::ModifyAtRandom(_)
             | KeywordEffect::ChangeLoyalty(_)
             | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::RemoveAllBut { .. }

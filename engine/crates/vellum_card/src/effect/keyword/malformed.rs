@@ -122,6 +122,9 @@ impl KeywordEffect {
             | KeywordEffect::ChaosEnsues
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::RemoveAllBut { .. }
+            // The check reads its choices (`check::Scope::instruction`).
+            | KeywordEffect::ModifyAtRandom(_)
+            | KeywordEffect::ExcessToController { .. }
             | KeywordEffect::ChangeLoyalty(_) => Ok(()),
             KeywordEffect::CumulativeUpkeepAction(upkeep) => upkeep_limit(&upkeep.limit),
             KeywordEffect::WishUnrevealed { to, .. } => wished_to(*to),

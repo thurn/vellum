@@ -117,6 +117,8 @@ impl KeywordEffect {
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
+            | KeywordEffect::ExcessToController { .. }
+            | KeywordEffect::ModifyAtRandom(_)
             | KeywordEffect::ChangeLoyalty(_)
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }

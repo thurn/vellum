@@ -3,7 +3,7 @@
 use super::{KeywordEffect, UpkeepLimit};
 #[cfg(doc)]
 use crate::effect::Effect;
-use crate::effect::{NextTime, Objects, Operands, Players};
+use crate::effect::{ByChoice, NextTime, Objects, Operands, Players};
 
 impl KeywordEffect {
     /// The expressions it holds ([`Effect::operands`]).
@@ -93,6 +93,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)
+            | KeywordEffect::ModifyAtRandom(ByChoice { objects, .. })
             | KeywordEffect::Unsuspect(objects)
             | KeywordEffect::Convert(objects)
             | KeywordEffect::PhaseIn(objects)
@@ -145,6 +146,10 @@ impl KeywordEffect {
                 ..Operands::NONE
             },
             KeywordEffect::Connive { objects, count }
+            | KeywordEffect::ExcessToController {
+                to: objects,
+                amount: count,
+            }
             | KeywordEffect::Endure { objects, count, .. } => Operands {
                 objects: Some(objects),
                 amount: Some(count),

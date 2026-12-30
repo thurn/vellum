@@ -211,6 +211,7 @@ impl Effects {
     }
 
     /// What one instruction counts, not looking inside it.
+    #[expect(clippy::too_many_lines, reason = "one arm per kind of instruction")]
     fn instruction(instruction: &Effect) -> Effects {
         let mut e = Effects::default();
         match *instruction {
@@ -257,7 +258,10 @@ impl Effects {
             } => e.tokens = amount(count),
             Effect::Choice(ChoiceEffect::CreateCopyOfOne { .. }) => e.tokens = 1,
             Effect::Destroy { objects, .. }
-            | Effect::Keyword(&KeywordEffect::DestroyThenDamageByPower { objects, .. })
+            | Effect::Keyword(
+                &(KeywordEffect::DestroyThenDamageByPower { objects, .. }
+                | KeywordEffect::ExcessToController { to: objects, .. }),
+            )
             | Effect::Exile(objects)
             | Effect::Airbend(objects)
             | Effect::ExileUntilThisLeaves(objects)

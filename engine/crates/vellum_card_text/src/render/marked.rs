@@ -67,6 +67,9 @@ impl Ctx {
     /// "Return this card to your hand", said of the card a permanent of yours became
     /// ([`crate::Wording::says_your_hand`]).
     pub(super) fn returns_to_your_hand(&mut self, objects: Objects) -> Option<String> {
+        if let Some(said) = self.own_exiled_with_counters(objects) {
+            return Some(said);
+        }
         let yours = self
             .wording
             .is_some_and(|wording| wording.names_your_hand());

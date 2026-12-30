@@ -331,6 +331,10 @@ impl Ctx {
                 vec![format!("{what} {gain} {}", self.granted(given.grant))]
             }
             KeywordEffect::WishUnrevealed { filter, to } => vec![self.wish_unrevealed(filter, to)],
+            KeywordEffect::ExcessToController { to, amount } => {
+                self.excess_to_controller(to, amount, "")
+            }
+            KeywordEffect::ModifyAtRandom(by) => self.modify_at_random(&by),
             // "Choose 1, 2, or 3 at random"
             KeywordEffect::ChooseRandomNumber { min, max } => {
                 let numbers: Vec<String> = (min..=max).map(|n| n.to_string()).collect();
