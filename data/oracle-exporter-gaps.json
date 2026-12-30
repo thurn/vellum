@@ -15052,5 +15052,12 @@
     "card": "Camouflage",
     "scenario": "A player leaves Camouflage's pile empty",
     "gap": "Forge's CamouflageEffect asks for each pile through PlayerController.chooseCardsForEffect as blockers would be declared, and the harness has no answer for the purpose \"blocker-pile\" there. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Emergent Woodwurm",
+    "scenario": "generated 112: attack a player with less life",
+    "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
+    "gap": "XMage asks for a card target as the attack trigger looks at the top cards even when none of them can be taken. Vellum skips that forced answer, so the exporter has none to queue. Forge plays the scenario successfully."
   }
 ]

@@ -21814,5 +21814,24 @@
       "1",
       "least"
     ]
+  },
+  "Rith, the Awakener": {
+    "reason": "wording",
+    "note": "A permanent is on the battlefield, and \"that color\" is the color just chosen, so the renderer's \"of the chosen color on the battlefield\" counts the same objects.",
+    "missing": [],
+    "extra": [
+      "battlefield",
+      "chosen"
+    ]
+  },
+  "Emergent Woodwurm": {
+    "reason": "wording",
+    "note": "Oracle defines X as the creature's power, and the renderer writes \"its power\" in both places X stood. The number looked at and the mana value limit are the same.",
+    "missing": [
+      "less"
+    ],
+    "extra": [
+      "most"
+    ]
   }
 }

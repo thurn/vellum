@@ -14098,3 +14098,10 @@ was not found and fixed in the same session. Newest first.
   payment of such a spell checked. Guard:
   `a_permanent_is_not_tapped_for_mana_and_for_replicate` in
   `vellum_rules_tests`.
+  card.
+
+- A creature that attacked with Conjurer's Mantle or Shared Animosity and died
+  before the trigger resolved had no creature types to compare, so no card shared
+  one with it. `SharesCreatureTypeWithObjects` of the triggering creature did not
+  keep its last-known information, as `SharesOneOf` of it does. Guard: the
+  scenario of Conjurer's Mantle whose attacker is destroyed first.

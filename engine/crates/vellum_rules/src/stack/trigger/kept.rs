@@ -665,7 +665,10 @@ fn reads_triggering_object(ability: &Ability) -> bool {
         }
         reads |= matches!(
             node,
-            Node::Filter(Filter::SharesOneOf(_, Objects::TriggeredOn))
+            Node::Filter(
+                Filter::SharesOneOf(_, Objects::TriggeredOn)
+                    | Filter::SharesCreatureTypeWithObjects(Objects::TriggeredOn)
+            )
         );
         reads |= matches!(
             node,
