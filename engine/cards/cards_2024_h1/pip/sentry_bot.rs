@@ -38,11 +38,7 @@ pub static CARD: CardDef = Printed::SentryBot
                 ),
                 if_then(
                     if_you_do(),
-                    &add_counters(
-                        permanents(creature_you_control()),
-                        CounterKind::PlusOne,
-                        1,
-                    ),
+                    &add_counters(permanents(creature_you_control()), CounterKind::PlusOne, 1),
                 ),
             ]),
         ),

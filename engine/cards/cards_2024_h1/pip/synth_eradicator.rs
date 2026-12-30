@@ -16,10 +16,7 @@ pub static CARD: CardDef = Printed::SynthEradicator
     .abilities(&[
         whenever_attacks(&sequence(&[
             exile(top_of_library(&Players::You, 1)),
-            may(
-                you(),
-                &add_player_counters(you(), CounterKind::Energy, 2),
-            ),
+            may(you(), &add_player_counters(you(), CounterKind::Energy, 2)),
             if_then(
                 Condition::Not(&Condition::Did),
                 &permit_cast(
@@ -45,19 +42,20 @@ pub mod scenarios {
 
     const SYNTH: &str = Card::SynthEradicator;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "declining the energy lets the exiled land be played",
-    )
-    .battlefield(P0, &[SYNTH])
-    .library(P0, &[Card::Forest, Card::Island])
-    .actions(&[
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(SYNTH),
-        ME.no(),
-        ME.has(Zone::Exile, Card::Forest, 1),
-        advance_to(1, TurnStep::PostcombatMain),
-        ME.plays(Card::Forest),
-        ME.controls(Card::Forest, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("declining the energy lets the exiled land be played")
+                .battlefield(P0, &[SYNTH])
+                .library(P0, &[Card::Forest, Card::Island])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(SYNTH),
+                    ME.no(),
+                    ME.has(Zone::Exile, Card::Forest, 1),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    ME.plays(Card::Forest),
+                    ME.controls(Card::Forest, 1),
+                ]),
+        ];
 }
