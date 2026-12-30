@@ -1,12 +1,16 @@
 """A relative count's builds, with the real count script and Cargo on a small workspace."""
 
+import io
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -123,6 +127,14 @@ def test_relative_counts_rebuild_only_what_differs(
     compiled: Path
     repo, compiled = native_workspace(tmp_path, monkeypatch)
     crates = repo / "engine/crates"
+    commands: list[list[str]] = []
+    run = subprocess.run
+
+    def recording(cmd: list[str], *args: Any, **kwargs: Any) -> Any:
+        commands.append(cmd)
+        return run(cmd, *args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", recording)
 
     def compare() -> tuple[int, str, list[str]]:
         """The exit code, the verdict, and the dependencies compiled."""
@@ -148,6 +160,47 @@ def test_relative_counts_rebuild_only_what_differs(
     assert "1,000,007 instructions before, 1,020,008 after" in verdict
     assert "over the 1.0% tolerance" in verdict
     assert built == ["altered", "altered"]
+    # The base's sources come from git's objects: no comparison checks them out first.
+    assert any("archive" in cmd for cmd in commands)
+    assert not any("worktree" in cmd for cmd in commands)
+
+
+def test_a_commit_sends_the_files_a_checkout_of_it_holds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "repo"
+    files = {".gitattributes": "*.txt text eol=crlf\n", "engine/a.txt": "one\n"}
+    for name, text in {**files, "tools/unsent": "two\n"}.items():
+        path = repo / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode())
+    (repo / "engine/run").write_text("#!/bin/sh\n")
+    (repo / "engine/run").chmod(0o755)
+    git(repo, "init", "-q")
+    git(repo, "add", ".")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
+    checkout = tmp_path / "checkout"
+    git(repo, "worktree", "add", "-q", "--detach", str(checkout))
+    monkeypatch.setattr(bench.paths, "REPO", repo)
+
+    sent = io.BytesIO()
+    with tempfile.TemporaryFile() as archive:
+        # `modules` is in neither, as a folder that an older commit lacks.
+        bench.vm_host.Commit("HEAD").archive(("engine", "modules"), archive)
+        archive.seek(0)
+        sent.write(archive.read())
+    sent.seek(0)
+    with tarfile.open(fileobj=sent) as tar:
+        members = [member for member in tar if member.isfile()]
+        assert sorted(member.name for member in members) == [
+            "engine/a.txt",
+            "engine/run",
+        ]
+        for member in members:
+            content = tar.extractfile(member)
+            assert content is not None
+            assert content.read() == (checkout / member.name).read_bytes()
+            assert member.mode & 0o755 == member.mode
 
 
 def test_counts_are_reused_across_commits_with_the_same_inputs(
@@ -185,6 +238,13 @@ def test_counts_are_reused_across_commits_with_the_same_inputs(
     code, out, recorded = count_gate.measure(setup, head(), base=True)
     assert (code, recorded) == (0, True)
     assert count_gate.champion_total(out) == 1_000_008
+
+    # A base that does not build stores no count.
+    commit(repo / "engine/crates/altered/src/lib.rs", "pub const COST: u64 = x;")
+    broken = head()
+    for _ in range(2):
+        code, _, recorded = count_gate.measure(setup, broken, base=True)
+        assert code != 0 and not recorded
 
     key = count_gate.count_key(head(), setup)
     commit(repo / ".gitattributes", "engine/** text eol=lf\n")

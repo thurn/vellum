@@ -539,23 +539,18 @@ def measure(
                 return 0, stored, False
             out = stored
         else:
-            root = paths.REPO
+            root: Path | vm_host.Commit = paths.REPO
             if base:
-                from . import count_relative
-
                 bench.log(f"counting base commit {commit[:12]}")
-                try:
-                    root = count_relative.base_worktree(commit)
-                except (OSError, subprocess.CalledProcessError) as error:
-                    bench.log(f"could not check out {commit}: {error}")
-                    return CANNOT_RUN, "", False
-                stack.callback(count_relative.remove_worktree, root)
+                root = vm_host.Commit(commit)
             code, out = bench.run_count(
                 cargo, bench.GATE_NAME, body=body, key=key, root=root
             )
             if code != 0:
                 return code, out, False
-            if measured_commit(root) != commit or not champion_total(out):
+            # A commit's files cannot change while they are counted.
+            changed = not base and measured_commit(paths.REPO) != commit
+            if changed or not champion_total(out):
                 bench.forget_stored(key)
                 return 0, out, False
         # Publish only complete output. The OS releases the lock if the owner dies.

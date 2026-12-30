@@ -5920,5 +5920,10 @@
     "label": "The `module` check lints every selected module crate in one Clippy run instead of one per crate, so a run of both modules starts Cargo three times instead of four (N+1 instead of 2N). A failure runs each crate alone as before. Warm, each Cargo start cost 0.35 s on a cloud container.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A relative or over-the-bar count gate streams its base commit from `git archive` instead of checking out a second worktree first. On a fresh baseline it no longer writes the repository's 41,848 tracked files only to archive 37,794 of them again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

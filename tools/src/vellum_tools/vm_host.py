@@ -43,7 +43,9 @@ import sys
 import tarfile
 import tempfile
 import time
+from dataclasses import dataclass
 from pathlib import Path
+from typing import IO, Any
 
 from . import paths, system
 from . import progress
@@ -383,17 +385,90 @@ printf 'bench: using sources in %s\\n' "$PWD" >&2
 """
 
 
+@dataclass(frozen=True)
+class Commit:
+    """A commit that a count reads from git's objects. A relative count's base needs no
+    checkout: one would write every file of the repository, only to archive these again.
+    """
+
+    sha: str
+
+    def __str__(self) -> str:
+        return f"commit {self.sha}"
+
+    def read(self, name: str) -> str | None:
+        found = subprocess.run(
+            ["git", "show", f"{self.sha}:{name}"],
+            cwd=paths.REPO,
+            capture_output=True,
+            check=False,
+        )
+        return found.stdout.decode() if found.returncode == 0 else None
+
+    def archive(self, includes: tuple[str, ...], into: IO[bytes]) -> None:
+        """Writes the tar of `includes` that a checkout of this commit would hold."""
+
+        def git(*args: str, **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+            return subprocess.run(["git", *args], cwd=paths.REPO, check=True, **kwargs)
+
+        # An older commit can lack a folder, which `git archive` refuses to be asked for.
+        listed = git(
+            "ls-tree",
+            "-z",
+            "--name-only",
+            self.sha,
+            "--",
+            *includes,
+            stdout=subprocess.PIPE,
+        )
+        present = [os.fsdecode(name) for name in listed.stdout.split(b"\0") if name]
+        # A checkout's file modes, where `git archive` would add group write.
+        git(
+            "-c",
+            "tar.umask=0022",
+            "archive",
+            "--format=tar",
+            self.sha,
+            "--",
+            *present,
+            stdout=into,
+        )
+
+
+def read_source(root: Path | Commit, name: str) -> str | None:
+    """The text of the file `name` in a checkout or a commit, or `None` if it has none."""
+    if isinstance(root, Commit):
+        return root.read(name)
+    path = root / name
+    return path.read_text(encoding="utf-8") if path.is_file() else None
+
+
 def run_with_sources(
     command: list[str],
     includes: tuple[str, ...],
     *,
     capture: bool,
-    root: Path | None = None,
+    root: Path | Commit | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Sends the current files of the checkout `root`, by default this one, as tar on stdin,
     including local edits and new files. Excludes ignored files such as host build artifacts.
+    A [`Commit`] sends its own files.
     """
     root = paths.REPO if root is None else root
+
+    def send(archive: IO[bytes]) -> subprocess.CompletedProcess[str]:
+        archive.seek(0)
+        return progress.run(
+            command,
+            cwd=shell_host_cwd(),
+            stdin=archive,
+            stdout=subprocess.PIPE if capture else None,
+        )
+
+    if isinstance(root, Commit):
+        with tempfile.TemporaryFile() as archive:
+            root.archive(includes, archive)
+            return send(archive)
     listing = subprocess.run(
         [
             "git",
@@ -416,13 +491,7 @@ def run_with_sources(
                 path = root / relative
                 if path.is_file() or path.is_symlink():
                     tar.add(path, arcname=relative, recursive=False)
-        archive.seek(0)
-        return progress.run(
-            command,
-            cwd=shell_host_cwd(),
-            stdin=archive,
-            stdout=subprocess.PIPE if capture else None,
-        )
+        return send(archive)
 
 
 def vm_failed(code: int, vm: str) -> int:
