@@ -5,7 +5,8 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{
-    Ability, AbilityKind, Act, CostAction, FaceAbility, INTRINSIC_MANA, Limit, ObjectAbility, Types, Words,
+    Ability, AbilityKind, Act, CostAction, FaceAbility, INTRINSIC_MANA, Limit, ObjectAbility,
+    Types, Words,
 };
 use crate::continuous::ability_cost::{is_raised, mana_ability_begun, mana_life_added};
 use crate::continuous::rule_change;
@@ -313,7 +314,10 @@ pub(super) fn least_activated<L: Layout>(
                 | ObjectAbility::CardGrant(_) => None,
             }
         })?;
-        uses.push((s.triggered_this_turn(slot, card, FaceAbility::Own(counted).number()), slot));
+        uses.push((
+            s.triggered_this_turn(slot, card, FaceAbility::Own(counted).number()),
+            slot,
+        ));
     }
     (0..n)
         .map(|_| {
