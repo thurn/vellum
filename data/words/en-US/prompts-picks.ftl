@@ -583,7 +583,6 @@ prompt-return-to-hand-cost =
 # lower cost), 0 for any other.
 prompt-sacrifice =
     .title = Sacrifice { $what }.
-    .remaining = Sacrifice { $what } ({ $most } left).
     .unnamed =
         { $most ->
             [1] Sacrifice a permanent.

@@ -641,15 +641,6 @@ impl Holes<'_> {
                 super::purposes::counter_name(count),
                 what.unwrap_or_default(),
             )),
-            // A cost already names its quantity and Submit counts the picks (2tqQUXqz5xs
-            // 26:53.5). For "one or more", the maximum is not a number still owed.
-            Purpose::Sacrifice
-                if most > 1
-                    && self.does != Does::SacrificeCost
-                    && let Some(what) = what =>
-            {
-                Said::picks(Msg::prompt_sacrifice_remaining(what, most))
-            }
             Purpose::Sacrifice => Said::picks(named(
                 what,
                 |what| Msg::prompt_sacrifice_title(what),
