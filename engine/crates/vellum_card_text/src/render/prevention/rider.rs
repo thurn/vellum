@@ -38,6 +38,15 @@ impl Ctx {
                     "for each 1 damage prevented this way, put {counter} on that creature"
                 )];
             }
+            Prevention::AllThen(Follow::GainLifeFromColors(colors)) => {
+                let source = self
+                    .noun(crate::Filter::Colors(colors), Kind::Source)
+                    .indefinite(Kind::Source);
+                return vec![format!(
+                    "whenever damage from {source} is prevented this way this turn, you gain that \
+                     much life"
+                )];
+            }
             Prevention::AllThen(Follow::CountersOfDamage(_)) => {
                 return Vec::new();
             }

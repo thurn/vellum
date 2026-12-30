@@ -176,9 +176,13 @@ impl Ctx {
                 format!("becomes blocked by {} or more creatures", number(n))
             }
             TriggerEvent::BlocksOrBecomesBlocked { by: Some(by) } if trigger.batched => {
+                let creatures = (self.noun(*by, Kind::Permanent)).phrase_joined(
+                    Kind::Permanent,
+                    true,
+                    "and/or",
+                );
                 format!(
-                    "blocks or {}{}",
-                    self.blocked_by_one_or_more(*by),
+                    "blocks or becomes blocked by one or more {creatures}{}",
                     this_combat(trigger)
                 )
             }

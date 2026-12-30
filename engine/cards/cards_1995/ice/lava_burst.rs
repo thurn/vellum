@@ -35,7 +35,6 @@ pub mod scenarios {
                 ME.casts(Card::LavaBurst),
                 ME.x(2),
                 ME.targets(Card::GrizzlyBears),
-                ME.passes(),
                 THEM.activates(Card::SamiteHealer, 0),
                 THEM.targets(Card::GrizzlyBears),
                 Resolve,

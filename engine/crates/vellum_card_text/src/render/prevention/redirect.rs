@@ -255,6 +255,15 @@ impl Ctx {
                     "the next time {source} of your choice would deal {damage} to {whom} this turn, that source deals that damage to {instead} instead"
                 )
             }
+            // "The next time damage would be dealt to this creature this turn", from any source.
+            Some(whom @ Recipients::Permanents(Objects::This))
+                if !choose_source && matching.source == crate::Filter::Any =>
+            {
+                let whom = self.recipients(whom);
+                format!(
+                    "the next time {damage} would be dealt to {whom} this turn, that damage is dealt to {instead} instead"
+                )
+            }
             Some(whom) => {
                 let whom = self.recipients(whom);
                 let source = (self.noun(matching.source, Kind::Source)).indefinite(Kind::Source);

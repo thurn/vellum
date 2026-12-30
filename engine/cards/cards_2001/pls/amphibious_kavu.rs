@@ -12,7 +12,10 @@ pub static CARD: CardDef = Printed::AmphibiousKavu
     .abilities(&[Ability::triggered(
         &Trigger::blocks_or_becomes_blocked_by_one_or_more_of(
             vellum_card::Subject::This,
-            &Filter::Colors(Colors::BLUE.union(Colors::BLACK)),
+            &Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Colors(Colors::BLUE.union(Colors::BLACK)),
+            ]),
         ),
     )
     .effect(&modify(
