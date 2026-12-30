@@ -328,8 +328,8 @@ const GAZE_SCENARIOS: &[Scenario] =
                 &[SWAMP, SWAMP, SWAMP, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN],
             )
             .hand(P0, &[GAZE])
-            .library(P0, &[ISLAND])
-            .library(P1, &[BEARS])
+            .library(P0, &[ISLAND, SWAMP])
+            .library(P1, &[BEARS, SWAMP])
             .actions(&[
                 ME.casts(GAZE),
                 Resolve,

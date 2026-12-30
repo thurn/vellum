@@ -139,6 +139,14 @@
       "cast"
     ]
   },
+  "Lidless Gaze": {
+    "reason": "wording",
+    "note": "The renderer says each player exiles the top card of their library, which exiles the same cards, and says \"this way\" for the spells cast from among them.",
+    "missing": [],
+    "extra": [
+      "spell"
+    ]
+  },
   "Life and Limb": {
     "reason": "wording",
     "note": "The renderer lists the changes that \"1/1 green Saproling creatures and Forest lands\" makes one by one, for the same permanents.",
