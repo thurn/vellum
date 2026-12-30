@@ -6,26 +6,30 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- Sacrificing a fetch land changed a saved Lucca benchmark position when
-  Consign to Memory was in the deck. Its color restriction applies only to
-  spells, but the engine kept the land's color for its activated ability.
-  The engine now checks whether the target filters the ability's source.
-  The original state hash in `corpus_never_changes` guards that position.
+- Sacrificing a fetch land changed a saved Lucca benchmark position when Consign
+  to Memory was in the deck. Its color restriction applies only to spells, but
+  the engine kept the land's color for its activated ability. The engine now
+  checks whether the target filters the ability's source. The original state
+  hash in `corpus_never_changes` guards that position.
   [`3db73948af`](https://github.com/thurn/vellum/commit/3db73948af25e7e703a503f0d8f3cd91b7aa319a)
-- Diseased Vermin dealt no upkeep damage if it left the battlefield in
-  response. The target check forgot which players the creature had damaged.
-  The source's last known information now includes those players. The
-  generated scenarios compare resolution with and without the source.
+
+- Diseased Vermin dealt no upkeep damage if it left the battlefield in response.
+  The target check forgot which players the creature had damaged. The source's
+  last known information now includes those players. The generated scenarios
+  compare resolution with and without the source.
   [`95d16dc5ad`](https://github.com/thurn/vellum/commit/95d16dc5adff6283191e82f2543f9bb9abfb2e04)
-- Absorb Identity skipped the choice to copy the creature it had just
-  returned to hand. The check for a missing copy target now looks for
-  copiable values saved when the target moved. The card's scenarios check
-  both accepting and declining that choice.
+
+- Absorb Identity skipped the choice to copy the creature it had just returned
+  to hand. The check for a missing copy target now looks for copiable values
+  saved when the target moved. The card's scenarios check both accepting and
+  declining that choice.
   [`95d16dc5ad`](https://github.com/thurn/vellum/commit/95d16dc5adff6283191e82f2543f9bb9abfb2e04)
+
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either
   answer did nothing. The may step now looks for the copied object before it
   asks. Guard: the "asks nothing" scenario of Court of Vantress.
+
 - A creature that Balduvian Warlord had block again triggered no "whenever this
   creature blocks" ability, although CR 509.3a says that a creature which
   becomes a blocker by an effect does. `block_undeclared` treated it as a
@@ -66,6 +70,7 @@ was not found and fixed in the same session. Newest first.
   `Chandra's Defeat` put it outside the branch that discards; both are fixed.
   Guard: the `Kickoff Celebrations`, learn and `Hag Hedge-Mage` scenarios of
   `EFFECT_DISCARD_TO_TOP`.
+
 - Three unpaired copies of a token with "whenever this creature or a creature
   it's paired with is dealt damage" would have triggered nine times rather than
   three when all were dealt damage at once. Alike tokens share one slot in the
@@ -14058,10 +14063,9 @@ was not found and fixed in the same session. Newest first.
   `Filter::SameNameAs` of the ability's source, although no check refused such a
   trigger. It now compares the two names as the event happens. Guard: the
   scenarios of Pirated Copy, in one of which an opponent's creature draws a
-  card.
-  `Duration` variant the number 22 in `Duration::variant`. Each variant has its
-  own number again. Guard: Clippy's `match_same_arms` lint, which refuses two
-  arms with one number.
+  card. `Duration` variant the number 22 in `Duration::variant`. Each variant
+  has its own number again. Guard: Clippy's `match_same_arms` lint, which
+  refuses two arms with one number.
 
 - A spell with "Replicate—Tap an untapped Dalek you control" offered one payment
   too many when a Dalek also had to be tapped for the spell's mana. A cast
