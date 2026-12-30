@@ -20,7 +20,7 @@ use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
 use super::super::watch;
 pub(super) use super::cleared::Checked;
-use super::cleared::{self, all_cleared, cleared_checks, is_cleared};
+use super::cleared::{self, Ended, all_cleared, cleared_checks, is_cleared};
 use super::held;
 use super::lines::{already_fails, does_not_compile};
 use super::on_staging::{MovedTipCheck, OnStaging};
