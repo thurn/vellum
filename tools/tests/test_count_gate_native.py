@@ -984,9 +984,9 @@ def test_native_count_reuses_candidate_before_preparing_the_checkout(
     verdict: int,
     cached_base: bool,
 ) -> None:
-    repo = tmp_path / "candidate"
-    base_tree = tmp_path / "base"
-    stored = tmp_path / "bench-counts"
+    repo: Path = tmp_path / "candidate"
+    base_tree: Path = tmp_path / "base"
+    stored: Path = tmp_path / "bench-counts"
     stored.mkdir()
     (stored / "candidate").write_text(run_output(measured))
     if cached_base:
