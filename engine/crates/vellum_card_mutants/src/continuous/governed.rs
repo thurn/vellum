@@ -497,6 +497,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .collect(),
         G::ExtraLoyaltyActivations(_) | G::ExtraPowerUpActivations(_) => small::activations(what),
         // Of every player's creatures, or of planeswalkers too.
+        G::VotesAgain => vec![("may vote".to_owned(), G::MayVoteAgain)],
         G::AttackPlayer(_) => vec![("can't be attacked".to_owned(), G::PlayerBeAttacked)],
         G::PlayerBeAttacked | G::CantAttackMatchingPlaneswalkers { .. } => vec![(
             "nor your planeswalkers".to_owned(),

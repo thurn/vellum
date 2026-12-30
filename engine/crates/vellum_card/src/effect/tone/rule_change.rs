@@ -150,6 +150,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::MayVoteAgain
+        | Governed::VotesAgain
         | Governed::ChooseVotes
         | Governed::EchoCostZero
         | Governed::LandDuringCascade

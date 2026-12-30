@@ -623,9 +623,10 @@ pub enum RuleKind {
     /// The players this applies to may pay {0} rather than the echo cost of a permanent they
     /// control (see CR 118.9). Asked as an echo ability resolves.
     EchoCostZero,
-    /// The players this applies to may vote an additional time while voting (see CR 701.38d). Only
-    /// a static ability makes it. Asked as the players vote ([`crate::State::extra_votes`]).
-    MayVoteAgain,
+    /// The players this applies to may, or must, vote an additional time while voting (see
+    /// CR 701.38d). Only a static ability makes it. Asked as the players vote
+    /// ([`crate::State::extra_votes`]).
+    ExtraVotes,
     /// The players this applies to may put a land card that their cascade exiled onto the
     /// battlefield (see CR 702.85a). Asked as a cascade ability resolves.
     LandDuringCascade,

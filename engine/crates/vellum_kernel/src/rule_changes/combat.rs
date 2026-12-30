@@ -266,6 +266,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::MayVoteAgain
+        | Governed::VotesAgain
         | Governed::ChooseVotes
         | Governed::EchoCostZero
         | Governed::LandDuringCascade

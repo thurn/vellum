@@ -291,7 +291,8 @@ fn votes_in_secret(choice: &ChoiceEffect) -> bool {
 }
 
 /// How many answers of `record` say whether a player takes an additional vote, and the votes that
-/// `chooser` then chooses for everyone, one for each player and for each additional vote taken, each
+/// `chooser` then chooses for everyone, one for each player, for each additional vote they must cast
+/// and for each one taken, each
 /// among the `offered` answers of the open question. A vote that offers one answer is not asked, and
 /// in a ballot for another player each offers as many as the next.
 fn chosen_votes<L: Layout>(
@@ -302,14 +303,17 @@ fn chosen_votes<L: Layout>(
     offered: u64,
 ) -> (usize, Vec<(Seat, u64)>) {
     let everyone = s.players();
-    let additional: usize = (everyone.in_seat_order())
-        .map(|voter| s.extra_votes(t, voter))
-        .sum();
+    let (mut certain, mut additional) = (0_usize, 0_usize);
+    for voter in everyone.in_seat_order() {
+        let (must, may) = s.extra_votes(t, voter);
+        certain += must;
+        additional += may;
+    }
     // Yes is the first answer.
     let taken = (record.iter().take(additional))
         .filter(|&&answer| answer == L::Index::default())
         .count();
-    let votes = everyone.count() as usize + taken;
+    let votes = everyone.count() as usize + certain + taken;
     (additional, vec![(chooser, offered); votes])
 }
 
@@ -361,8 +365,9 @@ fn secret_answers<L: Layout>(
     let asks_lone = s.profile().stops == Stops::Forced;
     let mut answers = Vec::new();
     for voter in voters {
-        for vote in 0..=s.extra_votes(t, voter) {
-            let among = named.map_or(offered, |named| named + u64::from(vote > 0));
+        let (must, may) = s.extra_votes(t, voter);
+        for vote in 0..=must + may {
+            let among = named.map_or(offered, |named| named + u64::from(vote > must));
             if among > 1 || asks_lone {
                 answers.push((voter, among));
             }

@@ -47,7 +47,7 @@ pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, U
         }
         (Governed::BlockSameSector, When::AsUsual) => RuleKind::BlocksSameSector,
         (Governed::CycleCards, When::Never) => RuleKind::CantCycleCards,
-        (Governed::MayVoteAgain, When::AsUsual) => RuleKind::MayVoteAgain,
+        (Governed::MayVoteAgain | Governed::VotesAgain, When::AsUsual) => RuleKind::ExtraVotes,
         (Governed::ChooseVotes, When::AsUsual) => RuleKind::ChoosesVotes,
         (Governed::EchoCostZero, When::AsUsual) => RuleKind::EchoCostZero,
         (Governed::LandDuringCascade, When::AsUsual) => RuleKind::LandDuringCascade,

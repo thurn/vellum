@@ -2,6 +2,8 @@
 //! votes when, what each option's votes do, and what else can happen to the source
 //! ([CR 701.38a](https://yawgatog.com/resources/magic-rules/#R70138a)).
 
+mod mandatory;
+
 use vellum_card::prelude::*;
 
 use super::LAND;
@@ -149,8 +151,22 @@ static MOOT: CardDef = card(
         .abilities(&[Ability::spell().effect(&TALLY)])],
 );
 
+/// "While voting, you get an additional vote."
+static DELEGATE: CardDef = card(
+    "Test Delegate",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::VotesAgain,
+            when: When::AsUsual,
+        })])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &COUNCIL, &PARTING, &PAUSING, &SPEAKER, &BALLOT, &WITNESS, &ECHO, &PUPPETEER, &MOOT,
+    &DELEGATE,
 ]);
 const DECK: &[(u8, &str)] = &[
     (13, LAND.name),
@@ -163,6 +179,7 @@ const DECK: &[(u8, &str)] = &[
     (2, PAUSING.name),
     (4, PUPPETEER.name),
     (2, MOOT.name),
+    (3, DELEGATE.name),
 ];
 
 fn game() -> Game {
