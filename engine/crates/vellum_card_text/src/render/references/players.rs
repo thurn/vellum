@@ -150,6 +150,7 @@ impl Ctx {
                 "the active player".to_owned()
             }
             who if who == DEFENDING_PLAYERS => "defending player".to_owned(),
+            who if who == Players::DEFENDING_PLAYER_OF_EACH => "that player".to_owned(),
             Players::Who(players, condition) => self.players_with(*players, condition),
             Players::Target(n) => self.target(n).unwrap_or_else(|| "that player".to_owned()),
             Players::YouAndTarget(n) => format!(

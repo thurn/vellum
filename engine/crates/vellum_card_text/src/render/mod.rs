@@ -426,6 +426,9 @@ struct Ctx {
     /// [`crate::Effect::ExiledInstead`] on filtered recipients names them as
     /// "a creature dealt damage this way".
     dealt_damage_this_way: bool,
+    /// Whether an instruction before goaded, so that what is then counted of it is each
+    /// "creature goaded this way".
+    goaded_this_way: bool,
     /// The target that another target creature fights, which a later sentence names by its
     /// whole description: two creatures were named, so "that creature" would not say which.
     fought: Option<crate::index::SpecIx>,

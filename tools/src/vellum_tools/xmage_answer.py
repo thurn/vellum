@@ -441,6 +441,14 @@ def queue_answer(
         and graveyard_to_library_pick(exporter, who, p, resolving, card)
     ):
         return
+    if (
+        card is not None
+        and purpose == "choose"
+        and xmage_classes.uses(resolving, "Controller.chooseTarget(Outcome.GainControl")
+    ):
+        # Turf War's creature controller chooses the land to take as a target.
+        exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+        return
     if xmage_chosen_x.answered(exporter, who, action, p, source, purpose):
         return
     if (

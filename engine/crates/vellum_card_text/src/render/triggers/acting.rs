@@ -29,6 +29,12 @@ pub(super) const fn says_this_turn(event: TriggerEvent) -> bool {
     )
 }
 
+/// A creature that attacks one of the controller's opponents or a planeswalker one controls.
+const ATTACKER_OF_AN_OPPONENT: crate::Filter = crate::Filter::All(&[
+    crate::Filter::Types(crate::Types::CREATURE),
+    crate::Filter::AttackingPlayerOrPlaneswalkers(&Players::EachOpponent),
+]);
+
 impl Ctx {
     /// "Whenever damage that would be dealt to you is prevented"
     /// ([`TriggerEvent::DamagePreventedTo`]).
@@ -224,6 +230,14 @@ impl Ctx {
             }
             Subject::Carried(filter) => ("when", self.marked_carried_subject(filter)),
             Subject::AttackingYouOrYourPlaneswalkers => ("whenever", "a creature".to_owned()),
+            // The attacker is described by what it attacks.
+            Subject::A(filter)
+                if trigger.event == TriggerEvent::Attacks && filter == ATTACKER_OF_AN_OPPONENT =>
+            {
+                return "whenever a creature attacks one of your opponents or a planeswalker an \
+                        opponent controls"
+                    .to_owned();
+            }
             // A spell deals damage too (CR 120.1), so a damage source is no permanent.
             Subject::A(crate::Filter::Whose(&Players::You))
                 if matches!(trigger.event, TriggerEvent::DealsDamage { .. }) =>

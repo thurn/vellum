@@ -146,6 +146,7 @@ impl Ctx {
     #[allow(clippy::too_many_lines, reason = "one arm for each kind of object")]
     pub(in crate::render) fn one_of_counted(&mut self, objects: Objects) -> String {
         match objects {
+            Objects::Those if self.goaded_this_way => "creature goaded this way".to_owned(),
             Objects::All { zone, filter } => {
                 let kind = Kind::of_zone(zone);
                 let one = self.counted_noun(zone, filter).singular_counted(kind);

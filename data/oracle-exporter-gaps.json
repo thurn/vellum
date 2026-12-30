@@ -288,6 +288,24 @@
     "gap": "The exported XMage test queues Grim Monolith as a target, for the upkeep trigger or for the ability it also taps to pay for, and XMage's test player reports \"Targets list was setup by addTarget with [Grim Monolith], but not used\". XMage's card class matches the definition. The cause in the exported script was not found. Forge passes the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Kitt Kanto, Mayhem Diva",
+    "scenario": "On an opponent's turn, tapping two creatures pumps and goads that player's creature",
+    "gap": "Forge scripts the tap of two creatures as the cost of an ImmediateTrigger that its phase trigger plays, and the harness scripts a tap cost only where an effect asks a player to pay it, so Forge's AI taps without asking and the scripted picks go unused. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kitt Kanto, Mayhem Diva",
+    "scenario": "generated 156: reach P1's BeginningOfCombat on the battlefield and on to the next upkeep",
+    "gap": "Forge scripts the tap of two creatures as the cost of an ImmediateTrigger that its phase trigger plays, and the harness scripts a tap cost only where an effect asks a player to pay it, so Forge's AI taps without asking and the scripted picks go unused. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kitt Kanto, Mayhem Diva",
+    "scenario": "generated 5: cast and on to the next upkeep from hand",
+    "gap": "Forge scripts the tap of two creatures as the cost of an ImmediateTrigger that its phase trigger plays, and the harness scripts a tap cost only where an effect asks a player to pay it, so Forge's AI taps without asking and the scripted picks go unused. XMage plays the scenario."
+  },
+  {
     "oracle": "xmage",
     "card": "Liberated Livestock",
     "scenario": "Liberated Livestock may skip a token and use the Aura on a later one",

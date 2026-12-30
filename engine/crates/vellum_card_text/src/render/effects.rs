@@ -150,9 +150,15 @@ impl Ctx {
             Effect::Unattach(objects) => vec![format!("unattach {}", self.objects(objects))],
             Effect::ExiledInstead { objects, of } => vec![self.exiled_instead(objects, of)],
             Effect::Goad(objects @ Objects::All { .. }) => {
-                vec![format!("goad {}", self.each_of(objects))]
+                let goad = format!("goad {}", self.each_of(objects));
+                self.goaded_this_way = true;
+                vec![goad]
             }
-            Effect::Goad(objects) => vec![self.goad(objects)],
+            Effect::Goad(objects) => {
+                let goad = self.goad(objects);
+                self.goaded_this_way = true;
+                vec![goad]
+            }
             Effect::SetPrepared { objects, prepared } => {
                 vec![self.set_prepared(objects, prepared)]
             }

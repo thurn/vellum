@@ -134,6 +134,7 @@ impl Ctx {
             result: None,
             carried_as: None,
             dealt_damage_this_way: false,
+            goaded_this_way: false,
             fought: None,
             lost_this_way: None,
             destroyed_this_way: None,
@@ -218,6 +219,7 @@ impl Ctx {
         self.paid_this_way = None;
         self.paid_x = false;
         self.dealt_damage_this_way = false;
+        self.goaded_this_way = false;
         self.fought = None;
         self.lost_this_way = None;
         self.destroyed_this_way = None;

@@ -1,6 +1,6 @@
 //! The player whose creatures attack, and those they may attack.
 
-use crate::{Condition, Players};
+use crate::{Condition, Filter, Objects, Players};
 
 /// "That attacking player", "attacking player": the active player, who alone declares attackers
 /// (see CR 508.1), so only an ability that resolves in the combat it triggered in says it. "That
@@ -28,3 +28,17 @@ pub const DEFENDING_PLAYERS: Players = Players::Who(
     &Players::EachPlayer,
     &Condition::Not(&Condition::TurnOf(Players::You)),
 );
+
+impl Players {
+    /// "The defending player of this particular attacker": the player that [`Objects::Each`] is
+    /// attacking, inside an [`crate::Effect::ForEachObject`] over attackers of players. Each
+    /// attacker is read separately (see [CR 508.5]): "If an ability of an attacking creature
+    /// refers to a defending player, ... the defending player it's referring to is the player that
+    /// creature is attacking". Nobody for a creature that attacks a planeswalker or a battle.
+    ///
+    /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
+    pub const DEFENDING_PLAYER_OF_EACH: Players = Players::Who(
+        &Players::EachPlayer,
+        &Condition::Is(Objects::Each, Filter::AttackingPlayer(&Players::You)),
+    );
+}

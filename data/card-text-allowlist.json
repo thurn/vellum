@@ -23186,5 +23186,22 @@
       "different"
     ],
     "extra": []
+  },
+  "Kosei, Penitent Warlord": {
+    "reason": "wording",
+    "note": "The renderer says each of the three qualifications about Kosei on its own, and leaves out \"you\" before \"draw that many cards\"; the granted ability's controller draws.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Turf War": {
+    "reason": "wording",
+    "note": "The renderer says the intervening condition as \"there are one or more lands\" and has the creature's controller choose a contested land, gain control of it and untap it in separate sentences.",
+    "missing": [
+      "1",
+      "choice"
+    ],
+    "extra": []
   }
 }
