@@ -140,19 +140,20 @@ impl Live {
             Some(mode) => sessions.start_mode(request, mode),
             None => sessions.start(request),
         })
+        .map(|_| ())
     }
 
-    pub(crate) fn start_with_table<T>(
+    pub(crate) fn start_with_table(
         &mut self,
         client: Option<&'static ClientRegistration>,
-        start: impl FnOnce(&vellum_session::Sessions) -> Result<T, SessionError>,
-    ) -> Result<T, SessionError> {
+        start: impl FnOnce(&vellum_session::Sessions) -> Result<SessionId, SessionError>,
+    ) -> Result<SessionId, SessionError> {
         self.table.lock().next = client;
         let result = start(&self.sessions);
         // A failed start leaves the old game running. Its replacement may be a
         // replay or playground game that has no selection of its own.
         self.table.lock().next = None;
-        result.map(|_| ())
+        result
     }
 
     /// The table contribution belongs only to the game that selected it.
