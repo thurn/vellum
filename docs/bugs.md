@@ -100,6 +100,7 @@ was not found and fixed in the same session. Newest first.
   only its printed power. The greatest value of what was sacrificed is now kept
   as it was before the sacrifice, as the totals already were. Guard: the
   Shadowgrange Archfiend scenario, which sacrifices a creature with counters.
+
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
   701.50c). No type can require an instruction over several permanents to ask
@@ -130,6 +131,12 @@ was not found and fixed in the same session. Newest first.
   offered is payable" because no card matched. Nothing tied the announced X to
   the card. `Ability::x_from_cost` now covers that cost, and the card load check
   refuses such a cost without it (`Malformed::XFromCost`).
+
+- The choice of one creature for each power told the player how many powers
+  there were in all at every pick, not how many picks were left. The number was
+  counted once, before the lone creatures were taken. It is now counted at each
+  pick. Guard: none; the engine tests read the offered creatures, and nothing
+  compares a prompt's count with the picks that follow it.
 
 - The choice of one creature for each power told the player how many powers
   there were in all at every pick, not how many picks were left. The number was
