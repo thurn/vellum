@@ -114,14 +114,14 @@ def test_module_adapter_releases_clippy_before_testing(
     announce_outputs: bool,
     lint_fails: bool,
 ) -> None:
-    done = module_root / "outputs-done"
+    done: Path = module_root / "outputs-done"
     if announce_outputs:
         monkeypatch.setenv("IGNITE_OUTPUTS_DONE", str(done))
         done.write_bytes(b"other-output\n")
     else:
         monkeypatch.delenv("IGNITE_OUTPUTS_DONE", raising=False)
 
-    recording = RecordingRunner()
+    recording: RecordingRunner = RecordingRunner()
     rules = "vellum_module_sample_rules"
     client: str = "vellum_module_sample_client"
 
