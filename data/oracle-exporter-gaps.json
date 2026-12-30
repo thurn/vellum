@@ -16149,5 +16149,11 @@
     "card": "Reap",
     "scenario": "generated 1: cast from hand",
     "gap": "The XMage exporter queues a target_skip for the card targets when the opponent controls no black permanents, and XMage asks for none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Abolish",
+    "scenario": "generated 4: cast from hand with regeneration shields",
+    "gap": "Vellum's payment taps the caster's Dryad Arbor for mana. The exporter does not tell XMage which lands paid, and XMage leaves that Dryad Arbor untapped."
   }
 ]

@@ -24268,5 +24268,13 @@
       "least",
       "other"
     ]
+  },
+  "Reality Scramble": {
+    "reason": "wording",
+    "note": "The target is a permanent you own, so the bottom of its owner's library is the bottom of your library.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
   }
 }
