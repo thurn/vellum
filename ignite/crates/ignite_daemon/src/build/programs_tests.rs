@@ -5,6 +5,10 @@ use std::process::Command;
 use super::*;
 use crate::build::programs::{self, PROGRAMS_ENV};
 
+#[path = "programs_shared_tests.rs"]
+mod shared;
+pub(crate) use shared::paired_program_trees;
+
 const TOOL: &str = "target/debug/tool";
 
 pub(crate) fn write_tool(tree: &Path, text: &str) {
@@ -611,125 +615,6 @@ fn only_cargo_files_the_build_can_read_expire_its_packages() {
         let (builds, trees) = after_edits("cargo-read", &[read]);
         assert_eq!(builds, 1, "{read}");
         assert!(trees > 0, "{read}");
-    }
-}
-
-/// The tree that built the wanted programs has since failed to build others, so it holds none of
-/// its own. An agent's request still runs Cargo, and so does one for programs whose inputs changed
-/// during their build.
-#[test]
-fn a_landing_takes_an_earlier_verified_snapshot_from_another_tree() {
-    let steps = crate::steps::Steps::new(Arc::new(ignite_core::time::SystemClock));
-    for (class, verified, shared) in [
-        (Class::Land, true, true),
-        (Class::Agent, true, false),
-        (Class::Land, false, false),
-    ] {
-        let (f, first, first_path, second, second_path) = paired_program_trees(true);
-        let work = crate::steps::Work {
-            class: Some(class),
-            ..crate::steps::Work::default()
-        };
-        let activity = steps.begin(crate::steps::Kind::Verb("land".to_owned()), work);
-        let _entered = activity.enter();
-        f.set_program_input('3');
-        write_tool(&first_path, "wanted");
-        f.manager.ensure(&first, "programs", &[]);
-        if !verified {
-            let all = programs::directory(&first_path).join("programs");
-            let name = fs::read_to_string(all.join("latest")).unwrap();
-            fs::remove_file(all.join(name).join("verified")).unwrap();
-        }
-        f.launcher.with(|s| s.failing = Some((Some(101), false)));
-        f.set_program_input('4');
-        let failed = f.manager.ensure(&first, "programs", &[]);
-        assert!(matches!(failed, BuildResult::Failed { .. }));
-        f.launcher.with(|s| s.failing = None);
-
-        f.set_program_input('3');
-        write_tool(&second_path, "built here");
-        let result = f.manager.ensure(&second, "programs", &[]);
-
-        assert_eq!(matches!(result, BuildResult::Current), shared, "{class:?}");
-        let ran = tool_contents_for_check(&second_path);
-        assert_eq!(ran, if shared { "wanted" } else { "built here" });
-        assert_eq!(f.launched_builds(), if shared { 2 } else { 3 });
-    }
-}
-
-pub(crate) fn paired_program_trees(share: bool) -> (Fixture, TreeId, PathBuf, TreeId, PathBuf) {
-    let original = fixture(&format!("paired-program-trees-{share}"), false);
-    let first = tree();
-    let second = TreeId::new("tree-02").unwrap();
-    let first_path = original.dir.join("first");
-    let second_path = original.dir.join("second");
-    fs::create_dir_all(&second_path).unwrap();
-    let fixture = manager_in_trees(
-        first.clone(),
-        first_path.clone(),
-        original.git,
-        false,
-        Some((second.clone(), second_path.clone())),
-        if share {
-            ProgramScope::Machine
-        } else {
-            ProgramScope::Tree
-        },
-    );
-    // Landings compare failures and gate their later passes in landing trees.
-    lock(&fixture.landing).extend([first.clone(), second.clone()]);
-    (fixture, first, first_path, second, second_path)
-}
-
-/// A landing's first pass gated in one tree and then built the base there to compare a failure.
-/// Its next pass took another tree and built the unchanged programs a second time.
-#[test]
-fn a_landing_reuses_the_programs_its_last_pass_built_in_another_tree() {
-    use ignite_core::protocol::Class;
-
-    use crate::steps::{Kind, Steps, Work};
-
-    let steps = Steps::new(Arc::new(ignite_core::time::SystemClock));
-    let land = steps.begin(
-        Kind::Loop("landing".to_owned()),
-        Work {
-            class: Some(Class::Land),
-            ..Work::default()
-        },
-    );
-    for (case, share, landing_tree, shared) in [
-        ("landing tree", true, true, true),
-        ("a ticket's tree", true, false, false),
-        ("programs of one tree", false, true, false),
-    ] {
-        let (f, first, first_path, second, second_path) = paired_program_trees(share);
-        if !landing_tree {
-            lock(&f.landing).clear();
-        }
-        let build = |tree: &TreeId, path: &Path, text: &str| {
-            write_tool(path, text);
-            let before = f.launched_builds();
-            f.manager.ensure(tree, "programs", &[]);
-            (f.launched_builds() - before, tool_contents_for_check(path))
-        };
-        let _land = land.enter();
-        for (version, text) in [('2', "change"), ('3', "base")] {
-            f.git.set_object("a", oid(version));
-            assert_eq!(build(&first, &first_path, text), (1, text.into()));
-        }
-        f.git.set_object("a", oid('2'));
-        let expected = if shared { (0, "change") } else { (1, "again") };
-        let (builds, text) = build(&second, &second_path, "again");
-        assert_eq!((builds, text.as_str()), expected, "{case}");
-        // The program's own source, a dependency and a manifest, which selects features.
-        for edited in ["b", "a", "Cargo.toml"] {
-            f.git.set_object(edited, oid('4'));
-            assert_eq!(
-                build(&second, &second_path, edited),
-                (1, edited.into()),
-                "{case}"
-            );
-        }
     }
 }
 

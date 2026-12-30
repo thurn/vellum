@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::path::{Component, Path};
 use std::sync::{Arc, PoisonError};
 
+use ignite_core::manifest::ProgramScope;
 use ignite_core::traits::BuildResult;
 
 use super::flight::{FlightGuard, STOP_RECHECK, is_prebuild};
@@ -14,6 +15,17 @@ use crate::steps::waited::{BuildWait, waiting_with_progress};
 use crate::steps::{Activity, Kind, Waiting};
 
 impl State {
+    /// Whether another tree holds programs built from `plan`'s exact inputs that it may take. A
+    /// wait for this to change reads no file.
+    pub(super) fn held_elsewhere(&self, plan: &Plan) -> bool {
+        plan.product.program_scope == ProgramScope::Machine
+            && self.held.iter().any(|(other, hash)| {
+                *hash == plan.hash
+                    && other.product == plan.request.product
+                    && other.tree != plan.request.tree
+            })
+    }
+
     /// The answer to `plan` without a build: its product is held at these inputs, or its build
     /// failed at them and the request is not to `retry_failure`.
     fn known_result(&self, plan: &Plan, retry_failure: bool) -> Option<BuildResult> {
@@ -182,7 +194,7 @@ impl BuildManager {
         // The owner can finish before a host-build thread has dropped its reservation.
         let activity = crate::steps::current();
         let cancelled = crate::steps::leave::canceller();
-        if self.restores_programs(plan) || self.shares_programs(plan) {
+        if self.restores_programs(plan) || self.shares_programs(plan, None) {
             return BuildResult::Current;
         }
         let mut state = lock(&self.state);
@@ -190,7 +202,11 @@ impl BuildManager {
         let mut queued = None;
         // Whether it waited for outputs since it last found them free.
         let mut waited = false;
-        let builds_made = |state: &State| state.succeeded.get(&plan.request.tree).copied();
+        // The builds that have succeeded in this tree, and whether another tree has the programs.
+        let builds_made = |state: &State| {
+            let here = state.succeeded.get(&plan.request.tree).copied();
+            (here, state.held_elsewhere(plan))
+        };
         let mut looked_at = builds_made(&state);
         loop {
             if let Some(known) = state.known_result(plan, retry_failure) {
@@ -287,10 +303,9 @@ impl BuildManager {
 
     /// What the builds that `plan` waited for have left it to build.
     fn left_after_wait(&self, plan: &Plan) -> Left {
-        // The writer we waited for may have published a superset of our programs.
-        if (plan.program_source.is_some() && self.shares_programs(plan))
-            || self.covered_by_other_product(plan)
-        {
+        // The writer we waited for may have published a superset of our programs, or another
+        // tree may have built the same ones meanwhile.
+        if self.shares_programs(plan, None) || self.covered_by_other_product(plan) {
             return Left::Nothing;
         }
         // An overlapping selection may have built some or all of these packages.

@@ -5860,5 +5860,10 @@
     "label": "A landing's comparison of one named `client-test` check builds, lists and runs only that check's test binary in its package (`--test <binary>`), as it already did for the `rs` families. Before, the families that start `cargo nextest run` through a wrapper or need more than one product compiled and linked every test binary of the package: for `app_client_tests` that is `frame_allocation` and `play_allocation` beside `all`.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A landing or tip round that waits for cores, build directories or disk room takes the `vellum_scenario` or `vellum_cli` that another tree on the machine built from the same inputs meanwhile. It looked for such a copy only before it queued, and then compiled the same inputs again. In a test of two trees that ask for one program at the same inputs, the second runs no build instead of one, and a changed rule still builds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

@@ -1599,7 +1599,10 @@ Rules for trees:
   programs must need no path of the checkout that built them: a tip or idle
   check, or a landing in a landing tree, takes any copy with its exact inputs
   that another tree on the same file system keeps, newest or earlier, and builds
-  only when there is none. So a landing that compares a failure in one tree uses
+  only when there is none. It looks again when its wait for cores, directories
+  or disk room ends, and when another tree finishes those programs while it
+  waits for a directory, so two trees that ask for the same programs at once
+  build them once if the second has not started. So a landing that compares a failure in one tree uses
   the programs that a comparison in another tree built, and still runs the check
   itself. An agent's own request always builds, because the agent's next edit
   compiles from what that build leaves in the tree. A landing in its ticket tree
