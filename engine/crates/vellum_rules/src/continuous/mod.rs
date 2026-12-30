@@ -254,7 +254,8 @@ pub(crate) fn instruction<L: Layout>(
     let (duration, exiled) = until_cast::begins(run, duration);
     // An effect on a permanent spell also applies to the permanent it becomes (see CR 400.7a).
     if matches!(duration, Duration::WhileControlled | Duration::Indefinite)
-        || (duration == Duration::EndOfTurn && objects == Objects::TriggeredOn)
+        || (duration == Duration::EndOfTurn
+            && matches!(objects, Objects::TriggeredOn | Objects::Those))
     {
         on_spells(run, objects, modifications, duration)?;
     }

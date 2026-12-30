@@ -15064,5 +15064,12 @@
     "card": "Camouflage",
     "scenario": "A player leaves Camouflage's pile empty",
     "gap": "Forge's CamouflageEffect asks for each pile through PlayerController.chooseCardsForEffect as blockers would be declared, and the harness has no answer for the purpose \"blocker-pile\" there. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Intellect Devourer",
+    "scenario": "nothing is exiled once it has left in response",
+    "failure": "(Targets of PlayerB) Count are not equal (found [Grizzly Bears]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "XMage doesn't ask which card to exile once Intellect Devourer has left, since none can be exiled. Vellum still asks, so the exporter queues an answer that XMage never uses. The game ends the same."
   }
 ]
