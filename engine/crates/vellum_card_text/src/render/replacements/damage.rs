@@ -27,6 +27,9 @@ impl Ctx {
             (Replaced::Damage(matching), Rewrite::Plus(n)) => {
                 vec![self.replaced_damage(*matching, prevention::Dealt::Plus(n))]
             }
+            (Replaced::Damage(matching), Rewrite::Minus(n)) => {
+                vec![self.replaced_damage(*matching, prevention::Dealt::Less(n))]
+            }
             (Replaced::Damage(matching), Rewrite::PlusAmount(amount)) => {
                 vec![self.replaced_damage(*matching, prevention::Dealt::PlusAmount(*amount))]
             }

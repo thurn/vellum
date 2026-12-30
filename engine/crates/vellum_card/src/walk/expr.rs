@@ -201,7 +201,8 @@ impl Filter {
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
             | Filter::InCombatWith(_, objects)
-            | Filter::AttackingSameAs(objects) => {
+            | Filter::AttackingSameAs(objects)
+            | Filter::AttackingAnotherPlayerThan(objects) => {
                 objects.walk(visit);
             }
             Filter::Targets { what, .. } => match what {

@@ -247,6 +247,10 @@ impl Ctx {
                 combat::add_adjective(noun, filter);
             }
             Filter::AttackingAlone => noun.suffix("that's attacking alone".to_owned()),
+            Filter::AttackingAnotherPlayerThan(objects) => {
+                let other = self.objects(*objects);
+                noun.suffix(format!("that's attacking a different player than {other}"));
+            }
             Filter::AttackingYouOrYourPlaneswalkers => {
                 noun.suffix(ATTACKING_YOU.to_owned());
             }

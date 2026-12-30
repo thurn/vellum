@@ -177,6 +177,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked
@@ -300,6 +301,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked

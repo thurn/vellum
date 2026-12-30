@@ -430,6 +430,11 @@ impl Ctx {
                 format!("during {whose} turn, {}", before(step))
             }
             (None, TurnPoint::BeforeStep(step)) => before(step),
+            // The first combat damage step of a combat is the first-strike one where there is
+            // one (see CR 510.4), so what comes before it comes before all combat damage.
+            (None, TurnPoint::InPhaseBefore(TurnStep::FirstStrikeDamage)) => {
+                "before the combat damage step".to_owned()
+            }
             (whose, TurnPoint::InPhaseBefore(step)) => {
                 let turn = whose.map_or_else(String::new, |whose| format!(" on {whose} turn"));
                 format!(

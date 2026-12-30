@@ -616,6 +616,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingPlayerOrPlaneswalkers(_)
             | Filter::AttackingAlone
+            | Filter::AttackingAnotherPlayerThan(_)
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)
             | Filter::Unblocked

@@ -32,7 +32,8 @@ impl KeywordEffect {
             | KeywordEffect::MayPlaneswalk(player)
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Recruit { player, .. }
-            | KeywordEffect::Populate { player } => Operands {
+            | KeywordEffect::Populate { player }
+            | KeywordEffect::PopulateArriving { player, .. } => Operands {
                 players: Some(player),
                 ..Operands::NONE
             },

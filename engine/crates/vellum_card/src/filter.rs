@@ -260,6 +260,21 @@ pub enum Filter {
     /// Is attacking one of these players or a planeswalker one of them controls, never a battle.
     /// [Rules](event_docs#attackingplayerorplaneswalkers).
     AttackingPlayerOrPlaneswalkers(&'static crate::Players),
+    /// Is attacking a player, while the object named is attacking a player too, and a different
+    /// one: "Whenever this creature and another creature attack different players". Each
+    /// attacker attacks one thing (see [CR 508.1b]): the active player "announces which player,
+    /// planeswalker, or battle each of the chosen creatures is attacking." A creature attacking a
+    /// planeswalker or a battle attacks no player, as [CR 508.3a] has it: "'Whenever [a creature]
+    /// attacks [a player, planeswalker, or battle], . . .' triggers if that creature is declared
+    /// as an attacker attacking that player or permanent."
+    ///
+    /// Only the filter of [`crate::TriggerEvent::AttacksWithOther`], naming
+    /// [`crate::Objects::This`], answers it, as the attackers are declared. The generic matcher
+    /// answers false, and the card check refuses it elsewhere.
+    ///
+    /// [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
+    /// [CR 508.3a]: https://yawgatog.com/resources/magic-rules/#R5083a
+    AttackingAnotherPlayerThan(&'static crate::Objects),
     /// An attacking creature that no creature blocked, as ninjutsu's cost names it
     /// ([CR 509.1h]): "An attacking creature with one or more creatures declared as blockers
     /// for it becomes a blocked creature; one with no creatures declared as blockers for it

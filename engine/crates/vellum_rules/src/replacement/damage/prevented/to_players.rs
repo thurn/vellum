@@ -48,6 +48,7 @@ impl Change {
             | Change::MultiplyNext(_)
             | Change::Exactly(_)
             | Change::Plus(_)
+            | Change::Less(_)
             | Change::AtLeast(_)
             | Change::RedirectTo { .. }
             | Change::RedirectToChosen

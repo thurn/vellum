@@ -55,7 +55,7 @@ pub struct Run<'c, 'a, L: Layout> {
     game: &'c mut Game<'a, L>,
     resolving: &'c mut Resolution<'a, L>,
     subject: PendingTrigger<L>,
-    pub(super) registers: Registers<L>,
+    pub(crate) registers: Registers<L>,
 }
 
 impl<'c, 'a, L: Layout> Run<'c, 'a, L> {

@@ -680,6 +680,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => false,

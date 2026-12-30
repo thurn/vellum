@@ -2,7 +2,7 @@
 //!
 //! [CR 701.36]: https://yawgatog.com/resources/magic-rules/#R70136
 
-use vellum_card::{Players, Prompt, Purpose, Types};
+use vellum_card::{Arrival, Players, Prompt, Purpose, Types};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -23,11 +23,18 @@ use crate::zones::tokens;
 /// itself a copy, and a transformed double-faced token's copy enters with its back face up
 /// (see CR 707.8a). The outcome is the tokens created.
 ///
+/// [`KeywordEffect::PopulateArriving`](vellum_card::KeywordEffect::PopulateArriving) is the same
+/// action with a token that enters as `arrival` says. One that enters attacking attacks what its
+/// controller chooses (see CR 508.4) and was never declared as an attacker, so nothing triggers
+/// on it attacking. A copy that is not a creature enters tapped but not attacking (see
+/// CR 506.3a). [`Arrival::NONE`] is a plain populate.
+///
 /// [CR 701.36a]: https://yawgatog.com/resources/magic-rules/#R70136a
 /// [CR 701.36b]: https://yawgatog.com/resources/magic-rules/#R70136b
 pub(super) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
+    arrival: Arrival,
 ) -> Result<Outcome<L>, Stop> {
     let mut created = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
@@ -41,7 +48,7 @@ pub(super) fn instruction<L: Layout>(
                 choices::pick(game, resolution, player, candidates, prompt)?
             }
         };
-        created |= tokens::create_copy_of(game, player, slot)?;
+        created |= tokens::create_copy_of(run, player, slot, arrival)?;
     }
     Ok(tokens::created(run, created)?)
 }

@@ -73,6 +73,9 @@ pub(super) enum Change {
     /// Adds N to it, or to what each token of a stack deals of it: "it deals that much damage plus
     /// N instead".
     Plus(u32),
+    /// Takes N from it, or from what each token of a stack deals of it, to none at the least: "it
+    /// deals that much damage minus N instead". No prevention (see CR 614.1a).
+    Less(u32),
     /// Raises it to N, which it was below as the effects that apply were found: "that source
     /// deals damage equal to [this]'s power instead".
     AtLeast(u32),

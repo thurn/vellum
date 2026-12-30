@@ -31,6 +31,16 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     let Some(trigger) = ability.trigger() else {
         return Ok(());
     };
+    // "This creature and another creature attack different players" compares with the trigger's
+    // own creature, which only that subject names.
+    if let TriggerEvent::AttacksWithOther(Filter::AttackingAnotherPlayerThan(objects)) =
+        trigger.event
+        && !matches!((objects, trigger.subject), (Objects::This, Subject::This))
+    {
+        return Err(Malformed::NotYet(
+            "attacking different players, compared with any creature but this one",
+        ));
+    }
     if matches!(
         trigger.event,
         TriggerEvent::Draws(

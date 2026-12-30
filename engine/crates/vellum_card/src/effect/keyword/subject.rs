@@ -21,6 +21,7 @@ impl KeywordEffect {
                 | NextTime::SkipTurn(player),
             )
             | KeywordEffect::Populate { player }
+            | KeywordEffect::PopulateArriving { player, .. }
             | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::DiscardSharingNames { player, .. }
             | KeywordEffect::ManaOfMilledSymbols(player)

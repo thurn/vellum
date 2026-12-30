@@ -347,6 +347,10 @@ impl Ctx {
     }
 
     /// A rule change from a resolving spell or ability, with how long it lasts.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one case per wording of a rule change"
+    )]
     pub(super) fn change_rule(&mut self, rule: &RuleChange, duration: Duration) -> Vec<String> {
         let next = self.during_next_turn(rule, duration);
         let lock = next.or_else(|| self.untap_lock(rule, duration));
@@ -422,6 +426,10 @@ impl Ctx {
         if let (Governed::BlockedBy { attackers, by }, Duration::EndOfTurn) = (rule.what, duration)
         {
             return vec![self.blocking_restriction(attackers, by, " this turn")];
+        }
+        // "This creature can't be blocked this combat."
+        if let (Governed::BeBlocked(_), Duration::EndOfCombat) = (rule.what, duration) {
+            return vec![format!("{} this combat", self.rule_change(rule))];
         }
         // "This creature assigns no combat damage this turn", or "this combat".
         if let Governed::AssignsCombatDamage { creatures, by } = rule.what

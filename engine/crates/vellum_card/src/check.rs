@@ -258,6 +258,7 @@ const fn check_abilities(
             ability: &abilities[i],
             for_a_player: abilities[i].replaces_draws(),
             for_an_object: false,
+            of_each_attacker: false,
             in_saved_count: false,
             vote_options: 0,
             voted_for: crate::effect::VotedFor::Nothing,
@@ -483,6 +484,9 @@ struct Scope<'a> {
     for_a_player: bool,
     /// Within an [`Effect::ForEachObject`].
     for_an_object: bool,
+    /// Within a modification of attacking creatures by a resolving effect, which reads
+    /// [`crate::Players::DefendingPlayer`] for each creature it applies to (CR 508.5).
+    of_each_attacker: bool,
     /// Within the body of an [`Effect::WithSavedCount`], which reads its number.
     in_saved_count: bool,
     /// Within what a [`crate::ChoiceEffect::Vote`] does with its votes, how many options it has.

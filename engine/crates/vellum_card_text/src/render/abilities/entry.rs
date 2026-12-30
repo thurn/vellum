@@ -93,6 +93,7 @@ impl Ctx {
             | KeywordEffect::PutFaceDownWithNotedName { .. }
             | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::PopulateArriving { .. }
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)

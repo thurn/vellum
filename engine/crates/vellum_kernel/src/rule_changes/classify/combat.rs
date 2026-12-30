@@ -66,7 +66,10 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         ) => {
             for_controller(RuleKind::PlayerCantBeAttacked)
         }
-        (Governed::BlockAnyNumber(Objects::This | Objects::Target(_)), When::AsUsual) => {
+        (
+            Governed::BlockAnyNumber(Objects::This | Objects::AttachedTo | Objects::Target(_)),
+            When::AsUsual,
+        ) => {
             for_controller(RuleKind::BlockAnyNumber)
         }
         (

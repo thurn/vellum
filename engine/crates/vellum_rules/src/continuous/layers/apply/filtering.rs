@@ -269,6 +269,7 @@ pub(super) fn passes<L: Layout>(
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::HasWarp
         | Filter::WasKicked
         | Filter::Warped
@@ -484,6 +485,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
+        | Filter::AttackingAnotherPlayerThan(_)
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)
         | Filter::Unblocked

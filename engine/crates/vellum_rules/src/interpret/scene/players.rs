@@ -90,6 +90,11 @@ impl<L: Layout> Scene<'_, L> {
     ///
     /// [CR 508.5]: https://yawgatog.com/resources/magic-rules/#R5085
     fn defending_player(&self) -> PlayerSet {
+        if self.registers.each_attacks {
+            return (self.registers.each)
+                .and_then(|attacker| self.s.defending_player(attacker))
+                .map_or(PlayerSet::NOBODY, PlayerSet::only);
+        }
         if self.subject.info.object.is_some() || self.subject.info.carries_group() {
             return PlayerSet::only(self.event_player());
         }

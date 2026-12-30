@@ -183,6 +183,18 @@ pub const fn populate() -> Effect {
     Effect::Keyword(&POPULATE)
 }
 
+static POPULATE_ATTACKING: KeywordEffect = KeywordEffect::PopulateArriving {
+    player: Players::You,
+    arrival: &crate::Arrival::attacking(Players::EachOpponent),
+};
+
+/// "Populate. The token enters tapped and attacking." ([`KeywordEffect::PopulateArriving`]), as
+/// Ghired, Conclave Exile says: its controller chooses which defending player, planeswalker or
+/// battle the token attacks (see CR 508.4).
+pub const fn populate_attacking() -> Effect {
+    Effect::Keyword(&POPULATE_ATTACKING)
+}
+
 /// The largest N of [`firebending`].
 pub const FIREBENDING_MOST: u8 = 10;
 

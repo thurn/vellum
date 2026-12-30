@@ -249,6 +249,10 @@ impl Scope<'_> {
             return Err(Malformed::ChosenValues);
         }
         match filter {
+            // A trigger's event filters are not checked here, so the one reader is not refused.
+            Filter::AttackingAnotherPlayerThan(_) => Err(Malformed::NotYet(
+                "attacking a different player outside \"and another creature attack different players\"",
+            )),
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn)
             | Filter::ChosenNumberIs([Stat::PowerParity]) => Ok(()),
             // Only a player target reads the life lost or the attacks, which the targets check allows

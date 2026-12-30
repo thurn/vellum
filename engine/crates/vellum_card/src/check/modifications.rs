@@ -180,7 +180,16 @@ impl Scope<'_> {
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)
                 | Modification::AddEveryCreatureType
-                | Modification::CopyCreatureTypesFrom(_) => self.modification(&modifications[i]),
+                | Modification::CopyCreatureTypesFrom(_) => {
+                    let scope = Scope {
+                        of_each_attacker: matches!(
+                            modifications[i],
+                            Modification::ModifyPtBy { .. }
+                        ) && objects.are_all_attacking(),
+                        ..self
+                    };
+                    scope.modification(&modifications[i])
+                }
                 Modification::Lend(lent) => self.resolved_loan(objects, lent),
             };
             checked = both(checked, part);

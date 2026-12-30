@@ -1,6 +1,7 @@
-//! How much damage is left once an ability has prevented some of what each source deals.
+//! How much damage is left once an ability has prevented or taken off some of what each source
+//! deals.
 //!
-//! Implements: none. The damage module applies the prevention effects.
+//! Implements: none. The damage module applies the effects.
 
 use vellum_kernel::{Number, UnsignedNumber as _};
 
@@ -8,7 +9,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 
 /// What is left of `amount` damage that `sources` tokens of a stack, or 1 source, deal together, once
-/// `n` of what each of them deals is prevented.
+/// `n` of what each of them deals is prevented or taken off.
 pub(super) fn less_each<L: Layout>(
     amount: L::Count,
     n: u32,

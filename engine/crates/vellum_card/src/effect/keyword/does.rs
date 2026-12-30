@@ -36,6 +36,7 @@ impl KeywordEffect {
             | KeywordEffect::Mobilize { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::PopulateArriving { .. }
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)
@@ -161,6 +162,7 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
+            | KeywordEffect::PopulateArriving { .. }
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)

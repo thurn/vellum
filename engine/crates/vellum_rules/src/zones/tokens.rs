@@ -644,16 +644,31 @@ pub(crate) fn create_sized<L: Layout>(
     create_batch(game, creator, what, count, entry, x.is_zero())
 }
 
-/// Creates one token under `controller`'s control that is a copy of the token in `slot`, as
-/// populate does, with the X or the creator the token remembers ([`inherited`]).
+/// Creates one token that `player` creates, a copy of the token in `slot`, as populate does, with
+/// the X or the creator the token remembers ([`inherited`]), arriving as `arrival` says
+/// ([`arrival::arrive`]).
 pub(crate) fn create_copy_of<L: Layout>(
-    game: &mut Game<'_, L>,
-    controller: Seat,
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
     slot: L::Slot,
-) -> Result<Bitboard<L::Slot>, Full> {
-    let (s, t) = (&*game.state, game.table);
+    arrival: Arrival,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let t = run.game().table;
+    let s = run.state();
     let what = s.copiable(slot).with_flipped_status(t, false);
-    let entry = Entry::default().inheriting(inherited(t, what, s.inherited(slot)));
-    let creator = crate::replacement::creator(game, controller)?;
-    create_batch(game, creator, what, L::Count::ONE, entry, true)
+    let kept = inherited(t, what, s.inherited(slot));
+    let counters = arrival::counters(run, arrival)?;
+    let defending = attacked_players(run, arrival);
+    let (game, resolution) = run.resolving();
+    arrival::arrive(
+        game,
+        resolution,
+        player,
+        (arrival, counters),
+        defending,
+        |game, creator, entry, may_stack| {
+            let entry = entry.inheriting(kept);
+            create_batch(game, creator, what, L::Count::ONE, entry, may_stack)
+        },
+    )
 }
