@@ -3,8 +3,9 @@
 //!
 //! Implements: none. Evaluates one definition of the parent module's (see CR 604.3).
 
-use vellum_card::{Amount, Players};
+use vellum_card::{Amount, ChosenKind, Players};
 
+use crate::chosen::ChosenValue;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::state::State;
@@ -23,8 +24,12 @@ const fn highest_life(amount: &Amount) -> Option<Players> {
 }
 
 /// Whether `amount` is a definition [`State::signed_definition`] reads: the highest life total
-/// among players, half of it, or a number or your life total minus it.
+/// among players, half of it, or a number or your life total minus it. Or one that
+/// [`State::chosen_definition`] reads.
 pub(crate) const fn reads(amount: &Amount) -> bool {
+    if reads_chosen_number(amount) {
+        return true;
+    }
     let highest = if let Amount::Half { of, .. }
     | Amount::Difference(Amount::Fixed(_) | Amount::Life(Players::You), of) =
         amount
@@ -34,6 +39,21 @@ pub(crate) const fn reads(amount: &Amount) -> bool {
         amount
     };
     highest_life(highest).is_some()
+}
+
+/// The number that the chosen number is taken from, if `amount` is a number minus it: "its toughness
+/// is equal to 7 minus that number".
+const fn less_the_chosen_number(amount: &Amount) -> Option<u8> {
+    if let Amount::Difference(&Amount::Fixed(from), &Amount::ChosenNumber) = *amount {
+        Some(from)
+    } else {
+        None
+    }
+}
+
+/// Whether `amount` is the chosen number, or a number minus it.
+const fn reads_chosen_number(amount: &Amount) -> bool {
+    matches!(amount, Amount::ChosenNumber) || less_the_chosen_number(amount).is_some()
 }
 
 /// Whether `amount` depends on who "you" are: Malignus's "the highest life total among your
@@ -70,6 +90,22 @@ impl<L: Layout> State<L> {
             }));
         }
         self.highest_life(amount, you)
+    }
+
+    /// `amount` as a definition of power or toughness reads it of the number that the permanent in
+    /// `slot` last chose, or of 0 where it chose none, as in every other zone. `None` for any other
+    /// amount.
+    pub fn chosen_definition(&self, amount: &Amount, slot: Option<L::Slot>) -> Option<i64> {
+        if !reads_chosen_number(amount) {
+            return None;
+        }
+        let value = slot.and_then(|slot| self.chosen_of(slot, ChosenKind::ANY_NUMBER));
+        let chosen = if let Some(ChosenValue::Number(n)) = value {
+            i64::from(n)
+        } else {
+            0
+        };
+        Some(less_the_chosen_number(amount).map_or(chosen, |from| i64::from(from) - chosen))
     }
 
     /// The value of `amount` if it says "the highest life total among" players, and 0 among

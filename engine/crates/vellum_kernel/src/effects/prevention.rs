@@ -655,6 +655,7 @@ impl<L: Layout> State<L> {
                 | Payload::CardAbility(..)
                 | Payload::CardJumpStart
                 | Payload::CardEscape(_)
+                | Payload::Lingering(_)
                 | Payload::CastOncePerType(..)
                 | Payload::Mana(_) => None,
             })

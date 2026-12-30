@@ -201,6 +201,19 @@ fn graveyard_types<L: Layout>(
                 Graveyards::Theirs
             },
         ),
+        GraveyardScope::Chosen => {
+            let chosen = obs.shown().chosen_player(slot)?;
+            (
+                PlayerSet::only(chosen),
+                if obs.shares_zones() {
+                    Graveyards::Shared
+                } else if obs.viewer() == chosen {
+                    Graveyards::Yours
+                } else {
+                    Graveyards::Theirs
+                },
+            )
+        }
         GraveyardScope::AttachedController => {
             let host = obs.object(slot).attached_to()?;
             if obs.object(host).zone() != Zone::Battlefield {

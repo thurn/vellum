@@ -49,6 +49,7 @@ mod entry_choice;
 pub mod extra_turn;
 mod hash;
 mod kinds;
+mod lingering;
 mod mana;
 mod moves;
 mod next_draw;
@@ -80,6 +81,7 @@ pub use cost::CostChange;
 pub use damage::{DamageEffect, DamageEffectAt};
 pub use entry_choice::EntryCopy;
 use kinds::Kinds;
+pub use lingering::{Lingering, LingeringEffect};
 pub use mana::ManaEffect;
 pub use moves::{CastReplacement, MoveReplacement};
 pub use next_draw::{NextDraw, NextDrawAt};
@@ -237,6 +239,9 @@ pub enum Continuous<L: Layout = Small> {
     /// the duration ends (see CR 702.138a).
     CardEscape(ObjectRef<L>, u8),
     CastOncePerType(Seat, ObjectRef<L>),
+    /// Goes on applying a static ability whose permanent has left the battlefield
+    /// ([`State::start_lingering`]).
+    Lingering(Lingering),
 }
 
 pub use continuous::Subject;
@@ -391,6 +396,8 @@ pub enum Payload<L: Layout = Small> {
     CastOncePerType(ObjectRef<L>, vellum_card::Types),
     /// Gives the affected permanent the rules text of these values ([`Continuous::RulesText`]).
     RulesText(Copiable<L>),
+    /// Applies a static ability whose permanent has left ([`Continuous::Lingering`]).
+    Lingering(Lingering),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -528,6 +535,7 @@ impl<L: Layout> Effects<L> {
                         | Payload::Text(_)
                         | Payload::RulesText(_)
                         | Payload::Mana(_)
+                        | Payload::Lingering(_)
                 );
                 done.copy |= matches!(e.payload, Payload::Copy(_));
             }

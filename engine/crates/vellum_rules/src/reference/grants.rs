@@ -368,6 +368,9 @@ fn passes<L: Layout>(
     words: &Words,
 ) -> bool {
     let inner = |filter| passes(s, t, filter, from, slot, words);
+    if let Filter::OneOf(Objects::AttachedTo) = filter {
+        return s.object(from).attached_to() == Some(slot);
+    }
     if let Filter::OneOf(Objects::This) = filter {
         from == slot
     } else if let Some(host) = attached_to_a(filter) {

@@ -57,6 +57,8 @@ pub(super) fn reader<L: Layout>(s: &Rederive<'_, L>, a: &Apply<L>) -> Option<app
                 (player, Words::NONE, Some(at))
             } else if let Target::Graveyard { you, slot } = a.target {
                 (you, s.words_of(slot), None)
+            } else if let Target::Lingering { you, .. } = a.target {
+                (you, Words::NONE, None)
             } else {
                 return None;
             };

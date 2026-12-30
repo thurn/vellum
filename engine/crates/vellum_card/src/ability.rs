@@ -31,6 +31,7 @@ mod inspect;
 mod keywords;
 mod leveler;
 mod limit;
+mod lingering;
 mod modal;
 mod mounts;
 mod of_kind;
@@ -294,6 +295,8 @@ const ANY_PLAYER: u16 = 1 << 11;
 const EXCEPT_IF_EMBALMED: u16 = 1 << 12;
 /// Only the player whose effect granted it activates it ([`Ability::only_granter`]).
 const ONLY_GRANTER: u16 = 1 << 13;
+/// Its effect outlasts its permanent until end of turn ([`Ability::lingering`]).
+const LINGERS: u16 = 1 << 14;
 
 /// The builders: one for each kind of ability.
 impl Ability {

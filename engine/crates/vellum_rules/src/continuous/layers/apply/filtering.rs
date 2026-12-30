@@ -23,7 +23,7 @@ pub(super) use counts::{
 };
 
 /// The player the permanent with the ability chose, if it has chosen one.
-fn chosen_by<L: Layout>(s: &Rederive<'_, L>, by: Reader) -> Option<crate::ids::Seat> {
+pub(super) fn chosen_by<L: Layout>(s: &Rederive<'_, L>, by: Reader) -> Option<crate::ids::Seat> {
     by.at.and_then(|at| s.chosen_player(s.battlefield()[at]))
 }
 
@@ -220,6 +220,10 @@ pub(super) fn passes<L: Layout>(
         Filter::Blocking => s.object(s.battlefield()[i]).is_blocking(),
         // "Yuna and enchantment creatures you control": the permanent with the ability.
         Filter::OneOf(vellum_card::Objects::This) => by.at == Some(i),
+        // "Creatures you control other than enchanted creature": what it is attached to.
+        Filter::OneOf(vellum_card::Objects::AttachedTo) => (by.at)
+            .and_then(|at| s.object(s.battlefield()[at]).attached_to())
+            .is_some_and(|host| host == s.battlefield()[i]),
         Filter::Not(filter) => !passes(s, t, *filter, i, by),
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),

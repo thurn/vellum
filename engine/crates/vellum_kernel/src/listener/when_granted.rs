@@ -63,6 +63,8 @@ pub fn read_when_granted(ability: &Ability) -> bool {
                 .layer()
                 .is_some_and(|spec| !matches!(spec.affected, vellum_card::Objects::Everywhere(_)))
                 && ability.replacement().is_none()
+                // Only an ability of the permanent's own face outlasts it.
+                && !ability.lingers()
         }
         // An Aura's enchant ability is what its spell ability targets. See CR 702.5a:
         // "The enchant ability restricts what an Aura spell can target and what an Aura can

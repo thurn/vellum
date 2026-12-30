@@ -451,4 +451,8 @@ with_first_capabilities! {
     /// ([`Condition::AttackedPlayerThisTurnWith`]), so the declaration of attackers notes it
     /// ([`crate::State::note_attacked_with`]).
     AttackedPlayersWith = 329,
+    /// The effect of a static ability goes on until end of turn after its permanent leaves the
+    /// battlefield ([`vellum_card::Ability::lingering`]), so each batch of moves looks for such a
+    /// permanent, and the layers look for effects that outlived theirs.
+    Lingers = 324,
 }

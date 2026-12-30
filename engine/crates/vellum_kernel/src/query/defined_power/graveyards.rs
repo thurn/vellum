@@ -54,7 +54,7 @@ impl<L: Layout> State<L> {
             GraveyardScope::All => self.zone_owners(Zone::Graveyard),
             GraveyardScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
             GraveyardScope::Opponents => you.map_or(PlayerSet::NOBODY, |u| self.opponents_of(u)),
-            GraveyardScope::AttachedController => PlayerSet::NOBODY,
+            GraveyardScope::AttachedController | GraveyardScope::Chosen => PlayerSet::NOBODY,
         }
     }
 

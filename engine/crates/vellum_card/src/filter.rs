@@ -130,8 +130,10 @@ pub enum Filter {
     SharesNameWithAnother(&'static Filter),
     /// Is one of these objects, which the resolution names. Under [`Filter::Not`] it is Saw's
     /// "a permanent other than that creature or this Equipment". An object that has left is a
-    /// new object ([CR 400.7]), so it is none of them. Only the instructions of a resolving
-    /// spell or ability read it ([`Filter::compares_names`]), and a target reads "other" of
+    /// new object ([CR 400.7]), so it is none of them. The instructions of a resolving
+    /// spell or ability read it ([`Filter::compares_names`]), a static ability reads it of its own
+    /// permanent and of what that is attached to ([`crate::Objects::This`],
+    /// [`crate::Objects::AttachedTo`]), and a target reads "other" of
     /// [`crate::Objects::This`] in one alternative: "creatures and/or other planeswalkers".
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
