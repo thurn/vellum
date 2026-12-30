@@ -1,8 +1,7 @@
 //! "For each opponent, tap up to one untapped creature you control. When you do, ..."
 //! ([`vellum_card::JointChoice::TapOneForEach`]).
 //!
-//! Implements: none. The tap module declares tapping, and the delayed-trigger module reflexive
-//! abilities.
+//! Implements: none. The tap and delayed-trigger modules declare these rules.
 
 use vellum_card::{AbilityIx, Filter, Objects, Players, Prompt, Purpose};
 
@@ -18,7 +17,7 @@ use crate::table::Capability;
 /// in turn order from the active player and never one picked already, as the instruction is reached
 /// (see CR 608.2d). A player for whom nothing is left is passed over. Then all of them are tapped
 /// as one event, and the reflexive ability at `then` triggers once for each that became tapped
-/// ([CR 603.12a]): "the reflexive triggered ability will trigger once for each of those times." Each
+/// (see [CR 603.12a]): "the reflexive triggered ability will trigger once for each of those times." Each
 /// keeps the player its permanent was picked for and that permanent. The outcome is every permanent
 /// tapped.
 ///

@@ -403,9 +403,9 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// The player who cast the spell in `slot`, whoever controls it now ([CR 112.2]): "A spell's
+    /// The player who cast the spell in `slot`, whoever controls it now (see [CR 112.2]): "A spell's
     /// controller is, by default, the player who put it on the stack." None for a copy that was not
-    /// cast ([CR 707.10]): "a copy of a spell isn't cast". A game asks only with
+    /// cast (see [CR 707.10]): "a copy of a spell isn't cast". A game asks only with
     /// [`crate::Capability::RemembersCast`], which has a cast copy of a card remember it.
     ///
     /// [CR 112.2]: https://yawgatog.com/resources/magic-rules/#R1122
