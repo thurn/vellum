@@ -35,6 +35,28 @@ struct Command {
     outcome: Outcome,
 }
 
+impl Command {
+    /// The part of `command` between `from` and `to`, or nothing when it has none.
+    fn within(command: handles::RepairCommand, from: Timestamp, to: Timestamp) -> Option<Self> {
+        let started = Timestamp::parse(&command.started).ok()?.max(from);
+        let finished = match command.finished {
+            Some(end) => Some(Timestamp::parse(&end).ok()?).filter(|end| *end <= to),
+            None => None,
+        };
+        let at = finished.unwrap_or(to);
+        let outcome = finished.map_or(Outcome::Unfinished, |_| {
+            Outcome::of(&command.state, command.exit)
+        });
+        (at > started).then_some(Self {
+            handle: command.id,
+            verb: command.verb,
+            started,
+            at,
+            outcome,
+        })
+    }
+}
+
 /// How a repair command stood when the next landing started. A later ending is not read, so
 /// that measuring the same gap again gives the same answer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
@@ -296,24 +318,7 @@ impl RetryRecords {
             &retry.started_at,
         )?
         .into_iter()
-        .filter_map(|command| {
-            let started = Timestamp::parse(&command.started).ok()?.max(from);
-            let finished = match command.finished {
-                Some(end) => Some(Timestamp::parse(&end).ok()?).filter(|end| *end <= to),
-                None => None,
-            };
-            let at = finished.unwrap_or(to);
-            let outcome = finished.map_or(Outcome::Unfinished, |_| {
-                Outcome::of(&command.state, command.exit)
-            });
-            (at > started).then_some(Command {
-                handle: command.id,
-                verb: command.verb,
-                started,
-                at,
-                outcome,
-            })
-        })
+        .filter_map(|command| Command::within(command, from, to))
         .collect();
 
         let (gap, spans) = RetryGap::between(from, to, preceding, commands);

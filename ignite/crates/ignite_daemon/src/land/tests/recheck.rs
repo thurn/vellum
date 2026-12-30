@@ -108,6 +108,21 @@ fn a_recheck_that_passes_runs_the_full_gate_which_answers_it_from_the_cache_and_
     }
 }
 
+fn assert_retry_breakdown(breakdown: &serde_json::Value, text: &str) {
+    assert_eq!(breakdown["preceding"], "check-failed");
+    // The repeated test ran wholly beside the build, so it adds a command and no time.
+    assert_eq!(
+        breakdown["by_command"],
+        serde_json::json!([
+            { "verb": "run", "outcome": "succeeded", "commands": 1, "seconds": 5.0 },
+            { "verb": "test", "outcome": "failed", "commands": 2, "seconds": 15.0 },
+        ])
+    );
+    assert!(!breakdown.to_string().contains("secret_filter"));
+    let line = "(1 run succeeded for 5 s, 2 test failed for 15 s), with 13 s unattributed";
+    assert!(text.contains(line), "{text}");
+}
+
 #[test]
 fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
     use ignite_core::ids::{SessionId, TreeId};
@@ -181,19 +196,7 @@ fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
         assert_eq!(commands.len(), 3);
         assert_eq!(commands[0]["handle"], test.as_str());
         assert_eq!(commands[1]["handle"], build.as_str());
-        let breakdown = &timeline["retry"]["breakdown"];
-        assert_eq!(breakdown["preceding"], "check-failed");
-        // The repeated test ran wholly beside the build, so it adds a command and no time.
-        assert_eq!(
-            breakdown["by_command"],
-            serde_json::json!([
-                { "verb": "run", "outcome": "succeeded", "commands": 1, "seconds": 5.0 },
-                { "verb": "test", "outcome": "failed", "commands": 2, "seconds": 15.0 },
-            ])
-        );
-        assert!(!breakdown.to_string().contains("secret_filter"));
-        let line = "(1 run succeeded for 5 s, 2 test failed for 15 s), with 13 s unattributed";
-        assert!(landed.text.contains(line), "{}", landed.text);
+        assert_retry_breakdown(&timeline["retry"]["breakdown"], &landed.text);
 
         crate::outbox::flush(&open(), world.hub.as_ref()).unwrap();
         let records = world.hub.hub.stored_records();
