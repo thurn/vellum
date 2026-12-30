@@ -7,6 +7,7 @@
 //! Whenever this creature deals combat damage to a player, look at that player's hand. You may cast
 //! a spell from among those cards without paying its mana cost.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
