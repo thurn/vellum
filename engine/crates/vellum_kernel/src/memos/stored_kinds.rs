@@ -148,7 +148,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PaidCounters(..)
             | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_) => Kinds::MANA_SPENT,
-            Memo::Drawn => Kinds::DRAWN,
+            Memo::Drawn | Memo::AssistUndone(_) => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
         }
     }

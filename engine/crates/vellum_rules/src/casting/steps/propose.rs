@@ -191,6 +191,7 @@ pub(crate) fn begin_cast<L: Layout>(
         }
         s.admit_offered(t, slot);
     }
+    let undone = super::super::assist::undone_before(s, t, slot);
     // The player who casts a card from a shared library or graveyard takes it.
     crate::stack::trigger::played_exiled_with(s, t, player, slot)?;
     event::move_one_by(s, t, sink, player, slot, Zone::Stack, Reason::Cast)?;
@@ -218,6 +219,9 @@ pub(crate) fn begin_cast<L: Layout>(
             paid: None,
         }),
     )?;
+    if let Some(mana) = undone {
+        s.note_undone_assist(spell.slot(), mana)?;
+    }
     parts::kept::set_apart_for_top(s, t, sink)?;
     super::super::stack::remember_cast_from(s, t, spell, face, card, from)?;
     if let Some(permission) = permission {

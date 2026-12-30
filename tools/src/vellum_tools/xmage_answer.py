@@ -11,6 +11,7 @@ from .card_facts import (
     Unsupported,
 )
 from . import (
+    assist_trace,
     xmage_arrange,
     oracle_choices,
     xmage_behold,
@@ -124,6 +125,14 @@ def queue_answer(
         return
     if (asked := action.get("purpose", p.purpose)) in TAPPED_FOR_A_SPELL:
         raise Unsupported("convoke or improvise outside a scripted priority cast")
+    if asked in (assist_trace.HELPER, assist_trace.PAY):
+        if cast(Json, action["pick"]).get("n") or "player" in cast(
+            Json, action["pick"]
+        ):
+            # XMage's test player reaches its assist action only while every mana of every payment
+            # in the game is paid by a scripted click.
+            raise Unsupported("another player paying with assist")
+        return
     who = exporter.player(action["player"])
     kind = cast(str, action["kind"])
     pick = cast(Json, action["pick"])

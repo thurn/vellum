@@ -96,6 +96,9 @@ fn casting_keeps<L: Layout>(
     move |after, cost| {
         let entry = top(after);
         let paying = owed::paying(after, t, &c);
+        if c.assisting().is_some() {
+            return mana::payable(after, t, c.player, cost, Bitboard::EMPTY, paying);
+        }
         let spent = spent_by_entry(after, t, entry);
         if let Some(other) = PermanentCost::of_entry(after, t, entry, c.cost_choice()) {
             return other

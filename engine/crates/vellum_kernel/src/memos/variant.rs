@@ -153,6 +153,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExileOfferedTo(_)
             | Memo::ExiledBy(_)
             | Memo::MadeExiledBy(_)
+            | Memo::AssistUndone(_)
             | Memo::ExiledThisTurnBy(_)
             | Memo::SurveilledBy(_)
             | Memo::MilledThisTurn
@@ -221,6 +222,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::Kicked(_)
                     | Memo::PaidCounters(..)
                     | Memo::GiftTo(_)
+                    | Memo::AssistUndone(_)
                     | Memo::Chosen(ChosenValue::CreatureType(_))
                     | Memo::CostAttackedPlayer(_)
                     | Memo::CostAttackedPlaneswalker(_)
@@ -232,6 +234,7 @@ impl<L: Layout> Memo<L> {
                     self,
                     Memo::CostAttackedPlayer(_)
                         | Memo::CostAttackedPlaneswalker(_)
+                        | Memo::AssistUndone(_)
                         | Memo::Chosen(_)
                 ))
             || (matches!(zone, Zone::Hand | Zone::Graveyard)
@@ -481,6 +484,7 @@ impl<L: Layout> Memo<L> {
             Memo::SpellTakenFrom(player) => Memo::SpellTakenFrom(player),
             Memo::ExiledBy(player) => Memo::ExiledBy(player),
             Memo::MadeExiledBy(player) => Memo::MadeExiledBy(player),
+            Memo::AssistUndone(mana) => Memo::AssistUndone(mana),
             Memo::ExiledThisTurnBy(player) => Memo::ExiledThisTurnBy(player),
             Memo::SurveilledBy(player) => Memo::SurveilledBy(player),
             Memo::MilledThisTurn => Memo::MilledThisTurn,
@@ -662,9 +666,10 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_) => Zone::Stack,
-            Memo::Drawn | Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => {
-                Zone::Hand
-            }
+            Memo::Drawn
+            | Memo::AssistUndone(_)
+            | Memo::CostAttackedPlayer(_)
+            | Memo::CostAttackedPlaneswalker(_) => Zone::Hand,
         }
     }
 }

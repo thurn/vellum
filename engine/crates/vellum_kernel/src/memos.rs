@@ -36,6 +36,7 @@ use crate::store::{Duration, Ended, Store};
 use crate::table::GameTable;
 use vellum_card::OneAtATime;
 
+mod assist;
 mod attacks;
 mod blocks;
 mod combat;
@@ -216,9 +217,8 @@ impl<L: Layout> Store<L> for Memos<L> {
         self.end(|e| e.slot != slot)
     }
 
-    /// Convoke, crew, buried and drawn memos last until cleanup ([`Duration::EndOfTurn`]), and so does a
-    /// permanent's saddled status ([`ObjectMarks::SADDLED`]); every other memo lasts as long
-    /// as its object and no longer.
+    /// Convoke, crew, buried and drawn memos and a permanent's saddled status
+    /// ([`ObjectMarks::SADDLED`]) last until cleanup ([`Duration::EndOfTurn`]), the rest with their object.
     #[inline]
     fn expire(&mut self, ended: Duration) -> Ended {
         if ended != Duration::EndOfTurn {

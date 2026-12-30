@@ -123,6 +123,8 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             && profile.asks_targets.contains(d.player)
             && matches!(d.candidates, Candidates::Objects(able)
                 if able.sole().is_some_and(|slot| s.object(slot).zone() == Zone::Hand))
+        // The only player who could help to pay, whom the caster still chooses to ask.
+        || d.prompt.purpose == Purpose::AssistHelper && profile.asks_targets.contains(d.player)
         || d.kind == DecisionKind::Target
             && profile.asks_targets.contains(d.player)
             && (matches!(s.pending(), Pending::Casting(c) if !c.triggered())

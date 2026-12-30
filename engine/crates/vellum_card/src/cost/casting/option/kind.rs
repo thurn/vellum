@@ -62,6 +62,7 @@ pub enum OptionKind {
     ReducingTap,
     RemoveCountersForReduction,
     MoreThanMeetsTheEye,
+    Assist,
 }
 
 impl CastingOption {
@@ -129,6 +130,7 @@ impl CastingOption {
                 OptionKind::ReducingExileFromGraveyard
             }
             CastingOption::ReducingTap { .. } => OptionKind::ReducingTap,
+            CastingOption::Assist => OptionKind::Assist,
             CastingOption::RemoveCountersForReduction { .. } => {
                 OptionKind::RemoveCountersForReduction
             }

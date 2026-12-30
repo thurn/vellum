@@ -412,6 +412,13 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             return Some(Refusal::Mana);
         };
         let refusal = left_refusal(x, choice, cost, 0);
+        if t.can(Capability::Assist) && matches!(refusal, Some(Refusal::Mana)) {
+            let way = (slot, face_index, face, costs);
+            let rest = super::assist::helped(s, t, player, way, from, cost, &now.probe);
+            if rest.is_some_and(|rest| left_refusal(x, choice, rest, 0).is_none()) {
+                return None;
+            }
+        }
         if refusal.is_some()
             && super::color_for_life::possible(t)
             && payment::pays_with_life(s, t, now, slot, face, costs, x, base, &|cost, life| {

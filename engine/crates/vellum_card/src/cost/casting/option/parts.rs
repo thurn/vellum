@@ -331,6 +331,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::Assist
             | CastingOption::Aftermath => ManaCost::NONE,
         }
     }
@@ -413,6 +414,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::Assist
             | CastingOption::FromGraveyardAltExiled { .. }
             | CastingOption::FromExile
             | CastingOption::Aftermath => &[],

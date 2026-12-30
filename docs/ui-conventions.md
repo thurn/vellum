@@ -2782,6 +2782,13 @@ recordings do not show them.
   panel, even after a change of control. A resolving ability stays on the stack
   while its controller chooses any sector, even an empty one. When blocking is
   restricted to the same sector, the usual outlines show legal blocks.
+- **Assist.** The caster of a spell with assist announces X and its targets as
+  usual, and then picks a portrait under "Choose a player to help pay.", as a
+  chosen player is picked. Submit asks that player, Decline asks nobody and
+  Cancel takes the cast back. The player chosen sets a number under "Pay how
+  much?", with one button, Pay, between the steps, as the amount of a payment is
+  set. 0 declines. If the caster can't pay the rest, the card goes back to where
+  it was cast from and the caster has priority again.
 - **Attack triggers that count attackers.** Battalion and other abilities that
   count attackers go on the stack after attackers are declared. They use the
   usual trigger presentation without a separate attacker count.

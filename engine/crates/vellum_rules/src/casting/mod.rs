@@ -17,6 +17,7 @@ pub(crate) mod added_part;
 mod adventure;
 mod any_mana;
 mod any_number;
+mod assist;
 mod card_stats;
 mod chosen_opponent;
 pub(crate) mod color_for_life;

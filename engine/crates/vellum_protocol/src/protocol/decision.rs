@@ -194,6 +194,7 @@ impl From<CastingOption> for CastingName {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::Assist
             | CastingOption::RemoveCountersForReduction { .. } => CastingName::Additional,
             CastingOption::Keyed { keyword, .. } | CastingOption::KeyedParts { keyword, .. } => {
                 match keyword {

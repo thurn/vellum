@@ -145,7 +145,7 @@ fn paid_costs<L: Layout>(
             | CastingOption::BuybackParts { .. }
             | CastingOption::Entwine { .. }
             | CastingOption::Multikicker(_)
-            | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::RemoveCountersForReduction { .. }
+            | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. } | CastingOption::Assist | CastingOption::RemoveCountersForReduction { .. }
             | CastingOption::Aftermath => None,
         })
         .collect();

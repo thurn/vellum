@@ -541,4 +541,7 @@ with_first_capabilities! {
     /// so each card an ability exiles remembers which card's ability did so
     /// ([`crate::Memo::ExiledByAbilityOf`]).
     LendsAbilities = 400,
+    /// A spell has assist ([`vellum_card::CastingOption::Assist`]), so paying for a spell asks
+    /// whether another player helps, and what a player can pay for counts that help.
+    Assist = 434,
 }

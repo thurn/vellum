@@ -15399,5 +15399,17 @@
     "card": "First Responder",
     "scenario": "generated 58: reach P1's upkeep before drawing on the battlefield",
     "gap": "The exporter writes a choice command that XMage's choice of a creature to return does not accept, so XMage fails with \"Found wrong choice command\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Game Plan",
+    "scenario": "Too little help returns Game Plan to its owner's hand with nothing tapped",
+    "gap": "XMage's test player reaches its assist action only while every payment of mana in the game is a scripted click."
+  },
+  {
+    "oracle": "forge",
+    "card": "Game Plan",
+    "scenario": "Too little help returns Game Plan to its owner's hand with nothing tapped",
+    "gap": "The Forge harness can't begin a cast that its caster then can't pay for."
   }
 ]

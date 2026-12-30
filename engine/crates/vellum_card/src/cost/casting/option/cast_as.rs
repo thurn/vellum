@@ -77,6 +77,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::Assist
             | CastingOption::RemoveCountersForReduction { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::FlashUntilCleanup
@@ -105,6 +106,7 @@ impl CastingOption {
             | CastingOption::ReducingExileFromHand { .. }
             | CastingOption::ReducingExileFromGraveyard { .. }
             | CastingOption::ReducingTap { .. }
+            | CastingOption::Assist
             | CastingOption::RemoveCountersForReduction { .. }
             | CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)

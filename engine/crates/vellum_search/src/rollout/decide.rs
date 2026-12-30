@@ -187,6 +187,11 @@ impl RolloutPolicy {
                 p.ring_bearer(d, pick)
             }
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Enlist => p.enlist(d, pick),
+            // Nobody, where the caster can pay for the spell alone, and else the next opponent who
+            // could give enough.
+            DecisionKind::ChooseObject if d.prompt.purpose == Purpose::AssistHelper => {
+                pick.fixed(d, Choice(0))
+            }
             // A card to throw at: the opponent's most valuable, and the player's own least
             // valuable. The first aim is a card's center ([`vellum_engine::card::throw::AIMS`]).
             DecisionKind::ChooseObject if d.prompt.purpose == Purpose::Throw => {
@@ -579,6 +584,10 @@ impl RolloutPolicy {
                 p.pay_any_life(d, pick)
             }
             DecisionKind::Mode if d.prompt.purpose == Purpose::BidLife => p.bid_life(d, pick),
+            // Helping another player to pay for their spell is worth nothing to the one who helps.
+            DecisionKind::Mode if d.prompt.purpose == Purpose::AssistPay => {
+                pick.fixed(d, Choice::Number(0))
+            }
             DecisionKind::Mode if d.prompt.purpose == Purpose::PayUpTo => p.replicate_mode(d, pick),
             DecisionKind::Mode if d.prompt.purpose == Purpose::PutCounters => {
                 p.put_counters(d, pick)

@@ -38,6 +38,12 @@ pub(crate) fn settle<L: Layout>(
     before: Option<&Decision<L>>,
     kept: bool,
 ) -> Result<(), Full> {
+    if super::assist::is_pending(c)
+        && s.players().contains(top(s).controller())
+        && top(s).targets.iter().all(|&target| remains(s, target))
+    {
+        return super::assist::settle_departed(s, t, sink, c, before);
+    }
     // The opponent who was choosing a target has left: the caster names another (see CR 800.4g).
     if let CastStep::OpponentTarget(chooser) = c.step
         && !s.players().contains(chooser)
@@ -115,6 +121,8 @@ fn refresh_question<L: Layout>(
         }
         // Part of the cost may be paid, so what is left of it is not checked against what its
         // player has: the payment goes on only if it asks the same question as before.
+        // The caster has left, or a target has ([`super::assist::settle_departed`] has the rest).
+        CastStep::AssistHelper | CastStep::AssistPay(_) => Ok(false),
         CastStep::Plan
         | CastStep::PlanAfterMana { .. }
         | CastStep::Manual { .. }
@@ -200,7 +208,7 @@ fn choices_left<L: Layout>(
 
 /// Takes `c` back. A triggered ability is put on the stack again from its start, which chooses
 /// its modes and targets anew or, with none legal, removes it (see CR 603.3d).
-fn take_back<L: Layout>(
+pub(super) fn take_back<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

@@ -388,6 +388,7 @@ for _name in UNSUPPORTED_KEYWORDS:
 KEYWORDS.register("Escape", escape)
 KEYWORDS.register("Retrace", bare_casting("Retrace"))
 KEYWORDS.register("Bargain", bare_casting("Bargain"))
+KEYWORDS.register("Assist", bare_casting("Assist"))
 KEYWORDS.register("Casualty", casualty)
 KEYWORDS.register("Gift", gift)
 KEYWORDS.register("Encore", encore)

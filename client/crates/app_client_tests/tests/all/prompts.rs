@@ -419,6 +419,7 @@ fn the_value_of_x_is_on_its_pay_button_between_the_steps() {
         Purpose::Multikicker,
         Purpose::Squad,
         Purpose::RemoveCountersForReduction,
+        Purpose::AssistPay,
     ] {
         pays_between_the_steps(purpose);
     }

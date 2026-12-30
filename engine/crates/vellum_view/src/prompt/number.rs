@@ -279,6 +279,7 @@ impl Number {
                 }
                 Purpose::BidLife => Msg::prompt_bid_life_confirm(count),
                 Purpose::PayUpTo => Msg::prompt_pay_up_to_confirm(count),
+                Purpose::AssistPay => Msg::prompt_assist_pay_confirm(count),
                 Purpose::PutCounters => Msg::prompt_put_counters_confirm(count),
                 _ => self.confirm.clone(),
             },
@@ -294,6 +295,7 @@ impl Number {
                 | Purpose::PayAnyLife
                 | Purpose::BidLife
                 | Purpose::PayUpTo
+                | Purpose::AssistPay
                 | Purpose::PutCounters => Msg::default(),
                 _ => Msg::prompt_x_value(count),
             },

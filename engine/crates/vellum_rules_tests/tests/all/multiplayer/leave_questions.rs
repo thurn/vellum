@@ -23,6 +23,7 @@ use vellum_card::{ChosenKind, Players, Purpose, Replacement};
 use vellum_kernel::format::Format;
 use vellum_kernel::state::{CastStep, Pending};
 
+mod assist;
 mod attack_costs;
 mod given_and_chosen;
 mod per_opponent;

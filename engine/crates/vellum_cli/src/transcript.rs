@@ -401,6 +401,8 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::ReducingExileFromHand { .. }
         | CastingOption::ReducingExileFromGraveyard { .. } => " exiling cards",
         CastingOption::ReducingTap { .. } => " tapping creatures",
+        // It is listed on the face, and never one of the options a cast is made with.
+        CastingOption::Assist => "",
         CastingOption::RemoveCountersForReduction { .. } => " removing counters",
         CastingOption::Impending { .. } => " for impending",
         CastingOption::Awaken { .. } => " for awaken",

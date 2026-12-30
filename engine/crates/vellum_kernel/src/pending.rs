@@ -119,6 +119,12 @@ pub enum CastStep<L: Layout = Small> {
     /// Choosing how many of the Phyrexian symbols that the granted replicate costs repeat are paid
     /// with life (see CR 107.4f), once every instance has its number of payments.
     GrantedReplicateLife,
+    /// Choosing the player who may help to pay for a spell with assist, or nobody, once its total
+    /// cost is known (see CR 702.132a).
+    AssistHelper,
+    /// The player chosen for assist choosing how much generic mana to pay (see CR 702.132a). The
+    /// casting stays the caster's.
+    AssistPay(Seat),
 }
 
 /// The payment to resume after activating a mana ability (see CR 601.2g).

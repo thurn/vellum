@@ -82,6 +82,8 @@ def before_mana_payment(action: Json, position: Json) -> bool:
                 or position.get("dividing_before_payment")
             )
         )
+        # The player who is to help with assist is chosen before any mana is made (CR 702.132a).
+        or position.get("purpose") == "assist-helper"
         # A waterbend cost left to mana (CR 701.67a) does not tap a permanent.
         or (kind == "ManaPayment" and cast(Json, action["pick"])["pick"] == "Done")
     )

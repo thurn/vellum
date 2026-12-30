@@ -487,6 +487,13 @@ pub(super) fn plans<L: Layout>(
 ) -> Result<Plans<L>, Full> {
     let entry = top(s);
     let paying = owed::paying(s, t, c);
+    // The player who helps with assist pays none of the caster's other costs.
+    if c.assisting().is_some() {
+        let none = Bitboard::EMPTY;
+        return mana::plans_matching(s, t, c.player, cost, none, paying, |cost| {
+            mana::plans(s, t, sink, c.player, cost, none, greedy, paying)
+        });
+    }
     if let Some(payment) = ActivationPayment::of_entry(s, t, entry, *cost, c) {
         return payment.plans(s, t, sink, cost, greedy);
     }
@@ -624,7 +631,7 @@ pub(super) fn options<L: Layout>(
     c: &Casting<L>,
     remaining: PaymentCost<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
-    let player = entry.controller();
+    let player = c.player;
     let paying = owed::paying(s, t, c);
     if super::outlets::offered(s, t, player) {
         return super::outlets::manual_options(s, t, c, remaining, paying);
@@ -632,6 +639,7 @@ pub(super) fn options<L: Layout>(
     let exclude = spent_by_entry(s, t, entry);
     let options = mana::manual_options(s, t, player, remaining, exclude, paying)?;
     let Some(other) = PermanentCost::of_entry(s, t, entry, c.cost_choice())
+        .filter(|_| c.assisting().is_none())
         .map(|other| other.with_squad(c.replicates.to_u64()))
     else {
         return Ok(mana::ManualOption::<L>::into_opts(options));

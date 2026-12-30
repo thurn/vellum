@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Asks and applies the choices of the steps its parent module implements.
 
+use super::super::assist;
 use super::super::chosen_opponent;
 use super::super::costs::total_cost;
 use super::super::divide;
@@ -115,6 +116,8 @@ pub(crate) fn decision<L: Layout>(
         CastStep::Reduced => super::super::reduced::decision(s, t, c)?,
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
         CastStep::Gift => super::super::gift::decision(s, c)?,
+        CastStep::AssistHelper => assist::helper_decision(s, t, c)?,
+        CastStep::AssistPay(helper) => assist::pay_decision(s, t, c, helper)?,
         CastStep::TargetChooser => super::super::targets::chooser::decision(s, t, c)?,
         CastStep::OpponentTarget(chooser) => {
             let theirs = super::super::targets::chooser::asked(c, chooser);
@@ -334,6 +337,10 @@ pub(crate) fn perform<L: Layout>(
             super::super::gift::choose(s, option)?;
             c.step = announcing(s, t, c.free());
             splice_or_announce(s, t, &mut c)?;
+        }
+        CastStep::AssistHelper => return assist::choose_helper(s, t, sink, c, option),
+        CastStep::AssistPay(helper) => {
+            return assist::choose_amount(s, t, sink, c, helper, option);
         }
         CastStep::TargetChooser => super::super::targets::chooser::choose(&mut c, option),
         CastStep::OpponentTarget(_) => unreachable!("answered as a target"),

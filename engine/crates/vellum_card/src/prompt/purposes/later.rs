@@ -211,6 +211,12 @@ macro_rules! with_later_purposes {
             /// they can remove and [`Prompt::counter_kind`](super::Prompt::counter_kind) the kind.
             /// The options are the numbers that leave the spell payable, which need not start at 0.
             RemoveCountersForReduction = "remove-counters-for-reduction" => Number,
+            /// Which other player may help to pay for the spell being cast, for assist (see CR
+            /// 702.132a). An offered end chooses nobody. The question is about the spell.
+            AssistHelper = "assist-helper" => Pick,
+            /// How much of the spell's generic mana the player chosen for assist pays, from 0 (see
+            /// CR 702.132a). The question is about the spell.
+            AssistPay = "assist-pay" => Number,
         }
     };
 }

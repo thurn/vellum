@@ -15,7 +15,6 @@ from ..registry import KEYWORD_EXPANSIONS, KEYWORDS, KeywordReader
 
 UNBUILT: tuple[str, ...] = (
     "Afterlife",
-    "Assist",
     "Awaken",
     "Champion",
     "Cipher",
