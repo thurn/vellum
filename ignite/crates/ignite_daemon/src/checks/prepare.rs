@@ -439,6 +439,7 @@ impl Checks {
         // A train's narrowed listing must still name its witnesses when it is made again.
         let narrowed = tree.gate_paths.groups().contains_key(name);
         let scope = work.scope.clone().filter(|_| only.is_some() || narrowed);
+        let every_group = scope.is_none();
         let mut listing = if family.schedule_commit && options.verb == "native" {
             self.commit_listing(ctx, tree, name)?
         } else {
@@ -506,6 +507,9 @@ impl Checks {
                     digest_inputs: Self::digest_inputs_hash(ctx, tree, family),
                 };
                 kept.packages = self.packages_of(ctx, tree, family, &kept);
+                if family.lists_names_alone() && every_group {
+                    self.keep_for_reach(name, &kept);
+                }
                 if family.machine_relative {
                     self.keep_measured(key, &kept);
                 }

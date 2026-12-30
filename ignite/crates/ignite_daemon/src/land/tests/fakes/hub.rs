@@ -33,6 +33,8 @@ pub type FleetAnswer = Box<dyn FnMut() -> BaselineResolution + Send>;
 
 pub struct LeaseHub {
     pub hub: FakeHub,
+    /// Answers no verdict, as the hub client of a cloud container does.
+    pub verdicts_unread: AtomicBool,
     pub pending_stack: Mutex<Option<ignite_core::protocol::hub::StackReply>>,
     pub clock: Arc<FakeClock>,
     /// A real cloud client for the gate's regression read in proxy failure tests.
@@ -95,6 +97,7 @@ impl LeaseHub {
     pub fn new(clock: Arc<FakeClock>) -> Self {
         Self {
             hub: FakeHub::default(),
+            verdicts_unread: AtomicBool::new(false),
             pending_stack: Mutex::default(),
             clock,
             gate_reader: Mutex::default(),
@@ -559,6 +562,9 @@ impl Hub for LeaseHub {
         self.hub.landed_commits(commits)
     }
     fn verdict(&self, key: &VerdictKey) -> Result<Option<Verdict>> {
+        if self.verdicts_unread.load(Ordering::SeqCst) {
+            return Ok(None);
+        }
         self.hub.verdict(key)
     }
     fn store_verdict(&self, verdict: &Verdict) -> Result<()> {

@@ -6115,5 +6115,10 @@
     "label": "The `bugfix` skill no longer tells a worker on a dashboard report to run Clippy and Ignite's test families before `ignite land`, which runs them itself.",
     "metric": "repeated-command agent-hours a week for run cargo clippy in tier:high",
     "expect": "down"
+  },
+  {
+    "label": "A landing that gates again after a resolved conflict carries over a family that an earlier gate listed by name alone, when the family cannot read the conflicted files. A cloud container keeps no other listing, so it judged `card-scenarios` again and built its program, 270 to 955 CPU-seconds in three measured landings.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

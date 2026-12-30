@@ -18,11 +18,34 @@ use ignite_core::manifest::Family;
 use ignite_core::protocol::Class;
 use ignite_core::protocol::hub::RunStage;
 
+use super::listings::Kept;
 use super::scope::GateChanges;
 use super::{Checks, OpenTree, RunOptions, verbs};
 use crate::server::Context;
 
+/// The name in the cache of a family's newest listing by name alone, which no family has.
+fn reach_name(family: &str) -> String {
+    format!(":reach:{family}")
+}
+
 impl Checks {
+    /// Stores, on this machine only, a listing of every check of `family` by name, for
+    /// [`Checks::may_read`] alone. It has no digests, so it must not become the family's newest
+    /// listing. A cloud container starts with no listing, so without this one a family that its
+    /// gate listed by name could read any file, and a landing that resolved a conflict in a file
+    /// the family cannot read judged it again and built its program (270 to 955 CPU-seconds).
+    pub(super) fn keep_for_reach(&self, family: &str, kept: &Kept) {
+        if let Ok(text) = serde_json::to_string(kept) {
+            self.cache
+                .store_unkept_listing(&reach_name(family), &text);
+        }
+    }
+
+    /// The listing that [`Checks::keep_for_reach`] stored.
+    pub(super) fn reach_listing(&self, family: &str) -> Option<Kept> {
+        self.latest_listing(&reach_name(family))
+    }
+
     /// The families of `among` to list by name alone in `tree`, each as the family to list. A
     /// family whose changes cannot be read is left to its full listing.
     pub(super) fn listing_names(

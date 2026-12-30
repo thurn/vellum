@@ -2983,8 +2983,11 @@ The fields:
   landing, `ignite check` or `ignite test` when the change edits something that
   every check hashes beside the `digest_inputs`, because every check's key is
   new then, whatever its digest. Such a check hashes the `digest_inputs` whole,
-  so a later edit to any of them runs it again. The listing is remembered only
-  by the daemon that made it, and never as the family's list of checks. A change
+  so a later edit to any of them runs it again. The listing is never stored as
+  the family's list of checks. The machine that made it keeps it to say which
+  files the family can read, so that a landing on a machine with no other
+  listing can carry the family over after a conflict in a file it cannot read.
+  A change
   that deletes a file of `digest_inputs`, a release train's repair and tip
   verification run `list`: the first needs to know which checks read the file,
   and the others store results for later changes to `digest_inputs` alone. The

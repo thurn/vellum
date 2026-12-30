@@ -455,10 +455,11 @@ impl Checks {
     }
 
     /// Whether `family` can read any of `paths`: its declared inputs, the paths of its
-    /// `always_when`, or what the checks of its newest listing were seen to read. That listing may predate the change, so an answer of
-    /// `false` holds only for files the change did not move into the family's reach: a `jsonl`
-    /// family that was never listed, and does not declare what its checks may print, can read
-    /// anything.
+    /// `always_when`, or what the checks of its newest listing were seen to read. Where this
+    /// machine has none, its newest listing by name alone serves (see `keep_for_reach`). A
+    /// listing may predate the change, so an answer of `false` holds only for files the change
+    /// did not move into the family's reach: a `jsonl` family that was never listed, and does
+    /// not declare what its checks may print, can read anything.
     pub(super) fn may_read(
         &self,
         ctx: &Context,
@@ -478,7 +479,9 @@ impl Checks {
         {
             return true;
         }
-        let listing = self.latest_listing(name);
+        let listing = self
+            .latest_listing(name)
+            .or_else(|| self.reach_listing(name));
         if listing.is_none() && family.adapter != Adapter::Nextest && family.check_inputs.is_empty()
         {
             return true;
