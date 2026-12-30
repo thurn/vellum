@@ -58,6 +58,10 @@ impl<L: Layout> Scene<'_, L> {
     /// for, read from the permanent's row. Zero for any other.
     #[cold]
     #[inline(never)]
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "the caller's arm names the amounts that a permanent's row answers"
+    )]
     pub(super) fn left_for_the_graveyard_number(&self, amount: Amount) -> i64 {
         let Some(row) = self.of_what_left_for_the_graveyard(Objects::TriggeredOn) else {
             return 0;
