@@ -92,6 +92,7 @@ was not found and fixed in the same session. Newest first.
   `Count::CardsCycled` listens. It now does. Review found it before the cards
   landed. Guard: the scenarios of both card files, whose games have no card that
   triggers on cycling.
+
 - A game stopped with "the keyed slots disagree with the stores" as a turn began
   after a permanent had a note of the last turn on it, such as which ability put
   it onto the battlefield. `Effects::forget_turn_notes` ended the notes and told
@@ -107,6 +108,7 @@ was not found and fixed in the same session. Newest first.
   definition check refuses an ability with one delayed event and one that is
   not, and the test `it_phases_in_once_as_the_artifact_leaves_or_untaps` in
   `vellum_rules_tests`.
+
 - A Dog given unleash by Tesak, Judith's Hellhound stopped the game with a panic
   as blockers were declared. Unleash's second ability is a rule change with a
   condition ("can't block as long as it has a +1/+1 counter on it"), and
