@@ -143,7 +143,11 @@ impl CacheGate {
                 outcome: Outcome::Fail,
                 at: Some(format!("{}/src/a.rs:3", path.display())),
                 message: Some(
-                    self.diagnostics(ctx, path, &key.check)
+                    self.diagnostic
+                        .lock()
+                        .unwrap()
+                        .clone()
+                        .or_else(|| self.diagnostics(ctx, path, &key.check))
                         .unwrap_or_else(|| "left: 1 right: 2".to_owned()),
                 ),
                 output: None,
