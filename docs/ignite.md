@@ -4304,7 +4304,7 @@ recheck to take, and sends it again each time it asks, because a commit that
 lands meanwhile can add checks to it. One that expects at most 30 seconds goes
 ahead of the longer ones and of those with no estimate, however many passes they
 have lost. A landing that short turns have passed three times goes ahead of
-every later short one. A landing that took the lease for its push also gives it
+every later turn, short or long, also of one that has lost more passes. A landing that took the lease for its push also gives it
 back, instead of keeping it as its turn, when a waiting short turn would go
 ahead of that turn. On December 30, 2026, between 12:40 and 2:33 PM Pacific, 57
 landings waited about 535 minutes for other landings' turns, and one of them

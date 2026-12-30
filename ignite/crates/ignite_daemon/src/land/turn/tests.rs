@@ -134,6 +134,24 @@ fn a_recheck_ended_after_its_listing_is_a_lost_pass_without_a_measure_twice_in_a
     assert!(turns.may_skip());
 }
 
+/// An ended recheck ran for a few seconds of what may be minutes, so it is no estimate.
+#[test]
+fn a_landing_sends_no_estimate_until_a_recheck_has_run_to_its_end() {
+    let commit = |digit: &str| digit.repeat(40).parse::<Commit>().unwrap();
+    let mut turns = Turns::default();
+    let ended = Stale {
+        tip: commit("b"),
+        conflicts: None,
+        ran_s: Some(8.0),
+        only_listed: false,
+        verdicts: Vec::new(),
+    };
+    turns.went_stale("staging", &commit("a"), &ended);
+    assert_eq!(turns.estimate(), None);
+    turns.note_recheck(20.0);
+    assert_eq!(turns.estimate(), Some(20.0));
+}
+
 /// A check that a later pass does not run again rules no turn out, but one that is still owed does.
 #[test]
 fn settled_checks_say_nothing_about_the_next_recheck() {

@@ -13,7 +13,8 @@
 //! - A landing that wants a turn also says how long it expects its recheck to take, when it
 //!   knows. One that expects at most [`SHORT_TURN_S`] seconds goes ahead of the other landings
 //!   that want a turn, whatever they have lost, and behind those that only push. A landing that
-//!   short turns have passed [`MAX_PASSED`] times goes ahead of the short ones.
+//!   short turns have passed [`MAX_PASSED`] times goes ahead of every turn, also of longer ones
+//!   that lost more passes, because the order could not be a total one otherwise.
 //! - When a lease is free, the head of the queue takes it, or a caller that ranks above the head.
 //! - A landing's turn, in which it holds a lease through its checks, ends
 //!   [`TURN_LIMIT_S`] + [`TURN_GRACE_S`] seconds after it took the lease, however often it renews

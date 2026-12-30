@@ -6160,5 +6160,10 @@
     "label": "The walk of expressions, `Governed` and `Rewrite` were split: the variants' documentation moved to per-subject modules, so their files stand well under the 860-line limit at which `source:file-length` refuses a landing.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose recheck is expected to take at most 30 seconds now gets its turn on `staging` before longer turns. On December 30, 2026, from 12:40 to 2:33 PM Pacific, 57 landings waited about 535 minutes for other landings' turns, one of them 37 minutes for a turn of 18 seconds.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]
