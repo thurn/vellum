@@ -56,6 +56,11 @@ was not found and fixed in the same session. Newest first.
   the game. No type tells a seat from a seated player. Guard: the chooser is now
   filtered through `opponents_of`, which holds only players still in the game.
 
+- A trigger on damage that names no recipient ("whenever equipped creature deals
+  combat damage") fired once for each recipient, so Umezawa's Jitte got four
+  counters when its creature damaged two blockers. Guard:
+  `Trigger::deals_damage` makes `DealtTo::Anything` count the total once, so no
+  card can be written the per-recipient way.
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
   battlefield. A search that found one card revealed none. The destination that

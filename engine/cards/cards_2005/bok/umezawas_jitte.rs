@@ -47,3 +47,30 @@ pub static CARD: CardDef = Printed::UmezawasJitte
         Ability::equip(mana("{2}")),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const JITTE: &str = Card::UmezawasJitte;
+    const GIANT: &str = Card::HillGiant;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Combat damage to both blockers is dealt at once (see CR 510.2).
+        Scenario::new("damage to two blockers at once puts two counters on it, not four")
+            .battlefield(P0, &[JITTE, GIANT, Card::Mountain, Card::Mountain])
+            .battlefield(P1, &[BEARS, BEARS])
+            .actions(&[
+                ME.activates(JITTE, 2),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(GIANT),
+                THEM.chooses(DecisionKind::Blocker, BEARS),
+                THEM.chooses(DecisionKind::Blocker, BEARS),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.counters(JITTE, CounterKind::Charge, 2),
+            ]),
+    ];
+}

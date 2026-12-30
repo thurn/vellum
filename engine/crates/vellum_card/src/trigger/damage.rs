@@ -230,13 +230,20 @@ impl Trigger {
     /// any player: chain [`Trigger::whose`] to say which players a [`DealtTo::Player`],
     /// [`DealtTo::PlayerOrPlaneswalker`] or [`DealtTo::PlayerOrBattle`] recipient may be. Kashi-Tribe Warriors' "Whenever this
     /// creature deals combat damage to a creature, tap that creature" is
-    /// [`Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE`].
+    /// [`Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE`]. With [`DealtTo::Anything`] it is
+    /// [`Trigger::deals_in_all`].
     pub const fn deals_damage(subject: Subject, dealing: Dealing, to: DealtTo) -> Trigger {
+        // With no recipient named, every recipient's damage is one event (see CR 510.2).
+        let at_least = if matches!(to, DealtTo::Anything) {
+            Some(1)
+        } else {
+            None
+        };
         Trigger::of(
             TriggerEvent::DealsDamage {
                 dealing,
                 to,
-                at_least: None,
+                at_least,
                 exactly_toughness: false,
             },
             subject,
@@ -366,15 +373,7 @@ impl Trigger {
     ///
     /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
     pub const fn deals_in_all(subject: Subject, dealing: Dealing) -> Trigger {
-        Trigger::of(
-            TriggerEvent::DealsDamage {
-                dealing,
-                to: DealtTo::Anything,
-                at_least: Some(1),
-                exactly_toughness: false,
-            },
-            subject,
-        )
+        Trigger::deals_damage(subject, dealing, DealtTo::Anything)
     }
 
     /// "Whenever [subject] deals [dealing] damage to one or more [permanents]": once for all the

@@ -485,8 +485,11 @@ const fn chosen_value(trigger: &crate::Trigger) -> Checked {
             && matches!(
                 trigger.event,
                 TriggerEvent::DealsDamage {
-                    to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker | DealtTo::Anything,
+                    to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker,
                     at_least: None,
+                    ..
+                } | TriggerEvent::DealsDamage {
+                    to: DealtTo::Anything,
                     ..
                 }
             ))
