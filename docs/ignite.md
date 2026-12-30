@@ -3196,6 +3196,16 @@ The fields:
   of a narrower name; `ignite test --all <names>` runs them all. The 3D client's
   interface family sets it: `ignite test client-interface:` selected every one
   of its 112,000 checks and cost up to 34,000 CPU-seconds a run.
+- `test_limit_cpu_minutes = <n>` caps the recorded CPU time of the family's
+  checks that one `ignite test` runs, for a family where most checks take
+  milliseconds and a few take minutes, so a count would not fit. It adds each
+  selected check's median recorded cost, leaving out checks with a cached
+  result (none with `--rerun`). A check with no record counts as nothing, and
+  nothing is refused when the history cannot be read. The refusal names the
+  three costliest groups of checks (names up to their last `::`) and their
+  minutes; `ignite test --all <names>` runs them all. The `rust` family sets
+  30: names such as `rust:*vellum_card*` also match every test of
+  `vellum_cards`, and cost 2.7 to 3.5 CPU hours a run.
 - `stage` is the earliest place the family's checks may be chosen by score:
   `"gate"` (the default) in the landing gate when the score and the budget
   allow, `"tip"` only in tip verification within the tip's budget, and

@@ -50,6 +50,7 @@ mod scope;
 mod script_launcher;
 mod stage;
 mod staged_builds;
+mod test_time_limit;
 mod tip_families;
 pub(crate) mod train;
 mod train_gate;

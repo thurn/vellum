@@ -76,6 +76,13 @@ stage = "gate"
 # family, the gate's shares totalled 14.45 minutes, over the 12-minute budget that
 # `share_errors` enforces, and every Ignite landing failed its tests.
 cpu_minutes = 0.9
+# One `ignite test` is refused above this much recorded CPU time of uncached tests, unless it
+# is given `--all`. A limit on the number of tests fits badly, because thousands take
+# milliseconds. In the day to 4:00 PM Pacific on December 30, 2026, five runs each ran tests
+# for 44 to 55 minutes and used 2.7 to 3.5 CPU hours, about 16 CPU hours in all, and none
+# recorded a result for the whole run: their names, such as `rust:*vellum_card*`, selected
+# nearly every test of `vellum_cards`, including the searches of every card's scenarios.
+test_limit_cpu_minutes = 30
 kind = "regression"
 adapter = "nextest"
 platforms = "any"

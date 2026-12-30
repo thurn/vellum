@@ -22,7 +22,7 @@ use crate::land::express::ExpressLane;
 use crate::server::{Context, Verb};
 
 /// A bare family name scopes the request to that family. Other names select matching
-/// checks by substring or glob. The family's test limit still applies unless `--all` is given.
+/// checks by substring or glob. The family's test limits still apply unless `--all` is given.
 pub struct TestVerb {
     pub checks: Arc<Checks>,
     /// The machine's express lane, if it has one.
@@ -122,7 +122,8 @@ impl Verb for TestVerb {
             crate::steps::step(&line.1);
             hints.push(line);
         }
-        if let Some(reply) = test_limit::refusal(&checks, &prepared, flags.contains(&"--all")) {
+        let all = flags.contains(&"--all");
+        if let Some(reply) = test_limit::refusal(&checks, ctx, &tree, &prepared, &options, all) {
             return explain(reply, &hints);
         }
         let tip_mismatches = tip_key_mismatches(ctx, &checks, &tree.path, &prepared);

@@ -426,6 +426,13 @@ pub struct Family {
     /// over half of the CPU agents spent on that family on one machine.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub test_limit: Option<usize>,
+    /// The most recorded CPU time, in minutes, of the family's selected checks that one
+    /// `ignite test` runs unless it is given `--all`. It adds each check's median recorded
+    /// cost, leaving out checks with a cached result; a check with no record counts as
+    /// nothing. It fits a family where `test_limit` does not, because most checks take
+    /// milliseconds and a few take minutes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub test_limit_cpu_minutes: Option<u32>,
     /// The earliest place the family's checks may be chosen by score. A family whose checks
     /// cost far more than they catch, or that waits on a shared resource such as one benchmark
     /// virtual machine, sets `"tip"` or `"after-master"` so that landings stop paying for it.

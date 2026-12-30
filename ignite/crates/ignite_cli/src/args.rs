@@ -52,7 +52,8 @@ pub enum Command {
         /// Run again even where the result cache has an answer.
         #[arg(long)]
         rerun: bool,
-        /// Run every check the names select, even more than a family's `test_limit`.
+        /// Run every check the names select, even past a family's `test_limit` or
+        /// `test_limit_cpu_minutes`.
         #[arg(long)]
         all: bool,
         /// Match substrings in other families even when a name is a whole family name.

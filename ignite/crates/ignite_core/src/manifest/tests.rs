@@ -512,6 +512,24 @@ fn test_limit_caps_the_checks_one_ignite_test_runs() {
 }
 
 #[test]
+fn test_limit_cpu_minutes_caps_the_recorded_cost_one_ignite_test_runs() {
+    let plain = Manifest::from_files(&files(&[("checks/rust.toml", RUST)])).unwrap();
+    assert_eq!(plain.families["rust"].family.test_limit_cpu_minutes, None);
+    let limited = RUST.replacen(
+        "needs = [\"rust-tests\"]\n",
+        "needs = [\"rust-tests\"]\ntest_limit_cpu_minutes = 30\n",
+        1,
+    );
+    let (manifest, unknown) =
+        Manifest::from_files_with_unknown(&files(&[("checks/rust.toml", &limited)])).unwrap();
+    assert!(unknown.is_empty(), "{unknown:?}");
+    assert_eq!(
+        manifest.families["rust"].family.test_limit_cpu_minutes,
+        Some(30)
+    );
+}
+
+#[test]
 fn stage_defaults_to_the_gate_and_reads_tip_and_after_master() {
     let plain = Manifest::from_files(&files(&[("checks/rust.toml", RUST)])).unwrap();
     assert_eq!(plain.families["rust"].family.stage, Stage::Gate);

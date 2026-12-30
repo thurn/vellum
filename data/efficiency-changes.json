@@ -6160,5 +6160,10 @@
     "label": "The walk of expressions, `Governed` and `Rewrite` were split: the variants' documentation moved to per-subject modules, so their files stand well under the 860-line limit at which `source:file-length` refuses a landing.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test` refuses Rust tests with over 30 CPU minutes of recorded cost unless given `--all`, and names the costliest groups. In the day to 4:00 PM Pacific on December 30, 2026, five runs with names such as `rust:*vellum_card*` used about 16 CPU hours and recorded no result for the whole run.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
