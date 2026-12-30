@@ -100,8 +100,13 @@ impl SyncSession {
     pub fn scenario(card: &str, moment: &str, seat: Seat) -> Result<Self, String> {
         let (prepared, shown) = crate::playground::scenario(card, moment, seat)?;
         let (replies, queued) = channel();
-        let mut live = Live::showing(None, Inbox::new(replies.clone(), || true), shown)
-            .on_calling_thread(BUDGET);
+        let mut live = Live::showing(
+            None,
+            Inbox::new(replies.clone(), || true),
+            Default::default(),
+            shown,
+        )
+        .on_calling_thread(BUDGET);
         live.start_prepared(|sessions| prepared.start(sessions))?;
         Ok(Self {
             live,

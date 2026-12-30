@@ -297,7 +297,7 @@ impl Live {
     /// or keep none without it, and send every view to `inbox`.
     #[must_use]
     pub fn new(dirs: Option<Dirs>, inbox: Inbox) -> Self {
-        Self::showing(dirs, inbox, Some)
+        Self::showing(dirs, inbox, ModeFactory::default(), Some)
     }
 
     /// As `new`, with each view of a game passed through `shown` before it is sent, which
@@ -305,6 +305,7 @@ impl Live {
     pub(crate) fn showing(
         dirs: Option<Dirs>,
         inbox: Inbox,
+        modes: ModeFactory,
         shown: impl Fn(GameUpdate) -> Option<GameUpdate> + Send + Sync + 'static,
     ) -> Self {
         let calibration = dirs.is_some().then(calibration::Startup::default);
@@ -358,8 +359,9 @@ impl Live {
         })
         // Telemetry uses the replay's file stem as the game id and skips `match_started` for
         // resumed games.
-        .with_match_started(move |session, replay, resumed, match_id| {
-            starts.started(session, match_id);
+        .with_mode_started(move |session, replay, resumed, match_id, mode_id| {
+            let restored = resumed.then_some(mode_id).and_then(|id| modes.table(id));
+            starts.started(session, match_id, restored);
             room.game_started(session, replay, match_id);
             if let Some(dir) = &started_dir {
                 let _ = vellum_update::RecoveryMarker::delete(dir);
@@ -381,7 +383,7 @@ impl Live {
             quit_marker,
             data_dir,
             recovery_mode: false,
-            modes: ModeFactory::default(),
+            modes,
             table,
             offered: Vec::new(),
             cards,

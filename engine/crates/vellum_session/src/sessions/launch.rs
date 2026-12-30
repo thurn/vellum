@@ -183,7 +183,13 @@ impl Sessions {
             _ => None,
         };
         if let Some(on_started) = &self.on_started {
-            on_started(session, replay.as_deref(), first.is_some(), match_id);
+            on_started(
+                session,
+                replay.as_deref(),
+                first.is_some(),
+                match_id,
+                &game.replay().mode_id,
+            );
         }
         CURRENT_REPLAY
             .lock()
