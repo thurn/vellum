@@ -14,10 +14,13 @@ use crate::mana::unspent::settle_unspent;
 use crate::replacement::event::{self, Sink};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggeredAbility};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::reference::Permanent;
 
 use super::super::firsts::FirstUse;
+use super::super::pay::printed::Which;
 use super::super::pay::{
-    activate_consuming, activate_restricted, human_taps, payment_members, tapped_source,
+    activate_as, activate_consuming, activate_restricted, human_taps, payment_members,
+    tapped_source,
 };
 use super::super::remembered::{self, Paying};
 use super::super::resolved;
@@ -92,7 +95,7 @@ pub(in crate::mana) fn pay<L: Layout>(
                         .ok_or(Full::here())?;
                 } else {
                     let permanent = tapped_source(s, slot);
-                    activate_consuming(s, t, sink, permanent, color, c.is_consumed())?;
+                    activate_class(s, t, sink, sources, usize::from(ci), permanent, color)?;
                 }
             }
         }
@@ -357,6 +360,28 @@ pub(super) fn order<L: Layout>(
     }
     order.extend(waiting);
     Some(order)
+}
+
+/// Taps `permanent`, a source of the class `ci`, for the mana of `color` that a plan counted
+/// on: the ability of the class's amount where its abilities make two, and otherwise as
+/// [`activate_consuming`] does.
+pub(super) fn activate_class<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    sources: &Sources<L>,
+    ci: usize,
+    permanent: Permanent<L>,
+    color: ManaColor,
+) -> Result<(), Full> {
+    let consume = sources.classes()[ci].is_consumed();
+    match sources.amount_to_activate(ci) {
+        Some(n) => {
+            let which = Which::Makes(n);
+            activate_as::<L, false>(s, t, sink, permanent, color, consume, which, None)
+        }
+        None => activate_consuming(s, t, sink, permanent, color, consume),
+    }
 }
 
 /// The steps of a rich plan's sequence as they are carried out: the restricted mana still to

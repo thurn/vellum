@@ -17,12 +17,12 @@ use crate::state::State;
 use crate::table::GameTable;
 
 use super::super::changes::{MatchingChanges, matching};
-use super::super::pay::{activate_consuming, tapped_source};
+use super::super::pay::tapped_source;
 use super::super::remembered::Paying;
 use super::super::solver::{Plan, PlanRef};
 use super::super::sources::Sources;
 use super::super::{KINDS, hand};
-use super::carry::{Op, Slots, activate_extra_step, order};
+use super::carry::{Op, Slots, activate_class, activate_extra_step, order};
 use super::payability::exact_concrete_spend;
 use super::terms::total_now;
 use super::{RichActivation, Sequence, Step, each_plan, pays_from_state};
@@ -139,7 +139,8 @@ pub(super) fn settle<L: Layout>(
                         event::set_tapped(s, t, sink, permanent, true)?;
                     } else {
                         let permanent = tapped_source(s, slot);
-                        activate_consuming(s, t, sink, permanent, color, c.is_consumed())?;
+                        let ci = usize::from(ci);
+                        activate_class(s, t, sink, sources, ci, permanent, color)?;
                     }
                 }
                 Op::Step(at) => {

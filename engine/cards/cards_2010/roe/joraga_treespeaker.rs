@@ -44,5 +44,28 @@ pub static CARD: CardDef = Printed::JoragaTreespeaker
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        // Llanowar Elves makes one {G} by its own ability and two by the granted one, listed
+        // after it. Golgari Signet's price can only be paid out of those two.
+        Scenario::new("A granted two mana pays a signet's price and the rest of a spell")
+            .interaction(&[Card::LlanowarElves, Card::GolgariSignet, Card::TrollAscetic])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(Card::JoragaTreespeaker)
+                        .counters(CounterKind::Level, 5)
+                        .tapped(),
+                    Permanent::new(Card::LlanowarElves),
+                    Permanent::new(Card::GolgariSignet),
+                ],
+            )
+            .hand(P0, &[Card::TrollAscetic])
+            .actions(&[
+                ME.casts(Card::TrollAscetic),
+                ME.tapped(Card::LlanowarElves, 1),
+                ME.tapped(Card::GolgariSignet, 1),
+                Resolve,
+                ME.controls(Card::TrollAscetic, 1),
+            ]),
+    ];
 }

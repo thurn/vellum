@@ -305,16 +305,12 @@ fn units_of<L: Layout, const MEMORY: bool>(
         let tapped = members(c, plan.taps[i])?;
         // A source whose mana abilities make two amounts is tapped for the ability of the
         // amount its class makes.
-        let by_amount = MEMORY
-            && (c.is_alternative()
-                || c.twin()
-                    .is_some_and(|tw| all[usize::from(tw)].is_alternative()));
+        let by_amount = sources.amount_to_activate(i).filter(|_| MEMORY);
         let from = |slot| match (MEMORY && c.is_restricted(), c.is_consumed()) {
             (true, _) => From::Restricted(slot),
             (false, true) if c.is_hand() => From::Hand(slot),
             (false, true) => From::Consumed(slot),
-            (false, false) if by_amount => From::Amount(slot, c.amount),
-            (false, false) => From::Tap(slot),
+            (false, false) => by_amount.map_or(From::Tap(slot), |n| From::Amount(slot, n)),
         };
         if c.amount == 1 {
             for &slot in tapped.iter() {
