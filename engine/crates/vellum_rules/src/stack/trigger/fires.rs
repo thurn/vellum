@@ -68,6 +68,9 @@ pub(super) fn fires<L: Layout>(
     let whose = |player: Seat| {
         if trigger.whose == vellum_card::Players::Enchanted {
             this.and_then(|slot| s.object(slot).enchanted_player()) == Some(player)
+        } else if trigger.whose == vellum_card::Players::Monarch {
+            // "The monarch's end step" is theirs who is the monarch as it begins (see CR 603.2).
+            s.holder(vellum_card::PlayerDesignation::Monarch) == Some(player)
         } else if let vellum_card::Players::Who(
             inner,
             vellum_card::Condition::Compare(

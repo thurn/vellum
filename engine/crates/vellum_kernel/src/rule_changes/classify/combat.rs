@@ -125,6 +125,7 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
                 Objects::Target(_) | Objects::Those | Objects::AttachedTo,
             )
             | Governed::AttackYouOrYourPermanents(Objects::Target(_) | Objects::Those)
+            | Governed::AttackYou(Objects::AttachedTo)
             | Governed::AttackPlayersOrPlaneswalkers(
                 Objects::This | Objects::Target(_) | Objects::Those,
                 _,

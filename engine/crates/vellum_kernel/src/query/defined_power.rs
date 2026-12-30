@@ -234,6 +234,7 @@ impl<L: Layout> State<L> {
                     | Modification::CopyEntryChoice
                     | Modification::ReadColorWordsAsChosen
                     | Modification::ControlBy(_)
+                    | Modification::ControlledByMonarch
                     | Modification::SetBasePower(_)
                     | Modification::SetBaseToughness(_)
                     | Modification::AddEveryCreatureType

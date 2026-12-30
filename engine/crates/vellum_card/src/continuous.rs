@@ -576,6 +576,17 @@ pub enum Modification {
     ///
     /// [CR 613.1b]: https://yawgatog.com/resources/magic-rules/#R6131b
     ControlBy(&'static Players),
+    /// Layer 2: "The monarch controls enchanted creature." ([CR 613.1b]): "Layer 2:
+    /// Control-changing effects are applied." The player who is the monarch when the layers
+    /// are applied has control, read from the designation each time, so the creature changes
+    /// hands as the crown does ([CR 726.2]: "Whenever a creature deals combat damage to the
+    /// monarch, its controller becomes the monarch."). While no player is the monarch it
+    /// changes nothing. A static ability with no condition says it of the permanent it is
+    /// attached to. Fealty to the Realm.
+    ///
+    /// [CR 613.1b]: https://yawgatog.com/resources/magic-rules/#R6131b
+    /// [CR 726.2]: https://yawgatog.com/resources/magic-rules/#R7262
+    ControlledByMonarch,
     /// Layer 7b: "has base power [power]", its base toughness unchanged ([CR 613.4b]): "Effects
     /// that set power and/or toughness to a specific number or value are applied." The amount
     /// is read as [`Modification::SetBasePt`]'s are. Turtle-Duck's ability says it.
@@ -734,6 +745,7 @@ impl Modification {
             | Modification::SetName(_)
             | Modification::AllNames(_)
             | Modification::ControlBy(_)
+            | Modification::ControlledByMonarch
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
             | Modification::AddEveryCreatureType
@@ -811,6 +823,7 @@ impl Modification {
             | Modification::SetName(_)
             | Modification::AllNames(_)
             | Modification::ControlBy(_)
+            | Modification::ControlledByMonarch
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
             | Modification::AddEveryCreatureType

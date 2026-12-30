@@ -300,6 +300,7 @@ pub(crate) fn instruction<L: Layout>(
         let change = match modification {
             Modification::Control
             | Modification::ControlBy(_)
+            | Modification::ControlledByMonarch
             | Modification::MultiplyPt { .. }
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)

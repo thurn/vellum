@@ -235,7 +235,10 @@ impl Capability {
         }
         if face.abilities.iter().chain(face.grants).any(|a| {
             a.layer()
-                .is_some_and(|spec| spec.modifications.contains(&Modification::Control))
+                .is_some_and(|spec| {
+                spec.modifications.contains(&Modification::Control)
+                    || spec.modifications.contains(&Modification::ControlledByMonarch)
+            })
         }) {
             found |= Capability::StaticControl.bit();
         }

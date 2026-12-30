@@ -104,7 +104,7 @@ impl Malformed {
                 "`Modification::LoseAbility(ix)` belongs in a static ability whose `LayerSpec` affects `Objects::This`, and its index must name one of the face's own `.abilities(...)`"
             }
             Malformed::NameOrControl => {
-                "`Modification::SetName` or `Modification::AllNames` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::This` or `Objects::AttachedTo`, and `Modification::ControlBy` in an `Effect::Modify`"
+                "`Modification::SetName` or `Modification::AllNames` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::This` or `Objects::AttachedTo`, `Modification::ControlBy` in an `Effect::Modify`, and `Modification::ControlledByMonarch` in a static ability"
             }
             Malformed::EntryChoice => {
                 "`Modification::CopyEntryChoice` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::AttachedTo`"

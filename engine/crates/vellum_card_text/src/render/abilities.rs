@@ -353,6 +353,9 @@ impl Ctx {
         let its = verb("its", "their");
         Part::Predicate(match modification {
             Modification::Control => return Part::Clause(format!("you control {who}")),
+            Modification::ControlledByMonarch => {
+                return Part::Clause(format!("the monarch controls {who}"));
+            }
             Modification::DefinePt { power, toughness } => {
                 return Part::Clause(self.definition(who, power, toughness));
             }

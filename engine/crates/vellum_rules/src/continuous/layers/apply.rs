@@ -226,7 +226,10 @@ pub(super) fn settle<L: Layout>(
         // whoever gains control of Control Magic gains control of the creature it enchants.
         //
         // [CR 613.1b]: https://yawgatog.com/resources/magic-rules/#R6131b
-        LayerChange::Control(_) if let Some(by) = by => Ok(LayerChange::Control(by.you)),
+        // "The monarch controls enchanted creature" keeps the player it was listed with.
+        LayerChange::Control(listed) if let Some(by) = by => Ok(LayerChange::Control(
+            super::listing::controller::<L>(t, source, listed, by.you),
+        )),
         change @ (LayerChange::Control(_)
         | LayerChange::AddTypes(_)
         | LayerChange::AddSupertypes(_)
@@ -438,6 +441,7 @@ fn read<L: Layout>(
         | Modification::CopyEntryChoice
         | Modification::ReadColorWordsAsChosen
         | Modification::ControlBy(_)
+        | Modification::ControlledByMonarch
         | Modification::AddEveryCreatureType
         | Modification::GrantOthers
         | Modification::Lend(_) => {

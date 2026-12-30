@@ -5,8 +5,9 @@
 use crate::card::{Ability, AbilityIx, Layer, LayerSpec, Objects};
 use crate::fixed::Full;
 use crate::layout::Layout;
+use crate::ids::Seat;
 use crate::state::LayerChange;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::MODIFY_PARTS;
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::protection::{Protections, is_on_the_face};
@@ -155,6 +156,14 @@ pub(super) fn list_static<L: Layout>(
     let parts = u8::try_from(spec.modifications.len())
         .expect("a layer spec has at most MODIFY_PARTS parts");
     let resolve = |modification, part| -> Result<Option<LayerChange<L>>, Full> {
+        // "The monarch controls enchanted creature." The player who is the monarch as the layers
+        // are listed has control, and no one has while there is no monarch (see CR 613.1b and
+        // see CR 726.2).
+        if modification == vellum_card::Modification::ControlledByMonarch {
+            return Ok(s
+                .holder(vellum_card::PlayerDesignation::Monarch)
+                .map(LayerChange::Control));
+        }
         // A static ability that changes control names `you` here, its permanent's base
         // controller, and is read again as layer 2 applies (`apply::settle`).
         // A chosen value is the one chosen for this permanent. An amount read as its
@@ -240,4 +249,38 @@ pub(super) fn list_static<L: Layout>(
         listed = listed.and(push(change, part, first, count));
     }
     listed
+}
+
+/// Who has control by a static ability of `source` that is being applied: `listed`, the monarch
+/// it was listed with, if the card says "the monarch controls enchanted creature"
+/// ([`vellum_card::Modification::ControlledByMonarch`]), and otherwise `you`.
+#[inline]
+pub(super) fn controller<L: Layout>(
+    t: &GameTable,
+    source: L::Card,
+    listed: Seat,
+    you: Seat,
+) -> Seat {
+    if t.can(Capability::LayersReadMonarch) && follows_monarch::<L>(t, source) {
+        listed
+    } else {
+        you
+    }
+}
+
+/// Whether the card gives control of what it is attached to to the monarch
+/// ([`Modification::ControlledByMonarch`]).
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads what the printed card says of control"
+)]
+fn follows_monarch<L: Layout>(t: &GameTable, source: L::Card) -> bool {
+    t.def(source).front().abilities.iter().any(|ability| {
+        ability.layer().is_some_and(|spec| {
+            spec.modifications
+                .contains(&vellum_card::Modification::ControlledByMonarch)
+        })
+    })
 }

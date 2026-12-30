@@ -429,6 +429,7 @@ impl Ctx {
                 | Modification::CopyEntryChoice
                 | Modification::ReadColorWordsAsChosen
                 | Modification::ControlBy(_)
+                | Modification::ControlledByMonarch
                 | Modification::SetBasePower(_)
                 | Modification::SetBaseToughness(_)
                 | Modification::AddEveryCreatureType
@@ -574,6 +575,12 @@ impl Ctx {
                     verb("is", "are"),
                     self.chosen_permanent()
                 )
+            }
+            Modification::ControlledByMonarch => {
+                return Said::Clause(format!(
+                    "the monarch gains control of {}",
+                    self.objects(objects)
+                ));
             }
             Modification::ControlBy(player) => {
                 return Said::Clause(self.clause(*player, ("gain", "gains"), |c| {

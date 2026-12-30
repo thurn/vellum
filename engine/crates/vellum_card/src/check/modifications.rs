@@ -107,6 +107,8 @@ impl Scope<'_> {
                 Modification::ControlBy(player) => self.players(player),
                 // An object has a name to set, never none.
                 Modification::SetName(name) if name.is_empty() => Err(Malformed::NameOrControl),
+                // Only a static ability follows the monarch, as the layers are applied.
+                Modification::ControlledByMonarch => Err(Malformed::NameOrControl),
                 Modification::SetName(_) => Ok(()),
                 // Only a static ability adds the names of all cards of a kind (`layer`).
                 Modification::AllNames(_) => Err(Malformed::NameOrControl),
@@ -322,6 +324,7 @@ impl Scope<'_> {
             }
             Modification::RemoveSubtype(subtype) => removed_subtype(*subtype),
             Modification::Control
+            | Modification::ControlledByMonarch
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
             | Modification::RemoveSupertypes(_)

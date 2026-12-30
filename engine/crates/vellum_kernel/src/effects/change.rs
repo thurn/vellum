@@ -368,6 +368,8 @@ impl<L: Layout> LayerChange<L> {
             // A copy effect of the Effects store has already applied a choice's values in layer 1
             // ([`crate::State::settle_entry_copies`]).
             Modification::ControlBy(_)
+            // The monarch is read as the layers list the ability (`list_static`).
+            | Modification::ControlledByMonarch
             | Modification::CopyEntryChoice
             // The resolving mana ability knows what color its mana was.
             | Modification::ColorOfManaProduced
@@ -632,6 +634,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::CopyEntryChoice
         | Modification::ReadColorWordsAsChosen
         | Modification::ControlBy(_)
+        | Modification::ControlledByMonarch
         | Modification::SetBasePower(_)
         | Modification::SetBaseToughness(_)
         | Modification::AddEveryCreatureType

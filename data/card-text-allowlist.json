@@ -22153,5 +22153,15 @@
       "controlled",
       "controller"
     ]
+  },
+  "Archivist of Gondor": {
+    "reason": "wording",
+    "note": "In Commander, \"your commander\" means a commander you own, whoever controls it, so the rendered \"a commander you own\" is the same creature or one of two partners.",
+    "missing": [
+      "your"
+    ],
+    "extra": [
+      "own"
+    ]
   }
 }

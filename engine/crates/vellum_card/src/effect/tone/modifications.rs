@@ -79,6 +79,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::CopyEntryChoice
             | Modification::ReadColorWordsAsChosen
             | Modification::ControlBy(_)
+            | Modification::ControlledByMonarch
             | Modification::SetBasePower(_)
             | Modification::SetBaseToughness(_)
             | Modification::AddSupertypes(_)

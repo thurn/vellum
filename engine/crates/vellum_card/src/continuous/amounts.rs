@@ -87,6 +87,7 @@ impl Modification {
             | Modification::SetName(_)
             | Modification::AllNames(_)
             | Modification::ControlBy(_)
+            | Modification::ControlledByMonarch
             | Modification::AddEveryCreatureType
             | Modification::CopyCreatureTypesFrom(_)
             | Modification::GrantOthers

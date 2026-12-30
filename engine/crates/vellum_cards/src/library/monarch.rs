@@ -5,6 +5,7 @@
 
 use vellum_card::{CounterKind, PlayerDesignation};
 use vellum_engine::{DecisionKind, TurnStep};
+use vellum_card::Zone;
 use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 
@@ -466,6 +467,232 @@ const PRIMO_POD: &[Scenario] = &[POD
         Player(P0).controls(FRACTAL, 2),
     ])];
 
+const ENTOURAGE: &str = names::ENTOURAGE_OF_TREST;
+const ARCHIVIST: &str = names::ARCHIVIST_OF_GONDOR;
+const CROWN: &str = names::CROWN_OF_GONDOR;
+const FEALTY: &str = names::FEALTY_TO_THE_REALM;
+const SAURON: &str = names::SAURON_LORD_OF_THE_RINGS;
+const SLIVER: &str = names::REGAL_SLIVER;
+const METALLIC: &str = names::METALLIC_SLIVER;
+const COUNTERSPELL: &str = names::COUNTERSPELL;
+const ISLAND: &str = names::ISLAND;
+const FOREST: &str = names::FOREST;
+
+const ENTOURAGE_SCENARIOS: &[Scenario] = &[Scenario::new(
+    "Entourage of Trest blocks two attackers while its controller is the monarch",
+)
+.library(P0, LANDS)
+.library(P1, LANDS)
+.hand(P0, &[ENTOURAGE])
+.battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, FOREST])
+.battlefield(P1, &[BEARS, VANILLA])
+.actions(&[
+    ME.casts(ENTOURAGE),
+    Resolve,
+    stack(1),
+    Resolve,
+    crowned(ME, true),
+    advance_to(2, TurnStep::BeginningOfCombat),
+    THEM.passes(),
+    THEM.attacks_with(BEARS),
+    THEM.attacks_with(VANILLA),
+    ME.chooses(DecisionKind::Blocker, ENTOURAGE),
+    ME.chooses(DecisionKind::BlockTarget, BEARS),
+    ME.chooses(DecisionKind::Blocker, ENTOURAGE),
+    ME.chooses(DecisionKind::DamageDivision, BEARS),
+    ME.chooses(DecisionKind::DamageDivision, VANILLA),
+    advance_to(2, TurnStep::PostcombatMain),
+    THEM.controls(BEARS, 0),
+    ME.life(20),
+])];
+
+const CROWN_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Crown of Gondor equips for {1} only while its controller is the monarch")
+        .interaction(&[DENETHOR])
+        .battlefield(P0, &[CROWN, BEARS, VANILLA, DENETHOR, M, M, M, M, PLAINS])
+        .actions(&[
+            ME.activates(DENETHOR, 1),
+            ME.targets_player(ME),
+            ME.targets_player(THEM),
+            Resolve,
+            crowned(ME, true),
+            ME.activates(CROWN, 2),
+            ME.targets(BEARS),
+            Resolve,
+            // Two creatures are left, so +2/+2.
+            ME.pt(BEARS, 4, 4),
+        ]),
+    Scenario::new("Crown of Gondor equips for {4} without the crown")
+        .battlefield(P0, &[CROWN, BEARS, PLAINS])
+        .actions(&[
+            advance_to(1, TurnStep::PrecombatMain),
+            ME.can_activate(CROWN, false),
+        ]),
+];
+
+/// P0 casts Archivist of Gondor's commander attack, and the monarch draws at each of their end
+/// steps: two cards, one for being the monarch and one for the Archivist.
+const ARCHIVIST_SCENARIOS: &[Scenario] = &[POD
+.titled("Archivist of Gondor crowns its controller and the monarch draws at their end step")
+.interaction(&[ADELINE, URZA, REKI])
+.command_zone(P0, &[])
+.commander(P0, ADELINE)
+.library(P0, LANDS)
+.library(P1, LANDS)
+.library(P2, LANDS)
+.battlefield(P0, &[ARCHIVIST, ADELINE])
+.actions(&[
+    advance_to(1, TurnStep::BeginningOfCombat),
+    ME.passes(),
+    ME.attacks_with(ADELINE),
+    attacks(ME, THEM),
+    ME.done_attacking(),
+    advance_to(1, TurnStep::CombatDamage),
+    Resolve,
+    crowned(ME, true),
+    advance_to(1, TurnStep::PostcombatMain),
+    ME.passes(),
+    ME.chooses(DecisionKind::TriggerOrder, ARCHIVIST),
+    Resolve,
+    Resolve,
+    ME.has_cards(Zone::Hand, 2),
+])];
+
+/// Fealty to the Realm follows the crown to a third player, whose attack with the creature can't
+/// be at the Aura's controller, and back to the active player as that monarch loses.
+const FEALTY_POD: &[Scenario] = &[POD
+    .titled("Fealty to the Realm's creature follows the monarch, and survives their leaving")
+    .interaction(&[ADELINE, URZA, REKI, DENETHOR, BOLT])
+    .library(P0, LANDS)
+    .library(P1, LANDS)
+    .library(P2, LANDS)
+    .life(P2, 3)
+    .hand(P0, &[FEALTY, BOLT])
+    .battlefield(
+        P0,
+        &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, DENETHOR, M, M, M, M, M],
+    )
+    .battlefield(P1, &[BEARS])
+    .actions(&[
+        Player(P0).casts(FEALTY),
+        Player(P0).targets(BEARS),
+        Resolve,
+        stack(1),
+        Resolve,
+        crowned(Player(P0), true),
+        Player(P0).controls(BEARS, 1),
+        Player(P0).activates(DENETHOR, 1),
+        Player(P0).targets_player(Player(P2)),
+        Player(P0).targets_player(Player(P1)),
+        Resolve,
+        crowned(Player(P2), true),
+        Player(P0).controls(BEARS, 0),
+        Player(P2).controls(BEARS, 1),
+        // It attacks each combat and can't attack the Aura's controller.
+        advance_to(3, TurnStep::PostcombatMain),
+        Player(P1).life(35),
+        Player(P0).life(40),
+        Player(P2).passes(),
+        Player(P0).casts(BOLT),
+        Player(P0).targets_player(Player(P2)),
+        crowned(Player(P0), true),
+        Player(P0).controls(BEARS, 1),
+    ])];
+
+/// Sauron's cast trigger still resolves when Sauron is countered.
+const SAURON_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Sauron's cast trigger resolves though Sauron is countered")
+        .library(P0, LANDS)
+        .graveyard(P0, &[BEARS])
+        .hand(P0, &[SAURON])
+        .hand(P1, &[COUNTERSPELL])
+        .battlefield(
+            P0,
+            &[ISLAND, SWAMP, MOUNTAIN, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND],
+        )
+        .battlefield(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(SAURON),
+            THEM.casts(COUNTERSPELL),
+            ME.picks(BEARS),
+            ME.controls(BEARS, 1),
+            ME.has_cards(Zone::Graveyard, 6),
+        ]),
+    POD.titled("The Ring tempts Sauron's controller as an opponent's commander dies")
+        .interaction(&[ADELINE, REKI, BOLT])
+        .command_zone(P1, &[])
+        .commander(P1, ADELINE)
+        .hand(P0, &[BOLT, BOLT])
+        .battlefield(P0, &[SAURON, MOUNTAIN, MOUNTAIN])
+        .battlefield(P1, &[ADELINE])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(ADELINE),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(ADELINE),
+            Resolve,
+            THEM.yes(),
+            stack(1),
+            Resolve,
+            ME.ring_level(1),
+        ]),
+    POD.titled("A stolen commander dying under Sauron's controller does not tempt them")
+        .interaction(&[ADELINE, REKI, FEALTY, BOLT])
+        .command_zone(P1, &[])
+        .commander(P1, ADELINE)
+        .library(P0, LANDS)
+        .hand(P0, &[FEALTY, BOLT, BOLT])
+        .battlefield(
+            P0,
+            &[SAURON, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, MOUNTAIN, MOUNTAIN],
+        )
+        .battlefield(P1, &[ADELINE])
+        .actions(&[
+            ME.casts(FEALTY),
+            ME.targets(ADELINE),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.controls(ADELINE, 1),
+            ME.casts(BOLT),
+            ME.targets(ADELINE),
+            Resolve,
+            ME.casts(BOLT),
+            ME.targets(ADELINE),
+            Resolve,
+            THEM.yes(),
+            stack(0),
+            ME.ring_level(0),
+        ]),
+];
+
+/// The second Sliver to enter pumps the Slivers, the first having made its controller the
+/// monarch, and does so though Regal Sliver has left.
+const SLIVER_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Regal Sliver crowns its controller, and the next Sliver pumps Slivers")
+        .interaction(&[METALLIC, BOLT])
+        .library(P0, LANDS)
+        .hand(P0, &[SLIVER, METALLIC, BOLT])
+        .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, MOUNTAIN])
+        .actions(&[
+            ME.casts(SLIVER),
+            Resolve,
+            stack(1),
+            Resolve,
+            crowned(ME, true),
+            ME.casts(METALLIC),
+            Resolve,
+            stack(1),
+            ME.casts(BOLT),
+            ME.targets(SLIVER),
+            Resolve,
+            ME.controls(SLIVER, 0),
+            Resolve,
+            ME.pt(METALLIC, 2, 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -477,4 +704,10 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (VIPER, VIPER_SCENARIOS),
     (PRIMO, PRIMO_SCENARIOS),
     (PRIMO, PRIMO_POD),
+    (ENTOURAGE, ENTOURAGE_SCENARIOS),
+    (CROWN, CROWN_SCENARIOS),
+    (ARCHIVIST, ARCHIVIST_SCENARIOS),
+    (FEALTY, FEALTY_POD),
+    (SAURON, SAURON_SCENARIOS),
+    (SLIVER, SLIVER_SCENARIOS),
 ];
