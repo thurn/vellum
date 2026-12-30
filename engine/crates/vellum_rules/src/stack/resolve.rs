@@ -40,6 +40,7 @@ use vellum_kernel::stacks::TriggerBatch as _;
 mod bestow;
 mod cast_for;
 mod cast_memories;
+mod controlled;
 mod designations;
 pub(crate) mod immediate;
 mod legality;
@@ -483,7 +484,7 @@ fn run<L: Layout>(
     }
     let (entry, shares, popped) = batch::pop_or_peel(s, t, sink, ability)?;
     sink.enter_resolution(|| s.stack().len() - usize::from(!popped));
-    body(s, t, sink, answers, entry, ability, shares, popped)
+    controlled::body(s, t, sink, answers, entry, ability, shares, popped)
 }
 
 /// [`run`] with a record to answer from or a question to stop at.
@@ -506,7 +507,7 @@ fn run_answered<L: Layout>(
     }
     sink.enter_resolution(|| place);
     let scopes = sink.save_scopes();
-    let ran = body(s, t, sink, answers, entry, ability, shares, popped);
+    let ran = controlled::body(s, t, sink, answers, entry, ability, shares, popped);
     let stopped = sink.asking.end();
     match ran {
         Err(full) => {

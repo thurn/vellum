@@ -73,7 +73,9 @@ macro_rules! with_opening_capabilities {
                 /// A card asks what made the mana spent to cast it ([`Amount::ManaSpentFrom`]), or which
                 /// spells were cast with the mana it made ([`vellum_card::Rider::WheneverCast`]), or has
                 /// an ability with {S} in its cost, so the
-                /// mana of such a permanent is marked ([`crate::mana_memory::marks`]).
+                /// mana of such a permanent is marked ([`crate::mana_memory::marks`]). Or an effect has a player
+                /// play a card and spend all the mana made for it
+                /// ([`vellum_card::CastTerms::mana_only_from_lands`]): not all mana pays for every spell.
                 MarksMana = 195,
                 /// A card has a characteristic-defining ability that defines its power, its toughness or
                 /// both ([`vellum_card::Modification::DefinePt`]), which

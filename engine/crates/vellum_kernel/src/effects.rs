@@ -167,6 +167,12 @@ pub enum Continuous<L: Layout = Small> {
         controller: Seat,
         span: ControlSpan,
     },
+    /// `controller` controls `controlled` while the spell resolves ([`control`]).
+    ControlAsItResolves {
+        spell: Spell<L>,
+        controlled: Seat,
+        controller: Seat,
+    },
     /// The player takes an extra turn after the current one ([`extra_turn`]), with an ability
     /// that triggers in it and a rule change every player is under during it, if it has them.
     ExtraTurn(

@@ -25,10 +25,19 @@ use vellum_kernel::mana_memory::marks::{ManaMark, asks_snow_to_cast};
 
 /// Whether only some mana pays for a spell cast as `face` with the options `costs`, so that the
 /// mana the player could make for anything does not say whether they can cast it: the mana of
-/// permanents of one subtype or card type, or of snow permanents for the {S} of a cost.
+/// permanents of one subtype or card type, of snow permanents for the {S} of a cost, or of lands
+/// that make no more than is spent ([`super::from_lands`]).
 #[inline]
-pub(crate) fn limits_mana(t: &GameTable, face: &Face, costs: Castings) -> bool {
-    t.can(Capability::MarksMana) && (only_marks(t, face, costs) != 0 || asks_snow_to_cast(face))
+pub(crate) fn limits_mana<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    t.can(Capability::MarksMana)
+        && (only_marks(t, face, costs) != 0
+            || asks_snow_to_cast(face)
+            || super::from_lands::is_under_way(s, t))
 }
 
 /// The mark of the mana that alone pays for casting `face` with the options `costs`, or 0.
@@ -63,10 +72,11 @@ impl<L: Layout> Paying<L> {
     }
 
     /// Whether only some of the player's mana may pay for it, or for its {S} symbols, so that how
-    /// much mana they have does not say whether they can pay.
+    /// much mana they have does not say whether they can pay. So for one that spends all the mana
+    /// it makes.
     #[inline]
     pub(crate) fn is_limited(&self) -> bool {
-        self.only | self.snow != 0
+        self.only | self.snow != 0 || self.spends_all_made
     }
 
     /// Whether only some of the player's mana may pay for any of it ([`Paying::refused_sources`]).

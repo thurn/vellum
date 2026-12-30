@@ -15621,5 +15621,23 @@
     "card": "Audacious Swap",
     "scenario": "generated 16: cast with options 1 from hand with a stolen creature",
     "gap": "Each engine shuffles the library in its own order, and the opponent's holds different cards, so which card is exiled from its top after the permanent is shuffled in differs from Vellum's. The exporter has no way to script the order a shuffle gives. The card's hand-written scenarios use libraries of one card name."
+  },
+  {
+    "oracle": "forge",
+    "card": "Word of Command",
+    "scenario": "A spell is cast for the one X that leaves no mana over under Word of Command",
+    "gap": "Forge's human player sets the cost being paid as they pay it (InputPayManaOfCostPayment), but Forge's AI, which pays for the script, leaves the cost that PlayEffect read before X was chosen. Word of Command's ManaAbilityCantPaidFor then sees nothing for {C} to pay, so Ancient Tomb can't be tapped and Blaze isn't cast. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Word of Command",
+    "scenario": "Word of Command's caster can choose only an X that spends all the mana made",
+    "gap": "Forge's human player sets the cost being paid as they pay it (InputPayManaOfCostPayment), but Forge's AI, which pays for the script, leaves the cost that PlayEffect read before X was chosen. Word of Command's ManaAbilityCantPaidFor then sees nothing for {C} to pay, so Ancient Tomb can't be tapped and Blaze isn't cast. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Word of Command",
+    "scenario": "Word of Command can make the opponent cast Word of Command",
+    "gap": "XMage's class asks the player who commanded the second Word of Command which card to take, and the script gives that answer to the commanded player, as every other choice they make is asked of them. Forge plays the scenario."
   }
 ]

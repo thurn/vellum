@@ -69,7 +69,9 @@ pub(super) fn control_player(
         ControlSpan::NextTurn => ControlSpan::NextCombatPhase,
         ControlSpan::NextCombatPhase
         | ControlSpan::NextTurnThenExtra
-        | ControlSpan::WhileSearching => ControlSpan::NextTurn,
+        | ControlSpan::WhileSearching
+        | ControlSpan::ThatSpellResolving => ControlSpan::NextTurn,
+        ControlSpan::ThisResolution => ControlSpan::ThatSpellResolving,
     };
     add(
         Kind::ModifyDuration,

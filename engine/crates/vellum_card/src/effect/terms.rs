@@ -318,6 +318,10 @@ pub struct CastTerms {
     pub affinity: Option<Lowers>,
     /// "If able": the player can't decline ([`crate::effect::build::cast_if_able_free`]).
     pub mandatory: bool,
+    /// "While doing so, the player can activate mana abilities only if they're from lands that
+    /// player controls and only if mana they produce is spent"
+    /// ([`CastTerms::mana_only_from_lands`]).
+    pub mana_only_from_lands: bool,
 }
 
 impl CastTerms {
@@ -351,6 +355,7 @@ impl CastTerms {
         max_casts: None,
         affinity: None,
         mandatory: false,
+        mana_only_from_lands: false,
     };
 
     /// "Without paying its mana cost", and nothing more.

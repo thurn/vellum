@@ -148,13 +148,33 @@ impl CastTerms {
         }
     }
 
-    /// The change to what a spell costs that the caster holds while a cast is offered on these
-    /// terms: a reduction ([`CastTerms::reduction`]) or a surcharge
-    /// ([`CastTerms::with_surcharge`]). The definition check allows one.
+    /// These terms, with "While doing so, the player can activate mana abilities only if they're from
+    /// lands that player controls and only if mana they produce is spent to activate other mana
+    /// abilities of lands the player controls and/or to play that card" ([CR 605.3a]): "A player may
+    /// activate an activated mana ability whenever they have priority, whenever they are casting a
+    /// spell or activating an ability that requires a mana payment, or whenever a rule or effect asks
+    /// for a mana payment". Mana they had already pays as usual. Said only of a play offered as an
+    /// effect resolves. Word of Command.
+    ///
+    /// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
+    #[must_use]
+    pub const fn mana_only_from_lands(self) -> CastTerms {
+        CastTerms {
+            mana_only_from_lands: true,
+            ..self
+        }
+    }
+
+    /// The rule change that the caster is under while a cast is offered on these terms: a reduction
+    /// ([`CastTerms::reduction`]), a surcharge ([`CastTerms::with_surcharge`]) or the ban on mana
+    /// abilities of anything but lands ([`CastTerms::mana_only_from_lands`]). The definition check
+    /// allows one.
     #[must_use]
     pub const fn held_for_offer(&self) -> Option<&'static RuleChange> {
         if let Some(Lowers(rule)) = self.surcharge {
             Some(rule)
+        } else if self.mana_only_from_lands {
+            Some(&crate::MANA_ONLY_FROM_LANDS)
         } else {
             self.reduction()
         }

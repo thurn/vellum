@@ -27,6 +27,12 @@ pub(crate) fn control_player_instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let controller = run.resolution().entry.controller();
     let named = run.scene().players(players);
+    if matches!(
+        span,
+        ControlSpan::ThisResolution | ControlSpan::ThatSpellResolving
+    ) {
+        return control_during_resolution(run, (controller, named), span);
+    }
     let (game, resolution) = run.resolving();
     let mut count = 0;
     for controlled in game.state.players_in_turn_order(named) {
@@ -42,6 +48,45 @@ pub(crate) fn control_player_instruction<L: Layout>(
         count += 1;
     }
     Outcome::of(Bitboard::EMPTY, count)
+}
+
+/// [`ControlSpan::ThisResolution`] and [`ControlSpan::ThatSpellResolving`] of the players `named`
+/// by `controller`: a limited duration (see [CR 724.2]). The first starts now and ends with the
+/// resolution (`stack::resolve`). The second is an effect on each spell that the instruction before
+/// cast, which the kernel applies as that spell begins to resolve. The outcome is the one before,
+/// so that "that card" still names the card chosen.
+///
+/// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+#[cold]
+#[inline(never)]
+fn control_during_resolution<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    (controller, named): (crate::ids::Seat, crate::PlayerSet),
+    span: ControlSpan,
+) -> Result<Outcome<L>, Full> {
+    let outcome = run.outcome();
+    let cast = run.scene().objects(vellum_card::Objects::Those);
+    let (game, resolution) = run.resolving();
+    for controlled in game.state.players_in_turn_order(named) {
+        if span == ControlSpan::ThisResolution {
+            game.state.begin_scoped_control(controlled, controller);
+            continue;
+        }
+        let spells: Vec<_> = (game.state.stack().iter())
+            .filter_map(vellum_kernel::state::StackEntry::spell)
+            .filter(|spell| cast.contains(spell.slot))
+            .filter_map(|spell| game.state.spell(spell))
+            .collect();
+        for spell in spells {
+            let control = Continuous::ControlAsItResolves {
+                spell,
+                controlled,
+                controller,
+            };
+            start(game, resolution, control, Duration::Indefinite)?;
+        }
+    }
+    Ok(outcome)
 }
 
 /// [`Effect::ExtraTurn`](vellum_card::Effect::ExtraTurn): "[Player] takes an extra turn after

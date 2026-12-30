@@ -473,6 +473,7 @@ pub mod sacrificed_modified;
 pub mod sacrificed_x;
 pub mod scoped_exceptions;
 pub mod scry_and_triggers;
+mod forced_plays;
 mod search_control;
 pub mod seasons;
 mod seats_and_choices;

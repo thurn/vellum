@@ -63,13 +63,14 @@ pub struct Turn {
     ///
     /// [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
     pub(crate) controller: Option<Seat>,
-    /// Scoped control of a player while they search their library: `(controlled, controller)`
-    /// (see [CR 724.2], [`vellum_card::ControlSpan::WhileSearching`]). Takes precedence over
-    /// [`Self::controller`] for that player until the search ends, and works even when the
-    /// searching player is not the active player.
+    /// Control of a player for part of a resolution: `(controlled, controller)` (see [CR 724.2]),
+    /// while they search their library ([`vellum_card::ControlSpan::WhileSearching`]) or until a
+    /// spell has finished resolving ([`vellum_card::ControlSpan::ThisResolution`]). Takes precedence
+    /// over [`Self::controller`] for that player until it ends, and works even when they are not
+    /// the active player.
     ///
     /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
-    pub(crate) search_control: Option<(Seat, Seat)>,
+    pub(crate) scoped_control: Option<(Seat, Seat)>,
     /// The seat the regular turn order continues from, when the last actual turn was extra
     /// or a regular turn was skipped (see [CR 500.7]): "Some effects can give
     /// a player extra turns. They do this by adding the turns directly after the specified
@@ -106,7 +107,7 @@ impl std::hash::Hash for Turn {
             cleanup_check,
             attacked,
             controller,
-            search_control,
+            scoped_control,
             after_extra,
             // Once a turn has begun, it is extra exactly when there is a turn it follows, which is
             // hashed below.
@@ -119,7 +120,7 @@ impl std::hash::Hash for Turn {
         if let Some(controller) = controller {
             controller.hash(h);
         }
-        if let Some((controlled, controller)) = search_control {
+        if let Some((controlled, controller)) = scoped_control {
             // Tagged, so that it hashes apart from turn controller and other optional fields.
             (u8::MAX - 2, controlled, controller).hash(h);
         }
@@ -240,7 +241,7 @@ impl Turn {
     /// active.
     #[inline]
     pub fn has_controller(self) -> bool {
-        self.controller.is_some() || self.search_control.is_some()
+        self.controller.is_some() || self.scoped_control.is_some()
     }
 }
 
@@ -390,7 +391,7 @@ impl<L: Layout> State<L> {
             }
         }
         let controller = self.effects.take_control(self.turn.active);
-        self.turn.search_control = None;
+        self.turn.scoped_control = None;
         self.set_turn_controller(controller);
         self.turn.number += 1;
         if t.can(Capability::TurnsBegun) {
@@ -482,7 +483,7 @@ impl<L: Layout> State<L> {
     /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
     #[inline]
     pub fn sharer(&self, player: Seat) -> Option<Seat> {
-        if let Some((controlled, controller)) = self.turn.search_control
+        if let Some((controlled, controller)) = self.turn.scoped_control
             && controlled == player
         {
             return Some(controller);
@@ -495,7 +496,8 @@ impl<L: Layout> State<L> {
     /// player, a player makes all choices and decisions the controlled player is allowed to
     /// make or is told to make by the rules or by any objects." Only the active player is
     /// ever controlled ([`Turn::controller`]), and a controller still makes their own
-    /// decisions (see [CR 724.8]).
+    /// decisions (see [CR 724.8]). Control for part of a resolution goes first
+    /// ([`State::begin_scoped_control`]), and may be of any player.
     ///
     /// [CR 724.5]: https://yawgatog.com/resources/magic-rules/#R7245
     /// [CR 724.8]: https://yawgatog.com/resources/magic-rules/#R7248
@@ -512,7 +514,7 @@ impl<L: Layout> State<L> {
         } else {
             player
         };
-        if let Some((controlled, controller)) = self.turn.search_control
+        if let Some((controlled, controller)) = self.turn.scoped_control
             && player == controlled
         {
             return controller;

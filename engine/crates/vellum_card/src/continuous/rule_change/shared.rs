@@ -1,7 +1,7 @@
 //! The rule changes that instructions of many cards start, each one `static` that the game numbers by
 //! its address.
 
-use super::{Governed, RuleChange, SpellCost, When};
+use super::{AbilitySources, Governed, RuleChange, SpellCost, When};
 use crate::characteristics::{Keywords, Types};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
@@ -48,6 +48,22 @@ pub static DETAINED: [RuleChange; 3] = [
         Governed::ActivateAbilitiesOf(Objects::Those),
     ),
 ];
+
+/// What a player is under while an effect has them play a card on
+/// [`crate::CastTerms::mana_only_from_lands`]: "the player can activate mana abilities only if
+/// they're from lands that player controls". The rules read that the mana has to be spent, and that
+/// cards in other zones make none, from this rule change being in force
+/// ([CR 101.2]): "When a rule or effect allows or directs something to happen, and another effect
+/// states that it can't happen, the "can't" effect takes precedence."
+///
+/// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+pub static MANA_ONLY_FROM_LANDS: RuleChange = never(
+    Players::EachPlayer,
+    Governed::ActivateAbilities {
+        sources: AbilitySources::Matching(Filter::Not(&Filter::Types(Types::LAND))),
+        mana_abilities: true,
+    },
+);
 
 /// What [`crate::KeywordEffect::CombatOnly`] starts for the combat phase it is about: "Only the
 /// chosen creatures can attack during that combat phase." Each creature it spares keeps this rule

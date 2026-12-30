@@ -85,6 +85,9 @@ fn pays_from<L: Layout>(
     paying: Paying<L>,
     outlets: Outlets,
 ) -> Result<bool, Full> {
+    if paying.spends_all_made() {
+        return crate::mana::remembered::from_lands::pays(s, t, player, cost, exclude, paying);
+    }
     if paying.asks_snow() {
         return crate::mana::snow::pays(sources, s, t, player, cost, exclude, paying);
     }

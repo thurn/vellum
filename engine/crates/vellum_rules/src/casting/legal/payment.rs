@@ -168,7 +168,7 @@ pub(super) fn pays_plainly<L: Layout>(
     face: &Face,
     costs: Castings,
 ) -> bool {
-    !mana::limits_mana(t, face, costs) && funds.pays(s, t, cost, Bitboard::EMPTY)
+    !mana::limits_mana(s, t, face, costs) && funds.pays(s, t, cost, Bitboard::EMPTY)
 }
 
 /// Out of line: checks the non-plain payment paths (rich/remembered/priced/changed mana,
@@ -194,7 +194,7 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
 ) -> bool {
     ((t.can_either(Capability::RemembersMana, Capability::PricedMana)
         | t.can(Capability::ManaChanges)
-        || mana::limits_mana(t, face, costs)
+        || mana::limits_mana(s, t, face, costs)
         || (t.can(Capability::PaysWithObjects)
             && (increase > 0
                 || payment_keywords::of(s, t, now.player, slot, face)
@@ -698,13 +698,20 @@ pub(super) fn higher_x_is_payable<L: Layout, const TARGETS: bool>(
     least: u8,
     can_pay: impl Fn(u64) -> bool,
 ) -> bool {
-    if t.rules_of(RuleKind::SpellCost).is_empty() {
+    // Where all the mana made has to be spent, a larger X may spend what the least one leaves.
+    let from_lands = mana::plays_from_lands(s, t, now.player);
+    if t.rules_of(RuleKind::SpellCost).is_empty() && !from_lands {
         return false;
     }
     let last_drop = now
         .spell_costs
         .get_or_init(|| rule_change::SpellCosts::of(s, t, now.player))
         .last_x_cost_drop(s, t, now.player, face);
+    let last_drop = if from_lands && face.cost.x > 0 {
+        last_drop.max(Some(u64::from(least) + mana::X_TRIED))
+    } else {
+        last_drop
+    };
     let limited = t.can(Capability::DynamicCastLimit);
     last_drop.is_some_and(|last| {
         // Where the last drop's own X is stopped, the next one allowed has the drop too.

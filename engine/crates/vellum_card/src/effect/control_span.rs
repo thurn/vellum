@@ -24,6 +24,20 @@ pub enum ControlSpan {
     ///
     /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
     WhileSearching,
+    /// "Until Word of Command finishes resolving": from this instruction until the spell or ability
+    /// it is part of has finished resolving, whoever's turn it is: a limited duration ([CR 724.2]).
+    /// The outcome of the instruction before stays what [`crate::Objects::Those`] names, so "the
+    /// player plays that card" can follow it.
+    ///
+    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+    ThisResolution,
+    /// "If the chosen card is cast as a spell, you control the player while that spell is
+    /// resolving": while the spell that the instruction before cast resolves, and never if it leaves
+    /// the stack without resolving. Nothing if that instruction cast no spell, as when a land was
+    /// played. A limited duration too ([CR 724.2]).
+    ///
+    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+    ThatSpellResolving,
 }
 
 impl ControlSpan {
@@ -31,7 +45,10 @@ impl ControlSpan {
     pub const fn is_turn(self) -> bool {
         match self {
             ControlSpan::NextTurn | ControlSpan::NextTurnThenExtra => true,
-            ControlSpan::NextCombatPhase | ControlSpan::WhileSearching => false,
+            ControlSpan::NextCombatPhase
+            | ControlSpan::WhileSearching
+            | ControlSpan::ThisResolution
+            | ControlSpan::ThatSpellResolving => false,
         }
     }
 }

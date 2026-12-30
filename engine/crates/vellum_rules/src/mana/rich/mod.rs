@@ -106,6 +106,20 @@ pub(crate) struct Sequence<M> {
     pub(super) colored_spend: [u32; KINDS],
 }
 
+impl<M: UnsignedNumber> Sequence<M> {
+    /// How much mana its activations make, and how much is spent on their prices.
+    pub(super) fn made_and_priced(&self) -> (u64, u64) {
+        self.steps.iter().fold((0, 0), |(made, priced), step| {
+            let of = |mana: &[M; KINDS]| mana.iter().map(|n| n.to_u64()).sum::<u64>();
+            let price: u64 = step.price_spend.iter().copied().map(u64::from).sum();
+            (
+                made + of(&step.made) + of(&step.restricted_made),
+                priced + price,
+            )
+        })
+    }
+}
+
 impl<M> Sequence<M> {
     #[cold]
     #[inline(never)]

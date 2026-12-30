@@ -649,6 +649,7 @@ impl<L: Layout> Runner<L> {
             }),
             keep_by_type_source,
             decides_for: (d.player != d.decider).then_some(d.player),
+            commanded: d.player != d.decider && self.resolves_commanded(),
             answer: Action::answer(d.decider, d.kind, pick),
         };
         self.forced.push((self.events.len(), answer));

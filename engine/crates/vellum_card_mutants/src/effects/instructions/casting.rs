@@ -295,6 +295,16 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
         let mandatory = false;
         out.push(("if they choose to", CastTerms { mandatory, ..terms }));
     }
+    if terms.mana_only_from_lands {
+        let mana_only_from_lands = false;
+        out.push((
+            "with any mana",
+            CastTerms {
+                mana_only_from_lands,
+                ..terms
+            },
+        ));
+    }
     if terms.during_your_turn {
         let during_your_turn = false;
         out.push((

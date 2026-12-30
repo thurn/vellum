@@ -224,6 +224,7 @@ fn offer_spell<L: Layout>(
         let terms = CastTerms {
             costs_less: 0,
             surcharge: None,
+            mana_only_from_lands: false,
             ..terms
         };
         let taken = offer_spell(

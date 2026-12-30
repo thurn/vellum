@@ -23,6 +23,11 @@ use super::legal::{Situation, cast_options};
 /// cast, with only unspent mana and objects to pay them. With no other way, passing stays: the
 /// player does nothing.
 ///
+/// A play whose mana comes from lands alone ([`CastTerms::mana_only_from_lands`]) counts what those
+/// lands can make too, and a land that can be played. The player who controls the one playing makes
+/// them activate the mana abilities, as a ruling on Word of Command says: "You must order your opponent
+/// to play the chosen card if it is possible to do so."
+///
 /// [CR 118.3c]: https://yawgatog.com/resources/magic-rules/#R1183c
 #[inline]
 pub(super) fn withdraw_pass<L: Layout>(
@@ -33,6 +38,10 @@ pub(super) fn withdraw_pass<L: Layout>(
     options: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     if terms.mandatory && options.len() > 1 {
+        if crate::mana::plays_from_lands(game.state, game.table, player) {
+            options.retain(|option| !matches!(option, Opt::Pass));
+            return Ok(());
+        }
         withdraw(game.state, game.table, player, cards, terms, options)?;
     }
     Ok(())
