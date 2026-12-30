@@ -29,6 +29,7 @@ pub mod scenarios {
         "Remedy's shield is used up across two damage events",
     )
     .at(1, P0, TurnStep::PrecombatMain)
+    .interaction(&[Card::LightningBolt])
     .hand(P0, &[REMEDY, BOLT, BOLT])
     .battlefield(
         P0,
