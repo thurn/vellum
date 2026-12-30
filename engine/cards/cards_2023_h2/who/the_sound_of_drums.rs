@@ -52,7 +52,7 @@ pub mod scenarios {
                     Card::Mountain,
                     Card::Island,
                     Card::Island,
-                    Prop::Vanilla.card,
+                    Prop::Vanilla,
                 ],
             )
             .battlefield(P1, &[Card::GrizzlyBears])
