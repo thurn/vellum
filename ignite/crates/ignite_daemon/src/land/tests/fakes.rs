@@ -373,12 +373,12 @@ impl Git for TestGit {
         resolves: &dyn Fn(&str) -> bool,
     ) -> Result<Rebase> {
         {
-            let mut held = self.repo.lock().unwrap();
-            if held.only_additions && held.overlaps(head, tip).iter().all(|f| resolves(f)) {
-                let base = held.merge_base(head, tip);
-                let mut changes = held.files[head].clone();
-                changes.retain(|path, oid| held.files[&base].get(path) != Some(oid));
-                let commit = held.commit(Some(tip), &changes);
+            let mut repo_now = self.repo.lock().unwrap();
+            if repo_now.only_additions && repo_now.overlaps(head, tip).iter().all(|f| resolves(f)) {
+                let base = repo_now.merge_base(head, tip);
+                let mut changes = repo_now.files[head].clone();
+                changes.retain(|path, oid| repo_now.files[&base].get(path) != Some(oid));
+                let commit = repo_now.commit(Some(tip), &changes);
                 let landed_since = u32::from(base != *tip);
                 return Ok(Rebase::Clean {
                     onto: tip.clone(),

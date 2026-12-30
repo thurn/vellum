@@ -33,7 +33,7 @@ fn replay(name: &str, landed: &[(&str, &str)], mine: &[(&str, &str)]) -> Option<
         repo: repo.clone(),
         remote: "origin".to_owned(),
     };
-    let rust = |path: &str| path.ends_with(".rs");
+    let rust = |path: &str| path != "notes.txt";
     match cli.replay_additions(&repo, &head, &tip, &rust).unwrap() {
         Rebase::Clean { head, .. } => Some(git(&repo, &["show", &format!("{head}:list.rs")])),
         Rebase::Conflict { .. } => None,

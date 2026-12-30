@@ -105,13 +105,16 @@ impl Settled {
     }
 }
 
+/// What the replay onto one tip made, with the files of [`Replay::merged`].
+type Probe = (Rebase, Option<Vec<String>>);
+
 /// The ticket branch as it was gated. Both the gate and its rechecks must replay this
 /// original head, since replaying a previous merge can hide a conflict or invent one.
 /// The watcher, parallel family listings and the next pass share the last Git result.
 pub(super) struct Replay {
     repo: PathBuf,
     head: Commit,
-    last: Mutex<Option<(Commit, Rebase, Option<Vec<String>>)>>,
+    last: Mutex<Option<(Commit, Probe)>>,
 }
 
 impl Replay {
@@ -138,18 +141,14 @@ impl Replay {
         Ok(self.resolved(ctx, tip)?.1)
     }
 
-    fn resolved(
-        &self,
-        ctx: &Context,
-        tip: &Commit,
-    ) -> ignite_core::traits::Result<(Rebase, Option<Vec<String>>)> {
+    fn resolved(&self, ctx: &Context, tip: &Commit) -> ignite_core::traits::Result<Probe> {
         // Only probes for this landing serialize. A failed probe leaves the push path
         // free to try again.
         let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((seen, result, merged)) = &*last
+        if let Some((seen, probe)) = &*last
             && seen == tip
         {
-            return Ok((result.clone(), merged.clone()));
+            return Ok(probe.clone());
         }
         let mut result = ctx.git.replay(&self.repo, &self.head, tip)?;
         let mut merged = None;
@@ -158,15 +157,15 @@ impl Replay {
             && files.iter().all(|file| rule.matches(file))
         {
             let resolves = |path: &str| rule.matches(path);
-            let resolved = ctx
+            let added = ctx
                 .git
                 .replay_additions(&self.repo, &self.head, tip, &resolves)?;
-            if matches!(resolved, Rebase::Clean { .. }) {
+            if matches!(added, Rebase::Clean { .. }) {
                 merged = Some(files.clone());
-                result = resolved;
+                result = added;
             }
         }
-        *last = Some((tip.clone(), result.clone(), merged.clone()));
+        *last = Some((tip.clone(), (result.clone(), merged.clone())));
         Ok((result, merged))
     }
 }
