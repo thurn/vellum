@@ -162,6 +162,8 @@ impl Landing {
             }
             replay.map_err(|error| not_run(candidate, recheck, &error.to_string()))
         })?;
+        // A run at `staging` says nothing of the change, so none of its passes is the replay's.
+        let on_replay = *commit == candidate.head;
         if counts && in_turn && !turns.has_turn() {
             turns.still_due();
         }
@@ -187,13 +189,16 @@ impl Landing {
             if let Some(tree) = cut_off.or(kept) {
                 turns.kept.set(tree);
             }
+            if !on_replay {
+                partial_verdicts.clear();
+            }
             turns.remember_verdicts(&candidate.onto, &partial_verdicts, 0.0);
             return Ok(Err(Ended::new(
                 turns.over_limit("recheck"),
                 &partial_verdicts,
             )));
         };
-        self.finish_verdicts(ctx, candidate, recheck, limit_s, turns, ran)
+        self.finish_verdicts(ctx, candidate, recheck, on_replay, limit_s, turns, ran)
     }
 
     #[allow(clippy::type_complexity)]
@@ -202,6 +207,7 @@ impl Landing {
         ctx: &Context,
         candidate: &Rebased,
         recheck: &Recheck<'_>,
+        on_replay: bool,
         limit_s: f64,
         turns: &mut Turns,
         ran: Option<(Result<Results, Stale>, KeptTree)>,
@@ -228,6 +234,9 @@ impl Landing {
                 tree,
             }))),
             Some((Err(mut stale), tree)) => {
+                if !on_replay {
+                    stale.verdicts.clear();
+                }
                 turns.remember_verdicts(&candidate.onto, &stale.verdicts, 0.0);
                 if let Some(files) = stale.conflicts.clone() {
                     let tip = stale.tip;
