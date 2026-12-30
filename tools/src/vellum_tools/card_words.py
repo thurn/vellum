@@ -156,6 +156,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bsacrifice it unless you sacrifice ([^.]+?) ?\.",
         r"you may sacrifice \1 . if you don't , sacrifice it .",
     ),
+    # The number of targets "where X is the number of counters on" the source is set as the
+    # ability is activated (CR 601.2c, 602.2b), which the renderer says after the count.
+    (
+        r"(\bnumber of [\w+/-]+ counters on )(?:it|~) as you activate this ability\b",
+        r"\1~",
+    ),
     # A card with suspend that is exiled with a time counter on it is suspended (CR 702.62b),
     # and the renderer says the counter. Its abilities that ask work only in exile.
     (r"\bif ~ has a time counter on it\b", "if ~ is suspended"),
