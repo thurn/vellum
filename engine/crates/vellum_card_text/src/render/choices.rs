@@ -211,6 +211,7 @@ impl Ctx {
             ChoiceEffect::Joint(joint) => self.joint(joint),
             c @ (ChoiceEffect::KeepAmountSacrificeRest { .. }
             | ChoiceEffect::KeepInHandDiscardRest { .. }
+            | ChoiceEffect::ChooseParty(_)
             | ChoiceEffect::ExchangeChosenControl { .. }
             | ChoiceEffect::CreateCopiesForControllers { .. }
             | ChoiceEffect::CreateCopyOfOne { .. }

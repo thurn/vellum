@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from . import xmage_classes
+from .card_facts import Json
 from .xmage_java import java_string
 from .xmage_trace import Position
 
@@ -24,7 +25,62 @@ def keep_up_to(exporter: Exporter, who: str, card: str | None, p: Position) -> N
     command, skip = (
         ("setChoice", "CHOICE_SKIP") if chooses else ("addTarget", "TARGET_SKIP")
     )
+    if assigns_types(source):
+        keep_party(exporter, who, card, p)
+        return
     queue_joined(exporter, who, command, skip, card, p)
+
+
+def assigns_types(source: str) -> bool:
+    """Whether XMage's class for `source` asks once for up to one object of each of several
+    creature types, where Vellum asks for each type in turn."""
+    return bool(source) and xmage_classes.uses(source, "new SubTypeAssignment(")
+
+
+def keep_party(exporter: Exporter, who: str, card: str | None, p: Position) -> None:
+    """ "Chooses a party": Vellum asks for a creature of each type in turn, and XMage once
+    for all of them. A type that is declined says nothing until the player's last pick. XMage
+    then offers what is left, unless nothing left fits the party.
+    """
+    if card is not None:
+        queue_joined(exporter, who, "setChoice", "CHOICE_SKIP", card, p)
+    end_of_types(exporter, who, p)
+
+
+def end_of_types(exporter: Exporter, who: str, p: Position) -> None:
+    """After the last of the questions for each type, tells XMage to stop, if it asks for more."""
+    following = exporter.trace[exporter.index + 1 : exporter.index + 2]
+    if not following or (following[0].purpose, following[0].decider) != (
+        p.purpose,
+        p.decider,
+    ):
+        exporter.emit(
+            f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
+        )
+
+
+def take_of_each_type(
+    exporter: Exporter, who: str, source: str, answer: tuple[str, str], card: str | None
+) -> bool:
+    """ "You may reveal a Cleric card, a Rogue card, ... from among them": Vellum asks for each
+    type whether to take one and then which, and XMage once for all of them. The one card that
+    a yes could take was taken without asking, which the next position records."""
+    if not assigns_types(source):
+        return False
+    p = exporter.trace[exporter.index]
+    kind, what = answer
+    if card is not None:
+        queue_joined(exporter, who, "setChoice", "CHOICE_SKIP", card, p)
+    if kind == "YesNo" and what == "Yes":
+        following = exporter.trace[exporter.index + 1 : exporter.index + 2]
+        silent = (a for q in following for a in q.forced if a.get("purpose") == "look")
+        for name in (cast(Json, a["pick"]).get("card") for a in silent):
+            if name is not None:
+                queue_joined(
+                    exporter, who, "setChoice", "CHOICE_SKIP", cast(str, name), p
+                )
+    end_of_types(exporter, who, p)
+    return True
 
 
 def takes_one_of_each_milled(source: str) -> bool:

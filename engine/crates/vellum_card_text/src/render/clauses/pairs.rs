@@ -450,7 +450,7 @@ impl Ctx {
     ) -> Option<Vec<String>> {
         let (
             Some(&Effect::AddCounters {
-                objects: before @ Objects::Other(_),
+                objects: before @ (Objects::Other(_) | Objects::All { .. }),
                 ..
             }),
             &Effect::Modify {
@@ -462,8 +462,18 @@ impl Ctx {
         else {
             return None;
         };
-        if before != objects {
+        // "Put a +1/+1 counter on each creature you control and those creatures gain deathtouch":
+        // another card names the creatures again, so only its wording says "those".
+        let says_those = (self.wording).is_some_and(|w| {
+            w.references()
+                .iter()
+                .any(|&(_, r)| r == crate::Reference::That(crate::ReferenceNoun::Creature))
+        });
+        if before != objects || !(says_those || matches!(before, Objects::Other(_))) {
             return None;
+        }
+        if says_those {
+            self.plural = true;
         }
         let mut clauses = self.effect(&Effect::Modify {
             objects: Objects::Those,
@@ -471,14 +481,10 @@ impl Ctx {
             duration,
         });
         if let Some(first) = clauses.first_mut()
-            && (self.wording).is_some_and(|w| {
-                w.references()
-                    .iter()
-                    .any(|&(_, r)| r == crate::Reference::That(crate::ReferenceNoun::Creature))
-            })
-            && let Some((_, rest)) = first.split_once("they ")
+            && says_those
         {
-            *first = format!("those creatures {rest}");
+            // In place, since a mark for what "they" names may enclose it.
+            *first = first.replacen("they", "those creatures", 1);
         }
         Some(clauses)
     }

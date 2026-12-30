@@ -798,6 +798,10 @@ pub enum ChoiceEffect {
     DiscardOrSacrifice { players: Players, with_you: bool },
     /// Sacrifice one of the combat damage sources and reveal through a creature sharing a type with it.
     SacrificeFromHitThenReveal,
+    /// "Each player chooses a party from among creatures they control, then sacrifices the rest"
+    /// ([`crate::build::choose_party_and_sacrifice_rest`]): up to one each of [`Filter::PARTY`],
+    /// no creature for two (see CR 700.8d). The outcome is that of the sacrifice. Stick Together.
+    ChooseParty(Players),
     /// The resolving controller chooses one creature for each player. Each player keeps that creature and those sharing a type with it.
     KeepSharingWithChosen,
     /// "Look at the top card of your library. If it's a [`first`] card, you may put it onto the

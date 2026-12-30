@@ -164,6 +164,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::BalanceToFewest
         | ChoiceEffect::KeepAmountSacrificeRest { .. }
         | ChoiceEffect::KeepInHandDiscardRest { .. }
+        | ChoiceEffect::ChooseParty(_)
         | ChoiceEffect::ExchangeChosenControl { .. }
         | ChoiceEffect::CreateCopiesForControllers { .. }
         | ChoiceEffect::VoteForOne { .. }

@@ -346,7 +346,9 @@ def test_permanents_to_keep_go_to_the_queue_that_the_card_reads(
     monkeypatch: pytest.MonkeyPatch, chooses: bool, expected: list[str]
 ) -> None:
     """`Player.choose` reads the test player's choices, and `chooseTarget` its targets."""
-    monkeypatch.setattr(xmage_classes, "uses", lambda source, call: chooses)
+    monkeypatch.setattr(
+        xmage_classes, "uses", lambda source, call: chooses and "SubType" not in call
+    )
     lines: list[str] = []
     exporter: Any = SimpleNamespace(lines=lines, emit=lines.append, keep_queued=None)
     position: Any = SimpleNamespace(
@@ -355,6 +357,71 @@ def test_permanents_to_keep_go_to_the_queue_that_the_card_reads(
     for card in ("Bear", "Cat", None):
         xmage_keep.keep_up_to(exporter, "A", card, position)
     assert lines == expected
+
+
+@pytest.mark.parametrize(
+    ("picks", "expected"),
+    [
+        (["Bear", None, "Cat"], ['setChoice(A, "Bear^Cat");', "skip"]),
+        ([None, None], ["skip"]),
+    ],
+)
+def test_a_party_is_one_choice_whichever_types_are_declined(
+    monkeypatch: pytest.MonkeyPatch, picks: list[str | None], expected: list[str]
+) -> None:
+    """Stick Together's class asks once for the whole party, and Vellum for each type."""
+    monkeypatch.setattr(xmage_classes, "uses", lambda source, call: True)
+    lines: list[str] = []
+    position: Any = SimpleNamespace(
+        stack=[{"name": "Keeper"}],
+        object_name=lambda card: card,
+        purpose="keep-up-to",
+        decider=0,
+    )
+    after: Any = SimpleNamespace(purpose="priority", decider=0)
+    exporter: Any = SimpleNamespace(
+        lines=lines,
+        emit=lines.append,
+        keep_queued=None,
+        trace=[*(position for _ in picks), after],
+        at=lambda p: "1, PhaseStep.PRECOMBAT_MAIN",
+    )
+    for index, card in enumerate(picks):
+        exporter.index = index
+        xmage_keep.keep_up_to(exporter, "A", card, position)
+    skip = "setOptionalChoice(A, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);"
+    assert lines == [skip if line == "skip" else line for line in expected]
+
+
+def test_cards_of_each_type_are_one_choice_with_the_one_taken_silently(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Harper Recruiter's class asks once for the cards of all four types. Vellum asks whether
+    to take a Warrior, and takes the only one left without asking which."""
+    monkeypatch.setattr(xmage_classes, "uses", lambda source, call: True)
+    silent = {"purpose": "look", "pick": {"pick": "Card", "card": "Raider"}}
+    look: Any = SimpleNamespace(
+        purpose="look", decider=0, forced=[], object_name=lambda card: card
+    )
+    after: Any = SimpleNamespace(purpose="priority", decider=0, forced=[silent])
+    lines: list[str] = []
+    exporter: Any = SimpleNamespace(
+        lines=lines,
+        emit=lines.append,
+        keep_queued=None,
+        trace=[look, look, look, after],
+        at=lambda p: "1, PhaseStep.DECLARE_ATTACKERS",
+    )
+    answers = [("YesNo", "Yes", None), ("ChooseObject", "Card", "Duo")]
+    for index, (kind, what, card) in enumerate([*answers, ("YesNo", "Yes", None)]):
+        exporter.index = index
+        assert xmage_keep.take_of_each_type(
+            exporter, "A", "Recruiter", (kind, what), card
+        )
+    assert lines == [
+        'setChoice(A, "Duo^Raider");',
+        "setOptionalChoice(A, 1, PhaseStep.DECLARE_ATTACKERS, TestPlayer.CHOICE_SKIP);",
+    ]
 
 
 def test_a_silent_graveyard_return_comes_from_the_target_queue(

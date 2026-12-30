@@ -5,6 +5,7 @@ use super::{Operands, chosen};
 use crate::effect::{
     Amount, ChoiceEffect, CounterChoice, JointChoice, LeftRight, Objects, Players, Span, Tally,
 };
+use crate::filter::Filter;
 
 /// The expressions `choice` holds.
 #[allow(clippy::too_many_lines)] // A line or five per entry.
@@ -44,6 +45,9 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             Operands::of_players(players).filter(Some(among))
         }
         ChoiceEffect::DistinctByOpponents(filter) => Operands::NONE.filter(Some(filter)),
+        ChoiceEffect::ChooseParty(players) => {
+            Operands::of_players(players).filter(Some(&Filter::PARTY_MEMBER))
+        }
         ChoiceEffect::EachMayChoosePermanent(filter) => Operands::NONE.filter(Some(filter)),
         ChoiceEffect::ExilePair(first, second) => Operands {
             also: Some(second),

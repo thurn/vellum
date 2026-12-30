@@ -590,7 +590,7 @@ prompt-attach-to =
 prompt-attach-to-unnamed = Choose what to attach it to.
 
 # Composed: the instruction of an effect that does something "for each color", asked once for
-# each. `$what` is "a white Dragon".
+# each. `$what` is "a white Dragon", or "a Cleric" for each creature of a party to keep.
 prompt-choose-of-color = Choose { $what }.
 
 # Composed: the instruction of an effect that puts a counter of each kind on a permanent its player

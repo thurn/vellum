@@ -11,6 +11,7 @@ from .additional_costs import beholds_several
 from . import xmage_arrange, xmage_classes
 from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_guards import refuse_declined_siege_cast
+from .xmage_keep import assigns_types
 from .xmage_java import STEPS, java_string
 from .xmage_rooms import chosen_name
 from .xmage_take import (
@@ -70,6 +71,12 @@ def resolved_last(exporter: Exporter) -> str | None:
     )
 
 
+def asked_just_before(exporter: Exporter) -> str:
+    """The object on top of the stack as the action before this position began."""
+    stack = exporter.trace[exporter.index - 1].stack if exporter.index else []
+    return cast(str, stack[-1]["name"]) if stack else ""
+
+
 def empty_hand_pick(exporter: Exporter, answer: Json) -> bool:
     """Whether XMage asks if the player wants to make a hand pick with no eligible cards.
     The trace records Vellum's forced Done after the source has left the stack."""
@@ -124,6 +131,9 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         exporter.answer(
             answer, p, cast("str | None", answer.get("keep_by_type_source"))
         )
+        return
+    if answer.get("purpose") == "look" and assigns_types(asked_just_before(exporter)):
+        # `take_of_each_type` queued it with the yes before it.
         return
     if answer.get("purpose") == "copy-target-order":
         # Vellum doesn't ask the order of copies whose targets are alike. XMage asks it of any

@@ -24,6 +24,8 @@ use crate::replacement::event::Reason;
 use crate::state::Zone;
 use crate::zones;
 
+mod party;
+
 /// Sacrifices a permanent ([CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a)):
 /// "To sacrifice a permanent, its controller moves it from the battlefield directly to its
 /// owner's graveyard." One that has left the battlefield since is not sacrificed (see CR 400.7),
@@ -622,6 +624,8 @@ pub(crate) enum KeepLimit {
     Count(u8),
     /// This many permanents, or all of them if there are fewer.
     Exactly(u32),
+    /// A party ([`party::keep`]).
+    Party,
 }
 
 /// Each player chooses in turn order from those of their permanents `choose_from` accepts, then
@@ -677,8 +681,11 @@ fn keep_or_else<L: Layout>(
         let mut pool = run.scene().passing(ours, choose_from);
         let sacrificeable = run.scene().passing(ours, among);
         let chooser = if chosen_by_you { run.you() } else { player };
+        let mut keep = match limit {
+            Some(KeepLimit::Party) => party::keep(run, player, pool)?,
+            _ => Bitboard::EMPTY,
+        };
         let (game, resolution) = run.resolving();
-        let mut keep = Bitboard::EMPTY;
         match limit {
             Some(KeepLimit::Power(max)) => {
                 keep = keep_by_power(game, resolution, player, pool, max)?;
@@ -689,7 +696,7 @@ fn keep_or_else<L: Layout>(
             Some(KeepLimit::Exactly(count)) => {
                 keep = keep_exactly(game, resolution, player, pool, count)?;
             }
-            None => {}
+            Some(KeepLimit::Party) | None => {}
         }
         for &category in types {
             let candidates =
