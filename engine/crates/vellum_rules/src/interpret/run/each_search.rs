@@ -17,29 +17,29 @@ use crate::zones::{put_onto_battlefield_by, put_onto_battlefield_tapped};
 /// Whether the cards that `effect`, done for each player, has that player find in their library
 /// enter the battlefield tapped. `None` if it is no search that puts cards onto the battlefield.
 pub(super) fn enters(effect: &Effect) -> Option<bool> {
-    match effect {
-        // "If they lost one, they may search", asked of each player in turn.
-        Effect::If {
-            then,
-            otherwise: None,
-            ..
-        }
-        | Effect::May {
-            player: Players::ThatPlayer,
-            effect: then,
-        } => enters(then),
-        Effect::Search {
-            player: Players::ThatPlayer,
-            found: Found::OntoBattlefieldTapped,
-            ..
-        } => Some(true),
-        Effect::Search {
-            player: Players::ThatPlayer,
-            found: Found::OntoBattlefield,
-            ..
-        } => Some(false),
-        _ => None,
+    // "If they lost one, they may search", asked of each player in turn.
+    if let Effect::If {
+        then,
+        otherwise: None,
+        ..
     }
+    | Effect::May {
+        player: Players::ThatPlayer,
+        effect: then,
+    } = effect
+    {
+        return enters(then);
+    }
+    let Effect::Search {
+        player: Players::ThatPlayer,
+        found,
+        ..
+    } = *effect
+    else {
+        return None;
+    };
+    let tapped = found == Found::OntoBattlefieldTapped;
+    (tapped || found == Found::OntoBattlefield).then_some(tapped)
 }
 
 impl<L: Layout> Run<'_, '_, L> {

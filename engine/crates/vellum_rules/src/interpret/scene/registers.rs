@@ -13,6 +13,9 @@ use crate::interpret::run::choices::vote::Ballot;
 use crate::layout::{Layout, PerPlayer, Table, TargetRow};
 use crate::state::{ObjectRef, TARGETS, TargetPlace, TargetPlaces};
 
+/// The cards that each player's search found.
+pub(crate) type Finds<L> = Vec<(Seat, Bitboard<<L as Layout>::Slot>)>;
+
 /// What a resolution keeps between its instructions.
 #[derive(Clone, Debug)]
 pub(crate) struct Registers<L: Layout> {
@@ -171,7 +174,7 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) shared_picks: Vec<(Seat, Bitboard<L::Slot>)>,
     /// While each player in turn searches for cards that all enter the battlefield together, whose
     /// search found which. Boxed, so that a resolution without one carries a null pointer.
-    pub(crate) found_together: Option<Box<Vec<(Seat, Bitboard<L::Slot>)>>>,
+    pub(crate) found_together: Option<Box<Finds<L>>>,
     /// How many hand cards and permanents each player owned in the last
     /// [`vellum_card::Effect::ShuffleTogether`] of this resolution
     /// ([`vellum_card::Amount::ShuffledFor`]).

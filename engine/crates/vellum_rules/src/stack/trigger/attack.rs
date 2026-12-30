@@ -3,7 +3,7 @@
 //! alone" or "and at least two other creatures attack", and "whenever [subject] and at least
 //! one other creature [filter] attack".
 //!
-//! Implements: CR 506.5, CR 508.3b, CR 508.3d, CR 508.3e, CR 702.83b, CR 702.105a, CR 702.121a, CR 702.149a
+//! Implements: CR 506.5, CR 508.3b, CR 508.3d, CR 508.3e, CR 702.83b, CR 702.105a, CR 702.149a
 
 use crate::card::{Comparison, Filter, Players, Subject, Trigger, TriggerEvent, Words};
 use vellum_card::{Declared, Node, Objects, Stat, StatValue};
@@ -23,7 +23,7 @@ use crate::replacement::event::MatchedEvent;
 use crate::state::{
     AbilityRef, AttackTarget, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility,
 };
-use crate::table::{Capability, GameTable};
+use crate::table::GameTable;
 
 /// Whether `trigger`, an attack trigger of a source controlled by `you`, fires as `player`
 /// declares `attackers`, and with what object, player and amount.
@@ -73,13 +73,7 @@ pub(super) fn attack_trigger<L: Layout>(
             // that player stays "the player that creature was attacking before it was removed
             // from combat".
             let defending = defending(s, slot, you);
-            let amount = if subject.table.can(Capability::CountsPlayersAttacked)
-                && super::ability(subject.table, of).counts_players_attacked()
-            {
-                super::attacked::count(s, you, attackers)?
-            } else {
-                L::Count::ZERO
-            };
+            let amount = super::attacked::counted(subject, of, you, attackers)?;
             Some(TriggerInfo::new(
                 Some(s.object_ref(slot)),
                 defending,
