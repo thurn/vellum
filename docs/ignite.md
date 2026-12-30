@@ -4055,18 +4055,18 @@ The steps, in order:
    connection drops before the remote answers the push, the landing reads
    `staging` instead of pushing again. It lands if `staging` holds its commit,
    and otherwise ends with code 4 and leaves its record for the next landing. If
-   the tip moves or the remote rejects the push, repeat the replay and its checks on
-   the new candidate, with up to 20 attempts. A landing that has lost two passes
-   this way, or one when its recheck is short, takes a turn unless its recheck
-   needs over 4 minutes (see [A landing's turn](#a-landings-turn)). A conflict
-   exits with code 3 and lists the files. A ticket that holds switched-off
-   checks lands the same way. Its gate runs them on its own base and never
-   reuses a stored verdict. When the replay is onto another commit, each held
-   check that the gate passed runs again by name on the replayed commit, before
-   the rest of the recheck and in the same landing tree. One whose inputs the
-   replay did not change is answered from the result cache. When the tip moves
-   again, a held check that passed on the last replay is not listed or run while
-   no commit since may have changed its key (see
+   the tip moves or the remote rejects the push, repeat the replay and its
+   checks on the new candidate, with up to 20 attempts. A landing that has lost
+   two passes this way, or one when its recheck is short, takes a turn unless
+   its recheck needs over 4 minutes (see [A landing's turn](#a-landings-turn)).
+   A conflict exits with code 3 and lists the files. A ticket that holds
+   switched-off checks lands the same way. Its gate runs them on its own base
+   and never reuses a stored verdict. When the replay is onto another commit,
+   each held check that the gate passed runs again by name on the replayed
+   commit, before the rest of the recheck and in the same landing tree. One
+   whose inputs the replay did not change is answered from the result cache.
+   When the tip moves again, a held check that passed on the last replay is not
+   listed or run while no commit since may have changed its key (see
    [A landing's turn](#a-landings-turn)), and that pass's key goes to the hub.
    Until December 28, 2026 each pass listed the family again, which built its
    programs at the new commit before the cache could answer. A held check that
@@ -12403,9 +12403,8 @@ to the hub as they are made:
   the files the rebase conflicted in (`conflicts`). That of an `unreachable`
   landing says what it was doing when no answer came (`stage`), with the hub's
   route and the last error when a request to the hub failed. A landing whose
-  process died
-  is reported as `cut-off` by the ticket's next landing on the same machine, so
-  one with no later landing there leaves no record.
+  process died is reported as `cut-off` by the ticket's next landing on the same
+  machine, so one with no later landing there leaves no record.
 - The hub's `metrics` table records gate timing under the source `gate-timing`.
   Each row's JSON `data` gives the ticket, verb (`check` or `land`), phase, end
   time (`at`) and duration (`wall_s`). Every completed main gate, including a
