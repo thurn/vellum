@@ -3165,6 +3165,12 @@ recordings do not show them.
   Right. Both players see Left or Right at the foot of each creature divided and
   each attacker until combat ends, and inspecting an attacker says which
   creatures can block it. The usual outlines show legal blocks.
+- **Dividing blockers into random piles.** Where chance decides what blocks
+  (Camouflage), no blockers are declared. Each defending player instead gets the
+  prompt that separates permanents into two piles, once for each pile until one
+  is left empty. Every creature that could block starts in pile two, a click
+  moves it into pile one, which is the pile being made, and Submit ends it. No
+  pile names an attacker. The blocks then appear as declared ones do.
 - **Editing a deck after a game for ante.** Cards won enter the sideboard. Move
   a copy to the main deck if the sideboard overflows. When the whole pool falls
   short, choose exactly the missing basic lands in any mix beside the main

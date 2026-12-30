@@ -15046,5 +15046,17 @@
     "scenario": "the token copies the exiled card and not what the creature was a copy of",
     "failure": "Can't find ability to activate command: Cast Shatter",
     "gap": "XMage's test player finds no Shatter it can cast after Phyrexian Metamorph has entered as a copy. The script also doesn't choose how XMage pays Metamorph's {U/P}. Which of its lines stops the cast was not traced. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Camouflage",
+    "scenario": "Camouflage has a pile of creatures block the one attacker",
+    "gap": "Forge's CamouflageEffect asks for each pile through PlayerController.chooseCardsForEffect as blockers would be declared, and the harness has no answer for the purpose \"blocker-pile\" there. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Camouflage",
+    "scenario": "A player leaves Camouflage's pile empty",
+    "gap": "Forge's CamouflageEffect asks for each pile through PlayerController.chooseCardsForEffect as blockers would be declared, and the harness has no answer for the purpose \"blocker-pile\" there. XMage plays the scenario."
   }
 ]

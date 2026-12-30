@@ -10,6 +10,14 @@ was not found and fixed in the same session. Newest first.
   a copy of it" asked its yes-or-no question with no target chosen, when either
   answer did nothing. The may step now looks for the copied object before it
   asks. Guard: the "asks nothing" scenario of Court of Vantress.
+- A creature that Balduvian Warlord had block again triggered no "whenever this
+  creature blocks" ability, although CR 509.3a says that a creature which becomes
+  a blocker by an effect does. `block_undeclared` treated it as a creature put
+  onto the battlefield blocking, which never "blocked". It also let the creature
+  block alone what has menace, or join a block of a creature that can't be blocked
+  by more than one. `block_by_effect` now raises both events and remembers the
+  block. Guard: `a_creature_an_effect_has_block_blocks_and_obeys_menace` in
+  `vellum_rules_tests`' `reassigned` tests.
 
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference

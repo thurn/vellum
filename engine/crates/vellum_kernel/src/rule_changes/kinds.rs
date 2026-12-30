@@ -110,6 +110,7 @@ impl RuleKind {
                 | RuleKind::BlockCost
                 | RuleKind::CombatCostOn
                 | RuleKind::ChooseBlocks
+                | RuleKind::BlocksByRandomPiles
                 | RuleKind::ChooseAttackers
                 | RuleKind::AttacksOthers
                 | RuleKind::MaximumHandSize

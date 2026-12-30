@@ -1,4 +1,4 @@
-//! The player whose creatures attack.
+//! The player whose creatures attack, and those they may attack.
 
 use crate::{Condition, Players};
 
@@ -10,3 +10,17 @@ use crate::{Condition, Players};
 /// [`Trigger::attack_group_at_opponent`]: crate::Trigger::attack_group_at_opponent
 pub const ATTACKING_PLAYER: Players =
     Players::Who(&Players::EachPlayer, &Condition::TurnOf(Players::You));
+
+/// "Defending player" in a spell or ability that is about no attacking creature: each defending
+/// player of this combat, which is every opponent of the attacking player ([CR 802.2]): "all the
+/// attacking player's opponents are defending players during the combat phase." A target that such
+/// a player controls has its controller choose which of them it is (see CR 508.5a). It is said
+/// before attackers are declared too, so it does not depend on who is attacked. Only what is cast or
+/// activated during combat says it. [`Players::DefendingPlayer`] is the one that a creature attacks.
+/// Blaze of Glory, False Orders.
+///
+/// [CR 802.2]: https://yawgatog.com/resources/magic-rules/#R8022
+pub const DEFENDING_PLAYERS: Players = Players::Who(
+    &Players::EachPlayer,
+    &Condition::Not(&Condition::TurnOf(Players::You)),
+);

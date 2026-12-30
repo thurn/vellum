@@ -55,6 +55,7 @@ impl KeywordEffect {
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::MoveAttackers { .. }
             | KeywordEffect::MoveBlocker { .. }
+            | KeywordEffect::MayMoveBlocker { .. } | KeywordEffect::BecomeAttacking { .. }
             | KeywordEffect::CopyEachAndOfferCast(_)
             // Whether to pay for another look, and the order of the cards.
             | KeywordEffect::LookAgainForLife { .. } => true,

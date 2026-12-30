@@ -264,7 +264,7 @@ fn decision_names(names: &mut Vec<ObjectId>, view: &PlayerView) {
     let Status::Deciding { decision } = &view.status else {
         return;
     };
-    if decision.prompt.is(Purpose::SeparateRevealed)
+    if (decision.prompt.is(Purpose::SeparateRevealed) || decision.prompt.is(Purpose::BlockerPile))
         && decision
             .prompt
             .from

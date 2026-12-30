@@ -156,6 +156,7 @@ pub(super) fn combat_words(what: Governed) -> String {
             "with {objects:?} attacking or blocking only if their controller pays {amount:?} mana"
         ),
         Governed::ChooseBlocks(_) => "whose blocks another player chooses".to_owned(),
+        Governed::BlocksByRandomPiles => "whose blockers are put in random piles".to_owned(),
         Governed::ChooseAttackers(_) => "whose attackers another player chooses".to_owned(),
         Governed::CastSpells(_)
         | Governed::SpellCap { .. }

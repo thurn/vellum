@@ -75,6 +75,7 @@ fn started<L: Layout>(
         blockers,
         attackers,
     } = rule.what
+        && !rule.what.blocks_every_attacker()
     {
         return paired_rule(run, rule, blockers, attackers, duration);
     }
@@ -92,6 +93,11 @@ fn started<L: Layout>(
     }
     if rule.what.is_about_what_the_target_damages() {
         return on_what_the_target_damages(run, rule, duration);
+    }
+    if matches!(rule.what, Governed::BlocksByRandomPiles) {
+        // The players make the piles as blockers would be declared, but it is this spell or ability
+        // that has them do it, once.
+        crate::interpret::note_guess_or_pile(run)?;
     }
     if rule.what.exiled_casts().is_some() {
         return play_exiled(run, rule, duration);

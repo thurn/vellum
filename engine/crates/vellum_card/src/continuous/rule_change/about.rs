@@ -153,6 +153,22 @@ impl Governed {
         )
     }
 
+    /// Whether it is a requirement to block each creature that is attacking as blockers are declared
+    /// ([`Governed::BlocksIfAble`] of every [`Filter::Attacking`] permanent), rather than those an
+    /// effect names as it resolves.
+    pub const fn blocks_every_attacker(&self) -> bool {
+        matches!(
+            self,
+            Governed::BlocksIfAble {
+                attackers: Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: Filter::Attacking,
+                },
+                ..
+            }
+        )
+    }
+
     /// The objects this is about, if it names some: "this creature" of "This creature can't
     /// block.", "target creature" of "Target creature must be blocked this turn if able."
     #[allow(clippy::too_many_lines, reason = "one arm per rule")]
@@ -397,6 +413,7 @@ impl Governed {
             | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
             | Governed::PlayersCreaturesAttackYouIfAble
+            | Governed::BlocksByRandomPiles
             | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }

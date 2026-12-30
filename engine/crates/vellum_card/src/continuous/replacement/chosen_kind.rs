@@ -185,6 +185,7 @@ impl ChosenKind {
             | Purpose::ExiledPiles
             | Purpose::Throw
             | Purpose::SeparateRevealed
+            | Purpose::BlockerPile
             | Purpose::ChooseRevealedPile
             | Purpose::Fabricate
             | Purpose::Endure

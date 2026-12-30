@@ -58,6 +58,14 @@ pub(super) fn unless_others(subject: &str, (attack, block): (bool, bool), others
     text
 }
 
+/// What [`Governed::BlocksByRandomPiles`] has each defending player do.
+pub(super) const RANDOM_PILES: &str = "instead of declaring blockers, each defending player \
+    chooses any number of creatures they control and divides them into a number of piles equal to \
+    the number of attacking creatures for whom that player is the defending player. Creatures \
+    those players control that can block additional creatures may likewise be put into additional \
+    piles. Assign each pile to a different one of those attacking creatures at random. Each \
+    creature in a pile that can block the creature that pile is assigned to does so";
+
 impl Ctx {
     /// "This creature can't block creatures with power 3 or greater unless you pay {1}." and "Nonblue
     /// creatures can't block creatures you control unless their controller pays 1 life for each
@@ -143,6 +151,7 @@ impl Ctx {
                 "{} this turn",
                 self.chooses_which(chooser, "attack")
             )),
+            Governed::BlocksByRandomPiles => Some(format!("this turn, {RANDOM_PILES}")),
             Governed::ChooseBlocks(chooser) if rule.players == Players::EachPlayer => {
                 Some(format!(
                     "{} this turn and how those creatures block",
@@ -382,7 +391,9 @@ impl Ctx {
             "blocks"
         };
         let blockers = self.objects(blockers);
-        let (attackers, when) = if self.trigger.is_none() {
+        let (attackers, when) = if what.blocks_every_attacker() {
+            ("each attacking creature".to_owned(), "this turn")
+        } else if self.trigger.is_none() {
             (self.objects(attackers), "this turn")
         } else if attackers == Objects::This {
             ("it".to_owned(), "this combat")

@@ -44,6 +44,40 @@ pub(crate) fn block_undeclared<L: Layout>(
     blocker: Permanent<L>,
     attacker: Permanent<L>,
 ) -> Result<(), Full> {
+    block_as(s, t, sink, blocker, attacker, BlockMade::Undeclared)
+}
+
+/// [`block_undeclared`] of a creature that an effect has block, one on the battlefield already and in
+/// no block now. It "blocks", though it was not declared (see [CR 509.3a]): "It will also trigger if
+/// that creature becomes a blocker as the result of an effect, but only if it wasn't a blocking
+/// creature at that time." What asks later which creatures blocked finds it.
+///
+/// [CR 509.3a]: https://yawgatog.com/resources/magic-rules/#R5093a
+#[cold]
+#[inline(never)]
+pub(crate) fn block_by_effect<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    blocker: Permanent<L>,
+    attacker: Permanent<L>,
+) -> Result<(), Full> {
+    // No other creature blocks again with it.
+    let block = BlockMade::Again {
+        beside: blocker.slot(),
+    };
+    block_as(s, t, sink, blocker, attacker, block)
+}
+
+/// Has `blocker` block `attacker` as `block` says.
+fn block_as<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    blocker: Permanent<L>,
+    attacker: Permanent<L>,
+    block: BlockMade<L>,
+) -> Result<(), Full> {
     let blocked_before: Bitboard<L::Slot> = (s.battlefield().iter().copied())
         .filter(|&slot| s.object(slot).is_blocked())
         .collect();
@@ -72,17 +106,30 @@ pub(crate) fn block_undeclared<L: Layout>(
     }
     // A static ability may ask which creatures are blocking.
     layers::refresh(s, t, sink)?;
+    if block.blocks() {
+        blocks::remember_blocker(s, t, blocker.slot())?;
+        if t.listens_anywhere().hears(EventKind::Block) {
+            let event = Event::Block {
+                player: s.controller(blocker.slot()),
+                blocker: s.object_ref(blocker.slot()),
+                attacker: s.object_ref(attacker.slot()),
+                block,
+            };
+            trigger::match_event(s, t, &event)?;
+        }
+    }
     if !t.listens_anywhere().hears(EventKind::Blocked) {
         return Ok(());
     }
+    let mut first = block.blocks();
     let mut attackers = s.permanents_in(attackers_of(s));
     while let Some(attacker) = s.next_permanent(&mut attackers) {
         let event = Event::Blocked {
             attacker: s.object_ref(attacker.slot()),
             blocker: s.object_ref(blocker.slot()),
             first_for_attacker: !blocked_before.contains(attacker.slot()),
-            first_for_blocker: false,
-            block: BlockMade::Undeclared,
+            first_for_blocker: std::mem::take(&mut first),
+            block,
         };
         trigger::match_event(s, t, &event)?;
     }

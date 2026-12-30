@@ -20223,5 +20223,26 @@
       "permanent] enters . . . ,' or '[This permanent] enters as . . . ' are ",
       "replacement effects.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Blaze of Glory",
+    "scenario": "generated 1: cast at the beginning of combat from hand",
+    "reason": [
+      "Forge finds a defending player only once a creature is attacking them, ",
+      "so the spell has no legal target at the beginning of combat."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardProperty.java",
+      "#cardHasProperty"
+    ],
+    "cr": [
+      "CR 506.2 (https://yawgatog.com/resources/magic-rules/#R5062): \"During ",
+      "the combat phase, the active player is the attacking player; creatures ",
+      "that player controls may attack. During the combat phase of a ",
+      "two-player game, the nonactive player is the defending player; that ",
+      "player, planeswalkers they control, and battles they protect may be ",
+      "attacked.\""
+    ]
   }
 ]

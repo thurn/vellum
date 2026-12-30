@@ -695,6 +695,9 @@ prompt-separate =
 # Composed from Arena 2VW6ZzmS8U4 5:38. The ability can limit which permanents are offered.
 prompt-separate-permanents = Separate the marked permanents into two piles.
 
+# Composed, as nothing in Arena assigns blockers at random. Asked once for each pile.
+prompt-blocker-pile = Choose a pile of creatures to block one attacker at random.
+
 # Arena: QPaMM489gGE 1:01:24 ("Select a pile", over "Choose a pile.", with "Pile 1" and "Pile 2"
 # under the two piles and a "Choose" button under each). The first is the face-down pile,
 # where one lies face down.

@@ -84,6 +84,8 @@ impl KeywordEffect {
             | KeywordEffect::RemoveFromCombatUnblocking(_)
             | KeywordEffect::SwapWhatTheyBlock(_)
             | KeywordEffect::MoveBlocker { .. }
+            | KeywordEffect::MayMoveBlocker { .. }
+            | KeywordEffect::BecomeAttacking { .. }
             | KeywordEffect::ExchangeBlockers(_)
             | KeywordEffect::LookAgainForLife { .. }
             | KeywordEffect::Harness

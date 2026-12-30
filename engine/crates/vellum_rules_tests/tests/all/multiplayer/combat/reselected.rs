@@ -50,7 +50,7 @@ fn game() -> Pod {
 impl Pod {
     /// The player with priority activates ability `ability` of `source`, choosing `target` if it
     /// has one, and everyone passes until something other than priority is asked or it is done.
-    fn activate(&mut self, source: Slot, ability: u8, target: Option<Slot>) {
+    pub(super) fn activate(&mut self, source: Slot, ability: u8, target: Option<Slot>) {
         let d = self.decide();
         let opt = (d.candidates.options())
             .find(|o| {

@@ -542,6 +542,7 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         // nobody else.
         G::ChooseBlocks(_)
         | G::ChooseAttackers(_)
+        | G::BlocksByRandomPiles
         | G::PlayersCreaturesAttackPermanentIfAble(_)
         | G::PlayersCreaturesAttackYouIfAble => Vec::new(),
         // The other half of "attacks or blocks", and another creature.

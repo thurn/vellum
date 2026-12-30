@@ -5782,6 +5782,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Dividing blockers into random piles",
+      "rule": "Where chance decides what blocks (Camouflage), no blockers are declared. Each defending player instead gets the prompt that separates permanents into two piles, once for each pile until one is left empty. Every creature that could block starts in pile two, a click moves it into pile one, which is the pile being made, and Submit ends it. No pile names an attacker. The blocks then appear as declared ones do."
+    },
+    {
+      "kind": "not-seen",
       "name": "Editing a deck after a game for ante",
       "rule": "Cards won enter the sideboard. Move a copy to the main deck if the sideboard overflows. When the whole pool falls short, choose exactly the missing basic lands in any mix beside the main count. These lands last for this match only. Both piles stay visible while editing, even when empty. View Battlefield and Return to Sideboard preserve the draft."
     },

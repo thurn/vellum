@@ -626,6 +626,23 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(blocker))),
             );
         }
+        KeywordEffect::MayMoveBlocker { blocker } => {
+            add(
+                Kind::EffectObjects,
+                "remove from combat only".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(blocker))),
+            );
+            add(
+                Kind::EffectObjects,
+                "no new block".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::RemoveFromCombatUnblocking(blocker))),
+            );
+        }
+        KeywordEffect::BecomeAttacking { .. } => add(
+            Kind::SequenceStep,
+            "omit joining the attack".to_owned(),
+            Effect::NOTHING,
+        ),
         KeywordEffect::ExchangeBlockers(_) => add(
             Kind::SequenceStep,
             "omit the exchange of blockers".to_owned(),

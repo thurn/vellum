@@ -421,6 +421,13 @@ pub enum KeywordEffect {
     /// Remove a blocking creature from combat, unblocking attackers no other creature blocked
     /// this combat, then have it block an attacking creature of your choice (see CR 509.1h, 509.3c).
     MoveBlocker { blocker: Objects },
+    /// "Remove [a creature] from combat. Creatures it was blocking that had become blocked by only
+    /// that creature this combat become unblocked. You may have it block an attacking creature of
+    /// your choice." [`KeywordEffect::MoveBlocker`] with the new block optional. False Orders.
+    MayMoveBlocker { blocker: Objects },
+    /// "Choose a player or planeswalker [with] is attacking. [Objects] is attacking that player or
+    /// planeswalker": it never attacked, so nothing triggers on it (see CR 508.4). Tahngarth.
+    BecomeAttacking { objects: Objects, with: Players },
     /// Of two blocked attacking creatures: "If each of those creatures could be blocked by all
     /// creatures that the other is blocked by, each creature that's blocking exactly one of those
     /// attacking creatures stops blocking it and is blocking the other attacking creature." The

@@ -8,6 +8,7 @@ mod ante;
 mod attached;
 mod attack_after_control;
 mod aura_swap;
+mod become_attacking;
 mod behold;
 mod blight;
 mod bolster;
@@ -215,7 +216,11 @@ pub(crate) fn keyword<L: Layout>(
             )?)
         }
         KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
-        KeywordEffect::MoveBlocker { blocker } => move_blocker::instruction(run, blocker),
+        KeywordEffect::MoveBlocker { blocker } => move_blocker::instruction(run, blocker, false),
+        KeywordEffect::MayMoveBlocker { blocker } => move_blocker::instruction(run, blocker, true),
+        KeywordEffect::BecomeAttacking { objects, with } => {
+            become_attacking::instruction(run, objects, with)
+        }
         KeywordEffect::ExchangeBlockers(attackers) => {
             Ok(exchange_blockers::instruction(run, attackers)?)
         }

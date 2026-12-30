@@ -21698,5 +21698,14 @@
     "missing": [],
     "extra": [],
     "order": "deal, deal -> deal, deal, deal"
+  },
+  "Tahngarth, First Mate": {
+    "reason": "wording",
+    "note": "The renderer says \"attacks with creatures\" of an opponent, as Mangara does. An attack with any creature is one with one or more creatures.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
   }
 }

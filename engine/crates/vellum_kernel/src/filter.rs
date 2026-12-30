@@ -35,6 +35,7 @@ mod warp;
 pub use parity::parity_holds;
 
 pub use vellum_card::Filter;
+use vellum_card::phrases::DEFENDING_PLAYERS;
 use vellum_card::{CardDef, ChosenKind, Comparison, Objects, Players, StatValue, Words, Zone};
 
 pub use self::activated::is_mana as is_mana_ability;
@@ -498,7 +499,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
                 || matches!(
                     filter,
                     Filter::Owned(Players::Target(_)) | Filter::Whose(Players::ControllerOf(_))
-                );
+                )
+                || *filter == Filter::Whose(&DEFENDING_PLAYERS);
         }
     });
     read && (that_player == 0

@@ -542,6 +542,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         {
             for_controller(rule, RuleKind::CombatCostOn)
         }
+        // A set of attackers is read as blockers are declared, and only every attacker is.
+        what @ Governed::BlocksIfAble {
+            attackers: Objects::All { .. },
+            ..
+        } if !what.blocks_every_attacker() => Err(Unchecked::Filter),
+        Governed::BlocksByRandomPiles if rule.players == Players::EachPlayer => {
+            Ok(RuleKind::BlocksByRandomPiles)
+        }
         // Of a blocker and an attacker an effect names as it resolves, never of a static
         // ability's ([`super::number`]).
         Governed::BlocksIfAble { .. } => for_controller(rule, RuleKind::BlocksIfAble),
@@ -557,6 +565,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         Governed::MustBlock(_)
         | Governed::MustAttack(_)
         | Governed::BlocksAnyIfAble(_)
+        | Governed::BlocksByRandomPiles
         | Governed::AttacksOthersIfAble(_)
         | Governed::AttacksPermanentIfAble(..)
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)

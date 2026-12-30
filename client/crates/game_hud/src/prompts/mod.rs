@@ -46,7 +46,7 @@ pub use bar::title as prompt_title;
 /// The cards of a library split move to the tray. Permanents keep their places on the table.
 #[must_use]
 pub fn separates_permanents(prompt: &PromptView) -> bool {
-    prompt.is(Purpose::SeparateRevealed)
+    (prompt.is(Purpose::SeparateRevealed) || prompt.is(Purpose::BlockerPile))
         && prompt
             .from
             .is_some_and(|from| from.zone == ZoneName::Battlefield)
