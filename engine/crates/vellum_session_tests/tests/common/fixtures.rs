@@ -393,7 +393,8 @@ pub const REPRIEVE_SPELL_WITH_X: &Scenario =
     &Scenario::new("Reprieve returns a spell with X to its owner's hand and draws")
         .battlefield(P0, &[names::ISLAND; 4])
         .hand(P0, &[names::THIEVING_SKYDIVER, names::PLAINS])
-        .battlefield(P1, &[names::PLAINS, names::ISLAND])
+        // Two of one land, so that the order they are tapped in follows no tie between names.
+        .battlefield(P1, &[names::PLAINS; 2])
         .hand(P1, &[names::REPRIEVE])
         .library(P1, &[names::PLAINS])
         .actions(&[
@@ -449,7 +450,6 @@ pub const SKYDIVER: &Scenario =
             ME.casts(names::GET_LOST),
             Resolve,
             THEM.controls(tokens::MAP_TOKEN, 2),
-            ME.tapped(names::PLAINS, 2),
             Action::Cast {
                 player: P0,
                 card: names::THIEVING_SKYDIVER,

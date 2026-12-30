@@ -1,17 +1,19 @@
 //! Checks whether a standalone yes/no and the next choice could be one prompt.
 
 use vellum_engine::card::{Purpose, Shape};
-use vellum_engine::event::Event;
+use vellum_engine::event::{Event, Reason};
 use vellum_engine::ids::SlotId;
 use vellum_engine::state::{CastStep, Pending};
 use vellum_engine::{
-    Decision, DecisionKind, GameTable, Layout, Scratch, Seat, State, Zone, ZoneKey, paused_events,
+    Bitboard, Decision, DecisionKind, GameTable, Layout, Scratch, Seat, State, Zone, ZoneKey, paused_events,
     view,
 };
 use vellum_scenario::prelude::TurnStep;
 
 #[derive(Default)]
 pub(super) struct PromptSequence {
+    /// Whether the scenario's card says "you may mill".
+    pub(super) may_mill: bool,
     previous_question: Option<YesNoQuestion>,
 }
 
@@ -66,8 +68,30 @@ impl YesNoQuestion {
         state: &State<L>,
         d: &Decision<L>,
         scratch: &mut Scratch<L>,
+        may_mill: bool,
         at: &str,
     ) {
+        // Druidic Ritual's "You may mill three cards. Then return ...": the pick from the
+        // graveyard follows either answer, and which cards it offers is unknown until the
+        // player has answered, so the question can't be folded into it.
+        // A paused resolution is replayed from its start, so the cards it mills are not yet in
+        // the graveyard of `state`: its events name them.
+        let mut graveyard: Bitboard<L::Slot> =
+            state.graveyard(d.player).iter().copied().collect();
+        for tagged in paused_events(state, table, scratch) {
+            if let Event::ZoneChange {
+                object,
+                reason: Reason::Mill,
+                ..
+            } = tagged.event
+            {
+                graveyard.insert(object.slot);
+            }
+        }
+        let picks_after_may_mill = may_mill
+            && self.purpose == Purpose::May
+            && matches!(state.pending(), Pending::Resolving(_))
+            && (super::offered(d) & !graveyard).is_empty();
         // A card drawn after a yes/no can itself be chosen, as with Sylvan Library.
         let visible = view(state, table, scratch);
         let drew_before_choice =
@@ -126,6 +150,7 @@ impl YesNoQuestion {
             && !arranges_after_may
             && !orders_replaced_moves
             && !drew_before_choice
+            && !picks_after_may_mill
             && !revealed_or_created
         {
             panic!("yes/no question followed directly by a choice: {at}");
@@ -150,7 +175,7 @@ impl PromptSequence {
             && question.step == step
             && !matches!(d.kind, DecisionKind::Priority | DecisionKind::YesNo)
         {
-            question.check_choice(table, state, d, &mut scratch, at);
+            question.check_choice(table, state, d, &mut scratch, self.may_mill, at);
         }
         self.previous_question = (d.kind == DecisionKind::YesNo
             && d.prompt.shape() == Shape::YesNo)

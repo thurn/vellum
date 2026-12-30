@@ -317,7 +317,7 @@ fn a_plus_one_counter_counts_with_the_stats_it_changes() {
 /// not drawn again by the ability that moved it.
 #[test]
 fn a_stolen_permanent_flies_to_its_new_side() {
-    let [first, second] = script(SKYDIVER, 10);
+    let [first, second] = script(SKYDIVER, 9);
     assert_eq!(
         first,
         text(&[
@@ -427,9 +427,9 @@ fn a_returned_spell_flies_for_its_owner_and_vanishes_for_the_other_seat() {
             "fly #258 (Reprieve) hand>stack cast at #1 <- opponent",
             "& +point hostile-target #258 > #1",
             "tap #256 (Plains) <- opponent",
-            "& tap #257 (Island) <- opponent",
+            "& tap #257 (Plains) <- opponent",
             "& streak #256 > #258 white 1 <- #256",
-            "& streak #257 > #258 blue 1 <- #257",
+            "& streak #257 > #258 white 1 <- #257",
             "dwell #258",
             "-point hostile-target #258 > #1",
             "fly #1 (Thieving Skydiver) stack>hand effect <- #258",
@@ -443,9 +443,9 @@ fn a_returned_spell_flies_for_its_owner_and_vanishes_for_the_other_seat() {
             "fly #258 (Reprieve) hand>stack cast at #1 <- you",
             "& +point hostile-target #258 > #1",
             "tap #256 (Plains) <- you",
-            "& tap #257 (Island) <- you",
+            "& tap #257 (Plains) <- you",
             "& streak #256 > #258 white 1 <- #256",
-            "& streak #257 > #258 blue 1 <- #257",
+            "& streak #257 > #258 white 1 <- #257",
             "-point hostile-target #258 > #1",
             "vanish #1 (Thieving Skydiver) stack>hand effect <- #258",
             "fly #259 (Plains) library>hand draw <- #258",

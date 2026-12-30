@@ -3,7 +3,7 @@
 //! stops, and an answer that names the ability it stopped.
 
 use vellum_card::CounterKind;
-use vellum_cards::names::{ISLAND, JACE_BELEREN, MOUNTAIN, QUENCHABLE_FIRE};
+use vellum_cards::names::{JACE_BELEREN, MOUNTAIN, QUENCHABLE_FIRE, VOLCANIC_ISLAND};
 use vellum_engine::card::Purpose;
 use vellum_engine::{Choice, Decision, GameTable, Opt, Replay, Scratch, State, Step, TurnStep};
 use vellum_engine::{apply, next};
@@ -15,13 +15,15 @@ use vellum_session::save::Chosen;
 use crate::common::english;
 use crate::play::{Play, position};
 
+// The one blue source also makes red, so the automatic payer keeps it back from the Fire's own
+// cost however its ties between equal lands fall.
 const FIRES: Scenario = Scenario::new("two Quenchable Fires")
     .at(3, P0, TurnStep::PrecombatMain)
     .hand(P0, &[QUENCHABLE_FIRE, QUENCHABLE_FIRE])
     .battlefield(
         P0,
         &[
-            MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, ISLAND,
+            MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, VOLCANIC_ISLAND,
         ],
     )
     .permanents(
@@ -76,7 +78,7 @@ fn each_ability_has_a_button_that_says_what_it_stops() {
     while !play.decision().prompt.is(Purpose::Priority) {
         play.choose(|_| true);
     }
-    // The one Island is spent, nothing is on the stack and it is still the human's priority.
+    // The one blue source is spent, nothing is on the stack and it is still the human's priority.
     assert!(play.view.stack.is_empty());
     assert_eq!(play.view.turn.number, turn);
     assert!(stops(&play).is_empty());

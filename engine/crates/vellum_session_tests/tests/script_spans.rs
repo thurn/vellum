@@ -820,10 +820,10 @@ fn a_span_is_ended_by_its_script_or_carried_to_the_next() {
 fn the_session_carries_an_open_span_to_the_script_that_ends_it() {
     let [first, second] = steps(SKYDIVER, " a1 > ");
     let spans = lines(&[
-        (7, "+point source a1 > #0"),
-        (9, "+point hostile-target a1 > #256"),
-        (10, "-point hostile-target a1 > #256"),
-        (10, "-point source a1 > #0"),
+        (6, "+point source a1 > #0"),
+        (8, "+point hostile-target a1 > #256"),
+        (9, "-point hostile-target a1 > #256"),
+        (9, "-point source a1 > #0"),
     ]);
     assert_eq!(first, spans);
     assert_eq!(second, spans);

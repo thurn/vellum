@@ -4,7 +4,7 @@
 
 use vellum_cards::props::Prop;
 use vellum_cards::{CARDS, names};
-use vellum_engine::card::{Colors, Part, Place, Purpose, Rewrite, Shape};
+use vellum_engine::card::{CardDef, Colors, Effect, Part, Place, Purpose, Rewrite, Shape};
 use vellum_engine::layout::Queue;
 use vellum_engine::{
     Bitboard, Candidates, CardTable, Decision, DecisionKind, GameTable, Layout, Opt, Scratch, Seat,
@@ -171,9 +171,26 @@ fn every_decision_says_a_prompt_its_shape_and_part_allow() {
                 scenario: scenario.name,
                 ..CheckPrompt::default()
             };
+            check.sequence.may_mill = CARDS.get(card).is_some_and(may_mill);
             visit_with_layout(&CARDS, scenario, &mut check).unwrap_or_else(|e| panic!("{e}"));
         }
     }
+}
+
+/// Whether an ability of `def` has an instruction that says "may mill".
+fn may_mill(def: &CardDef) -> bool {
+    fn says(effect: &Effect) -> bool {
+        match effect {
+            Effect::May { effect, .. } => matches!(effect, Effect::Mill { .. }),
+            Effect::Sequence(all) => all.iter().any(says),
+            _ => false,
+        }
+    }
+    def.faces
+        .iter()
+        .flat_map(|face| face.abilities)
+        .flat_map(|ability| ability.data_effects())
+        .any(says)
 }
 
 #[derive(Default)]
