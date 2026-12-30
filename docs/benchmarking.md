@@ -293,10 +293,10 @@ in the machine-relative Ignite listing and to scope the trend. Runtime or
 profile errors give setup or incomplete results.
 
 To qualify a new verifier, run `ignite test --rerun counts:*` on it. For frame
-counts, run `ignite test --rerun client-frame-counts:*` on macOS or Windows,
-or `just client gate --counts` on Linux. Record the verifier, checkout revision,
-and selected runtime profiles. A cached pass from another
-verifier or calibration cannot establish the new baseline. See
+counts, run `ignite test --rerun client-frame-counts:*` on macOS or Windows, or
+`just client gate --counts` on Linux. Record the verifier, checkout revision,
+and selected runtime profiles. A cached pass from another verifier or
+calibration cannot establish the new baseline. See
 [qualifying cygnus's checks](ignite.md#qualifying-cygnuss-checks).
 
 [Frame calibrations](vellum-3d.md#frame-calibrations) describes the native and
