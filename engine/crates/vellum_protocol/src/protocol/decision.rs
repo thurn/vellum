@@ -114,6 +114,7 @@ impl CastingName {
                 | Self::Emerge
                 | Self::Bestow
                 | Self::Warp
+                | Self::MoreThanMeetsTheEye
         )
     }
 }

@@ -11,6 +11,7 @@
     "ways-class": "card \"Stormchaser's Talent\"",
     "mana-options-underground-sea": "card \"Underground Sea\"",
     "mana-options-volcanic-island": "card \"Volcanic Island\"",
+    "ways-cast-converted": "card \"Goldbug, Humanity's Ally\"",
     "ways-daze": "card \"Daze\"",
     "ninjutsu-ways": "card \"Kaito, Bane of Nightmares\"",
     "reconfigure-ways": "card \"Lion Sash\"",
@@ -2377,6 +2378,33 @@
       "board": "landfall-trigger-order",
       "stops": { "fullControl": true },
       "until": "first triggerOrder decision for seat 0"
+    },
+    {
+      "name": "conversion-duplicate-trigger",
+      "board": "conversion-duplicate-trigger",
+      "stops": { "fullControl": true },
+      "until": "first priority decision for seat 0 from turn 3",
+      "where": ["0 stack items", "controls 1 Goldbug, Scrappy Scout"]
+    },
+    {
+      "name": "ways-cast-converted",
+      "board": "ways-cast-converted",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Goldbug, Humanity's Ally"],
+      "clicks": ["Goldbug, Humanity's Ally"]
+    },
+    {
+      "name": "ways-cast-converted-offer",
+      "board": "ways-cast-converted-offer",
+      "until": "first castOffer decision for seat 0",
+      "where": ["resolving Chandra, Torch of Defiance"]
+    },
+    {
+      "name": "ways-cast-converted-only",
+      "board": "ways-cast-converted-only",
+      "until": "first priority decision for seat 0",
+      "where": ["castable Goldbug, Humanity's Ally", "not ways to play Goldbug, Humanity's Ally"],
+      "clicks": ["Goldbug, Humanity's Ally"]
     },
     {
       "name": "ways-land-face",

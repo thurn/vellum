@@ -722,16 +722,20 @@ impl Holes<'_> {
             Purpose::May if let Does::RevealTop(n) = self.does => {
                 Said::may(Msg::prompt_may_reveal_top_title(i64::from(n)))
             }
-            // Arena answers Vincent Valentine's "you may transform it" with "Transform" and
-            // "Decline" (`9NBkUDWlVXc` 34:48.0).
+            // Arena names the permanent and offers Transform and Decline (9NBkUDWlVXc 41:48.75).
             Purpose::May if self.does == Does::Transform => Said {
                 yes: Msg::prompt_may_transform_yes(),
                 ..Said::may(named(
-                    self.source,
-                    |source| Msg::prompt_may_title(source),
-                    Msg::prompt_may_unnamed(),
+                    what,
+                    |card| Msg::prompt_may_transform_title(card),
+                    Msg::prompt_may_transform_unnamed(),
                 ))
             },
+            Purpose::May if self.does == Does::Convert => Said::may(named(
+                what,
+                |card| Msg::prompt_may_convert_title(card),
+                Msg::prompt_may_convert_unnamed(),
+            )),
             Purpose::May => Said::may(if let Some(what) = what {
                 Msg::prompt_may_create_tokens_title(what)
             } else {

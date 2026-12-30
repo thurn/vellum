@@ -259,6 +259,27 @@ fn optional_number_payments_open_at_zero() {
     assert_eq!(english(&pay_up_to.confirm), "Decline");
 }
 
+#[test]
+fn turning_a_permanent_over_names_the_affected_card() {
+    let ask = |does| {
+        Holes {
+            what: Some("the chosen permanent"),
+            source: Some("the source"),
+            does,
+            ..Holes::default()
+        }
+        .said(&Prompt::new(Purpose::May), None)
+    };
+    let transform = ask(Does::Transform);
+    assert_eq!(english(&transform.title), "Transform the chosen permanent?");
+    assert_eq!(english(&transform.yes), "Transform");
+    assert_eq!(english(&transform.no), "Decline");
+    let convert = ask(Does::Convert);
+    assert_eq!(english(&convert.title), "Convert the chosen permanent?");
+    assert_eq!(english(&convert.yes), "Take Action");
+    assert_eq!(english(&convert.no), "Decline");
+}
+
 /// A payment of energy is a question over "Decline" and "Take Action", with one symbol for each
 /// counter up to four, then the number and one symbol. None is a number too, so that the question
 /// never comes out as "Pay ?".

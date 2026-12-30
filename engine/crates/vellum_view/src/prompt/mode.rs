@@ -211,12 +211,28 @@ impl Mode {
     /// offer, the one cast it offers) and the candidate's own otherwise.
     pub fn open(purpose: Purpose, decision: &DecisionView) -> Mode {
         let words = &decision.prompt.words;
-        let cast = |option: &Candidate| matches!(option, Candidate::Cast { .. });
         // A land offered beside the one cast leaves "Cast" alone not saying what is cast.
-        let casts = (decision.candidates.iter())
-            .filter(|c| cast(&c.option) || matches!(c.option, Candidate::PlayLand { .. }))
+        let casts = decision
+            .candidates
+            .iter()
+            .filter(|candidate| {
+                matches!(
+                    candidate.option,
+                    Candidate::Cast { .. } | Candidate::PlayLand { .. }
+                )
+            })
             .count();
-        let first = default_option(purpose, decision);
+        let offers_conversion = purpose == Purpose::CastOffer
+            && decision.prompt.about.len() == 1
+            && decision.candidates.iter().any(|candidate| {
+                matches!(&candidate.option, Candidate::Cast { casting_costs, .. }
+                    if casting_costs.iter().any(|cost| cost.kind == CastingName::MoreThanMeetsTheEye))
+            });
+        let first = if offers_conversion {
+            None
+        } else {
+            default_option(purpose, decision)
+        };
         let end = actions::end_of(purpose, words);
         let pass = end.as_ref().and_then(|end| {
             decision
@@ -231,55 +247,21 @@ impl Mode {
             } => (selection.clone(), piles.clone()),
             _ => (None, Vec::new()),
         };
-        // A yes or no shown as a chooser names its answers by what they do, not "Yes" and "No",
-        // and puts neither forward: the player weighs the counters against the tokens.
-        // Nor is one of several additional costs put forward (`g_Oit-lEcs4` 12:05.5).
-        let which_cost = matches!(purpose, Purpose::CostChoice | Purpose::MayPayEither);
-        let answers = purpose.answers_are_modes();
-        let answer = |index: u16| {
-            (selection.iter().flat_map(|selection| &selection.options))
-                .find(|option| answers && option.candidate == Some(index))
-                .map(|option| &option.label)
-        };
-        let mut buttons: Vec<_> = (decision.candidates.iter().enumerate())
-            .filter(|(_, candidate)| Some(&candidate.option) != end.as_ref())
-            .map(|(i, candidate)| {
-                let index = u16::try_from(i).expect("at most 64 candidates");
-                let label = match &candidate.option {
-                    Candidate::Yes if purpose == Purpose::Madness => &words.yes,
-                    Candidate::No if purpose == Purpose::Madness => &words.no,
-                    Candidate::Pass if !words.decline.is_empty() => &words.decline,
-                    _ if purpose.chooses_pile() => {
-                        labels::pile_button(&piles, &words.confirm, candidate)
-                    }
-                    option
-                        if offers_cast(purpose)
-                            && cast(option)
-                            && casts == 1
-                            && !words.confirm.is_empty() =>
-                    {
-                        &words.confirm
-                    }
-                    _ => answer(index).unwrap_or(&candidate.label),
-                };
-                let mut button = labelled(
-                    ButtonId::Option { index },
-                    label.clone(),
-                    true,
-                    // Neither pile is put forward over the other (`QPaMM489gGE 1:01:24`).
-                    purpose.chooses_pile()
-                        || (end.is_none() && !answers && !which_cost && first == Some(i)),
-                );
-                button.kind = match candidate.option {
-                    Candidate::Mulligan => ButtonKind::Mulligan,
-                    Candidate::FreeMulligan => ButtonKind::FreeMulligan,
-                    _ => ButtonKind::Other,
-                };
-                button
-            })
-            .collect();
-        let displays = if offers_cast(purpose) || purpose == Purpose::Madness {
-            cast_offer_displays(decision, &buttons)
+        let use_cast_label =
+            offers_cast(purpose) && !offers_conversion && casts == 1 && !words.confirm.is_empty();
+        let mut buttons = labels::mode_buttons(
+            purpose,
+            decision,
+            selection.as_ref(),
+            end.as_ref(),
+            &piles,
+            first,
+            use_cast_label,
+        );
+        let displays = if offers_conversion && casts == 1 {
+            Vec::new()
+        } else if offers_cast(purpose) || purpose == Purpose::Madness {
+            cast_offer_displays(decision, &buttons, offers_conversion)
         } else {
             Vec::new()
         };
@@ -580,6 +562,20 @@ impl Mode {
             .chain(self.counted)
             .collect();
         view.buttons.clone_from(&self.buttons);
+        if self.answers == Purpose::CastOffer
+            && self
+                .displays
+                .iter()
+                .flat_map(|way| &way.captions)
+                .any(|caption| {
+                    caption
+                        .casting
+                        .as_ref()
+                        .is_some_and(|cost| cost.kind == CastingName::MoreThanMeetsTheEye)
+                })
+        {
+            view.title = Msg::prompt_act_title();
+        }
         if self
             .displays
             .iter()
@@ -719,10 +715,15 @@ fn budget_clicked(selection: &mut ModeSelection, left: u8, button: ButtonId) -> 
 /// An offered cast that pays a named way, such as a miracle trigger's cast for the miracle
 /// cost, shows the way's caption over the card as the chooser at priority does: "Cast With"
 /// over "Miracle {W}".
-fn cast_offer_displays(decision: &DecisionView, buttons: &[PromptButton]) -> Vec<WayDisplay> {
-    // Discover offers the face itself beside Hand, even without a cost caption
-    // (92KeSu_ByBg 23:32.5). Only a legal cast has a candidate.
-    let discover = decision.prompt.words.decline == Msg::prompt_discover_offer_decline();
+fn cast_offer_displays(
+    decision: &DecisionView,
+    buttons: &[PromptButton],
+    offers_conversion: bool,
+) -> Vec<WayDisplay> {
+    // Discover offers the face itself beside Hand (92KeSu_ByBg 23:32.5).
+    // A choice to cast converted shows the plain face next to the alternative face.
+    let show_plain_casts =
+        offers_conversion || decision.prompt.words.decline == Msg::prompt_discover_offer_decline();
     (decision.candidates.iter().zip(buttons))
         .filter_map(|(candidate, button)| {
             let captions = match &candidate.option {
@@ -730,7 +731,7 @@ fn cast_offer_displays(decision: &DecisionView, buttons: &[PromptButton]) -> Vec
                 Candidate::Yes => Vec::new(),
                 Candidate::Cast { casting_costs, .. } => {
                     let captions: Vec<_> = casting_costs.iter().filter_map(cast_caption).collect();
-                    if captions.is_empty() && !discover {
+                    if captions.is_empty() && !show_plain_casts {
                         return None;
                     }
                     captions

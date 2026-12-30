@@ -743,9 +743,16 @@ prompt-may-put-onto-battlefield =
 # and "Graveyard" (`prompt-pile-hand`, `prompt-pile-graveyard`). `$card` is the card.
 prompt-hand-or-graveyard = Put { $card } into your hand or graveyard?
 
-# Arena: 9NBkUDWlVXc 34:48.0 ("Transform" and "Decline", Vincent Valentine's "you may transform it").
+# Arena: 9NBkUDWlVXc 41:48.75 asks about the attacking permanent over Transform and Decline.
 prompt-may-transform =
+    .title = Transform { $card }?
+    .unnamed = Transform?
     .yes = Transform
+
+# Composed from the transform question. A voluntary conversion uses Take Action and Decline.
+prompt-may-convert =
+    .title = Convert { $card }?
+    .unnamed = Convert?
 
 # Composed: from `prompt-pay-cost` and `prompt-exile-cost`, mana paid and cards exiled from a
 # graveyard as one cost, over "Pay" and Decline. `$source` is the permanent it transforms.

@@ -192,12 +192,22 @@ pub(super) fn place_back_face(
         layer.float_size(floats::INSPECTOR),
     ) {
         let pick = |min_y| {
-            let bottom = card.bottom().min(window.height).max(size.y);
             let lowest = |toward| {
-                let left = anchor(toward).corner(card, size).x;
-                (left >= 0.0 && left + size.x <= window.width)
-                    .then(|| bottom_over(controls, (left, left + size.x), size.y, (min_y, bottom)))
-                    .flatten()
+                let left = clamped(toward, window.height).corner(card, size).x;
+                let right = left + size.x;
+                // On a narrow screen either side can need clamping. If the resulting preview
+                // shares the front face's horizontal space, keep it above the front face.
+                let bottom = if left < card.right() && right > card.x {
+                    card.y - space::S
+                } else {
+                    card.bottom().max(size.y)
+                };
+                bottom_over(
+                    controls,
+                    (left, right),
+                    size.y,
+                    (min_y, bottom.min(window.height)),
+                )
             };
             match (lowest(inward), lowest(-inward)) {
                 (Some(near), Some(far)) if far > near => Some(clamped(-inward, far)),

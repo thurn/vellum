@@ -309,6 +309,7 @@ pub(super) fn casting_options(
                 CastingOption::Morph(_)
                 | CastingOption::Megamorph(_)
                 | CastingOption::Disguise(_) | CastingOption::DisguiseReduced { .. } => Msg::prompt_candidate_face_down(),
+                CastingOption::MoreThanMeetsTheEye(cost) => Msg::prompt_candidate_for(mana(cost)),
                 CastingOption::Fuse | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. } | CastingOption::OptionalSacrificeMany { .. } | CastingOption::ReducingExileFromHand { .. } | CastingOption::ReducingExileFromGraveyard { .. } | CastingOption::ReducingTap { .. }
                 // No label until each mechanism is built and its words are chosen.
@@ -321,7 +322,6 @@ pub(super) fn casting_options(
                 }
                 | CastingOption::Bestow { .. }
                 | CastingOption::Disturb(_)
-                | CastingOption::MoreThanMeetsTheEye(_)
                 | CastingOption::FromExile
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { parts: [], .. }

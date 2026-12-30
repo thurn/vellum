@@ -127,10 +127,18 @@ pub(super) fn decision_view<L: Layout>(
         (Some(StackItem::Spell { .. }), Some(e)) => e.object().and_then(|r| name(t, obs, r.slot)),
         _ => None,
     };
-    let what = super::rules_text::beheld(t, obs)
-        .or_else(|| super::asker::championed_what(t, obs, d, resolving))
-        .or_else(|| decision_what(t, obs, d, resolving));
     let does = decision_does(t, obs, d, resolving);
+    let what =
+        if d.prompt.purpose == Purpose::May && matches!(does, Does::Transform | Does::Convert) {
+            d.about
+                .sole()
+                .and_then(|slot| name(t, obs, slot))
+                .map(str::to_owned)
+        } else {
+            super::rules_text::beheld(t, obs)
+                .or_else(|| super::asker::championed_what(t, obs, d, resolving))
+                .or_else(|| decision_what(t, obs, d, resolving))
+        };
     let mut prompt = prompt_view(t, obs, d, asker, what.as_deref(), does);
     super::asker::word_look_total(&mut prompt, t, obs, d, resolving);
     let source = super::asker::decision_source(obs, d, resolving);
