@@ -241,6 +241,10 @@ impl Ctx {
             DealtTo::Permanent(&Filter::OneOf(&Objects::This)) => {
                 return format!("{damage} to {}", self.this);
             }
+            // "Deals damage to enchanted planeswalker".
+            DealtTo::Permanent(&Filter::OneOf(&Objects::AttachedTo)) => {
+                return format!("{damage} to {}", self.attached_to());
+            }
             DealtTo::Permanent(filter) => {
                 let permanent = self
                     .noun(*filter, Kind::Permanent)
