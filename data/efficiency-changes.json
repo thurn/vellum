@@ -5970,5 +5970,10 @@
     "label": "`just set check` no longer repeats a play run that crashed without a new verdict: a fake four-card batch whose last card panics runs the scenario binary twice instead of three times.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "An express landing keys a passing Markdown check on `uv --version` and the lock file instead of running `uv run --project tools mdformat --version`, so each pass no longer discovers and syncs the tools project a second time: a cold pass starts 3 programs for that check instead of 4, and a pass that reuses it starts 1 instead of 2.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
