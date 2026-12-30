@@ -18055,30 +18055,11 @@
   },
   "Scriv, the Obligator": {
     "reason": "wording",
-    "note": "The renderer names a token created attached by its name alone, as it does a Role. The Contract token's color, types, enchant creature and attack trigger are in its definition in the card file.",
-    "missing": [
-      "+2/+0",
-      "1",
-      "2",
-      "attacking",
-      "aura",
-      "controller",
-      "enchant",
-      "enchanted",
-      "enchantment",
-      "end",
-      "every-opponent",
-      "life",
-      "lose",
-      "named",
-      "otherwise",
-      "token",
-      "turn",
-      "until",
-      "white"
-    ],
-    "extra": [],
-    "order": "create, lose 2 -> create"
+    "note": "The Contract token's attack trigger describes the enchanted creature as a card attacking one of your opponents.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
   },
   "Glorious Purpose": {
     "reason": "wording",
@@ -19899,11 +19880,12 @@
   },
   "Kuroki, Thief of Talents": {
     "reason": "wording",
-    "note": "The renderer writes \"if you do\" and \"otherwise\" for the branches after the target opponent may draw four cards, because Condition::Did tracks whether that preceding optional draw happened.",
+    "note": "The rendered \"if you do\" and \"otherwise\" branch on whether the opponent chose to draw, and \"from among those cards\" refers to the hand you just looked at.",
     "missing": [
       "not"
     ],
     "extra": [
+      "among",
       "otherwise"
     ]
   },
