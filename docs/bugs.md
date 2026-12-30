@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An activated ability that took its X from the exiled card and then used that
+  card ("copies of the exiled card") charged {1} whatever the card's mana value
+  was, and crashed the game when that {1} could not be paid. The cost kept the
+  exiled card as a group of one, and the group's number is stored where the X
+  is; no type separates the two. Such an ability now keeps the one card alone.
+  Guard: the test `copying_the_exiled_card_charges_its_mana_value` in
+  `vellum_rules_tests`.
+
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
   battlefield. A search that found one card revealed none. The destination that
@@ -48,6 +56,7 @@ was not found and fixed in the same session. Newest first.
   modes. Both are reached through one `Ability`, so a type does not tell them
   apart. Guard: the generated scenarios of You Look Upon the Tarrasque, which
   both oracles play.
+
 - Locus of Enlightenment could activate Vampire Bats' ability twice in a turn,
   though it may activate each of the abilities it was lent only once each turn.
   A limit that the ability prints replaced the limit of the effect that lends

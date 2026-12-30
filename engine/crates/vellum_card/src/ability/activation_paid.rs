@@ -11,9 +11,12 @@ impl Ability {
     /// Whether it is an activated ability whose effect reads each of several objects that its
     /// cost took ([`crate::Objects::Paid`]): "Tap two untapped creatures you control", and then
     /// "shares a creature type with each creature tapped this way", or Baron Helmut Zemo's
-    /// "Copy those exiled cards".
+    /// "Copy those exiled cards". Never one whose X its cost settles
+    /// ([`Ability::takes_x_from_cost`]): that X is read from the one object the cost takes, and a
+    /// group of objects is kept where the X is.
     pub const fn reads_each_paid(&self) -> bool {
         matches!(self.kind(), AbilityKind::Activated)
+            && !self.takes_x_from_cost()
             && (self.cost().taps_several()
                 || self.cost().exiles_by_symbols()
                 || self.cost().exiles_chosen())
