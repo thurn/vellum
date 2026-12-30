@@ -37,12 +37,13 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const ENCORE: &str = Card::FieryEncore;
-    const BEARS: &str = Card::GrizzlyBears;
+    const ELEMENTAL: &str = Card::AirElemental;
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Fiery Encore deals the discarded card's mana value to a creature")
+            .interaction(&[ELEMENTAL])
             .battlefield(P0, &[Card::Mountain; 5])
-            .hand(P0, &[ENCORE, BEARS])
+            .hand(P0, &[ENCORE, ELEMENTAL])
             .library(P0, &[Card::Island])
             .battlefield(P1, &[Prop::GreenWhiteCreature])
             .actions(&[
@@ -51,7 +52,7 @@ pub mod scenarios {
                 Resolve,
                 Resolve,
                 Resolve,
-                ME.has(Zone::Graveyard, BEARS, 1),
+                ME.has(Zone::Graveyard, ELEMENTAL, 1),
                 ME.has(Zone::Hand, Card::Island, 1),
                 THEM.controls(Prop::GreenWhiteCreature, 0),
             ]),

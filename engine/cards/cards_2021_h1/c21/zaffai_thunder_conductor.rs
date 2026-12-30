@@ -37,7 +37,8 @@ pub static CARD: CardDef = Printed::ZaffaiThunderConductor
             },
         ),
     ]))])
-    .card();
+    .card()
+    .creating(&[&ELEMENTAL]);
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
