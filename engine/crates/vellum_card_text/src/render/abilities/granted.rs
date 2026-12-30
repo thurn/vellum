@@ -124,10 +124,52 @@ impl Ctx {
         if !shares {
             return None;
         }
+        if let Some(text) = self.entering_or_leaving(first, *second) {
+            return Some(text);
+        }
         let (first, second) = (self.granted(first), self.granted(*second));
         let first = first.strip_suffix(".\"")?;
         let second = crate::render::words::uncapitalized(second.strip_prefix('"')?);
         Some(format!("{first} and {second}"))
+    }
+
+    /// Two granted triggers, on entering and on leaving, with one effect: "When this creature
+    /// enters or leaves the battlefield, draw a card." The two events can't both be one change of
+    /// zones, so one sentence says both abilities.
+    fn entering_or_leaving(&mut self, first: GrantIx, second: GrantIx) -> Option<String> {
+        let face = self.face?;
+        let enters = face.grants.get(first.index())?;
+        let leaves = face.grants.get(second.index())?;
+        let is_this = |ability: &Ability, event| {
+            (ability.trigger()).is_some_and(|trigger| trigger.is_this(event))
+        };
+        if !is_this(enters, TriggerEvent::Enters) || !is_this(leaves, TriggerEvent::Leaves) {
+            return None;
+        }
+        let text = self.apart(|ctx| crate::render::card::merged(ctx, enters, leaves))?;
+        Some(format!("\"{text}\""))
+    }
+
+    /// What `write` says of another object's ability, which leaves what the sentence around it
+    /// has named as it was.
+    fn apart<T>(&mut self, write: impl FnOnce(&mut Self) -> T) -> T {
+        let saved = (
+            self.targets,
+            std::mem::take(&mut self.mentioned),
+            self.trigger,
+            self.ability,
+            // A "may" about the instruction that grants the ability is still to be said.
+            self.may,
+        );
+        let written = write(self);
+        (
+            self.targets,
+            self.mentioned,
+            self.trigger,
+            self.ability,
+            self.may,
+        ) = saved;
+        written
     }
 
     /// An ability another object has, as a granted ability or a token's ability is written: a
@@ -144,22 +186,7 @@ impl Ctx {
             }
             return crate::render::words::uncapitalized(&keyword);
         }
-        let saved = (
-            self.targets,
-            std::mem::take(&mut self.mentioned),
-            self.trigger,
-            self.ability,
-            // A "may" about the instruction that grants the ability is still to be said.
-            self.may,
-        );
-        let text = self.paragraph(ability);
-        (
-            self.targets,
-            self.mentioned,
-            self.trigger,
-            self.ability,
-            self.may,
-        ) = saved;
+        let text = self.apart(|ctx| ctx.paragraph(ability));
         // Whose "you" it is shows only outside the quotation marks.
         let who = if ability.is_for_granter() {
             " Only you may activate this ability."
