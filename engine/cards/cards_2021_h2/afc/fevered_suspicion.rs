@@ -36,5 +36,50 @@ pub static CARD: CardDef = Printed::FeveredSuspicion
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const SUSPICION: &str = Card::FeveredSuspicion;
+    const BEARS: &str = Prop::GreenCreature;
+    const WOLF: &str = Prop::GreenWhiteCreature;
+    const LANDS: [&str; 8] = [
+        Card::Swamp,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Mountain,
+        Card::Mountain,
+        Card::Mountain,
+        Card::Mountain,
+    ];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Fevered Suspicion casts from each opponent's library")
+            .seats(3)
+            .battlefield(P0, &LANDS)
+            .hand(P0, &[SUSPICION])
+            .library(P1, &[Card::Forest, BEARS, Card::Island])
+            .library(P2, &[WOLF, Card::Island])
+            .actions(&[
+                ME.casts(SUSPICION),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, WOLF),
+                ME.chooses(DecisionKind::CastOffer, BEARS),
+                Resolve,
+                Resolve,
+                ME.controls(BEARS, 1),
+                ME.controls(WOLF, 1),
+                THEM.has(Zone::Exile, Card::Forest, 1),
+                ME.has(Zone::Exile, SUSPICION, 1),
+            ]),
+        Scenario::new("Cards that Fevered Suspicion does not cast stay exiled")
+            .battlefield(P0, &LANDS)
+            .hand(P0, &[SUSPICION])
+            .library(P1, &[Card::Forest, BEARS, Card::Island])
+            .actions(&[
+                ME.casts(SUSPICION),
+                Resolve,
+                ME.answers(DecisionKind::CastOffer, Pick::Pass),
+                THEM.has(Zone::Exile, Card::Forest, 1),
+                THEM.has(Zone::Exile, BEARS, 1),
+                THEM.has(Zone::Library, Card::Island, 1),
+            ]),
+    ];
 }

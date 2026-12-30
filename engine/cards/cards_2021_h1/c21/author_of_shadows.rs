@@ -30,5 +30,25 @@ pub static CARD: CardDef = Printed::AuthorOfShadows
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const AUTHOR: &str = Card::AuthorOfShadows;
+    const BEARS: &str = Prop::GreenCreature;
+    const SWAMPS: [&str; 7] = [Card::Swamp; 7];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Author of Shadows exiles the graveyards and casts a card with any color")
+            .battlefield(P0, &SWAMPS)
+            .hand(P0, &[AUTHOR])
+            .graveyard(P1, &[BEARS, Card::Forest])
+            .actions(&[
+                ME.casts(AUTHOR),
+                Resolve,
+                Resolve,
+                THEM.has_cards(Zone::Graveyard, 0),
+                THEM.has_cards(Zone::Exile, 2),
+                ME.casts(BEARS),
+                Resolve,
+                ME.controls(BEARS, 1),
+                THEM.has_cards(Zone::Exile, 1),
+            ]),
+    ];
 }

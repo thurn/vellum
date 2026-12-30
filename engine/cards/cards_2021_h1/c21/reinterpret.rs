@@ -29,5 +29,50 @@ pub static CARD: CardDef = Printed::Reinterpret
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const REINTERPRET: &str = Card::Reinterpret;
+    const DEBATE: &str = Card::HeatedDebate;
+    const BEARS: &str = Prop::GreenCreature;
+    const WOLF: &str = Prop::GreenWhiteCreature;
+    const BLADE: &str = Prop::FlashCreature;
+    const FORESTS: [&str; 2] = [Card::Forest; 2];
+    const LANDS: [&str; 4] = [Card::Island, Card::Island, Card::Mountain, Card::Mountain];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Reinterpret counters a spell and casts one no larger")
+            .battlefield(P0, &FORESTS)
+            .hand(P0, &[BEARS])
+            .battlefield(P1, &LANDS)
+            .hand(P1, &[REINTERPRET, WOLF, BLADE])
+            .actions(&[
+                ME.casts(BEARS),
+                ME.passes(),
+                THEM.casts(REINTERPRET),
+                Resolve,
+                THEM.chooses(DecisionKind::CastOffer, WOLF),
+                Resolve,
+                ME.has(Zone::Graveyard, BEARS, 1),
+                THEM.controls(WOLF, 1),
+                THEM.has(Zone::Hand, BLADE, 1),
+            ]),
+        Scenario::new("A spell that can't be countered still sets the mana value")
+            .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::Mountain])
+            .hand(P0, &[DEBATE])
+            .battlefield(P1, &LANDS)
+            .battlefield(P1, &[BEARS])
+            .hand(P1, &[REINTERPRET, BLADE])
+            .interaction(&[DEBATE])
+            .actions(&[
+                ME.casts(DEBATE),
+                ME.targets(BEARS),
+                ME.passes(),
+                THEM.casts(REINTERPRET),
+                THEM.targets(DEBATE),
+                Resolve,
+                THEM.chooses(DecisionKind::CastOffer, BLADE),
+                Resolve,
+                THEM.controls(BLADE, 1),
+                Resolve,
+                THEM.has(Zone::Graveyard, BEARS, 1),
+            ]),
+    ];
 }

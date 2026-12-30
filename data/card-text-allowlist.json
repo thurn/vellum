@@ -23525,5 +23525,36 @@
       "among",
       "card"
     ]
+  },
+  "Fevered Suspicion": {
+    "reason": "wording",
+    "note": "The offered cards are the nonland cards exiled this way, which the renderer names with an article instead of \"those nonland cards\".",
+    "missing": [],
+    "extra": [
+      "exiled"
+    ]
+  },
+  "Muse Vortex": {
+    "reason": "wording",
+    "note": "The renderer says each step over the cards still exiled: one instant or sorcery may be cast, the others of those go to hand, and whatever is left goes to the bottom at random.",
+    "missing": [
+      "among",
+      "rest",
+      "spell",
+      "weren't"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Reinterpret": {
+    "reason": "wording",
+    "note": "\"Mana value less than or equal to its mana value\" is \"equal or lesser mana value\" than the targeted spell.",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "most"
+    ]
   }
 }

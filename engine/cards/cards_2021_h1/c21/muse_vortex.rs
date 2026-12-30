@@ -31,5 +31,45 @@ pub static CARD: CardDef = Printed::MuseVortex
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const VORTEX: &str = Card::MuseVortex;
+    const OUST: &str = Prop::Sorcery;
+    const COUNTER: &str = Prop::Instant;
+    const BEARS: &str = Prop::GreenCreature;
+    const WOLF: &str = Prop::GreenWhiteCreature;
+    const ISLANDS: [&str; 5] = [Card::Island; 5];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Muse Vortex casts one, keeps the other instants and bottoms the rest")
+            .battlefield(P0, &ISLANDS)
+            .hand(P0, &[VORTEX])
+            .library(P0, &[OUST, COUNTER, BEARS, Card::Forest])
+            .battlefield(P1, &[WOLF])
+            .actions(&[
+                ME.casts(VORTEX),
+                ME.x(3),
+                Resolve,
+                ME.chooses(DecisionKind::CastOffer, OUST),
+                ME.targets(WOLF),
+                Resolve,
+                ME.has(Zone::Hand, COUNTER, 1),
+                ME.has(Zone::Graveyard, OUST, 1),
+                ME.has(Zone::Library, BEARS, 1),
+                ME.has_cards(Zone::Exile, 0),
+            ]),
+        Scenario::new("Declining Muse Vortex keeps every instant and sorcery")
+            .battlefield(P0, &ISLANDS)
+            .hand(P0, &[VORTEX])
+            .library(P0, &[OUST, COUNTER, BEARS, Card::Forest])
+            .battlefield(P1, &[WOLF])
+            .actions(&[
+                ME.casts(VORTEX),
+                ME.x(3),
+                Resolve,
+                ME.answers(DecisionKind::CastOffer, Pick::Pass),
+                ME.has_cards(Zone::Hand, 2),
+                ME.has(Zone::Library, BEARS, 1),
+                ME.has_cards(Zone::Exile, 0),
+                THEM.controls(WOLF, 1),
+            ]),
+    ];
 }
