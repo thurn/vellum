@@ -139,8 +139,8 @@ pub enum ChoiceEffect {
     ReturnOneOf { player: Players, among: Objects },
     /// "For each permanent type, return up to one card of that type from your graveyard to the
     /// battlefield": `player` chooses for one type after another, as the instruction is followed
-    /// ([CR 608.2d]), and every chosen card enters at once. A card of two types may be chosen
-    /// for both and enters once. The outcome is every permanent put there, so the next
+    /// ([CR 608.2d]), and every chosen card enters at once. A card of two types fills the first
+    /// it is chosen for and enters once. The outcome is every permanent put there, so the next
     /// instruction counts the cards returned. Revival Experiment.
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d

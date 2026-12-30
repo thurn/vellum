@@ -7,6 +7,7 @@
 //! to the battlefield. Activate only during your turn and only if there are at least three Zombie
 //! creature cards in your graveyard.
 // End of the generated card header.
+// Provisional (proof, no-oracle, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -50,5 +51,23 @@ pub static CARD: CardDef = Printed::TombTyrant
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const TYRANT: &str = Card::TombTyrant;
+    const CORPSE: &str = Card::WalkingCorpse;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The sacrificed creature is no Zombie, so one of the three Zombie cards returns.
+        Scenario::new("Tomb Tyrant returns a Zombie card at random")
+            .battlefield(P0, &[TYRANT, BEARS, Card::Swamp, Card::Swamp, Card::Swamp])
+            .graveyard(P0, &[CORPSE, CORPSE, CORPSE])
+            .rolls(&[0])
+            .actions(&[
+                ME.activates(TYRANT, 1),
+                ME.picks(BEARS),
+                Resolve,
+                ME.has(Zone::Battlefield, CORPSE, 1),
+                ME.has(Zone::Graveyard, CORPSE, 2),
+                ME.pt(CORPSE, 3, 3),
+            ]),
+    ];
 }

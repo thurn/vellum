@@ -11,9 +11,7 @@ use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
-use vellum_kernel::layout::Queue as _;
 use crate::state::{Zone, ZoneKey};
-use crate::decision::{OPTIONS, Opt};
 
 fn prompt() -> Prompt {
     Prompt::new(Purpose::Choose)
@@ -22,7 +20,8 @@ fn prompt() -> Prompt {
 }
 
 /// For each permanent type, `player` chooses up to one card of that type in their graveyard, and
-/// the chosen cards return together (see CR 608.2d). A card of two types is offered for each.
+/// the chosen cards return together (see CR 608.2d). A card of two types is offered for its
+/// first type, and for the next only if it was not chosen.
 #[cold]
 #[inline(never)]
 pub(super) fn by_permanent_type<L: Layout>(
@@ -35,27 +34,20 @@ pub(super) fn by_permanent_type<L: Layout>(
     let mut chosen = Bitboard::EMPTY;
     for filter in vellum_card::PERMANENT_TYPE_FILTERS {
         let graveyard = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
+        // A card chosen for an earlier type is not offered again: it would enter no more
+        // than once, so choosing it again is the same as choosing none.
         let candidates = run
             .scene()
-            .passing(run.state().only_cards(graveyard), filter);
+            .passing(run.state().only_cards(graveyard), filter)
+            & !chosen;
         if candidates.is_empty() {
             continue;
         }
         let (game, resolution) = run.resolving();
-        // A card already chosen is collapsed apart from its twins: taking it again returns
-        // one card, and taking a twin returns two.
-        // Unchosen cards are offered first.
-        let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
-        list.push(Opt::Done)?;
-        for cards in [candidates & !chosen, candidates & chosen] {
-            for slot in crate::engine::collapse(game.state, cards).sorted(|slot| slot) {
-                list.push(Opt::Object(slot))?;
-            }
-        }
         let picked = resolution.described_by(filter, |resolution| {
-            choices::pick_among(game, resolution, player, list, prompt())
+            choices::pick_or_end(game, resolution, player, candidates, prompt())
         })?;
-        if let Opt::Object(slot) = picked {
+        if let Some(slot) = picked {
             chosen.insert(slot);
         }
     }

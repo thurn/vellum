@@ -5,6 +5,7 @@
 //! When this creature enters, you may sacrifice up to three Zombies. When you sacrifice one or more
 //! Zombies this way, each opponent sacrifices that many creatures of their choice.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PickLimit;

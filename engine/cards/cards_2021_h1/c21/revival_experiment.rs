@@ -44,7 +44,6 @@ pub mod scenarios {
                 ME.casts(REVIVAL),
                 Resolve,
                 ME.picks_up_to(SIMULACRUM),
-                ME.picks_up_to(SIMULACRUM),
                 ME.has(Zone::Battlefield, SIMULACRUM, 1),
                 ME.has(Zone::Exile, REVIVAL, 1),
                 ME.life(17),

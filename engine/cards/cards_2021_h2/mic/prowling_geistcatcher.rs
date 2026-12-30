@@ -7,6 +7,7 @@
 //! When this creature leaves the battlefield, return each card exiled with it to the battlefield
 //! under your control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;

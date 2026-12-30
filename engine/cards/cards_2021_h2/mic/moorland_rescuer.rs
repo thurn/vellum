@@ -5,6 +5,7 @@
 //! When this creature dies, return any number of other creature cards with total power X or less
 //! from your graveyard to the battlefield, where X is this creature's power. Exile this card.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
