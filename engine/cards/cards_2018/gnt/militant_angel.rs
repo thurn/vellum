@@ -13,8 +13,7 @@ use crate::prelude::*;
 static KNIGHT: CardDef = Token::KnightToken.keywords(Keywords::VIGILANCE).card();
 
 /// The players you attacked this turn.
-const ATTACKED: Amount =
-    Amount::Tally(Players::You, Tally::OpponentsAttacked, Span::ThisTurn);
+const ATTACKED: Amount = Amount::Tally(Players::You, Tally::OpponentsAttacked, Span::ThisTurn);
 
 pub static CARD: CardDef = Printed::MilitantAngel
     .keywords(Keywords::FLYING.union(Keywords::LIFELINK))

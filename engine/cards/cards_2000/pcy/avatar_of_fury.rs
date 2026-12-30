@@ -42,9 +42,7 @@ pub static CARD: CardDef = Printed::AvatarOfFury
 pub mod scenarios {
     use crate::prelude::*;
 
-    const SIX: &[&str] = &[
-        "Forest", "Forest", "Forest", "Forest", "Forest", "Forest",
-    ];
+    const SIX: &[&str] = &["Forest", "Forest", "Forest", "Forest", "Forest", "Forest"];
 
     pub const SCENARIOS: &[Scenario] =
         &[

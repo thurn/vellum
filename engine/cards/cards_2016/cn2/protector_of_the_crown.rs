@@ -12,10 +12,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ProtectorOfTheCrown
     .abilities(&[
         when_enters(&become_monarch(you())),
-        Ability::replacing(&Replacement::redirects_damage(
-            Players::You,
-            Objects::This,
-        )),
+        Ability::replacing(&Replacement::redirects_damage(Players::You, Objects::This)),
     ])
     .card()
     .creating(&[&crate::designations::THE_MONARCH]);
