@@ -544,7 +544,7 @@ pub fn cast_during_resolution<L: Layout>(
     cast?;
     // Nothing takes a spell off the stack while it is being cast but undoing the cast.
     if let Some((state, events)) = before
-        && game.state.object(slot).zone() != Zone::Stack
+        && game.state.object(slot).zone() != crate::state::Zone::Stack
     {
         *game.state = *state;
         game.sink.truncate(events);
