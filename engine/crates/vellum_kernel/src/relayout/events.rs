@@ -138,6 +138,15 @@ impl<L: Layout> Relayout for Event<L> {
                 graveyard: number(graveyard),
             },
             &Event::TopOrBottom { player, from_top } => Event::TopOrBottom { player, from_top },
+            &Event::DiceAssigned {
+                player,
+                first,
+                other,
+            } => Event::DiceAssigned {
+                player,
+                first,
+                other,
+            },
             &Event::Voted { player, option } => Event::Voted { player, option },
             &Event::ValueChosen { player, value } => Event::ValueChosen {
                 player,

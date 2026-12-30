@@ -129,6 +129,9 @@ pub(super) fn show_choices<L: Layout>(
     let purpose = d.prompt.purpose;
     if purpose == Purpose::OneOf {
         view.about.extend(crate::protocol::choice_source(t, obs));
+        if let Some(subtitle) = assigned_dice_subtitle(t, obs) {
+            view.subtitle = subtitle;
+        }
     }
     if matches!(purpose, Purpose::OneOf | Purpose::Vote)
         && d.candidates.options().any(|o| o == Opt::Done)
@@ -224,6 +227,21 @@ pub(super) fn show_choices<L: Layout>(
         return;
     }
     view.body = choose_one_of(view.about.clone(), options);
+}
+
+/// The instruction that uses the chosen value, as the resolving card describes it.
+fn assigned_dice_subtitle<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Option<Msg> {
+    let entry = obs.resolving_entry()?;
+    let ability = entry.ability_in(t)?;
+    let assignment = ability.dice_assignment()?;
+    let instruction = vellum_card_text::render_instruction(
+        t.def(entry.card()),
+        entry.face(),
+        ability,
+        &assignment,
+        &obs.shown().entry_words(entry),
+    );
+    Some(Msg::prompt_dice_assignment(instruction))
 }
 
 /// The two answers of a fabricate or endure question, in the chooser a modal ability's modes use

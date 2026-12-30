@@ -236,12 +236,21 @@ impl Ability {
         })
     }
 
-    /// Whether its controller chooses one of two results they rolled as it resolves
-    /// ([`ChoiceEffect::AssignPair`](super::ChoiceEffect::AssignPair)). The definition check allows
-    /// an ability one, and no other choice of the kind.
-    pub fn assigns_pair(&self) -> bool {
-        let assigns = |e: &Effect| matches!(e, Effect::Choice(ChoiceEffect::AssignPair { .. }));
-        self.data_effects().any(|effect| effect.any(&assigns))
+    /// The assignment of two retained rolls that the controller makes as the ability resolves.
+    /// The definition check allows an ability one assignment.
+    pub fn dice_assignment(&self) -> Option<Effect> {
+        let assignment = std::cell::Cell::new(None);
+        for effect in self.data_effects() {
+            if effect.any(&|instruction| {
+                if matches!(instruction, Effect::Choice(ChoiceEffect::AssignPair { .. })) {
+                    assignment.set(Some(*instruction));
+                }
+                assignment.get().is_some()
+            }) {
+                break;
+            }
+        }
+        assignment.get()
     }
 
     /// The options that players are given one answer each among as it resolves

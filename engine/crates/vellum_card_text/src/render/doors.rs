@@ -6,7 +6,7 @@ use super::clauses::subject_of;
 use super::filters::Kind;
 use super::words::{capitalized, list};
 use crate::continuous::{Duration, Governed, Modification, RuleChange, When};
-use crate::effect::{DoorChange, Effect, Objects, Players};
+use crate::effect::{ChoiceEffect, DoorChange, Effect, Objects, Players};
 use crate::ids::Zone;
 use crate::words::Words;
 use crate::{Ability, CardDef, FaceIx};
@@ -212,6 +212,10 @@ pub fn render_instruction(
     let mut ctx = Ctx::of_face(def.face(face), def.face_name(face));
     ctx.words = *words;
     ctx.targets = ability.targets();
+    if let Effect::Choice(ChoiceEffect::AssignPair { first, .. }) = *effect {
+        ctx.result = Some("the chosen result");
+        return super::abilities::sentences(&ctx.effect(first));
+    }
     // Each option stands alone in the chooser. Keep the same subjects as the printed
     // choice so an instruction to the controller is never addressed to the choosing player.
     if ability.has_villainous_choice() {
