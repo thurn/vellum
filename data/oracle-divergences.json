@@ -2986,10 +2986,10 @@
     ],
     "cr": [
       "CR 118.12a (https://yawgatog.com/resources/magic-rules/#R11812a): ",
-      "\"Some spells, activated abilities, and triggered abilities read, '[Do ",
-      "something] unless [a player does something else].' This means the same ",
-      "thing as '[A player may do something else]. If [that player doesn't], ",
-      "[do something].'\""
+      "\"Some spells, activated abilities, and triggered abilities read, “[Do ",
+      "something] unless [a player does something else].” This means the same ",
+      "thing as “[A player may do something else]. If [that player doesn’t], ",
+      "[do something].”\""
     ]
   },
   {
@@ -19572,6 +19572,29 @@
       "object that moves from one zone to another becomes a new object with ",
       "no memory of, or relation to, its previous existence. This rule has ",
       "the following exceptions.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Library of Leng",
+    "scenario": [
+      "a discard that pays a cost while a spell resolves is not offered the ",
+      "library"
+    ],
+    "reason": [
+      "Forge offers Library of Leng when the player discards a creature card ",
+      "to Thirst for Identity's \"unless you discard a creature card\", which ",
+      "is a cost, not an effect's discard."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/t/thirst_for_identity.txt#SVar:DBDiscard"
+    ],
+    "cr": [
+      "CR 118.12a (https://yawgatog.com/resources/magic-rules/#R11812a): ",
+      "\"Some spells, activated abilities, and triggered abilities read, “[Do ",
+      "something] unless [a player does something else].” This means the same ",
+      "thing as “[A player may do something else]. If [that player doesn’t], ",
+      "[do something].”\""
     ]
   }
 ]

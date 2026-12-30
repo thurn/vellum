@@ -123,6 +123,7 @@ impl Change {
             | Rewrite::EntersWithChoiceOfCounters(_)
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::ScryFirst(_)
+            | Rewrite::ExploreTwice
             | Rewrite::DrawFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::ExileSourceAndSetLife(_)
@@ -222,6 +223,7 @@ impl Change {
             | Rewrite::AsCountersOnThis(_)
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
+            | Rewrite::EffectDiscardToTop
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsFlippedForm(_)
             | Rewrite::EntersAsForm(_)

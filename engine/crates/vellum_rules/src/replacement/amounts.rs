@@ -4,11 +4,10 @@
 //!
 //! Implements: none. Applies replacement effects to milling, life totals, coins, proliferating and exploring.
 
-use vellum_card::{Ability, Filter, ObjectAbility, Players, Replaced, Replacement, Rewrite, Span};
+use vellum_card::{Ability, ObjectAbility, Players, Replaced, Replacement, Rewrite};
 use vellum_kernel::Number;
 
 use crate::continuous::{layers, rule_change};
-use crate::departed::explorer_matches;
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -16,7 +15,7 @@ use crate::game::radiation::LifeLossCause;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::ReplacementKind;
-use crate::state::{Count, ObjectRef, State};
+use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
 
 use super::tokens::{self, Candidate, Candidates, Change, Origin, OriginIn};
@@ -656,202 +655,4 @@ pub(crate) fn surveil_count<L: Layout>(
         n,
         |n, more| n.checked_add(more.into()),
     )
-}
-
-/// Who scries, and how many cards, before `explorer` explores under the control of `player`
-/// ([`Replacement::scries_before_exploring`]): the controller of each permanent with such an
-/// effect, once for each (see [CR 614.5]): "A replacement effect doesn’t invoke itself repeatedly;
-/// it gets only one opportunity to affect an event". Every one of them has the permanent explore
-/// after its scry, so which applies first changes nothing and nobody is asked. One AND, and no
-/// allocation, in a game with no such card.
-///
-/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
-#[inline]
-pub(crate) fn scries_before_exploring<L: Layout>(
-    game: &mut Game<'_, L>,
-    explorer: ObjectRef<L>,
-    player: Seat,
-) -> Result<Vec<(Seat, u32)>, Full> {
-    if !(game.table.replaces_any()).replaces(ReplacementKind::Explore) {
-        return Ok(Vec::new());
-    }
-    before_acting(
-        game,
-        ReplacementKind::Explore,
-        (explorer, player),
-        |r| match *r {
-            Replacement {
-                replaces: Replaced::Explore(filter),
-                rewrite: Rewrite::ScryFirst(n),
-            } => Some((*filter, n)),
-            _ => None,
-        },
-    )
-    .map(|found| found.into_iter().map(|(seat, n, _)| (seat, n)).collect())
-}
-
-/// Who draws, and how many cards, before `conniver` connives under the control of `player`
-/// ([`Replacement::draws_before_conniving`]), as [`scries_before_exploring`] says of exploring:
-/// the controller of each permanent with such an effect, once for each, and for each token of a
-/// stack. One AND, and no allocation, in a game with no such card.
-#[inline]
-pub(crate) fn draws_before_conniving<L: Layout>(
-    game: &mut Game<'_, L>,
-    conniver: ObjectRef<L>,
-    player: Seat,
-) -> Result<Vec<(Seat, L::Count)>, Full> {
-    if !(game.table.replaces_any()).replaces(ReplacementKind::Connive) {
-        return Ok(Vec::new());
-    }
-    let found = before_acting(
-        game,
-        ReplacementKind::Connive,
-        (conniver, player),
-        |r| match *r {
-            Replacement {
-                replaces: Replaced::Connive(filter),
-                rewrite: Rewrite::DrawFirst(n),
-            } => Some((*filter, n)),
-            _ => None,
-        },
-    )?;
-    (found.into_iter())
-        .map(|(seat, n, tokens)| {
-            let cards = u64::from(n).checked_mul(tokens);
-            let cards = cards.and_then(L::Count::try_from_u64);
-            Ok((seat, cards.ok_or_else(Full::here)?))
-        })
-        .collect()
-}
-
-/// The controller of each permanent whose effect of `kind` has them do something before `actor`
-/// acts under the control of `player`, the number `read` finds in it, for a filter that accepts
-/// `actor`, and how many tokens of a stack that permanent is, or 1.
-#[cold]
-#[inline(never)]
-fn before_acting<L: Layout>(
-    game: &mut Game<'_, L>,
-    kind: ReplacementKind,
-    (actor, player): (ObjectRef<L>, Seat),
-    read: fn(&Replacement) -> Option<(Filter, u8)>,
-) -> Result<Vec<(Seat, u32, u64)>, Full> {
-    layers::refresh(game.state, game.table, game.sink)?;
-    let (s, t) = (game.state(), game.table);
-    let pick = |slot, _: &Ability, r: &Replacement| {
-        let (filter, n) = read(r)?;
-        let you = s.controller(slot);
-        let words = s.words_of(slot);
-        explorer_matches(s, t, filter, (actor, player), you, &words)
-            .then(|| (you, u32::from(n), s.multiplicity(slot)))
-    };
-    let mut found = Vec::new();
-    for (_, _, ability, first) in super::replacements(s, t, kind, pick) {
-        crate::coverage::hit(ability);
-        found.push(first);
-    }
-    Ok(found)
-}
-
-/// What replacement effects say of the coins a player flips for one instruction.
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum Flips {
-    /// Each coin comes up as it lands.
-    Fair,
-    /// The coins come up heads and win ([`Replacement::wins_flips`]).
-    Won,
-    /// This many coins are flipped in place of each, and all but one of them ignored
-    /// ([`Replacement::flips_two_ignoring_one`]).
-    OneOf(u32),
-}
-
-/// The most effects that double the coins whose coins are all flipped. A player who keeps one of
-/// 1,024 coins has both results to choose from as surely as one with more.
-const MOST_DOUBLINGS: u32 = 10;
-
-/// What happens to the coins `player` is about to flip for one instruction ([`Flips`]), noting
-/// that they flip. Whether this is "the first time you flip one or more coins each turn" counts
-/// the instructions that had them flip this turn, whoever controlled each and whether or not such
-/// a permanent was there. Where the flips are won, no coin's result matters, so none is flipped
-/// twice (see CR 705.3). Two tests in a game with no such card.
-#[inline]
-pub(crate) fn flips<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Flips, Full> {
-    if !(game.table.replaces_any()).replaces(ReplacementKind::CoinFlips) {
-        return Ok(Flips::Fair);
-    }
-    replaced_flips(game, player)
-}
-
-/// [`flips`] in a game with a card that says something of them.
-#[cold]
-#[inline(never)]
-fn replaced_flips<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Flips, Full> {
-    let flipped = (game.state).counted(game.table, Count::CoinsFlipped, Span::ThisTurn, player);
-    let first = flipped.is_zero();
-    game.state.count(game.table, Count::CoinsFlipped, player)?;
-    layers::refresh(game.state, game.table, game.sink)?;
-    let s = game.state();
-    let pick = |slot, _: &Ability, r: &Replacement| match *r {
-        Replacement {
-            replaces:
-                Replaced::CoinFlips {
-                    players,
-                    first_each_turn,
-                },
-            rewrite: rewrite @ (Rewrite::WinFlips | Rewrite::FlipTwoIgnoreOne),
-        } if (first || !first_each_turn) && is_for(&players, player, s.controller(slot)) => {
-            Some(matches!(rewrite, Rewrite::WinFlips))
-        }
-        _ => None,
-    };
-    let (mut won, mut doublings) = (false, 0);
-    for (_, _, ability, wins) in
-        super::replacements(s, game.table, ReplacementKind::CoinFlips, pick)
-    {
-        if wins {
-            won = true;
-        } else {
-            doublings += 1;
-        }
-        crate::coverage::hit(ability);
-    }
-    Ok(match (won, doublings) {
-        (true, _) => Flips::Won,
-        (false, 0) => Flips::Fair,
-        (false, n) => Flips::OneOf(1 << n.min(MOST_DOUBLINGS)),
-    })
-}
-
-/// How many extra dice `player` rolls and ignores the lowest of when rolling a die
-/// ([`Replacement::roll_die_advantage`], see CR 706.6). Each applicable replacement effect adds 1
-/// (Barbarian Class, Pixie Guide). One AND in a game with no such card.
-#[inline]
-pub(crate) fn extra_dice_ignore_lowest<L: Layout>(
-    game: &mut Game<'_, L>,
-    player: Seat,
-) -> Result<u8, Full> {
-    if !(game.table.replaces_any()).replaces(ReplacementKind::RollDie) {
-        return Ok(0);
-    }
-    extra_dice(game, player)
-}
-
-/// [`extra_dice_ignore_lowest`] in a game with a card that says so.
-#[cold]
-#[inline(never)]
-fn extra_dice<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<u8, Full> {
-    layers::refresh(game.state, game.table, game.sink)?;
-    let s = game.state();
-    let pick = |slot, _: &Ability, r: &Replacement| match *r {
-        Replacement {
-            replaces: Replaced::RollDie(players),
-            rewrite: Rewrite::ExtraDieIgnoreLowest,
-        } if is_for(&players, player, s.controller(slot)) => Some(()),
-        _ => None,
-    };
-    let mut extra = 0_u8;
-    for (_, _, ability, ()) in super::replacements(s, game.table, ReplacementKind::RollDie, pick) {
-        extra = extra.saturating_add(1);
-        crate::coverage::hit(ability);
-    }
-    Ok(extra)
 }

@@ -14869,5 +14869,11 @@
     "scenario": "Overseer of Vault 76 declines to take quest counters from two permanents",
     "gap": "The XMage exporter sends a skipped permanent pick. XMage asks whether to pay before choosing any permanents and needs a no answer there.",
     "failure": "(Choices of PlayerB) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Heirloom Blade",
+    "scenario": "a Clone that died is compared as the creature it was",
+    "gap": "The replay ends with no Grizzly Bears in hand, though XMage's Heirloom Blade compares with the equipped creature as it was. The fault is taken to be in the replay of Clone's copy choice, which was not traced. Forge plays the scenario."
   }
 ]

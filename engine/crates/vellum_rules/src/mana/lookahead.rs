@@ -322,6 +322,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
+            | Rewrite::ExploreTwice
             | Rewrite::DrawFirst(_)
             | Rewrite::ExileLinked
             | Rewrite::ExileThenTrigger(_)
@@ -430,6 +431,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::AsCountersOnThis(_)
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
+            | Rewrite::EffectDiscardToTop
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)

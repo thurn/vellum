@@ -99,6 +99,15 @@ fn note_revealed<L: Layout>(
     Ok(())
 }
 
+/// Whether `filter`, or a part of an "and" of filters, asks for a creature type shared with other
+/// objects ([`Filter::SharesCreatureTypeWithObjects`]).
+fn compares_creature_types(filter: Filter) -> bool {
+    if let Filter::All(parts) = filter {
+        return parts.iter().any(|&part| compares_creature_types(part));
+    }
+    matches!(filter, Filter::SharesCreatureTypeWithObjects(_))
+}
+
 /// [`Effect::RevealUntil`](vellum_card::Effect::RevealUntil): "[player] reveals cards from the
 /// top of their library until they reveal a [filter] card". Each card is revealed to every
 /// player before the filter reads it, so a card whose identity was not yet fixed is fixed
@@ -155,8 +164,7 @@ pub(crate) fn until_instruction<L: Layout>(
     // "A card with that name" is compared with the name chosen, which X can't hold.
     let chosen_name = (filter == Filter::Chosen(vellum_card::ChosenKind::CardName))
         .then(|| run.scene().chosen_card_name());
-    let (game, resolving) = run.resolving();
-    let words = resolving.words(game);
+    let (_, resolving) = run.resolving();
     let you = resolving.entry.controller();
     let x = shared
         .or(compared)
@@ -165,17 +173,27 @@ pub(crate) fn until_instruction<L: Layout>(
     let mut last = None;
     let mut matched = Bitboard::EMPTY;
     let mut wanted = wanted;
+    // A filter that compares creature types with another object, one that has died among them,
+    // is read as the resolution names objects (see CR 608.2h).
+    let by_scene = compares_creature_types(filter);
     // Read the library anew for each card: revealing a card may fix which card it is.
     while wanted > 0 && left > 0 {
+        let (game, _) = run.resolving();
         let next =
             (game.state.library_cards_from_top(revealer)).find(|&slot| !shown.contains(slot));
         let Some(slot) = next else { break };
         reveal(game, revealer, slot);
         shown.insert(slot);
         left -= 1;
-        let accepted = match chosen_name {
-            Some(name) => name.is_some_and(|name| game.state.has_name(game.table, slot, name)),
-            None => !no_match && filter.matches_x(game.state, game.table, slot, you, &words, x),
+        let accepted = if by_scene {
+            !(run.scene().passing_by_name(Bitboard::single(slot), filter)).is_empty()
+        } else {
+            let (game, resolving) = run.resolving();
+            let words = resolving.words(game);
+            match chosen_name {
+                Some(name) => name.is_some_and(|name| game.state.has_name(game.table, slot, name)),
+                None => !no_match && filter.matches_x(game.state, game.table, slot, you, &words, x),
+            }
         };
         if accepted {
             last = Some(slot);

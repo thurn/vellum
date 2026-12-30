@@ -161,6 +161,19 @@ impl<L: Layout> Scene<'_, L> {
         {
             return true;
         }
+        // The creature that died is compared as it last existed, not as the card it became
+        // (see CR 608.2h).
+        if others == Objects::TriggeredOn
+            && let Some(object) = self.subject.info.object
+            && self.s.permanent(object).is_none()
+            && let Some(row) = self.s.last_known(object)
+        {
+            return vellum_kernel::filter::subtypes_share_creature_type(
+                self.t,
+                mine,
+                row.derived.subtypes,
+            );
+        }
         let live = self.objects(others);
         let has_live = !live.is_empty();
         if live.any(|other| {

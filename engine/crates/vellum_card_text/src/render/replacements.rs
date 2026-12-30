@@ -86,7 +86,8 @@ impl Ctx {
             | (Replaced::ModularCounters(_), Rewrite::Plus(_))
             | (Replaced::Tokens { of: Some(_), .. }, Rewrite::Multiply(_))
             | (Replaced::Enters { .. }, Rewrite::EntersUntapped)
-            | (Replaced::Explore(_), Rewrite::ScryFirst(_))
+            | (Replaced::Explore(_), Rewrite::ScryFirst(_) | Rewrite::ExploreTwice)
+            | (Replaced::ControllerDiscardsByEffect, Rewrite::EffectDiscardToTop)
             | (Replaced::Connive(_), Rewrite::DrawFirst(_))
             | (Replaced::AllLoyaltyFromDamage(_), Rewrite::LeaveOneLoyalty)
             | (
@@ -663,6 +664,7 @@ impl Ctx {
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
                 | Replaced::ControllerDiscardsByOpponent
+                | Replaced::ControllerDiscardsByEffect
                 | Replaced::ThisPutInto(_)
                 | Replaced::ThisDies
                 | Replaced::Learn
@@ -743,6 +745,7 @@ impl Ctx {
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::BecomeCopyOf { .. }
                 | Rewrite::ScryFirst(_)
+                | Rewrite::ExploreTwice
                 | Rewrite::DrawFirst(_)
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
@@ -797,6 +800,7 @@ impl Ctx {
                 | Rewrite::AsCountersOnThis(_)
                 | Rewrite::SearchTop(_)
                 | Rewrite::MayRevealToLibraryTop
+                | Rewrite::EffectDiscardToTop
                 | Rewrite::RevealAndPutOnBottom
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_)

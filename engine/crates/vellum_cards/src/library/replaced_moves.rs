@@ -14,6 +14,7 @@ const FOG_BANK: &str = names::FOG_BANK;
 const ZEGANA: &str = names::PRIME_SPEAKER_ZEGANA;
 const LIEGE: &str = names::WILT_LEAF_LIEGE;
 const ACADEMY: &str = names::NEPHALIA_ACADEMY;
+const LENG: &str = names::LIBRARY_OF_LENG;
 const TEMPER: &str = names::FIERY_TEMPER;
 const GOBLIN: &str = names::RAGING_GOBLIN;
 const BEARS: &str = props::GREEN_CREATURE.card;
@@ -282,6 +283,36 @@ pub const DISCARDED_BY_OPPONENT: &[Scenario] = &[
             Resolve,
             ME.controls(LIEGE, 0),
             ME.has(Zone::Exile, LIEGE, 1),
+        ]),
+];
+
+/// "If an effect causes you to discard a card, discard it, but you may put it on top of your
+/// library instead of into your graveyard."
+pub const EFFECT_DISCARD_TO_TOP: &[Scenario] = &[
+    Scenario::new("a card your own spell has you discard may go on top of your library")
+        .interaction(&[names::THIRST_FOR_IDENTITY])
+        .hand(P0, &[names::THIRST_FOR_IDENTITY])
+        .battlefield(P0, &[LENG, ISLAND, ISLAND, ISLAND])
+        .library(P0, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(names::THIRST_FOR_IDENTITY),
+            Resolve,
+            ME.yes(),
+            ME.no(),
+            ME.has_cards(Zone::Hand, 1),
+            ME.has(Zone::Graveyard, ISLAND, 1),
+        ]),
+    Scenario::new("a discard that pays a cost while a spell resolves is not offered the library")
+        .interaction(&[names::THIRST_FOR_IDENTITY])
+        .hand(P0, &[names::THIRST_FOR_IDENTITY, BEARS])
+        .battlefield(P0, &[LENG, ISLAND, ISLAND, ISLAND])
+        .library(P0, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(names::THIRST_FOR_IDENTITY),
+            Resolve,
+            ME.yes(),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.has_cards(Zone::Hand, 3),
         ]),
 ];
 
@@ -786,5 +817,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ZEGANA, GREATEST_POWER_COUNTERS),
     (LIEGE, DISCARDED_BY_OPPONENT),
     (ACADEMY, DISCARDED_TO_LIBRARY_TOP),
+    (LENG, EFFECT_DISCARD_TO_TOP),
     (ANAFENZA, GRAVEYARD_BY_ZONE),
 ];

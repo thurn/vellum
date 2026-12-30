@@ -331,6 +331,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     // Those put on top of their owners' libraries by choice, discarded cards among them ([`topped`]).
     let mut topped: Option<Bitboard<L::Slot>> = None;
     let replaces_discard = discarded::may_replace(t, reasons.ordinary);
+    // The discarded cards that go on top of a library unrevealed.
+    let mut unrevealed: Option<Bitboard<L::Slot>> = None;
     if SHARED {
         claim_taken(s, sink, ordered, entry);
     }
@@ -367,9 +369,17 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             shuffle: false,
             end: None,
         };
-        if replaces_discard && discarded::onto_library_top(s, t, sink, slot, from, to)? {
+        let onto_top = if replaces_discard {
+            discarded::onto_library_top(s, t, sink, slot, from, to)?
+        } else {
+            None
+        };
+        if let Some(top) = onto_top {
             proposal.to = Zone::Library;
             topped.get_or_insert(Bitboard::EMPTY).insert(slot);
+            if top == discarded::Top::Unrevealed {
+                unrevealed.get_or_insert(Bitboard::EMPTY).insert(slot);
+            }
         } else if t.can(Capability::CastResolutionTriggers)
             && let Some(by) =
                 madness::into_exile(s, t, sink, slot, from, to, reasons.for_slot(slot))?
@@ -448,9 +458,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         && matches!(reasons.ordinary, Reason::Discard | Reason::RandomDiscard)
         && let Some(kept) = &mut sink.revealed_discards
     {
-        left::revealed_discards(s, moves.as_slice(), [shuffled, topped, bottomed], kept);
+        // See CR 701.9c: a card put into a library unrevealed has no characteristics to read.
+        let shown = topped.map(|cards| cards & !unrevealed.unwrap_or(Bitboard::EMPTY));
+        left::revealed_discards(s, moves.as_slice(), [shuffled, shown, bottomed], kept);
     }
-    let arranged = topped::reveal_each(s, sink, [topped, bottomed], moves.as_slice())?;
+    let arranged = topped::reveal_each(s, sink, [topped, bottomed], unrevealed, moves.as_slice())?;
     let place_of = |slot| bottomed::place_of(bottomed.as_ref(), slot, place);
     let changed = |slot, object, from, to, mult| {
         zone_change(reasons, place_of(slot), slot, object, from, to, mult)

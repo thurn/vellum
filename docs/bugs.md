@@ -33,6 +33,7 @@ was not found and fixed in the same session. Newest first.
   a double-faced card with a costlier back face was. Guard: none for the class,
   since a filter on the cards a cast may choose among is often right. The limit
   belongs in `CastTerms::spell` or `free_below`.
+
 - A target limited to what a target player's opponents control offered one
   target for each player, so only one of two attackers could be chosen.
   `restricted::most` in `casting/targets/restricted.rs` counts by player for any
@@ -46,6 +47,17 @@ was not found and fixed in the same session. Newest first.
   generic mana (CR 107.4b). `symbols_of_x` and `least_symbols` now leave such
   symbols out. Guard: the two scenarios of `NO_LIFE_FOR_GENERIC` in
   `engine/crates/vellum_cards/src/library/chosen_color_mana.rs`.
+
+- "Shares a creature type with it", said of a creature that had died, compared
+  the types of the card in the graveyard, so a dead copy of a Bear was compared
+  as its own printed type. `shares_creature_type` now reads the creature as it
+  last existed. Guard: the scenario of Heirloom Blade in which a Clone dies.
+
+- An instruction to reveal cards until one shares a creature type with a
+  creature that had died found none: the loop matched each card with the
+  kernel's filter, which can't read the other creature. `until_instruction` now
+  reads such a filter as the resolution names objects. Guard: the scenario of
+  Heirloom Blade that expects the card in hand.
 
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped

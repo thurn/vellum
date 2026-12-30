@@ -38,6 +38,40 @@ pub(crate) fn caused_by<L: Layout, T>(
     result
 }
 
+/// Runs `paying`, in which the discards of `cards` pay a cost as a spell or ability resolves
+/// (see [CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)), as a discard that
+/// avoids an effect or one that an optional instruction asks for does. The spell or ability still
+/// causes them ([`Sink::moved_by`]), but they are no effect's ([`Sink::paying`]).
+///
+/// [`Sink::moved_by`]: event::Sink::moved_by
+/// [`Sink::paying`]: event::Sink::paying
+#[inline]
+pub(crate) fn as_cost<L: Layout, T>(
+    game: &mut Game<'_, L>,
+    cards: Bitboard<L::Slot>,
+    paying: impl FnOnce(&mut Game<'_, L>) -> T,
+) -> T {
+    let before = game.sink.paying;
+    game.sink.paying = before | cards;
+    let result = paying(game);
+    game.sink.paying = before;
+    result
+}
+
+/// [`as_cost`] for a payment made through the run of the instructions.
+#[inline]
+pub(crate) fn run_as_cost<L: Layout, T>(
+    run: &mut Run<'_, '_, L>,
+    cards: Bitboard<L::Slot>,
+    paying: impl FnOnce(&mut Run<'_, '_, L>) -> T,
+) -> T {
+    let before = run.game().sink.paying;
+    run.game().sink.paying = before | cards;
+    let result = paying(run);
+    run.game().sink.paying = before;
+    result
+}
+
 /// Discards a card from its owner's hand
 /// ([CR 701.9a](https://yawgatog.com/resources/magic-rules/#R7019a)): "To discard a card,
 /// move it from its owner's hand to that player's graveyard." One that has left the hand since

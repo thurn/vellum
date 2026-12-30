@@ -27,6 +27,9 @@ pub(super) fn with_objects(
             reads_players(players)?;
             mask = mask | ReplacementKind::Proliferate;
         }
+        (Replaced::Explore(_), Rewrite::ExploreTwice) => {
+            mask = mask | ReplacementKind::Explore;
+        }
         (Replaced::Explore(_), Rewrite::ScryFirst(n)) if n > 0 => {
             mask = mask | ReplacementKind::Explore;
         }
@@ -241,6 +244,7 @@ pub(super) fn with_objects(
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent
             | Replaced::ControllerDiscardsByOpponent
+            | Replaced::ControllerDiscardsByEffect
             | Replaced::ThisPutInto(_)
             | Replaced::ThisDies
             | Replaced::Learn
@@ -355,6 +359,7 @@ pub(super) fn with_objects(
             | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ScryFirst(_)
+            | Rewrite::ExploreTwice
             | Rewrite::DrawFirst(_)
             | Rewrite::Madness
             | Rewrite::DealtTo(_)
@@ -407,6 +412,7 @@ pub(super) fn with_objects(
             | Rewrite::AsCountersOnThis(_)
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
+            | Rewrite::EffectDiscardToTop
             | Rewrite::EntersUnless { .. }
             | Rewrite::EntersAsFlippedForm(_)
             | Rewrite::EntersAsForm(_)

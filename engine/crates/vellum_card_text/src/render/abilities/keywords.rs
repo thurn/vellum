@@ -239,7 +239,7 @@ impl Ctx {
                 _ => format!("Equip {mana}"),
             };
             // "Equip {4}. This ability costs {1} less to activate for each ...".
-            if ability.cost_reduction().is_some() {
+            if ability.cost_reduction().is_some() || ability.mana_reduction().is_some() {
                 line.push('.');
                 self.reduction_sentence(ability, &mut line);
             }

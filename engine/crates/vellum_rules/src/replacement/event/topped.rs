@@ -1,6 +1,7 @@
 //! The discarded cards their owners put on top of their libraries: "you may reveal that card and
 //! put it on top of your library instead of putting it anywhere else"
-//! ([`Rewrite::MayRevealToLibraryTop`]). So are the permanents put there rather than into a graveyard
+//! ([`Rewrite::MayRevealToLibraryTop`]), and without a reveal those of an effect
+//! ([`Rewrite::EffectDiscardToTop`]). So are the permanents put there rather than into a graveyard
 //! ([`Rewrite::MayToLibraryTop`]). The cards a replacement effect puts on the bottom of their
 //! owners' libraries are revealed and arranged in the same way
 //! ([`Rewrite::RevealAndPutOnBottom`]).
@@ -20,6 +21,7 @@
 //! Implements: none. Reveals and arranges as `actions::reveal` and `zones::piles` do.
 //!
 //! [`Rewrite::MayRevealToLibraryTop`]: vellum_card::Rewrite::MayRevealToLibraryTop
+//! [`Rewrite::EffectDiscardToTop`]: vellum_card::Rewrite::EffectDiscardToTop
 //! [`Rewrite::MayToLibraryTop`]: vellum_card::Rewrite::MayToLibraryTop
 //! [`Rewrite::RevealAndPutOnBottom`]: vellum_card::Rewrite::RevealAndPutOnBottom
 
@@ -58,14 +60,16 @@ pub(super) fn reveal_each<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
     [topped, bottomed]: [Option<Bitboard<L::Slot>>; 2],
+    unrevealed: Option<Bitboard<L::Slot>>,
     moves: &[PreparedMove<L>],
 ) -> Result<[Option<Topped<L>>; 2], Full> {
     let mut each = [None, None];
     if let Some(topped) = topped {
-        each[0] = Some(reveal(s, sink, topped, moves)?);
+        let unrevealed = unrevealed.unwrap_or(Bitboard::EMPTY);
+        each[0] = Some(reveal(s, sink, topped, unrevealed, moves)?);
     }
     if let Some(bottomed) = bottomed {
-        each[1] = Some(reveal(s, sink, bottomed, moves)?);
+        each[1] = Some(reveal(s, sink, bottomed, Bitboard::EMPTY, moves)?);
     }
     Ok(each)
 }
@@ -80,12 +84,16 @@ fn reveal<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
     topped: Bitboard<L::Slot>,
+    unrevealed: Bitboard<L::Slot>,
     moves: &[PreparedMove<L>],
 ) -> Result<Topped<L>, Full> {
     let mut hands = Bitboard::EMPTY;
     for &(slot, _, dest, ..) in moves {
+        // The others forget a hand that loses a card they did not see: any card they knew
+        // there may be the one that left.
         if dest == Zone::Library
             && topped.contains(slot)
+            && !unrevealed.contains(slot)
             && let Some(owner) = s.object(slot).owner()
         {
             hands |= s.zone(ZoneKey::Of(owner, Zone::Hand)) & !topped;
@@ -98,6 +106,7 @@ fn reveal<L: Layout>(
     let mut revealed = Vec::new();
     for &(slot, ..) in moves {
         if topped.contains(slot)
+            && !unrevealed.contains(slot)
             && (matches!(s.object(slot).zone(), Zone::Hand | Zone::Library)
                 || !s.known_to_all(slot))
         {

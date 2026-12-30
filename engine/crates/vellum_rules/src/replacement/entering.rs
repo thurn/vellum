@@ -466,6 +466,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ChooseCard(_)
             | Rewrite::ScryFirst(_)
+            | Rewrite::ExploreTwice
             | Rewrite::DrawFirst(_)
             | Rewrite::None
             | Rewrite::ToZone(_)
@@ -541,6 +542,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::AsCountersOnThis(_)
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
+            | Rewrite::EffectDiscardToTop
             | Rewrite::PlusAmount(_)
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)

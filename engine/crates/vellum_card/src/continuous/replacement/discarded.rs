@@ -20,6 +20,17 @@ impl Replacement {
         rewrite: Rewrite::MayRevealToLibraryTop,
     };
 
+    /// "If an effect causes you to discard a card, discard it, but you may put it on top of
+    /// your library instead of into your graveyard" ([CR 614.1a]): "Effects that use the word
+    /// “instead” are replacement effects." A discard that pays a cost is not an effect's. The
+    /// card is not revealed. Library of Leng.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    pub const EFFECT_DISCARD_TO_LIBRARY_TOP: Replacement = Replacement {
+        replaces: Replaced::ControllerDiscardsByEffect,
+        rewrite: Rewrite::EffectDiscardToTop,
+    };
+
     /// "If a spell or ability an opponent controls causes you to discard this card, put it onto
     /// the battlefield with N [kind] counters on it instead of putting it into your graveyard"
     /// ([CR 614.1a]): "Effects that use the word “instead” are replacement effects." It is

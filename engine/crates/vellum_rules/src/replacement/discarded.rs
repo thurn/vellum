@@ -3,7 +3,8 @@
 //! instead of putting it into your graveyard" ([`vellum_card::Replaced::DiscardedByOpponent`]).
 //! And a permanent's replacement of its controller's discards that an opponent causes, "you may
 //! reveal that card and put it on top of your library instead of putting it anywhere else"
-//! ([`vellum_card::Replaced::ControllerDiscardsByOpponent`]).
+//! ([`vellum_card::Replaced::ControllerDiscardsByOpponent`]), or its replacement of any discard an
+//! effect causes, without the reveal ([`vellum_card::Replaced::ControllerDiscardsByEffect`]).
 //!
 //! The first ability works in the hand, so the move reads the face of each card it discards, in a game
 //! with such a card ([`ReplacementKind::Discard`]). Who causes a discard is
@@ -58,16 +59,26 @@ fn opposed<L: Layout>(
         .then_some(owner)
 }
 
+/// Where a permanent its controller has lets them put a discarded card on top of their library.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Top {
+    /// The card is revealed as it goes there.
+    Revealed,
+    /// Nobody else sees the card.
+    Unrevealed,
+}
+
 /// Whether the player who discards the card in `slot`, from `from` to `to`, puts it on top of
-/// their library instead: a permanent they control lets them, an opponent controls the spell or
-/// ability that causes the discard, and they choose to. The card is still hidden from the other
-/// players when they are asked, and is revealed only on a yes ([`super::event`]).
+/// their library instead: a permanent they control lets them, and they choose to. An effect that
+/// lets them without a reveal takes any discard that an effect causes, theirs or an opponent's,
+/// though not one that pays a cost ([`Sink::paying`]); one that reveals takes only an opponent's.
+/// The card is still hidden from the other players when they are asked.
 ///
 /// It is asked before the other replacements of the discard, the card's madness and its own among
 /// them, because it applies wherever they would put the card, and none of them applies to a card
 /// that goes to a library. So every order of the effects that the player may choose (see
 /// CR 616.1) has the result of asking first. Several such permanents ask once, since a yes to any
-/// of them does the same.
+/// of them does the same, and one that does not reveal the card is the one they would choose.
 #[cold]
 #[inline(never)]
 pub(super) fn onto_library_top<L: Layout>(
@@ -77,22 +88,41 @@ pub(super) fn onto_library_top<L: Layout>(
     slot: L::Slot,
     from: Zone,
     to: Zone,
-) -> Result<bool, Full> {
+) -> Result<Option<Top>, Full> {
     let now = s.replacing();
     if !now.is_some_and(|now| now.replaces(ReplacementKind::Discard)) || s.object(slot).is_token() {
-        return Ok(false);
+        return Ok(None);
     }
-    let Some(player) = opposed(s, sink, slot, from, to) else {
-        return Ok(false);
+    let opponent = opposed(s, sink, slot, from, to);
+    let effect = sink.moved_by.is_some() && !sink.paying.contains(slot);
+    let owner = (from == Zone::Hand && to == Zone::Graveyard)
+        .then(|| s.object(slot).owner())
+        .flatten();
+    let Some(player) = owner else {
+        return Ok(None);
     };
     let pick = |permanent, _: &Ability, r: &Replacement| {
-        let lets = r.replaces == Replaced::ControllerDiscardsByOpponent
-            && r.rewrite == Rewrite::MayRevealToLibraryTop;
-        (lets && s.controller(permanent) == player).then_some(())
+        let top = match (r.replaces, r.rewrite) {
+            (Replaced::ControllerDiscardsByEffect, Rewrite::EffectDiscardToTop) if effect => {
+                Top::Unrevealed
+            }
+            (Replaced::ControllerDiscardsByOpponent, Rewrite::MayRevealToLibraryTop)
+                if opponent.is_some() =>
+            {
+                Top::Revealed
+            }
+            _ => return None,
+        };
+        (s.controller(permanent) == player).then_some(top)
     };
-    let found = super::replacements(s, t, ReplacementKind::Discard, pick).next();
-    let Some((_, _, ability, ())) = found else {
-        return Ok(false);
+    let mut found: Option<(&Ability, Top)> = None;
+    for (_, _, ability, top) in super::replacements(s, t, ReplacementKind::Discard, pick) {
+        if found.is_none() || top == Top::Unrevealed {
+            found = Some((ability, top));
+        }
+    }
+    let Some((ability, top)) = found else {
+        return Ok(None);
     };
     crate::coverage::hit(ability);
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
@@ -102,7 +132,7 @@ pub(super) fn onto_library_top<L: Layout>(
     let question = Decision::options(player, DecisionKind::YesNo, options, prompt)
         .about(Bitboard::single(slot));
     let answer = super::answer(s, sink, &question)?;
-    Ok(question.candidates.option(answer) == Some(Opt::Yes))
+    Ok((question.candidates.option(answer) == Some(Opt::Yes)).then_some(top))
 }
 
 /// Sends the card that `proposal` discards to the battlefield instead, with the counters its

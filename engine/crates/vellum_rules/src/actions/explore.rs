@@ -13,7 +13,7 @@ use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::amounts;
+use crate::replacement::acting;
 use crate::replacement::event::{EventKind, Reason};
 use crate::resolution::Resolution;
 use crate::stack::trigger;
@@ -38,7 +38,7 @@ use crate::zones::counters::{self, Putter};
 /// controller's.
 ///
 /// Effects that have its controller scry first do so before anything is revealed
-/// ([`amounts::scries_before_exploring`]), and an ability that triggers on exploring
+/// ([`acting::scries_before_exploring`]), and an ability that triggers on exploring
 /// ([`Act::ExploresLand`]) triggers once all of it is done.
 pub fn explore<L: Layout>(
     game: &mut Game<'_, L>,
@@ -51,7 +51,22 @@ pub fn explore<L: Layout>(
         let row = game.state.last_known(explorer);
         row.map_or(resolution.controller(), |row| row.derived.controller)
     };
-    for (seat, n) in amounts::scries_before_exploring(game, explorer, player)? {
+    for _ in 0..acting::explores(game, explorer, player)? {
+        explore_once(game, resolution, explorer, player)?;
+    }
+    Ok(())
+}
+
+/// One explore of those that [`explore`] makes, with the scries that come before it. The effects
+/// that double the explores apply first, so that each explore has its own scry: the order their
+/// controller would choose (see CR 616.1).
+fn explore_once<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    explorer: ObjectRef<L>,
+    player: Seat,
+) -> Flow {
+    for (seat, n) in acting::scries_before_exploring(game, explorer, player)? {
         scry::scry(game, resolution, seat, n)?;
     }
     let top = game.state.library(player).last().copied();

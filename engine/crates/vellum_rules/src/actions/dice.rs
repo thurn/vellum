@@ -13,7 +13,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::amounts::extra_dice_ignore_lowest;
+use crate::replacement::chance::extra_dice_ignore_lowest;
 use crate::replacement::event::Event;
 use crate::state::ObjectRef;
 

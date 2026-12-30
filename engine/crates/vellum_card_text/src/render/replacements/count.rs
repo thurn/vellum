@@ -56,6 +56,7 @@ impl Count {
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
             | Rewrite::ScryFirst(_)
+            | Rewrite::ExploreTwice
             | Rewrite::DrawFirst(_)
             | Rewrite::NoteLifeTotal
             | Rewrite::ExileSourceAndSetLife(_)
@@ -146,6 +147,7 @@ impl Count {
             | Rewrite::AsCountersOnThis(_)
             | Rewrite::SearchTop(_)
             | Rewrite::MayRevealToLibraryTop
+            | Rewrite::EffectDiscardToTop
             | Rewrite::EntersUnless { .. }
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
@@ -209,6 +211,7 @@ impl Ctx {
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent
             | Replaced::ControllerDiscardsByOpponent
+            | Replaced::ControllerDiscardsByEffect
             | Replaced::ThisPutInto(_)
             | Replaced::ThisDies
             | Replaced::Learn

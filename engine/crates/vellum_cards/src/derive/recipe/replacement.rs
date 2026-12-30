@@ -59,6 +59,8 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::DiscardedByOpponent | Replaced::ControllerDiscardsByOpponent => {
             vec![Recipe::DiscardedByOpponent]
         }
+        // The source's controller has a card discard them a card.
+        Replaced::ControllerDiscardsByEffect => vec![Recipe::DiscardedByOpponent],
         Replaced::BeginTurn | Replaced::ThisUntapsInUntapStep => {
             vec![Recipe::BeginTurnWithTappedSource]
         }

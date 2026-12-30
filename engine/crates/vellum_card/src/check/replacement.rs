@@ -229,6 +229,7 @@ impl Scope<'_> {
                 | Rewrite::ExtraDieIgnoreLowest
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
+                | Rewrite::ExploreTwice
                 | Rewrite::DrawFirst(_)
                 | Rewrite::DealtTo(_)
                 | Rewrite::RedirectNext { .. }
@@ -274,6 +275,7 @@ impl Scope<'_> {
                 | Rewrite::AsCountersOnThis(_)
                 | Rewrite::SearchTop(_)
                 | Rewrite::MayRevealToLibraryTop
+                | Rewrite::EffectDiscardToTop
                 | Rewrite::EnterAsCopyWithCounters {
                     count: Amount::X | Amount::Fixed(1..),
                     ..

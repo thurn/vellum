@@ -11,7 +11,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::amounts;
+use crate::replacement::acting;
 use crate::replacement::event::EventKind;
 use crate::resolution::Resolution;
 use crate::stack::trigger;
@@ -52,7 +52,7 @@ use crate::zones::{
 /// outcome is the permanents that connived.
 ///
 /// Effects that have a player draw first do so once before each permanent connives
-/// ([`amounts::draws_before_conniving`]), and an ability that triggers on conniving
+/// ([`acting::draws_before_conniving`]), and an ability that triggers on conniving
 /// ([`Act::Connives`]) triggers once all of it is done.
 ///
 /// [CR 701.50a]: https://yawgatog.com/resources/magic-rules/#R70150a
@@ -107,7 +107,7 @@ fn connive<L: Layout>(
     conniver: ObjectRef<L>,
     n: L::Count,
 ) -> Result<(), Stop> {
-    for (seat, cards) in amounts::draws_before_conniving(game, conniver, player)? {
+    for (seat, cards) in acting::draws_before_conniving(game, conniver, player)? {
         drawing::draw(game, seat, cards)?;
     }
     drawing::draw(game, player, n)?;
