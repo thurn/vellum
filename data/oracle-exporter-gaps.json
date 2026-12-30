@@ -15591,5 +15591,17 @@
     "card": "Audacious Swap",
     "scenario": "generated 16: cast with options 1 from hand with a stolen creature",
     "gap": "Each engine shuffles the library in its own order, and the opponent's holds different cards, so which card is exiled from its top after the permanent is shuffled in differs from Vellum's. The exporter has no way to script the order a shuffle gives. The card's hand-written scenarios use libraries of one card name."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ethereal Forager",
+    "scenario": "Ethereal Forager returns only a card that its own delve exiled",
+    "gap": "XMage asks which exiled card to return after the yes answer, and the script sets no choice for it because Vellum asks nothing where only one card can be returned."
+  },
+  {
+    "oracle": "forge",
+    "card": "Tayam, Luminous Enigma",
+    "scenario": "Tayam pays with counters of two kinds from two creatures",
+    "gap": "Vellum has one way to pay and asks nothing, so the script names no counters, and the Forge harness takes the first ones it finds, which leaves Grizzly Bears its two +1/+1 counters."
   }
 ]

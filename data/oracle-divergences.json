@@ -22165,5 +22165,32 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sevinne, the Chronoclasm",
+    "scenario": [
+      "Sevinne doesn't copy a spell cast from an opponent's graveyard"
+    ],
+    "reason": [
+      "The trigger and its watcher accept a spell cast from any graveyard, so ",
+      "XMage copies an instant cast from an opponent's graveyard although the ",
+      "card says your graveyard."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/s/SevinneTheChronoclasm.java#checkTrigger"
+    ],
+    "cr": [
+      "CR 109.5 (https://yawgatog.com/resources/magic-rules/#R1095): \"The ",
+      "words 'you' and 'your' on an object refer to the object's controller, ",
+      "its would-be controller (if a player is attempting to play, cast, or ",
+      "activate it), or its owner (if it has no controller). For a static ",
+      "ability, this is the current controller of the object it's on. For an ",
+      "activated ability, this is the player who activated the ability. For a ",
+      "triggered ability, this is the controller of the object when the ",
+      "ability triggered, unless it's a delayed triggered ability. To ",
+      "determine the controller of a delayed triggered ability, see rules ",
+      "603.7d-g.\""
+    ]
   }
 ]

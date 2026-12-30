@@ -23186,5 +23186,45 @@
       "different"
     ],
     "extra": []
+  },
+  "Nikara, Lair Scavenger": {
+    "reason": "wording",
+    "note": "A creature that had counters on it had one or more of them, which is what the card's \"one or more\" says.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
+  "Sevinne, the Chronoclasm": {
+    "reason": "wording",
+    "note": "Your graveyard holds only cards you own, so a spell cast from a graveyard you own is one cast from your graveyard.",
+    "missing": [],
+    "extra": [
+      "own"
+    ]
+  },
+  "Anowon, the Ruin Thief": {
+    "reason": "wording",
+    "note": "The number that many refers to is the damage the Rogues dealt that player, one card for each 1, and a creature card milled this way is at least one.",
+    "missing": [
+      "1",
+      "1",
+      "dealt"
+    ],
+    "extra": [
+      "many",
+      "milled"
+    ],
+    "order": "deal, mill, mill, draw -> deal, mill, draw"
+  },
+  "Lara Croft, Tomb Raider": {
+    "reason": "wording",
+    "note": "Exiling a card and putting a discovery counter on it is exiling it with one, and playing one of the cards with discovery counters this turn is playing a card from exile with a discovery counter on it.",
+    "missing": [],
+    "extra": [
+      "1",
+      "until"
+    ]
   }
 }
