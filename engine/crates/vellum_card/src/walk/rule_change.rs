@@ -400,6 +400,7 @@ impl crate::RuleChange {
             | Governed::LandDuringCascade
             | Governed::CountedAsNamedBySpell { .. }
             | Governed::Ignored
+            | Governed::EndedFor(_)
             | Governed::SpendAsAnyColorForAnything
             | Governed::SpendOnlyAs { .. }
             | Governed::CantCauseDiscardOrSacrifice

@@ -101,6 +101,7 @@ impl<L: Layout> ManualOption<L> {
             | Opt::PlotTop(_)
             | Opt::Lock { .. }
             | Opt::CancelDelayed(_)
+            | Opt::EndEffect(_)
             | Opt::Companion => None,
         }
     }

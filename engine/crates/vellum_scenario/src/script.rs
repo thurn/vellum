@@ -68,6 +68,10 @@ pub fn script<L: Layout>(
             player,
             card: s.delayed_card(t, at),
         },
+        Opt::EndEffect(at) => Action::EndEffect {
+            player,
+            card: s.effect_card(t, at),
+        },
         Opt::PlotTop(slot) => Action::PlotTop {
             player,
             card: card(slot),
@@ -320,6 +324,10 @@ pub fn source(action: &Action) -> String {
         ),
         Action::CancelDelayed { player, card } => format!(
             "Action::CancelDelayed {{ player: {}, card: {card:?} }}",
+            seat(player)
+        ),
+        Action::EndEffect { player, card } => format!(
+            "Action::EndEffect {{ player: {}, card: {card:?} }}",
             seat(player)
         ),
         Action::PayLifeForMana {

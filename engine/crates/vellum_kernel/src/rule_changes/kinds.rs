@@ -274,7 +274,8 @@ impl RuleKind {
     /// [`RuleKind::CantBlock`], [`RuleKind::StaysTapped`], which the untap step reads of
     /// each permanent, [`RuleKind::CantPhaseIn`], [`RuleKind::PermanentCantGetAnyCounters`], which
     /// putting a counter on it reads, [`RuleKind::CantActivateOn`], which activating one of its
-    /// abilities reads, and [`RuleKind::Ignored`], which the ban it is about reads). "Can't be attacked" is read of the planeswalker's own abilities alone, so
+    /// abilities reads, [`RuleKind::Ignored`], which the ban it is about reads, and
+    /// [`RuleKind::EndedFor`], which a player with priority may pay). "Can't be attacked" is read of the planeswalker's own abilities alone, so
     /// only a static ability makes it.
     #[inline]
     pub(super) const fn started_on_a_permanent(self) -> bool {
@@ -293,6 +294,7 @@ impl RuleKind {
                 | RuleKind::ActivatesLoyaltyTwice
                 | RuleKind::CantBeTargeted
                 | RuleKind::Ignored
+                | RuleKind::EndedFor
         ) || (self.is_combat()
             && !self.of_players()
             && !matches!(

@@ -3443,6 +3443,12 @@ recordings do not show them.
   stack. In a payment the lands stay the default, Cancel gives the life back,
   and the button goes away once the mana in the pool pays the cost. No other
   player sees the button.
+- **Paying to end an effect.** While a player may pay to end an effect (Calming
+  Licid, once it is an Aura), a button over the pass button at each of their
+  priorities says the cost and the card, as "Pay {W}: end Calming Licid".
+  Pressing it taps the mana sources and puts nothing on the stack, and the
+  permanent is at once what it was before. Two such effects have a button each,
+  which name what each Aura enchants.
 - **Paying to stop a delayed ability.** While a player may pay to stop a delayed
   triggered ability from triggering (Quenchable Fire), a button over the pass
   button at each of their priorities says the cost and the card, as "Pay {U}:

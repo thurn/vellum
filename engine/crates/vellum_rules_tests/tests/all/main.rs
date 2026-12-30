@@ -459,6 +459,7 @@ mod paid;
 mod paid_entry;
 mod paid_life_mana;
 mod paid_targets;
+mod paid_to_end;
 mod party;
 mod pay_life_in_turns;
 mod payment;

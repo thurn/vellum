@@ -175,6 +175,7 @@ impl KeywordEffect {
             | KeywordEffect::NoteManaAmountSpent
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::IgnoreThis
+            | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Cipher
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad

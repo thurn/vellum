@@ -540,6 +540,8 @@ class Exporter:
             self.unlock(action, p)
         elif kind == "PlotTop":
             xmage_exile.plot_top(self, action, p)
+        elif kind == "EndEffect":
+            self.end_effect(action, p)
         else:
             raise Unsupported(f"action {kind}")
 
@@ -567,6 +569,25 @@ class Exporter:
         side = "left" if door == halves[0] else "right"
         text = f"{self.faces.mana_cost[door]}: Unlock the {side} half"
         self.emit(activate_on_stack(self.at(p), who, text, p.topmost_spell()))
+
+    def end_effect(self, action: Json, p: Position) -> None:
+        """Pays to end an effect of a card, a special action of the game's state. XMage's test
+        player looks for its commands among the abilities of objects and so can't take it, so
+        the player takes it in code, where XMage checks and pays its cost."""
+        who = self.player(action["player"])
+        self.prepare(who, p)
+        self.pay(who, p, None)
+        if p.stack:
+            self.emit(p.stack_wait(self.at(p), who))
+        ends = java_string(f": End {action['card']} ")
+        self.emit(
+            f'runCode("end an effect", {self.at(p)}, {who}, (info, player, game) -> {{ '
+            "mage.abilities.SpecialAction ends = game.getState().getSpecialActions()"
+            ".getControlledBy(player.getId(), false).values().stream()"
+            f".filter(a -> a.getRule().contains({ends})).findFirst().orElseThrow(); "
+            'org.junit.Assert.assertTrue("XMage does not end the effect", '
+            "player.activateAbility(ends, game)); });"
+        )
 
     def cast(self, action: Json, p: Position) -> None:
         xmage_actions.cast_spell(self, action, p)

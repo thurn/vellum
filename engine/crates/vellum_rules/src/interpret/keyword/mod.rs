@@ -146,6 +146,7 @@ pub(crate) fn keyword<L: Layout>(
             crate::zones::counters::copied_keywords::instruction(run, from, to, keywords)?,
         ),
         KeywordEffect::IgnoreThis => Ok(ignore::instruction(run)?),
+        KeywordEffect::MayPayToEnd(rule) => Ok(ignore::may_pay_to_end(run, rule)?),
         KeywordEffect::ReturnFaceDown(objects) => {
             crate::actions::return_face_down::instruction(run, objects)
         }

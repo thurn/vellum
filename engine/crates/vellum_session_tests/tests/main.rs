@@ -136,6 +136,7 @@ mod tap_any_number;
 mod waterbend_costs;
 mod write_failures;
 
+mod ending_effects;
 mod script_order;
 mod script_piles;
 mod script_spans;

@@ -677,6 +677,8 @@ pub enum Governed {
     ControlSearchAndExileFound,
     /// The permanent whose effect a player ignores ([rules](opponent_docs#ignored)).
     Ignored,
+    /// The effect on a permanent that a player may pay this to end ([rules](opponent_docs#endedfor)).
+    EndedFor(ManaCost),
     /// Spells and abilities opponents control can't cause you to discard or sacrifice ([rules](opponent_docs#cantcausediscardorsacrifice)).
     CantCauseDiscardOrSacrifice,
     /// Spells and abilities opponents control can't cause you to sacrifice permanents ([rules](opponent_docs#cantcausesacrifice)).

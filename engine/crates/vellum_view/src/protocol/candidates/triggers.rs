@@ -1,5 +1,6 @@
 //! The candidates about triggered abilities that wait: putting one that has triggered on the stack, and
-//! paying to stop a delayed one before it triggers.
+//! paying to stop a delayed one before it triggers. Also paying to end an effect, which is offered the
+//! same way.
 
 use vellum_engine::card::ManaCost;
 use vellum_engine::{GameTable, Layout, Observation};
@@ -59,4 +60,39 @@ pub(super) fn cancel_delayed<L: Layout>(
     };
     let index = index.into();
     (label, Candidate::CancelDelayed { index })
+}
+
+/// Paying to end the effect whose mark is at `index` of the game's effects, "Pay {W}: end Calming
+/// Licid". Where another effect that the same card started is on a permanent attached to something
+/// else, it names what this one is attached to, so that the player can tell which they end. Effects
+/// are public.
+pub(super) fn end_effect<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    index: L::Index,
+) -> (Msg, Candidate) {
+    let s = obs.shown();
+    let effects = s.effects();
+    let mark = &effects[Into::<usize>::into(index)];
+    let ends = |mark| s.ended_for(t, mark);
+    let cost = if let Some((rule, _)) = ends(mark)
+        && let vellum_engine::card::Governed::EndedFor(cost) = t.rule(rule).what
+    {
+        cost
+    } else {
+        ManaCost::NONE
+    };
+    let host = |mark: &vellum_engine::state::ContinuousEffect<L>| {
+        (mark.affected.as_object()).and_then(|on| s.object(on.slot).attached_to())
+    };
+    let mistakable = (effects.iter())
+        .any(|e| e.source == mark.source && host(e) != host(mark) && ends(e) == ends(mark));
+    let paid = mana_text(cost);
+    let card = s.effect_card(t, index);
+    let label = match host(mark).filter(|_| mistakable) {
+        Some(host) => Msg::prompt_candidate_end_effect_on(paid, card, card_arg(name(t, obs, host))),
+        None => Msg::prompt_candidate_end_effect(paid, card),
+    };
+    let index = index.into();
+    (label, Candidate::EndEffect { index })
 }

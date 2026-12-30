@@ -170,6 +170,14 @@ impl Player {
         }
     }
 
+    /// Pays to end the effect that `card` started ([`Action::EndEffect`]).
+    pub const fn pays_to_end(self, card: &'static str) -> Action {
+        Action::EndEffect {
+            player: self.0,
+            card,
+        }
+    }
+
     /// Pays `life` life for one mana of `color` at priority ([`Action::PayLifeForMana`]).
     pub const fn pays_life_for_mana(self, life: u8, color: ManaColor) -> Action {
         Action::PayLifeForMana {

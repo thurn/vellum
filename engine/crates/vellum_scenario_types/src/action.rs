@@ -49,6 +49,9 @@ pub enum Action {
     /// triggering, at a priority decision, a special action (CR 116.2c). Its payment's questions
     /// follow as decisions.
     CancelDelayed { player: Seat, card: &'static str },
+    /// `player` pays to end the effect that a spell or ability of `card` started, at a priority
+    /// decision, a special action (CR 116.2c). Its payment's questions follow as decisions.
+    EndEffect { player: Seat, card: &'static str },
     /// `player` pays `life` life for one mana of `color` at a priority decision, as an effect lets
     /// them do whenever they could activate a mana ability (CR 117.1d).
     PayLifeForMana {

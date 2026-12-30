@@ -144,6 +144,7 @@ fn resolve_top<L: Layout>(
         | Pending::CommanderColor { .. }
         | Pending::CompanionPayment { .. }
         | Pending::CancelDelayedPayment { .. }
+        | Pending::EndEffectPayment { .. }
         | Pending::UnlockingDoor { .. }
         | Pending::PlottingTop { .. }
         | Pending::PayingToAttack { .. }

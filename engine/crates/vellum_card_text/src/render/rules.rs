@@ -17,7 +17,7 @@ mod opposing;
 mod parity;
 pub(in crate::render) mod requirements;
 mod spend;
-mod steps;
+pub(in crate::render) mod steps;
 mod untap;
 
 use super::Ctx;
@@ -484,7 +484,8 @@ impl Ctx {
             Governed::MaximumHandSize(size) => return self.hand_size(rule.players, size),
             Governed::SearchLibraries
             | Governed::ControlSearchAndExileFound
-            | Governed::Ignored => return steps::search_ban(rule, &who),
+            | Governed::Ignored
+            | Governed::EndedFor(_) => return steps::search_ban(rule, &who),
             // "Creatures in each sector can be blocked only by creatures in the same sector."
             Governed::BlockSameSector => return super::sectors::same_sector_blocks(""),
             // "Players can't cycle cards."

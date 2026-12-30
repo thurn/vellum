@@ -81,6 +81,7 @@ impl Ctx {
     /// "the sacrificed creature", "the tapped creature" (see CR 608.2k). A cost with no such
     /// part, or one that takes any permanent or a choice between several kinds of permanent
     /// ("sacrifice another creature or artifact"), says "the sacrificed permanent".
+    #[allow(clippy::too_many_lines, reason = "one arm per action")]
     pub(in crate::render) fn paid_noun(&mut self, action: CostAction) -> String {
         // "Exile any number of black cards ...: Copy those exiled cards."
         if (self.ability).is_some_and(|ability| ability.cost().exiles_by_symbols()) {

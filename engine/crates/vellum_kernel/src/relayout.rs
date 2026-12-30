@@ -501,6 +501,7 @@ impl<L: Layout> Relayout for Opt<L> {
             Opt::Companion => Opt::Companion,
             Opt::PayLifeForMana { life, color } => Opt::PayLifeForMana { life, color },
             Opt::CancelDelayed(i) => Opt::CancelDelayed(index::<M>(i.into())),
+            Opt::EndEffect(i) => Opt::EndEffect(index::<M>(i.into())),
             Opt::PlotTop(s) => Opt::PlotTop(slot(s)),
         }
     }

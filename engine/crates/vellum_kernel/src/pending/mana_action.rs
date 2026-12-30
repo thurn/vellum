@@ -35,6 +35,7 @@ pub enum ManaActionStart<L: Layout> {
     /// cleanup step.
     Discarding(u16),
     Canceling(Seat, L::Index, ManaCost),
+    EndingEffect(Seat, L::Index, ManaCost),
     /// The legend rule's choice, with the permanents already kept.
     LegendRule(Bitboard<L::Slot>),
     /// The choice of a type of mana.
@@ -70,6 +71,11 @@ impl<L: Layout> ManaActionStart<L> {
                 delayed,
                 remaining,
             } => Self::Canceling(player, delayed, remaining),
+            &Pending::EndEffectPayment {
+                player,
+                effect,
+                remaining,
+            } => Self::EndingEffect(player, effect, remaining),
             &Pending::PayingToAttack { remaining } => Self::Attacking(remaining),
             &Pending::PayingToBlock { remaining, done } => Self::Blocking(remaining, done),
             &Pending::UnlockingDoor {
@@ -152,6 +158,11 @@ impl<L: Layout> ManaActionStart<L> {
             &Self::Canceling(player, delayed, remaining) => Pending::CancelDelayedPayment {
                 player,
                 delayed,
+                remaining,
+            },
+            &Self::EndingEffect(player, effect, remaining) => Pending::EndEffectPayment {
+                player,
+                effect,
                 remaining,
             },
             &Self::Attacking(remaining) => Pending::PayingToAttack { remaining },

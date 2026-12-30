@@ -201,6 +201,14 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             "card": action["card"],
             "ability": f"Unlock {action['door']}",
         }
+    if kind == "EndEffect":
+        # Forge gives the permanent an ability "[cost]: End Effect: ...", which it resolves at once.
+        return {
+            "op": "activate",
+            "player": action["player"],
+            "card": action["card"],
+            "ability": "End Effect",
+        }
     if kind == "PayLifeForMana":
         return pay_life_step(action)
     if kind == "PlotTop":

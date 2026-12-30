@@ -6,6 +6,7 @@ use crate::characteristics::{Keywords, Types};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
+use crate::mana::ManaCost;
 
 /// The rule change [`crate::Effect::Goad`] starts on each creature it goads ([`Governed::Goaded`]).
 /// The game numbers it as any rule change an ability names, by its address.
@@ -22,6 +23,18 @@ pub static IGNORED: RuleChange = RuleChange {
     what: Governed::Ignored,
     when: When::AsUsual,
 };
+
+impl RuleChange {
+    /// "You may pay [cost] to end this effect.", as [`crate::KeywordEffect::MayPayToEnd`] starts it
+    /// ([`Governed::EndedFor`]).
+    pub const fn ended_for(cost: ManaCost) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::EndedFor(cost),
+            when: When::AsUsual,
+        }
+    }
+}
 
 /// What [`crate::KeywordEffect::Detain`] starts on each permanent it detains
 /// ([CR 701.35a](https://yawgatog.com/resources/magic-rules/#R70135a)): "that permanent can’t

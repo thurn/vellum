@@ -6096,6 +6096,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Paying to end an effect",
+      "rule": "While a player may pay to end an effect (Calming Licid, once it is an Aura), a button over the pass button at each of their priorities says the cost and the card, as \"Pay {W}: end Calming Licid\". Pressing it taps the mana sources and puts nothing on the stack, and the permanent is at once what it was before. Two such effects have a button each, which name what each Aura enchants."
+    },
+    {
+      "kind": "not-seen",
       "name": "Paying to stop a delayed ability",
       "rule": "While a player may pay to stop a delayed triggered ability from triggering (Quenchable Fire), a button over the pass button at each of their priorities says the cost and the card, as \"Pay {U}: stop Quenchable Fire\". Pressing it taps the mana sources and puts nothing on the stack, and the button goes away. Two such abilities have a button each."
     },

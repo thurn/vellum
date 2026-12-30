@@ -5,7 +5,7 @@
 
 use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::game::{cancel_delayed, companion, ignoring, plot_top};
+use crate::game::{cancel_delayed, companion, end_effect, ignoring, plot_top};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::objects::{face_down, room};
@@ -29,6 +29,7 @@ pub(super) fn options<L: Layout>(
     room::options(s, t, player, out)?;
     plot_top::options(s, t, player, out)?;
     ignoring::options(s, t, player, out)?;
+    end_effect::options(s, t, player, out)?;
     cancel_delayed::options(s, t, player, out)
 }
 
@@ -93,6 +94,7 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             | Opt::PlotTop(_)
             | Opt::Lock { .. }
             | Opt::CancelDelayed(_)
+            | Opt::EndEffect(_)
             | Opt::Companion => false,
         }),
         Candidates::Objects(_) | Candidates::Catalog(_) | Candidates::NumberRange(_) => false,

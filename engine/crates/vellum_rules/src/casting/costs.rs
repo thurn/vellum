@@ -711,6 +711,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::CommanderColor { .. }
         | Pending::CompanionPayment { .. }
         | Pending::CancelDelayedPayment { .. }
+        | Pending::EndEffectPayment { .. }
         | Pending::UnlockingDoor { .. }
         | Pending::PlottingTop { .. }
         | Pending::PayingToAttack { .. }

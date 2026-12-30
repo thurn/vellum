@@ -7958,6 +7958,17 @@ public final class VellumForgeHarness {
                     }
                 }
             }
+            // "All creatures able to block it do so."
+            for (Card attacker : combat.getAttackers()) {
+                if (!attacker.hasStartOfKeyword("All creatures able to block CARDNAME do so.")) {
+                    continue;
+                }
+                for (Card blocker : defender.getCreaturesInPlay()) {
+                    if (!combat.isBlocking(blocker) && CombatUtil.canBlock(attacker, blocker, combat)) {
+                        combat.addBlocker(attacker, blocker);
+                    }
+                }
+            }
             for (Card attacker : combat.getAttackers()) {
                 if (!attacker.hasKeyword("CARDNAME must be blocked if able.")
                         || !combat.getBlockers(attacker).isEmpty()) {

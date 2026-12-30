@@ -141,7 +141,9 @@ impl Priority {
             match candidate.option {
                 Candidate::Pass => pass = Some(i),
                 Candidate::Companion => companion = Some(i),
-                Candidate::CancelDelayed { .. } | Candidate::PayLifeForMana { .. } => {
+                Candidate::CancelDelayed { .. }
+                | Candidate::EndEffect { .. }
+                | Candidate::PayLifeForMana { .. } => {
                     payments.push(labelled(
                         ButtonId::Option { index: i },
                         candidate.label.clone(),

@@ -133,6 +133,10 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         } else if let Effect::Unattach(_) = instruction {
             // An unattached Equipment's state-based checks (see CR 704.5n).
             walked.set(walked.get() | Capability::AttachmentStateChecks.bit());
+        } else if let Effect::Keyword(vellum_card::KeywordEffect::MayPayToEnd(_)) = instruction {
+            // What made a creature an Aura can end while it is attached, and a creature attached to
+            // an object becomes unattached (see CR 704.5p).
+            walked.set(walked.get() | Capability::AttachmentStateChecks.bit());
         } else if let Effect::ChangeSpeed { .. } = instruction {
             // Speed is kept among the player marks (see CR 702.179c).
             walked.set(walked.get() | Capability::Speed.bit() | Capability::PlayerMarks.bit());

@@ -355,6 +355,7 @@ fn action_card(action: &Action) -> Option<&'static str> {
         | Action::Unlock { card, .. }
         | Action::PlotTop { card, .. }
         | Action::CancelDelayed { card, .. }
+        | Action::EndEffect { card, .. }
         | Action::Assert {
             assertion:
                 Assertion::CastAvailable { card, .. } | Assertion::ActivationAvailable { card, .. },

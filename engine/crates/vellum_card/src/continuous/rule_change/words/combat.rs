@@ -201,6 +201,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::EchoCostZero
         | Governed::LandDuringCascade
         | Governed::Ignored
+        | Governed::EndedFor(_)
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
         | Governed::ProtectTokensFromOwnTriggers

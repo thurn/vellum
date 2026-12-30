@@ -3,6 +3,7 @@
 
 use super::super::Ctx;
 use super::super::filters::Kind;
+use super::super::words::mana_text;
 use crate::continuous::{Governed, RuleChange};
 use crate::effect::{Effect, Players};
 
@@ -128,11 +129,20 @@ pub(super) fn untargetable_but_by_triggers(players: Players, who: &str) -> Strin
     format!("players and permanents can't be the targets of spells or activated abilities{whose}")
 }
 
+/// "You may pay [cost] to end this effect" ([`Governed::EndedFor`]).
+pub(in crate::render) fn paid_to_end(rule: &RuleChange) -> String {
+    let Governed::EndedFor(cost) = rule.what else {
+        return "you may end this effect".to_owned();
+    };
+    format!("you may pay {} to end this effect", mana_text(cost))
+}
+
 /// "Players can't search libraries.", and what a player who ignores an effect is under, which no
 /// card says of a rule change by itself.
 pub(super) fn search_ban(rule: &RuleChange, who: &str) -> String {
     match (rule.what, rule.players) {
         (Governed::Ignored, _) => format!("{who} ignore this effect"),
+        (Governed::EndedFor(_), _) => paid_to_end(rule),
         (Governed::ControlSearchAndExileFound, Players::EachOpponent) => {
             "you control your opponents while they're searching their libraries.\n\
              While an opponent is searching their library, they exile each card they find. \

@@ -338,6 +338,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::LandDuringCascade
         | G::MorphCost(_)
         | G::Ignored
+        | G::EndedFor(_)
         | G::SpendAsAnyColorForAnything
         | G::CantCauseDiscardOrSacrifice
         | G::CantCauseSacrifice

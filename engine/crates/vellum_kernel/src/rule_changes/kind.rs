@@ -843,6 +843,10 @@ pub enum RuleKind {
     /// exile creature tokens they control (see CR 101.2). Only a static ability makes it. Asked as
     /// a triggered ability sacrifices or exiles, or offers to.
     ProtectsTokensFromOwnTriggers,
+    /// A player may pay a cost to end the effect on the permanent this is on that began with it (see
+    /// CR 116.2c). Only a resolving effect starts it, with the seat of that player as its number
+    /// ([`crate::State::let_latest_be_ended`]).
+    EndedFor,
 }
 
 impl RuleKind {
@@ -850,5 +854,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::ProtectsTokensFromOwnTriggers as usize + 1;
+    pub(super) const COUNT: usize = Self::EndedFor as usize + 1;
 }

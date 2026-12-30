@@ -44,6 +44,7 @@ pub mod copy;
 mod cost;
 mod damage;
 pub mod damage_sources;
+mod ended_for;
 pub mod enters_with;
 mod entry_choice;
 pub mod extra_turn;

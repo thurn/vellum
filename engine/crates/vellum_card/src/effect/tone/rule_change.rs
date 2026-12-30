@@ -142,6 +142,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::EchoCostZero
         | Governed::LandDuringCascade
         | Governed::Ignored
+        | Governed::EndedFor(_)
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
         | Governed::ProtectTokensFromOwnTriggers

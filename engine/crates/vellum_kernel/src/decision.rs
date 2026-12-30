@@ -585,6 +585,9 @@ pub enum Opt<L: Layout = Small> {
     /// Pay to stop the delayed triggered ability at this place in [`State::delayed`] from
     /// triggering, a special action (see CR 116.2c).
     CancelDelayed(L::Index),
+    /// Pay to end the continuous effect whose mark is at this place in [`State::effects`]
+    /// ([`State::ended_for`]), a special action (see CR 116.2c).
+    EndEffect(L::Index),
     /// Pay `life` life for one mana of `color`, as an effect lets the player do whenever they could
     /// activate a mana ability ([`vellum_card::Governed::PayLifeForMana`]).
     PayLifeForMana {
@@ -658,6 +661,7 @@ impl<L: Layout> Opt<L> {
             | Opt::Player(_)
             | Opt::AttackPlayer(_)
             | Opt::CancelDelayed(_)
+            | Opt::EndEffect(_)
             | Opt::PayLifeForMana { .. }
             | Opt::Companion => None,
         }

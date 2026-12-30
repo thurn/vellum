@@ -139,6 +139,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 116.2d]: https://yawgatog.com/resources/magic-rules/#R1162d
     IgnoreThis,
+    /// "You may pay [cost] to end this effect." ([CR 116.2c]): "Some effects allow a player to take
+    /// an action at a later time, usually to end a continuous effect or to stop a delayed triggered
+    /// ability from triggering." The effect is the last one that the same spell or ability started
+    /// on this permanent, by an earlier instruction. Whoever controls that spell or ability may pay
+    /// at any time they have priority, whoever controls the permanent then. The rule change is
+    /// [`crate::RuleChange::ended_for`]. Calming Licid.
+    ///
+    /// [CR 116.2c]: https://yawgatog.com/resources/magic-rules/#R1162c
+    MayPayToEnd(&'static crate::RuleChange),
     /// "Return [cards] to the battlefield face down under their owners' control" ([CR 708.3]):
     /// "Objects that are put onto the battlefield face down are turned face down before they enter
     /// the battlefield". Each is a 2/2 creature that was neither manifested nor cloaked, so it has

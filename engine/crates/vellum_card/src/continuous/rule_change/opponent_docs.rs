@@ -62,6 +62,13 @@
 //! the permanent whose effect is ignored, with the seat of the player who ignores it, so it names
 //! no objects. The rules that read a ban which players may ignore ask for it.
 //!
+//! # `EndedFor`
+//!
+//! The mark that one player may pay the cost to end an effect on the permanent it is on ("You may
+//! pay {W} to end this effect.", see CR 116.2c). Only [`crate::KeywordEffect::MayPayToEnd`] starts
+//! it, made with [`crate::RuleChange::ended_for`], with the seat of the player who may pay. The
+//! special action it allows is in the rules' `game::end_effect` module.
+//!
 //! # `CantCauseDiscardOrSacrifice`
 //!
 //! "Spells and abilities your opponents control can't cause you to discard cards or sacrifice

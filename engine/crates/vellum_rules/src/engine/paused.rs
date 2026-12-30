@@ -70,6 +70,7 @@ fn replay_paused<'a, L: Layout>(
         | Pending::CommanderColor { .. }
         | Pending::CompanionPayment { .. }
         | Pending::CancelDelayedPayment { .. }
+        | Pending::EndEffectPayment { .. }
         | Pending::UnlockingDoor { .. }
         | Pending::PlottingTop { .. }
         | Pending::PayingToAttack { .. }

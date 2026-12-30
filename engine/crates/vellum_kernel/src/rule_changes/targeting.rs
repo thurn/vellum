@@ -48,6 +48,10 @@ pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, U
                 Err(Unchecked::Players)
             };
         }
+        // Of the permanent whose effect a player may pay to end, as above.
+        (Governed::EndedFor(_), When::AsUsual) if matches!(rule.players, Players::You) => {
+            return Ok(RuleKind::EndedFor);
+        }
         _ => return Err(Unchecked::Rule),
     };
     if matches!(

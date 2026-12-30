@@ -57,6 +57,7 @@ impl KeywordEffect {
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Detain(_)
             | KeywordEffect::IgnoreThis
+            | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(Objects::Carried)

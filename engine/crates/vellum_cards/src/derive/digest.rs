@@ -322,6 +322,11 @@ impl Hasher {
                 self.seat(player);
                 self.str(card);
             }
+            Action::EndEffect { player, card } => {
+                self.u8(14);
+                self.seat(player);
+                self.str(card);
+            }
             Action::PayLifeForMana {
                 player,
                 life,

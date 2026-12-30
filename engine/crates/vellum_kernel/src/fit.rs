@@ -570,6 +570,7 @@ impl<L: Layout> State<L> {
             | Pending::CommanderColor { .. }
             | Pending::CompanionPayment { .. }
             | Pending::CancelDelayedPayment { .. }
+            | Pending::EndEffectPayment { .. }
             | Pending::UnlockingDoor { .. }
             | Pending::PlottingTop { .. }
             | Pending::ArrangePiles { .. }

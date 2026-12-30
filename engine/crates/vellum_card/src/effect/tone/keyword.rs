@@ -111,6 +111,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::CopyEachAndOfferCast(_)
         | KeywordEffect::ReflectPrevented
         | KeywordEffect::IgnoreThis
+        | KeywordEffect::MayPayToEnd(_)
         | KeywordEffect::Convert(_)
         | KeywordEffect::PhaseIn(_)
         | KeywordEffect::GoadNamedHere

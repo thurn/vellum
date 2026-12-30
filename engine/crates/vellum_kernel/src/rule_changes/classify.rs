@@ -605,7 +605,8 @@ impl RuleKind {
                 | Governed::ChooseVotes
                 | Governed::EchoCostZero
                 | Governed::LandDuringCascade
-                | Governed::Ignored,
+                | Governed::Ignored
+                | Governed::EndedFor(_),
                 _,
             ) => super::targeting::of_restriction_or_ignored(rule),
             // Whoever controls the source, so it is for every player.

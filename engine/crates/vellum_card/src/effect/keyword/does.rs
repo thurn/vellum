@@ -51,6 +51,7 @@ impl KeywordEffect {
             | KeywordEffect::Detain(_)
             | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::IgnoreThis
+            | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
@@ -161,6 +162,7 @@ impl KeywordEffect {
             | KeywordEffect::Detain(_)
             | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::IgnoreThis
+            | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)

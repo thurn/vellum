@@ -8,7 +8,7 @@ use vellum_kernel::format::StartingPlayer;
 use crate::casting::land::play_land;
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt, Outcome, StallReason, Step};
 use crate::fixed::Full;
-use crate::game::{cancel_delayed, start};
+use crate::game::{cancel_delayed, end_effect, start};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
@@ -27,6 +27,7 @@ use crate::{
     stack::trigger, turn,
 };
 
+mod answers;
 mod each;
 pub(crate) mod library_top;
 mod mana_action;
@@ -36,10 +37,10 @@ mod special_actions;
 
 pub use crate::decision::interchangeable;
 pub(crate) use crate::decision::{collapse, collapse_in_order};
+use answers::perform_machine;
 pub use each::apply_each;
 pub use paused::{observe, observe_with_resolving, paused_events, view};
 pub use questions::decision;
-use questions::perform_machine;
 pub use questions::refusal;
 pub(crate) use questions::{controlled, playable_lands, priority_decision};
 use questions::{lists_unpriced, unchecked_decision};
@@ -528,6 +529,7 @@ fn perform_priority<L: Layout>(
         | Opt::Unlock { .. }
         | Opt::PlotTop(_)
         | Opt::CancelDelayed(_)
+        | Opt::EndEffect(_)
         | Opt::PayLifeForMana { .. }
         | Opt::Companion
         | Opt::Mana { .. } => {
@@ -599,6 +601,7 @@ fn take_action<L: Layout>(
         Opt::Unlock { slot, door } => room::begin(s, t, &mut x.events, player, slot, door),
         Opt::Companion => crate::game::companion::begin(s, t, &mut x.events, player),
         Opt::CancelDelayed(at) => cancel_delayed::begin(s, t, &mut x.events, player, at),
+        Opt::EndEffect(at) => end_effect::begin(s, t, &mut x.events, player, at),
         Opt::PayLifeForMana { life, color } => {
             mana::pay_life_at_priority(s, t, &mut x.events, player, life, color)
         }
@@ -733,6 +736,7 @@ fn perform_unpaused<L: Layout>(
             | Opt::PlotTop(_)
             | Opt::Lock { .. }
             | Opt::CancelDelayed(_)
+            | Opt::EndEffect(_)
             | Opt::PayLifeForMana { .. }
             | Opt::Companion => unreachable!("a trigger-order decision offers only triggers"),
         },

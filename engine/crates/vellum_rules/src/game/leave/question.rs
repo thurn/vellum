@@ -19,7 +19,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{ColorForLife, DelayedTrigger, Pending, State, Zone};
+use crate::state::{ColorForLife, ContinuousEffect, DelayedTrigger, Pending, State, Zone};
 use crate::table::GameTable;
 use crate::{casting, combat, continuous, engine, game, mana, sba, turn, zones};
 
@@ -35,6 +35,8 @@ pub(super) struct Before<L: Layout> {
     casting: Option<Decision<L>>,
     /// The delayed ability a player is paying to stop.
     stopped: Option<DelayedTrigger<L>>,
+    /// The mark of the continuous effect a player is paying to end.
+    ending: Option<ContinuousEffect<L>>,
 }
 
 impl<L: Layout> Before<L> {
@@ -68,6 +70,7 @@ impl<L: Layout> Before<L> {
             Pending::Casting(c) => Some(c.player),
             Pending::CompanionPayment { player, .. }
             | Pending::CancelDelayedPayment { player, .. }
+            | Pending::EndEffectPayment { player, .. }
             | Pending::UnlockingDoor { player, .. }
             | Pending::PlottingTop { player, .. } => Some(player),
             Pending::ManaType(choice) => Some(choice.player),
@@ -139,6 +142,7 @@ impl<L: Layout> Before<L> {
             }),
             casting,
             stopped: game::cancel_delayed::being_stopped(s),
+            ending: game::end_effect::being_ended(s),
         })
     }
 }
@@ -377,6 +381,10 @@ pub(super) fn settle<L: Layout>(
             let waits =
                 (before.stopped).is_some_and(|stopped| game::cancel_delayed::follow(s, &stopped));
             close_unless(s, t, sink, before.kept && !asked_left && waits)
+        }
+        Pending::EndEffectPayment { .. } => {
+            let lasts = (before.ending).is_some_and(|mark| game::end_effect::follow(s, &mark));
+            close_unless(s, t, sink, before.kept && !asked_left && lasts)
         }
         Pending::ManaAction(_) => unreachable!("replaced by the question it began from"),
     }

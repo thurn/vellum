@@ -558,6 +558,14 @@ pub enum Pending<L: Layout = Small> {
         delayed: L::Index,
         remaining: ManaCost,
     },
+    /// `player` pays to end the continuous effect whose mark is at place `effect` of
+    /// [`State::effects`] ([`State::ended_for`], see CR 116.2c): `remaining` is the mana still to
+    /// pay, as for [`Pending::CompanionPayment`].
+    EndEffectPayment {
+        player: Seat,
+        effect: L::Index,
+        remaining: ManaCost,
+    },
 }
 
 impl Copy for Pending<Small> {}
@@ -611,6 +619,7 @@ impl<L: Layout> Pending<L> {
             | Pending::CommanderColor { .. }
             | Pending::CompanionPayment { .. }
             | Pending::CancelDelayedPayment { .. }
+            | Pending::EndEffectPayment { .. }
             | Pending::UnlockingDoor { .. }
             | Pending::ColorForLife(_)
             | Pending::PlottingTop { .. }

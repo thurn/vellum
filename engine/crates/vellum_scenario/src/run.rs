@@ -651,6 +651,7 @@ impl<L: Layout> Runner<L> {
             | Action::Unlock { player, .. }
             | Action::PlotTop { player, .. }
             | Action::CancelDelayed { player, .. }
+            | Action::EndEffect { player, .. }
             | Action::PayLifeForMana { player, .. }
             | Action::Companion { player }) => {
                 let what = taking(&action);
