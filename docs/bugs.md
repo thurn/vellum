@@ -6,12 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- The engine asked whether to pay an optional counter cost before asking
-  which permanent would supply the first counter. The payment code always
-  asked for consent separately, even when the first pick could offer a way
-  to decline. The [fix](https://github.com/thurn/vellum/commit/59cb996781b99687a9fd71f2f519ada8c218a699)
-  lets the player decline on that pick. The prompt sequence check rejects
-  the redundant decision, and the Overseer of Vault 76 scenarios verify that
+- The engine asked whether to pay an optional counter cost before asking which
+  permanent would supply the first counter. The payment code always asked for
+  consent separately, even when the first pick could offer a way to decline. The
+  [fix](https://github.com/thurn/vellum/commit/59cb996781b99687a9fd71f2f519ada8c218a699)
+  lets the player decline on that pick. The prompt sequence check rejects the
+  redundant decision, and the Overseer of Vault 76 scenarios verify that
   declining leaves the counters on both permanents.
 
 - A target limited both by a player that a trigger carries ("that player
@@ -133,6 +133,7 @@ was not found and fixed in the same session. Newest first.
   keeps about it. It now returns what ended, and the turn settles it
   (`State::settle_ended`). Guard: the invariant check itself, which the
   scenarios of `Glyph of Reincarnation` reach.
+
 - A permanent whose power is set to the total power of the cards exiled with it
   read a total below zero as 0, so `Mastercraft Raptor` crafted with a creature
   card of power -1 had power 0. CR 107.1b keeps a negative number where an
@@ -167,6 +168,7 @@ was not found and fixed in the same session. Newest first.
   `remove_counters_among.rs` split a token off only after the player picked.
   Guard: the rules test
   `counters_are_removed_from_one_token_of_a_stack_at_a_time`.
+
 - Turning a permanent face up in a game with Kaust, Eyes of the Glade panicked:
   "derived read while dirty". The new note that a permanent turned face up this
   turn asks who controls it, and `turned_up` in `objects/face_down/turn_up.rs`
@@ -174,6 +176,7 @@ was not found and fixed in the same session. Newest first.
   stale. It now refreshes them first. Found by the first scenario of the new
   code. Guard: the debug assertion that reported it, which every scenario of
   `library/turn_up_events.rs` that turns a permanent up now reaches.
+
 - A Dog given unleash by Tesak, Judith's Hellhound stopped the game with a panic
   as blockers were declared. Unleash's second ability is a rule change with a
   condition ("can't block as long as it has a +1/+1 counter on it"), and
