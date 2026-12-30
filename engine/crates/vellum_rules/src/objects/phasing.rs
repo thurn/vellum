@@ -11,17 +11,18 @@
 //!
 //! Implements: CR 502.1, CR 702.26
 
-use vellum_card::{Objects, RuleChange};
+use vellum_card::{Keywords, Objects, RuleChange};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::{self, layers, rule_change};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{EventKind, MatchedEvent, Sink};
 use crate::stack::trigger;
 use crate::state::{Continuous, Duration, Link, Memo, RuleKind, State, Subject, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_kernel::phasing::PhasedOut;
 use vellum_kernel::reference::Permanents;
 
@@ -52,17 +53,26 @@ pub(crate) fn phase_out<L: Layout>(
     }
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
-    if (game.table.listens_anywhere()).hears(EventKind::PhasesIn) {
-        let permanents = game.state.phasing_out_with(permanents);
-        let e = MatchedEvent::PhasesOut { permanents };
-        trigger::match_built(game.state, game.table, &e)?;
-    }
-    game.state.phase_out(game.table, permanents)?;
+    send_out(game.state, game.table, permanents)?;
     // The next instruction may read the permanents that are left ("Those permanents phase
     // out. ... deals 5 damage to each creature").
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)?;
     Ok(Outcome::acted_on(run.state(), permanents.slots()))
+}
+
+/// Triggers the abilities that hear `permanents` phase out, and phases them out with what is
+/// attached to them. The layer results must be current.
+fn send_out<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    permanents: Permanents<L>,
+) -> Result<(), Full> {
+    if t.listens_anywhere().hears(EventKind::PhasesIn) {
+        let permanents = s.phasing_out_with(permanents);
+        trigger::match_built(s, t, &MatchedEvent::PhasesOut { permanents })?;
+    }
+    s.phase_out(t, permanents)
 }
 
 /// [`Effect::PhaseOutUntilThisLeaves`](vellum_card::Effect::PhaseOutUntilThisLeaves):
@@ -139,9 +149,7 @@ pub(crate) fn phase_in_instruction<L: Layout>(
     let game = run.game();
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     let held = held_out(s, t, sink)?;
-    let out = s.phased_out();
-    let direct = (carried & !held)
-        .filter(|slot| !(s.object(slot).attached_to()).is_some_and(|host| out.contains(host)));
+    let direct = (carried & !held).filter(|slot| !s.phased_out_indirectly(slot));
     let phasing_in = s.phasing_in_among(direct);
     if phasing_in.is_empty() {
         return Ok(Outcome::NOTHING);
@@ -204,15 +212,14 @@ fn held_out<L: Layout>(
 /// The phasing of the untap step, before anything untaps ([CR 502.1]): "First, all phased-in
 /// permanents with phasing that the active player controls phase out, and all phased-out
 /// permanents that the active player controlled when they phased out phase in. This all happens
-/// simultaneously." One test of an empty set while nothing is phased out.
+/// simultaneously." While nothing is phased out, one test of an empty set and one of whether a
+/// permanent of the game can have phasing.
 ///
 /// A permanent that phases in has been under its controller's control continuously since their
 /// turn began, so it can attack and pay {T} costs this turn (see [CR 302.6]): "A creature's activated
 /// ability with the tap symbol or the untap symbol in its activation cost can't be activated
 /// unless the creature has been under its controller's control continuously since their most
 /// recent turn began."
-///
-/// No card in the game has the keyword phasing, so nothing phases out here yet.
 ///
 /// [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
 /// [CR 302.6]: https://yawgatog.com/resources/magic-rules/#R3026
@@ -222,16 +229,18 @@ pub(crate) fn untap_step<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
-    if s.phased_out().is_empty() {
+    if s.phased_out().is_empty() && !t.can(Capability::Phasing) {
         return Ok(());
     }
-    phase_in_for_active(s, t, sink)
+    phase_for_active(s, t, sink)
 }
 
-/// The rare path of [`untap_step`], out of line.
+/// The rare path of [`untap_step`], out of line. Both groups are chosen before either changes, so
+/// nothing phases out and in again. Those that phase out go first, so that an Aura or Equipment
+/// phasing in doesn't find what it was attached to on the battlefield as that phases out.
 #[cold]
 #[inline(never)]
-fn phase_in_for_active<L: Layout>(
+fn phase_for_active<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -239,13 +248,43 @@ fn phase_in_for_active<L: Layout>(
     let active = s.turn().active();
     let held = held_out(s, t, sink)? | s.phased_out_until_any();
     let phasing_in = s.phasing_in_but(active, held);
+    let phasing_out = with_phasing(s, t, sink, active)?;
+    if !phasing_out.is_empty() {
+        send_out(s, t, phasing_out)?;
+    }
     if phasing_in.is_empty() {
+        if !phasing_out.is_empty() {
+            layers::refresh(s, t, sink)?;
+            crate::game::designations::check_permanents(s, t, sink)?;
+        }
         return Ok(());
     }
     bring_in(s, t, sink, phasing_in)?;
     s.reset_permanents_for_turn(active);
     // The abilities wait until a player would receive priority, in the upkeep (see CR 502.4).
     tell_phased_in(s, t, phasing_in)
+}
+
+/// The phased-in permanents with phasing that `active` controls (see [CR 702.26a]): "all phased-in
+/// permanents with phasing that player controls “phase out.”" Printed or given, the keyword is
+/// read through the layers, so they are brought up to date first.
+///
+/// [CR 702.26a]: https://yawgatog.com/resources/magic-rules/#R70226a
+fn with_phasing<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    active: Seat,
+) -> Result<Permanents<L>, Full> {
+    if !t.can(Capability::Phasing) {
+        return Ok(s.permanents_in(Bitboard::EMPTY));
+    }
+    layers::refresh(s, t, sink)?;
+    let phasing = s.in_zone(Zone::Battlefield).filter(|slot| {
+        let derived = s.derived(slot);
+        derived.controller == active && derived.keywords.contains(Keywords::PHASING)
+    });
+    Ok(s.permanents_in(phasing))
 }
 
 /// Phases in `phasing_in` and brings what depends on them up to date.

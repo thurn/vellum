@@ -13,6 +13,14 @@ was not found and fixed in the same session. Newest first.
   list to the events that count a trigger once per token. Guard:
   `each_attacking_token_gets_one_counter_from_its_attack` and
   `each_tapped_token_gets_one_counter` in `vellum_rules_tests`.
+- An Equipment that had phased out by itself waited for the creature it was
+  attached to when that creature phased out after it, instead of phasing in
+  during its own controller's untap step. The engine told an attachment that
+  phased out with its permanent from one that phased out alone only by whether
+  the permanent was phased out now. The attachment now remembers that it phased
+  out directly (`State::phased_out_indirectly`). Guard:
+  `an_attachment_that_phased_out_first_does_not_wait_for_its_host` in
+  `vellum_rules_tests`.
 
 - With several identical tokens sharing one slot, "whenever another creature you
   control enters, put a +1/+1 counter on that creature" gave every token one

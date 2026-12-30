@@ -262,6 +262,13 @@ bitset! {
         /// face whose Oracle text has changeling. An effect that grants this bit alone would
         /// change no creature type.
         CHANGELING = 14,
+        /// [CR 702.26a](https://yawgatog.com/resources/magic-rules/#R70226a): "Phasing is a
+        /// static ability that modifies the rules of the untap step. During each player’s untap
+        /// step, before the active player untaps their permanents, all phased-in permanents with
+        /// phasing that player controls “phase out.”" Oracle's reminder text says "This phases in
+        /// or out before you untap during each of your untap steps. While it's phased out, it's
+        /// treated as though it doesn't exist." Sandbar Crocodile and Breezekeeper have it.
+        PHASING = 58,
         /// Landwalk for each basic land type, a bit each
         /// ([CR 702.14c](https://yawgatog.com/resources/magic-rules/#R70214c)): "A creature
         /// with landwalk can't be blocked as long as the defending player controls at least

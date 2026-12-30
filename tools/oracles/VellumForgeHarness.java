@@ -4062,7 +4062,8 @@ public final class VellumForgeHarness {
                 Keyword.DEATHTOUCH, Keyword.INDESTRUCTIBLE, Keyword.SHROUD, Keyword.CHANGELING, Keyword.DEVOID,
                 Keyword.SHADOW, Keyword.ASCEND, Keyword.STORIED, Keyword.FLANKING, Keyword.DEFENDER, Keyword.FEAR,
                 Keyword.INTIMIDATE, Keyword.SKULK, Keyword.HORSEMANSHIP, Keyword.INFECT,
-                Keyword.WITHER, Keyword.DECAYED, Keyword.READ_AHEAD, Keyword.SPACE_SCULPTOR);
+                Keyword.WITHER, Keyword.DECAYED, Keyword.READ_AHEAD, Keyword.SPACE_SCULPTOR,
+                Keyword.PHASING);
 
         static List<String> strings(JsonArray values) {
             List<String> result = new ArrayList<>();

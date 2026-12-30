@@ -42,6 +42,7 @@ FLAGS: frozenset[str] = frozenset(
         "INTIMIDATE",
         "LIFELINK",
         "MENACE",
+        "PHASING",
         "REACH",
         "SHADOW",
         "SHROUD",

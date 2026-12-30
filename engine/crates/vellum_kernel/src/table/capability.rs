@@ -573,4 +573,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Objects::NotedByThisStill`]), so each permanent that got one from such an
     /// object remembers it ([`crate::Memo::CounterPutBy`]).
     LinksCountersPut = 401,
+    /// A permanent can have phasing ([`vellum_card::Keywords::PHASING`]), so each untap step looks
+    /// for the active player's permanents that phase out.
+    Phasing = 439,
 }

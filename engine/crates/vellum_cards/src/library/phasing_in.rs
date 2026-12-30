@@ -1,6 +1,7 @@
 //! "Whenever ~ or another Spirit you control becomes the target of a spell, it phases out" and
 //! "phases in" ([`vellum_card::TriggerEvent::BecomesTargetOfSpellPermanent`],
-//! [`vellum_card::TriggerEvent::PhasesIn`]).
+//! [`vellum_card::TriggerEvent::PhasesIn`]), and the keyword phasing
+//! ([`vellum_card::Keywords::PHASING`]).
 
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
@@ -18,6 +19,12 @@ const OUST: &str = props::SORCERY.card;
 /// "{T}: This creature deals 1 damage to any target."
 const PINGER: &str = names::PRODIGAL_SORCERER;
 const PLAINS: &str = names::PLAINS;
+/// A 6/5 whose only ability is phasing, complete from the card store.
+const CROCODILE: &str = names::SANDBAR_CROCODILE;
+/// "Enchanted creature gets +1/+2."
+const HOLY_STRENGTH: &str = names::HOLY_STRENGTH;
+const CLONE: &str = names::CLONE;
+const ISLAND: &str = names::ISLAND;
 
 /// The spell has no legal target left once the King has phased out, and the untap step brings the
 /// King back before its controller untaps ([CR 502.1]).
@@ -168,7 +175,83 @@ const UNTAPPED: &[Scenario] =
 
 const ATTACK: Action = advance_to(3, TurnStep::BeginningOfCombat);
 
+/// The keyword phases a permanent out in one untap step of its controller and in again in the
+/// next ([CR 702.26a]), together with what is attached to it ([CR 702.26g]). No other player's
+/// untap step moves it.
+///
+/// [CR 702.26a]: https://yawgatog.com/resources/magic-rules/#R70226a
+/// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
+const KEYWORD: &[Scenario] = &[
+    Scenario::new("Sandbar Crocodile phases out on one turn of its controller and in on the next")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[CROCODILE])
+        .library(P0, &[PLAINS; 4])
+        .library(P1, &[PLAINS; 4])
+        .actions(&[
+            advance_to(3, TurnStep::Upkeep),
+            ME.controls(CROCODILE, 0),
+            advance_to(4, TurnStep::Upkeep),
+            ME.controls(CROCODILE, 0),
+            advance_to(5, TurnStep::Upkeep),
+            ME.controls(CROCODILE, 1),
+            // It can attack in the turn it phases in.
+            advance_to(5, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(CROCODILE),
+            advance_to(5, TurnStep::PostcombatMain),
+            THEM.life(14),
+        ]),
+    Scenario::new("An opponent's Aura phases out and in with Sandbar Crocodile")
+        .interaction(&[HOLY_STRENGTH])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[CROCODILE])
+        .battlefield(P1, &[PLAINS])
+        .hand(P1, &[HOLY_STRENGTH])
+        .library(P0, &[PLAINS; 4])
+        .library(P1, &[PLAINS; 4])
+        .actions(&[
+            THEM.casts(HOLY_STRENGTH),
+            Resolve,
+            ME.pt(CROCODILE, 7, 7),
+            advance_to(3, TurnStep::Upkeep),
+            ME.controls(CROCODILE, 0),
+            THEM.controls(HOLY_STRENGTH, 0),
+            advance_to(4, TurnStep::Upkeep),
+            THEM.controls(HOLY_STRENGTH, 0),
+            advance_to(5, TurnStep::Upkeep),
+            THEM.controls(HOLY_STRENGTH, 1),
+            ME.pt(CROCODILE, 7, 7),
+        ]),
+    Scenario::new("An opponent's Clone of Sandbar Crocodile phases out in its own controller's step")
+        .interaction(&[CLONE])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[CROCODILE])
+        .battlefield(P1, &[ISLAND; 4])
+        .hand(P1, &[CLONE])
+        .library(P0, &[PLAINS; 4])
+        .library(P1, &[PLAINS; 4])
+        .actions(&[
+            THEM.casts(CLONE),
+            Resolve,
+            THEM.picks_up_to(CROCODILE),
+            THEM.controls(CROCODILE, 1),
+            advance_to(3, TurnStep::Upkeep),
+            ME.controls(CROCODILE, 0),
+            THEM.controls(CROCODILE, 1),
+            advance_to(4, TurnStep::Upkeep),
+            ME.controls(CROCODILE, 0),
+            THEM.controls(CROCODILE, 0),
+            advance_to(5, TurnStep::Upkeep),
+            ME.controls(CROCODILE, 1),
+            THEM.controls(CROCODILE, 0),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(KING, TARGETED), (KING, NOT_TARGETED), (KING, UNTAPPED)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (KING, TARGETED),
+    (KING, NOT_TARGETED),
+    (KING, UNTAPPED),
+    (CROCODILE, KEYWORD),
+];

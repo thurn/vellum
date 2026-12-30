@@ -89,8 +89,8 @@ impl<L: Layout> State<L> {
         self.settle_ended(done);
     }
 
-    /// The player under whose control the phased-out permanent in `slot` phased out, if it is not
-    /// its base controller ([`Memo::PhasedOutUnder`]). With no permanent in the game that
+    /// The player under whose control the phased-out permanent in `slot` phased out, if the
+    /// permanent remembers it, as it does of any but its base controller ([`Memo::PhasedOutUnder`]). With no permanent in the game that
     /// remembers one, one AND.
     #[inline]
     pub fn phased_out_under(&self, slot: L::Slot) -> Option<Seat> {

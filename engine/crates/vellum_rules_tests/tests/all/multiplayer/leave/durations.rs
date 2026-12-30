@@ -4,6 +4,7 @@ use vellum_card::effect::build::{change_rule, permanents};
 use vellum_card::{Filter, Governed, RuleChange, When};
 
 use super::*;
+use crate::facade::bitboard::Bitboard;
 use crate::facade::continuous::combat_rules::combat_bans_from_effects;
 
 impl Pod {
@@ -63,6 +64,36 @@ fn an_effect_until_a_departed_players_next_turn_ends_as_that_turn_would_have_beg
             assert_eq!(g.s.derived(bear).power.to_i64(), power, "turn {turn}");
         }
     }
+}
+
+/// CR 702.26n: a permanent that phased out under a player who has left "phases in during the next
+/// untap step after that player's next turn would have begun". P1's artifact creature, attached to
+/// P2's creature, phases out under P0, who then leaves. P2's creature phases out after it, and P1's
+/// phases in without waiting for that one, though P1 is its base controller.
+#[test]
+fn an_attachment_that_phased_out_under_a_departed_player_does_not_wait_for_its_host() {
+    let mut g = pod(3);
+    g.hold();
+    let source = g.put(Seat::P0, "Test Bear");
+    let worn = g.put(Seat::P1, "Test Myr");
+    let host = g.put(Seat::P2, "Test Bear");
+    g.resolve(source, &TREASON, worn);
+    assert_eq!(g.s.controller(worn), Seat::P0);
+    g.s.board().attach(worn, host);
+    g.refresh();
+    let out = g.s.permanents_in(Bitboard::single(worn));
+    g.s.phase_out(&g.t, out).unwrap();
+    g.refresh();
+    g.concede(Seat::P0);
+    g.play_until_turn(3);
+    assert!(g.s.phased_out().contains(worn));
+    g.refresh();
+    let out = g.s.permanents_in(Bitboard::single(host));
+    g.s.phase_out(&g.t, out).unwrap();
+    g.refresh();
+    g.play_until_turn(4);
+    assert_eq!(g.s.turn().active(), Seat::P1);
+    assert_eq!(g.s.phased_out(), Bitboard::single(host));
 }
 
 /// "Creatures other than target creature can't attack this turn."

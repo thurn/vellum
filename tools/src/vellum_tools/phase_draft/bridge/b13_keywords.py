@@ -20,7 +20,6 @@ UNBUILT: tuple[str, ...] = (
     "Cipher",
     "Escalate",
     "Freerunning",
-    "Phasing",
     "Recover",
 )
 

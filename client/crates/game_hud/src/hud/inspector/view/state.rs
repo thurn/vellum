@@ -100,6 +100,7 @@ pub(super) fn lines(input: &CardInputs<'_>) -> Vec<String> {
             (Keyword::Skulk, Msg::hud_inspector_skulk()),
             (Keyword::Horsemanship, Msg::hud_inspector_horsemanship()),
             (Keyword::Flanking, Msg::hud_inspector_flanking()),
+            (Keyword::Phasing, Msg::hud_inspector_phasing()),
         ];
         for (keyword, msg) in &reminders {
             if object.keywords.contains(keyword) {

@@ -479,6 +479,40 @@ fn phased_out_permanents_stay_on_the_battlefield_marked() {
     );
 }
 
+/// A permanent with phasing and the opponent's Aura on it phase out and in where they lie: the
+/// scripts of those untap steps move no permanent.
+#[test]
+fn nothing_moves_as_a_creature_and_its_aura_phase_out_and_in() {
+    const SCENARIO: Scenario = Scenario::new("an opponent's Aura phases out with a creature")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[names::SANDBAR_CROCODILE, names::MUTAVAULT])
+        .battlefield(P1, &[names::PLAINS])
+        .hand(P1, &[names::HOLY_STRENGTH])
+        .library(P0, &[names::ISLAND; 3])
+        .library(P1, &[names::ISLAND; 3])
+        .actions(&[
+            THEM.casts(names::HOLY_STRENGTH),
+            Resolve,
+            advance_to(3, TurnStep::Upkeep),
+            advance_to(5, TurnStep::Upkeep),
+        ]);
+    let marks = common::views(&SCENARIO, |_, _, _| {});
+    assert!(
+        (marks.iter()).any(|[mine, _]| mine.objects.iter().filter(|o| o.phased_out).count() == 2)
+    );
+    assert!(
+        marks.last().unwrap()[0]
+            .objects
+            .iter()
+            .all(|o| !o.phased_out)
+    );
+    for [mine, theirs] in common::scripts(&SCENARIO) {
+        for script in [mine, theirs] {
+            assert!(!script.contains("battlefield>battlefield"), "{script}");
+        }
+    }
+}
+
 /// A phased-out Saga has no layer results to read its subtypes from ([CR 702.26b]): "a
 /// phased-out permanent is treated as though it does not exist". Building a view that holds one
 /// once panicked with "derived characteristics of a permanent".
