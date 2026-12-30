@@ -61,12 +61,8 @@ pub mod scenarios {
             .battlefield(P2, &[Card::Island, Card::Island])
             .at(1, P0, TurnStep::BeginningOfCombat)
             .actions(&[
-                ME.passes(),
-                THEM.passes(),
-                Player(P2).passes(),
                 ME.attacks_with(CAPRICOPIAN),
                 reselects(ME, THEM),
-                ME.passes(),
                 THEM.activates(CAPRICOPIAN, 0),
                 Resolve,
                 reselects(THEM, Player(P2)),

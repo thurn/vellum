@@ -35,9 +35,7 @@ pub mod scenarios {
             .graveyard(P0, &[Prop::Artifact])
             .actions(&[
                 ME.activates(WELDER, 0),
-                ME.targets(Prop::Equipment),
                 ME.activates(WELDER, 0),
-                ME.targets(Prop::Equipment),
                 Resolve,
                 ME.has(Zone::Graveyard, Prop::Equipment, 1),
                 ME.controls(Prop::Artifact, 1),
@@ -52,9 +50,9 @@ pub mod scenarios {
             .battlefield(P1, &[Prop::Equipment])
             .graveyard(P1, &[Prop::Artifact])
             .graveyard(P2, &[Prop::Artifact])
+            .at(1, P0, TurnStep::PrecombatMain)
             .actions(&[
                 ME.activates(WELDER, 0),
-                ME.targets(Prop::Equipment),
                 Resolve,
                 THEM.has(Zone::Graveyard, Prop::Equipment, 1),
                 THEM.controls(Prop::Artifact, 1),

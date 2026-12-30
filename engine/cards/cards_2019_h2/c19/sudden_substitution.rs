@@ -47,7 +47,6 @@ pub mod scenarios {
             .actions(&[
                 THEM.casts(Prop::Sorcery),
                 THEM.targets(Prop::Vanilla),
-                THEM.passes(),
                 ME.casts(SUBSTITUTION),
                 ME.targets(Prop::Sorcery),
                 ME.targets(Prop::Vanilla),
