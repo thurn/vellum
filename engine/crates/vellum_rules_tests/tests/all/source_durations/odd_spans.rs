@@ -80,13 +80,9 @@ static FREEZES: [Effect; 2] = [Effect::Tap(target()), Effect::Keyword(&FROZEN)];
 /// steps."
 static FREEZE: CardDef = vellum_card::card(
     "Test Long Freeze",
-    &[FREE
-        .types(Types::INSTANT)
-        .abilities(&[Ability::spell().targeting(CREATURE).effect(
-            &const {
-                sequence(&FREEZES)
-            },
-        )])],
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .targeting(CREATURE)
+        .effect(&const { sequence(&FREEZES) })])],
 );
 
 /// Rasputin Dreamweaver's upkeep trigger and limit.
@@ -271,7 +267,6 @@ const DECK: &[(u8, &str)] = &[
     (3, SWITCH.name),
     (3, TRINKET.name),
 ];
-
 
 fn game() -> Game {
     Game::with(&CARDS, DECK, Profile::EXACT)

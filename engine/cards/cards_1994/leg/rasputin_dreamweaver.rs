@@ -20,7 +20,9 @@ pub static CARD: CardDef = Printed::RasputinDreamweaver
             &Amount::Fixed(7),
         )),
         Ability::mana(
-            Cost::of_parts(&[CostPart::This(CostAction::RemoveCounter(Some(CounterKind::Dream)))]),
+            Cost::of_parts(&[CostPart::This(CostAction::RemoveCounter(Some(
+                CounterKind::Dream,
+            )))]),
             ManaSet::of(ManaColor::Colorless, 1),
         ),
         Ability::activated(Cost::of_parts(&[CostPart::This(
