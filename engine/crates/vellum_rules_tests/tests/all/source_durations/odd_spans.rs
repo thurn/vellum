@@ -13,6 +13,7 @@ use vellum_card::{
 use super::*;
 use crate::cast::cast;
 use crate::facade::decision::Decision;
+use crate::facade::{Replay, apply};
 
 const FREE: Face = Face {
     has_mana_cost: true,
@@ -309,7 +310,10 @@ fn advance_to(g: &mut Game, active: Seat, step: TurnStep, answer: &dyn Fn(&Decis
             if there && g.s.stack().is_empty() {
                 return;
             }
-            g.pick(Opt::Pass);
+            // Not `Game::choose`, which would put a cleanup step's ability on the stack before the
+            // engine asks whether one is waiting (see CR 514.3a).
+            let pass = index_of(&d, Opt::Pass).unwrap();
+            apply(&mut g.s, &g.t, &mut g.x, &mut Replay, pass);
         } else {
             g.choose(answer(&d));
         }
