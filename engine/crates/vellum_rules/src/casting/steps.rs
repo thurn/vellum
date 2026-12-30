@@ -162,6 +162,18 @@ pub(crate) fn target_spec<L: Layout>(
     own
 }
 
+/// How many targets a specification with a set number of them asks for: that
+/// number, or as many as there are to choose when the board has fewer.
+///
+/// CR 601.2c: "The player announces their choice of an appropriate object or
+/// player for each target the spell requires."
+fn targets_left<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>, spec: &TargetSpec) -> u8 {
+    let entry = top(s);
+    let x = entry.x.to_u8_saturating();
+    let fixed = super::targets::restricted::fixed(s, spec, entry.controller(), x);
+    super::targets::restricted::reachable(s, spec, fixed, || target_options(s, t, c))
+}
+
 /// Moves the machine on to its next question, or finishes.
 pub(super) fn advance<L: Layout>(
     s: &mut State<L>,
@@ -249,16 +261,8 @@ pub(super) fn advance<L: Layout>(
                     if spec.optional {
                         break;
                     }
-                    let fixed = super::targets::restricted::fixed(
-                        s,
-                        spec,
-                        entry.controller(),
-                        entry.x.to_u8_saturating(),
-                    );
                     c.step = CastStep::Target {
-                        left: super::targets::restricted::reachable(s, spec, fixed, || {
-                            target_options(s, t, &c)
-                        }),
+                        left: targets_left(s, t, &c, spec),
                     };
                 }
                 if let CastStep::Target { left: 1.. } = c.step {
