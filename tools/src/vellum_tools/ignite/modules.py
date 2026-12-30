@@ -248,7 +248,10 @@ def listing(root: Path, stage: str) -> list[Listed]:
 
 
 def linted_together(
-    root: Path, checks: list[str], runner: commands.Runner = commands.run_cargo
+    root: Path,
+    checks: list[str],
+    runner: commands.Runner = commands.run_cargo,
+    setup: commands.Setup | None = None,
 ) -> frozenset[str]:
     """The packages of `checks` whose Clippy batches passed."""
     roles = [
@@ -256,7 +259,7 @@ def linted_together(
         for parts in (check.split(":") for check in checks)
         if len(parts) == 4 and parts[0] == "module" and parts[3] in ("lint", "test")
     ]
-    return commands.lint_together(root, roles, runner)
+    return commands.lint_together(root, roles, runner, setup)
 
 
 def run(
@@ -265,6 +268,7 @@ def run(
     linted: frozenset[str] = frozenset(),
     *,
     run_tests: bool = True,
+    setup: commands.Setup | None = None,
 ) -> Result:
     """Run one check, optionally stopping after Clippy or reusing its verdict."""
     try:
@@ -283,6 +287,7 @@ def run(
                     module_id,
                     role_only=role,
                     run_tests=run_tests and action == "test",
+                    setup=setup,
                 )
             elif run_tests and action == "test":
                 commands.test_role(root.resolve(), package, commands.run_cargo)
@@ -295,21 +300,26 @@ def run(
 
 
 def run_checks(root: Path, checks: list[str]) -> list[Result]:
-    linted = linted_together(root, checks)
-    results = [run(root, check, linted, run_tests=False) for check in checks]
+    setup = commands.Setup(root)
+    linted = linted_together(root, checks, setup=setup)
+    results = [
+        run(root, check, linted, run_tests=False, setup=setup) for check in checks
+    ]
     pending: dict[int, tuple[str, str]] = {}
     for index, result in enumerate(results):
         if result.outcome == "pass" and result.check.endswith(":test"):
             _, module_id, role, _ = result.check.split(":")
             pending[index] = (module_id, role)
 
-    tested = commands.test_together(root, list(pending.values()))
+    tested = commands.test_together(root, list(pending.values()), setup=setup)
     for index, (module_id, role) in pending.items():
         package = manifest.package_name(module_id, role)
         if package in tested:
             print(f"{package}: Clippy and tests passed")
         else:
-            results[index] = run(root, results[index].check, frozenset({package}))
+            results[index] = run(
+                root, results[index].check, frozenset({package}), setup=setup
+            )
     return results
 
 

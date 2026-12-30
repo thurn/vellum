@@ -10,6 +10,7 @@ import sys
 import tempfile
 from collections import defaultdict
 from collections.abc import Callable
+from functools import cache
 from pathlib import Path
 
 from .. import git_changes
@@ -39,15 +40,45 @@ def validate(root: Path, module_id: str) -> manifest.Module:
     )
 
 
-def review_rules_dependencies(root: Path, module_id: str, package: str) -> None:
-    lock = graph.lock_packages(manifest.table(root / "Cargo.lock"))
+class Setup:
+    """The reads that the roles of one invocation share. Only a success is kept, so a failure is
+    read again and reported for every role that meets it. Make a new one for each invocation,
+    because a manifest can change between two."""
+
+    def __init__(self, root: Path) -> None:
+        root = root.resolve()
+        self.root: Path = root
+        modules = root / "modules"
+        workspace = cache(lambda: manifest.read_workspace(modules))
+        self.module: Callable[[str], manifest.Module] = cache(
+            lambda module_id: manifest.validate_module(
+                modules / manifest.validate_id(module_id, modules), workspace()
+            )
+        )
+        self.history: Callable[[str], object] = cache(
+            lambda module_id: saves.history(modules / module_id)
+        )
+        self.shape: Callable[[Path], str | None] = cache(dependency_shape)
+        self.lock: Callable[[], graph.Lock] = cache(
+            lambda: graph.lock_packages(manifest.table(root / "Cargo.lock"))
+        )
+        self.policy: Callable[[], graph.Policy] = cache(
+            lambda: graph.Policy(reviewed=graph.reviews(root))
+        )
+        self.metadata: Callable[[], graph.Row] = cache(
+            lambda: graph.read_metadata(root)
+        )
+
+
+def review_rules_dependencies(setup: Setup, module_id: str, package: str) -> None:
+    lock = setup.lock()
     keys = [key for key in lock if key[0] == package and not key[2]]
     if len(keys) != 1:
         raise ValueError(f"{package}: expected one local package in Cargo.lock")
     if any(child[2] for child in lock[keys[0]]["dependencies"]):
-        policy = graph.Policy(reviewed=graph.reviews(root))
+        policy = setup.policy()
         graph.check_rules_reviews(
-            root, graph.read_metadata(root), lock, policy, module_id=module_id
+            setup.root, setup.metadata(), lock, policy, module_id=module_id
         )
 
 
@@ -122,19 +153,19 @@ def test_module(root: Path, module_id: str, runner: Runner = run_cargo) -> None:
         test_role(root, package, runner)
 
 
-def prepare(root: Path, module_id: str, role_only: str | None) -> tuple[str, ...]:
+def prepare(setup: Setup, module_id: str, role_only: str | None) -> tuple[str, ...]:
     """Validate everything about a module that must hold before its code compiles, and return
     the roles to check."""
-    module = validate(root, module_id)
+    module = setup.module(module_id)
     if role_only is not None and role_only not in module.roles:
         raise ValueError(f"{module_id}: no {role_only} crate")
     roles = (role_only,) if role_only is not None else module.roles
     if "rules" in roles:
-        config = root / "modules" / "clippy.toml"
+        config = setup.root / "modules" / "clippy.toml"
         if not config.is_file():
             raise ValueError(f"{config}: missing rules Clippy configuration")
         review_rules_dependencies(
-            root, module_id, manifest.package_name(module_id, "rules")
+            setup, module_id, manifest.package_name(module_id, "rules")
         )
     return roles
 
@@ -149,17 +180,17 @@ def dependency_shape(crate: Path) -> str | None:
 
 
 def compatible_groups(
-    root: Path, roles: list[tuple[str, str]]
+    setup: Setup, roles: list[tuple[str, str]]
 ) -> list[list[tuple[str, str]]]:
     """Find roles Cargo can select together without changing their dependency features."""
-    modules = root / "modules"
+    modules = setup.root / "modules"
     groups: dict[str, list[tuple[str, str]]] = defaultdict(list)
     for module_id, role in dict.fromkeys(roles):
         if role not in manifest.ROLES:
             continue
         try:
             directory = modules / manifest.validate_id(module_id, modules)
-            shape = dependency_shape(directory / role)
+            shape = setup.shape(directory / role)
         except (OSError, ValueError):
             continue
         if shape is not None:
@@ -168,18 +199,22 @@ def compatible_groups(
 
 
 def lint_together(
-    root: Path, roles: list[tuple[str, str]], runner: Runner = run_cargo
+    root: Path,
+    roles: list[tuple[str, str]],
+    runner: Runner = run_cargo,
+    setup: Setup | None = None,
 ) -> frozenset[str]:
     """Lint each compatible group in one Cargo run and return the packages that passed."""
-    root = root.resolve()
+    setup = setup or Setup(root)
+    root = setup.root
     passed: set[str] = set()
-    for group in compatible_groups(root, roles):
+    for group in compatible_groups(setup, roles):
         crates: dict[str, Path] = {}
         for module_id, role in group:
             directory = root / "modules" / module_id
             try:
-                saves.history(directory)
-                prepare(root, module_id, role)
+                setup.history(module_id)
+                prepare(setup, module_id, role)
             except (ValueError, OSError, KeyError, subprocess.CalledProcessError):
                 continue
             crates[manifest.package_name(module_id, role)] = directory / role
@@ -257,15 +292,19 @@ def test_manifests(root: Path, output: str) -> set[Path]:
 
 
 def test_together(
-    root: Path, roles: list[tuple[str, str]], runner: Runner = run_test_batch
+    root: Path,
+    roles: list[tuple[str, str]],
+    runner: Runner = run_test_batch,
+    setup: Setup | None = None,
 ) -> frozenset[str]:
     """Share a Cargo test run for already linted roles with identical dependency features."""
     if len(roles) < 2:
         return frozenset()
-    root = root.resolve()
+    setup = setup or Setup(root)
+    root = setup.root
     modules = root / "modules"
     passed: set[str] = set()
-    for group in compatible_groups(root, roles):
+    for group in compatible_groups(setup, roles):
         packages = {
             modules
             / module_id
@@ -298,12 +337,14 @@ def check(
     role_only: str | None = None,
     run_tests: bool = True,
     base: str | None = None,
+    setup: Setup | None = None,
 ) -> None:
     """Check one module before compiling any of its code."""
-    root = root.resolve()
-    validate(root, module_id)
+    setup = setup or Setup(root)
+    root = setup.root
+    setup.module(module_id)
     if base is None:
-        saves.history(root / "modules" / module_id)
+        setup.history(module_id)
     else:
         commit = (
             git_changes.git(
@@ -313,7 +354,7 @@ def check(
             .strip()
         )
         saves.check_change(root, module_id, git_changes.changed_paths(root, commit))
-    roles = prepare(root, module_id, role_only)
+    roles = prepare(setup, module_id, role_only)
 
     for role in roles:
         crate = root / "modules" / module_id / role

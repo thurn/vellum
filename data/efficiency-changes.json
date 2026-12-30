@@ -6035,5 +6035,10 @@
     "label": "`ignite/AGENTS.md` no longer tells workers to run `cargo clippy` before `ignite land`, which runs clippy itself, so `tier:high` tickets run it only to check a fix for a reported failure",
     "metric": "repeated-command agent-hours a week for run cargo clippy in tier:high",
     "expect": "down"
+  },
+  {
+    "label": "A module replay reads the setup its roles share once per invocation. In a four-role replay, reads of the root Cargo.toml fell from 5 to 1, and `cargo metadata` for rules dependency reviews started once instead of twice.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
