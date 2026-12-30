@@ -126,7 +126,7 @@ fn a_comment_by_the_worker_after_a_wake_keeps_its_ticket_until_it_is_silent_agai
         let (saved, note) = saved_and_note(&conn, &id);
         assert_eq!(saved, Some(json!("refs/saved")));
         for part in [
-            "The last attached command reported progress",
+            "The last attached command, `start`, reported progress",
             "See ticket comment #3 for the worker's last update",
             "The last bundle from",
         ] {

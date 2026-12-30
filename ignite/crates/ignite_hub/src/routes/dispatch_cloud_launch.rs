@@ -48,6 +48,10 @@ use super::machines::cloud::CLOUD_MACHINE_PREFIX;
 use super::{Answer, Request, Response, failure, note_history, sql_failure, store_failure};
 use crate::staging_landings::{StagingCheck, StagingRepo, close_if_landed};
 
+#[path = "dispatch_cloud_handoff.rs"]
+mod handoff;
+use handoff::{PROGRESS_VERBS, record_completed_command, record_handoff};
+
 /// Answers a launcher route, or `None` for any other path.
 pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Option<Response> {
     handle_with_staging(conn, request, None, now)
@@ -368,14 +372,33 @@ fn release_claim(
                     );
                 }
             }
-            if let Some(at) = current.last_progress {
-                let _ = write!(
-                    release.reason,
-                    " The last attached command reported progress at {at}."
-                );
+            // The verb is the worker's own report, so only a name from Ignite's fixed list goes
+            // into the note.
+            let in_flight = current.last_progress.map(|at| {
+                let verb = current
+                    .progress_verb
+                    .as_deref()
+                    .filter(|verb| PROGRESS_VERBS.contains(verb));
+                (verb, at)
+            });
+            match in_flight {
+                Some((Some(verb), at)) => {
+                    let _ = write!(
+                        release.reason,
+                        " The last attached command, `{verb}`, reported progress at {at}."
+                    );
+                }
+                Some((None, at)) => {
+                    let _ = write!(
+                        release.reason,
+                        " The last attached command reported progress at {at}."
+                    );
+                }
+                None => {}
             }
             if let Some(session) = session.filter(|id| id.is_codex_thread()) {
-                record_completed_command(tx, release, session)?;
+                let in_flight = in_flight.and_then(|(verb, at)| Some((verb?, at)));
+                record_completed_command(tx, release, session, in_flight)?;
             }
         }
         if let Some(session) = session {
@@ -384,109 +407,6 @@ fn release_claim(
         Ok(true)
     })
     .map(|reply| reply.is_some())
-}
-
-/// A completion record survived the turn. A progress heartbeat only says a verb was running.
-fn record_completed_command(
-    conn: &Connection,
-    release: &mut Release,
-    session: &CloudSessionId,
-) -> Result<(), Response> {
-    // Command arguments, output and other free-form record fields may contain credentials.
-    let command: Option<(i64, String, String)> = conn
-        .query_row(
-            "SELECT id, verb, outcome FROM records WHERE ticket = ?1 AND machine = ?2 AND session = ?3
-             AND verb IN ('run', 'test', 'build', 'native', 'check', 'land')
-             AND outcome IN ('pass', 'fail', 'flaky')
-             ORDER BY at DESC, id DESC LIMIT 1",
-            params![
-                release.ticket.as_str(),
-                release.machine.as_str(),
-                session.as_str()
-            ],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-        )
-        .optional()
-        .map_err(sql_failure)?;
-    if let Some((id, verb, outcome)) = command {
-        let _ = write!(
-            release.reason,
-            " The hub's last completed command was `{verb}` (record #{id}, outcome {outcome})."
-        );
-    } else {
-        release
-            .reason
-            .push_str(" The hub has no completed command record for this turn.");
-    }
-    release
-        .reason
-        .push_str(" The outcome of commands without a completion record is unknown.");
-    Ok(())
-}
-
-/// Read the bundle marker under the release lock so a push recorded after the
-/// launcher's status read is included in the same handoff as the release note.
-fn record_handoff(
-    conn: &Connection,
-    release: &mut Release,
-    session: &CloudSessionId,
-    saved: Option<String>,
-    observed: bool,
-) -> Result<(), Response> {
-    let ticket = &release.ticket;
-    if observed {
-        let last: Option<u32> = conn
-            .query_row(
-                "SELECT max(n) FROM comments WHERE ticket = ?1 AND author = ?2",
-                params![ticket.as_str(), session.as_str()],
-                |row| row.get(0),
-            )
-            .map_err(sql_failure)?;
-        if let Some(n) = last {
-            let _ = write!(
-                release.reason,
-                " See ticket comment #{n} for the worker's last update."
-            );
-        }
-    }
-    if let Some(at) =
-        cloud_tokens::session_bundle_at(conn, ticket, session).map_err(|e| store_failure(&e))?
-    {
-        let branch = saved_prefix(conn)?
-            .map(|prefix| format!("{prefix}{ticket}"))
-            .or(saved);
-        if let Some(branch) = branch {
-            let _ = write!(
-                release.reason,
-                " The last bundle from {session} was saved in {branch} at {at}. `ignite start` resumes from it. Verify any later edits."
-            );
-            release.branch = Some(branch);
-        } else {
-            let _ = write!(
-                release.reason,
-                " The hub saved a bundle from {session} at {at} but has no ref recorded. Check the ticket history before restarting."
-            );
-        }
-    } else if observed {
-        let _ = write!(
-            release.reason,
-            " The hub recorded no bundle from {session}."
-        );
-        let previous = super::load(conn, ticket.as_str())?;
-        if let Some(branch) = previous
-            .metadata
-            .get(super::SAVED_BRANCH)
-            .and_then(|v| v.as_str())
-        {
-            let _ = write!(
-                release.reason,
-                " `ignite start` resumes the earlier handoff in {branch}. Review the ticket history for later work."
-            );
-        } else {
-            release.reason.push_str(" No earlier ref is recorded. Review the ticket history and staging before redoing the work.");
-        }
-    }
-    Ok(())
 }
 
 /// A claim a cloud session holds that is to be stopped.

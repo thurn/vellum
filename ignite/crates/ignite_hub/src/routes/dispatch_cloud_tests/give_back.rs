@@ -566,12 +566,12 @@ fn a_silent_worker_on_a_held_account_keeps_an_earlier_handoff() {
 
 const CODEX: &str = "c91d3ac9-24ce-496b-b07c-acb51447d10a";
 
-/// Records one completed test, plus two newer records that cannot supply its outcome.
-fn record_completed_test(conn: &mut Connection, id: &TicketId) -> u64 {
+/// Records one completed `verb`, plus two newer records that cannot supply its outcome.
+fn record_completed(conn: &mut Connection, id: &TicketId, verb: &str) -> u64 {
     use ignite_core::protocol::{Class, Outcome, hub::Record};
 
     let completed = Record {
-        verb: "test".to_owned(),
+        verb: verb.to_owned(),
         ticket: Some(id.clone()),
         session: Some(CODEX.parse().unwrap()),
         family: Some("igcw_deadbeef".to_owned()),
@@ -594,11 +594,14 @@ fn record_completed_test(conn: &mut Connection, id: &TicketId) -> u64 {
 
 #[test]
 fn a_failed_codex_turn_reports_which_records_and_bundles_reached_the_hub() {
+    // The worker's last progress report came from a `check`. A completion record of a `test`
+    // does not settle it; one of the `check` itself does.
     for (checked_out, pushed, completed) in [
-        (true, true, true),
-        (true, false, true),
-        (true, false, false),
-        (false, false, false),
+        (true, true, Some("test")),
+        (true, false, Some("check")),
+        (true, false, Some("test")),
+        (true, false, None),
+        (false, false, None),
     ] {
         let mut conn = hub_with_cloud();
         let id = ticket(&mut conn, "engine work", &[], "engine/src/rules.rs");
@@ -625,8 +628,8 @@ fn a_failed_codex_turn_reports_which_records_and_bundles_reached_the_hub() {
         if pushed {
             hub::cloud_tokens::mark_bundle_pushed(&conn, "work-hash", at(5.0)).unwrap();
         }
-        let record_id = completed.then(|| record_completed_test(&mut conn, &id));
-        let reason = if completed {
+        let record_id = completed.map(|verb| (verb, record_completed(&mut conn, &id, verb)));
+        let reason = if completed.is_some() {
             "turn failed in Codex Cloud (legacy adapter report without a category)"
         } else {
             "turn failed in Codex Cloud (no provider error details, tool started)"
@@ -646,16 +649,7 @@ fn a_failed_codex_turn_reports_which_records_and_bundles_reached_the_hub() {
             "{note}"
         );
         assert!(!note.contains("igcw_"), "{note}");
-        if let Some(id) = record_id {
-            assert!(
-                note.contains(&format!(
-                    "completed command was `test` (record #{id}, outcome pass)"
-                )),
-                "{note}"
-            );
-        } else {
-            assert!(note.contains("no completed command record"), "{note}");
-        }
+        assert_names_the_last_operation(&note, record_id);
         if pushed {
             assert!(note.contains("`ignite start` resumes"), "{note}");
         } else {
@@ -692,6 +686,67 @@ fn a_failed_codex_turn_reports_which_records_and_bundles_reached_the_hub() {
             brief.codex_handoff.as_deref(),
             note.strip_prefix("Released: ")
         );
+        a_late_report_leaves_the_successor_alone(&mut conn, &id, &next, &brief);
+    }
+}
+
+/// The note names the `check` that last reported progress at 3 s, and says whether the
+/// completion record `record`, a verb and its record ID, settles it.
+fn assert_names_the_last_operation(note: &str, record: Option<(&str, u64)>) {
+    assert!(
+        note.contains(&format!(
+            "last attached command, `check`, reported progress at {}",
+            at(3.0)
+        )),
+        "{note}"
+    );
+    let unfinished = format!(
+        "The `check` that reported progress at {} has no completion record, so its outcome is unknown.",
+        at(3.0)
+    );
+    if let Some((verb, id)) = record {
+        assert!(
+            note.contains(&format!(
+                "completed command was `{verb}` (record #{id}, outcome pass)"
+            )),
+            "{note}"
+        );
+        let settled = verb == "check";
+        assert_eq!(note.contains("do not repeat it"), settled, "{note}");
+        assert_eq!(note.contains(&unfinished), !settled, "{note}");
+    } else {
+        assert!(note.contains("no completed command record"), "{note}");
+        assert!(note.contains(&unfinished), "{note}");
+    }
+}
+
+/// The failed thread reports late. Its token died with the release, so its progress is refused
+/// and the successor keeps its claim. A record it still delivers names the old session, and is
+/// neither part of the successor's handoff nor the successor's work.
+fn a_late_report_leaves_the_successor_alone(
+    conn: &mut Connection,
+    id: &TicketId,
+    next: &CloudWorker,
+    brief: &ignite_core::protocol::hub::TicketBrief,
+) {
+    {
+        let grant = hub::cloud_tokens::Grant {
+            hash: "work-hash".to_owned(),
+            scope: ignite_core::protocol::cloud::TokenScope::Work,
+            ticket: id.clone(),
+            session: CODEX.parse().unwrap(),
+            filing_until: None,
+        };
+        assert!(
+            !hub::cloud_tokens::record_progress(conn, &grant, "check", None, at(10.0)).unwrap()
+        );
+        record_completed(conn, id, "land");
+        let live = hub::tickets::load(conn, id.as_str()).unwrap().unwrap();
+        assert_eq!(live.assignee.as_deref(), Some(LAUNCHED));
+        let again = claim_for_cloud(conn, next, "next-checkout".parse().unwrap(), at(11.0));
+        let again: ignite_core::protocol::hub::TicketBrief =
+            serde_json::from_slice(&again.body).unwrap();
+        assert_eq!(again.codex_handoff, brief.codex_handoff);
     }
 }
 
