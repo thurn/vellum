@@ -37,8 +37,9 @@ use kit_ui::element::{Element, FloatId, floats};
 use kit_ui::layout::{FloatLook, Layer};
 
 /// Every float a notice is shown in, with the place that shows there. A die takes two, because
-/// its number swells and shrinks while the die lies still.
-const FLOATS: [(FloatId, Place); 10] = [
+/// its number swells and shrinks while the die lies still, and so does a coin, whose banner
+/// takes its place once it has landed.
+const FLOATS: [(FloatId, Place); 11] = [
     (floats::BANNER, Place::Banner),
     (floats::SCRY_PILL[0], Place::Pill(Side::YOU)),
     (floats::SCRY_PILL[1], Place::Pill(Side::OPPONENT)),
@@ -49,6 +50,7 @@ const FLOATS: [(FloatId, Place); 10] = [
     (floats::SCRY_PILL[5], Place::Pill(Side::new(5))),
     (floats::DIE, Place::Die),
     (floats::DIE_RESULT, Place::Die),
+    (floats::TOSSED_COIN, Place::Coin),
 ];
 
 /// The floats that show notices, and the key each shows now.
@@ -239,6 +241,9 @@ impl NoticeFloats {
                                 .name("die result")
                                 .passes(true)
                         }
+                        Notice::Coin { .. } if id == floats::TOSSED_COIN => {
+                            view::coin().name("tossed coin").passes(true)
+                        }
                         _ => Self::view(
                             self,
                             Inputs {
@@ -301,12 +306,7 @@ impl NoticeFloats {
             let Some(announced) = showing else {
                 continue;
             };
-            if let Some(roller) = announced.roller.filter(|_| place == Place::Die) {
-                let compact = self
-                    .turn
-                    .is_some_and(|turn| turn.size_class == SizeClass::Compact);
-                let (anchor, look) = die::pose(table, id, roller, compact, announced, now);
-                layer.anchor_float(id, anchor, look);
+            if self.write_thrown(layer, table, id, announced, now) {
                 continue;
             }
             let units = if announced.turn.is_some() {
@@ -319,9 +319,7 @@ impl NoticeFloats {
             let mut anchor = match (place, layout.bands, &layout.pager) {
                 // In a banded layout banners cross the middle, the coin sits above it,
                 // and a scry's pill sits at the end of its player's lands.
-                (Place::Coin, Some(_), _) => {
-                    HudAnchor::Middle.at(Vec2::new(0.5, 0.0), Vec2::new(0.5, 1.0), slide)
-                }
+                (Place::Coin, bands, _) => coin::anchor(bands.is_some(), slide),
                 (Place::Pill(player), _, Some(pager)) if player != Side::YOU => {
                     let (anchor, fitted) = pager_pill(
                         layer,
@@ -338,7 +336,7 @@ impl NoticeFloats {
                     scale = fitted;
                     anchor
                 }
-                (Place::Banner | Place::Coin, _, _) => {
+                (Place::Banner, _, _) => {
                     HudAnchor::Middle.at(Vec2::splat(0.5), Vec2::splat(0.5), slide)
                 }
                 (Place::Die, _, _) => unreachable!("`die::pose` places every die"),
@@ -370,11 +368,15 @@ impl NoticeFloats {
                     }
                 }
             }
+            let mut opacity = opacity(announced, now);
+            if place == Place::Coin {
+                opacity = opacity.min(coin::told(announced, now));
+            }
             layer.anchor_float(
                 id,
                 anchor,
                 FloatLook {
-                    opacity: opacity(announced, now),
+                    opacity,
                     scale,
                     icon_progress: progress(announced, now),
                     ..FloatLook::default()
@@ -644,6 +646,33 @@ fn life_change_rect(layer: &Layer, table: &Table, player: Side) -> Option<Rect> 
 }
 
 impl NoticeFloats {
+    /// Places the float `id` if it is a die, its number or a tossed coin, which move through the
+    /// run of `announced`. Returns whether it is one of them.
+    fn write_thrown(
+        &self,
+        layer: &mut Layer,
+        table: &Table,
+        id: FloatId,
+        announced: &Announced,
+        now: u64,
+    ) -> bool {
+        let compact = self
+            .turn
+            .is_some_and(|turn| turn.size_class == SizeClass::Compact);
+        if let Some(roller) = announced.roller.filter(|_| announced.place == Place::Die) {
+            let (anchor, look) = die::pose(table, id, roller, compact, announced, now);
+            layer.anchor_float(id, anchor, look);
+        } else if id == floats::TOSSED_COIN {
+            let toss = coin::toss(announced, compact, now);
+            let anchor = coin::anchor(table.layout().bands.is_some(), toss.offset);
+            layer.pose_element(layer.float_content(id), Vec2::ZERO, toss.turned);
+            layer.anchor_float(id, anchor, toss.look);
+        } else {
+            return false;
+        }
+        true
+    }
+
     /// Prompts, the inspector and other notices take precedence over the turn banner.
     /// Cards in a viewer or prompt tray draw above the banner and can obscure its title
     /// even when the surrounding text is clear. Ordinary table cards move underneath it.
@@ -779,6 +808,7 @@ fn progress(announced: &Announced, now: u64) -> f32 {
     (now.saturating_sub(over.from)) as f32 / over.duration() as f32
 }
 
+mod coin;
 mod die;
 mod view;
 pub use view::step_banner;

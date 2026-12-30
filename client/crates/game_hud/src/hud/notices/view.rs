@@ -1,7 +1,9 @@
 use super::Inputs;
 use game_table::words::Words;
-use kit_base::tokens::{color, gradient, size, space, type_style};
-use kit_ui::element::{Align, Element, Justify, Position, Shadow, Shown, column, holder, text};
+use kit_base::tokens::{color, gradient, shadow, size, space, type_style};
+use kit_ui::element::{
+    Align, Element, Justify, Position, Shadow, Shown, column, holder, row, text,
+};
 use vellum_messages::Msg;
 use vellum_protocol::protocol::Side;
 use vellum_protocol::script::Notice;
@@ -129,6 +131,17 @@ fn notice_banner(title: &str, detail: Option<&str>, max_width: f32) -> Element {
         .line_clamp(2);
     let detail = detail.map(|words| text(words).max_width(inner).line_clamp(2));
     banner(title, detail, Some(max_width))
+}
+
+/// A coin lying flat, whose disc turns as it is tossed.
+pub(super) fn coin() -> Element {
+    let disc = row()
+        .width(size::TOSSED_COIN)
+        .height(size::TOSSED_COIN)
+        .radius(size::TOSSED_COIN / 2.0)
+        .background_image(vec![gradient::TOSSED_COIN])
+        .box_shadow(shadow::TOSSED_COIN.to_vec());
+    holder().child(disc)
 }
 
 /// A d20, which the float that shows it turns as it is thrown.

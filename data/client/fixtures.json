@@ -1434,6 +1434,11 @@
       "where": ["prompt retarget"]
     },
     {
+      "name": "flips-until-loss",
+      "board": "flips-until-loss",
+      "until": "first attacker decision for seat 0"
+    },
+    {
       "name": "storm-nine",
       "board": "storm-nine",
       "until": "first target decision for seat 0",

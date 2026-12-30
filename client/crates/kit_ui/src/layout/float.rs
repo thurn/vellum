@@ -97,6 +97,17 @@ impl Layer {
         Some(self.floats[index].size())
     }
 
+    /// The first element inside a shown float, for `pose_element`. Posing the float itself would
+    /// move it off its anchor.
+    #[must_use]
+    pub fn float_content(&self, id: FloatId) -> Option<kit_frame::frame::ElementId> {
+        let index = self
+            .floats
+            .binary_search_by_key(&id, |float| float.id)
+            .ok()?;
+        Some(self.floats[index].node.children.first()?.id)
+    }
+
     /// Copies the element tree currently shown in a float for inspection.
     #[must_use]
     pub fn float_element(&self, id: FloatId) -> Option<Element> {

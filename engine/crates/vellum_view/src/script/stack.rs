@@ -9,8 +9,9 @@ use super::build::{Builder, activator};
 use super::hear::{Cause, Copied, Move, SourceStats};
 use super::staging::Told;
 use super::{Act, Fact, Subject};
-use crate::protocol::ObjectId;
-use crate::protocol::{GameEvent, ObjectView, Side, StackItem, Why, ZoneName};
+use crate::protocol::{
+    GameEvent, ObjectId, ObjectView, PowerToughness, Side, StackItem, Why, ZoneName,
+};
 
 /// An ability the engine said arrived on the stack, which no view has shown: the opponent's,
 /// while its cost is being paid (`hold_back_activation_being_paid`).
@@ -185,7 +186,7 @@ impl Builder<'_> {
                 );
                 self.open = false;
                 if resolved && let Some((slot, stats)) = source_stats {
-                    self.show_source_stats(slot, stats);
+                    self.show_source_stats(id, slot, stats);
                 }
             }
         }
@@ -194,7 +195,9 @@ impl Builder<'_> {
     /// Show the source's new stats before the spell underneath resolves. Waiting for
     /// `settle` can show that spell entering the battlefield or dealing damage first
     /// when both resolutions share an update (Arena, `K4pLirrqGmg` 43:49 and 1:21:14).
-    fn show_source_stats(&mut self, slot: ObjectId, stats: SourceStats) {
+    /// Of several abilities that change one source in an update, each shows the numbers it
+    /// leaves, if together they lead to those the view has.
+    fn show_source_stats(&mut self, id: u32, slot: ObjectId, stats: SourceStats) {
         let (Some(now), Some(end)) = (self.table.objects.get(&slot), self.after.objects.get(&slot))
         else {
             return;
@@ -202,20 +205,27 @@ impl Builder<'_> {
         if now.zone != ZoneName::Battlefield || end.zone != ZoneName::Battlefield {
             return;
         }
-        match (stats, now.pt, end.pt) {
-            (SourceStats::Bonus(power, toughness), Some(from), Some(to))
-                if from.power.checked_add(i64::from(power)) == Some(to.power)
-                    && from.toughness.checked_add(i64::from(toughness)) == Some(to.toughness) => {}
+        let pt = match (stats, now.pt, end.pt) {
+            (SourceStats::Bonus(..) | SourceStats::Times(..), Some(from), Some(to)) => {
+                let left = changed(from, stats);
+                let last = self
+                    .later_stats(id, slot)
+                    .fold(left, |pt, stats| changed(pt?, stats));
+                if last != Some(to) {
+                    return;
+                }
+                left
+            }
             (SourceStats::Creature(true), None, Some(_))
-            | (SourceStats::Creature(false), Some(_), None) => {}
+            | (SourceStats::Creature(false), Some(_), None) => end.pt,
             _ => return,
-        }
+        };
         let mut object = now.clone();
         if matches!(stats, SourceStats::Creature(_)) {
             object.types.clone_from(&end.types);
             object.copy_pt = end.copy_pt;
         }
-        object.pt = end.pt;
+        object.pt = pt;
         self.emit(
             Act::Count {
                 tally: super::Tally::Stats { object },
@@ -223,6 +233,26 @@ impl Builder<'_> {
             None,
         );
         self.open = false;
+    }
+
+    /// The changes to the permanent in `slot` by its own abilities that resolve after the ability
+    /// `id` in this update, in order.
+    fn later_stats(&self, id: u32, slot: ObjectId) -> impl Iterator<Item = SourceStats> {
+        let departs = move |m: &Move| matches!(*m, Move::Departure { id: left, .. } if left == id);
+        (self.moves.iter().map(|(_, m)| m))
+            .skip_while(move |m| !departs(m))
+            .skip(1)
+            .filter_map(move |m| match *m {
+                Move::Departure {
+                    id,
+                    cause:
+                        Cause::Effect {
+                            entry: Some(Subject::Ability { id: by }),
+                        },
+                    source_stats: Some((of, stats)),
+                } if by == id && of == slot => Some(stats),
+                _ => None,
+            })
     }
 
     /// The ability `id` as this script first shows it: as an event of the script goes on to
@@ -443,4 +473,20 @@ impl Builder<'_> {
         }
         self.dwell(controller, subject);
     }
+}
+
+/// `pt` after an ability changes it as `stats` says, or none where that does not give numbers.
+fn changed(pt: PowerToughness, stats: SourceStats) -> Option<PowerToughness> {
+    let (power, toughness) = match stats {
+        SourceStats::Bonus(power, toughness) => (
+            pt.power.checked_add(i64::from(power))?,
+            pt.toughness.checked_add(i64::from(toughness))?,
+        ),
+        SourceStats::Times(power, toughness) => (
+            pt.power.checked_mul(i64::from(power))?,
+            pt.toughness.checked_mul(i64::from(toughness))?,
+        ),
+        SourceStats::Creature(_) => return None,
+    };
+    Some(PowerToughness { power, toughness })
 }

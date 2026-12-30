@@ -9,13 +9,17 @@
 //! `after` resolutions of a run play as timed, and each one after that makes every step that
 //! follows `step` times faster again, up to `most` times. A spell cast or a new step of the turn
 //! starts a new run.
+//!
+//! The coins that one ability flips one after another speed up in the same way: each flip after
+//! the first `after` plays `step` times faster again than the one before it. Only the flips do,
+//! so what the ability does next plays at the pace its run of resolutions has reached.
 
 use serde::Deserialize;
 
 use super::conventions::Conventions;
 use super::{Room, StepTiming};
 use crate::protocol::{Why, ZoneName};
-use crate::script::{Act, Fact, Script, Subject};
+use crate::script::{Act, Fact, Notice, Script, Subject};
 
 /// How a run of resolutions speeds up (the `vanish` verb's `chain` in the data).
 #[derive(Clone, Copy, Debug, Deserialize)]
@@ -29,21 +33,23 @@ pub(crate) struct Pace {
 }
 
 impl Pace {
-    /// How many times faster than timed a step plays once `resolved` abilities of its run
-    /// have resolved.
-    fn rate(self, resolved: u32) -> f64 {
-        if resolved < self.after {
+    /// How many times faster than timed a step plays once `played` abilities of its run
+    /// have resolved, or `played` coins of its run have been flipped.
+    fn rate(self, played: u32) -> f64 {
+        if played < self.after {
             return 1.0;
         }
-        (1.0 + self.step * f64::from(resolved - self.after + 1)).min(self.most)
+        (1.0 + self.step * f64::from(played - self.after + 1)).min(self.most)
     }
 }
 
 /// How many abilities have resolved one after another on a screen, since the last spell was
-/// cast or step of the turn began.
+/// cast or step of the turn began, and how many coins the ability resolving now has flipped.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Chain {
     resolved: u32,
+    /// The ability or spell that flipped the latest coin, and its flips so far.
+    flips: Option<(Subject, u32)>,
 }
 
 impl Chain {
@@ -53,7 +59,7 @@ impl Chain {
     pub fn quicken(&mut self, script: &Script, timings: &[StepTiming]) -> Option<Vec<StepTiming>> {
         let pace = Conventions::get().chain();
         if script.reset.is_some() {
-            self.resolved = 0;
+            *self = Self::default();
         }
         let mut quickened: Option<Vec<StepTiming>> = None;
         for (at, step) in script.beats.iter().flatten().enumerate() {
@@ -68,7 +74,14 @@ impl Chain {
                 } => self.resolved = 0,
                 _ => {}
             }
-            let rate = pace.rate(self.resolved);
+            let mut rate = pace.rate(self.resolved);
+            if let Act::Announce {
+                notice: Notice::Coin { .. },
+            } = step.act
+            {
+                let flipped = self.flip(step.cause);
+                rate = rate.max(pace.rate(flipped));
+            }
             if rate > 1.0 && at < timings.len() {
                 let quick = quickened.get_or_insert_with(|| timings.to_vec());
                 faster(&mut quick[at], rate);
@@ -80,9 +93,21 @@ impl Chain {
             } = step.act
             {
                 self.resolved += 1;
+                self.flips = None;
             }
         }
         quickened
+    }
+
+    /// Counts a coin that `cause` flipped, and returns how many it had flipped before this one.
+    /// A coin with no cause is a run of its own.
+    fn flip(&mut self, cause: Option<Subject>) -> u32 {
+        let before = match self.flips {
+            Some((by, flips)) if cause == Some(by) => flips,
+            _ => 0,
+        };
+        self.flips = cause.map(|cause| (cause, before + 1));
+        before
     }
 }
 
@@ -116,9 +141,9 @@ fn faster(timing: &mut StepTiming, rate: f64) {
 #[allow(clippy::float_cmp)]
 mod tests {
     use super::Chain;
-    use crate::protocol::{Side, Why, ZoneName};
+    use crate::protocol::{ObjectId, Side, Why, ZoneName};
     use crate::script::timing::tests::{card, vanish};
-    use crate::script::{Act, Script, Step, StepTiming, Subject, Tally};
+    use crate::script::{Act, Notice, Script, Step, StepTiming, Subject, Tally};
     use crate::testing::timing;
 
     fn step(act: Act) -> Step {
@@ -184,5 +209,53 @@ mod tests {
         let (cast, timings) = script(vec![vec![step(cast)]]);
         assert_eq!(chain.quicken(&cast, &timings), None);
         assert_eq!(counts(&mut chain, 2), [600.0, 600.0]);
+    }
+
+    /// `n` coins that the ability `id` flips, a beat for each.
+    fn flips(id: u32, n: u32) -> Vec<Vec<Step>> {
+        let flip = |i| Step {
+            act: Act::Announce {
+                notice: Notice::Coin {
+                    player: Side::YOU,
+                    won: i + 1 < n,
+                    source: ObjectId(1),
+                },
+            },
+            cause: Some(Subject::Ability { id }),
+        };
+        (0..n).map(|i| vec![flip(i)]).collect()
+    }
+
+    /// How long each step of `beats` plays, as `chain` plays them.
+    fn durations(chain: &mut Chain, beats: Vec<Vec<Step>>) -> Vec<f64> {
+        let (script, timings) = script(beats);
+        let played = chain.quicken(&script, &timings).unwrap_or(timings);
+        played.iter().map(|t| t.duration).collect()
+    }
+
+    /// The third coin of a run and each one after it plays faster than the one before, up to twice
+    /// the usual pace. A question between two flips, which splits the run between two scripts,
+    /// starts no new run.
+    #[test]
+    fn a_long_run_of_flips_speeds_up() {
+        let expected = [600.0, 600.0, 480.0, 400.0, 343.0, 300.0, 300.0];
+        assert_eq!(durations(&mut Chain::default(), flips(1, 7)), expected);
+        let mut chain = Chain::default();
+        assert_eq!(durations(&mut chain, flips(1, 3)), expected[..3]);
+        assert_eq!(durations(&mut chain, flips(1, 4)), expected[3..]);
+    }
+
+    /// The next ability's flips are a run of their own, and what follows a run plays as timed.
+    #[test]
+    fn each_abilitys_flips_are_a_run() {
+        let mut beats = flips(1, 4);
+        beats.extend(resolution(1));
+        beats.extend(flips(2, 3));
+        assert_eq!(
+            durations(&mut Chain::default(), beats),
+            [
+                600.0, 600.0, 480.0, 400.0, 600.0, 600.0, 600.0, 600.0, 480.0
+            ]
+        );
     }
 }

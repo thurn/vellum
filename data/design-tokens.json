@@ -638,6 +638,10 @@
       }
     },
     "size": {
+      "TOSSED_COIN": {
+        "value": 72,
+        "note": "The diameter of a flipped coin on a desktop table. A phone draws it at `ratio.DIE_COMPACT_SCALE` of this."
+      },
       "DIE": {
         "value": 96,
         "note": "The side of a rolled d20's box on a desktop table. Arena's die is about 0.12 of the window's height, near this size at 900 points (QijTBGmUyTY 31:25.4)."
@@ -1673,6 +1677,26 @@
         "value": 0.14285714,
         "note": "Limit on card width relative to the safe height when both piles are visible."
       },
+      "COIN_LANDS_AT": {
+        "value": 0.5,
+        "note": "How far through its run a tossed coin is back on the table and its banner starts to appear, so that each half of a flip can be read."
+      },
+      "COIN_FLARES_FOR": {
+        "value": 0.08,
+        "note": "The share of its run in which a landed coin swells and fades as its banner appears."
+      },
+      "COIN_RISE": {
+        "value": 1.5,
+        "note": "How high a tossed coin rises, in diameters. Arena's leaves the top of its window (WCknTZNbraE 16:42.23)."
+      },
+      "COIN_SWELL": {
+        "value": 0.4,
+        "note": "How much larger a tossed coin is drawn at the top of its flight, and as it flares, than lying on the table."
+      },
+      "COIN_TURNS": {
+        "value": 3,
+        "note": "How many times a tossed coin turns over before it lands."
+      },
       "DIE_LANDS_AT": {
         "value": 0.175,
         "note": "How far through its run a thrown d20 comes to rest and shows its number: 0.33 s of Arena's 1.9 s (QijTBGmUyTY 31:25.1 to 31:25.43)."
@@ -2063,6 +2087,10 @@
         "value": "0 1px 3px rgb(0 0 0 / 80%)",
         "note": "The play or draw label's text shadow in `.opening-coin`."
       },
+      "TOSSED_COIN": {
+        "value": "inset 0 0 0 3px #8a6420, inset 0 0 0 6px #ffe9a8, 0 0 24px rgb(255 226 150 / 60%), 0 3px 10px rgb(0 0 0 / 60%)",
+        "note": "A flipped coin's gold rims, its glow and its drop shadow."
+      },
       "OPENING_COIN": {
         "value": "inset 0 0 0 2.2176px #4a5168, inset 0 0 0 3.9424px #dfe2ee, 0 2px 5px rgb(0 0 0 / 55%)",
         "note": "The opening coin's silver rims and drop shadow. Its rims are 0.09 and 0.16 times the 24.64-point coin type size."
@@ -2176,6 +2204,10 @@
       "OPENING_BACKDROP": {
         "value": "linear-gradient(180deg, transparent 12%, rgb(11 16 27 / 65%) 28%)",
         "note": "The opening hand's ink-blue backdrop, which leaves the opponent's side of the table clear."
+      },
+      "TOSSED_COIN": {
+        "value": "radial-gradient(circle at 35% 30%, #fffbe8, #e8bf5a 55%, #8a6420)",
+        "note": "The lit gold face of a flipped coin. Arena's flashes white and gold (jD7VqaT8VC8 1:01:05)."
       },
       "OPENING_COIN": {
         "value": "radial-gradient(circle at 35% 30%, #f4f2fa, #969db6 55%, #4a5168)",

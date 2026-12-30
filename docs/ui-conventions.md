@@ -4531,22 +4531,25 @@ plays that timing. `just client check` checks the motion in a recording, and
   the pill, which are drawn over the cards in flight and fade in, stand and fade
   out, the banner sinking toward its player as it goes. A coin is waited for,
   and has the table to itself: it is thrown only once the turn's banner has
-  gone, mid-table, rises a diameter and a half toward the viewer turning fast,
-  falls back onto its plate quickening, lands with a swell and a flare, and only
-  then says who won, which stands for the rest of its step. A d20 is waited for
-  too: it is thrown from its roller's life total, turning, lands beside the
-  ability on the stack level with that player's creatures, shows its number
-  large over it, and then lies still with the number on its front face until its
-  step ends. "Your Turn" or "Opponent's Turn" glows at the centre for about a
-  second while cards move under it. A pill above an avatar reads "Scry: 1 top, 1
-  bottom." for about 3 s. A coin a card flips is tossed mid-table and lands in
-  about 1.2 s. A d20 is thrown from its roller's edge of the table and lands
-  left of the ability on the stack, level with that player's creatures, in about
-  0.33 s. Its number stands large over it for about 0.5 s and it then lies
-  still, gone about 1.9 s after it was thrown (IEXcjBn3BXk 19:35.7, WCknTZNbraE
-  16:39.7, 0VsYGs88NXA 41:27.3, IHPV6yRaFlk 52:54.6, SN9QFe2kM4Y 14:52.7,
-  WCknTZNbraE 16:42.0, QijTBGmUyTY 31:25.1, QijTBGmUyTY 47:46.2). Vellum: 1200
-  ms, 116 ms after its cause, in place.
+  gone, mid-table, rises a diameter and a half turning fast, falls back to the
+  same spot, and flares as it lands. Only then does a banner in its place say
+  who won, which stands for the rest of its step. When one ability flips one
+  coin after another, each flip is shown whole before the next begins, and from
+  the third flip each plays a quarter again faster than the one before, up to
+  twice the usual pace (`chain`). A d20 is waited for too: it is thrown from its
+  roller's life total, turning, lands beside the ability on the stack level with
+  that player's creatures, shows its number large over it, and then lies still
+  with the number on its front face until its step ends. "Your Turn" or
+  "Opponent's Turn" glows at the centre for about a second while cards move
+  under it. A pill above an avatar reads "Scry: 1 top, 1 bottom." for about 3 s.
+  A coin a card flips is tossed mid-table and lands in about 1.2 s. A d20 is
+  thrown from its roller's edge of the table and lands left of the ability on
+  the stack, level with that player's creatures, in about 0.33 s. Its number
+  stands large over it for about 0.5 s and it then lies still, gone about 1.9 s
+  after it was thrown (IEXcjBn3BXk 19:35.7, WCknTZNbraE 16:39.7, 0VsYGs88NXA
+  41:27.3, IHPV6yRaFlk 52:54.6, SN9QFe2kM4Y 14:52.7, WCknTZNbraE 16:42.0,
+  QijTBGmUyTY 31:25.1, QijTBGmUyTY 47:46.2). Vellum: 1200 ms, 116 ms after its
+  cause, in place.
 - **point.** An arrow or line between two things, from the step that begins it
   to the step that ends it: to a target, from an ability to its source, from an
   attacker to the planeswalker it attacks, from a blocker to its attacker. An

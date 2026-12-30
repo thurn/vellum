@@ -4153,6 +4153,7 @@ flickerwisp/exiles-a-token-which-does-not-return-1
 flickerwisp/returns-a-creature-without-its-counter-or-attachments
 flickerwisp/the-delayed-return-gives-a-stolen-creature-back-untapped
 flickerwisp/underworld-breach-returns-after-flickerwisp-dies-and-misses-the-end-step-trigger
+flips-until-loss
 flooded-strand/ability-0
 flooded-strand/blood-moon-turns-flooded-strand-into-a-mountain
 flooded-strand/blood-moon-turns-flooded-strand-into-a-mountain-next-turn

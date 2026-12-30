@@ -228,6 +228,37 @@ fn prowess_changes_the_source_before_the_spell_deals_damage() {
     assert!(trigger < bonus && bonus < damage, "{script}");
 }
 
+/// Three coins won in a run leave three triggers that each double Okaun, and all of them resolve
+/// in one update. Each shows its own result before the next one resolves.
+#[test]
+fn each_doubling_shows_as_its_trigger_resolves() {
+    use vellum_cards::names::{MOUNTAIN, OKAUN_EYE_OF_CHAOS};
+
+    // This seed's first three flips are won and its fourth is lost.
+    const SCENE: Scenario = Scenario::new("Three flips won in a row")
+        .seed(3)
+        .battlefield(P0, &[OKAUN_EYE_OF_CHAOS])
+        .hand(P0, &[MOUNTAIN])
+        .library(P0, &[MOUNTAIN; 6])
+        .library(P1, &[ISLAND; 6]);
+    let mut play = Play::scenario(&SCENE);
+    let script = played(&mut play, |c| matches!(c, Candidate::Pass));
+    // The run's own ability leaves first, and then each trigger with what it did.
+    let steps: Vec<&str> = (script.lines())
+        .filter_map(|step| match step.split_once(" pt ") {
+            Some((_, pt)) => Some(pt),
+            None => step.starts_with("vanish").then_some("resolved"),
+        })
+        .collect();
+    assert_eq!(
+        steps,
+        [
+            "resolved", "resolved", "6/6", "resolved", "12/12", "resolved", "24/24"
+        ],
+        "{script}"
+    );
+}
+
 /// Resolve passes on just the trigger. The opponent can still counter the spell
 /// under it after seeing the bonus (Arena, `K4pLirrqGmg` 1:21:12–1:21:14).
 #[test]
