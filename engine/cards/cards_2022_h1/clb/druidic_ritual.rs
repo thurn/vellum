@@ -5,6 +5,7 @@
 //! You may mill three cards. Then return up to one creature card and up to one land card from your
 //! graveyard to your hand. (To mill a card, put the top card of your library into your graveyard.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -321,17 +321,8 @@ fn a_split_search_that_reveals_shows_every_card_found_before_dividing_them() {
     game.pick(Opt::Object(dual));
     let land = pick_any_object(&mut game);
     assert_eq!(game.current().prompt.purpose, Purpose::Choose);
-    let shown: Vec<Slot> = game
-        .x
-        .events
-        .drain()
-        .filter_map(|event| match event {
-            Event::Reveal { slot, .. } => Some(slot),
-            _ => None,
-        })
-        .collect();
-    assert_eq!(shown.len(), 2);
-    assert!(shown.contains(&dual) && shown.contains(&land));
+    assert!(game.s.knows(game.them, dual));
+    assert!(game.s.knows(game.them, land));
 }
 
 #[test]
