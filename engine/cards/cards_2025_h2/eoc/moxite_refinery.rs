@@ -67,9 +67,10 @@ pub mod scenarios {
             )
             .actions(&[
                 ME.activates(REFINERY, 0),
+                // The mode comes before X (see CR 601.2b, which CR 602.2b applies to abilities).
+                ME.chooses_number(1),
                 ME.deciding(DecisionKind::X, 4),
                 ME.x(2),
-                ME.chooses_number(1),
                 ME.chooses(DecisionKind::ChooseObject, Prop::Artifact),
                 Resolve,
                 ME.counters(Prop::Artifact, CounterKind::Charge, 1),
