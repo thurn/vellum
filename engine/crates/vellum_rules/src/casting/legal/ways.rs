@@ -191,7 +191,8 @@ impl Ways {
                 // cast it ([`State::holds`]).
                 let held_elsewhere =
                     s.reaches_elsewhere() && rule_change::plays_as_held(s, t, player, slot);
-                let granted_escape = held_elsewhere && granted::has(s, t, player, slot, Granted::Escape);
+                let granted_escape =
+                    held_elsewhere && granted::has(s, t, player, slot, Granted::Escape);
                 // CR 702.81a: "Retrace is a static ability that functions while the card with
                 // retrace is in a player's graveyard."
                 let granted_retrace =

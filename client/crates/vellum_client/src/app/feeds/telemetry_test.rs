@@ -89,20 +89,25 @@ impl PlayedMatch {
                 let dirs = dirs.clone();
                 let inbox = inbox.clone();
                 move || {
-                    session::Live::showing(Some(dirs.clone()), inbox.clone(), installed_modes(), Some)
-                        .offering(&["random".to_owned()])
-                        .on_calling_thread(crate::sync::BUDGET)
-                        .uploading(replays.clone())
-                        .calibrating(
-                            None,
-                            Some(analytics.clone()),
-                            Box::new(|| {
-                                Some(vellum_search::calibrate::Calibration {
-                                    steps_per_second: 250_000.0,
-                                    level: 60,
-                                })
-                            }),
-                        )
+                    session::Live::showing(
+                        Some(dirs.clone()),
+                        inbox.clone(),
+                        installed_modes(),
+                        Some,
+                    )
+                    .offering(&["random".to_owned()])
+                    .on_calling_thread(crate::sync::BUDGET)
+                    .uploading(replays.clone())
+                    .calibrating(
+                        None,
+                        Some(analytics.clone()),
+                        Box::new(|| {
+                            Some(vellum_search::calibrate::Calibration {
+                                steps_per_second: 250_000.0,
+                                level: 60,
+                            })
+                        }),
+                    )
                 }
             },
             inbox,

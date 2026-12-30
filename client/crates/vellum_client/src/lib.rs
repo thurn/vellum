@@ -36,9 +36,9 @@ mod places;
 pub mod playground;
 pub mod recovery;
 pub mod session;
-#[cfg(test)]
-mod test_modes;
 pub mod settings;
 pub mod sync;
+#[cfg(test)]
+mod test_modes;
 pub mod tier;
 mod updates;

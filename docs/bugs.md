@@ -7,9 +7,9 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - Existing events such as cycling hashed to different numbers after
-  `DiceAssigned` was inserted between two variants of `Event`. The new event
-  now comes last. The kernel's `layout_contract` test checks the numbers used
-  to hash the older events and caught the change.
+  `DiceAssigned` was inserted between two variants of `Event`. The new event now
+  comes last. The kernel's `layout_contract` test checks the numbers used to
+  hash the older events and caught the change.
 
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
@@ -58,6 +58,7 @@ was not found and fixed in the same session. Newest first.
   `replacement/damage/modifiers.rs` now passes that choice to every such filter.
   Guard: none in general, because a filter read without its choice accepts
   nothing and says nothing. Prismatic Ward is the first card to use it.
+
 - Evil Twin could never destroy anything: "target creature with the same name as
   this creature" found no legal target. Choosing a target reads its filter with
   no resolution to name objects, and `Filter::SameNameAs(&Objects::This)` was
@@ -80,10 +81,9 @@ was not found and fixed in the same session. Newest first.
   noncreature spells also paid for the creature spell of a card with an
   Adventure when a second permission allowed that spell. It now asks about the
   face. Guard: `an_adventure_is_cast_with_any_color_but_its_creature_is_not` in
-  `vellum_rules_tests`.
-  for one that was never chosen. It now also looks for the target's last known
-  copy before it skips the question (see CR 608.2h). Guard: the copy scenario of
-  Absorb Identity, which the two prompt checks also play.
+  `vellum_rules_tests`. for one that was never chosen. It now also looks for the
+  target's last known copy before it skips the question (see CR 608.2h). Guard:
+  the copy scenario of Absorb Identity, which the two prompt checks also play.
 
 - In the `Large` layout, several copies of a spell with the same targets made
   ward trigger once, so all but one of them went unpaid for. The copies shared
@@ -14340,6 +14340,7 @@ was not found and fixed in the same session. Newest first.
   a borrowed Azor's Gateway in
   `engine/crates/vellum_cards/src/library/chosen_as_attached.rs`, and
   `a_borrowed_ability_does_not_count_the_card_that_lends_it` in `vellum_cards`.
+
 - The First Doctor got no counter when a spell had cascade from Quandrix,
   Zhulodok, Bloodbraid Marauder's delirium or a "your next spell has cascade"
   effect such as TARDIS's. `Filter::HasCascade` read only the printed face and
