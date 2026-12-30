@@ -134,12 +134,12 @@ much the model writes. By model, Opus 5.5 is 68% of the dollars, Fable 5.2 23%,
 Codex's two models 6% and Sonnet 5.5 3%.
 
 These figures by source date from when each part of a context was charged the
-request's average price per token, which overstates the fixed prefix and
-carried content and understates new content (see "Price of each part"). By
-source, 31% of the dollars is the fixed prefix (the system prompt, tool
-definitions and instruction files read again on every request), 20% output, 18%
-carried results of shell reads and searches, and 14% the model's own earlier
-output. Wake-up requests, which find nothing to do and wait again, are 1%.
+request's average price per token, which overstates the fixed prefix and carried
+content and understates new content (see "Price of each part"). By source, 31%
+of the dollars is the fixed prefix (the system prompt, tool definitions and
+instruction files read again on every request), 20% output, 18% carried results
+of shell reads and searches, and 14% the model's own earlier output. Wake-up
+requests, which find nothing to do and wait again, are 1%.
 
 Agent time totals 65,230 minutes (1,087 hours) across all windows, with a
 further 122 hours waiting on a person and 39 hours idle
@@ -629,17 +629,17 @@ Two rules complete the split:
 ### Price of each part
 
 The parts of the context do not cost the same per token, because a cache write
-costs far more than a cache read: 40 times as much for a 1-hour write on Opus 5.6
-and Sonnet 5.6. The cache holds the start of the context, so ingest gives each
-request's token classes to the parts in order:
+costs far more than a cache read: 40 times as much for a 1-hour write on Opus
+5.6 and Sonnet 5.6. The cache holds the start of the context, so ingest gives
+each request's token classes to the parts in order:
 
 1. Cache-read tokens fill the fixed prefix first, then the carried content, then
    the new content.
 2. Cache-write and uncached input tokens fill what is left, in the same order. A
    part that gets some of both has them in the request's proportion.
-3. Each part's dollars are its tokens of each class times that class's price. The
-   split into 5-minute and 1-hour writes is applied evenly to every cache-write
-   token.
+3. Each part's dollars are its tokens of each class times that class's price.
+   The split into 5-minute and 1-hour writes is applied evenly to every
+   cache-write token.
 
 ```text
 request reads 100,000 tokens from the cache and writes 10,000 to it
@@ -1315,13 +1315,12 @@ The rules, each with its unit and its reference:
 
 - **wake-ups** (dollars): the cost of wake-up requests. Reference: zero.
 - **fixed-prefix** (dollars): the cost of the fixed prefix, by role, as under
-  "Price of each part". Reference:
-  the same requests with a prefix at the 10th percentile of that role's sessions
-  in the range.
+  "Price of each part". Reference: the same requests with a prefix at the 10th
+  percentile of that role's sessions in the range.
 - **carried-logs** (dollars): the cost of tool results over 2,000 tokens, by
-  command kind: writing each result, at the price of the new content of the first
-  request that read it, plus its carrying cost. Reference: the same results at
-  2,000 tokens each.
+  command kind: writing each result, at the price of the new content of the
+  first request that read it, plus its carrying cost. Reference: the same
+  results at 2,000 tokens each.
 - **small-reads** (dollars): the cost of requests in runs of three or more
   consecutive requests whose only tool calls are of kind "read and search".
   Reference: the run's cost less the cache reads of the context by every request
