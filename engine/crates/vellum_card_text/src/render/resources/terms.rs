@@ -1,6 +1,7 @@
 //! The words of one term of the mana an ability adds, and of a part of an amount: "half X, rounded
 //! up", "{G} for each creature you control".
 
+use super::{combination, part_name};
 use crate::effect::Amount;
 use crate::mana::{ManaColor, Term};
 use crate::render::Ctx;
@@ -108,7 +109,7 @@ impl Ctx {
             crate::mana::Kinds::DeckColors => {
                 return format!("{} mana of either of the circled colors", count(self));
             }
-            crate::mana::Kinds::Chosen => return super::chosen::mana(&count(self)),
+            crate::mana::Kinds::Chosen => return crate::render::chosen::mana(&count(self)),
             crate::mana::Kinds::LastNoted => {
                 return format!("{} mana of {}'s last noted type", count(self), self.this);
             }
@@ -155,7 +156,7 @@ impl Ctx {
                     .iter()
                     .map(|choice| choice.iter().map(|&k| symbol(k)).collect::<String>())
                     .collect();
-                super::words::list(&each, "or")
+                list(&each, "or")
             }
             (Amount::Count(objects), [kind]) => {
                 format!(

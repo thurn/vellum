@@ -19,7 +19,7 @@
 use vellum_card::{
     Ability, ChosenKind, CombatSide, Filter, Governed, Objects, Players, Words, ZoneSet,
 };
-use vellum_card::{SharedQuality, StatValue};
+use vellum_card::{SharedQuality, StatValue, Subtypes};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Prompt, Purpose, Stop};

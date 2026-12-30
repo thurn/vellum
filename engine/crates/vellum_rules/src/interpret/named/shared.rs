@@ -3,7 +3,7 @@
 //!
 //! Implements: none. It carries out rules that other modules implement.
 
-use vellum_card::{Filter, Objects};
+use vellum_card::Objects;
 use vellum_kernel::filter::{Names, same_name};
 
 use crate::casting::splice;

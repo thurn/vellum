@@ -148,14 +148,15 @@ impl<L: Layout> crate::state::State<L> {
     ) -> Result<(), Full> {
         let convoked = Memo::Convoked(Link::to(original));
         let paid: Vec<(L::Slot, Memo<L>)> = (self.memos.entries.iter())
-            .filter_map(|e| match e.memo {
-                memo if memo == convoked => Some((e.slot, Memo::Convoked(Link::to(copy)))),
-                Memo::ConvokedBy(_) | Memo::ConvokerLeft(_) | Memo::EmergeToughness(_)
-                    if e.slot == original.slot =>
-                {
-                    Some((copy.slot, e.memo))
+            .filter_map(|e| {
+                if e.memo == convoked {
+                    return Some((e.slot, Memo::Convoked(Link::to(copy))));
                 }
-                _ => None,
+                let paid = matches!(
+                    e.memo,
+                    Memo::ConvokedBy(_) | Memo::ConvokerLeft(_) | Memo::EmergeToughness(_)
+                );
+                (paid && e.slot == original.slot).then_some((copy.slot, e.memo))
             })
             .collect();
         for (slot, memo) in paid {
