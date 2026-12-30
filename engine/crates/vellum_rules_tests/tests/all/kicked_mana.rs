@@ -6,7 +6,8 @@
 //! [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
 
 use vellum_card::{
-    AlsoPays, Amount, CastingOption, Filter, ManaRestriction, Replacement, ZoneSet, mana,
+    AlsoPays, Amount, CastingOption, Filter, ManaRestriction, PaidAmount, Replacement, ZoneSet,
+    mana,
 };
 
 use super::cast::{Game, ISLAND, cast};
@@ -46,7 +47,7 @@ static KICKED_BEAR: CardDef = vellum_card::card(
         casting: &[CastingOption::Multikicker(mana("{1}"))],
         abilities: &[Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::TimesKicked,
+            &Amount::Paid(PaidAmount::TimesKicked),
         ))],
         has_mana_cost: true,
         ..Face::EMPTY

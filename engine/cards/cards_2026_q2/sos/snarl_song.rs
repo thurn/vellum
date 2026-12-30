@@ -17,11 +17,11 @@ pub static CARD: CardDef = Printed::SnarlSong
         Effect::AddCounters {
             objects: those(),
             kind: CounterKind::PlusOne,
-            count: Amount::ColorsSpent,
+            count: Amount::Paid(PaidAmount::ColorsSpent),
         },
         Effect::GainLife {
             player: you(),
-            amount: Amount::ColorsSpent,
+            amount: Amount::Paid(PaidAmount::ColorsSpent),
         },
     ]))])
     .wordings(&[Wording::of(0)

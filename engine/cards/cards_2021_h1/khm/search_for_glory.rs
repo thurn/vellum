@@ -26,7 +26,7 @@ pub static CARD: CardDef = Printed::SearchForGlory
         ),
         Effect::GainLife {
             player: you(),
-            amount: Amount::SnowManaSpent,
+            amount: Amount::Paid(PaidAmount::SnowManaSpent),
         },
     ]))])
     .card();

@@ -162,9 +162,9 @@ impl Ctx {
             // Only a trigger names the mana spent on this permanent as X, as Astelli Reclaimer's
             // enters trigger does. Mockingbird's replacement says "less than or equal to the
             // amount of mana spent to cast this creature".
-            StatValue::Amount(amount @ crate::Amount::ManaSpent(crate::Objects::This))
-                if self.trigger.is_none() =>
-            {
+            StatValue::Amount(
+                amount @ crate::Amount::Paid(crate::PaidAmount::ManaSpent(crate::Objects::This)),
+            ) if self.trigger.is_none() => {
                 let amount = self.amount(*amount);
                 amount_phrase(cmp, &amount)
             }
@@ -203,7 +203,7 @@ impl Ctx {
             }
             // "With mana value less than or equal to the number of colors of mana spent to cast
             // this creature": on a permanent's trigger without "where X is", name the permanent.
-            StatValue::Amount(crate::Amount::ColorsSpent)
+            StatValue::Amount(crate::Amount::Paid(crate::PaidAmount::ColorsSpent))
                 if self.trigger.is_some() && !self.where_x =>
             {
                 amount_phrase(

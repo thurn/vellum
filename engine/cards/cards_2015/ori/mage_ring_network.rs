@@ -7,7 +7,7 @@
 //! {T}, Remove any number of storage counters from this land: Add {C} for each storage counter
 //! removed this way.
 // End of the generated card header.
-// Provisional (unread eb48cd92cd5b, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 562fcfae5fcb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,7 +24,10 @@ pub static CARD: CardDef = Printed::MageRingNetwork
                 CostPart::TAP,
                 CostPart::remove_any_number(CounterKind::Storage),
             ]),
-            &[Term::counted(ManaColor::Colorless, Amount::CountersPaid)],
+            &[Term::counted(
+                ManaColor::Colorless,
+                Amount::Paid(PaidAmount::CountersPaid),
+            )],
         ),
     ])
     .card();

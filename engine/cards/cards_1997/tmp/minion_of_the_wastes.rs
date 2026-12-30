@@ -11,7 +11,7 @@
 use crate::prelude::*;
 
 /// The life paid as this creature entered.
-const PAID: Amount = Amount::EntryLifePaid(this());
+const PAID: Amount = Amount::Paid(PaidAmount::EntryLifePaid(this()));
 
 pub static CARD: CardDef = Printed::MinionOfTheWastes
     .keywords(Keywords::TRAMPLE)

@@ -783,7 +783,10 @@ const fn says_instead(condition: Condition) -> bool {
                 | CastingKind::Teamwork
                 | CastingKind::Emerge,
         ) | Condition::ActivationSpentFrom(_)
-            | Condition::Compare(crate::Amount::ActivationColorsSpent, ..)
+            | Condition::Compare(
+                crate::Amount::Paid(crate::PaidAmount::ActivationColorsSpent),
+                ..
+            )
     )
 }
 

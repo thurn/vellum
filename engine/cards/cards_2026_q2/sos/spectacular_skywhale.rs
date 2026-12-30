@@ -7,7 +7,7 @@
 //! turn. If five or more mana was spent to cast that spell, put three +1/+1 counters on this
 //! creature instead.
 // End of the generated card header.
-// Provisional (unread 7f2747f72001, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 74ef6204402b, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::SpectacularSkywhale
     .abilities(&[
         Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery())).effect(&if_else(
             Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::AtLeast,
                 Amount::Fixed(5),
             ),

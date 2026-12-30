@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::SunderingArchaic
                     Filter::Stat {
                         stat: Stat::ManaValue,
                         cmp: Comparison::AtMost,
-                        value: StatValue::Amount(&Amount::ColorsSpent),
+                        value: StatValue::Amount(&Amount::Paid(PaidAmount::ColorsSpent)),
                     },
                 ]),
             ))

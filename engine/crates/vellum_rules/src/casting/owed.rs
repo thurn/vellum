@@ -214,7 +214,7 @@ pub(super) fn beside<L: Layout>(
 }
 
 /// Records the life just paid to activate the ability on top of the stack, which `c` activated, for
-/// a card that reads it ([`vellum_card::Amount::LifePaidToActivate`]). [`printed_life`] reads most
+/// a card that reads it ([`vellum_card::PaidAmount::LifePaidToActivate`]). [`printed_life`] reads most
 /// abilities' from their cost, so only one that took another amount is recorded: life paid for its
 /// Phyrexian mana symbols (see CR 107.4f) or for a color of mana, an alternative of a choice of
 /// costs, life its targets added, or none, for an ability activated without paying its cost.

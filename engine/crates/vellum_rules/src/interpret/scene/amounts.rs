@@ -5,7 +5,7 @@
 
 use super::rounding;
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{Amount, Colors, CostAction, Objects, Players};
+use vellum_card::{Amount, Colors, CostAction, Objects, PaidAmount, Players};
 use vellum_kernel::Number;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
@@ -71,7 +71,7 @@ impl<L: Layout> Scene<'_, L> {
         Ok(match amount {
             Amount::Fixed(n) => i64::from(n),
             // A spell keeps the total of what its cost took as its X (`casting::parts::paid`).
-            Amount::TotalPowerPaid => vellum_kernel::Number::to_i64(self.x),
+            Amount::Paid(PaidAmount::TotalPowerPaid) => vellum_kernel::Number::to_i64(self.x),
             Amount::ManaValue(Objects::Paid(CostAction::Discard))
                 if self.paid_object().is_none() =>
             {
@@ -100,7 +100,7 @@ impl<L: Layout> Scene<'_, L> {
                 i64::from(chosen.unwrap_or(0))
             }
             Amount::ThatMany => self.registers.outcome.number.to_i64(),
-            Amount::CountersPaid => self.registers.counters_paid.to_i64(),
+            Amount::Paid(PaidAmount::CountersPaid) => self.registers.counters_paid.to_i64(),
             Amount::DestroyedThisWay => self.registers.destroyed_count,
             Amount::DestroyedMatching(_)
             | Amount::SacrificedMatching(_)
@@ -122,37 +122,39 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::YourInstantsAndSorceriesCastBefore
             | Amount::InstantsAndSorceriesCastBefore
             | Amount::ModesChosen
-            | Amount::TimesReplicated
+            | Amount::Paid(
+                PaidAmount::TimesReplicated
+                | PaidAmount::CrewPaymentCount
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::UpkeepManaSpent(_),
+            )
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
-            | Amount::GreatestMovedManaValue
-            | Amount::ManaSpentOnEntrants
-            | Amount::UpkeepManaSpent(_) => self.subject.info.amount.to_i64(),
+            | Amount::GreatestMovedManaValue => self.subject.info.amount.to_i64(),
             Amount::GreatestDamageThisTurn => self.s.greatest_damage(self.t).to_i64(),
             // The times the source, a spell or the permanent it became, was kicked
             // (see CR 702.33d; see CR 702.157a), which the ability of one that has left kept.
-            Amount::TimesPaid(index) => {
+            Amount::Paid(PaidAmount::TimesPaid(index)) => {
                 (self.source()).map_or(0, |spell| self.s.times_paid(spell.slot, index).to_i64())
             }
-            Amount::TimesKicked => match self.source() {
+            Amount::Paid(PaidAmount::TimesKicked) => match self.source() {
                 Some(spell) => self.kicks(self.s.times_kicked(spell.slot)),
                 None => self.departed_kicks(),
             },
             // What the source remembers of the creature its emerge cost sacrificed (see
             // CR 702.119a), which its enters ability kept as it triggered (`trigger::entered`).
-            Amount::EmergeToughness => match self.source() {
+            Amount::Paid(PaidAmount::EmergeToughness) => match self.source() {
                 Some(this) => self.s.emerge_toughness(this.slot).to_i64(),
                 None => self.subject.info.amount.to_i64(),
             },
-            Amount::SacrificedForSpell | Amount::NotedOnSpell(_) => {
+            Amount::Paid(PaidAmount::SacrificedForSpell) | Amount::NotedOnSpell(_) => {
                 (self.source()).map_or(0, |s| self.s.number_for_spell(s.slot).to_i64())
             }
             // See CR 608.2i: a creature that crewed the Vehicle counts wherever it is now, and a
             // Vehicle that has left is read from its last-known row
             // (`look_back::keep_marked_sources`).
-            Amount::CrewersThisTurn => match self.source() {
+            Amount::Paid(PaidAmount::CrewersThisTurn) => match self.source() {
                 Some(vehicle) => i64::from(self.s.crewers(vehicle.slot)),
                 None => self.departed_this(|row| i64::from(row.helped.crewers())),
             },
@@ -182,7 +184,7 @@ impl<L: Layout> Scene<'_, L> {
             // The colors of mana spent to cast this spell, which it remembers on the stack
             // while it resolves; a copy remembers none, and an ability is no spell.
             // A permanent's enters trigger kept the number as it triggered (`trigger::entered`).
-            Amount::ColorsSpent => match self.source() {
+            Amount::Paid(PaidAmount::ColorsSpent) => match self.source() {
                 Some(this) => self.s.colors_spent_on(this.slot).count_ones().into(),
                 None if crate::stack::trigger::ability(self.t, &self.subject.of)
                     .counts_colors_as_it_enters() =>
@@ -191,10 +193,10 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 None => 0,
             },
-            Amount::ColorsSpentOf(objects) => self.colors_spent_of(objects),
+            Amount::Paid(PaidAmount::ColorsSpentOf(objects)) => self.colors_spent_of(objects),
             // The colors the ability's entry keeps where it would keep its X, a bit each
             // (`StackEntry::activation_spent`).
-            Amount::ActivationColorsSpent => self.x.to_i64().count_ones().into(),
+            Amount::Paid(PaidAmount::ActivationColorsSpent) => self.x.to_i64().count_ones().into(),
             // See CR 608.2h: a source that has left is read from its last-known row
             // (`look_back::keep_source_stats`). The card table refuses it of anything else.
             Amount::TimesMutated(objects) => match self.objects(objects).sole() {
@@ -213,27 +215,33 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
             // object’s last known information." What was spent on a spell countered before
             // Prompto Argentum's trigger resolves is read from the row kept as it left.
-            Amount::ManaSpent(Objects::TriggeredOn) if self.triggered_on().is_none() => {
+            Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn))
+                if self.triggered_on().is_none() =>
+            {
                 self.departed_triggered_on_mana_spent()
             }
-            Amount::TimesKickedOf(_) => self.triggering_spells_kicks(),
+            Amount::Paid(PaidAmount::TimesKickedOf(_)) => self.triggering_spells_kicks(),
             Amount::TriggeringX => self.triggering_spells_x(),
-            Amount::LifePaidToActivate(objects) => self.life_paid_to_activate(objects),
+            Amount::Paid(PaidAmount::LifePaidToActivate(objects)) => {
+                self.life_paid_to_activate(objects)
+            }
             Amount::TriggeringTargets => self.triggering_spells_targets(),
             Amount::PermanentAndSpellColorsThisTurn => self.permanent_and_spell_colors(),
-            Amount::ManaSpent(objects) => self.total(
+            Amount::Paid(PaidAmount::ManaSpent(objects)) => self.total(
                 objects,
                 |scene, slot| i64::from(scene.s.mana_spent(slot)),
                 |known| i64::from(known.mana_spent),
             ),
-            Amount::ManaSpentFrom { objects, from } => {
+            Amount::Paid(PaidAmount::ManaSpentFrom { objects, from }) => {
                 self.mana_spent_from(objects, ManaMark::Subtype(from))
             }
-            Amount::ManaSpentFromType { objects, from } => {
+            Amount::Paid(PaidAmount::ManaSpentFromType { objects, from }) => {
                 self.mana_spent_from(objects, ManaMark::Types(from))
             }
-            Amount::SnowManaSpent => self.mana_spent_from(Objects::This, ManaMark::Snow),
-            Amount::ColorSpent(_, color) => match self.source() {
+            Amount::Paid(PaidAmount::SnowManaSpent) => {
+                self.mana_spent_from(Objects::This, ManaMark::Snow)
+            }
+            Amount::Paid(PaidAmount::ColorSpent(_, color)) => match self.source() {
                 Some(this) => self.s.color_spent(this.slot, color).into(), // Always "this".
                 None => self.subject.info.amount.to_i64(),
             },
@@ -247,7 +255,9 @@ impl<L: Layout> Scene<'_, L> {
             // An ability keeps how many permanents its cost took as its X (`casting::parts`).
             // One that counts the mana from a subtype spent on it keeps the number there too
             // (`State::count_activation_spent`).
-            Amount::Count(Objects::Paid(_)) | Amount::ActivationManaFrom(_) => self.x.to_i64(),
+            Amount::Count(Objects::Paid(_)) | Amount::Paid(PaidAmount::ActivationManaFrom(_)) => {
+                self.x.to_i64()
+            }
             Amount::Count(Objects::Convoked) => self.convokers(),
             Amount::Count(Objects::Sacrificed) => {
                 self.registers.sacrificed.as_ref().map_or(0, |kept| {
@@ -318,7 +328,7 @@ impl<L: Layout> Scene<'_, L> {
                 |_| 0,
             ),
             // An ability whose source has left kept the number as it left (see CR 608.2h).
-            Amount::EntryLifePaid(_) => match self.source() {
+            Amount::Paid(PaidAmount::EntryLifePaid(_)) => match self.source() {
                 Some(source) => (self.s.entry_life_paid(source.slot)).map_or(0, Number::to_i64),
                 None => (self.s.carried_life(self.subject.info))
                     .map_or_else(|| self.x.to_i64(), Number::to_i64),

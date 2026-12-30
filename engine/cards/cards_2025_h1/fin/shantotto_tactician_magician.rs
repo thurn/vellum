@@ -9,7 +9,7 @@
 
 use crate::prelude::*;
 
-static SPENT: Amount = Amount::ManaSpent(Objects::TriggeredOn);
+static SPENT: Amount = Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn));
 
 pub static CARD: CardDef = Printed::ShantottoTacticianMagician
     .abilities(&[
@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::ShantottoTacticianMagician
             ),
             if_then(
                 Condition::Compare(
-                    Amount::ManaSpent(Objects::TriggeredOn),
+                    Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                     Comparison::AtLeast,
                     Amount::Fixed(4),
                 ),

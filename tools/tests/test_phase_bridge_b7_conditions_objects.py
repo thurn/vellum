@@ -148,10 +148,13 @@ def test_mana_spent_on_the_triggering_spell(cards: dict[str, Json]) -> None:
     raw = at(
         cards["colorstorm stallion"], "triggers.0.execute.sub_ability.condition.lhs"
     )
-    assert amount(raw, Build()) == "Amount::ManaSpent(Objects::TriggeredOn)"
+    assert (
+        amount(raw, Build())
+        == "Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn))"
+    )
     assert (
         amount(cast(Json, raw)["qty"], Build())
-        == "Amount::ManaSpent(Objects::TriggeredOn)"
+        == "Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn))"
     )
 
 

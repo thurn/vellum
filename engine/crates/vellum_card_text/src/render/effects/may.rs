@@ -6,7 +6,7 @@ use super::super::clauses::prefix;
 use crate::Found;
 use crate::continuous::{Duration, Governed, Modification, When};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure, Removed};
-use crate::effect::{Amount, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Condition, Effect, Objects, PaidAmount, Players};
 use crate::filter::Filter;
 use crate::phrases::ATTACKING_PLAYER;
 use crate::trigger::Subject;
@@ -224,7 +224,7 @@ impl Ctx {
                 (("pay", "pays"), self.counters_for(*kind, **amount))
             }
             // "You may pay that much life again", what an activation just took.
-            [CostPart::LifeFor(Amount::LifePaidToActivate(_))] => {
+            [CostPart::LifeFor(Amount::Paid(PaidAmount::LifePaidToActivate(_)))] => {
                 (("pay", "pays"), "that much life again".to_owned())
             }
             // "You may pay X life, where X is its power".

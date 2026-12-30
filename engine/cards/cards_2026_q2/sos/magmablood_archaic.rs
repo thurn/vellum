@@ -17,12 +17,12 @@ pub static CARD: CardDef = Printed::MagmabloodArchaic
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::ColorsSpent,
+            &Amount::Paid(PaidAmount::ColorsSpent),
         )),
         Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery())).effect(&modify(
             permanents(creature_you_control()),
             &[Modification::plus_pt_by(
-                &Amount::ColorsSpentOf(Objects::TriggeredOn),
+                &Amount::Paid(PaidAmount::ColorsSpentOf(Objects::TriggeredOn)),
                 &Amount::Fixed(0),
             )],
             Duration::EndOfTurn,

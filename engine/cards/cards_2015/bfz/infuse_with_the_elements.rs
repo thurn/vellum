@@ -5,7 +5,7 @@
 //! Converge — Put X +1/+1 counters on target creature, where X is the number of colors of mana
 //! spent to cast this spell. That creature gains trample until end of turn.
 // End of the generated card header.
-// Provisional (unread af479400087e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread fae9f51901c0, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::InfuseWithTheElements
             Effect::AddCounters {
                 objects: target(),
                 kind: CounterKind::PlusOne,
-                count: Amount::ColorsSpent,
+                count: Amount::Paid(PaidAmount::ColorsSpent),
             },
             modify(
                 target(),

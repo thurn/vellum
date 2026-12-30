@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::Nix
         .target(&TargetSpec::spell())
         .effect(&if_then(
             Condition::Compare(
-                Amount::ManaSpent(target()),
+                Amount::Paid(PaidAmount::ManaSpent(target())),
                 Comparison::Equal,
                 Amount::Fixed(0),
             ),

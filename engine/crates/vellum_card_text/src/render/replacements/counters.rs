@@ -8,7 +8,7 @@ use super::Count;
 use crate::continuous::DamageMatch;
 use crate::counter::CounterKind;
 use crate::definition::{Reference, ReferenceNoun};
-use crate::effect::{Amount, Objects, Players, Recipients};
+use crate::effect::{Amount, Objects, PaidAmount, Players, Recipients};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -54,7 +54,7 @@ impl Ctx {
             return format!("{this} enters with {counters} on it for each time {cast}");
         }
         // Gluttonous Hellkite's "two +1/+1 counters on it for each creature sacrificed this way".
-        if let Amount::Times(times, &Amount::SacrificedForSpell) = n {
+        if let Amount::Times(times, &Amount::Paid(PaidAmount::SacrificedForSpell)) = n {
             let counters = super::super::words::counted(times, &singular, &format!("{singular}s"));
             return format!(
                 "{this} enters with {counters} on it for each creature sacrificed this way"
@@ -67,7 +67,9 @@ impl Ctx {
             return format!("{this} enters with X {singular}s on it, where X is {noted}");
         }
         // Glinting Creeper's "two +1/+1 counters on it for each color of mana spent to cast it".
-        if let Amount::ColorsSpent | Amount::Times(_, &Amount::ColorsSpent) = n {
+        if let Amount::Paid(PaidAmount::ColorsSpent)
+        | Amount::Times(_, &Amount::Paid(PaidAmount::ColorsSpent)) = n
+        {
             let times = if let Amount::Times(times, _) = n {
                 times
             } else {
@@ -232,7 +234,7 @@ impl Ctx {
                 with_article(&singular)
             );
         }
-        if let Amount::ManaSpent(Objects::This) = n {
+        if let Amount::Paid(PaidAmount::ManaSpent(Objects::This)) = n {
             return format!(
                 "{this} enters with a number of {singular}s on it equal to the amount of mana \
                  spent to cast it"
@@ -251,13 +253,13 @@ impl Ctx {
                 self.amount(n)
             );
         }
-        if let Amount::TimesKicked = n {
+        if let Amount::Paid(PaidAmount::TimesKicked) = n {
             return format!(
                 "{this} enters with {} on it for each time it was kicked",
                 with_article(&singular)
             );
         }
-        if let Amount::Times(each, &Amount::TimesKicked) = n {
+        if let Amount::Times(each, &Amount::Paid(PaidAmount::TimesKicked)) = n {
             let number = super::super::words::number(each);
             return format!(
                 "{this} enters with {number} {singular}s on it for each time it was kicked"

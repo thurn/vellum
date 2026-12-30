@@ -307,7 +307,7 @@ pub enum Rewrite {
     /// "As this permanent enters, note your life total."
     NoteLifeTotal,
     /// "As this permanent enters, pay any amount of life" ([`Replacement::pay_life_as_enters`]). The
-    /// permanent remembers what was paid ([`crate::Amount::EntryLifePaid`]).
+    /// permanent remembers what was paid ([`crate::PaidAmount::EntryLifePaid`]).
     PayLifeAsEnters,
     /// "As this enters, you lose this much life" ([`Replacement::loses_life_as_enters`]). It
     /// isn't a trigger. The amount is a fixed number or the controller's life total.

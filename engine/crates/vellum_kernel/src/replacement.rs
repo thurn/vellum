@@ -443,14 +443,14 @@ fn kinds(
                         vellum_card::Quality::CreatureType,
                         &Objects::All { zone: Zone::Battlefield, .. },
                     )
-                    | &vellum_card::Amount::ManaSpentFrom {
+                    | &vellum_card::Amount::Paid(vellum_card::PaidAmount::ManaSpentFrom {
                         objects: Objects::Those,
                         ..
-                    }
-                    | &vellum_card::Amount::ManaSpentFromType {
+                    })
+                    | &vellum_card::Amount::Paid(vellum_card::PaidAmount::ManaSpentFromType {
                         objects: Objects::Those,
                         ..
-                    }
+                    })
                     | &vellum_card::Amount::Count(&Objects::All {
                         zone: Zone::Battlefield,
                         ..

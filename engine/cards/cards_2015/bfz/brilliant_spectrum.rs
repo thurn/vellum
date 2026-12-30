@@ -5,7 +5,7 @@
 //! Converge — Draw X cards, where X is the number of colors of mana spent to cast this spell. Then
 //! discard two cards.
 // End of the generated card header.
-// Provisional (unread 0eb2737b6738, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread bf657b6abcbb, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::BrilliantSpectrum
     .abilities(&[Ability::spell().where_x().effect(&sequence(&[
         Effect::Draw {
             player: you(),
-            count: Amount::ColorsSpent,
+            count: Amount::Paid(PaidAmount::ColorsSpent),
         },
         discard(you(), 2),
     ]))])

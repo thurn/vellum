@@ -1,5 +1,5 @@
 //! What an ability reads of a payment or an instruction before it: the life paid to activate the
-//! ability it triggered on ([`Amount::LifePaidToActivate`]), and every token its own resolution
+//! ability it triggered on ([`PaidAmount::LifePaidToActivate`]), and every token its own resolution
 //! has created ([`Objects::CreatedThisWay`]), with test-only cards.
 
 use vellum_card::prelude::*;
@@ -28,13 +28,13 @@ static LEDGER: CardDef = card(
         .types(Types::ENCHANTMENT)
         .abilities(&[Ability::triggered(&Trigger::activates(Players::You))
             .only_if(&Condition::Compare(
-                Amount::LifePaidToActivate(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::LifePaidToActivate(Objects::TriggeredOn)),
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             ))
             .effect(&Effect::Draw {
                 player: you(),
-                count: Amount::LifePaidToActivate(Objects::TriggeredOn),
+                count: Amount::Paid(PaidAmount::LifePaidToActivate(Objects::TriggeredOn)),
             })])],
 );
 static IMP: CardDef = card(

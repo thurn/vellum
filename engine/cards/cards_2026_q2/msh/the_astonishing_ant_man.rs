@@ -6,7 +6,7 @@
 //! {2}{G}, {T}, Remove any number of +1/+1 counters from The Astonishing Ant-Man: Create that many
 //! 1/1 green Insect creature tokens.
 // End of the generated card header.
-// Provisional (unread f6ace76627d2, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 5bb6c84b844f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: The Astonishing Ant-Man
@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::TheAstonishingAntMan
         .effect(&create_tokens_arriving(
             you(),
             &INSECT,
-            Amount::CountersPaid,
+            Amount::Paid(PaidAmount::CountersPaid),
             Arrival::NONE,
         )),
     ])

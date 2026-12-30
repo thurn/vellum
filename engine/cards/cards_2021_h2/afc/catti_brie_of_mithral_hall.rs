@@ -36,7 +36,7 @@ pub static CARD: CardDef = Printed::CattiBrieOfMithralHall
         ])))
         .effect(&Effect::DealDamage {
             to: Recipients::Permanents(target()),
-            amount: Amount::CountersPaid,
+            amount: Amount::Paid(PaidAmount::CountersPaid),
         }),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])

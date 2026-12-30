@@ -7,7 +7,7 @@
 //! Flashback {6}{R}{W} (You may cast this card from your graveyard for its flashback cost. Then
 //! exile it.)
 // End of the generated card header.
-// Provisional (unread 2caa356d2ca0, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 32b23406cf09, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::MoltenNote
         .effect(&sequence(&[
             Effect::DealDamage {
                 to: Recipients::Permanents(target()),
-                amount: Amount::ManaSpent(Objects::This),
+                amount: Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
             },
             Effect::Untap(permanents(Filter::All(&[
                 Filter::Types(Types::CREATURE),

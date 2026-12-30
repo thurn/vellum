@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::BlackManaBattery
             ]),
             &[
                 Term::one(ManaColor::Black),
-                Term::counted(ManaColor::Black, Amount::CountersPaid),
+                Term::counted(ManaColor::Black, Amount::Paid(PaidAmount::CountersPaid)),
             ],
         ),
     ])

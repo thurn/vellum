@@ -2,7 +2,8 @@
 //! enters with, what it copies, and what is chosen as it enters.
 
 use vellum_card::{
-    Amount, CounterKind, Duration, EntryAction, Modification, Replacement, Rewrite, Zone,
+    Amount, CounterKind, Duration, EntryAction, Modification, PaidAmount, Replacement, Rewrite,
+    Zone,
 };
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands, targets};
@@ -46,8 +47,7 @@ pub(super) fn counter_rewrites(
                         .collect(),
                 ),
                 // An entry replacement accepts a fixed count but no arithmetic expression.
-                Amount::TimesKicked
-                | Amount::SacrificedForSpell
+                Amount::Paid(PaidAmount::TimesKicked | PaidAmount::SacrificedForSpell)
                 | Amount::NotedOnSpell(_)
                 | Amount::ManaValue(_) => here(
                     "Amount",

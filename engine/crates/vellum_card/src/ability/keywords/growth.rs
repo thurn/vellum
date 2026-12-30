@@ -12,7 +12,9 @@
 
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Comparison, Condition, Effect, KeywordEffect, Objects, Players};
+use crate::effect::{
+    Amount, Comparison, Condition, Effect, KeywordEffect, Objects, PaidAmount, Players,
+};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::index::SpecIx;
 use crate::target::TargetSpec;
@@ -65,12 +67,12 @@ static INCREMENT_CONDITION: Condition = Condition::All(&[
     Condition::Is(Objects::This, Filter::Types(Types::CREATURE)),
     Condition::Any(&[
         Condition::Compare(
-            Amount::ManaSpent(Objects::TriggeredOn),
+            Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
             Comparison::MoreThan,
             Amount::Power(Objects::This),
         ),
         Condition::Compare(
-            Amount::ManaSpent(Objects::TriggeredOn),
+            Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
             Comparison::MoreThan,
             Amount::Toughness(Objects::This),
         ),

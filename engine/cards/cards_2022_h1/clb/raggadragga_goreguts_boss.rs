@@ -28,7 +28,7 @@ pub static CARD: CardDef = Printed::RaggadraggaGoregutsBoss
         .effect(&Effect::Untap(Objects::TriggeredOn)),
         Ability::triggered(&Trigger::casts(Players::You, Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::AtLeast,
                 Amount::Fixed(7),
             ))

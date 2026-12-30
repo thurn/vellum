@@ -409,7 +409,7 @@ with_first_capabilities! {
     /// the counters on a card off the battlefield are read with its characteristics.
     KeepsCounters = 372,
     /// A card reads the toughness of the creature sacrificed for a spell's emerge cost
-    /// ([`vellum_card::Amount::EmergeToughness`]), so paying that cost writes
+    /// ([`vellum_card::PaidAmount::EmergeToughness`]), so paying that cost writes
     /// [`crate::Memo::EmergeToughness`] and the permanent the spell becomes keeps it.
     ReadsEmergeToughness = 370,
     /// A card compares creature types with the creatures that convoked its spell
@@ -456,7 +456,7 @@ with_first_capabilities! {
     /// A card counts the players attacked this combat ([`Amount::PlayersAttacked`]), so a trigger
     /// on one creature's attack records how many there are where its ability asks.
     CountsPlayersAttacked = 382,
-    /// A card counts the creatures tapped to pay for one crew ability ([`Amount::CrewPaymentCount`]),
+    /// A card counts the creatures tapped to pay for one crew ability ([`PaidAmount::CrewPaymentCount`]),
     /// so the ability keeps their number where it would keep X, and its Vehicle's trigger on becoming
     /// crewed records it.
     CountsCrewPayment = 431,

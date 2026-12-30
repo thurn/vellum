@@ -125,7 +125,7 @@ def test_shrink_all_by_the_colors_spent() -> None:
     assert drafted.effects[0] == (
         "modify(permanents(Filter::All(&[Filter::Types(Types::CREATURE), "
         "Filter::Whose(&Players::EachOpponent)])), "
-        "&[Modification::minus_pt_by(&Amount::ColorsSpent, &Amount::Fixed(0))], "
+        "&[Modification::minus_pt_by(&Amount::Paid(PaidAmount::ColorsSpent), &Amount::Fixed(0))], "
         "Duration::EndOfTurn)"
     )
 

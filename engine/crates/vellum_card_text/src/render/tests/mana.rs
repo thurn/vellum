@@ -1,6 +1,6 @@
 use crate::prelude::{
-    Ability, Amount, Effect, add_mana_in_any_combination, add_mana_of_one_color, draw, sequence,
-    you,
+    Ability, Amount, Effect, PaidAmount, add_mana_in_any_combination, add_mana_of_one_color, draw,
+    sequence, you,
 };
 use crate::render::render_ability;
 
@@ -475,7 +475,7 @@ fn snow_symbols_render_in_costs_and_as_the_mana_spent() {
     use crate::prelude::{Condition, gain_life, mana};
     static AMOUNT: Effect = Effect::GainLife {
         player: you(),
-        amount: Amount::SnowManaSpent,
+        amount: Amount::Paid(PaidAmount::SnowManaSpent),
     };
     static ONE: Effect = gain_life(you(), 1);
     static IF: Effect = Effect::If {

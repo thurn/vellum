@@ -26,7 +26,7 @@ const RETURN: Effect = sequence(&[
                 Filter::stat(
                     Stat::ManaValue,
                     Comparison::AtMost,
-                    StatValue::Amount(&Amount::SnowManaSpent),
+                    StatValue::Amount(&Amount::Paid(PaidAmount::SnowManaSpent)),
                 ),
             ]),
         ),

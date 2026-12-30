@@ -7,7 +7,7 @@
 use super::paid_object::names_only_how_many;
 use vellum_card::{
     Ability, AbilityKind, Amount, Chosen, Condition, CostAction, CostPart, Face, Filter, Measure,
-    Node, Objects, Quality, StatValue,
+    Node, Objects, PaidAmount, Quality, StatValue,
 };
 
 /// How many times `a` reads how many objects a cost took.
@@ -32,7 +32,10 @@ pub(super) fn loses_unattached_from(a: &Ability) -> bool {
         if let Node::Condition(&Condition::UnattachedFrom(filter)) = node {
             differs |= asked.replace(filter).is_some_and(|other| other != filter);
         }
-        reads_x |= matches!(node, Node::Amount(Amount::X | Amount::TotalPowerPaid));
+        reads_x |= matches!(
+            node,
+            Node::Amount(Amount::X | Amount::Paid(PaidAmount::TotalPowerPaid))
+        );
     });
     if asked.is_none() {
         return false;
@@ -77,16 +80,18 @@ pub(super) fn asks_only_what_it_was(a: &Ability) -> bool {
     references == answered
 }
 
-/// Whether `a` reads the total power of what a cost sacrificed ([`Amount::TotalPowerPaid`]), which
+/// Whether `a` reads the total power of what a cost sacrificed ([`PaidAmount::TotalPowerPaid`]), which
 /// only a spell keeps ([`keeps`]).
 pub(super) fn reads(a: &Ability) -> bool {
     let mut reads = false;
-    a.walk(&mut |node| reads |= matches!(node, Node::Amount(Amount::TotalPowerPaid)));
+    a.walk(&mut |node| {
+        reads |= matches!(node, Node::Amount(Amount::Paid(PaidAmount::TotalPowerPaid)));
+    });
     reads
 }
 
 /// Whether the engine keeps what the spell ability `a` of `face` reads of what a cost took, where
-/// that is the total power of the creatures sacrificed ([`Amount::TotalPowerPaid`]): the one part
+/// that is the total power of the creatures sacrificed ([`PaidAmount::TotalPowerPaid`]): the one part
 /// of the additional cost paid with objects sacrifices any number of permanents
 /// ([`CostPart::sacrifice_any_number`]) or all of a kind ([`CostPart::sacrifice_all`]). The spell
 /// keeps the total as its X, so no cost it may be
@@ -128,7 +133,7 @@ fn reads_x(a: &Ability) -> bool {
     a.walk(&mut |node| {
         reads |= matches!(
             node,
-            Node::Amount(Amount::X | Amount::TotalPowerPaid)
+            Node::Amount(Amount::X | Amount::Paid(PaidAmount::TotalPowerPaid))
                 | Node::Filter(Filter::Stat {
                     value: StatValue::X | StatValue::XPlus(_),
                     ..
@@ -268,7 +273,7 @@ mod tests {
         player: Players::You,
         token: &TOKEN,
         count: Amount::Fixed(1),
-        size: Amount::TotalPowerPaid,
+        size: Amount::Paid(PaidAmount::TotalPowerPaid),
     };
     static EFFECT: Effect = Effect::CreateSizedTokens(&SIZED);
 
@@ -379,7 +384,7 @@ mod tests {
             player: Players::You,
             amount: Amount::Sum(
                 &Amount::Count(&Objects::Paid(CostAction::Sacrifice)),
-                &Amount::TotalPowerPaid,
+                &Amount::Paid(PaidAmount::TotalPowerPaid),
             ),
         };
         assert!(keeps_how_many(&SACRIFICES, &gains(&SACRIFICED)));

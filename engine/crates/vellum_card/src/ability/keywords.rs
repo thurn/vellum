@@ -57,7 +57,7 @@ use crate::effect::build::{
 };
 use crate::effect::{
     Amount, Arrival, Attacking, CastTerms, Comparison, Condition, Effect, ExileMatch, Found,
-    LibraryPosition, Objects, Players, PutOnto, StackEffect,
+    LibraryPosition, Objects, PaidAmount, Players, PutOnto, StackEffect,
 };
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone, ZoneSet};
@@ -297,14 +297,14 @@ impl Ability {
     pub const fn replicate() -> Ability {
         const COPY: Effect = Effect::CopySpell {
             spells: Objects::This,
-            count: Amount::TimesReplicated,
+            count: Amount::Paid(PaidAmount::TimesReplicated),
             except: None,
             new_targets: true,
             controller: Players::You,
         };
         Ability::triggered(&Trigger::CAST)
             .only_if(&Condition::Compare(
-                Amount::TimesReplicated,
+                Amount::Paid(PaidAmount::TimesReplicated),
                 Comparison::AtLeast,
                 Amount::Fixed(1),
             ))
@@ -318,7 +318,7 @@ impl Ability {
             self.body(),
             crate::Behavior::Data(Effect::CopySpell {
                 spells: Objects::This,
-                count: Amount::TimesReplicated,
+                count: Amount::Paid(PaidAmount::TimesReplicated),
                 except: None,
                 new_targets: true,
                 controller: Players::You,

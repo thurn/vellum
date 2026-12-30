@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::UrborgLhurgoyf
     .abilities(&[
         Ability::replacing(&Replacement::this_enters(Rewrite::Also)).effect(&Effect::Mill {
             player: Players::You,
-            count: Amount::Times(3, &Amount::TimesKicked),
+            count: Amount::Times(3, &Amount::Paid(PaidAmount::TimesKicked)),
         }),
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,

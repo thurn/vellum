@@ -371,7 +371,7 @@ pub enum Condition {
     /// Mana from such a permanent paid for it. [Rules](super::casting_docs#activationspentfrom).
     ActivationSpentFrom(crate::Subtype),
     /// "If {S} was spent to cast this spell", of the object itself, on the stack or as the permanent
-    /// enters: whether [`Amount::SnowManaSpent`] is one or more. Berg Strider.
+    /// enters: whether [`PaidAmount::SnowManaSpent`] is one or more. Berg Strider.
     SpentSnowMana,
     /// "If {S} of any of that spell's colors was spent to cast it", of the spell that a "whenever you
     /// cast" ability triggered on: whether some mana a snow permanent made, spent on the spell, was of

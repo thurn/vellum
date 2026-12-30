@@ -22,7 +22,7 @@ static FIRST_WURM: SizedTokens = SizedTokens {
     player: you(),
     token: &PHYREXIAN_WURM,
     count: Amount::Fixed(1),
-    size: Amount::ManaSpent(Objects::This),
+    size: Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
 };
 static MORE_WURMS: SizedTokens = SizedTokens {
     count: Amount::PlayersWho(

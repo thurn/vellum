@@ -263,7 +263,9 @@ impl Filter {
     pub const fn reads_mana_spent(&self) -> bool {
         matches!(
             self.reads_amount(),
-            Some(crate::Amount::ManaSpent(crate::Objects::This))
+            Some(crate::Amount::Paid(crate::PaidAmount::ManaSpent(
+                crate::Objects::This
+            )))
         )
     }
 

@@ -1544,11 +1544,12 @@ per symbol), in `casting/phyrexian.rs`, and only in a game with
 `Capability::Phyrexian`. The rollout pays life only for a symbol it cannot pay
 with mana, and only while more than 5 life remains. `Memo::ColorsSpent` records
 the colors of the mana spent on a spell, a bit per color, for
-`Amount::ColorsSpent` (converge, and Prismatic Ending's mana-value limit). It is
-written only in a game with `Capability::ColorsSpent`, and a copy of the spell
-has none. An activated ability that reads the colors or the sources of the mana
-spent on it (`Amount::ActivationColorsSpent`, `Condition::ActivationSpentFrom`)
-keeps them on its stack entry in the place of its X, which it may not have.
+`PaidAmount::ColorsSpent` (converge, and Prismatic Ending's mana-value limit).
+It is written only in a game with `Capability::ColorsSpent`, and a copy of the
+spell has none. An activated ability that reads the colors or the sources of the
+mana spent on it (`PaidAmount::ActivationColorsSpent`,
+`Condition::ActivationSpentFrom`) keeps them on its stack entry in the place of
+its X, which it may not have.
 
 What becomes a decision:
 

@@ -1,4 +1,4 @@
-//! Mana counted by what made it (`Amount::ManaSpentFrom`), as "for each mana from a Cave spent
+//! Mana counted by what made it (`PaidAmount::ManaSpentFrom`), as "for each mana from a Cave spent
 //! to cast it" ([CR 106.3]): "the source of that mana is the source of that ability".
 //!
 //! [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
@@ -7,8 +7,8 @@ use vellum_card::effect::build::{destroy, target, you};
 use vellum_card::{
     Ability, Added, AlsoPays, Amount, CardDef, Comparison, Condition, Cost, CostPart, Effect, Face,
     Filter, Keywords, LayerSpec, ManaChange, ManaColor, ManaRestriction, ManaSet, Modification,
-    Objects, PlayerRules, Replacement, Subtype, Subtypes, Tapped, TargetSpec, Trigger, Types,
-    ZoneSet, card, mana,
+    Objects, PaidAmount, PlayerRules, Replacement, Subtype, Subtypes, Tapped, TargetSpec, Trigger,
+    Types, ZoneSet, card, mana,
 };
 use vellum_kernel::mana_memory::Keeps;
 
@@ -17,10 +17,10 @@ use super::events::resolve_all;
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Payment, PlayerSet, Profile};
 
-const CAVE_MANA: Amount = Amount::ManaSpentFrom {
+const CAVE_MANA: Amount = Amount::Paid(PaidAmount::ManaSpentFrom {
     objects: Objects::This,
     from: Subtype::Cave,
-};
+});
 
 const GAIN: Effect = Effect::GainLife {
     player: you(),

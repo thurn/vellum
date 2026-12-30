@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::EssenceBottle
         ]))
         .effect(&Effect::GainLife {
             player: you(),
-            amount: Amount::Times(2, &Amount::CountersPaid),
+            amount: Amount::Times(2, &Amount::Paid(PaidAmount::CountersPaid)),
         }),
     ])
     .card();

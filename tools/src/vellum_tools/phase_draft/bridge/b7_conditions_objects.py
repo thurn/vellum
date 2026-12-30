@@ -231,7 +231,7 @@ def mana_color_spent(node: Node, build: Build) -> str:
 
 
 def mana_spent_on_trigger(node: Node, build: Build) -> str:
-    return "Amount::ManaSpent(Objects::TriggeredOn)"
+    return "Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn))"
 
 
 def additional_cost(negated: bool) -> Reader:

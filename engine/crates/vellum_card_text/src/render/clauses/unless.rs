@@ -9,7 +9,7 @@ use crate::CastingKind;
 use crate::Purpose;
 use crate::TriggerEvent;
 use crate::continuous::{Duration, Governed, RuleChange, When};
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, PaidAmount, Players};
 
 /// The condition after "unless" where Oracle text says "[instruction] unless [condition]" for
 /// an instruction done when `condition`, its negation, holds: "unless you attacked this turn",
@@ -64,7 +64,7 @@ pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Con
         )
         // "Then discard a card unless five or more mana was spent to cast that spell."
         | (
-            Condition::Compare(Amount::ManaSpent(_), Comparison::AtLeast, Amount::Fixed(_)),
+            Condition::Compare(Amount::Paid(PaidAmount::ManaSpent(_)), Comparison::AtLeast, Amount::Fixed(_)),
             Effect::Discard { .. },
         ) => Some(inner),
         _ => None,
@@ -244,8 +244,11 @@ impl Ctx {
             inner
         };
         let mut unless = self.condition(*inner);
-        if let Condition::Compare(Amount::ManaSpent(_), Comparison::AtLeast, Amount::Fixed(least)) =
-            *inner
+        if let Condition::Compare(
+            Amount::Paid(PaidAmount::ManaSpent(_)),
+            Comparison::AtLeast,
+            Amount::Fixed(least),
+        ) = *inner
         {
             let least = super::super::words::number(least);
             unless = unless.replacen(&format!("at least {least}"), &format!("{least} or more"), 1);

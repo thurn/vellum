@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::LocalizedDestruction
                     Filter::stat(
                         Stat::Power,
                         Comparison::Equal,
-                        StatValue::Amount(&Amount::CountersPaid),
+                        StatValue::Amount(&Amount::Paid(PaidAmount::CountersPaid)),
                     ),
                 ])),
                 &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],

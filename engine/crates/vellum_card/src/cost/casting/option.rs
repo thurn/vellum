@@ -275,7 +275,7 @@ pub enum CastingOption {
     /// "As an additional cost to cast this spell, you may pay [cost] any number of times", with no
     /// keyword: it isn't a kicker, so the spell is never "kicked". A face may list it twice, "you
     /// may pay [cost] and/or [cost] any number of times", and then its caster announces a number
-    /// for each, in order ([CR 601.2b]). [`crate::Amount::TimesPaid`] reads the numbers. Taste of
+    /// for each, in order ([CR 601.2b]). [`crate::PaidAmount::TimesPaid`] reads the numbers. Taste of
     /// Paradise and Primitive Justice.
     ///
     /// [CR 601.2b]: https://yawgatog.com/resources/magic-rules/#R6012b

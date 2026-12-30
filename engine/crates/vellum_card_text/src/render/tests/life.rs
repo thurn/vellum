@@ -1,6 +1,6 @@
 use crate::prelude::{
-    Ability, Amount, Condition, Effect, Filter, Objects, Players, Types, gain_life, if_then,
-    permanents, you,
+    Ability, Amount, Condition, Effect, Filter, Objects, PaidAmount, Players, Types, gain_life,
+    if_then, permanents, you,
 };
 use crate::render::render_ability;
 
@@ -38,7 +38,7 @@ fn a_condition_on_lost_life_renders_as_its_oracle_clause() {
 fn the_colors_of_mana_spent_render_as_converge_words_them() {
     static GAIN: Effect = Effect::GainLife {
         player: you(),
-        amount: Amount::ColorsSpent,
+        amount: Amount::Paid(PaidAmount::ColorsSpent),
     };
     assert_eq!(
         render_ability(&Ability::spell().effect(&GAIN)),

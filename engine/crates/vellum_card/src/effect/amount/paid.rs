@@ -1,17 +1,32 @@
 //! Whether an amount reads what was paid.
 
-use super::{Amount, DividedTotal};
+use super::{Amount, DividedTotal, PaidAmount};
 
 impl Amount {
     /// Whether it reads what a cost took ([`Objects::Paid`]).
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
     pub const fn names_paid(&self) -> bool {
         match self {
-            Amount::TotalPowerPaid => true,
+            Amount::Paid(PaidAmount::TotalPowerPaid) => true,
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
-            | Amount::CountersPaid
+            | Amount::Paid(
+                PaidAmount::CountersPaid
+                | PaidAmount::TimesReplicated
+                | PaidAmount::SacrificedForSpell
+                | PaidAmount::EmergeToughness
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::TimesKicked
+                | PaidAmount::CrewersThisTurn
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::SnowManaSpent
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::CrewPaymentCount,
+            )
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -34,24 +49,11 @@ impl Amount {
             | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
             | Amount::TwoToTheX
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::CrewersThisTurn
-            | Amount::ColorsSpent
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::PlayersLost => false,
             Amount::Divided { total, .. } | Amount::DividedEvenly { total, .. } => match total {
                 DividedTotal::Fixed(_) | DividedTotal::X => false,
@@ -124,16 +126,18 @@ impl Amount {
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::NotedLifeTotal(objects)
-            | Amount::EntryLifePaid(objects)
-            | Amount::LifePaidToActivate(objects)
+            | Amount::Paid(
+                PaidAmount::EntryLifePaid(objects)
+                | PaidAmount::LifePaidToActivate(objects)
+                | PaidAmount::ManaSpent(objects)
+                | PaidAmount::TimesKickedOf(objects)
+                | PaidAmount::ColorsSpentOf(objects)
+                | PaidAmount::ManaSpentFrom { objects, .. }
+                | PaidAmount::ManaSpentFromType { objects, .. }
+                | PaidAmount::ColorSpent(objects, _),
+            )
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
-            | Amount::ManaSpent(objects)
-            | Amount::TimesKickedOf(objects)
-            | Amount::ColorsSpentOf(objects)
-            | Amount::ManaSpentFrom { objects, .. }
-            | Amount::ManaSpentFromType { objects, .. }
-            | Amount::ColorSpent(objects, _)
             | Amount::Devoured(objects)
             | Amount::DevouredMatching(objects, _)
             | Amount::TimesMutated(objects)

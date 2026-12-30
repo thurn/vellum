@@ -4,7 +4,7 @@
 
 use vellum_card::{
     Ability, AbilityKind, Amount, Condition, CostPart, Exact, Filter, Limit, Node, Objects,
-    Players, Replacement, Stat, StatValue, TargetSpec, Trigger, TriggerEvent, Zone,
+    PaidAmount, Players, Replacement, Stat, StatValue, TargetSpec, Trigger, TriggerEvent, Zone,
 };
 
 mod departed;
@@ -296,15 +296,17 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::CountsFormerAttachments.bit()
         }
         Node::Amount(Amount::PermanentAndSpellColorsThisTurn) => Capability::SpellColorsCast.bit(),
-        Node::Amount(Amount::TimesReplicated) => Capability::Replicate.bit(),
-        Node::Amount(Amount::EmergeToughness) => Capability::ReadsEmergeToughness.bit(),
+        Node::Amount(Amount::Paid(PaidAmount::TimesReplicated)) => Capability::Replicate.bit(),
+        Node::Amount(Amount::Paid(PaidAmount::EmergeToughness)) => {
+            Capability::ReadsEmergeToughness.bit()
+        }
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
             Capability::ReadsDepartedSpell.bit()
         }
         // "That spell's colors", "if it is a Lesson": kept as it leaves the stack (see CR 608.2h).
         Node::Amount(
             Amount::ColorsOf(Objects::TriggeredOn)
-            | Amount::TimesKickedOf(_)
+            | Amount::Paid(PaidAmount::TimesKickedOf(_))
             | Amount::TriggeringX
             | Amount::TriggeringTargets,
         )
@@ -323,36 +325,38 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
         Node::Amount(Amount::PlayersLost) => Capability::PlayersLost.bit(),
         Node::Amount(Amount::PlayersAttacked) => Capability::CountsPlayersAttacked.bit(),
-        Node::Amount(Amount::CrewPaymentCount) => Capability::CountsCrewPayment.bit(),
+        Node::Amount(Amount::Paid(PaidAmount::CrewPaymentCount)) => {
+            Capability::CountsCrewPayment.bit()
+        }
         Node::Condition(Condition::HadToAttackThisCombat(_)) => {
             Capability::ReadsForcedAttacks.bit()
         }
-        Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent)
+        Node::Amount(Amount::Paid(PaidAmount::ColorsSpent | PaidAmount::ActivationColorsSpent))
         | Node::Filter(Filter::SharesColorWithActivationMana) => Capability::ColorsSpent.bit(),
         // What was spent on a spell countered in response is kept as it leaves (see CR 608.2h).
-        Node::Amount(Amount::ColorsSpentOf(Objects::TriggeredOn)) => {
+        Node::Amount(Amount::Paid(PaidAmount::ColorsSpentOf(Objects::TriggeredOn))) => {
             Capability::ColorsSpent.bit()
                 | Capability::ColorsSpentOnAnySpell.bit()
                 | Capability::ReadsDepartedTriggeringSpell.bit()
         }
-        Node::Amount(Amount::ColorsSpentOf(_)) => {
+        Node::Amount(Amount::Paid(PaidAmount::ColorsSpentOf(_))) => {
             Capability::ColorsSpent.bit() | Capability::ColorsSpentOnAnySpell.bit()
         }
-        Node::Amount(
-            Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::ActivationManaFrom(_)
-            | Amount::SnowManaSpent,
-        )
+        Node::Amount(Amount::Paid(
+            PaidAmount::ManaSpentFrom { .. }
+            | PaidAmount::ManaSpentFromType { .. }
+            | PaidAmount::ActivationManaFrom(_)
+            | PaidAmount::SnowManaSpent,
+        ))
         | Node::Condition(
             Condition::ActivationSpentFrom(_)
             | Condition::SpentSnowMana
             | Condition::SpentSnowManaOfSpellsColor,
         ) => Capability::MarksMana.bit(),
-        Node::Amount(Amount::ManaSpent(Objects::This))
+        Node::Amount(Amount::Paid(PaidAmount::ManaSpent(Objects::This)))
         | Node::Condition(Condition::SpentMana(_)) => Capability::ManaSpent.bit(),
         // What was spent on a spell countered in response is kept as it leaves (see CR 608.2h).
-        Node::Amount(Amount::ManaSpent(Objects::TriggeredOn)) => {
+        Node::Amount(Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn))) => {
             Capability::ManaSpent.bit()
                 | Capability::ManaSpentOnAnySpell.bit()
                 | Capability::ReadsDepartedTriggeringSpell.bit()
@@ -361,12 +365,14 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         // records what was spent on it and the permanent it becomes remembers that. So too of one
         // color: a permanent that enters as a copy counts what was spent on the card that became
         // it, which does not read it itself.
-        Node::Amount(Amount::ManaSpentOnEntrants | Amount::ColorSpent(..)) => {
+        Node::Amount(Amount::Paid(
+            PaidAmount::ManaSpentOnEntrants | PaidAmount::ColorSpent(..),
+        )) => {
             Capability::ManaSpent.bit()
                 | Capability::ManaSpentOnAnySpell.bit()
                 | Capability::EntersReadingManaSpent.bit()
         }
-        Node::Amount(Amount::ManaSpent(_)) => {
+        Node::Amount(Amount::Paid(PaidAmount::ManaSpent(_))) => {
             Capability::ManaSpent.bit() | Capability::ManaSpentOnAnySpell.bit()
         }
         Node::Condition(Condition::DrewInDrawStep(_)) => Capability::DrewInDrawStep.bit(),
@@ -571,7 +577,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsRevealed.bit()
         }
         Node::Objects(Objects::Paid(_) | Objects::ExiledForThisCost | Objects::Sacrificed)
-        | Node::Amount(Amount::TotalPowerPaid | Amount::SacrificedMatching(_)) => {
+        | Node::Amount(Amount::Paid(PaidAmount::TotalPowerPaid) | Amount::SacrificedMatching(_)) => {
             Capability::ReadsPaid.bit()
         }
         Node::Objects(Objects::DestroyedBySpell)
@@ -623,7 +629,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Objects::This,
             Filter::Tapped | Filter::Not(Filter::Tapped),
         )) => Capability::ReadsTappedSource.bit(),
-        Node::Filter(Filter::CrewedByThisThisTurn) | Node::Amount(Amount::CrewersThisTurn) => {
+        Node::Filter(Filter::CrewedByThisThisTurn)
+        | Node::Amount(Amount::Paid(PaidAmount::CrewersThisTurn)) => {
             Capability::ReadsCrewedBy.bit()
         }
         Node::Filter(Filter::CrewedOrSaddledThisThisTurn) => {
@@ -680,8 +687,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Players::Chosen | Players::YouAndChosen | Players::OneOfChosen | Players::OtherChosen,
         )
         | Node::Amount(Amount::ChosenNumber) => Capability::ReadsChosen.bit(),
-        Node::Amount(Amount::LifePaidToActivate(_)) => Capability::ReadsActivationLife.bit(),
-        Node::Amount(Amount::EntryLifePaid(_)) => Capability::NotesForSource.bit(),
+        Node::Amount(Amount::Paid(PaidAmount::LifePaidToActivate(_))) => {
+            Capability::ReadsActivationLife.bit()
+        }
+        Node::Amount(Amount::Paid(PaidAmount::EntryLifePaid(_))) => {
+            Capability::NotesForSource.bit()
+        }
         // "Its owner" of a token that has ceased to exist is kept with its last-known row.
         Node::Players(
             Players::ControllerOf(Objects::TriggeredOn | Objects::Carried)

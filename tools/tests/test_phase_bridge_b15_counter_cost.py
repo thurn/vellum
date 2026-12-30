@@ -36,7 +36,7 @@ def test_mana_for_each_of_any_number_of_counters() -> None:
     assert read("fountain of cho", 1) == (
         "Ability::mana_of(Cost::of_parts(&[CostPart::TAP, "
         "CostPart::remove_any_number(CounterKind::Storage)]), "
-        "&[Term::counted(ManaColor::White, Amount::CountersPaid)])"
+        "&[Term::counted(ManaColor::White, Amount::Paid(PaidAmount::CountersPaid))])"
     )
 
 
@@ -45,7 +45,7 @@ def test_mana_and_an_additional_mana_for_each_counter() -> None:
         "Ability::mana_of(Cost::of_parts(&[CostPart::TAP, "
         "CostPart::remove_any_number(CounterKind::Charge)]), "
         "&[Term::one(ManaColor::Black), "
-        "Term::counted(ManaColor::Black, Amount::CountersPaid)])"
+        "Term::counted(ManaColor::Black, Amount::Paid(PaidAmount::CountersPaid))])"
     )
 
 
@@ -73,11 +73,13 @@ def test_an_effect_counts_the_counters_removed() -> None:
         "Ability::activated(Cost::of_parts(&[CostPart::TAP, "
         "CostPart::remove_all(CounterKind::Elixir)]))"
         ".effect(&Effect::GainLife { player: you(), "
-        "amount: Amount::Times(2, &Amount::CountersPaid) })"
+        "amount: Amount::Times(2, &Amount::Paid(PaidAmount::CountersPaid)) })"
     )
-    assert "amount: Amount::CountersPaid" in read("geistflame reservoir", 0)
+    assert "amount: Amount::Paid(PaidAmount::CountersPaid)" in read(
+        "geistflame reservoir", 0
+    )
     # The token made first is not what "removed this way" counts.
-    assert "count: Amount::CountersPaid" in read("geometric nexus", 0)
+    assert "count: Amount::Paid(PaidAmount::CountersPaid)" in read("geometric nexus", 0)
 
 
 def test_a_loyalty_ability_costs_x() -> None:

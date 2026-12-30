@@ -9,7 +9,7 @@ use crate::ChosenKind;
 use crate::Duration;
 use crate::continuous::{Modification, PtSigns};
 use crate::effect::{
-    Amount, Comparison, Condition, Effect, KeywordEffect, Objects, Players, PutOnto,
+    Amount, Comparison, Condition, Effect, KeywordEffect, Objects, PaidAmount, Players, PutOnto,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -286,7 +286,7 @@ impl Ctx {
                         },
                         Effect::Draw {
                             player: Players::ThatPlayer,
-                            count: Amount::CountersPaid,
+                            count: Amount::Paid(PaidAmount::CountersPaid),
                         },
                     ],
                 ),
@@ -297,7 +297,7 @@ impl Ctx {
         if players != Players::EachPlayer {
             return None;
         }
-        let cards = self.count_of(Amount::CountersPaid, "card", "cards");
+        let cards = self.count_of(Amount::Paid(PaidAmount::CountersPaid), "card", "cards");
         let condition = self.condition(condition);
         Some(format!(
             "each player may exile their hand and draw {cards}. If {condition}, you may play \

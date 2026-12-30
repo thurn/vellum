@@ -13,7 +13,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::GnarlidPack
     .abilities(&[Ability::replacing(&Replacement::enters_with_counters(
         CounterKind::PlusOne,
-        &Amount::TimesKicked,
+        &Amount::Paid(PaidAmount::TimesKicked),
     ))])
     .casting(&[CastingOption::Multikicker(mana("{1}{G}"))])
     .card();

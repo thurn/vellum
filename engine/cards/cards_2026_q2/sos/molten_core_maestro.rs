@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::MoltenCoreMaestro
                 add_counters(this(), CounterKind::PlusOne, 1),
                 if_then(
                     Condition::Compare(
-                        Amount::ManaSpent(Objects::TriggeredOn),
+                        Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                         Comparison::AtLeast,
                         Amount::Fixed(5),
                     ),

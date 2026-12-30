@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::GlintingCreeper
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::Times(2, &Amount::ColorsSpent),
+            &Amount::Times(2, &Amount::Paid(PaidAmount::ColorsSpent)),
         )),
         Ability::rule_change(&blocked_by(
             Objects::This,

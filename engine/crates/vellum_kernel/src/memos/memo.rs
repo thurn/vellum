@@ -180,10 +180,10 @@ pub enum Memo<L: Layout = Small> {
     Modes(ModePicks),
     /// The colors of mana spent to cast the spell on the stack, a bit per color in the order
     /// of `vellum_card`'s `ManaColor` (colorless has none), for its effect's
-    /// `Amount::ColorsSpent`. Never 0. Written only in a game with a card that reads it
+    /// `PaidAmount::ColorsSpent`. Never 0. Written only in a game with a card that reads it
     /// ([`crate::Capability::ColorsSpent`]); a copy of the spell has none.
     ColorsSpent(u8),
-    /// Total mana spent to cast the spell or permanent (`Amount::ManaSpent`, `Condition::SpentMana`).
+    /// Total mana spent to cast the spell or permanent (`PaidAmount::ManaSpent`, `Condition::SpentMana`).
     ManaSpent(L::Count),
     /// Per-color mana spent to cast the spell or permanent (`Condition::SpentMana`). Never 0.
     ColorSpent(ManaColor, L::Count),
@@ -419,7 +419,7 @@ pub enum Memo<L: Layout = Small> {
     TurnedFaceDown,
     /// How much of the mana spent to cast the spell or permanent was made by a permanent of the
     /// subtype or card type whose mark has this number ([`crate::GameTable::mana_marks`]), for
-    /// `Amount::ManaSpentFrom` and `Amount::ManaSpentFromType`. Never 0. Written only in a game with a card that reads it
+    /// `PaidAmount::ManaSpentFrom` and `PaidAmount::ManaSpentFromType`. Never 0. Written only in a game with a card that reads it
     /// ([`crate::Capability::MarksMana`]); a copy of the spell has none.
     ManaSpentFrom(u8, L::Count),
     /// The creature type a player secretly chose for this permanent, by the game's number for it
@@ -729,7 +729,7 @@ pub enum Memo<L: Layout = Small> {
     LastExiled(Link<L>),
     /// The toughness, as it last existed on the battlefield (see CR 608.2h), of the creature
     /// sacrificed to pay this spell's emerge cost, or of the spell that became this permanent
-    /// ([`vellum_card::Amount::EmergeToughness`]; see CR 702.119a). Never 0: a creature of 0 or
+    /// ([`vellum_card::PaidAmount::EmergeToughness`]; see CR 702.119a). Never 0: a creature of 0 or
     /// less toughness leaves none, and [`vellum_card::CastingKind::Emerge`] says whether the cost
     /// was paid. A copy of the spell has it too ([`State::copy_what_paid`]). Written only with
     /// [`crate::Capability::ReadsEmergeToughness`].

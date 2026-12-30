@@ -193,7 +193,7 @@ pub(crate) struct Registers<L: Layout> {
     /// ([`vellum_card::Objects::PutIntoGraveyardThisWay`]), kept in a game with a card that reads it.
     pub(crate) put_into_graveyard: Vec<ObjectRef<L>>,
     /// How many counters the last payment of any number of them paid
-    /// ([`vellum_card::Amount::CountersPaid`]).
+    /// ([`vellum_card::PaidAmount::CountersPaid`]).
     pub(crate) counters_paid: L::Count,
     /// The X its payer chose for the last payment of a cost with {X} in it, which
     /// [`vellum_card::Amount::X`] reads from then on. None until such a payment.

@@ -2,7 +2,7 @@
 //! each other player".
 
 use super::super::Ctx;
-use crate::effect::{Amount, Comparison, Condition, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Objects, PaidAmount, Players};
 
 impl Ctx {
     /// "If five or more mana was spent to cast that spell": a check of the triggering spell's
@@ -10,7 +10,7 @@ impl Ctx {
     /// to cast it" instead. `None` for any other condition.
     pub(in crate::render) fn spent_or_more(&mut self, condition: Condition) -> Option<String> {
         let Condition::Compare(
-            Amount::ManaSpent(spell @ Objects::TriggeredOn),
+            Amount::Paid(PaidAmount::ManaSpent(spell @ Objects::TriggeredOn)),
             Comparison::AtLeast,
             Amount::Fixed(n),
         ) = condition
@@ -65,7 +65,7 @@ impl Ctx {
             return said;
         }
         // "If mana from a Treasure was spent to cast it".
-        if matches!(left, Amount::ManaSpentFrom { .. })
+        if matches!(left, Amount::Paid(PaidAmount::ManaSpentFrom { .. }))
             && matches!(
                 (comparison, right),
                 (Comparison::MoreThan, Amount::Fixed(0)) | (Comparison::AtLeast, Amount::Fixed(1))
@@ -77,14 +77,20 @@ impl Ctx {
             }
         }
         // "If none of them were cast or no mana was spent to cast them".
-        if let (Amount::ManaSpentOnEntrants, Comparison::Equal, Amount::Fixed(0)) =
-            (left, comparison, right)
+        if let (
+            Amount::Paid(PaidAmount::ManaSpentOnEntrants),
+            Comparison::Equal,
+            Amount::Fixed(0),
+        ) = (left, comparison, right)
         {
             return "none of them were cast or no mana was spent to cast them".to_owned();
         }
         // "If the amount of mana spent to cast that spell was less than its mana value".
-        if let (Amount::ManaSpent(spent), Comparison::LessThan, Amount::ManaValue(value)) =
-            (left, comparison, right)
+        if let (
+            Amount::Paid(PaidAmount::ManaSpent(spent)),
+            Comparison::LessThan,
+            Amount::ManaValue(value),
+        ) = (left, comparison, right)
             && spent == value
         {
             let subject = if let Objects::Target(_) = spent {

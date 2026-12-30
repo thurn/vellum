@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::LuxuriousLocomotive
         whenever_attacks(&create_tokens_arriving(
             you(),
             &TREASURE,
-            Amount::CrewersThisTurn,
+            Amount::Paid(PaidAmount::CrewersThisTurn),
             Arrival::NONE,
         )),
         Ability::crew(1).once_each_turn(),

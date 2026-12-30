@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::PrismArray
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::Crystal,
-            &Amount::ColorsSpent,
+            &Amount::Paid(PaidAmount::ColorsSpent),
         )),
         Ability::activated(Cost::of_parts(&[CostPart::remove(CounterKind::Crystal)]))
             .target(&TargetSpec::creature())

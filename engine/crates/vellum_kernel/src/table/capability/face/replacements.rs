@@ -1,9 +1,33 @@
 //! The mechanics a replacement effect needs in the game that contains it.
 //! Implements: none. Selects the capabilities from the card definition.
 
-use vellum_card::{Draws, Node, Objects, Replaced, Replacement, Rewrite};
+use vellum_card::{Amount, Draws, Node, Objects, PaidAmount, Replaced, Replacement, Rewrite};
 
 use super::{Capabilities, Capability};
+
+/// Whether the replacement, or the condition on it, reads the mana spent to cast its permanent.
+fn reads_mana_spent(replacement: &Replacement, condition: Option<&vellum_card::Condition>) -> bool {
+    let mut conditional = false;
+    if let Some(condition) = condition {
+        condition.walk(&mut |node| {
+            conditional |= matches!(
+                node,
+                Node::Amount(Amount::Paid(PaidAmount::ManaSpent(Objects::This)))
+            );
+        });
+    }
+    conditional
+        || matches!(
+            replacement.rewrite,
+            Rewrite::EntersWithCounters(_, Amount::Paid(PaidAmount::ManaSpent(_)))
+                | Rewrite::EntersWithCountersAnd(_, Amount::Paid(PaidAmount::ManaSpent(_)), _)
+                | Rewrite::EntersWithCountersAndAbility(
+                    _,
+                    Amount::Paid(PaidAmount::ManaSpent(_)),
+                    _
+                )
+        )
+}
 
 /// The capabilities a replacement effect gives a game. Each test reads a different field of the
 /// replacement, so they are separate tests: as arms of one match, the first to accept a
@@ -45,23 +69,7 @@ pub(super) fn replacement_capabilities(
     // does not read it itself, so every spell records what it spent. That card's mana decides
     // how many counters the copy enters with, or whether a conditional replacement applies, as
     // "if it wasn't cast or no mana was spent to cast it" does.
-    let mut conditional = false;
-    if let Some(condition) = condition {
-        condition.walk(&mut |node| {
-            conditional |= matches!(
-                node,
-                Node::Amount(vellum_card::Amount::ManaSpent(Objects::This))
-            );
-        });
-    }
-    if conditional
-        || matches!(
-            replacement.rewrite,
-            Rewrite::EntersWithCounters(_, vellum_card::Amount::ManaSpent(_))
-                | Rewrite::EntersWithCountersAnd(_, vellum_card::Amount::ManaSpent(_), _)
-                | Rewrite::EntersWithCountersAndAbility(_, vellum_card::Amount::ManaSpent(_), _)
-        )
-    {
+    if reads_mana_spent(replacement, condition) {
         found |= Capability::ManaSpentOnAnySpell.bit() | Capability::EntersReadingManaSpent.bit();
     }
     // "If a red source you control would deal damage" asks what a source that has left was and who

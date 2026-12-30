@@ -5,7 +5,7 @@
 //! Opus — Whenever you cast an instant or sorcery spell, target player mills three cards. If five
 //! or more mana was spent to cast that spell, that player mills ten cards instead.
 // End of the generated card header.
-// Provisional (unread 5f5d54a4607c, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b076bf9745e7, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::ExhibitionTidecaller
             .target(&TargetSpec::player())
             .effect(&if_else(
                 Condition::Compare(
-                    Amount::ManaSpent(Objects::TriggeredOn),
+                    Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                     Comparison::AtLeast,
                     Amount::Fixed(5),
                 ),

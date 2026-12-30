@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Recognizes the mana abilities whose cost removes a number of counters.
 
-use vellum_card::{Ability, AbilityKind, Amount, CostAction, CounterKind, Kinds, Term};
+use vellum_card::{Ability, AbilityKind, Amount, CostAction, CounterKind, Kinds, PaidAmount, Term};
 
 /// The kind of the counters that `a` removes where it is a mana ability whose cost is removing X
 /// or any number of counters from its source, with or without {T} and a mana price without {X}
@@ -31,7 +31,7 @@ fn removing(a: &Ability) -> Option<CounterKind> {
     let counts = |term: &Term| {
         matches!(
             term.amount,
-            Amount::X | Amount::CountersPaid | Amount::Plus(_, Amount::X)
+            Amount::X | Amount::Paid(PaidAmount::CountersPaid) | Amount::Plus(_, Amount::X)
         )
     };
     // Only the last term may ask for the kinds of its mana: the number of counters is not kept

@@ -128,11 +128,11 @@ impl<L: Layout> StackEntry<L> {
 
 impl<L: Layout> StackEntry<L> {
     /// What an activated ability with no X reads of the mana spent to activate it: a bit for each
-    /// color spent ([`vellum_card::Amount::ActivationColorsSpent`]), for each type of mana spent
+    /// color spent ([`vellum_card::PaidAmount::ActivationColorsSpent`]), for each type of mana spent
     /// ([`vellum_card::KeywordEffect::NoteManaSpent`]), or for each subtype of
     /// [`crate::GameTable::mana_marks`] that made some of it
     /// ([`vellum_card::Condition::ActivationSpentFrom`]). An ability that counts the mana from a
-    /// subtype ([`vellum_card::Amount::ActivationManaFrom`]) keeps the count itself. The card
+    /// subtype ([`vellum_card::PaidAmount::ActivationManaFrom`]) keeps the count itself. The card
     /// table allows an ability only one of the four, and only where nothing else uses the entry's X, which holds it.
     #[inline]
     pub fn activation_spent(&self) -> u8 {
@@ -161,7 +161,7 @@ impl<L: Layout> State<L> {
 
     /// Counts one more creature tapped to pay for the crew ability being activated, the top of the
     /// stack, which has no X and keeps their number in its place
-    /// ([`vellum_card::Amount::CrewPaymentCount`]).
+    /// ([`vellum_card::PaidAmount::CrewPaymentCount`]).
     ///
     /// # Errors
     ///
@@ -171,7 +171,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Adds `n` to how much mana from the subtype it counts the ability being activated, the top of
-    /// the stack, keeps as spent on it ([`vellum_card::Amount::ActivationManaFrom`]).
+    /// the stack, keeps as spent on it ([`vellum_card::PaidAmount::ActivationManaFrom`]).
     #[cold]
     #[inline(never)]
     pub fn count_activation_spent(&mut self, n: u64) -> Result<(), Full> {
@@ -206,7 +206,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Records that `life` life was paid to activate the ability on top of the stack, for
-    /// [`vellum_card::Amount::LifePaidToActivate`]. Only an ability that took another amount than
+    /// [`vellum_card::PaidAmount::LifePaidToActivate`]. Only an ability that took another amount than
     /// its cost's own parts say needs it, as when life paid for its Phyrexian mana symbols.
     ///
     /// [`Full`] in a layout that cannot hold it ([`SpentMana::SUPPORTED`]).

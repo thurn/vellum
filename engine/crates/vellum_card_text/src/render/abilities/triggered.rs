@@ -6,7 +6,7 @@ use super::super::filters::Kind;
 use super::said::returns_itself;
 use super::{BURIED, entry, removes_its_source};
 use crate::ability::{Ability, Behavior};
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, PaidAmount};
 use crate::filter::Filter;
 use crate::trigger::{Subject, TriggerEvent};
 
@@ -42,7 +42,10 @@ fn resolution_if_last(body: Behavior, clauses: &mut [String]) {
         return;
     };
     // "If five or more mana was spent to cast that spell, ... instead" keeps its "if" first.
-    if matches!(condition, Condition::Compare(Amount::ManaSpent(_), ..)) {
+    if matches!(
+        condition,
+        Condition::Compare(Amount::Paid(PaidAmount::ManaSpent(_)), ..)
+    ) {
         return;
     }
     let other = otherwise.is_some_and(|otherwise| {

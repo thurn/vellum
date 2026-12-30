@@ -271,7 +271,7 @@ impl Replacement {
 
     /// "As this enters, pay any amount of life" ([`Rewrite::PayLifeAsEnters`]), from 0 to its
     /// controller's life total ([CR 119.4]). Its later abilities read the life paid as
-    /// [`crate::Amount::EntryLifePaid`]. Phyrexian Processor.
+    /// [`crate::PaidAmount::EntryLifePaid`]. Phyrexian Processor.
     ///
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
     pub const fn pay_life_as_enters() -> Replacement {

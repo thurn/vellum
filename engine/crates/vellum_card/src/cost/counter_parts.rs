@@ -27,14 +27,14 @@ impl CostPart {
 
     /// "Remove any number of [kind] counters from this permanent" ([`Removed::AnyNumber`]), as
     /// Fountain of Cho's "Remove any number of storage counters from this land". The effect
-    /// reads the number as [`crate::Amount::CountersPaid`].
+    /// reads the number as [`crate::PaidAmount::CountersPaid`].
     pub const fn remove_any_number(kind: CounterKind) -> CostPart {
         CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::AnyNumber))
     }
 
     /// "Remove all [kind] counters from this permanent" ([`Removed::All`]), as Essence Bottle's
     /// "Remove all elixir counters from this artifact". The effect reads the number as
-    /// [`crate::Amount::CountersPaid`].
+    /// [`crate::PaidAmount::CountersPaid`].
     pub const fn remove_all(kind: CounterKind) -> CostPart {
         CostPart::This(CostAction::RemoveCounters(Some(kind), Removed::All))
     }

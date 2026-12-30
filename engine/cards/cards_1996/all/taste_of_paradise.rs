@@ -13,7 +13,10 @@ pub static CARD: CardDef = Printed::TasteOfParadise
     .casting(&[CastingOption::Repeated(mana("{1}{G}"))])
     .abilities(&[Ability::spell().effect(&Effect::GainLife {
         player: you(),
-        amount: Amount::Plus(3, &Amount::Times(3, &Amount::TimesPaid(0))),
+        amount: Amount::Plus(
+            3,
+            &Amount::Times(3, &Amount::Paid(PaidAmount::TimesPaid(0))),
+        ),
     })])
     .card();
 

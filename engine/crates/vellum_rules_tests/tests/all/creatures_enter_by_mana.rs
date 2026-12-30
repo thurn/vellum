@@ -1,5 +1,5 @@
 //! "Each creature you control enters with an additional +1/+1 counter on it for each mana from an
-//! artifact source spent to cast it." (`Amount::ManaSpentFromType` of the permanent entering), with
+//! artifact source spent to cast it." (`PaidAmount::ManaSpentFromType` of the permanent entering), with
 //! test-only cards. What made the mana is judged as it makes it ([CR 106.3]): "If mana is produced
 //! by an ability, the source of that mana is the source of that ability".
 //!
@@ -7,7 +7,7 @@
 
 use vellum_card::{
     Ability, Amount, CardDef, Cost, CostPart, CounterKind, Face, Filter, ManaColor, ManaSet,
-    Objects, Players, Replacement, Types, card, mana,
+    Objects, PaidAmount, Players, Replacement, Types, card, mana,
 };
 
 use super::cast::{Game, cast};
@@ -24,10 +24,10 @@ static COIN: CardDef = card(
             &Replacement::others_enter_with_counters(
                 &Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
                 CounterKind::PlusOne,
-                &Amount::ManaSpentFromType {
+                &Amount::Paid(PaidAmount::ManaSpentFromType {
                     objects: Objects::Those,
                     from: Types::ARTIFACT,
-                },
+                }),
             ),
         )])],
 );

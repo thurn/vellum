@@ -705,7 +705,7 @@ fn extort_can_gain_one_more_life_than_the_opponents_lost() {
 
 #[test]
 fn squad_can_change_the_copy_count_independently_of_its_condition() {
-    use vellum_card::Amount;
+    use vellum_card::{Amount, PaidAmount};
     let def = card("Powder Ganger");
     let original = def.front().abilities[0].condition();
     assert!(mutants(def).iter().any(|m| {
@@ -714,7 +714,7 @@ fn squad_can_change_the_copy_count_independently_of_its_condition() {
             && matches!(
                 ability.body(),
                 Behavior::Data(Effect::CreateCopies {
-                    count: Amount::Plus(1, Amount::TimesKicked),
+                    count: Amount::Plus(1, Amount::Paid(PaidAmount::TimesKicked)),
                     ..
                 })
             )
@@ -722,7 +722,7 @@ fn squad_can_change_the_copy_count_independently_of_its_condition() {
     assert!(
         !unmutated(def)
             .iter()
-            .any(|line| line.ends_with("Amount::TimesKicked"))
+            .any(|line| line.ends_with("Amount::Paid(PaidAmount::TimesKicked)"))
     );
 }
 

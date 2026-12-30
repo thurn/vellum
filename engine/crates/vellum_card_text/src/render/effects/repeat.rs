@@ -1,6 +1,6 @@
 //! The template of an instruction done again and again: "repeat this process".
 
-use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop};
+use crate::effect::{Amount, Condition, Effect, Objects, PaidAmount, Players, Stop};
 use crate::render::Ctx;
 use crate::trigger::TriggerEvent;
 
@@ -177,7 +177,7 @@ impl Ctx {
             return Some(clauses.to_vec());
         }
         let Stop::Times(&Amount::DividedBy {
-            of: &Amount::CountersPaid,
+            of: &Amount::Paid(PaidAmount::CountersPaid),
             by,
         }) = stop
         else {

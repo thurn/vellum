@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::Soulblast
         .target(&TargetSpec::any_target())
         .effect(&Effect::DealDamage {
             to: Recipients::target(SpecIx::new(0)),
-            amount: Amount::TotalPowerPaid,
+            amount: Amount::Paid(PaidAmount::TotalPowerPaid),
         })])
     .card();
 

@@ -8,7 +8,7 @@
 //! {T}, Remove any number of storage counters from this land: Add {U} for each storage counter
 //! removed this way.
 // End of the generated card header.
-// Provisional (unread 635e3f08db20, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread b17e8677b5c5, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,7 +24,10 @@ pub static CARD: CardDef = Printed::SandSilos
                 CostPart::TAP,
                 CostPart::remove_any_number(CounterKind::Storage),
             ]),
-            &[Term::counted(ManaColor::Blue, Amount::CountersPaid)],
+            &[Term::counted(
+                ManaColor::Blue,
+                Amount::Paid(PaidAmount::CountersPaid),
+            )],
         ),
     ])
     .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])])

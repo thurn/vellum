@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::VoyagerDrake
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .target(&TargetSpec::up_to_amount(
-            &Amount::TimesKicked,
+            &Amount::Paid(PaidAmount::TimesKicked),
             TargetKind::Permanent,
             creature(),
         ))

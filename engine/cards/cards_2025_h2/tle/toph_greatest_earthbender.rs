@@ -11,8 +11,11 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TophGreatestEarthbender
     .abilities(&[
-        when_enters(&earthbend(target(), Amount::ManaSpent(Objects::This)))
-            .target(&earthbend_target()),
+        when_enters(&earthbend(
+            target(),
+            Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
+        ))
+        .target(&earthbend_target()),
         Ability::static_ability(&LayerSpec {
             affected: permanents(Filter::All(&[
                 Filter::Types(Types::CREATURE),

@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::ClayChampion
             &Amount::Times(
                 3,
                 &Amount::DividedBy {
-                    of: &Amount::ColorSpent(Objects::This, ManaColor::Green),
+                    of: &Amount::Paid(PaidAmount::ColorSpent(Objects::This, ManaColor::Green)),
                     by: 2,
                 },
             ),
@@ -28,7 +28,7 @@ pub static CARD: CardDef = Printed::ClayChampion
                 objects: target(),
                 kind: CounterKind::PlusOne,
                 count: Amount::DividedBy {
-                    of: &Amount::ColorSpent(Objects::This, ManaColor::White),
+                    of: &Amount::Paid(PaidAmount::ColorSpent(Objects::This, ManaColor::White)),
                     by: 2,
                 },
             }),

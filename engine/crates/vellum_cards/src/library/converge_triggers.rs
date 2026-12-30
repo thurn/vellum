@@ -20,7 +20,7 @@ const DIVINATION: &str = names::DIVINATION;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const THOPTER: &str = names::ORNITHOPTER;
 
-/// `Amount::ColorsSpentOf(Objects::TriggeredOn)` retains the colors spent on a triggering spell
+/// `PaidAmount::ColorsSpentOf(Objects::TriggeredOn)` retains the colors spent on a triggering spell
 /// even if that spell is countered before the trigger resolves, counts repeated colors once,
 /// excludes colorless, and applies to every friendly creature.
 const MAGMABLOOD_SCENARIOS: &[Scenario] = &[
@@ -87,7 +87,7 @@ const MAGMABLOOD_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-/// `Sundering Archaic` bounds its exile target by `Amount::ColorsSpent` (0 colors hits MV 0,
+/// `Sundering Archaic` bounds its exile target by `PaidAmount::ColorsSpent` (0 colors hits MV 0,
 /// 2 colors hits MV 2) and puts a graveyard card on the bottom of its owner's library.
 const SUNDERING_SCENARIOS: &[Scenario] = &[
     Scenario::new("two colors spent exiles an opponent's mana value 2 permanent")

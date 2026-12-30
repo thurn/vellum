@@ -1,7 +1,7 @@
 //! A number of targets that is a multiple of X, or an amount the game counts.
 
 use super::{TargetKind, TargetSpec};
-use crate::effect::Amount;
+use crate::effect::{Amount, PaidAmount};
 use crate::filter::Filter;
 
 impl TargetSpec {
@@ -47,7 +47,11 @@ impl TargetSpec {
     pub const fn one_and_one_for_each_kick(kind: TargetKind, filter: Filter) -> TargetSpec {
         TargetSpec {
             minimum: 1,
-            ..TargetSpec::up_to_amount(&Amount::Plus(1, &Amount::TimesKicked), kind, filter)
+            ..TargetSpec::up_to_amount(
+                &Amount::Plus(1, &Amount::Paid(PaidAmount::TimesKicked)),
+                kind,
+                filter,
+            )
         }
     }
 
@@ -63,7 +67,10 @@ impl TargetSpec {
             ..TargetSpec::up_to_amount(
                 &Amount::Plus(
                     1,
-                    &Amount::Sum(&Amount::TimesPaid(0), &Amount::TimesPaid(1)),
+                    &Amount::Sum(
+                        &Amount::Paid(PaidAmount::TimesPaid(0)),
+                        &Amount::Paid(PaidAmount::TimesPaid(1)),
+                    ),
                 ),
                 kind,
                 filter,
@@ -79,7 +86,10 @@ impl TargetSpec {
                 self.up_to_amount,
                 Some(Amount::Plus(
                     1,
-                    Amount::Sum(Amount::TimesPaid(0), Amount::TimesPaid(1))
+                    Amount::Sum(
+                        Amount::Paid(PaidAmount::TimesPaid(0)),
+                        Amount::Paid(PaidAmount::TimesPaid(1))
+                    )
                 ))
             )
     }
@@ -90,7 +100,7 @@ impl TargetSpec {
         self.minimum == 1
             && matches!(
                 self.up_to_amount,
-                Some(Amount::Plus(1, Amount::TimesKicked))
+                Some(Amount::Plus(1, Amount::Paid(PaidAmount::TimesKicked)))
             )
     }
 }

@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::DyadrineSynthesisAmalgam
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::ManaSpent(Objects::This),
+            &Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
         )),
         Ability::triggered(&Trigger::attack(Players::You)).effect(&if_then(
             Condition::Compare(

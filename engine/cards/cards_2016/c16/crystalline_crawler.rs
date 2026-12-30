@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::CrystallineCrawler
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::ColorsSpent,
+            &Amount::Paid(PaidAmount::ColorsSpent),
         )),
         Ability::mana(
             Cost::of_parts(&[CostPart::remove(CounterKind::PlusOne)]),

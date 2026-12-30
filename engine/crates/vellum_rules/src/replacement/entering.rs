@@ -43,7 +43,7 @@ pub(crate) use modified::modified_as_entered;
 pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
 pub(crate) use others::{enters_with_additional, gained_types};
 
-use vellum_card::{Amount, CastingKind, ChosenKind, Condition, Objects, Types};
+use vellum_card::{Amount, CastingKind, ChosenKind, Condition, Objects, PaidAmount, Types};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::enters_with::EntryCounters;
 use vellum_kernel::event::EnteringCopy;
@@ -302,14 +302,14 @@ pub(super) fn entering<L: Layout>(
             }
             // Like sunburst, count the colors spent on the entering spell (see CR 702.44a:
             // "for each color of mana spent to cast it"). The ability specifies the counter kind.
-            Rewrite::EntersWithCounters(kind, Amount::ColorsSpent) => {
+            Rewrite::EntersWithCounters(kind, Amount::Paid(PaidAmount::ColorsSpent)) => {
                 entry.enters_with(kind, others::cast_colors(s, slot).into())?;
             }
             // "Two +1/+1 counters on it for each time it was kicked": what the spell still in
             // this slot remembers of its kicker payments (see CR 702.33d).
             Rewrite::EntersWithCounters(
                 kind,
-                &amount @ (Amount::TimesKicked | Amount::Times(_, Amount::TimesKicked)),
+                &amount @ (Amount::Paid(PaidAmount::TimesKicked) | Amount::Times(_, Amount::Paid(PaidAmount::TimesKicked))),
             ) => {
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
                 entry.enters_with(kind, as_enters::multiple::<L>(amount, kicks)?)?;
@@ -318,7 +318,7 @@ pub(super) fn entering<L: Layout>(
             // way": what the spell still in this slot remembers ([`State::number_for_spell`]).
             Rewrite::EntersWithCounters(
                 kind,
-                &amount @ (Amount::SacrificedForSpell | Amount::NotedOnSpell(_) | Amount::Times(_, Amount::SacrificedForSpell)),
+                &amount @ (Amount::Paid(PaidAmount::SacrificedForSpell) | Amount::NotedOnSpell(_) | Amount::Times(_, Amount::Paid(PaidAmount::SacrificedForSpell))),
             ) => {
                 entry.enters_with(kind, as_enters::multiple::<L>(amount, s.number_for_spell(slot))?)?;
             }
@@ -391,7 +391,7 @@ pub(super) fn entering<L: Layout>(
                 entry.enters_with(kind, others::count::<L>(n)?)?;
             }
             // The mana spent on the spell still in this slot, or none if none was cast.
-            Rewrite::EntersWithCounters(kind, Amount::ManaSpent(Objects::This)) => {
+            Rewrite::EntersWithCounters(kind, Amount::Paid(PaidAmount::ManaSpent(Objects::This))) => {
                 entry.enters_with(kind, others::count::<L>(entry.mana_spent)?)?;
             }
             Rewrite::EntersWithCounters(kind, &amount) => {

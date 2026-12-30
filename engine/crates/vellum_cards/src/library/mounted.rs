@@ -1,6 +1,6 @@
 //! Creatures that crewed or saddled a permanent this turn: the ones a card names
 //! ([`vellum_card::Filter::CrewedOrSaddledThisThisTurn`]), how many crewed a Vehicle
-//! ([`vellum_card::Amount::CrewersThisTurn`]), and a creature tapped past the power that a crew or
+//! ([`vellum_card::PaidAmount::CrewersThisTurn`]), and a creature tapped past the power that a crew or
 //! saddle cost asks ([CR 702.122a], [CR 702.171a]).
 //!
 //! [CR 702.122a]: https://yawgatog.com/resources/magic-rules/#R702122a

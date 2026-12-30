@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads static ability conditions.
 
-use vellum_card::{Amount, Condition, Players};
+use vellum_card::{Amount, Condition, PaidAmount, Players};
 
 use super::{Counted, counted};
 
@@ -206,8 +206,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
             )
             | Amount::Life(_)
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
+            | Amount::Paid(PaidAmount::LifePaidToActivate(_) | PaidAmount::EntryLifePaid(_))
             | Amount::PlayerCounters(..)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)

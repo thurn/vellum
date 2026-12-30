@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::LightkeeperOfEmeria
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS).effect(&Effect::GainLife {
             player: you(),
-            amount: Amount::Times(2, &Amount::TimesKicked),
+            amount: Amount::Times(2, &Amount::Paid(PaidAmount::TimesKicked)),
         }),
     ])
     .casting(&[CastingOption::Multikicker(mana("{W}"))])

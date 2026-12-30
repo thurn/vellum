@@ -5,6 +5,7 @@ use super::{Amount, Checked, CostAction, Malformed, Objects, Rewrite, Scope, Zon
 use crate::continuous::Duration;
 use crate::continuous::Replaced;
 use crate::effect::CopyChange;
+use crate::effect::PaidAmount;
 use crate::index::ExceptIx;
 use crate::{Players, Quality};
 
@@ -220,12 +221,12 @@ impl Scope<'_> {
                         crate::Tally::CreaturesDied,
                         crate::Span::ThisTurn,
                     )
-                    | Amount::ManaSpent(Objects::This)
+                    | Amount::Paid(PaidAmount::ManaSpent(Objects::This)
                     // "A +1/+1 counter on it for each color of mana spent to cast it".
-                    | Amount::ColorsSpent
+                    | PaidAmount::ColorsSpent)
                     // "Three +1/+1 counters on it for each {G}{G} spent to cast it".
                     | Amount::DividedBy {
-                        of: Amount::ColorSpent(Objects::This, _),
+                        of: Amount::Paid(PaidAmount::ColorSpent(Objects::This, _)),
                         by: 1..,
                     }
                     | Amount::Times(
@@ -234,9 +235,9 @@ impl Scope<'_> {
                         Amount::Count(Objects::Convoked)
                         // "Twice X +1/+1 counters".
                         | Amount::X
-                        | Amount::ColorsSpent
+                        | Amount::Paid(PaidAmount::ColorsSpent)
                         | Amount::DividedBy {
-                            of: Amount::ColorSpent(Objects::This, _),
+                            of: Amount::Paid(PaidAmount::ColorSpent(Objects::This, _)),
                             by: 1..,
                         },
                     )
@@ -463,8 +464,8 @@ impl Scope<'_> {
                 // counters on it, where X is the total mana value of all cards revealed this way".
                 Rewrite::EntersWithCounters(
                     _,
-                    Amount::SacrificedForSpell
-                    | Amount::Times(_, Amount::SacrificedForSpell)
+                    Amount::Paid(PaidAmount::SacrificedForSpell)
+                    | Amount::Times(_, Amount::Paid(PaidAmount::SacrificedForSpell))
                     | Amount::NotedOnSpell(_),
                 )
                 // "Roll X d6. It enters with a number of +1/+1 counters on it equal to the total".
@@ -474,7 +475,7 @@ impl Scope<'_> {
                 }) if matches!(replacement.replaces, Replaced::ThisEnters) => Ok(()),
                 Rewrite::EntersWithCounters(
                     _,
-                    Amount::TimesKicked | Amount::Times(_, Amount::TimesKicked),
+                    Amount::Paid(PaidAmount::TimesKicked) | Amount::Times(_, Amount::Paid(PaidAmount::TimesKicked)),
                 ) => self.kicked_counters(),
                 // "Two +1/+1 counters on it for each time you've cast your commander from the
                 // command zone this game".
@@ -530,14 +531,14 @@ impl Scope<'_> {
                 Rewrite::WithEachCounterKindOn(Objects::This)
                 | Rewrite::EntersWithCounters(
                     _,
-                    Amount::ManaSpentFrom {
+                    Amount::Paid(PaidAmount::ManaSpentFrom {
                         objects: Objects::Those,
                         ..
                     }
-                    | Amount::ManaSpentFromType {
+                    | PaidAmount::ManaSpentFromType {
                         objects: Objects::Those,
                         ..
-                    }
+                    })
                     | Amount::Power(Objects::This)
                     | Amount::Toughness(Objects::This)
                     | Amount::Counters(Objects::This, _),

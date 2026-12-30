@@ -15,11 +15,11 @@ pub static CARD: CardDef = Printed::BatrocTheLeaper
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::TimesKicked,
+            &Amount::Paid(PaidAmount::TimesKicked),
         )),
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::up_to_amount(
-                &Amount::TimesKicked,
+                &Amount::Paid(PaidAmount::TimesKicked),
                 TargetKind::PermanentOrPlayer,
                 TargetSpec::any_target().filter,
             ))

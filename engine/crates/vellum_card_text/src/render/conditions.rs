@@ -3,7 +3,7 @@
 use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::words::{be, color_words, how_many, list, number, starting};
-use crate::effect::{Amount, Comparison, Condition, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Objects, PaidAmount, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::render::abilities::BURIED;
@@ -139,10 +139,12 @@ impl Ctx {
             Condition::EnteredWithThisAbility => {
                 "it was put onto the battlefield with this ability".to_owned()
             }
-            Condition::Compare(Amount::ActivationColorsSpent, comparison, right) => {
-                self.activation_colors(comparison, right)
-            }
-            Condition::Compare(Amount::CrewPaymentCount, comparison, right) => {
+            Condition::Compare(
+                Amount::Paid(PaidAmount::ActivationColorsSpent),
+                comparison,
+                right,
+            ) => self.activation_colors(comparison, right),
+            Condition::Compare(Amount::Paid(PaidAmount::CrewPaymentCount), comparison, right) => {
                 self.crewed_by(comparison, right)
             }
             Condition::Compare(

@@ -9,7 +9,9 @@ mod player_rules;
 mod zones;
 use combat::{amount_mentions, reads_attackers, reads_blocks, reads_entries};
 
-use vellum_card::{Ability, Amount, CounterKind, Face, LentFrom, Modification, Objects};
+use vellum_card::{
+    Ability, Amount, CounterKind, Face, LentFrom, Modification, Objects, PaidAmount,
+};
 
 use crate::{layout::Layout, state::State, table::GameTable};
 
@@ -371,8 +373,31 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
+            | Amount::Paid(
+                PaidAmount::CountersPaid
+                | PaidAmount::TotalPowerPaid
+                | PaidAmount::LifePaidToActivate(_)
+                | PaidAmount::EntryLifePaid(_)
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ColorsSpentOf(_)
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentFrom { .. }
+                | PaidAmount::ManaSpentFromType { .. }
+                | PaidAmount::SnowManaSpent
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpent(..)
+                | PaidAmount::ManaSpent(_)
+                | PaidAmount::TimesReplicated
+                | PaidAmount::SacrificedForSpell
+                | PaidAmount::EmergeToughness
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::TimesKicked
+                | PaidAmount::TimesKickedOf(_)
+                | PaidAmount::CrewersThisTurn
+                | PaidAmount::CrewPaymentCount,
+            )
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -410,8 +435,6 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
             | Amount::UntappedLandsAsTurnBegan(_)
@@ -437,28 +460,11 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Devotion { .. }
             | Amount::ManaSymbols { .. }
             | Amount::If { .. }
-            | Amount::ColorsSpent
-            | Amount::ColorsSpentOf(_)
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
-            | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
-            | Amount::ColorSpent(..)
-            | Amount::ManaSpent(_)
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
             | Amount::TwoToTheX
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
@@ -467,7 +473,6 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
-            | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::AbsoluteDifference(..)
             | Amount::Greatest(..)
@@ -481,7 +486,6 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -557,8 +561,31 @@ fn reads_life(amount: &Amount) -> bool {
         Amount::Fixed(_)
         | Amount::X
         | Amount::ThatMany
-        | Amount::CountersPaid
-        | Amount::TotalPowerPaid
+        | Amount::Paid(
+            PaidAmount::CountersPaid
+            | PaidAmount::TotalPowerPaid
+            | PaidAmount::CrewPaymentCount
+            | PaidAmount::LifePaidToActivate(_)
+            | PaidAmount::EntryLifePaid(_)
+            | PaidAmount::TimesReplicated
+            | PaidAmount::SacrificedForSpell
+            | PaidAmount::EmergeToughness
+            | PaidAmount::TimesPaid(_)
+            | PaidAmount::TimesKicked
+            | PaidAmount::TimesKickedOf(_)
+            | PaidAmount::CrewersThisTurn
+            | PaidAmount::ColorsSpent
+            | PaidAmount::ColorsSpentOf(_)
+            | PaidAmount::ActivationColorsSpent
+            | PaidAmount::ActivationManaFrom(_)
+            | PaidAmount::ManaSpentFrom { .. }
+            | PaidAmount::ManaSpentFromType { .. }
+            | PaidAmount::SnowManaSpent
+            | PaidAmount::UpkeepManaSpent(_)
+            | PaidAmount::ManaSpentOnEntrants
+            | PaidAmount::ColorSpent(..)
+            | PaidAmount::ManaSpent(_),
+        )
         | Amount::KeptOnTop
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
@@ -585,7 +612,6 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
-        | Amount::CrewPaymentCount
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
@@ -617,8 +643,6 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
         | Amount::NotedLifeTotal(_)
-        | Amount::LifePaidToActivate(_)
-        | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)
         | Amount::UntappedLandsAsTurnBegan(_)
@@ -637,14 +661,8 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::TriggeringTargets
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
-        | Amount::TimesReplicated
-        | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
-        | Amount::EmergeToughness
         | Amount::TwoToTheX
-        | Amount::TimesPaid(_)
-        | Amount::TimesKicked
-        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
@@ -653,21 +671,9 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
-        | Amount::CrewersThisTurn
-        | Amount::ColorsSpent
-        | Amount::ColorsSpentOf(_)
-        | Amount::ActivationColorsSpent
-        | Amount::ActivationManaFrom(_)
-        | Amount::ManaSpentFrom { .. }
-        | Amount::ManaSpentFromType { .. }
-        | Amount::SnowManaSpent
-        | Amount::UpkeepManaSpent(_)
-        | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::BushidoPoints(_)
-        | Amount::ColorSpent(..)
-        | Amount::ManaSpent(_)
         | Amount::Greatest(..)
         | Amount::Least(..)
         | Amount::Distinct(..)

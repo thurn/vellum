@@ -19,7 +19,10 @@ pub static CARD: CardDef = Printed::FountainOfCho
                 CostPart::TAP,
                 CostPart::remove_any_number(CounterKind::Storage),
             ]),
-            &[Term::counted(ManaColor::White, Amount::CountersPaid)],
+            &[Term::counted(
+                ManaColor::White,
+                Amount::Paid(PaidAmount::CountersPaid),
+            )],
         ),
     ])
     .card();

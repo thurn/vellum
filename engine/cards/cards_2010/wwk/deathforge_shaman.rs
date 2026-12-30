@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::DeathforgeShaman
         ))
         .effect(&Effect::DealDamage {
             to: Recipients::target(vellum_card::SpecIx::new(0)),
-            amount: Amount::Times(2, &Amount::TimesKicked),
+            amount: Amount::Times(2, &Amount::Paid(PaidAmount::TimesKicked)),
         })])
     .casting(&[CastingOption::Multikicker(mana("{R}"))])
     .card();

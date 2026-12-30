@@ -15,11 +15,11 @@ pub static CARD: CardDef = Printed::RadiantEpicure
         .effect(&sequence(&[
             Effect::LoseLife {
                 player: each_opponent(),
-                amount: Amount::ColorsSpent,
+                amount: Amount::Paid(PaidAmount::ColorsSpent),
             },
             Effect::GainLife {
                 player: you(),
-                amount: Amount::ColorsSpent,
+                amount: Amount::Paid(PaidAmount::ColorsSpent),
             },
         ]))])
     .wordings(&[Wording::of(0)

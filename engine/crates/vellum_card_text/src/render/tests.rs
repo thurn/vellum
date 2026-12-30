@@ -116,7 +116,8 @@ use crate::effect::build::{
 };
 use crate::effect::build::{may, taken_into_hand};
 use crate::effect::{
-    Amount, Comparison, Condition, Effect, LibraryOrder, LibraryRest, Objects, Players, Taken,
+    Amount, Comparison, Condition, Effect, LibraryOrder, LibraryRest, Objects, PaidAmount, Players,
+    Taken,
 };
 use crate::filter::Filter;
 use crate::ids::TurnStep;
@@ -1283,14 +1284,14 @@ fn repeat_divided_counters_paid_renders_for_each_n_counters() {
 
     static FIVE: Effect = do_times(
         &Amount::DividedBy {
-            of: &Amount::CountersPaid,
+            of: &Amount::Paid(PaidAmount::CountersPaid),
             by: 5,
         },
         &extra_turn(you()),
     );
     static ONE: Effect = do_times(
         &Amount::DividedBy {
-            of: &Amount::CountersPaid,
+            of: &Amount::Paid(PaidAmount::CountersPaid),
             by: 1,
         },
         &extra_turn(you()),

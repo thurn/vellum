@@ -13,12 +13,16 @@ use super::namesakes::{
 use super::{LifeThreshold, Settled, Unapplied};
 use crate::filter::foretold_you_own;
 use crate::query::ExiledCards;
-use vellum_card::{Amount, Objects, Stat, Zone};
+use vellum_card::{Amount, Objects, PaidAmount, Stat, Zone};
 
 /// Refuses an amount the layers cannot read as they apply: they have each permanent's
 /// characteristics and controller as the layers before left them, and the card types of the
 /// cards in graveyards, which no layer changes.
 #[allow(clippy::too_many_lines, reason = "one arm per amount")]
+#[allow(
+    clippy::match_wildcard_for_single_variants,
+    reason = "the guards pick amounts by shape"
+)]
 pub(super) fn read_as_the_layer_applies(
     amount: &Amount,
     settled: Settled,
@@ -144,7 +148,7 @@ pub(super) fn read_as_the_layer_applies(
         // "The number of creatures it devoured", which is settled as the permanent enters.
         | Amount::Devoured(Objects::This)
         // "The life paid as it entered", which the permanent remembers from then on.
-        | Amount::EntryLifePaid(Objects::This) => Ok(()),
+        | Amount::Paid(PaidAmount::EntryLifePaid(Objects::This)) => Ok(()),
         // "The total power of the exiled cards used to craft it", "the exiled creature card's
         // toughness" and "the number of cards exiled with it", stale with the same input.
         Amount::Power(ref objects) | Amount::Toughness(ref objects) | Amount::Count(&ref objects)
@@ -202,8 +206,28 @@ pub(super) fn read_as_the_layer_applies(
         }
         Amount::X
         | Amount::ThatMany
-        | Amount::CountersPaid
-        | Amount::TotalPowerPaid
+        | Amount::Paid(PaidAmount::CountersPaid
+        | PaidAmount::TotalPowerPaid
+        | PaidAmount::CrewPaymentCount
+        | PaidAmount::LifePaidToActivate(_)
+        | PaidAmount::EntryLifePaid(_)
+        | PaidAmount::TimesReplicated
+        | PaidAmount::SacrificedForSpell
+        | PaidAmount::EmergeToughness
+        | PaidAmount::TimesPaid(_)
+        | PaidAmount::TimesKicked
+        | PaidAmount::TimesKickedOf(_)
+        | PaidAmount::CrewersThisTurn
+        | PaidAmount::ColorsSpent
+        | PaidAmount::ColorsSpentOf(_)
+        | PaidAmount::ActivationColorsSpent
+        | PaidAmount::ActivationManaFrom(_)
+        | PaidAmount::ManaSpentFrom { .. }
+        | PaidAmount::ManaSpentFromType { .. }
+        | PaidAmount::SnowManaSpent
+        | PaidAmount::UpkeepManaSpent(_)
+        | PaidAmount::ManaSpentOnEntrants
+        | PaidAmount::ColorSpent(..) | PaidAmount::ManaSpent(_))
         | Amount::KeptOnTop
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
@@ -229,7 +253,6 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
-        | Amount::CrewPaymentCount
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
@@ -264,8 +287,6 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
-        | Amount::LifePaidToActivate(_)
-        | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)
         | Amount::UntappedLandsAsTurnBegan(_)
@@ -284,14 +305,8 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::TriggeringTargets
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
-        | Amount::TimesReplicated
-        | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
-        | Amount::EmergeToughness
         | Amount::TwoToTheX
-        | Amount::TimesPaid(_)
-        | Amount::TimesKicked
-        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
@@ -300,21 +315,10 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
-        | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
-        | Amount::ColorsSpent
-        | Amount::ColorsSpentOf(_)
-        | Amount::ActivationColorsSpent
-        | Amount::ActivationManaFrom(_)
-        | Amount::ManaSpentFrom { .. }
-        | Amount::ManaSpentFromType { .. }
-        | Amount::SnowManaSpent
-        | Amount::UpkeepManaSpent(_)
-        | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
-        | Amount::ColorSpent(..) | Amount::ManaSpent(_)
         | Amount::Greatest(..)
         | Amount::Least(..)
         | Amount::Distinct(..)

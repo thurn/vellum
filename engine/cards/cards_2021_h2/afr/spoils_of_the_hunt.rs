@@ -29,10 +29,10 @@ pub static CARD: CardDef = Printed::SpoilsOfTheHunt
             modify(
                 target(),
                 &[Modification::plus_pt_by(
-                    &Amount::ManaSpentFrom {
+                    &Amount::Paid(PaidAmount::ManaSpentFrom {
                         objects: Objects::This,
                         from: Subtype::Treasure,
-                    },
+                    }),
                     &Amount::Fixed(0),
                 )],
                 Duration::EndOfTurn,

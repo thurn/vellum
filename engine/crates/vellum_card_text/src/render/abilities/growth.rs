@@ -51,7 +51,8 @@ mod tests {
     use super::growth_keyword;
     use crate::effect::build::{add_counters, creature, this};
     use crate::{
-        Ability, Amount, Comparison, Condition, CounterKind, Filter, Objects, Players, Trigger,
+        Ability, Amount, Comparison, Condition, CounterKind, Filter, Objects, PaidAmount, Players,
+        Trigger,
     };
 
     #[test]
@@ -61,12 +62,12 @@ mod tests {
             Condition::Is(this(), creature()),
             Condition::Any(&[
                 Condition::Compare(
-                    Amount::ManaSpent(Objects::TriggeredOn),
+                    Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                     Comparison::MoreThan,
                     Amount::Power(this()),
                 ),
                 Condition::Compare(
-                    Amount::ManaSpent(Objects::TriggeredOn),
+                    Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                     Comparison::MoreThan,
                     Amount::Toughness(this()),
                 ),

@@ -1,18 +1,18 @@
 //! What a "whenever one or more ... enter" ability may say of the permanents that entered
-//! ([`Objects::Carried`], [`Amount::ManaSpentOnEntrants`]), which no other enters ability keeps,
+//! ([`Objects::Carried`], [`PaidAmount::ManaSpentOnEntrants`]), which no other enters ability keeps,
 //! and "whenever one or more ... are put into exile" of the cards that were.
 
 use super::checked;
 use crate::ability::Ability;
 use crate::effect::build::{create_copy, destroy, draw, sacrifice, you};
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, PaidAmount, Players};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
 
 const TOGETHER: Trigger = Trigger::of(TriggerEvent::Enters, Subject::A(Filter::Any)).batched();
 const NO_MANA: Condition = Condition::Compare(
-    Amount::ManaSpentOnEntrants,
+    Amount::Paid(PaidAmount::ManaSpentOnEntrants),
     Comparison::Equal,
     Amount::Fixed(0),
 );

@@ -28,10 +28,17 @@ pub static CARD: CardDef = Printed::Vault112SadisticSimulation
         Ability::chapters::<3, 3>().effect(&sequence(&[
             may_pay_any_counters(you(), CounterKind::Energy),
             if_then(
-                Condition::Compare(Amount::CountersPaid, Comparison::AtLeast, Amount::Fixed(1)),
+                Condition::Compare(
+                    Amount::Paid(PaidAmount::CountersPaid),
+                    Comparison::AtLeast,
+                    Amount::Fixed(1),
+                ),
                 &sequence(&[
                     shuffle(you()),
-                    exile(top_of_library_amount(&Players::You, &Amount::CountersPaid)),
+                    exile(top_of_library_amount(
+                        &Players::You,
+                        &Amount::Paid(PaidAmount::CountersPaid),
+                    )),
                     may_play_free(you(), Objects::Those),
                 ]),
             ),

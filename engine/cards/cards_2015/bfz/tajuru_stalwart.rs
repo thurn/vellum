@@ -12,7 +12,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::TajuruStalwart
     .abilities(&[Ability::replacing(&Replacement::enters_with_counters(
         CounterKind::PlusOne,
-        &Amount::ColorsSpent,
+        &Amount::Paid(PaidAmount::ColorsSpent),
     ))])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It), (2, Reference::It)])])
     .flavor_words(&[FlavorWord::new(0, "Converge")])

@@ -94,7 +94,7 @@ mod turn_deed;
 mod vote;
 pub(crate) use vote::VotedFor;
 
-pub use amount::{Amount, DividedTotal, Quality};
+pub use amount::{Amount, DividedTotal, PaidAmount, Quality};
 mod fraction;
 pub use ante::AnteEffect;
 pub use assimilate::{ASSIMILATE_CHANGES, ASSIMILATED, assimilate, assimilated_onto};

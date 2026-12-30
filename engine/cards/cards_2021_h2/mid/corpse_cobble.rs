@@ -22,7 +22,7 @@ static STITCHED: SizedTokens = SizedTokens {
     player: Players::You,
     token: &ZOMBIE,
     count: Amount::Fixed(1),
-    size: Amount::TotalPowerPaid,
+    size: Amount::Paid(PaidAmount::TotalPowerPaid),
 };
 
 pub static CARD: CardDef = Printed::CorpseCobble

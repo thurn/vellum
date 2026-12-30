@@ -7,7 +7,7 @@ use crate::layout::Layout;
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Keeps how many counters a payment of any number of them paid, for the rest of the effect
-    /// ([`vellum_card::Amount::CountersPaid`]).
+    /// ([`vellum_card::PaidAmount::CountersPaid`]).
     pub(crate) fn keep_counters_paid(&mut self, paid: L::Count) {
         self.registers.counters_paid = paid;
     }

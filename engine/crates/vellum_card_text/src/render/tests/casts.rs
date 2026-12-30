@@ -2,8 +2,8 @@ use super::one_face;
 use crate::characteristics::Types;
 use crate::definition::{CardDef, Face};
 use crate::prelude::{
-    Ability, Amount, Comparison, Condition, CounterKind, Effect, Filter, Objects, Players, Trigger,
-    counter, mana,
+    Ability, Amount, Comparison, Condition, CounterKind, Effect, Filter, Objects, PaidAmount,
+    Players, Trigger, counter, mana,
 };
 use crate::render::{render, render_ability};
 
@@ -39,7 +39,7 @@ fn spent_mana_condition_and_zero_mana_spent_render_as_oracle_text() {
     static LAVINIA_TRIGGER: Ability =
         Ability::triggered(&Trigger::casts(Players::EachOpponent, Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::Equal,
                 Amount::Fixed(0),
             ))
@@ -182,10 +182,10 @@ fn mana_spent_thresholds_and_sources_are_said_in_words() {
         });
     static TREASURE: Ability = Ability::triggered(&Trigger::ENTERS)
         .only_if(&Condition::Compare(
-            Amount::ManaSpentFrom {
+            Amount::Paid(PaidAmount::ManaSpentFrom {
                 objects: Objects::This,
                 from: crate::Subtype::Treasure,
-            },
+            }),
             Comparison::MoreThan,
             Amount::Fixed(0),
         ))

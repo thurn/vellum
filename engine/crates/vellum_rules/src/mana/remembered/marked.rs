@@ -679,7 +679,7 @@ impl<L: Layout> Paying<L> {
 
     /// The same payment, for the ability `ability` being activated, which may ask whether mana from
     /// a permanent of some subtype was spent on it (`Condition::ActivationSpentFrom`), or how much
-    /// (`Amount::ActivationManaFrom`).
+    /// (`PaidAmount::ActivationManaFrom`).
     #[inline]
     pub(super) fn reading(self, t: &GameTable, ability: &vellum_card::Ability) -> Self {
         if !t.can(Capability::MarksMana) {

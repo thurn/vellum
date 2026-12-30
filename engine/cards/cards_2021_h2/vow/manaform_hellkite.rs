@@ -7,7 +7,7 @@
 //! flying and haste, where X is the amount of mana spent to cast that spell. Exile that token at
 //! the beginning of the next end step.
 // End of the generated card header.
-// Provisional (unread b3aa62686c3b, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread de6264a82119, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Manaform Hellkite
@@ -20,7 +20,7 @@ static SIZED_DRAGON_ILLUSION: SizedTokens = SizedTokens {
     player: you(),
     token: &DRAGON_ILLUSION,
     count: Amount::Fixed(1),
-    size: Amount::ManaSpent(Objects::TriggeredOn),
+    size: Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
 };
 
 pub static CARD: CardDef = Printed::ManaformHellkite

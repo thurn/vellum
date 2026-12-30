@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::ChunLiCountlessKicks
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::up_to_amount(
-                &Amount::TimesKicked,
+                &Amount::Paid(PaidAmount::TimesKicked),
                 TargetKind::GraveyardCard,
                 Filter::All(&[Filter::Types(Types::INSTANT), Filter::Whose(&Players::You)]),
             ))

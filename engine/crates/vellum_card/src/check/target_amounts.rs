@@ -2,7 +2,7 @@
 //! ([`crate::StatValue::Amount`]): those the rules read as targets are chosen and as the ability
 //! resolves (`vellum_rules`' `casting::targets::amounts`).
 
-use crate::effect::{Amount, Comparison, Objects, Players, Span, Tally};
+use crate::effect::{Amount, Comparison, Objects, PaidAmount, Players, Span, Tally};
 use crate::filter::{Filter, StatValue};
 use crate::ids::Zone;
 use crate::mana::Kinds;
@@ -37,7 +37,7 @@ impl Scope<'_> {
     pub(super) const fn bounds_targets(self, amount: &Amount) -> bool {
         if matches!(
             amount,
-            Amount::ManaSpent(Objects::This) | Amount::ColorsSpent
+            Amount::Paid(PaidAmount::ManaSpent(Objects::This) | PaidAmount::ColorsSpent)
         ) {
             self.ability.triggers_as_this_enters()
         } else if matches!(
@@ -61,7 +61,7 @@ impl Scope<'_> {
             amount,
             Amount::Carried
                 | Amount::PlayersAttacked
-                | Amount::CrewPaymentCount
+                | Amount::Paid(PaidAmount::CrewPaymentCount)
                 | Amount::ManaValue(Objects::Carried)
                 | Amount::Power(Objects::Carried)
         ) {

@@ -121,7 +121,7 @@ impl Ctx {
         format!("the number of {what} that were attached to it")
     }
 
-    /// "The amount of mana from a Cave spent to cast it" ([`crate::Amount::ManaSpentFrom`]).
+    /// "The amount of mana from a Cave spent to cast it" ([`crate::PaidAmount::ManaSpentFrom`]).
     pub(super) fn mana_from(&mut self, objects: Objects, from: Subtype) -> String {
         let source = with_article(from.name());
         format!(

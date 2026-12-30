@@ -315,7 +315,7 @@ def stat_limit(
         cmp, limit = "AtLeast", f"Amount::Plus(1, &{limit})"
     allowed = limit.startswith("Amount::Counters(Objects::This,") or limit in (
         "Amount::ManaValue(Objects::TriggeredOn)",
-        "Amount::ManaSpent(Objects::This)",
+        "Amount::Paid(PaidAmount::ManaSpent(Objects::This))",
     )
     if in_a_target(build) and not allowed:
         raise reject(f"properties:{kind}@target-amount", "not an amount of a target")

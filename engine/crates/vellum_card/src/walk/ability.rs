@@ -22,11 +22,14 @@ impl Ability {
     }
 
     /// Whether the ability reads the life its source's controller paid as it entered
-    /// ([`Amount::EntryLifePaid`]).
+    /// ([`PaidAmount::EntryLifePaid`]).
     pub fn reads_entry_life(&self) -> bool {
         let mut reads = false;
         self.walk(&mut |node| {
-            reads |= matches!(node, Node::Amount(crate::Amount::EntryLifePaid(_)));
+            reads |= matches!(
+                node,
+                Node::Amount(crate::Amount::Paid(crate::PaidAmount::EntryLifePaid(_)))
+            );
         });
         reads
     }

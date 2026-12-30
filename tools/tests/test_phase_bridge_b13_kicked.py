@@ -117,11 +117,11 @@ def test_mana_spent_to_cast() -> None:
     # "+X/+0, where X is the amount of mana spent to cast that spell".
     power = first(entry, "triggers")["execute"]["effect"]["power"]
     assert amounts.amount(power["value"]["inner"], build) == (
-        "Amount::ManaSpent(Objects::TriggeredOn)"
+        "Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn))"
     )
     assert spell("Arcane Omens") == (
         "Ability::spell().target(&TargetSpec::player()).effect(&Effect::Discard "
-        "{ player: target_player(), count: Amount::ColorsSpent })"
+        "{ player: target_player(), count: Amount::Paid(PaidAmount::ColorsSpent) })"
     )
     marut = entry_of("Marut")
     node = first(marut, "triggers")

@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::RoilingVortex
             .effect(&deal_damage_to(that_player(), 1)),
         Ability::triggered(&Trigger::casts(Players::EachPlayer, Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::Equal,
                 Amount::Fixed(0),
             ))

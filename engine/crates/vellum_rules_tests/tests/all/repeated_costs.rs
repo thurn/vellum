@@ -5,8 +5,8 @@
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{destroy, sequence, target, you};
 use vellum_card::{
-    Ability, Amount, CardDef, CastingOption, Effect, Face, Filter, TargetKind, TargetSpec, Types,
-    mana,
+    Ability, Amount, CardDef, CastingOption, Effect, Face, Filter, PaidAmount, TargetKind,
+    TargetSpec, Types, mana,
 };
 
 use super::cast::{Game, cast, index_of, object_index};
@@ -28,7 +28,10 @@ static TASTE: CardDef = CardDef {
         casting: &[CastingOption::Repeated(mana("{1}{G}"))],
         abilities: &[Ability::spell().effect(&Effect::GainLife {
             player: you(),
-            amount: Amount::Plus(3, &Amount::Times(3, &Amount::TimesPaid(0))),
+            amount: Amount::Plus(
+                3,
+                &Amount::Times(3, &Amount::Paid(PaidAmount::TimesPaid(0))),
+            ),
         })],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -56,7 +59,7 @@ static JUSTICE: CardDef = CardDef {
                 destroy(target()),
                 Effect::GainLife {
                     player: you(),
-                    amount: Amount::TimesPaid(1),
+                    amount: Amount::Paid(PaidAmount::TimesPaid(1)),
                 },
             ]))],
         has_mana_cost: true,

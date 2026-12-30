@@ -62,6 +62,7 @@ was not found and fixed in the same session. Newest first.
   modes. Both are reached through one `Ability`, so a type does not tell them
   apart. Guard: the generated scenarios of You Look Upon the Tarrasque, which
   both oracles play.
+
 - Locus of Enlightenment could activate Vampire Bats' ability twice in a turn,
   though it may activate each of the abilities it was lent only once each turn.
   A limit that the ability prints replaced the limit of the effect that lends

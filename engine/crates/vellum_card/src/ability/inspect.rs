@@ -600,13 +600,13 @@ impl Ability {
     }
 
     /// Whether its intervening "if" or its effect reads the mana spent to cast what a "one or
-    /// more permanents enter" trigger is about ([`crate::Amount::ManaSpentOnEntrants`]).
+    /// more permanents enter" trigger is about ([`crate::PaidAmount::ManaSpentOnEntrants`]).
     pub fn reads_mana_spent_on_entrants(&self) -> bool {
         let mut reads = false;
         self.walk(&mut |node| {
             reads |= matches!(
                 node,
-                crate::Node::Amount(crate::Amount::ManaSpentOnEntrants)
+                crate::Node::Amount(crate::Amount::Paid(crate::PaidAmount::ManaSpentOnEntrants))
             );
         });
         reads

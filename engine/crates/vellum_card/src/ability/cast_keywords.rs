@@ -6,7 +6,7 @@
 use super::{Ability, Behavior};
 use crate::continuous::ChosenKind;
 use crate::effect::build::{choose_value, copy_spell, copy_spell_for};
-use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
+use crate::effect::{Amount, Comparison, Condition, Effect, Objects, PaidAmount, Players};
 use crate::filter::Filter;
 use crate::mana::mana;
 use crate::trigger::Trigger;
@@ -29,14 +29,17 @@ static EXTORT_EFFECT: Effect = Effect::Sequence(&[
 ]);
 
 /// Squad's intervening "if": "if its squad cost was paid", at least once.
-static SQUAD_PAID: Condition =
-    Condition::Compare(Amount::TimesKicked, Comparison::AtLeast, Amount::Fixed(1));
+static SQUAD_PAID: Condition = Condition::Compare(
+    Amount::Paid(PaidAmount::TimesKicked),
+    Comparison::AtLeast,
+    Amount::Fixed(1),
+);
 
 /// Squad's copies: "create a token that's a copy of it for each time its squad cost was paid".
 static SQUAD_COPIES: Effect = Effect::CreateCopies {
     player: Players::You,
     of: Objects::This,
-    count: Amount::TimesKicked,
+    count: Amount::Paid(PaidAmount::TimesKicked),
     except: None,
     arrival: &crate::Arrival::NONE,
 };
@@ -68,7 +71,7 @@ impl Ability {
     /// Squad's second ability ([CR 702.157a]): "When this creature enters, if its squad cost
     /// was paid, create a token that’s a copy of it for each time its squad cost was paid."
     /// The face lists [`crate::CastingOption::squad`] with the squad cost too. The count is the
-    /// one the creature remembers from its spell ([`Amount::TimesKicked`]); a token copy was
+    /// one the creature remembers from its spell ([`PaidAmount::TimesKicked`]); a token copy was
     /// not cast and remembers none, so its own squad ability makes nothing. Powder Ganger and
     /// Galadhrim Brigade have it.
     ///

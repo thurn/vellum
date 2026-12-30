@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::ElementalMascot
                 modify(this(), &[Modification::ModifyPt(1, 0)], Duration::EndOfTurn),
                 if_then(
                     Condition::Compare(
-                        Amount::ManaSpent(Objects::TriggeredOn),
+                        Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                         Comparison::AtLeast,
                         Amount::Fixed(5),
                     ),

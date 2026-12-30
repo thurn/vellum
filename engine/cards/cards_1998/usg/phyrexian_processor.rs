@@ -18,7 +18,7 @@ static SIZED_MINION: SizedTokens = SizedTokens {
     player: you(),
     token: &MINION,
     count: Amount::Fixed(1),
-    size: Amount::EntryLifePaid(Objects::This),
+    size: Amount::Paid(PaidAmount::EntryLifePaid(Objects::This)),
 };
 
 pub static CARD: CardDef = Printed::PhyrexianProcessor

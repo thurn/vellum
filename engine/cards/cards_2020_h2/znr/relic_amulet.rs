@@ -30,7 +30,7 @@ pub static CARD: CardDef = Printed::RelicAmulet
         .target(&TargetSpec::creature())
         .effect(&Effect::DealDamage {
             to: Recipients::Permanents(target()),
-            amount: Amount::CountersPaid,
+            amount: Amount::Paid(PaidAmount::CountersPaid),
         }),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])

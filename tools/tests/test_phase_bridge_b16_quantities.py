@@ -66,7 +66,7 @@ def test_adamant_mana_of_one_color() -> None:
 
 def test_mana_from_a_treasure() -> None:
     assert read("Marut", Build()) == (
-        "Amount::ManaSpentFrom { objects: Objects::This, from: Subtype::Treasure }"
+        "Amount::Paid(PaidAmount::ManaSpentFrom { objects: Objects::This, from: Subtype::Treasure })"
     )
     assert refused("Graven Lore", Build()) == (
         "qty:ManaSpentToCast.metric:FromSource.source_filter.properties"

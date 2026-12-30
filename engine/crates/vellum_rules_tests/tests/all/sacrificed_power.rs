@@ -3,7 +3,7 @@
 //! "sacrifice any number of creatures with total power 5 or greater", which an effect offers.
 
 use vellum_card::{
-    Amount, Condition, Cost, CostPart, Effect, Filter, ManaCost, Players, Purpose, mana,
+    Amount, Condition, Cost, CostPart, Effect, Filter, ManaCost, PaidAmount, Players, Purpose, mana,
 };
 
 use super::LAND;
@@ -28,7 +28,7 @@ const fn feast(name: &'static str, cost: &'static str) -> CardDef {
         ))],
         abilities: &[Ability::spell().effect(&Effect::GainLife {
             player: Players::You,
-            amount: Amount::TotalPowerPaid,
+            amount: Amount::Paid(PaidAmount::TotalPowerPaid),
         })],
         has_mana_cost: true,
         ..Face::EMPTY

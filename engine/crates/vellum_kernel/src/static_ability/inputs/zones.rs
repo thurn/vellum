@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Classifies which non-battlefield changes mark the layer results stale.
 
-use vellum_card::Amount;
+use vellum_card::{Amount, PaidAmount};
 
 use super::super::{
     GraveyardScope, HandScope, graveyard_cards, graveyards_with, most_in_an_opponents_hand,
@@ -10,6 +10,10 @@ use super::super::{
 
 /// Whether the layers' reading of `amount` counts the cards in a hand.
 #[allow(clippy::too_many_lines, reason = "one arm per amount")]
+#[allow(
+    clippy::match_wildcard_for_single_variants,
+    reason = "the guards pick amounts by shape"
+)]
 pub(super) fn reads_hand(amount: &Amount) -> bool {
     match amount {
         Amount::Count(objects) if HandScope::of(objects).is_some() => true,
@@ -24,8 +28,31 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         Amount::Fixed(_)
         | Amount::X
         | Amount::ThatMany
-        | Amount::CountersPaid
-        | Amount::TotalPowerPaid
+        | Amount::Paid(
+            PaidAmount::CountersPaid
+            | PaidAmount::TotalPowerPaid
+            | PaidAmount::CrewPaymentCount
+            | PaidAmount::LifePaidToActivate(_)
+            | PaidAmount::EntryLifePaid(_)
+            | PaidAmount::TimesReplicated
+            | PaidAmount::SacrificedForSpell
+            | PaidAmount::EmergeToughness
+            | PaidAmount::TimesPaid(_)
+            | PaidAmount::TimesKicked
+            | PaidAmount::TimesKickedOf(_)
+            | PaidAmount::CrewersThisTurn
+            | PaidAmount::ColorsSpent
+            | PaidAmount::ColorsSpentOf(_)
+            | PaidAmount::ActivationColorsSpent
+            | PaidAmount::ActivationManaFrom(_)
+            | PaidAmount::ManaSpentFrom { .. }
+            | PaidAmount::ManaSpentFromType { .. }
+            | PaidAmount::SnowManaSpent
+            | PaidAmount::UpkeepManaSpent(_)
+            | PaidAmount::ManaSpentOnEntrants
+            | PaidAmount::ColorSpent(..)
+            | PaidAmount::ManaSpent(_),
+        )
         | Amount::KeptOnTop
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
@@ -52,7 +79,6 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
-        | Amount::CrewPaymentCount
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
@@ -87,8 +113,6 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
         | Amount::NotedLifeTotal(_)
-        | Amount::LifePaidToActivate(_)
-        | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)
         | Amount::UntappedLandsAsTurnBegan(_)
@@ -107,14 +131,8 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::TriggeringTargets
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
-        | Amount::TimesReplicated
-        | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
-        | Amount::EmergeToughness
         | Amount::TwoToTheX
-        | Amount::TimesPaid(_)
-        | Amount::TimesKicked
-        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
@@ -123,23 +141,11 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
-        | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
-        | Amount::ColorsSpent
-        | Amount::ColorsSpentOf(_)
-        | Amount::ActivationColorsSpent
-        | Amount::ActivationManaFrom(_)
-        | Amount::ManaSpentFrom { .. }
-        | Amount::ManaSpentFromType { .. }
-        | Amount::SnowManaSpent
-        | Amount::UpkeepManaSpent(_)
-        | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::BushidoPoints(_)
-        | Amount::ColorSpent(..)
-        | Amount::ManaSpent(_)
         | Amount::Greatest(..)
         | Amount::Least(..)
         | Amount::Distinct(..)
@@ -173,8 +179,31 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         Amount::Fixed(_)
         | Amount::X
         | Amount::ThatMany
-        | Amount::CountersPaid
-        | Amount::TotalPowerPaid
+        | Amount::Paid(
+            PaidAmount::CountersPaid
+            | PaidAmount::TotalPowerPaid
+            | PaidAmount::CrewPaymentCount
+            | PaidAmount::LifePaidToActivate(_)
+            | PaidAmount::EntryLifePaid(_)
+            | PaidAmount::TimesReplicated
+            | PaidAmount::SacrificedForSpell
+            | PaidAmount::EmergeToughness
+            | PaidAmount::TimesPaid(_)
+            | PaidAmount::TimesKicked
+            | PaidAmount::TimesKickedOf(_)
+            | PaidAmount::CrewersThisTurn
+            | PaidAmount::ColorsSpent
+            | PaidAmount::ColorsSpentOf(_)
+            | PaidAmount::ActivationColorsSpent
+            | PaidAmount::ActivationManaFrom(_)
+            | PaidAmount::ManaSpentFrom { .. }
+            | PaidAmount::ManaSpentFromType { .. }
+            | PaidAmount::SnowManaSpent
+            | PaidAmount::UpkeepManaSpent(_)
+            | PaidAmount::ManaSpentOnEntrants
+            | PaidAmount::ColorSpent(..)
+            | PaidAmount::ManaSpent(_),
+        )
         | Amount::KeptOnTop
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
@@ -200,7 +229,6 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
-        | Amount::CrewPaymentCount
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
@@ -233,8 +261,6 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
         | Amount::NotedLifeTotal(_)
-        | Amount::LifePaidToActivate(_)
-        | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)
         | Amount::UntappedLandsAsTurnBegan(_)
@@ -253,14 +279,8 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::TriggeringTargets
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
-        | Amount::TimesReplicated
-        | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
-        | Amount::EmergeToughness
         | Amount::TwoToTheX
-        | Amount::TimesPaid(_)
-        | Amount::TimesKicked
-        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
@@ -269,23 +289,11 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
-        | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
-        | Amount::ColorsSpent
-        | Amount::ColorsSpentOf(_)
-        | Amount::ActivationColorsSpent
-        | Amount::ActivationManaFrom(_)
-        | Amount::ManaSpentFrom { .. }
-        | Amount::ManaSpentFromType { .. }
-        | Amount::SnowManaSpent
-        | Amount::UpkeepManaSpent(_)
-        | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::BushidoPoints(_)
-        | Amount::ColorSpent(..)
-        | Amount::ManaSpent(_)
         | Amount::Greatest(..)
         | Amount::Least(..)
         | Amount::Distinct(..)

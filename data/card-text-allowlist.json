@@ -19563,7 +19563,7 @@
   },
   "Grandmother Goby": {
     "reason": "wording",
-    "note": "with_saved_count reads Amount::ManaSpent before counter moves the spell, so the renderer prints 'that many' instead of repeating 'a number equal to the amount of mana spent to cast that spell'.",
+    "note": "with_saved_count reads PaidAmount::ManaSpent before counter moves the spell, so the renderer prints 'that many' instead of repeating 'a number equal to the amount of mana spent to cast that spell'.",
     "missing": [
       "amount",
       "mana",
@@ -20522,7 +20522,7 @@
   },
   "Mana Sculpt": {
     "reason": "wording",
-    "note": "The delayed trigger adds {C} equal to the mana spent to cast the target, carried from the first sentence (`Amount::ManaSpent(target())`); the renderer calls it \"that amount\".",
+    "note": "The delayed trigger adds {C} equal to the mana spent to cast the target, carried from the first sentence (`PaidAmount::ManaSpent(target())`); the renderer calls it \"that amount\".",
     "missing": [
       "cast",
       "mana",

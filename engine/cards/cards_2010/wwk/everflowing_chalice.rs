@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::EverflowingChalice
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::Charge,
-            &Amount::TimesKicked,
+            &Amount::Paid(PaidAmount::TimesKicked),
         )),
         Ability::mana_of(
             Cost::TAP,

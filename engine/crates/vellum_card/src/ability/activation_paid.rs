@@ -4,7 +4,7 @@
 use super::{Ability, Behavior};
 use crate::{
     AbilityKind, Amount, Chosen, Condition, CostAction, CostPart, Effect, Filter, KeywordEffect,
-    Measure, Node, Subtype, Zone,
+    Measure, Node, PaidAmount, Subtype, Zone,
 };
 
 impl Ability {
@@ -59,14 +59,14 @@ impl Ability {
     }
 
     /// Whether it reads which colors of mana were spent to activate it: how many
-    /// ([`Amount::ActivationColorsSpent`]), or whether a source shares one of them
+    /// ([`PaidAmount::ActivationColorsSpent`]), or whether a source shares one of them
     /// ([`Filter::SharesColorWithActivationMana`]).
     pub fn reads_activation_colors(&self) -> bool {
         let mut reads = false;
         self.walk(&mut |node| {
             reads |= matches!(
                 node,
-                Node::Amount(Amount::ActivationColorsSpent)
+                Node::Amount(Amount::Paid(PaidAmount::ActivationColorsSpent))
                     | Node::Filter(Filter::SharesColorWithActivationMana)
             );
         });
@@ -75,11 +75,11 @@ impl Ability {
 
     /// Calls `visit` with each subtype whose mana it asks was spent to activate it
     /// ([`Condition::ActivationSpentFrom`]) or whose mana spent on it it counts
-    /// ([`Amount::ActivationManaFrom`]).
+    /// ([`PaidAmount::ActivationManaFrom`]).
     pub fn activation_sources(&self, visit: &mut dyn FnMut(Subtype)) {
         self.walk(&mut |node| {
             if let Node::Condition(Condition::ActivationSpentFrom(from))
-            | Node::Amount(Amount::ActivationManaFrom(from)) = node
+            | Node::Amount(Amount::Paid(PaidAmount::ActivationManaFrom(from))) = node
             {
                 visit(*from);
             }
@@ -87,11 +87,14 @@ impl Ability {
     }
 
     /// Whether it counts the mana from a subtype spent to activate it
-    /// ([`Amount::ActivationManaFrom`]).
+    /// ([`PaidAmount::ActivationManaFrom`]).
     pub fn counts_activation_mana(&self) -> bool {
         let mut counts = false;
         self.walk(&mut |node| {
-            counts |= matches!(node, Node::Amount(Amount::ActivationManaFrom(_)));
+            counts |= matches!(
+                node,
+                Node::Amount(Amount::Paid(PaidAmount::ActivationManaFrom(_)))
+            );
         });
         counts
     }

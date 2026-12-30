@@ -1,9 +1,9 @@
-//! The colors of mana spent to cast a spell, which converge reads (`Amount::ColorsSpent`):
+//! The colors of mana spent to cast a spell, which converge reads (`PaidAmount::ColorsSpent`):
 //! recorded by every way of paying, offered as separate payment plans, and zero for a copy.
 
 use vellum_card::{
-    Ability, Amount, CardDef, Effect, Face, ManaColor, ManaSet, Objects, Players, SpecIx,
-    TargetSpec, Types, definition::Shape,
+    Ability, Amount, CardDef, Effect, Face, ManaColor, ManaSet, Objects, PaidAmount, Players,
+    SpecIx, TargetSpec, Types, definition::Shape,
 };
 
 use super::cast::{Game, ISLAND, cast};
@@ -24,7 +24,7 @@ static CONVERGE: CardDef = CardDef {
         cost: vellum_card::mana("{1}{W}"),
         abilities: &[Ability::spell().effect(&Effect::GainLife {
             player: Players::You,
-            amount: Amount::ColorsSpent,
+            amount: Amount::Paid(PaidAmount::ColorsSpent),
         })],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -429,7 +429,7 @@ static CAST_WATCHER: CardDef = CardDef {
         ))
         .effect(&Effect::GainLife {
             player: Players::You,
-            amount: Amount::ColorsSpentOf(Objects::TriggeredOn),
+            amount: Amount::Paid(PaidAmount::ColorsSpentOf(Objects::TriggeredOn)),
         })],
         ..Face::EMPTY
     }],
@@ -497,7 +497,9 @@ static CONVERGE_EXILER: CardDef = CardDef {
                     vellum_card::Filter::Stat {
                         stat: vellum_card::Stat::ManaValue,
                         cmp: vellum_card::Comparison::AtMost,
-                        value: vellum_card::StatValue::Amount(&Amount::ColorsSpent),
+                        value: vellum_card::StatValue::Amount(&Amount::Paid(
+                            PaidAmount::ColorsSpent,
+                        )),
                     },
                 ]),
             ))
@@ -616,7 +618,7 @@ fn departed_spell_colors_spent_survives_counter_and_new_cast() {
     assert_eq!(life(&g) - before, 3);
 }
 
-/// An enters trigger bounded by `Amount::ColorsSpent` refuses targets with higher mana value and
+/// An enters trigger bounded by `PaidAmount::ColorsSpent` refuses targets with higher mana value and
 /// still exiles its chosen target if the source leaves the battlefield before resolution.
 #[test]
 fn enters_target_bounded_by_colors_spent_rejects_higher_mv_and_survives_departure() {

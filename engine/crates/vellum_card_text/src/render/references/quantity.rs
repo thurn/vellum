@@ -1,7 +1,7 @@
 //! An amount of something measured, with its unit: "3 life", "that much damage".
 
 use super::super::Ctx;
-use crate::effect::{Amount, Objects, Players, Quality, Span, Tally};
+use crate::effect::{Amount, Objects, PaidAmount, Players, Quality, Span, Tally};
 use crate::mana::ManaColor;
 
 impl Ctx {
@@ -41,8 +41,12 @@ impl Ctx {
             Amount::ThatMany | Amount::Carried | Amount::TriggeringTargets => {
                 format!("that much {unit}")
             }
-            Amount::CountersPaid if self.names_number_removed() => format!("that much {unit}"),
-            Amount::Times(n, Amount::CountersPaid) if let Some(each) = self.for_each_removed() => {
+            Amount::Paid(PaidAmount::CountersPaid) if self.names_number_removed() => {
+                format!("that much {unit}")
+            }
+            Amount::Times(n, Amount::Paid(PaidAmount::CountersPaid))
+                if let Some(each) = self.for_each_removed() =>
+            {
                 format!("{n} {unit} {each}")
             }
             // "Loses 1 life for each card type among those cards": the cards of one batch.
@@ -91,16 +95,22 @@ impl Ctx {
             Amount::Tally(Players::You, Tally::SpellsCast, Span::ThisTurn) if unit == "life" => {
                 format!("1 {unit} for each spell you've cast this turn")
             }
-            Amount::CrewersThisTurn => {
+            Amount::Paid(PaidAmount::CrewersThisTurn) => {
                 format!("1 {unit} for each creature that crewed it this turn")
             }
-            Amount::TimesKicked => format!("1 {unit} for each time it was kicked"),
+            Amount::Paid(PaidAmount::TimesKicked) => {
+                format!("1 {unit} for each time it was kicked")
+            }
             // "You gain 3 life plus an additional 3 life for each additional {1}{G} you paid."
-            Amount::Plus(n, &Amount::Times(more, &Amount::TimesPaid(index))) => format!(
-                "{n} {unit} plus an additional {more} {unit} for each additional {} you paid",
-                self.repeated_cost(index)
-            ),
-            Amount::SacrificedForSpell => format!("1 {unit} for each creature sacrificed this way"),
+            Amount::Plus(n, &Amount::Times(more, &Amount::Paid(PaidAmount::TimesPaid(index)))) => {
+                format!(
+                    "{n} {unit} plus an additional {more} {unit} for each additional {} you paid",
+                    self.repeated_cost(index)
+                )
+            }
+            Amount::Paid(PaidAmount::SacrificedForSpell) => {
+                format!("1 {unit} for each creature sacrificed this way")
+            }
             Amount::ChosenColorsOf(_) => format!("1 {unit} for each of the chosen colors it is"),
             // Ancient Cornucopia's "gain 1 life for each of that spell's colors".
             Amount::Times(n, Amount::ColorsOf(objects)) => {
@@ -161,7 +171,28 @@ impl Ctx {
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
-            | Amount::EmergeToughness
+            | Amount::Paid(
+                PaidAmount::EmergeToughness
+                | PaidAmount::CrewPaymentCount
+                | PaidAmount::LifePaidToActivate(_)
+                | PaidAmount::EntryLifePaid(_)
+                | PaidAmount::TimesReplicated
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ColorsSpentOf(_)
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentFrom { .. }
+                | PaidAmount::ManaSpentFromType { .. }
+                | PaidAmount::SnowManaSpent
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::CountersPaid
+                | PaidAmount::TotalPowerPaid
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpent(..)
+                | PaidAmount::TimesKickedOf(_)
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::ManaSpent(_),
+            )
             | Amount::Devoured(_)
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
@@ -169,7 +200,6 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -210,8 +240,6 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
             | Amount::UntappedLandsAsTurnBegan(_)
@@ -228,17 +256,6 @@ impl Ctx {
             | Amount::ModesChosen
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::ColorsSpent
-            | Amount::ColorsSpentOf(_)
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -250,14 +267,9 @@ impl Ctx {
             | Amount::VotesReceived
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
-            | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
-            | Amount::BushidoPoints(_)
-            | Amount::ColorSpent(..)
-            | Amount::TimesKickedOf(_)
-            | Amount::TimesPaid(_)
-            | Amount::ManaSpent(_)) => format!("{unit} equal to {}", self.amount(other)),
+            | Amount::BushidoPoints(_)) => format!("{unit} equal to {}", self.amount(other)),
         }
     }
 

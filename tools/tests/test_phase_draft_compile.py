@@ -223,7 +223,7 @@ def test_cards_of_exile_are_not_named_by_their_zone() -> None:
     [
         (
             "a().target(&TargetSpec::one(K, Filter::stat(Stat::ManaValue, "
-            "Comparison::AtMost, StatValue::Amount(&Amount::ColorsSpent))))",
+            "Comparison::AtMost, StatValue::Amount(&Amount::Paid(PaidAmount::ColorsSpent)))))",
             "target:StatValue.Amount",
         ),
         (

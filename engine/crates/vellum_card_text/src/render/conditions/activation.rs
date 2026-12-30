@@ -21,7 +21,7 @@ impl Ctx {
         (many, one && comparison == Comparison::Equal)
     }
 
-    /// "It was crewed by exactly two creatures" ([`Amount::CrewPaymentCount`]).
+    /// "It was crewed by exactly two creatures" ([`PaidAmount::CrewPaymentCount`]).
     pub(super) fn crewed_by(&mut self, comparison: Comparison, count: Amount) -> String {
         let (many, one) = self.compared(comparison, count);
         let creatures = if one { "creature" } else { "creatures" };

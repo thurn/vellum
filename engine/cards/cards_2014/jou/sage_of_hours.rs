@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::SageOfHours
         Ability::activated(Cost::part(&CostPart::remove_all(CounterKind::PlusOne))).effect(
             &do_times(
                 &Amount::DividedBy {
-                    of: &Amount::CountersPaid,
+                    of: &Amount::Paid(PaidAmount::CountersPaid),
                     by: 5,
                 },
                 &extra_turn(you()),

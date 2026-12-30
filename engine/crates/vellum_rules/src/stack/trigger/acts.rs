@@ -538,7 +538,7 @@ pub(crate) fn act_resolved<L: Layout>(
         return Ok(());
     };
     // How many creatures paid for this ability, which "if it was crewed by exactly two creatures"
-    // reads ([`vellum_card::Amount::CrewPaymentCount`]).
+    // reads ([`vellum_card::PaidAmount::CrewPaymentCount`]).
     let amount = if act == Act::BecomesCrewed && t.can(Capability::CountsCrewPayment) {
         entry.x
     } else {

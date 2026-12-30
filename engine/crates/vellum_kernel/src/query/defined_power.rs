@@ -16,7 +16,7 @@
 //! [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{Amount, Filter, Modification, Objects, Players, Stat, Words, Zone};
+use vellum_card::{Amount, Filter, Modification, Objects, PaidAmount, Players, Stat, Words, Zone};
 
 use crate::copiable::Copiable;
 use crate::filter::Evaluate;
@@ -276,6 +276,10 @@ impl<L: Layout> State<L> {
     /// through `words`, its text changes: the amounts `static_ability::read_amounts` admits.
     /// A count of permanents reads their layer results, as they stand.
     #[allow(clippy::too_many_lines, reason = "one arm per amount")]
+    #[allow(
+        clippy::match_wildcard_for_single_variants,
+        reason = "the guards pick amounts by shape"
+    )]
     fn defined(
         &self,
         t: &GameTable,
@@ -493,7 +497,7 @@ impl<L: Layout> State<L> {
             Amount::X
             | Amount::Counters(Objects::Creator, _)
             | Amount::Devoured(Objects::This)
-            | Amount::EntryLifePaid(Objects::This)
+            | Amount::Paid(PaidAmount::EntryLifePaid(Objects::This))
             | Amount::GreatestExiledThisTurn(Objects::This) => 0,
             // see CR 700.5: "A player's devotion to [color] is equal to the number of mana symbols
             // of that color among the mana costs of permanents that player controls." Daxos,
@@ -511,8 +515,31 @@ impl<L: Layout> State<L> {
                 you.map_or(0, |you| usize::from(self.party_size(t, you)))
             }
             Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
+            | Amount::Paid(
+                PaidAmount::CountersPaid
+                | PaidAmount::TotalPowerPaid
+                | PaidAmount::CrewPaymentCount
+                | PaidAmount::LifePaidToActivate(_)
+                | PaidAmount::EntryLifePaid(_)
+                | PaidAmount::TimesReplicated
+                | PaidAmount::SacrificedForSpell
+                | PaidAmount::EmergeToughness
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::TimesKicked
+                | PaidAmount::TimesKickedOf(_)
+                | PaidAmount::CrewersThisTurn
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ColorsSpentOf(_)
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentFrom { .. }
+                | PaidAmount::ManaSpentFromType { .. }
+                | PaidAmount::SnowManaSpent
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpent(..)
+                | PaidAmount::ManaSpent(_),
+            )
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -538,7 +565,6 @@ impl<L: Layout> State<L> {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -572,8 +598,6 @@ impl<L: Layout> State<L> {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
             | Amount::UntappedLandsAsTurnBegan(_)
@@ -591,14 +615,8 @@ impl<L: Layout> State<L> {
             | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
             | Amount::TwoToTheX
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
@@ -607,23 +625,11 @@ impl<L: Layout> State<L> {
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
-            | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::AbsoluteDifference(..)
-            | Amount::ColorsSpent
-            | Amount::ColorsSpentOf(_)
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
-            | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
-            | Amount::ColorSpent(..)
-            | Amount::ManaSpent(_)
             | Amount::Greatest(..)
             | Amount::Least(..)
             | Amount::Distinct(..)

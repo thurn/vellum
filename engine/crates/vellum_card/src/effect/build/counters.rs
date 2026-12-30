@@ -555,7 +555,7 @@ pub const fn may_pay_any_counters(player: Players, kind: CounterKind) -> Effect 
 /// "Decline or spend at least one of these counters, carrying the amount actually paid": "[player]
 /// may pay one or more [kind]. If you do, ...". Choosing 0 declines, so this is
 /// [`may_pay_any_counters`] followed by an [`Effect::If`] on [`crate::Condition::Did`], which holds
-/// only of a payment of 1 or more. The number stays readable as [`Amount::CountersPaid`] whatever
+/// only of a payment of 1 or more. The number stays readable as [`PaidAmount::CountersPaid`] whatever
 /// instructions follow ([CR 107.14]): "To pay {E}, a player removes one energy counter from
 /// themselves." Localized Destruction.
 ///

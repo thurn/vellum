@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The parent module owns the rules of legal targets.
 
-use vellum_card::{Amount, Objects, Players};
+use vellum_card::{Amount, Objects, PaidAmount, Players};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::Words;
@@ -34,7 +34,7 @@ pub(super) fn compared<L: Layout>(
     source: Option<ObjectRef<L>>,
     triggered_on: Option<ObjectRef<L>>,
 ) -> Option<u64> {
-    if let Amount::ManaSpent(Objects::This) | Amount::ColorsSpent = amount {
+    if let Amount::Paid(PaidAmount::ManaSpent(Objects::This) | PaidAmount::ColorsSpent) = amount {
         // "Where X is the amount of mana spent to cast this creature" or "the number of colors of
         // mana spent to cast this creature": the trigger carries it as its X
         // ([`crate::stack::trigger`]).

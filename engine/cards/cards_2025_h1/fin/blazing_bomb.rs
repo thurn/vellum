@@ -12,7 +12,7 @@
 use crate::prelude::*;
 
 const FOUR_MANA: Condition = Condition::Compare(
-    Amount::ManaSpent(Objects::TriggeredOn),
+    Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
     Comparison::AtLeast,
     Amount::Fixed(4),
 );

@@ -3,7 +3,7 @@
 
 use vellum_card::{
     Ability, Amount, Behavior, CardDef, CastingOption, Condition, Effect, Face, FaceIx, Filter,
-    ManaColor, ManaCost, Node, Types, Zone,
+    ManaColor, ManaCost, Node, PaidAmount, Types, Zone,
 };
 
 use super::{LANDS, Place, without};
@@ -222,7 +222,8 @@ fn snow_to_cast(def: &CardDef) -> usize {
     def.walk(&mut |node| {
         counts |= matches!(
             node,
-            Node::Amount(Amount::SnowManaSpent) | Node::Condition(Condition::SpentSnowMana)
+            Node::Amount(Amount::Paid(PaidAmount::SnowManaSpent))
+                | Node::Condition(Condition::SpentSnowMana)
         );
     });
     symbols.max(if counts { 2 } else { 0 })

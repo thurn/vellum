@@ -32,7 +32,7 @@ pub static CARD: CardDef = card_with_shape(
                         Effect::AddCounters {
                             objects: this(),
                             kind: CounterKind::Ember,
-                            count: Amount::ManaSpent(Objects::TriggeredOn),
+                            count: Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                         },
                         if_then(
                             Condition::Compare(EMBERS, Comparison::AtLeast, Amount::Fixed(7)),

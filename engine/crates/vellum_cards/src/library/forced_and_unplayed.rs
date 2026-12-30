@@ -1,6 +1,6 @@
 //! What a combat, a crew cost and a land's arrival leave behind for a card to ask about: which
 //! creatures had to attack ([`vellum_card::Condition::HadToAttackThisCombat`]), how many creatures
-//! crewed a Vehicle with one ability ([`vellum_card::Amount::CrewPaymentCount`]), lands that entered
+//! crewed a Vehicle with one ability ([`vellum_card::PaidAmount::CrewPaymentCount`]), lands that entered
 //! without being played ([`vellum_card::TriggerEvent::EntersUnplayed`]) and the players being
 //! attacked now ([`vellum_card::phrases::PLAYERS_BEING_ATTACKED`]).
 

@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::LiberatorUrzasBattlethopter
         }),
         Ability::triggered(&Trigger::casts(Players::You, Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::MoreThan,
                 Amount::Power(Objects::This),
             ))

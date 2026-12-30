@@ -3,7 +3,7 @@
 //! Implements: none. Asks the choices whose rules the parent module applies.
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{Amount, CopyChange, CounterKind, Filter, Keywords, Prompt, Types};
+use vellum_card::{Amount, CopyChange, CounterKind, Filter, Keywords, PaidAmount, Prompt, Types};
 use vellum_kernel::copiable::additions::Addition;
 use vellum_kernel::event::LinkedCopy;
 use vellum_kernel::memos::Inherited;
@@ -787,12 +787,12 @@ struct ChosenCopy<L: Layout> {
 }
 
 /// Evaluates the amount in an entering-as-a-copy filter ([`vellum_card::StatValue::Amount`])
-/// before the permanent enters (CR 614.12): `Amount::ManaSpent(Objects::This)` reads the mana
+/// before the permanent enters (CR 614.12): `PaidAmount::ManaSpent(Objects::This)` reads the mana
 /// spent carried from the stack spell on [`Entry`].
 #[cold]
 #[inline(never)]
 fn copy_filter_amount<L: Layout>(entry: Entry<L>, amount: Amount) -> u32 {
-    if let Amount::ManaSpent(vellum_card::Objects::This) = amount {
+    if let Amount::Paid(PaidAmount::ManaSpent(vellum_card::Objects::This)) = amount {
         entry.mana_spent
     } else if let Amount::X = amount {
         vellum_kernel::UnsignedNumber::to_u32_saturating(entry.x)

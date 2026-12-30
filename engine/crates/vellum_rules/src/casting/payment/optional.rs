@@ -494,7 +494,7 @@ pub(crate) fn pay_any_life<L: Layout>(
 /// player may choose any positive number or zero." A player with none pays 0 without being
 /// asked. The outcome's count is the number paid, which the next instruction reads as
 /// [`vellum_card::Amount::ThatMany`], and it records a payment of more than 0 as done. The
-/// resolution keeps the number for [`vellum_card::Amount::CountersPaid`], which any later
+/// resolution keeps the number for [`vellum_card::PaidAmount::CountersPaid`], which any later
 /// instruction reads.
 ///
 /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c

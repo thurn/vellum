@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::KurbisHarvestCelebrant
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::ManaSpent(Objects::This),
+            &Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
         )),
         Ability::activated(Cost::of_parts(&[CostPart::remove(CounterKind::PlusOne)]))
             .target(

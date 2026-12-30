@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::VerazolTheSplitCurrent
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::ManaSpent(Objects::This),
+            &Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
         )),
         Ability::triggered(&Trigger::casts(Players::You, Filter::WasKicked)).effect(&sequence(&[
             may_pay_cost(

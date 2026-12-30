@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::MarshalsAnthem
         }),
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::up_to_amount(
-                &Amount::TimesKicked,
+                &Amount::Paid(PaidAmount::TimesKicked),
                 TargetKind::GraveyardCard,
                 Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             ))

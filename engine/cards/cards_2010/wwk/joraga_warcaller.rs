@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::JoragaWarcaller
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::TimesKicked,
+            &Amount::Paid(PaidAmount::TimesKicked),
         )),
         Ability::static_ability(&LayerSpec {
             affected: Objects::Other(&permanents(Filter::All(&[

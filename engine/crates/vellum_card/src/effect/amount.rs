@@ -7,12 +7,14 @@ mod aggregate;
 mod divided;
 mod number;
 mod paid;
+mod payment;
 mod resolution;
 mod tallied;
 
 pub use aggregate::Quality;
 pub use divided::DividedTotal;
 pub use number::Amount;
+pub use payment::PaidAmount;
 
 impl Amount {
     /// "The number of card types among [objects]" ([CR 300.1]): each card type counted once,

@@ -255,13 +255,13 @@ macro_rules! with_first_capabilities {
             /// with, as Dyadrine, Synthesis Amalgam does, for whether it enters with them, as
             /// Freestrider Commando does, or for a target its enters trigger may
             /// have, as Astelli Reclaimer does. Or an ability reads what was spent on all that
-            /// entered together ([`vellum_card::Amount::ManaSpentOnEntrants`]). A spell that enters as a copy of one doesn't read the
+            /// entered together ([`vellum_card::PaidAmount::ManaSpentOnEntrants`]). A spell that enters as a copy of one doesn't read the
             /// amount itself, so in this game every permanent spell carries what was spent on it as
             /// it resolves, and a trigger's targets are compared with the amount.
             EntersReadingManaSpent = 163,
             /// An ability triggers on a Vehicle its source crewed this turn
             /// ([`vellum_card::Filter::CrewedByThisThisTurn`]), or counts the creatures that crewed
-            /// its source ([`vellum_card::Amount::CrewersThisTurn`]), so paying a crew cost leaves a memo
+            /// its source ([`vellum_card::PaidAmount::CrewersThisTurn`]), so paying a crew cost leaves a memo
             /// on the Vehicle for each creature tapped ([`crate::Memo::CrewedBy`]).
             ReadsCrewedBy = 164,
             /// A card asks whether it is the first time counters were put on a permanent this turn
@@ -555,7 +555,7 @@ macro_rules! with_first_capabilities {
             /// monarch marks the layer results stale ([`crate::State::crown_moved`]).
             LayersReadMonarch = 369,
             /// A card reads the life paid to activate an ability
-            /// ([`vellum_card::Amount::LifePaidToActivate`]), so an activation that took another
+            /// ([`vellum_card::PaidAmount::LifePaidToActivate`]), so an activation that took another
             /// amount than its cost's own parts say records it ([`crate::State::record_life_paid`]).
             ReadsActivationLife = 430,
             /// A card asks whether a creature that died was blocking

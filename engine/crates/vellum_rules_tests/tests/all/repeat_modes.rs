@@ -10,7 +10,7 @@
 use vellum_card::effect::build::{draw, hand_of, if_then, you};
 use vellum_card::{
     Amount, CastingKind, CastingOption, Castings, Condition, Effect, FaceIx, Modal, Mode,
-    ModeCount, Objects, Players, Replacement, SpecIx, TargetSpec, mana,
+    ModeCount, Objects, PaidAmount, Players, Replacement, SpecIx, TargetSpec, mana,
 };
 
 use super::cast::{Game, ISLAND, cast};
@@ -38,7 +38,7 @@ static CHALICE: CardDef = vellum_card::card(
         casting: &[CastingOption::Multikicker(mana("{2}"))],
         abilities: &[Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::Charge,
-            &Amount::TimesKicked,
+            &Amount::Paid(PaidAmount::TimesKicked),
         ))],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -54,7 +54,7 @@ static GROWTH: CardDef = vellum_card::card(
         types: Types::INSTANT,
         casting: &[CastingOption::Multikicker(mana("{1}"))],
         abilities: &[Ability::spell().effect(&Effect::Sequence(&[
-            gain(Amount::TimesKicked),
+            gain(Amount::Paid(PaidAmount::TimesKicked)),
             if_then(KICKED, &draw(you(), 1)),
         ]))],
         has_mana_cost: true,

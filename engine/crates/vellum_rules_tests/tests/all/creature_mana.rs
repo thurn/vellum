@@ -1,4 +1,4 @@
-//! Mana counted by the card type of what made it (`Amount::ManaSpentFromType`), as "Whenever you cast
+//! Mana counted by the card type of what made it (`PaidAmount::ManaSpentFromType`), as "Whenever you cast
 //! a creature spell, if three or more mana from creatures was spent to cast it, draw a card."
 //! ([CR 106.3]): "the source of that mana is the source of that ability".
 //!
@@ -7,8 +7,8 @@
 use vellum_card::effect::build::{counter, gain_life, target, you};
 use vellum_card::{
     Ability, AlsoPays, Amount, CardDef, Comparison, Condition, Cost, CostPart, Face, Filter,
-    ManaColor, ManaRestriction, ManaSet, Objects, Players, TargetSpec, Trigger, Types, ZoneSet,
-    card, mana,
+    ManaColor, ManaRestriction, ManaSet, Objects, PaidAmount, Players, TargetSpec, Trigger, Types,
+    ZoneSet, card, mana,
 };
 
 use super::cast::{Game, cast};
@@ -18,10 +18,10 @@ use crate::facade::state::Zone;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Payment, Profile};
 
 const THREE: Condition = Condition::Compare(
-    Amount::ManaSpentFromType {
+    Amount::Paid(PaidAmount::ManaSpentFromType {
         objects: Objects::TriggeredOn,
         from: Types::CREATURE,
-    },
+    }),
     Comparison::AtLeast,
     Amount::Fixed(3),
 );

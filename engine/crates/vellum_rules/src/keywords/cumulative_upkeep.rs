@@ -27,8 +27,8 @@ mod mana_total;
 
 use vellum_card::{
     Ability, Amount, ChosenKind, Colors, CostPart, CounterKind, DecisionKind, Effect, Filter,
-    ManaColor, Node, Objects, Players, Prompt, Purpose, TriggerEvent, UpkeepAction, UpkeepLimit,
-    Zone,
+    ManaColor, Node, Objects, PaidAmount, Players, Prompt, Purpose, TriggerEvent, UpkeepAction,
+    UpkeepLimit, Zone,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -456,7 +456,7 @@ fn added_counter_kind(each: &Effect) -> Option<CounterKind> {
 }
 
 /// Whether any permanent in `about` has a [`TriggerEvent::CumulativeUpkeepPaid`] ability that
-/// reads [`Amount::UpkeepManaSpent`].
+/// reads [`PaidAmount::UpkeepManaSpent`].
 fn reads_upkeep_mana_colors<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -476,11 +476,11 @@ fn reads_upkeep_mana_colors<L: Layout>(
     false
 }
 
-/// The colors an ability asks for via [`Amount::UpkeepManaSpent`], if any.
+/// The colors an ability asks for via [`PaidAmount::UpkeepManaSpent`], if any.
 fn upkeep_mana_colors(ability: &Ability) -> Option<Colors> {
     let mut found = None;
     ability.walk(&mut |node| {
-        if let Node::Amount(Amount::UpkeepManaSpent(colors)) = node {
+        if let Node::Amount(Amount::Paid(PaidAmount::UpkeepManaSpent(colors))) = node {
             found = Some(*colors);
         }
     });

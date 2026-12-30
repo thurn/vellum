@@ -10,7 +10,7 @@ use crate::ability::Ability;
 use crate::characteristics::Subtype;
 use crate::continuous::{Duration, Modification, Replaced, Rewrite};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Comparison, Objects, Players};
+use crate::effect::{Amount, Comparison, Objects, PaidAmount, Players};
 use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
 
@@ -224,7 +224,7 @@ impl Ctx {
         }
         // "Other creatures you control enter with an additional +1/+1 counter on them for each mana
         // from a Treasure spent to cast them."
-        if let Amount::ManaSpentFrom { from, .. } = n {
+        if let Amount::Paid(PaidAmount::ManaSpentFrom { from, .. }) = n {
             let them = self.noun(objects, noun).plural(noun);
             let source = with_article(from.name());
             return format!(
@@ -234,7 +234,7 @@ impl Ctx {
         }
         // "Each creature you control enters with an additional +1/+1 counter on it for each mana
         // from an artifact source spent to cast it."
-        if let Amount::ManaSpentFromType { from, .. } = n {
+        if let Amount::Paid(PaidAmount::ManaSpentFromType { from, .. }) = n {
             let source = self
                 .noun(Filter::Types(from), Kind::Source)
                 .indefinite(Kind::Source);

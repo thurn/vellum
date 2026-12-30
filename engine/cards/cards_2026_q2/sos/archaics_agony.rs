@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::ArchaicsAgony
         .effect(&sequence(&[
             Effect::DealDamage {
                 to: Recipients::Permanents(target()),
-                amount: Amount::ColorsSpent,
+                amount: Amount::Paid(PaidAmount::ColorsSpent),
             },
             exile(top_of_library_amount(
                 &you(),

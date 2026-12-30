@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::TranscendentArchaic
                 you(),
                 &Effect::Draw {
                     player: you(),
-                    count: Amount::ColorsSpent,
+                    count: Amount::Paid(PaidAmount::ColorsSpent),
                 },
             ),
             if_then(

@@ -66,7 +66,11 @@ fn a_conditional_return_waits_for_each_end_step() {
 
 const fn control_if(comparison: Comparison, then: &'static Effect) -> Effect {
     if_then(
-        Condition::Compare(Amount::Power(target()), comparison, Amount::ColorsSpent),
+        Condition::Compare(
+            Amount::Power(target()),
+            comparison,
+            Amount::Paid(PaidAmount::ColorsSpent),
+        ),
         then,
     )
 }

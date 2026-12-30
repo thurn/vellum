@@ -11,7 +11,7 @@ mod noun;
 use crate::characteristics::Types;
 use crate::continuous::Governed;
 use crate::cost::{CastingKind, CastingOption, CostAction, CostPart};
-use crate::effect::{Amount, Condition, Objects};
+use crate::effect::{Amount, Condition, Objects, PaidAmount};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::trigger::{DealtTo, Subject, TriggerEvent};
@@ -660,7 +660,8 @@ impl Ctx {
             return true;
         }
         // "Put X +1/+1 counters on it, where X is the number of charge counters removed this way."
-        let removed = amount == Amount::CountersPaid && self.counters_removed().is_some();
+        let removed =
+            amount == Amount::Paid(PaidAmount::CountersPaid) && self.counters_removed().is_some();
         let measured = removed
             || !matches!(
                 amount,
@@ -668,8 +669,7 @@ impl Ctx {
                     | Amount::X
                     | Amount::TwoToTheX
                     | Amount::ThatMany
-                    | Amount::CountersPaid
-                    | Amount::TotalPowerPaid
+                    | Amount::Paid(PaidAmount::CountersPaid | PaidAmount::TotalPowerPaid)
                     | Amount::KeptOnTop
                     | Amount::ChosenBefore
                     | Amount::NontokensExiledThisWay
@@ -692,7 +692,7 @@ impl Ctx {
                     | Amount::Toughness(Objects::Sacrificed)
                     | Amount::ManaValue(Objects::Sacrificed)
                     | Amount::Plus(_, Amount::ManaValue(Objects::Sacrificed))
-                    | Amount::ManaSpent(Objects::This)
+                    | Amount::Paid(PaidAmount::ManaSpent(Objects::This))
             );
         if !says {
             return false;

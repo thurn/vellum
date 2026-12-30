@@ -8,7 +8,7 @@ use crate::effect::build::{
 use crate::phrases::creature_you_control;
 use crate::{
     Ability, Amount, Colors, Comparison, Condition, Cost, CostPart, CounterKind, Duration, Filter,
-    ManaColor, ManaCost, Modification, Objects, Players, Replacement, Types,
+    ManaColor, ManaCost, Modification, Objects, PaidAmount, Players, Replacement, Types,
 };
 
 #[test]
@@ -199,7 +199,11 @@ fn one_or_more_counters_from_among_permanents_make_that_much_mana() {
         CounterKind::PlusOne,
         Filter::Types(Types::ARTIFACT),
     )]);
-    static ADD: crate::Effect = add_mana_of_kind(you(), ManaColor::Colorless, Amount::CountersPaid);
+    static ADD: crate::Effect = add_mana_of_kind(
+        you(),
+        ManaColor::Colorless,
+        Amount::Paid(PaidAmount::CountersPaid),
+    );
     let ability = Ability::activated(COST).x_not_zero().effect(&ADD);
     assert_eq!(
         render_ability(&ability),

@@ -20,7 +20,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::{list, mana_set, number, symbol};
 use crate::characteristics::Types;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Objects, PaidAmount, Players};
 use crate::filter::Filter;
 use crate::mana::{ManaColor, Term};
 
@@ -189,7 +189,7 @@ impl Ctx {
             Amount::Fixed(n) => symbol(kind).repeat(usize::from(n)),
             // "If the creature ... is dealt excess damage this way, add that much {R}."
             Amount::ExcessDamage(_) if c.excess_named => format!("that much {}", symbol(kind)),
-            Amount::CountersPaid if c.names_number_removed() => {
+            Amount::Paid(PaidAmount::CountersPaid) if c.names_number_removed() => {
                 format!("that much {}", symbol(kind))
             }
             Amount::AllCounters(on) => {
@@ -197,8 +197,31 @@ impl Ctx {
             }
             other @ (Amount::X
             | Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
+            | Amount::Paid(
+                PaidAmount::CountersPaid
+                | PaidAmount::TotalPowerPaid
+                | PaidAmount::CrewPaymentCount
+                | PaidAmount::LifePaidToActivate(_)
+                | PaidAmount::EntryLifePaid(_)
+                | PaidAmount::TimesReplicated
+                | PaidAmount::SacrificedForSpell
+                | PaidAmount::EmergeToughness
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::TimesKicked
+                | PaidAmount::TimesKickedOf(_)
+                | PaidAmount::CrewersThisTurn
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ColorsSpentOf(_)
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentFrom { .. }
+                | PaidAmount::ManaSpentFromType { .. }
+                | PaidAmount::SnowManaSpent
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpent(..)
+                | PaidAmount::ManaSpent(_),
+            )
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -239,7 +262,6 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -272,8 +294,6 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
             | Amount::UntappedLandsAsTurnBegan(_)
@@ -292,14 +312,8 @@ impl Ctx {
             | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
             | Amount::TwoToTheX
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
@@ -308,21 +322,9 @@ impl Ctx {
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
-            | Amount::CrewersThisTurn
-            | Amount::ColorsSpent
-            | Amount::ColorsSpentOf(_)
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
-            | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
-            | Amount::BushidoPoints(_)
-            | Amount::ColorSpent(..)
-            | Amount::ManaSpent(_)) => {
+            | Amount::BushidoPoints(_)) => {
                 format!("an amount of {} equal to {}", symbol(kind), c.amount(other))
             }
         })]
@@ -342,8 +344,31 @@ impl Ctx {
             Amount::X => format!("X mana {colors}"),
             Amount::Carried => format!("that much mana {colors}"),
             other @ (Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
+            | Amount::Paid(
+                PaidAmount::CountersPaid
+                | PaidAmount::TotalPowerPaid
+                | PaidAmount::CrewPaymentCount
+                | PaidAmount::LifePaidToActivate(_)
+                | PaidAmount::EntryLifePaid(_)
+                | PaidAmount::TimesReplicated
+                | PaidAmount::SacrificedForSpell
+                | PaidAmount::EmergeToughness
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::TimesKicked
+                | PaidAmount::TimesKickedOf(_)
+                | PaidAmount::CrewersThisTurn
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ColorsSpentOf(_)
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentFrom { .. }
+                | PaidAmount::ManaSpentFromType { .. }
+                | PaidAmount::SnowManaSpent
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpent(..)
+                | PaidAmount::ManaSpent(_),
+            )
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -381,7 +406,6 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -417,8 +441,6 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
             | Amount::UntappedLandsAsTurnBegan(_)
@@ -437,14 +459,8 @@ impl Ctx {
             | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
             | Amount::TwoToTheX
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
@@ -453,21 +469,11 @@ impl Ctx {
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
-            | Amount::CrewersThisTurn
-            | Amount::ColorsSpent
-            | Amount::ColorsSpentOf(_)
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
-            | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
-            | Amount::BushidoPoints(_)
-            | Amount::ColorSpent(..)
-            | Amount::ManaSpent(_)) => format!("X mana {colors}, where X is {}", c.amount(other)),
+            | Amount::BushidoPoints(_)) => {
+                format!("X mana {colors}, where X is {}", c.amount(other))
+            }
         })]
     }
 
@@ -510,8 +516,31 @@ impl Ctx {
                         other @ (Amount::Fixed(_)
                         | Amount::X
                         | Amount::ThatMany
-                        | Amount::CountersPaid
-                        | Amount::TotalPowerPaid
+                        | Amount::Paid(
+                            PaidAmount::CountersPaid
+                            | PaidAmount::TotalPowerPaid
+                            | PaidAmount::CrewPaymentCount
+                            | PaidAmount::LifePaidToActivate(_)
+                            | PaidAmount::EntryLifePaid(_)
+                            | PaidAmount::TimesReplicated
+                            | PaidAmount::SacrificedForSpell
+                            | PaidAmount::EmergeToughness
+                            | PaidAmount::TimesPaid(_)
+                            | PaidAmount::TimesKicked
+                            | PaidAmount::TimesKickedOf(_)
+                            | PaidAmount::CrewersThisTurn
+                            | PaidAmount::ColorsSpent
+                            | PaidAmount::ColorsSpentOf(_)
+                            | PaidAmount::ActivationColorsSpent
+                            | PaidAmount::ActivationManaFrom(_)
+                            | PaidAmount::ManaSpentFrom { .. }
+                            | PaidAmount::ManaSpentFromType { .. }
+                            | PaidAmount::SnowManaSpent
+                            | PaidAmount::UpkeepManaSpent(_)
+                            | PaidAmount::ManaSpentOnEntrants
+                            | PaidAmount::ColorSpent(..)
+                            | PaidAmount::ManaSpent(_),
+                        )
                         | Amount::KeptOnTop
                         | Amount::ChosenBefore
                         | Amount::NontokensExiledThisWay
@@ -550,7 +579,6 @@ impl Ctx {
                         | Amount::Divided { .. }
                         | Amount::DividedEvenly { .. }
                         | Amount::PlayersAttacked
-                        | Amount::CrewPaymentCount
                         | Amount::UnspentMana(_)
                         | Amount::UnspentManaOf(..)
                         | Amount::ExcessDamage(_)
@@ -579,8 +607,6 @@ impl Ctx {
                         | Amount::PlayerCount(_)
                         | Amount::PlayersLost
                         | Amount::NotedLifeTotal(_)
-                        | Amount::LifePaidToActivate(_)
-                        | Amount::EntryLifePaid(_)
                         | Amount::StartingLife(_)
                         | Amount::LifeAsTurnBegan(_)
                         | Amount::UntappedLandsAsTurnBegan(_)
@@ -599,14 +625,8 @@ impl Ctx {
                         | Amount::TriggeringTargets
                         | Amount::PermanentAndSpellColorsThisTurn
                         | Amount::ChosenNumber
-                        | Amount::TimesReplicated
-                        | Amount::SacrificedForSpell
                         | Amount::NotedOnSpell(_)
-                        | Amount::EmergeToughness
                         | Amount::TwoToTheX
-                        | Amount::TimesPaid(_)
-                        | Amount::TimesKicked
-                        | Amount::TimesKickedOf(_)
                         | Amount::DamageTakenThisTurn(_)
                         | Amount::TimesRegeneratedThisTurn(_)
                         | Amount::DamageTakenFromThisTurn { .. }
@@ -615,21 +635,9 @@ impl Ctx {
                         | Amount::GreatestExiledThisTurn(_)
                         | Amount::DamageDealtByThisToPlayerThisTurn(_)
                         | Amount::AsCast(_)
-                        | Amount::CrewersThisTurn
-                        | Amount::ColorsSpent
-                        | Amount::ColorsSpentOf(_)
-                        | Amount::ActivationColorsSpent
-                        | Amount::ActivationManaFrom(_)
-                        | Amount::ManaSpentFrom { .. }
-                        | Amount::ManaSpentFromType { .. }
-                        | Amount::SnowManaSpent
-                        | Amount::UpkeepManaSpent(_)
-                        | Amount::ManaSpentOnEntrants
                         | Amount::WereAttached(_)
                         | Amount::WerePermanents(_)
                         | Amount::BushidoPoints(_)
-                        | Amount::ColorSpent(..)
-                        | Amount::ManaSpent(_)
                         | Amount::PlayerCounters(..)
                         | Amount::PlayersWithMore(..)
                         | Amount::PlayersWithAtLeastMore(..)

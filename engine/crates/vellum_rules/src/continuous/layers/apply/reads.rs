@@ -5,7 +5,7 @@
 
 use vellum_kernel::static_ability::{self, GraveyardScope};
 
-use vellum_card::{Amount, Stat};
+use vellum_card::{Amount, PaidAmount, Stat};
 
 use super::filter_reads;
 use crate::card::Objects;
@@ -50,6 +50,10 @@ pub(in crate::continuous::layers) fn existence_reads(
 /// The characteristics a static ability's change reads to get its amounts as the layer applies,
 /// or the player it names.
 #[allow(clippy::too_many_lines, reason = "one arm per amount")]
+#[allow(
+    clippy::match_wildcard_for_single_variants,
+    reason = "the guards pick amounts by shape"
+)]
 pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
     spec: &vellum_card::LayerSpec,
     change: LayerChange<L>,
@@ -106,7 +110,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::AttacksThisTurn(Objects::Those)
             | Amount::GreatestExiledThisTurn(Objects::This)
             | Amount::Devoured(Objects::This)
-            | Amount::EntryLifePaid(Objects::This)
+            | Amount::Paid(PaidAmount::EntryLifePaid(Objects::This))
             | Amount::ManaSymbols { objects: Objects::Those, .. }
             | Amount::Counters(Objects::This | Objects::Those | Objects::Creator, _) => Characteristics::NONE,
             Amount::Times(_, amount)
@@ -210,8 +214,29 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 Characteristics::CONTROLLER
             }
             Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
+            | Amount::Paid(PaidAmount::CountersPaid
+            | PaidAmount::TotalPowerPaid
+            | PaidAmount::CrewPaymentCount
+            | PaidAmount::LifePaidToActivate(_)
+            | PaidAmount::EntryLifePaid(_)
+            | PaidAmount::TimesReplicated
+            | PaidAmount::SacrificedForSpell
+            | PaidAmount::EmergeToughness
+            | PaidAmount::TimesPaid(_)
+            | PaidAmount::TimesKicked
+            | PaidAmount::TimesKickedOf(_)
+            | PaidAmount::CrewersThisTurn
+            | PaidAmount::ColorsSpent
+            | PaidAmount::ColorsSpentOf(_)
+            | PaidAmount::ActivationColorsSpent
+            | PaidAmount::ActivationManaFrom(_)
+            | PaidAmount::ManaSpentFrom { .. }
+            | PaidAmount::ManaSpentFromType { .. }
+            | PaidAmount::SnowManaSpent
+            | PaidAmount::UpkeepManaSpent(_)
+            | PaidAmount::ManaSpentOnEntrants
+            | PaidAmount::ColorSpent(..)
+            | PaidAmount::ManaSpent(_))
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -237,7 +262,6 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -271,8 +295,6 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
             | Amount::UntappedLandsAsTurnBegan(_)
@@ -289,14 +311,8 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::TriggeringX
             | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
             | Amount::TwoToTheX
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
@@ -305,23 +321,11 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
-            | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::AbsoluteDifference(..)
-            | Amount::ColorsSpent
-            | Amount::ColorsSpentOf(_)
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
-            | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
-            | Amount::ColorSpent(..)
-            | Amount::ManaSpent(_)
             | Amount::Party(_) => Characteristics::FILTERED,
             // Powers and toughnesses are layer 7's results; the card table refuses any other
             // greatest or distinct value in a layer's amount.

@@ -18,10 +18,10 @@ pub static CARD: CardDef = Printed::KalainReclusivePainter
         Ability::replacing(&Replacement::others_enter_with_counters(
             &Filter::All(&[creature(), yours()]),
             CounterKind::PlusOne,
-            &Amount::ManaSpentFrom {
+            &Amount::Paid(PaidAmount::ManaSpentFrom {
                 objects: those(),
                 from: Subtype::Treasure,
-            },
+            }),
         )),
     ])
     .card()

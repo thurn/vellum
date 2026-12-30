@@ -31,10 +31,10 @@ pub static CARD: CardDef = Printed::AlchemistsTalent
         Ability::level(3, Cost::mana(mana("{4}{R}"))),
         Ability::triggered(&Trigger::casts(Players::You, Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ManaSpentFrom {
+                Amount::Paid(PaidAmount::ManaSpentFrom {
                     objects: Objects::TriggeredOn,
                     from: Subtype::Treasure,
-                },
+                }),
                 Comparison::MoreThan,
                 Amount::Fixed(0),
             ))

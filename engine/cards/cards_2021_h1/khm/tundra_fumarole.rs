@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::TundraFumarole
             Effect::Mana(ManaGain::Kept {
                 player: Players::You,
                 color: ManaColor::Colorless,
-                amount: Amount::SnowManaSpent,
+                amount: Amount::Paid(PaidAmount::SnowManaSpent),
                 until: Duration::EndOfTurn,
             }),
         ]))])

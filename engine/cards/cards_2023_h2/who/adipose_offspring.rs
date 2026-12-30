@@ -17,7 +17,12 @@ static ALIEN: CardDef = Token::AlienToken.card();
 pub static CARD: CardDef = Printed::AdiposeOffspring
     .abilities(&[when_enters(&if_else(
         Condition::Paid(CastingKind::Emerge),
-        &create_tokens_arriving(you(), &ALIEN, Amount::EmergeToughness, Arrival::NONE),
+        &create_tokens_arriving(
+            you(),
+            &ALIEN,
+            Amount::Paid(PaidAmount::EmergeToughness),
+            Arrival::NONE,
+        ),
         &create_tokens(you(), &ALIEN, 1),
     ))])
     .casting(&[CastingOption::emerge(

@@ -1,4 +1,4 @@
-//! Exact mana spent tracking on spells (`Amount::ManaSpent`, `Condition::SpentMana`) and
+//! Exact mana spent tracking on spells (`PaidAmount::ManaSpent`, `Condition::SpentMana`) and
 //! dynamic mana-value filters (`Filter::Stat` with `StatValue::Amount`): total mana spent with X, taxes,
 //! and free casts; per-color pip counts on hybrid spells (auto-pay and manual); zero-mana-spent
 //! cast triggers; and `Small` -> `Large` overflow.
@@ -6,7 +6,8 @@
 use vellum_card::{
     Ability, Amount, CardDef, CastingOption, Castings, Comparison, Condition, CopyChange,
     CopyException, Effect, ExceptIx, Face, FaceIx, Filter, ManaColor, ManaCost, ManaSet, Objects,
-    Players, Replacement, RuleChange, SpellCost, Subtype, Trigger, Types, definition::Shape,
+    PaidAmount, Players, Replacement, RuleChange, SpellCost, Subtype, Trigger, Types,
+    definition::Shape,
 };
 
 use super::cast::{Game, ISLAND, cast};
@@ -17,7 +18,7 @@ use crate::facade::{
     apply, next,
 };
 
-static SPENT_THIS: Amount = Amount::ManaSpent(Objects::This);
+static SPENT_THIS: Amount = Amount::Paid(PaidAmount::ManaSpent(Objects::This));
 static COPY_FILTER: Filter = Filter::All(&[
     Filter::Types(Types::CREATURE),
     Filter::stat(
@@ -223,7 +224,7 @@ static LAVINIA_TRIGGER: CardDef = CardDef {
         abilities: &[
             Ability::triggered(&Trigger::casts(Players::EachOpponent, Filter::Any))
                 .only_if(&Condition::Compare(
-                    Amount::ManaSpent(Objects::TriggeredOn),
+                    Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                     Comparison::Equal,
                     Amount::Fixed(0),
                 ))

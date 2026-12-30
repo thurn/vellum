@@ -18,7 +18,9 @@ static PAID: Trigger = Trigger::of(
 static PUMP: Effect = modify(
     this(),
     &[Modification::plus_pt_by(
-        &Amount::UpkeepManaSpent(Colors::BLACK.union(Colors::RED)),
+        &Amount::Paid(PaidAmount::UpkeepManaSpent(
+            Colors::BLACK.union(Colors::RED),
+        )),
         &Amount::Fixed(0),
     )],
     Duration::EndOfTurn,

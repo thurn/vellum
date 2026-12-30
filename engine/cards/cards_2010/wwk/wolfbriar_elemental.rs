@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::WolfbriarElemental
         Ability::triggered(&Trigger::ENTERS).effect(&create_tokens_arriving(
             you(),
             &WOLF,
-            Amount::TimesKicked,
+            Amount::Paid(PaidAmount::TimesKicked),
             Arrival::NONE,
         )),
     ])

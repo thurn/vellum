@@ -14,7 +14,7 @@ static SIZED_OOZE: SizedTokens = SizedTokens {
     player: you(),
     token: &OOZE,
     count: Amount::Fixed(1),
-    size: Amount::CountersPaid,
+    size: Amount::Paid(PaidAmount::CountersPaid),
 };
 
 pub static CARD: CardDef = Printed::OozeFlux

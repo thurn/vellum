@@ -17,15 +17,15 @@ pub static CARD: CardDef = Printed::TogetherAsOne
         .effect(&sequence(&[
             Effect::Draw {
                 player: target_player(),
-                count: Amount::ColorsSpent,
+                count: Amount::Paid(PaidAmount::ColorsSpent),
             },
             Effect::DealDamage {
                 to: Recipients::target(SpecIx::new(1)),
-                amount: Amount::ColorsSpent,
+                amount: Amount::Paid(PaidAmount::ColorsSpent),
             },
             Effect::GainLife {
                 player: you(),
-                amount: Amount::ColorsSpent,
+                amount: Amount::Paid(PaidAmount::ColorsSpent),
             },
         ]))])
     .flavor_words(&[FlavorWord::new(0, "Converge")])

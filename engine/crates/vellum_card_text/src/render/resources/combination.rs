@@ -1,4 +1,4 @@
-use crate::effect::Amount;
+use crate::effect::{Amount, PaidAmount};
 use crate::mana::{ManaColor, Term};
 use crate::render::Ctx;
 use crate::render::words::{list, number, symbol};
@@ -55,7 +55,7 @@ impl Ctx {
     /// each charge counter removed this way" has one after a fixed term.
     pub(super) fn counted_removal_term(&self, term: Term, kinds: &[ManaColor]) -> Option<String> {
         match (term.amount, kinds) {
-            (Amount::CountersPaid, [kind]) => {
+            (Amount::Paid(PaidAmount::CountersPaid), [kind]) => {
                 Some(format!("{} {}", symbol(*kind), self.for_each_removed()?))
             }
             (Amount::Plus(more, Amount::X), [kind]) => Some(format!(

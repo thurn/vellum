@@ -13,15 +13,15 @@ use crate::prelude::*;
 
 /// "For each {C}{C} spent to cast it": half the mana of that color.
 const BLUE_PAIRS: Amount = Amount::DividedBy {
-    of: &Amount::ColorSpent(Objects::This, ManaColor::Blue),
+    of: &Amount::Paid(PaidAmount::ColorSpent(Objects::This, ManaColor::Blue)),
     by: 2,
 };
 const BLACK_PAIRS: Amount = Amount::DividedBy {
-    of: &Amount::ColorSpent(Objects::This, ManaColor::Black),
+    of: &Amount::Paid(PaidAmount::ColorSpent(Objects::This, ManaColor::Black)),
     by: 2,
 };
 const RED_PAIRS: Amount = Amount::DividedBy {
-    of: &Amount::ColorSpent(Objects::This, ManaColor::Red),
+    of: &Amount::Paid(PaidAmount::ColorSpent(Objects::This, ManaColor::Red)),
     by: 2,
 };
 

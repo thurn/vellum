@@ -28,7 +28,7 @@
 
 use vellum_card::{
     Ability, Amount, CardDef, Condition, Face, Governed, ManaColor, ManaEvent, Node, Objects,
-    Subtype, TriggerEvent, Types,
+    PaidAmount, Subtype, TriggerEvent, Types,
 };
 
 use crate::stack::AS_PRINTED;
@@ -58,12 +58,12 @@ pub fn maker<L: Layout>(marks: u8, source: ObjectRef<L>) -> Option<ObjectRef<L>>
 }
 
 /// What a card asks of the source of mana, which has a mark of its own: a subtype, "mana from a
-/// Cave" ([`Amount::ManaSpentFrom`]), or one of some card types, "mana from creatures"
-/// ([`Amount::ManaSpentFromType`]). A subtype is also what an activated ability asks of the mana spent
-/// on it ([`Condition::ActivationSpentFrom`], [`Amount::ActivationManaFrom`]) and what a cost limits its mana to
+/// Cave" ([`PaidAmount::ManaSpentFrom`]), or one of some card types, "mana from creatures"
+/// ([`PaidAmount::ManaSpentFromType`]). A subtype is also what an activated ability asks of the mana spent
+/// on it ([`Condition::ActivationSpentFrom`], [`PaidAmount::ActivationManaFrom`]) and what a cost limits its mana to
 /// ([`vellum_card::CastingOption::AlternativeFrom`]), as a card type is
 /// ([`Ability::spend_only_mana_from`]). Or a snow permanent, whose mana {S} is
-/// ([`Amount::SnowManaSpent`], [`Condition::SpentSnowMana`], [`vellum_card::ManaCost::snow`]).
+/// ([`PaidAmount::SnowManaSpent`], [`Condition::SpentSnowMana`], [`vellum_card::ManaCost::snow`]).
 ///
 /// [`ManaMark::SnowOfSpellsColor`] is of the mana spent on a spell and never of mana in a pool: snow
 /// mana of a color the spell has ([`Condition::SpentSnowManaOfSpellsColor`]), which is known only as
@@ -82,11 +82,13 @@ impl ManaMark {
     /// it is an amount or a condition that asks.
     #[must_use]
     pub fn asked(node: Node<'_>) -> Option<(Objects, ManaMark)> {
-        if let Node::Amount(Amount::ManaSpentFrom { objects, from }) = node {
+        if let Node::Amount(Amount::Paid(PaidAmount::ManaSpentFrom { objects, from })) = node {
             Some((*objects, ManaMark::Subtype(*from)))
-        } else if let Node::Amount(Amount::ManaSpentFromType { objects, from }) = node {
+        } else if let Node::Amount(Amount::Paid(PaidAmount::ManaSpentFromType { objects, from })) =
+            node
+        {
             Some((*objects, ManaMark::Types(*from)))
-        } else if let Node::Amount(Amount::SnowManaSpent)
+        } else if let Node::Amount(Amount::Paid(PaidAmount::SnowManaSpent))
         | Node::Condition(Condition::SpentSnowMana) = node
         {
             Some((Objects::This, ManaMark::Snow))
@@ -188,7 +190,7 @@ impl ManaMarks {
             }
             ability.walk(&mut |node| {
                 if let Node::Condition(Condition::ActivationSpentFrom(from))
-                | Node::Amount(Amount::ActivationManaFrom(from)) = node
+                | Node::Amount(Amount::Paid(PaidAmount::ActivationManaFrom(from))) = node
                 {
                     marks.place(ManaMark::Subtype(*from));
                 }

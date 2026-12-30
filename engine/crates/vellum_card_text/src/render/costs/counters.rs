@@ -165,7 +165,7 @@ pub(super) fn removes_one_or_more(ability: &crate::Ability) -> bool {
 
 impl Ctx {
     /// What the cost of the ability being written removes, where the card leaves the number of
-    /// counters open and the effect may count them ([`Amount::CountersPaid`]).
+    /// counters open and the effect may count them ([`PaidAmount::CountersPaid`]).
     pub(in crate::render) fn counters_removed(&self) -> Option<(CounterKind, Removed)> {
         let ability = self.ability?;
         let cost = ability.cost();
@@ -198,14 +198,14 @@ impl Ctx {
         format!("{number} {counters} from {permanent} you control")
     }
 
-    /// "For each storage counter removed this way", what [`Amount::CountersPaid`] counts in an
+    /// "For each storage counter removed this way", what [`PaidAmount::CountersPaid`] counts in an
     /// ability whose cost removes counters.
     pub(in crate::render) fn for_each_removed(&self) -> Option<String> {
         let (kind, _) = self.counters_removed()?;
         Some(format!("for each {} counter removed this way", kind.name()))
     }
 
-    /// Whether [`Amount::CountersPaid`] is "that many" or "that much": of any number of
+    /// Whether [`PaidAmount::CountersPaid`] is "that many" or "that much": of any number of
     /// counters, or "one or more" from among permanents, which the cost calls a number, unless the
     /// ability calls it X. Of all of them it is "the number of pain counters
     /// removed this way".

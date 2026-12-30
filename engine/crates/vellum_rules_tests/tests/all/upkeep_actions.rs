@@ -1,13 +1,13 @@
 //! Cumulative upkeep paid with an action (`KeywordEffect::CumulativeUpkeepAction`),
 //! `TriggerEvent::LosesCoinFlip`, `TriggerEvent::CumulativeUpkeepPaid`, and
-//! `Amount::UpkeepManaSpent`.
+//! `PaidAmount::UpkeepManaSpent`.
 
 use vellum_card::Subject;
 use vellum_card::prelude::{
     Ability, Amount, CardDef, ChosenKind, Colors, Cost, CounterKind, Duration, Effect, Face,
     Filter, KeywordEffect, Keywords, LayerSpec, LibraryPosition, ManaColor, ManaCost, ManaSet,
-    Modification, Objects, Players, Prompt, Purpose, Trigger, TriggerEvent, TurnStep, Types,
-    UpkeepAction, UpkeepLimit, Zone, add_mana_of_kind, card, choose, choose_cards_among,
+    Modification, Objects, PaidAmount, Players, Prompt, Purpose, Trigger, TriggerEvent, TurnStep,
+    Types, UpkeepAction, UpkeepLimit, Zone, add_mana_of_kind, card, choose, choose_cards_among,
     choose_value, destroy, flip_coin, for_each_object, gain_life, lose_life, mana, modify,
     permanents, put_into_library, sequence, this, those, you,
 };
@@ -135,7 +135,9 @@ static FALLEN_PAID: Trigger = Trigger::of(TriggerEvent::CumulativeUpkeepPaid, Su
 static FALLEN_PUMP: Effect = modify(
     this(),
     &[Modification::plus_pt_by(
-        &Amount::UpkeepManaSpent(Colors::BLACK.union(Colors::RED)),
+        &Amount::Paid(PaidAmount::UpkeepManaSpent(
+            Colors::BLACK.union(Colors::RED),
+        )),
         &Amount::Fixed(0),
     )],
     Duration::EndOfTurn,

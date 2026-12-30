@@ -14,7 +14,9 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AshayasEnduringBond
     .abilities(&[
-        Ability::spell().effect(&discover(Amount::ManaSpent(Objects::This))),
+        Ability::spell().effect(&discover(Amount::Paid(PaidAmount::ManaSpent(
+            Objects::This,
+        )))),
         Ability::commander_keyword(CommanderKeyword::CanBeYourCommander),
     ])
     .card();

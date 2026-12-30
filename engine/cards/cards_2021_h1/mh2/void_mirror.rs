@@ -12,7 +12,7 @@ pub static CARD: CardDef = Printed::VoidMirror
     .abilities(&[
         Ability::triggered(&Trigger::casts(Players::EachPlayer, Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ColorsSpentOf(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ColorsSpentOf(Objects::TriggeredOn)),
                 Comparison::Equal,
                 Amount::Fixed(0),
             ))

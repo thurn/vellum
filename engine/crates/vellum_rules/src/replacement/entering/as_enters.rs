@@ -8,7 +8,7 @@
 //!
 //! [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
 
-use vellum_card::{Amount, Behavior, Effect, ReplacementRoll};
+use vellum_card::{Amount, Behavior, Effect, PaidAmount, ReplacementRoll};
 
 use crate::card::Ability;
 use crate::fixed::Full;
@@ -84,7 +84,9 @@ pub(super) fn also<L: Layout>(
     } else if let Effect::Mill { count, .. } = *effect {
         crate::coverage::hit(effect);
         // A count of kicks is not yet the permanent's to remember.
-        let n = if let Amount::TimesKicked | Amount::Times(_, &Amount::TimesKicked) = count {
+        let n = if let Amount::Paid(PaidAmount::TimesKicked)
+        | Amount::Times(_, &Amount::Paid(PaidAmount::TimesKicked)) = count
+        {
             multiple::<L>(count, kicks)?
         } else {
             let n = crate::interpret::amount_for(s, t, slot, controller, count)?;

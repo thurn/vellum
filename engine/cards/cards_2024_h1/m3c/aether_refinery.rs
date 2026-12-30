@@ -18,7 +18,7 @@ static SIZED_AETHERBORN: SizedTokens = SizedTokens {
     player: you(),
     token: &AETHERBORN,
     count: Amount::Fixed(1),
-    size: Amount::CountersPaid,
+    size: Amount::Paid(PaidAmount::CountersPaid),
 };
 
 pub static CARD: CardDef = Printed::AetherRefinery

@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::BlessingOfFrost
         distribute_among_by(
             permanents(creature_you_control()),
             CounterKind::PlusOne,
-            Amount::SnowManaSpent,
+            Amount::Paid(PaidAmount::SnowManaSpent),
         ),
         Effect::Draw {
             player: you(),

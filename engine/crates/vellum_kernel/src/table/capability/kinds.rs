@@ -70,7 +70,7 @@ macro_rules! with_opening_capabilities {
                 /// so pools may hold mana that remembers ([`crate::mana_memory`]) and the mana solver
                 /// looks for it.
                 RemembersMana = 11,
-                /// A card asks what made the mana spent to cast it ([`Amount::ManaSpentFrom`]), or which
+                /// A card asks what made the mana spent to cast it ([`PaidAmount::ManaSpentFrom`]), or which
                 /// spells were cast with the mana it made ([`vellum_card::Rider::WheneverCast`]), or has
                 /// an ability with {S} in its cost, so the
                 /// mana of such a permanent is marked ([`crate::mana_memory::marks`]). Or an effect has a player

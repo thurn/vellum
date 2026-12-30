@@ -2,11 +2,11 @@
 //! Mask's "a creature card in your hand whose mana cost could be paid by some amount of, or all
 //! of, the mana you spent on {X}".
 //!
-//! And the colors of mana spent to cast a spell, which converge reads (`Amount::ColorsSpent`):
+//! And the colors of mana spent to cast a spell, which converge reads (`PaidAmount::ColorsSpent`):
 //! Prismatic Ending's "if its mana value is less than or equal to the number of colors of mana
 //! spent to cast this spell".
 //!
-//! And the colors of mana spent to activate an ability (`Amount::ActivationColorsSpent`): Paragon of
+//! And the colors of mana spent to activate an ability (`PaidAmount::ActivationColorsSpent`): Paragon of
 //! Modernity's "If exactly three colors of mana were spent to activate this ability". And the types
 //! of that mana, colorless among them, which `KeywordEffect::NoteManaSpent` notes: Jeweled Amulet.
 //!

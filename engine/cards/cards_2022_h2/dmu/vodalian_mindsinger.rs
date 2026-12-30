@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::VodalianMindsinger
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::Times(2, &Amount::TimesKicked),
+            &Amount::Times(2, &Amount::Paid(PaidAmount::TimesKicked)),
         )),
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::one(

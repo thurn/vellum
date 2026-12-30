@@ -26,9 +26,12 @@ KIND = "condition:AdditionalCostPaidInstead"
 QTY = "qty:ManaSpentToCast"
 PARENT: re.Pattern[str] = re.compile(r'"(?:ParentTarget\w*|Tracked\w*)"')
 SPENT: dict[tuple[str, str], str] = {
-    ("SelfObject", "Total"): "Amount::ManaSpent(Objects::This)",
-    ("SelfObject", "DistinctColors"): "Amount::ColorsSpent",
-    ("TriggeringSpell", "Total"): "Amount::ManaSpent(Objects::TriggeredOn)",
+    ("SelfObject", "Total"): "Amount::Paid(PaidAmount::ManaSpent(Objects::This))",
+    ("SelfObject", "DistinctColors"): "Amount::Paid(PaidAmount::ColorsSpent)",
+    (
+        "TriggeringSpell",
+        "Total",
+    ): "Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn))",
 }
 
 
@@ -83,7 +86,7 @@ def color_of(metric: Node) -> str:
 
 
 def color_spent(metric: Node) -> str:
-    return f"Amount::ColorSpent(Objects::This, ManaColor::{color_of(metric)})"
+    return f"Amount::Paid(PaidAmount::ColorSpent(Objects::This, ManaColor::{color_of(metric)}))"
 
 
 def spent_from(metric: Node) -> str:
@@ -102,7 +105,8 @@ def spent_from(metric: Node) -> str:
     if name not in ("Treasure", "Desert"):
         raise Unsupported(f"mana spent: source {types!r}", kind)
     return (
-        "Amount::ManaSpentFrom { objects: Objects::This, " f"from: Subtype::{name} }}"
+        "Amount::Paid(PaidAmount::ManaSpentFrom { objects: Objects::This, "
+        f"from: Subtype::{name} }})"
     )
 
 

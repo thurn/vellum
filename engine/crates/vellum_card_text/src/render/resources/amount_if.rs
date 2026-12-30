@@ -1,7 +1,7 @@
 //! Wording of one of two amounts.
 
 use super::super::Ctx;
-use crate::effect::Amount;
+use crate::effect::{Amount, PaidAmount};
 use crate::mana::Term;
 
 impl Ctx {
@@ -49,8 +49,31 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             Amount::Fixed(_) => {}
             Amount::X
             | Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
+            | Amount::Paid(
+                PaidAmount::CountersPaid
+                | PaidAmount::TotalPowerPaid
+                | PaidAmount::CrewPaymentCount
+                | PaidAmount::LifePaidToActivate(_)
+                | PaidAmount::EntryLifePaid(_)
+                | PaidAmount::TimesReplicated
+                | PaidAmount::SacrificedForSpell
+                | PaidAmount::EmergeToughness
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::TimesKicked
+                | PaidAmount::TimesKickedOf(_)
+                | PaidAmount::CrewersThisTurn
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ColorsSpentOf(_)
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentFrom { .. }
+                | PaidAmount::ManaSpentFromType { .. }
+                | PaidAmount::SnowManaSpent
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpent(..)
+                | PaidAmount::ManaSpent(_),
+            )
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -89,7 +112,6 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -118,8 +140,6 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
             | Amount::UntappedLandsAsTurnBegan(_)
@@ -138,14 +158,8 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
             | Amount::TwoToTheX
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
@@ -154,21 +168,9 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
-            | Amount::CrewersThisTurn
-            | Amount::ColorsSpent
-            | Amount::ColorsSpentOf(_)
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
-            | Amount::ManaSpentOnEntrants
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
-            | Amount::ColorSpent(..)
-            | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)
             | Amount::PlayersWithMore(..)
             | Amount::PlayersWithAtLeastMore(..)

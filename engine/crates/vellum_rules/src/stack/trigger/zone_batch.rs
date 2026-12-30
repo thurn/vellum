@@ -263,7 +263,7 @@ pub(crate) fn names_the_batch(ability: &Ability) -> bool {
 ///
 /// An ability whose effect names them carries all of them ([`State::carry_entrants`]), or, with
 /// such an "if", those that came from the zone. One that asks what was spent to cast them keeps the
-/// sum over all of them as its amount ([`vellum_card::Amount::ManaSpentOnEntrants`]).
+/// sum over all of them as its amount ([`vellum_card::PaidAmount::ManaSpentOnEntrants`]).
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]

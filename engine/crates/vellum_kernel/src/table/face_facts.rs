@@ -4,7 +4,7 @@
 
 use vellum_card::{
     Ability, AbilityIx, AbilityKind, Amount, CardDef, Condition, Designation, Face, FaceIx,
-    Keywords, Node, Objects, Players, Rewrite, Types, Words, Zone, ZoneSet,
+    Keywords, Node, Objects, PaidAmount, Players, Rewrite, Types, Words, Zone, ZoneSet,
 };
 
 use crate::ids::CardId;
@@ -160,14 +160,14 @@ impl FaceFacts {
     }
 
     /// Whether the face reads the number of colors of mana spent to cast it
-    /// ([`Amount::ColorsSpent`]) in any of its abilities, or has sunburst, whose counters count
+    /// ([`PaidAmount::ColorsSpent`]) in any of its abilities, or has sunburst, whose counters count
     /// them as the permanent enters ([`Rewrite::Sunburst`]).
     #[inline]
     pub fn reads_colors_spent(self) -> bool {
         self.mana_flags & READS_COLORS_SPENT != 0
     }
 
-    /// Whether the face reads the total mana spent to cast it ([`Amount::ManaSpent`] of
+    /// Whether the face reads the total mana spent to cast it ([`PaidAmount::ManaSpent`] of
     /// [`Objects::This`]) or specific mana spent ([`Condition::SpentMana`]), in any of its
     /// abilities.
     #[inline]
@@ -304,15 +304,19 @@ impl FaceFacts {
 fn reads_of_mana_spent(ability: &Ability) -> u8 {
     let mut reads = 0;
     ability.walk(&mut |node| {
-        if matches!(node, Node::Amount(Amount::ColorsSpent)) {
+        if matches!(node, Node::Amount(Amount::Paid(PaidAmount::ColorsSpent))) {
             reads |= READS_COLORS_SPENT;
         }
-        if matches!(node, Node::Amount(Amount::ManaSpent(Objects::This))) {
+        if matches!(
+            node,
+            Node::Amount(Amount::Paid(PaidAmount::ManaSpent(Objects::This)))
+        ) {
             reads |= READS_MANA_SPENT;
         }
         if matches!(
             node,
-            Node::Condition(Condition::SpentMana(_)) | Node::Amount(Amount::ColorSpent(..))
+            Node::Condition(Condition::SpentMana(_))
+                | Node::Amount(Amount::Paid(PaidAmount::ColorSpent(..)))
         ) {
             reads |= READS_MANA_SPENT | READS_COLOR_SPENT;
         }

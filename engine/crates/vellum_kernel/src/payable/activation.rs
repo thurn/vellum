@@ -189,8 +189,8 @@ fn pays_unattach_from_source(a: &Ability) -> bool {
 }
 
 /// Whether the engine keeps the mana spent to activate `a` for its effect to read
-/// ([`vellum_card::Amount::ActivationColorsSpent`],
-/// [`vellum_card::Amount::ActivationManaFrom`],
+/// ([`vellum_card::PaidAmount::ActivationColorsSpent`],
+/// [`vellum_card::PaidAmount::ActivationManaFrom`],
 /// [`vellum_card::Condition::ActivationSpentFrom`]). The ability's stack entry keeps it where it
 /// would keep the ability's X ([`crate::state::StackEntry::activation_spent`]), so nothing else
 /// about the ability may use that place, and it reads only one of the colors, what made the mana

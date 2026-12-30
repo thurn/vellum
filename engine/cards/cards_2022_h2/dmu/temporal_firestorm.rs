@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::TemporalFirestorm
         Effect::ChooseCards {
             player: Players::You,
             among: permanents(Filter::All(&[CREATURES_AND_PLANESWALKERS, yours()])),
-            count: Amount::TimesKicked,
+            count: Amount::Paid(PaidAmount::TimesKicked),
             limit: PickLimit::UpTo,
             prompt: Prompt::new(Purpose::Choose),
         },

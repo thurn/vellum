@@ -21,7 +21,7 @@ static SIZED_AETHERJET: SizedTokens = SizedTokens {
     player: you(),
     token: &NALAAR_AETHERJET,
     count: Amount::Fixed(1),
-    size: Amount::CountersPaid,
+    size: Amount::Paid(PaidAmount::CountersPaid),
 };
 const TRIGGER_0: Trigger = Trigger::combat_damage_batch(
     Filter::All(&[

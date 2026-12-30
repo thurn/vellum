@@ -15,7 +15,7 @@ static HERO: CardDef = Token::HeroToken.card();
 
 const fn spent_at_least(n: u8) -> Condition {
     Condition::Compare(
-        Amount::ManaSpent(Objects::TriggeredOn),
+        Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
         Comparison::AtLeast,
         Amount::Fixed(n),
     )
@@ -32,7 +32,7 @@ pub static CARD: CardDef = Printed::TellahGreatSage
                     sacrifice(this()),
                     Effect::DealDamage {
                         to: Recipients::Players(each_opponent()),
-                        amount: Amount::ManaSpent(Objects::TriggeredOn),
+                        amount: Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                     },
                 ]),
             ),

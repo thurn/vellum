@@ -24,7 +24,10 @@ pub static CARD: CardDef =
                 .target(&TargetSpec::spell())
                 .effect(&sequence(&[
                     counter(target()),
-                    if_then(YOUR_WIZARD, &delay_carrying(1, Amount::ManaSpent(target()))),
+                    if_then(
+                        YOUR_WIZARD,
+                        &delay_carrying(1, Amount::Paid(PaidAmount::ManaSpent(target()))),
+                    ),
                 ])),
             Ability::triggered(&Trigger::main_phase(Players::You).next())
                 .effect(&add_mana_of_kind(you(), ManaColor::Colorless, carried())),

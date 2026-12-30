@@ -7,8 +7,8 @@ use vellum_card::effect::build::{
     may_pay_any_counters, mill, permanents, return_to_hand, sequence, those, you,
 };
 use vellum_card::{
-    Ability, Amount, CardDef, Condition, Effect, Face, Filter, Objects, PickLimit, Players, Prompt,
-    Purpose, Types, Zone as CardZone,
+    Ability, Amount, CardDef, Condition, Effect, Face, Filter, Objects, PaidAmount, PickLimit,
+    Players, Prompt, Purpose, Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -44,7 +44,7 @@ static PAYING: CardDef = instant!(
         gain_life(you(), 1),
         Effect::Draw {
             player: Players::You,
-            count: Amount::CountersPaid,
+            count: Amount::Paid(PaidAmount::CountersPaid),
         },
     ],
 );
@@ -71,7 +71,7 @@ static STUNNING: CardDef = instant!(
                 Effect::ChooseCards {
                     player: you(),
                     among: Objects::Tapped,
-                    count: Amount::CountersPaid,
+                    count: Amount::Paid(PaidAmount::CountersPaid),
                     limit: PickLimit::UpTo,
                     prompt: Prompt::new(Purpose::Choose),
                 },

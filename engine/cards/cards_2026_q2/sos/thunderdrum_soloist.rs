@@ -7,7 +7,7 @@
 //! opponent. If five or more mana was spent to cast that spell, this creature deals 3 damage to
 //! each opponent instead.
 // End of the generated card header.
-// Provisional (unread 495b024113a3, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread bbdf07ce2645, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::ThunderdrumSoloist
     .abilities(&[
         Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery())).effect(&if_else(
             Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::AtLeast,
                 Amount::Fixed(5),
             ),

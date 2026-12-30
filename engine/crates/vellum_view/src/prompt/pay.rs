@@ -15,7 +15,7 @@ mod taps;
 
 pub use taps::forced_convoke;
 
-use vellum_card::{Amount, Condition, Node};
+use vellum_card::{Amount, Condition, Node, PaidAmount};
 use vellum_engine::card::{ManaCost, Part, Purpose};
 use vellum_engine::state::{Pending, StackItem};
 use vellum_engine::{Decision, GameTable, Layout, Opt, SlotId as _, State};
@@ -502,7 +502,8 @@ fn counts_snow_spent<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     t.def(spell.card()).walk(&mut |node| {
         counts |= matches!(
             node,
-            Node::Amount(Amount::SnowManaSpent) | Node::Condition(Condition::SpentSnowMana)
+            Node::Amount(Amount::Paid(PaidAmount::SnowManaSpent))
+                | Node::Condition(Condition::SpentSnowMana)
         );
     });
     counts

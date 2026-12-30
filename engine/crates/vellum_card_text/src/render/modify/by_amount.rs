@@ -7,7 +7,7 @@ use super::super::filters::zone_name;
 use super::super::references::mentions_owner;
 use super::super::words::{number, plural};
 use crate::continuous::PtSigns;
-use crate::effect::{Amount, Objects, Players, Quality, Span, Tally};
+use crate::effect::{Amount, Objects, PaidAmount, Players, Quality, Span, Tally};
 use crate::ids::Zone;
 
 impl Ctx {
@@ -46,7 +46,7 @@ impl Ctx {
         if !self.where_x
             && !signs.lowers_power()
             && !signs.lowers_toughness()
-            && let Amount::UpkeepManaSpent(colors) = power
+            && let Amount::Paid(PaidAmount::UpkeepManaSpent(colors)) = power
             && toughness == Amount::Fixed(0)
         {
             return format!(
@@ -274,7 +274,7 @@ impl Ctx {
                 self.one_of_counted(**b)
             );
         }
-        if power == Amount::CountersPaid
+        if power == Amount::Paid(PaidAmount::CountersPaid)
             && let Some(each) = self.for_each_removed()
         {
             return format!("+1/+1 {each}");

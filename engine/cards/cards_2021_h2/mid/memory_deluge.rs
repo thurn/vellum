@@ -14,7 +14,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::MemoryDeluge
     .abilities(&[Ability::spell().where_x().effect(&dig_looking(
         you(),
-        Amount::ManaSpent(Objects::This),
+        Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
         taken_into_hand(2),
         LibraryRest::Bottom(LibraryOrder::Random),
     ))])

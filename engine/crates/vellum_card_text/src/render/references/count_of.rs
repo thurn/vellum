@@ -5,7 +5,7 @@ use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::counted;
 use crate::Zone;
-use crate::effect::{Amount, Objects, Players, Span, Tally};
+use crate::effect::{Amount, Objects, PaidAmount, Players, Span, Tally};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -187,7 +187,7 @@ impl Ctx {
                 self.vote_for(option)
             ),
             Amount::Times(2, Amount::ThatMany) => format!("twice that many {plural}"),
-            Amount::CountersPaid if self.names_number_removed() => {
+            Amount::Paid(PaidAmount::CountersPaid) if self.names_number_removed() => {
                 format!("that many {plural}")
             }
             Amount::Plus(n, Amount::ThatMany) => {
@@ -283,12 +283,12 @@ impl Ctx {
                 "{} for each creature in your party",
                 super::super::words::with_article(singular)
             ),
-            Amount::ColorsSpent => format!(
+            Amount::Paid(PaidAmount::ColorsSpent) => format!(
                 "{} for each color of mana spent to cast {}",
                 super::super::words::with_article(singular),
                 self.this
             ),
-            Amount::ColorsSpentOf(objects) => format!(
+            Amount::Paid(PaidAmount::ColorsSpentOf(objects)) => format!(
                 "{} for each color of mana spent to cast {}",
                 super::super::words::with_article(singular),
                 self.objects(objects)
@@ -299,11 +299,11 @@ impl Ctx {
                 super::super::words::with_article(singular),
                 self.objects(objects)
             ),
-            Amount::ActivationColorsSpent => format!(
+            Amount::Paid(PaidAmount::ActivationColorsSpent) => format!(
                 "{} for each color of mana spent to activate this ability",
                 super::super::words::with_article(singular)
             ),
-            Amount::ActivationManaFrom(from) => format!(
+            Amount::Paid(PaidAmount::ActivationManaFrom(from)) => format!(
                 "{} for each {}",
                 super::super::words::with_article(singular),
                 super::super::dice::mana_from(from)
@@ -345,7 +345,7 @@ impl Ctx {
                 "{} for each opponent you attacked with a creature this combat",
                 super::super::words::with_article(singular),
             ),
-            Amount::CrewPaymentCount => format!(
+            Amount::Paid(PaidAmount::CrewPaymentCount) => format!(
                 "{} for each creature that crewed it",
                 super::super::words::with_article(singular),
             ),
@@ -362,23 +362,23 @@ impl Ctx {
                 self.objects(objects)
             ),
             // Bat Colony's "create a ... token for each mana from a Cave spent to cast it".
-            Amount::ManaSpentFrom { objects, from } => format!(
+            Amount::Paid(PaidAmount::ManaSpentFrom { objects, from }) => format!(
                 "{} for each mana from {} spent to cast {}",
                 super::super::words::with_article(singular),
                 super::super::words::with_article(from.name()),
                 self.cast_object(objects)
             ),
-            Amount::ManaSpentFromType { objects, from } => format!(
+            Amount::Paid(PaidAmount::ManaSpentFromType { objects, from }) => format!(
                 "{} for each mana from {} spent to cast {}",
                 super::super::words::with_article(singular),
                 super::super::words::plural_types(from),
                 self.cast_object(objects)
             ),
-            Amount::SnowManaSpent => format!(
+            Amount::Paid(PaidAmount::SnowManaSpent) => format!(
                 "{} for each {{S}} spent to cast this spell",
                 super::super::words::with_article(singular)
             ),
-            Amount::UpkeepManaSpent(colors) => format!(
+            Amount::Paid(PaidAmount::UpkeepManaSpent(colors)) => format!(
                 "{} for each {} spent this way",
                 super::super::words::with_article(singular),
                 upkeep_color_symbols(colors)
@@ -501,7 +501,7 @@ impl Ctx {
             ),
             // Luxurious Locomotive's "create a Treasure token for each creature that crewed it this
             // turn".
-            Amount::CrewersThisTurn => format!(
+            Amount::Paid(PaidAmount::CrewersThisTurn) => format!(
                 "{} for each creature that crewed it this turn",
                 super::super::words::with_article(singular)
             ),
@@ -509,7 +509,7 @@ impl Ctx {
                 "{} for each time it regenerated this turn",
                 super::super::words::with_article(singular)
             ),
-            Amount::TimesKicked => format!(
+            Amount::Paid(PaidAmount::TimesKicked) => format!(
                 "{} for each time it was kicked",
                 super::super::words::with_article(singular)
             ),
@@ -520,16 +520,16 @@ impl Ctx {
                 format!("X {plural} plus an additional {singular} for each time {who}")
             }
             // Gluttonous Hellkite's "two +1/+1 counters on it for each creature sacrificed this way".
-            Amount::SacrificedForSpell => format!(
+            Amount::Paid(PaidAmount::SacrificedForSpell) => format!(
                 "{} for each creature sacrificed this way",
                 super::super::words::with_article(singular)
             ),
-            Amount::Times(n, &Amount::SacrificedForSpell) => format!(
+            Amount::Times(n, &Amount::Paid(PaidAmount::SacrificedForSpell)) => format!(
                 "{} for each creature sacrificed this way",
                 counted(n, singular, plural)
             ),
             // "Mill three cards for each time it was kicked".
-            Amount::Times(n, &Amount::TimesKicked) => format!(
+            Amount::Times(n, &Amount::Paid(PaidAmount::TimesKicked)) => format!(
                 "{} for each time it was kicked",
                 counted(n, singular, plural)
             ),
@@ -654,7 +654,19 @@ impl Ctx {
             | Amount::Party(_)
             | Amount::Power(_)
             | Amount::Toughness(_)
-            | Amount::EmergeToughness
+            | Amount::Paid(
+                PaidAmount::EmergeToughness
+                | PaidAmount::LifePaidToActivate(_)
+                | PaidAmount::EntryLifePaid(_)
+                | PaidAmount::TimesReplicated
+                | PaidAmount::CountersPaid
+                | PaidAmount::TotalPowerPaid
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::ColorSpent(..)
+                | PaidAmount::TimesKickedOf(_)
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::ManaSpent(_),
+            )
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
             | Amount::ColorsOf(_)
@@ -677,8 +689,6 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
             | Amount::UntappedLandsAsTurnBegan(_)
@@ -695,19 +705,11 @@ impl Ctx {
             | Amount::ModesChosen
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::GreatestMovedManaValue
-            | Amount::PowerExiledMatching(_)
-            | Amount::ManaSpentOnEntrants
-            | Amount::ColorSpent(..)
-            | Amount::TimesKickedOf(_)
-            | Amount::TimesPaid(_)
-            | Amount::ManaSpent(_)) => {
+            | Amount::PowerExiledMatching(_)) => {
                 // "Draw cards equal to its power", "mills cards equal to ...'s toughness",
                 // but "draw a number of cards equal to the number of ...".
                 let of_one_object = matches!(

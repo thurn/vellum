@@ -12,7 +12,7 @@
 use crate::prelude::*;
 
 /// "That much life": the life paid to activate the ability Verrak triggered on.
-const LIFE_PAID: Amount = Amount::LifePaidToActivate(Objects::TriggeredOn);
+const LIFE_PAID: Amount = Amount::Paid(PaidAmount::LifePaidToActivate(Objects::TriggeredOn));
 
 pub static CARD: CardDef = Printed::VerrakWarpedSengir
     .keywords(

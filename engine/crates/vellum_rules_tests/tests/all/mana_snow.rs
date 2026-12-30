@@ -7,8 +7,8 @@
 use vellum_card::effect::build::{gain_life, you};
 use vellum_card::{
     Ability, Added, Amount, CardDef, Condition, Cost, CostPart, Effect, Face, Filter, Governed,
-    ManaChange, ManaColor, ManaSet, ObjectAbility, Players, RuleChange, Supertypes, Tapped, Term,
-    Types, When, card, mana,
+    ManaChange, ManaColor, ManaSet, ObjectAbility, PaidAmount, Players, RuleChange, Supertypes,
+    Tapped, Term, Types, When, card, mana,
 };
 
 use super::cast::{Game, index_of};
@@ -53,7 +53,7 @@ static LORE: CardDef = card(
         .types(Types::SORCERY)
         .abilities(&[Ability::spell().effect(&Effect::GainLife {
             player: you(),
-            amount: Amount::SnowManaSpent,
+            amount: Amount::Paid(PaidAmount::SnowManaSpent),
         })])],
 );
 

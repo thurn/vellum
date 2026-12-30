@@ -12,10 +12,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::HiredHexblade
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .only_if(&Condition::Compare(
-            Amount::ManaSpentFrom {
+            Amount::Paid(PaidAmount::ManaSpentFrom {
                 objects: Objects::This,
                 from: Subtype::Treasure,
-            },
+            }),
             Comparison::MoreThan,
             Amount::Fixed(0),
         ))

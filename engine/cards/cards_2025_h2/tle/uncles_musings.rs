@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::UnclesMusings
                 &Players::You,
                 Filter::Types(Types::PERMANENT),
             ),
-            count: Amount::ColorsSpent,
+            count: Amount::Paid(PaidAmount::ColorsSpent),
             limit: PickLimit::UpTo,
             prompt: Prompt::new(Purpose::Choose).places(Place::Hand, Place::None),
         },

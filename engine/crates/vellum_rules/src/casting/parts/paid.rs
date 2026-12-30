@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Pays the parts the parent module declares, for effects that read them.
 
-use vellum_card::{Amount, Filter, Node, Words};
+use vellum_card::{Amount, Filter, Node, PaidAmount, Words};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
 
@@ -72,7 +72,7 @@ pub(in crate::casting) fn casualty_x<L: Layout>(
 }
 
 /// Whether the spell that `entry` is asks for the total power of what its additional cost sacrificed
-/// ([`Amount::TotalPowerPaid`]), rather than for how many permanents that was. The card table allows
+/// ([`PaidAmount::TotalPowerPaid`]), rather than for how many permanents that was. The card table allows
 /// only one of the two (`vellum_kernel`'s `payable`).
 #[cold]
 #[inline(never)]
@@ -84,7 +84,7 @@ pub(super) fn reads_total_power<L: Layout>(t: &GameTable, entry: &StackEntry<L>)
     let mut reads = false;
     for ability in t.def(card).face(face).abilities {
         ability.walk(&mut |node| {
-            reads |= matches!(node, Node::Amount(Amount::TotalPowerPaid));
+            reads |= matches!(node, Node::Amount(Amount::Paid(PaidAmount::TotalPowerPaid)));
         });
     }
     reads
@@ -92,7 +92,7 @@ pub(super) fn reads_total_power<L: Layout>(t: &GameTable, entry: &StackEntry<L>)
 
 /// The total power of `chosen`, the permanents that a spell's additional cost is about to
 /// sacrifice together, for its effect to read once they are gone
-/// ([`vellum_card::Amount::TotalPowerPaid`]). Each has its power as it last is on the battlefield
+/// ([`vellum_card::PaidAmount::TotalPowerPaid`]). Each has its power as it last is on the battlefield
 /// (see CR 608.2h), so one that raises the others' power counts for all of them. A creature whose
 /// power is negative lowers the total, which is never less than 0 (see CR 107.1b).
 #[cold]

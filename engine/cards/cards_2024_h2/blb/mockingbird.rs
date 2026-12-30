@@ -10,7 +10,7 @@
 
 use crate::prelude::*;
 
-static SPENT_ON_THIS: Amount = Amount::ManaSpent(Objects::This);
+static SPENT_ON_THIS: Amount = Amount::Paid(PaidAmount::ManaSpent(Objects::This));
 static COPYABLE: Filter = Filter::All(&[
     Filter::Types(Types::CREATURE),
     Filter::stat(

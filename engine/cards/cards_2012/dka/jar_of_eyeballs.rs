@@ -28,7 +28,7 @@ pub static CARD: CardDef = Printed::JarOfEyeballs
         .where_x()
         .effect(&dig_looking(
             you(),
-            Amount::CountersPaid,
+            Amount::Paid(PaidAmount::CountersPaid),
             taken_into_hand(1),
             LibraryRest::Bottom(LibraryOrder::Any),
         )),

@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::FreestriderCommando
             &Amount::Fixed(2),
         ))
         .only_if(&Condition::Compare(
-            Amount::ManaSpent(Objects::This),
+            Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
             Comparison::Equal,
             Amount::Fixed(0),
         )),

@@ -46,7 +46,7 @@ pub static CARD: CardDef = card_with_shape(
             .effect(&sequence(&[
                 Effect::DealDamage {
                     to: Recipients::Permanents(target()),
-                    amount: Amount::CountersPaid,
+                    amount: Amount::Paid(PaidAmount::CountersPaid),
                 },
                 CONVERT,
             ]))])

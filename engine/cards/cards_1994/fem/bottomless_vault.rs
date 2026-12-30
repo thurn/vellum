@@ -8,7 +8,7 @@
 //! {T}, Remove any number of storage counters from this land: Add {B} for each storage counter
 //! removed this way.
 // End of the generated card header.
-// Provisional (unread 5ad819b2fb8a, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread fddf9a61c5f5, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,7 +24,10 @@ pub static CARD: CardDef = Printed::BottomlessVault
                 CostPart::TAP,
                 CostPart::remove_any_number(CounterKind::Storage),
             ]),
-            &[Term::counted(ManaColor::Black, Amount::CountersPaid)],
+            &[Term::counted(
+                ManaColor::Black,
+                Amount::Paid(PaidAmount::CountersPaid),
+            )],
         ),
     ])
     .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])])

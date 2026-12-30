@@ -85,10 +85,10 @@ pub struct Paying<L: Layout = Small> {
     /// source may differ from the printed ones that `abilities` is read through ([`accepting`]).
     /// Only its slot, as every payment of every game copies this.
     source: Option<L::Slot>,
-    /// Whether the spell reads the colors of mana spent to cast it (`Amount::ColorsSpent`), so
+    /// Whether the spell reads the colors of mana spent to cast it (`PaidAmount::ColorsSpent`), so
     /// that plans spending different colors are different choices ([`super::colors`]).
     colors: bool,
-    /// The marks of the mana the spell counts, by what made it (`Amount::ManaSpentFrom`), or that a
+    /// The marks of the mana the spell counts, by what made it (`PaidAmount::ManaSpentFrom`), or that a
     /// permanent it was made by asks about (`Rider::WheneverCast`), a bit each ([`marked`]).
     marks: u8,
     /// The marks of the only mana that may pay for it, a bit each, or 0 where any may: "Spend only

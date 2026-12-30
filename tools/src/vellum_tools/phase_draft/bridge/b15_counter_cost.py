@@ -7,7 +7,7 @@ are on, and what the ability's effect counts of them.
   `CostPart::LoyaltyX`.
 - X in the effect is `Amount::X`. "For each storage counter removed this way", which Phase
   writes as `PreviousEffectAmount`, and "that much" and "that many", which it writes as
-  `EventContextAmount`, are `Amount::CountersPaid` of an ability with such a cost.
+  `EventContextAmount`, are `Amount::Paid(PaidAmount::CountersPaid)` of an ability with such a cost.
 - "Add X mana in any combination of {B} and/or {R}", and "Add {B}, then add an additional {B}
   for each charge counter removed this way", whose second part Phase writes as an instruction
   of its own.
@@ -98,7 +98,7 @@ def counts_removed(previous: Reader, wording: re.Pattern[str]) -> Reader:
 
     def read(node: Node, build: Build) -> str:
         if removed(build) and wording.search(build.description):
-            return "Amount::CountersPaid"
+            return "Amount::Paid(PaidAmount::CountersPaid)"
         return previous(node, build)
 
     return read

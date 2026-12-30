@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::ColorstormStallion
                 modify(this(), &[Modification::ModifyPt(1, 1)], Duration::EndOfTurn),
                 if_then(
                     Condition::Compare(
-                        Amount::ManaSpent(Objects::TriggeredOn),
+                        Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                         Comparison::AtLeast,
                         Amount::Fixed(5),
                     ),

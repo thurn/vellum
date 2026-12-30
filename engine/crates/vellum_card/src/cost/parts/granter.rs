@@ -25,7 +25,7 @@ impl CostPart {
 
     /// "Remove all [kind] counters from [the permanent that granted this ability]"
     /// ([`CostPart::Granter`], [`Removed::All`]): Hankyu's. The effect reads how many there were as
-    /// [`crate::Amount::CountersPaid`].
+    /// [`crate::PaidAmount::CountersPaid`].
     pub const fn remove_all_from_granter(kind: CounterKind) -> CostPart {
         CostPart::Granter(CostAction::RemoveCounters(Some(kind), Removed::All))
     }

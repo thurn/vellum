@@ -17,14 +17,14 @@ pub static CARD: CardDef = Printed::WildgrowthArchaic
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::ColorsSpent,
+            &Amount::Paid(PaidAmount::ColorsSpent),
         )),
         Ability::triggered(&Trigger::casts(Players::You, creature()))
             .where_x()
             .effect(&enters_with_additional(
                 Objects::TriggeredOn,
                 CounterKind::PlusOne,
-                Amount::ColorsSpentOf(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ColorsSpentOf(Objects::TriggeredOn)),
             )),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It), (2, Reference::It)])])

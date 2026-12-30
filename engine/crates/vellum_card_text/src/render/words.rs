@@ -344,16 +344,16 @@ pub(super) fn symbol(color: ManaColor) -> &'static str {
 }
 
 /// "For each {U}{U}" counts pairs of one color ([`crate::Amount::DividedBy`] of
-/// [`crate::Amount::ColorSpent`]), and "three ... for each" times them: how many a pair is worth
+/// [`crate::PaidAmount::ColorSpent`]), and "three ... for each" times them: how many a pair is worth
 /// and the symbols of one pair. `None` for any other amount.
 pub(super) fn spent_groups(amount: crate::Amount) -> Option<(u8, String)> {
-    use crate::Amount;
+    use crate::{Amount, PaidAmount};
     let (times, amount) = match amount {
         Amount::Times(n, amount) => (n, *amount),
         other => (1, other),
     };
     let Amount::DividedBy {
-        of: &Amount::ColorSpent(_, color),
+        of: &Amount::Paid(PaidAmount::ColorSpent(_, color)),
         by,
     } = amount
     else {

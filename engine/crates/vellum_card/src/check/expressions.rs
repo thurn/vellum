@@ -1,6 +1,6 @@
 //! Validate amount expressions against the ability that uses them.
 
-use crate::effect::{Amount, Comparison, Objects, Players};
+use crate::effect::{Amount, Comparison, Objects, PaidAmount, Players};
 use crate::ids::ZoneSet;
 use crate::trigger::{Act, Acts, ManaEvent, Subject, Trigger, TriggerEvent};
 
@@ -14,13 +14,21 @@ impl Scope<'_> {
             | Amount::DevouredMatching(..)
             | Amount::TimesMutated(_)
             | Amount::CastsOfCommander(_)
-            | Amount::SacrificedForSpell
+            | Amount::Paid(PaidAmount::SacrificedForSpell
+            | PaidAmount::EmergeToughness
+            | PaidAmount::TimesPaid(_)
+            | PaidAmount::TimesKicked
+            | PaidAmount::TimesKickedOf(_)
+            | PaidAmount::CrewersThisTurn
+            | PaidAmount::ColorsSpent
+            | PaidAmount::ColorsSpentOf(_)
+            | PaidAmount::ActivationColorsSpent
+            | PaidAmount::ActivationManaFrom(_)
+            | PaidAmount::ManaSpentFrom { .. }
+            | PaidAmount::ManaSpentFromType { .. }
+            | PaidAmount::SnowManaSpent
+            | PaidAmount::UpkeepManaSpent(_))
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::TimesKickedOf(_)
-            | Amount::CrewersThisTurn
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
@@ -29,14 +37,6 @@ impl Scope<'_> {
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
-            | Amount::ColorsSpent
-            | Amount::ColorsSpentOf(_)
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
             | Amount::X
             | Amount::TwoToTheX
             | Amount::ChosenNumber
@@ -46,7 +46,7 @@ impl Scope<'_> {
             }
             // What was spent of one color is remembered by the spell and the permanent it
             // becomes, and read of no other object.
-            Amount::ColorSpent(Objects::This, _)
+            Amount::Paid(PaidAmount::ColorSpent(Objects::This, _))
                 if !self.casting()
                     && (self.ability.replacement().is_some()
                         || matches!(
@@ -60,10 +60,10 @@ impl Scope<'_> {
             {
                 Ok(())
             }
-            Amount::ColorSpent(..) => Err(Malformed::NotYet(
-                "Amount::ColorSpent outside the object's own entering",
+            Amount::Paid(PaidAmount::ColorSpent(..)) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::ColorSpent) outside the object's own entering",
             )),
-            Amount::UpkeepManaSpent(_)
+            Amount::Paid(PaidAmount::UpkeepManaSpent(_))
                 if !self.casting()
                     && matches!(
                         self.ability.trigger(),
@@ -75,44 +75,44 @@ impl Scope<'_> {
             {
                 Ok(())
             }
-            Amount::UpkeepManaSpent(_) => Err(Malformed::NotYet(
-                "Amount::UpkeepManaSpent outside a cumulative upkeep paid trigger",
+            Amount::Paid(PaidAmount::UpkeepManaSpent(_)) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::UpkeepManaSpent) outside a cumulative upkeep paid trigger",
             )),
             Amount::DestroyedMatching(filter)
             | Amount::SacrificedMatching(filter)
             | Amount::PowerExiledMatching(filter) => self.left_kind(filter),
             // Only a permanent's own memo says what it devoured.
             Amount::Fixed(_)
-            | Amount::LifePaidToActivate(Objects::TriggeredOn)
+            | Amount::Paid(PaidAmount::LifePaidToActivate(Objects::TriggeredOn)
+            | PaidAmount::CrewersThisTurn
+            | PaidAmount::CountersPaid
+            | PaidAmount::TotalPowerPaid
+            | PaidAmount::ColorsSpent)
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::TimesRegeneratedThisTurn(Objects::This)
-            | Amount::CrewersThisTurn
             | Amount::X
             | Amount::TwoToTheX
             | Amount::ChosenNumber
             | Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedThisWay
             | Amount::ManaValueDestroyed
-            | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
             | Amount::DevouredMatching(Objects::This, _)
             | Amount::CreatureTypesOf(Objects::Those)
             | Amount::NotedTypes(Objects::Target(_))
             | Amount::GreatestDamageThisTurn
             | Amount::PlayersLost => Ok(()),
-            Amount::ActivationColorsSpent | Amount::ActivationManaFrom(_)
+            Amount::Paid(PaidAmount::ActivationColorsSpent | PaidAmount::ActivationManaFrom(_))
                 if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
             {
                 Ok(())
             }
-            Amount::ActivationColorsSpent | Amount::ActivationManaFrom(_) => {
+            Amount::Paid(PaidAmount::ActivationColorsSpent | PaidAmount::ActivationManaFrom(_)) => {
                 Err(Malformed::NotYet(
-                    "Amount::ActivationColorsSpent or Amount::ActivationManaFrom outside an activated ability",
+                    "Amount::Paid(PaidAmount::ActivationColorsSpent) or Amount::Paid(PaidAmount::ActivationManaFrom) outside an activated ability",
                 ))
             }
             Amount::PlayersAttacked => match self.ability.trigger() {
@@ -124,12 +124,12 @@ impl Scope<'_> {
                     "Amount::PlayersAttacked outside an attack trigger",
                 )),
             },
-            Amount::CrewPaymentCount if self.ability.is_on_becoming_crewed() => Ok(()),
-            Amount::CrewPaymentCount => Err(Malformed::NotYet(
-                "Amount::CrewPaymentCount outside a trigger on this becoming crewed",
+            Amount::Paid(PaidAmount::CrewPaymentCount) if self.ability.is_on_becoming_crewed() => Ok(()),
+            Amount::Paid(PaidAmount::CrewPaymentCount) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::CrewPaymentCount) outside a trigger on this becoming crewed",
             )),
             // Read of the spell itself as it resolves, for one of the costs its face lists.
-            Amount::TimesPaid(index)
+            Amount::Paid(PaidAmount::TimesPaid(index))
                 if matches!(self.ability.kind(), crate::AbilityKind::Spell)
                     && *index < self.face.repeated_costs() =>
             {
@@ -137,14 +137,14 @@ impl Scope<'_> {
             }
             // "For each time it was kicked" counts the payments of the face's kicker or
             // multikicker costs, and squad's trigger those of its squad cost.
-            Amount::TimesKicked if self.face.counts_kicks() => Ok(()),
-            Amount::TimesPaid(_) | Amount::TimesKicked => Err(Malformed::Paid),
-            Amount::SacrificedForSpell | Amount::NotedOnSpell(_) => Err(Malformed::NotYet(
-                "Amount::SacrificedForSpell or Amount::NotedOnSpell outside the counters a permanent enters with",
+            Amount::Paid(PaidAmount::TimesKicked) if self.face.counts_kicks() => Ok(()),
+            Amount::Paid(PaidAmount::TimesPaid(_) | PaidAmount::TimesKicked) => Err(Malformed::Paid),
+            Amount::Paid(PaidAmount::SacrificedForSpell) | Amount::NotedOnSpell(_) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::SacrificedForSpell) or Amount::NotedOnSpell outside the counters a permanent enters with",
             )),
             // "The sacrificed creature's toughness" is what the permanent remembers of its emerge
             // spell, and its own enters ability keeps it as it triggers.
-            Amount::EmergeToughness
+            Amount::Paid(PaidAmount::EmergeToughness)
                 if matches!(
                     self.ability.trigger(),
                     Some(Trigger {
@@ -156,12 +156,12 @@ impl Scope<'_> {
             {
                 Ok(())
             }
-            Amount::EmergeToughness => Err(Malformed::NotYet(
-                "Amount::EmergeToughness outside its permanent's enters ability",
+            Amount::Paid(PaidAmount::EmergeToughness) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::EmergeToughness) outside its permanent's enters ability",
             )),
             // "The number of times that spell was kicked" is read of the spell on the stack, or
             // from the row kept as it left.
-            Amount::TimesKickedOf(Objects::TriggeredOn)
+            Amount::Paid(PaidAmount::TimesKickedOf(Objects::TriggeredOn))
                 if matches!(
                     self.ability.trigger(),
                     Some(Trigger {
@@ -172,8 +172,8 @@ impl Scope<'_> {
             {
                 Ok(())
             }
-            Amount::TimesKickedOf(_) => Err(Malformed::NotYet(
-                "Amount::TimesKickedOf of anything but the spell a cast trigger is about",
+            Amount::Paid(PaidAmount::TimesKickedOf(_)) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::TimesKickedOf) of anything but the spell a cast trigger is about",
             )),
             // The notes of a permanent that has left are kept only for its own abilities.
             Amount::NotedTypes(_) => Err(Malformed::NotYet(
@@ -185,33 +185,33 @@ impl Scope<'_> {
             )),
             // What was spent is remembered by the spell and the permanent it becomes, and an
             // ability that triggers as that enters carries the number on the stack.
-            Amount::ManaSpentFrom {
+            Amount::Paid(PaidAmount::ManaSpentFrom {
                 objects: Objects::This,
                 ..
             }
-            | Amount::ManaSpentFromType {
+            | PaidAmount::ManaSpentFromType {
                 objects: Objects::This,
                 ..
             }
-            | Amount::SnowManaSpent
+            | PaidAmount::SnowManaSpent)
                 if matches!(self.ability.kind(), crate::AbilityKind::Spell)
                     || self.ability.triggers_as_this_enters() =>
             {
                 Ok(())
             }
-            Amount::SnowManaSpent => Err(Malformed::NotYet(
-                "Amount::SnowManaSpent outside the object's own spell or enters ability",
+            Amount::Paid(PaidAmount::SnowManaSpent) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::SnowManaSpent) outside the object's own spell or enters ability",
             )),
             // Such a trigger carries the number too, and the payment asks which spells it is
             // about, of a face, before the spell is on the stack.
-            Amount::ManaSpentFrom {
+            Amount::Paid(PaidAmount::ManaSpentFrom {
                 objects: Objects::TriggeredOn,
                 ..
             }
-            | Amount::ManaSpentFromType {
+            | PaidAmount::ManaSpentFromType {
                 objects: Objects::TriggeredOn,
                 ..
-            } if matches!(
+            }) if matches!(
                 self.ability.trigger(),
                 Some(Trigger {
                     event: TriggerEvent::Casts,
@@ -223,12 +223,12 @@ impl Scope<'_> {
             {
                 Ok(())
             }
-            Amount::ManaSpentFrom { .. } => Err(Malformed::NotYet(
-                "Amount::ManaSpentFrom outside the object's own spell or enters ability, or a \
+            Amount::Paid(PaidAmount::ManaSpentFrom { .. }) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::ManaSpentFrom) outside the object's own spell or enters ability, or a \
                  \"whenever you cast a [card type] spell\" trigger",
             )),
-            Amount::ManaSpentFromType { .. } => Err(Malformed::NotYet(
-                "Amount::ManaSpentFromType outside the object's own spell or enters ability, or a \
+            Amount::Paid(PaidAmount::ManaSpentFromType { .. }) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::ManaSpentFromType) outside the object's own spell or enters ability, or a \
                  \"whenever you cast a [card type] spell\" trigger",
             )),
             Amount::Devoured(_) | Amount::DevouredMatching(..) => {
@@ -353,10 +353,10 @@ impl Scope<'_> {
                 }
                 _ => Err(Malformed::Carried),
             },
-            Amount::ManaSpentOnEntrants => match self.ability.trigger() {
+            Amount::Paid(PaidAmount::ManaSpentOnEntrants) => match self.ability.trigger() {
                 Some(trigger) if trigger.is_batched_entry() => Ok(()),
                 _ => Err(Malformed::NotYet(
-                    "Amount::ManaSpentOnEntrants outside a \"one or more ... enter\" trigger",
+                    "Amount::Paid(PaidAmount::ManaSpentOnEntrants) outside a \"one or more ... enter\" trigger",
                 )),
             },
             Amount::WereAttached(filter) | Amount::WerePermanents(filter) => {
@@ -420,7 +420,7 @@ impl Scope<'_> {
                     "Amount::TriggeringX or TriggeringTargets outside an ability that triggers as a spell is cast",
                 )),
             },
-            Amount::TimesReplicated => match self.ability.trigger() {
+            Amount::Paid(PaidAmount::TimesReplicated) => match self.ability.trigger() {
                 Some(Trigger {
                     event: TriggerEvent::Casts,
                     subject: Subject::This,
@@ -587,16 +587,16 @@ impl Scope<'_> {
                 self.objects(&Objects::TriggeredOn)
             }
             // An ability whose source has left keeps the life in the place of its X.
-            Amount::EntryLifePaid(Objects::This)
+            Amount::Paid(PaidAmount::EntryLifePaid(Objects::This))
                 if !self.announces_x() && !self.ability.counts_its_payment() =>
             {
                 self.objects(&Objects::This)
             }
-            Amount::LifePaidToActivate(_) => Err(Malformed::NotYet(
-                "Amount::LifePaidToActivate of anything but Objects::TriggeredOn",
+            Amount::Paid(PaidAmount::LifePaidToActivate(_)) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::LifePaidToActivate) of anything but Objects::TriggeredOn",
             )),
-            Amount::EntryLifePaid(_) => Err(Malformed::NotYet(
-                "Amount::EntryLifePaid of anything but Objects::This, or beside an X or a payment",
+            Amount::Paid(PaidAmount::EntryLifePaid(_)) => Err(Malformed::NotYet(
+                "Amount::Paid(PaidAmount::EntryLifePaid) of anything but Objects::This, or beside an X or a payment",
             )),
             Amount::Power(objects)
             | Amount::Toughness(objects)
@@ -607,8 +607,8 @@ impl Scope<'_> {
             | Amount::ChosenColorsOf(objects)
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
-            | Amount::ManaSpent(objects)
-            | Amount::ColorsSpentOf(objects) => both(self.kept(objects), self.objects(objects)),
+            | Amount::Paid(PaidAmount::ManaSpent(objects)
+            | PaidAmount::ColorsSpentOf(objects)) => both(self.kept(objects), self.objects(objects)),
             // Only of permanents that are still on the battlefield: last known information does
             // not keep the toxic abilities that effects gave.
             Amount::TotalToxic(objects @ Objects::Those) if matches!(self.those, Those::Chosen) => {

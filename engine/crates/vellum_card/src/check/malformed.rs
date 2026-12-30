@@ -68,7 +68,7 @@ pub enum Malformed {
     DefendingPlayer,
     /// [`Condition::Paid`] of a kind of cost its face has no [`crate::CastingOption`] for
     /// (including [`crate::CastingKind::SecondKicker`] without two kicker options), a face
-    /// with more than two [`crate::CastingOption::Kicker`] entries, or [`Amount::TimesKicked`]
+    /// with more than two [`crate::CastingOption::Kicker`] entries, or [`PaidAmount::TimesKicked`]
     /// on a face without [`crate::CastingOption::Multikicker`], or madness's discard
     /// ([`crate::Ability::madness`]) on a face without [`crate::CastingOption::Madness`] or
     /// outside the hand.
@@ -223,7 +223,7 @@ pub enum Malformed {
     /// effect made and whose trigger leaves it none.
     Carried,
     /// [`Amount::SpellsCastBefore`] outside a triggered ability of a spell being cast, the
-    /// ability that keeps it as it triggers, or [`Amount::TimesReplicated`] outside a "when you
+    /// ability that keeps it as it triggers, or [`PaidAmount::TimesReplicated`] outside a "when you
     /// cast this spell" one.
     CastBefore,
     /// An [`Amount::Tally`](crate::Amount::Tally) the kernel does not keep: a tally kept as

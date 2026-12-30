@@ -31,7 +31,7 @@ pub static CARD: CardDef = Printed::Hankyu
         .effect(&damage_from(
             this(),
             &Recipients::target(SpecIx::new(0)),
-            Amount::CountersPaid,
+            Amount::Paid(PaidAmount::CountersPaid),
         )),
     ])
     .card();

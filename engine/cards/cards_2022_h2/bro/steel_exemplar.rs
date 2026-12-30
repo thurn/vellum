@@ -11,7 +11,7 @@
 use crate::prelude::*;
 
 const ONE_COLOR_AT_MOST: Condition = Condition::Not(&Condition::Compare(
-    Amount::ColorsSpent,
+    Amount::Paid(PaidAmount::ColorsSpent),
     Comparison::AtLeast,
     Amount::Fixed(2),
 ));

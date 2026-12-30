@@ -52,7 +52,7 @@ pub static CARD: CardDef = card_with_shape(
                 add_restricted_mana_of_kind(
                     target_player(),
                     ManaColor::Colorless,
-                    Amount::CountersPaid,
+                    Amount::Paid(PaidAmount::CountersPaid),
                     &NOT_FOR_NONARTIFACT_SPELLS,
                 ),
                 CONVERT,

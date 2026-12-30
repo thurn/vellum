@@ -357,7 +357,7 @@ impl Face {
     }
 
     /// Whether the face has a cost paid any number of times whose payments the spell counts
-    /// as [`crate::Amount::TimesKicked`]: multikicker ([`CastingOption::Multikicker`]), whose
+    /// as [`crate::PaidAmount::TimesKicked`]: multikicker ([`CastingOption::Multikicker`]), whose
     /// "for each time it was kicked" reads it, or squad ([`CastingOption::Squad`]).
     pub const fn multikicked(&self) -> bool {
         let mut i = 0;
@@ -386,7 +386,7 @@ impl Face {
         costs
     }
 
-    /// Whether the spell counts how many times it was kicked, as [`crate::Amount::TimesKicked`]:
+    /// Whether the spell counts how many times it was kicked, as [`crate::PaidAmount::TimesKicked`]:
     /// by a [`multikicked`](Face::multikicked) cost, or by the one or two kickers it lists
     /// ([`CastingOption::Kicker`]), each paid at most once
     /// ([CR 702.33d](https://yawgatog.com/resources/magic-rules/#R70233d)).
@@ -777,13 +777,16 @@ impl Face {
 
 impl Face {
     /// Whether any ability of the face reads the mana spent to cast it: the number of colors
-    /// of mana spent ([`Amount::ColorsSpent`], converge) or an {X} in its mana cost, so that
+    /// of mana spent ([`PaidAmount::ColorsSpent`], converge) or an {X} in its mana cost, so that
     /// casting it without paying could give a different result than paying.
     pub fn reads_mana_spent(&self) -> bool {
         let mut reads = self.cost.x > 0;
         for ability in self.abilities {
             ability.walk(&mut |node| {
-                reads |= matches!(node, crate::Node::Amount(crate::Amount::ColorsSpent));
+                reads |= matches!(
+                    node,
+                    crate::Node::Amount(crate::Amount::Paid(crate::PaidAmount::ColorsSpent))
+                );
             });
         }
         reads

@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::PrismaticEnding
             Condition::Compare(
                 Amount::ManaValue(target()),
                 Comparison::AtMost,
-                Amount::ColorsSpent,
+                Amount::Paid(PaidAmount::ColorsSpent),
             ),
             &exile(target()),
         ))])

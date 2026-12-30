@@ -14,10 +14,10 @@ use vellum_card::{Subject, TriggerEvent};
 static BAT: CardDef = Token::BatToken.keywords(Keywords::FLYING).card();
 
 /// Each mana from a Cave spent to cast this.
-const CAVE_MANA: Amount = Amount::ManaSpentFrom {
+const CAVE_MANA: Amount = Amount::Paid(PaidAmount::ManaSpentFrom {
     objects: Objects::This,
     from: Subtype::Cave,
-};
+});
 
 const CAVE_YOU_CONTROL: Filter =
     Filter::All(&[Filter::Subtype(Subtype::Cave), Filter::Whose(&Players::You)]);

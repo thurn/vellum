@@ -1,6 +1,6 @@
 //! A cost that only mana from one subtype of permanent pays (`CastingOption::AlternativeFrom`), and
 //! abilities that read the mana spent to activate them (`Condition::ActivationSpentFrom`,
-//! `Amount::ActivationColorsSpent`). See [CR 106.3]: "If mana is produced by an ability, the source
+//! `PaidAmount::ActivationColorsSpent`). See [CR 106.3]: "If mana is produced by an ability, the source
 //! of that mana is the source of that ability".
 //!
 //! [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
@@ -9,8 +9,8 @@ use vellum_card::effect::build::{gain_life, you};
 use vellum_card::{
     Ability, Added, AlsoPays, Amount, CardDef, CastingOption, Castings, Colors, Comparison,
     Condition, Cost, CostPart, Effect, Face, FaceIx, Filter, Governed, Keywords, ManaChange,
-    ManaColor, ManaRestriction, ManaSet, ObjectAbility, Players, RuleChange, Subtype, Subtypes,
-    Tapped, Types, When, ZoneSet, card, mana,
+    ManaColor, ManaRestriction, ManaSet, ObjectAbility, PaidAmount, Players, RuleChange, Subtype,
+    Subtypes, Tapped, Types, When, ZoneSet, card, mana,
 };
 
 use super::cast::{Game, index_of};
@@ -143,7 +143,7 @@ static PARAGON: CardDef = card(
         .abilities(&[
             Ability::activated(Cost::of(mana("{3}"), &[])).effect(&Effect::If {
                 condition: Condition::Compare(
-                    Amount::ActivationColorsSpent,
+                    Amount::Paid(PaidAmount::ActivationColorsSpent),
                     Comparison::Equal,
                     Amount::Fixed(3),
                 ),
@@ -161,7 +161,10 @@ static COUNTER: CardDef = card(
         .abilities(&[
             Ability::activated(Cost::of(mana("{3}"), &[])).effect(&Effect::GainLife {
                 player: you(),
-                amount: Amount::Plus(1, &Amount::ActivationManaFrom(Subtype::Treasure)),
+                amount: Amount::Plus(
+                    1,
+                    &Amount::Paid(PaidAmount::ActivationManaFrom(Subtype::Treasure)),
+                ),
             }),
         ])],
 );

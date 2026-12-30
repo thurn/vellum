@@ -11,6 +11,6 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::SpringmantleCleric
     .abilities(&[Ability::replacing(&Replacement::enters_with_counters(
         CounterKind::PlusOne,
-        &Amount::ColorsSpent,
+        &Amount::Paid(PaidAmount::ColorsSpent),
     ))])
     .card();

@@ -1,11 +1,11 @@
 //! "As this enters, pay any amount of life" ([`Rewrite::PayLifeAsEnters`]) and "the life paid as this
-//! entered" ([`Amount::EntryLifePaid`]), read here as life gained.
+//! entered" ([`PaidAmount::EntryLifePaid`]), read here as life gained.
 //!
 //! [`Rewrite::PayLifeAsEnters`]: vellum_card::Rewrite::PayLifeAsEnters
 
 use vellum_card::prelude::{
-    Ability, Amount, CardDef, Cost, Effect, Face, Governed, ManaCost, Objects, PlayerRules,
-    Players, Replacement, RuleChange, Trigger, Types, When, card, you,
+    Ability, Amount, CardDef, Cost, Effect, Face, Governed, ManaCost, Objects, PaidAmount,
+    PlayerRules, Players, Replacement, RuleChange, Trigger, Types, When, card, you,
 };
 
 use super::LAND;
@@ -19,7 +19,7 @@ use crate::facade::{
 
 const GAIN_LIFE_PAID: Effect = Effect::GainLife {
     player: you(),
-    amount: Amount::EntryLifePaid(Objects::This),
+    amount: Amount::Paid(PaidAmount::EntryLifePaid(Objects::This)),
 };
 
 /// It pays life as it enters, gains that much for {0}, and gains it again as it dies.

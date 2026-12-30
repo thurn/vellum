@@ -1,6 +1,6 @@
 //! Whether an amount can be read only as a spell or ability resolves.
 
-use super::Amount;
+use super::{Amount, PaidAmount};
 
 impl Amount {
     /// Whether this means something only a resolving spell or ability has
@@ -9,21 +9,31 @@ impl Amount {
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
             Amount::Fixed(_)
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
+            | Amount::Paid(
+                PaidAmount::TimesReplicated
+                | PaidAmount::SacrificedForSpell
+                | PaidAmount::EmergeToughness
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::TimesKicked
+                | PaidAmount::CrewersThisTurn
+                | PaidAmount::SnowManaSpent,
+            )
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::CrewersThisTurn
             | Amount::PermanentAndSpellColorsThisTurn
-            | Amount::SnowManaSpent
             | Amount::PlayersLost => false,
             Amount::X
             | Amount::TwoToTheX
             | Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
+            | Amount::Paid(
+                PaidAmount::CountersPaid
+                | PaidAmount::TotalPowerPaid
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::CrewPaymentCount,
+            )
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -49,11 +59,6 @@ impl Amount {
             | Amount::TriggeringX
             | Amount::TriggeringTargets
             | Amount::ChosenNumber
-            | Amount::ColorsSpent
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentOnEntrants
-            | Amount::UpkeepManaSpent(_)
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
             | Amount::Divided { .. }
@@ -61,8 +66,7 @@ impl Amount {
             | Amount::ExcessDamage(_)
             | Amount::OfEach(_)
             | Amount::AsCast(_)
-            | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount => true,
+            | Amount::PlayersAttacked => true,
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::AbilitiesAmong(_, objects)
@@ -128,16 +132,18 @@ impl Amount {
             | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::NotedLifeTotal(objects)
-            | Amount::EntryLifePaid(objects)
-            | Amount::LifePaidToActivate(objects)
+            | Amount::Paid(
+                PaidAmount::EntryLifePaid(objects)
+                | PaidAmount::LifePaidToActivate(objects)
+                | PaidAmount::ManaSpent(objects)
+                | PaidAmount::TimesKickedOf(objects)
+                | PaidAmount::ColorsSpentOf(objects)
+                | PaidAmount::ManaSpentFrom { objects, .. }
+                | PaidAmount::ManaSpentFromType { objects, .. }
+                | PaidAmount::ColorSpent(objects, _),
+            )
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
-            | Amount::ManaSpent(objects)
-            | Amount::TimesKickedOf(objects)
-            | Amount::ColorsSpentOf(objects)
-            | Amount::ManaSpentFrom { objects, .. }
-            | Amount::ManaSpentFromType { objects, .. }
-            | Amount::ColorSpent(objects, _)
             | Amount::Devoured(objects)
             | Amount::DevouredMatching(objects, _)
             | Amount::TimesMutated(objects)

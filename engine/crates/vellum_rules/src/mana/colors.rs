@@ -1,5 +1,5 @@
 //! The colors a payment's mana can be spent as, for a spell that reads the number of colors of
-//! mana spent to cast it (`Amount::ColorsSpent`): Prismatic Ending, Radiant Flames, Painful
+//! mana spent to cast it (`PaidAmount::ColorsSpent`): Prismatic Ending, Radiant Flames, Painful
 //! Truths.
 //!
 //! Implements: none. Lists the colors a payment can spend, for the solver to offer.

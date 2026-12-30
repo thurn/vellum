@@ -14,7 +14,7 @@ static MERFOLK: CardDef = Token::MerfolkToken.card();
 pub static CARD: CardDef = Printed::GrandmotherGoby
     .abilities(&[
         Ability::triggered(&Trigger::casts(Players::You, noncreature())).effect(&with_saved_count(
-            &Amount::ManaSpent(Objects::TriggeredOn),
+            &Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
             &sequence(&[
                 counter(Objects::TriggeredOn),
                 create_tokens_arriving(you(), &MERFOLK, Amount::Carried, Arrival::NONE),

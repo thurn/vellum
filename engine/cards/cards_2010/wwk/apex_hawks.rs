@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::ApexHawks
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::replacing(&Replacement::enters_with_counters(
         CounterKind::PlusOne,
-        &Amount::TimesKicked,
+        &Amount::Paid(PaidAmount::TimesKicked),
     ))])
     .casting(&[CastingOption::Multikicker(mana("{1}{W}"))])
     .card();

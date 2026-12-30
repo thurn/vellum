@@ -5,7 +5,7 @@
 //! Cataclysmic Prospecting deals X damage to each creature. For each mana from a Desert spent to
 //! cast this spell, create a tapped Treasure token.
 // End of the generated card header.
-// Provisional (unread fce10e7aa3ba, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 54603b0248d5, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;
@@ -19,10 +19,10 @@ pub static CARD: CardDef = Printed::CataclysmicProspecting
         create_tokens_arriving(
             you(),
             &TREASURE,
-            Amount::ManaSpentFrom {
+            Amount::Paid(PaidAmount::ManaSpentFrom {
                 objects: Objects::This,
                 from: Subtype::Desert,
-            },
+            }),
             Arrival::TAPPED,
         ),
     ]))])

@@ -5,7 +5,7 @@
 //! Converge — Target player discards X cards, where X is the number of colors of mana spent to cast
 //! this spell.
 // End of the generated card header.
-// Provisional (unread 167675859804, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 54b559ca1427, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::ArcaneOmens
         .target(&TargetSpec::player())
         .effect(&Effect::Discard {
             player: target_player(),
-            count: Amount::ColorsSpent,
+            count: Amount::Paid(PaidAmount::ColorsSpent),
         })])
     .flavor_words(&[FlavorWord::new(0, "Converge")])
     .card();

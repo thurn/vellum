@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::Unravel
             counter(target()),
             if_then(
                 Condition::Compare(
-                    Amount::ManaSpent(target()),
+                    Amount::Paid(PaidAmount::ManaSpent(target())),
                     Comparison::LessThan,
                     Amount::ManaValue(target()),
                 ),

@@ -8,7 +8,7 @@
 //! Remove all +1/+1 counters from Vish Kal: Target creature gets -1/-1 until end of turn for each
 //! +1/+1 counter removed this way.
 // End of the generated card header.
-// Provisional (unread e4779a753ff6, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0dfa9190ace9, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -31,8 +31,8 @@ pub static CARD: CardDef = Printed::VishKalBloodArbiter
         .effect(&modify(
             target(),
             &[Modification::minus_pt_by(
-                &Amount::CountersPaid,
-                &Amount::CountersPaid,
+                &Amount::Paid(PaidAmount::CountersPaid),
+                &Amount::Paid(PaidAmount::CountersPaid),
             )],
             Duration::EndOfTurn,
         )),

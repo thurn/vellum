@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::ExertInfluence
             Condition::Compare(
                 Amount::Power(target()),
                 Comparison::AtMost,
-                Amount::ColorsSpent,
+                Amount::Paid(PaidAmount::ColorsSpent),
             ),
             &modify(target(), &[Modification::Control], Duration::Indefinite),
         ))])

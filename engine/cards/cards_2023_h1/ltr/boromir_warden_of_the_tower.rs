@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::BoromirWardenOfTheTower
     .abilities(&[
         Ability::triggered(&Trigger::casts(Players::EachOpponent, Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::Equal,
                 Amount::Fixed(0),
             ))

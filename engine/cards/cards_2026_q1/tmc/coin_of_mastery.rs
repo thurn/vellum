@@ -17,10 +17,10 @@ pub static CARD: CardDef = Printed::CoinOfMastery
         Ability::replacing(&Replacement::others_enter_with_counters(
             &creature_you_control(),
             CounterKind::PlusOne,
-            &Amount::ManaSpentFromType {
+            &Amount::Paid(PaidAmount::ManaSpentFromType {
                 objects: those(),
                 from: Types::ARTIFACT,
-            },
+            }),
         )),
         Ability::activated(Cost::TAP).effect(&create_tokens(you(), &TREASURE, 1)),
     ])

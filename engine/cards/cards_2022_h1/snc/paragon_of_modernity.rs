@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::ParagonOfModernity
     .abilities(&[
         Ability::activated(Cost::of(mana("{3}"), &[])).effect(&if_else(
             Condition::Compare(
-                Amount::ActivationColorsSpent,
+                Amount::Paid(PaidAmount::ActivationColorsSpent),
                 Comparison::Equal,
                 Amount::Fixed(3),
             ),

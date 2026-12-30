@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::TokkaRahzarTerribleTwos
         }),
         Ability::triggered(&Trigger::casts(each_player(), Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::LessThan,
                 Amount::ManaValue(Objects::TriggeredOn),
             ))

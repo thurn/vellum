@@ -6,7 +6,7 @@
 //! Whenever you cast an instant or sorcery spell, this creature gets +X/+0 until end of turn, where
 //! X is the amount of mana spent to cast that spell.
 // End of the generated card header.
-// Provisional (unread 0bea894a02d6, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8aeb883860c7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::AberrantManawurm
             .effect(&modify(
                 this(),
                 &[Modification::plus_pt_by(
-                    &Amount::ManaSpent(Objects::TriggeredOn),
+                    &Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                     &Amount::Fixed(0),
                 )],
                 Duration::EndOfTurn,

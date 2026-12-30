@@ -34,10 +34,10 @@ pub static CARD: CardDef = Printed::MastermindPlum
         )),
         Ability::triggered(&Trigger::casts(Players::You, Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ManaSpentFrom {
+                Amount::Paid(PaidAmount::ManaSpentFrom {
                     objects: Objects::TriggeredOn,
                     from: Subtype::Treasure,
-                },
+                }),
                 Comparison::MoreThan,
                 Amount::Fixed(0),
             ))

@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::RumblingAftershocks
                 you(),
                 &Effect::DealDamage {
                     to: Recipients::target(vellum_card::SpecIx::new(0)),
-                    amount: Amount::TimesKickedOf(Objects::TriggeredOn),
+                    amount: Amount::Paid(PaidAmount::TimesKickedOf(Objects::TriggeredOn)),
                 },
             )),
     ])

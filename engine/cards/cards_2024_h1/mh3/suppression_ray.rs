@@ -31,7 +31,7 @@ pub static CARD: CardDef = card_with_shape(
                         Effect::ChooseCards {
                             player: you(),
                             among: Objects::Matching(&Objects::Tapped, creature()),
-                            count: Amount::CountersPaid,
+                            count: Amount::Paid(PaidAmount::CountersPaid),
                             limit: PickLimit::UpTo,
                             prompt: Prompt::new(Purpose::Choose),
                         },

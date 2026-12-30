@@ -23,10 +23,10 @@ pub static CARD: CardDef = Printed::PriceOfLoyalty
             ),
             if_then(
                 Condition::Compare(
-                    Amount::ManaSpentFrom {
+                    Amount::Paid(PaidAmount::ManaSpentFrom {
                         objects: Objects::This,
                         from: Subtype::Treasure,
-                    },
+                    }),
                     Comparison::MoreThan,
                     Amount::Fixed(0),
                 ),

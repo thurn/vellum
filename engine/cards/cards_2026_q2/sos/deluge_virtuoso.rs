@@ -8,7 +8,7 @@
 //! turn. If five or more mana was spent to cast that spell, this creature gets +2/+2 until end of
 //! turn instead.
 // End of the generated card header.
-// Provisional (unread 89109f4ab52f, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 983c22cce8f5, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,7 +28,7 @@ pub static CARD: CardDef = Printed::DelugeVirtuoso
             ])),
         Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery())).effect(&if_else(
             Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::AtLeast,
                 Amount::Fixed(5),
             ),

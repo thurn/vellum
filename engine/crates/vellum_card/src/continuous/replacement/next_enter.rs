@@ -151,7 +151,7 @@ impl Replacement {
     /// [`Amount::Fixed`], [`Amount::PlayersWho`] ("for each opponent who lost life this turn"),
     /// the lands that entered under your control this turn, or an [`Amount::Count`] of permanents
     /// ("for each Angel you already control": Giada, Font of Hope), which counts the permanent
-    /// with the ability and not the one entering, or an [`Amount::ManaSpentFrom`] of
+    /// with the ability and not the one entering, or an [`PaidAmount::ManaSpentFrom`] of
     /// [`Objects::Those`], the permanent entering: "for each mana from a Treasure spent to cast
     /// them" (Kalain, Reclusive Painter), or the [`Amount::Power`] or [`Amount::Toughness`] of
     /// [`Objects::This`], read as the other permanent enters: "a number of additional +1/+1

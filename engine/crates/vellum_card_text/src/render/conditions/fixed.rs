@@ -5,7 +5,7 @@ use super::super::words::{how_many, with_article};
 use super::{Ctx, whole_zone};
 use crate::Condition;
 use crate::Subtype;
-use crate::effect::{Amount, Comparison, Objects, Players, Quality};
+use crate::effect::{Amount, Comparison, Objects, PaidAmount, Players, Quality};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -35,11 +35,15 @@ impl Ctx {
                 Some("it wasn't the first land you played this turn".to_owned())
             }
             // "If life was paid to activate it".
-            Amount::LifePaidToActivate(_) if comparison == Comparison::AtLeast && n == 1 => {
+            Amount::Paid(PaidAmount::LifePaidToActivate(_))
+                if comparison == Comparison::AtLeast && n == 1 =>
+            {
                 Some("life was paid to activate it".to_owned())
             }
             // "If seven or more {E} was paid this way".
-            Amount::CountersPaid => Some(format!("{many} {{E}} was paid this way")),
+            Amount::Paid(PaidAmount::CountersPaid) => {
+                Some(format!("{many} {{E}} was paid this way"))
+            }
             // "Max speed" is speed 4 ([CR 702.179e]).
             //
             // [CR 702.179e]: https://yawgatog.com/resources/magic-rules/#R702179e
@@ -350,7 +354,9 @@ impl Ctx {
                 super::fewest::fewest_has(players, *inner, comparison, n)
             }
             // "If three or more mana from creatures was spent to cast it", as Inga and Esika says.
-            Amount::ManaSpentFromType { objects, from } if comparison == Comparison::AtLeast => {
+            Amount::Paid(PaidAmount::ManaSpentFromType { objects, from })
+                if comparison == Comparison::AtLeast =>
+            {
                 let subject = if matches!(objects, Objects::This | Objects::TriggeredOn) {
                     self.naming(objects, "it".to_owned())
                 } else {
@@ -363,7 +369,9 @@ impl Ctx {
             }
             Amount::Most(players, inner) => super::fewest::most_has(players, *inner, comparison, n),
             // "If no colored mana was spent to cast it", as Void Mirror says.
-            Amount::ColorsSpentOf(objects) if n == 0 && comparison == Comparison::Equal => {
+            Amount::Paid(PaidAmount::ColorsSpentOf(objects))
+                if n == 0 && comparison == Comparison::Equal =>
+            {
                 let subject = if matches!(objects, Objects::This | Objects::TriggeredOn) {
                     self.naming(objects, "it".to_owned())
                 } else {
@@ -373,7 +381,7 @@ impl Ctx {
             }
             // "If no mana was spent to cast it", as Lavinia, Azorius Renegade says, and "if
             // at least four mana was spent to cast it", as Sahagin says.
-            Amount::ManaSpent(objects)
+            Amount::Paid(PaidAmount::ManaSpent(objects))
                 if comparison == Comparison::AtLeast
                     || (n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost)) =>
             {
@@ -395,7 +403,30 @@ impl Ctx {
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
-            | Amount::TotalPowerPaid
+            | Amount::Paid(
+                PaidAmount::TotalPowerPaid
+                | PaidAmount::CrewPaymentCount
+                | PaidAmount::ColorSpent(..)
+                | PaidAmount::ManaSpent(_)
+                | PaidAmount::ManaSpentFrom { .. }
+                | PaidAmount::ManaSpentFromType { .. }
+                | PaidAmount::SnowManaSpent
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::LifePaidToActivate(_)
+                | PaidAmount::EntryLifePaid(_)
+                | PaidAmount::TimesReplicated
+                | PaidAmount::SacrificedForSpell
+                | PaidAmount::EmergeToughness
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::TimesKicked
+                | PaidAmount::TimesKickedOf(_)
+                | PaidAmount::CrewersThisTurn
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ColorsSpentOf(_)
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentOnEntrants,
+            )
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -434,7 +465,6 @@ impl Ctx {
             | Amount::Divided { .. }
             | Amount::DividedEvenly { .. }
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::UnspentMana(_)
             | Amount::UnspentManaOf(..)
             | Amount::ExcessDamage(_)
@@ -448,12 +478,6 @@ impl Ctx {
             | Amount::AtMost(..)
             | Amount::BasePower(_)
             | Amount::OfEach(_)
-            | Amount::ColorSpent(..)
-            | Amount::ManaSpent(_)
-            | Amount::ManaSpentFrom { .. }
-            | Amount::ManaSpentFromType { .. }
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
             | Amount::PlayersWithMore(..)
@@ -467,8 +491,6 @@ impl Ctx {
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
             | Amount::NotedLifeTotal(_)
-            | Amount::LifePaidToActivate(_)
-            | Amount::EntryLifePaid(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)
             | Amount::UntappedLandsAsTurnBegan(_)
@@ -488,14 +510,8 @@ impl Ctx {
             | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
             | Amount::TwoToTheX
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::TimesKickedOf(_)
             | Amount::DamageTakenThisTurn(_)
             | Amount::TimesRegeneratedThisTurn(_)
             | Amount::DamageTakenFromThisTurn { .. }
@@ -504,15 +520,9 @@ impl Ctx {
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
-            | Amount::CrewersThisTurn
-            | Amount::ColorsSpent
-            | Amount::ColorsSpentOf(_)
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
             | Amount::WereAttached(_)
             | Amount::WerePermanents(_)
-            | Amount::BushidoPoints(_)
-            | Amount::ManaSpentOnEntrants => None,
+            | Amount::BushidoPoints(_) => None,
         }
     }
 }

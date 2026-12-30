@@ -2,7 +2,7 @@
 //! up", "{G} for each creature you control".
 
 use super::{combination, part_name};
-use crate::effect::Amount;
+use crate::effect::{Amount, PaidAmount};
 use crate::mana::{ManaColor, Term};
 use crate::render::Ctx;
 use crate::render::words::{list, mana_set, number, symbol};
@@ -46,7 +46,7 @@ impl Ctx {
             let text = self.term(term);
             // Fixed symbols run together, as "{W}{U}" does.
             match parts.last_mut() {
-                Some(last) if term.amount == Amount::CountersPaid => {
+                Some(last) if term.amount == Amount::Paid(PaidAmount::CountersPaid) => {
                     *last = format!("{last}, then add an additional {text}");
                 }
                 Some(last)

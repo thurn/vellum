@@ -212,7 +212,7 @@ impl CostPart {
 
     /// "Sacrifice any number of [filter]s", none if the player likes, sacrificed together: Corpse
     /// Cobble's "As an additional cost to cast this spell, sacrifice any number of creatures." The
-    /// spell's effect reads their powers as [`crate::Amount::TotalPowerPaid`], or how many there were
+    /// spell's effect reads their powers as [`crate::PaidAmount::TotalPowerPaid`], or how many there were
     /// as [`crate::Amount::Count`] of [`Objects::Paid`]: Devouring Greed's "for each Spirit
     /// sacrificed this way".
     pub const fn sacrifice_any_number(filter: Filter) -> CostPart {
@@ -230,7 +230,7 @@ impl CostPart {
     /// "Sacrifice all [filter]s you control" ([`Measure::All`]), as an additional cost to cast a
     /// spell or in an activated ability's cost: every one of them, sacrificed together, the
     /// ability's own permanent among them. A spell's effect reads their powers as
-    /// [`crate::Amount::TotalPowerPaid`]. Soulblast, Tomb of Urami.
+    /// [`crate::PaidAmount::TotalPowerPaid`]. Soulblast, Tomb of Urami.
     pub const fn sacrifice_all(filter: Filter) -> CostPart {
         CostPart::Chosen(
             CostAction::Sacrifice,

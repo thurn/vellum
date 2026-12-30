@@ -4,8 +4,8 @@ use super::Ctx;
 use super::words::{number, plural, with_article};
 use crate::KeywordEffect;
 use crate::effect::{
-    Amount, ChoiceEffect, CoinFlips, Condition, DieResult, Effect, NextTime, Parity, Players,
-    Recipients, Roll, Stop,
+    Amount, ChoiceEffect, CoinFlips, Condition, DieResult, Effect, NextTime, PaidAmount, Parity,
+    Players, Recipients, Roll, Stop,
 };
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
@@ -17,7 +17,7 @@ pub(super) fn rolled(rolls: &str, natural: Option<u8>) -> String {
     }
 }
 
-/// "Mana from Treasures spent to activate this ability" ([`Amount::ActivationManaFrom`]).
+/// "Mana from Treasures spent to activate this ability" ([`PaidAmount::ActivationManaFrom`]).
 pub(super) fn mana_from(from: crate::Subtype) -> String {
     let sources = plural(from.name());
     format!("mana from {sources} spent to activate this ability")
@@ -289,21 +289,22 @@ impl Ctx {
         results: &[DieResult],
     ) -> String {
         let faces = number(sides);
-        let rolled = if let Amount::Plus(1, &Amount::ActivationManaFrom(from)) = dice {
-            // "Roll a six-sided die plus an additional six-sided die for each mana from Treasures
-            // spent to activate this ability."
-            format!(
-                "{} plus an additional {faces}-sided die for each {}",
-                with_article(&format!("{faces}-sided die")),
-                mana_from(from)
-            )
-        } else {
-            self.count_of(
-                dice,
-                &format!("{faces}-sided die"),
-                &format!("{faces}-sided dice"),
-            )
-        };
+        let rolled =
+            if let Amount::Plus(1, &Amount::Paid(PaidAmount::ActivationManaFrom(from))) = dice {
+                // "Roll a six-sided die plus an additional six-sided die for each mana from Treasures
+                // spent to activate this ability."
+                format!(
+                    "{} plus an additional {faces}-sided die for each {}",
+                    with_article(&format!("{faces}-sided die")),
+                    mana_from(from)
+                )
+            } else {
+                self.count_of(
+                    dice,
+                    &format!("{faces}-sided die"),
+                    &format!("{faces}-sided dice"),
+                )
+            };
         let mut text = self.clause(player, ("roll", "rolls"), |_| rolled);
         for row in results {
             if let Some(times) = row.times {

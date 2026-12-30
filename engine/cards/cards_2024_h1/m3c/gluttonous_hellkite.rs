@@ -30,7 +30,7 @@ pub static CARD: CardDef = Printed::GluttonousHellkite
             .effect(&SACRIFICES),
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::Times(2, &Amount::SacrificedForSpell),
+            &Amount::Times(2, &Amount::Paid(PaidAmount::SacrificedForSpell)),
         ))
         .in_paragraph_before(),
     ])

@@ -23,7 +23,7 @@ pub static EMBLEM: CardDef = card(
         .target(&TargetSpec::any_target())
         .effect(&Effect::DealDamage {
             to: Recipients::target(vellum_card::SpecIx::new(0)),
-            amount: Amount::ManaSpent(Objects::TriggeredOn),
+            amount: Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
         })])],
 );
 

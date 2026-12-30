@@ -7,7 +7,7 @@
 //! to any target.
 //! {1}{R}, {T}: Exile the top card of your library. You may play that card this turn.
 // End of the generated card header.
-// Provisional (unread e50c9a744835, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 0ff267c75e73, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;
@@ -26,7 +26,7 @@ pub static CARD: CardDef = Printed::GeistflameReservoir
         .target(&TargetSpec::any_target())
         .effect(&Effect::DealDamage {
             to: Recipients::target(SpecIx::new(0)),
-            amount: Amount::CountersPaid,
+            amount: Amount::Paid(PaidAmount::CountersPaid),
         }),
         Ability::activated(Cost::of(mana("{1}{R}"), &[CostPart::TAP])).effect(&sequence(&[
             exile(top_of_library(&you(), 1)),

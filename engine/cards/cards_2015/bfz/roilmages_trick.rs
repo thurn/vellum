@@ -6,7 +6,7 @@
 //! of colors of mana spent to cast this spell.
 //! Draw a card.
 // End of the generated card header.
-// Provisional (unread 5c0688e4bfcb, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 20ba9249c63c, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::RoilmagesTrick
                 Filter::Whose(&Players::EachOpponent),
             ])),
             &[Modification::minus_pt_by(
-                &Amount::ColorsSpent,
+                &Amount::Paid(PaidAmount::ColorsSpent),
                 &Amount::Fixed(0),
             )],
             Duration::EndOfTurn,

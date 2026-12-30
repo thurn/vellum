@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::MuseSeeker
                 draw(you(), 1),
                 if_then(
                     Condition::Not(&Condition::Compare(
-                        Amount::ManaSpent(Objects::TriggeredOn),
+                        Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                         Comparison::AtLeast,
                         Amount::Fixed(5),
                     )),

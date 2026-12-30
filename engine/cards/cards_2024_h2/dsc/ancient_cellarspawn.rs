@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::AncientCellarspawn
         )),
         Ability::triggered(&Trigger::casts(you(), Filter::Any))
             .only_if(&Condition::Compare(
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 Comparison::LessThan,
                 Amount::ManaValue(Objects::TriggeredOn),
             ))
@@ -32,7 +32,7 @@ pub static CARD: CardDef = Printed::AncientCellarspawn
                 player: target_player(),
                 amount: Amount::Difference(
                     &Amount::ManaValue(Objects::TriggeredOn),
-                    &Amount::ManaSpent(Objects::TriggeredOn),
+                    &Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
                 ),
             }),
     ])

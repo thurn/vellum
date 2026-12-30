@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The parent module owns the replacements of entering (see CR 614.12).
 
-use vellum_card::{Amount, Node, Objects, Rider};
+use vellum_card::{Amount, Node, Objects, PaidAmount, Rider};
 use vellum_kernel::elsewhere::enters_with_counters;
 use vellum_kernel::filter::names_as_x;
 use vellum_kernel::mana_memory::RestrictionId;
@@ -153,14 +153,16 @@ fn others_entering<L: Layout>(
                     | Amount::Power(Objects::This)
                     | Amount::Toughness(Objects::This)
                     | Amount::Counters(Objects::This, _)
-                    | Amount::ManaSpentFrom {
-                        objects: Objects::Those,
-                        ..
-                    }
-                    | Amount::ManaSpentFromType {
-                        objects: Objects::Those,
-                        ..
-                    }
+                    | Amount::Paid(
+                        PaidAmount::ManaSpentFrom {
+                            objects: Objects::Those,
+                            ..
+                        }
+                        | PaidAmount::ManaSpentFromType {
+                            objects: Objects::Those,
+                            ..
+                        },
+                    )
                     | Amount::Count(_)),
                 ),
         } if permanent_has(a) => Some((objects, Given::Counters(kind, amount))),
@@ -178,14 +180,16 @@ fn others_entering<L: Layout>(
                     | Amount::Power(Objects::This)
                     | Amount::Toughness(Objects::This)
                     | Amount::Counters(Objects::This, _)
-                    | Amount::ManaSpentFrom {
-                        objects: Objects::Those,
-                        ..
-                    }
-                    | Amount::ManaSpentFromType {
-                        objects: Objects::Those,
-                        ..
-                    }
+                    | Amount::Paid(
+                        PaidAmount::ManaSpentFrom {
+                            objects: Objects::Those,
+                            ..
+                        }
+                        | PaidAmount::ManaSpentFromType {
+                            objects: Objects::Those,
+                            ..
+                        },
+                    )
                     | Amount::Count(_)),
                 ),
         } if permanent_has(a) && !cast_from_hand => Some((objects, Given::Counters(kind, amount))),

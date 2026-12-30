@@ -1,6 +1,8 @@
 //! Neighbouring values of [`Amount`]s.
 
-use vellum_card::{Amount, DividedTotal, Filter, Objects, Players, Quality, Subtype, Types, Zone};
+use vellum_card::{
+    Amount, DividedTotal, Filter, Objects, PaidAmount, Players, Quality, Subtype, Types, Zone,
+};
 
 mod symbols;
 
@@ -360,12 +362,12 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         Amount::TimesMutated(_) | Amount::IdentityColors(_) => {
             vec![("one".to_owned(), Amount::Fixed(1))]
         }
-        Amount::ManaSpent(which) => objects(which)
+        Amount::Paid(PaidAmount::ManaSpent(which)) => objects(which)
             .into_iter()
-            .map(|(name, which)| (name, Amount::ManaSpent(which)))
+            .map(|(name, which)| (name, Amount::Paid(PaidAmount::ManaSpent(which))))
             .collect(),
         // Neither another object nor every mana spent passes for mana from the one subtype.
-        Amount::ManaSpentFrom { objects: of, from } => {
+        Amount::Paid(PaidAmount::ManaSpentFrom { objects: of, from }) => {
             let other = if from == Subtype::Desert {
                 Subtype::Cave
             } else {
@@ -374,17 +376,20 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             vec![
                 (
                     format!("mana from {}", other.name()),
-                    Amount::ManaSpentFrom {
+                    Amount::Paid(PaidAmount::ManaSpentFrom {
                         objects: of,
                         from: other,
-                    },
+                    }),
                 ),
                 ("one, not mana spent".to_owned(), Amount::Fixed(1)),
-                ("mana from any source".to_owned(), Amount::ManaSpent(of)),
+                (
+                    "mana from any source".to_owned(),
+                    Amount::Paid(PaidAmount::ManaSpent(of)),
+                ),
             ]
         }
         // Neither another subtype nor a fixed number passes for the mana counted.
-        Amount::ActivationManaFrom(from) => {
+        Amount::Paid(PaidAmount::ActivationManaFrom(from)) => {
             let other = if from == Subtype::Clue {
                 Subtype::Treasure
             } else {
@@ -393,12 +398,12 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             vec![
                 (
                     format!("mana from {}", other.name()),
-                    Amount::ActivationManaFrom(other),
+                    Amount::Paid(PaidAmount::ActivationManaFrom(other)),
                 ),
                 ("one, not mana spent".to_owned(), Amount::Fixed(1)),
             ]
         }
-        Amount::ManaSpentFromType { objects: of, from } => {
+        Amount::Paid(PaidAmount::ManaSpentFromType { objects: of, from }) => {
             let other = if from == Types::LAND {
                 Types::CREATURE
             } else {
@@ -407,20 +412,23 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             vec![
                 (
                     "mana from another card type".to_owned(),
-                    Amount::ManaSpentFromType {
+                    Amount::Paid(PaidAmount::ManaSpentFromType {
                         objects: of,
                         from: other,
-                    },
+                    }),
                 ),
                 ("one, not mana spent".to_owned(), Amount::Fixed(1)),
-                ("mana from any source".to_owned(), Amount::ManaSpent(of)),
+                (
+                    "mana from any source".to_owned(),
+                    Amount::Paid(PaidAmount::ManaSpent(of)),
+                ),
             ]
         }
-        Amount::SnowManaSpent | Amount::UpkeepManaSpent(_) => vec![
+        Amount::Paid(PaidAmount::SnowManaSpent | PaidAmount::UpkeepManaSpent(_)) => vec![
             ("one, not mana spent".to_owned(), Amount::Fixed(1)),
             (
                 "mana from any source".to_owned(),
-                Amount::ManaSpent(Objects::This),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
             ),
         ],
         Amount::Distinct(quality, which) => {
@@ -525,7 +533,9 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         Amount::NotedLifeTotal(_) => {
             vec![("current life total".to_owned(), Amount::Life(Players::You))]
         }
-        Amount::EntryLifePaid(_) => vec![("fixed 1".to_owned(), Amount::Fixed(1))],
+        Amount::Paid(PaidAmount::EntryLifePaid(_)) => {
+            vec![("fixed 1".to_owned(), Amount::Fixed(1))]
+        }
         other if let Some(neighbours) = player_counts::other(other) => neighbours,
         Amount::PlayersWho(who, cond) => {
             let mut out: Neighbours<Amount> = chooser(who)
@@ -581,8 +591,17 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         }
         Amount::TimesResolvedThisTurn
         | Amount::ThatMany
-        | Amount::CountersPaid
-        | Amount::TotalPowerPaid
+        | Amount::Paid(
+            PaidAmount::CountersPaid
+            | PaidAmount::TotalPowerPaid
+            | PaidAmount::SacrificedForSpell
+            | PaidAmount::EmergeToughness
+            | PaidAmount::TimesPaid(_)
+            | PaidAmount::TimesKicked
+            | PaidAmount::TimesKickedOf(_)
+            | PaidAmount::CrewersThisTurn
+            | PaidAmount::CrewPaymentCount,
+        )
         | Amount::KeptOnTop
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
@@ -591,12 +610,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::VotesReceived
         | Amount::DestroyedThisWay
         | Amount::ManaValueDestroyed
-        | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
-        | Amount::EmergeToughness
-        | Amount::TimesPaid(_)
-        | Amount::TimesKicked
-        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
@@ -604,9 +618,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::AttacksThisTurn(_)
         | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
-        | Amount::CrewersThisTurn
         | Amount::PlayersAttacked
-        | Amount::CrewPaymentCount
         | Amount::PlayersLost => {
             vec![(format!("{amount:?} + 1"), Amount::Plus(1, leak(amount)))]
         }
@@ -676,14 +688,14 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             Amount::Plus(1, &Amount::GreatestDamageThisTurn),
         )],
         // One of the permanents that entered, not all of them, and one mana already spent.
-        Amount::ManaSpentOnEntrants => vec![
+        Amount::Paid(PaidAmount::ManaSpentOnEntrants) => vec![
             (
                 "mana spent on one of them".to_owned(),
-                Amount::ManaSpent(Objects::TriggeredOn),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
             ),
             (
                 "mana spent on them + 1".to_owned(),
-                Amount::Plus(1, &Amount::ManaSpentOnEntrants),
+                Amount::Plus(1, &Amount::Paid(PaidAmount::ManaSpentOnEntrants)),
             ),
         ],
         Amount::WereAttached(&filter) => filters_in(filter, Scope::Battlefield)

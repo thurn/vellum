@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::BloodhuskRitualist
         .target(&TargetSpec::opponent())
         .effect(&Effect::Discard {
             player: target_player(),
-            count: Amount::TimesKicked,
+            count: Amount::Paid(PaidAmount::TimesKicked),
         })])
     .casting(&[CastingOption::Multikicker(mana("{B}"))])
     .card();

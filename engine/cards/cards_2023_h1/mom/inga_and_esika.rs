@@ -12,10 +12,10 @@
 use crate::prelude::*;
 
 const THREE_FROM_CREATURES: Condition = Condition::Compare(
-    Amount::ManaSpentFromType {
+    Amount::Paid(PaidAmount::ManaSpentFromType {
         objects: Objects::TriggeredOn,
         from: Types::CREATURE,
-    },
+    }),
     Comparison::AtLeast,
     Amount::Fixed(3),
 );

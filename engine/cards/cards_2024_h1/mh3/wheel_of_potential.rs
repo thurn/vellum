@@ -26,7 +26,7 @@ pub static CARD: CardDef = Printed::WheelOfPotential
                     exile(hand_of(&that_player())),
                     if_then(
                         Condition::Compare(
-                            Amount::CountersPaid,
+                            Amount::Paid(PaidAmount::CountersPaid),
                             Comparison::AtLeast,
                             Amount::Fixed(7),
                         ),
@@ -39,7 +39,7 @@ pub static CARD: CardDef = Printed::WheelOfPotential
                     ),
                     Effect::Draw {
                         player: that_player(),
-                        count: Amount::CountersPaid,
+                        count: Amount::Paid(PaidAmount::CountersPaid),
                     },
                 ]),
             ),

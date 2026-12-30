@@ -23,7 +23,10 @@ pub static CARD: CardDef = Printed::MrHousePresidentAndCeo
             otherwise: Some(&create_tokens(you(), &ROBOT, 1)),
         }),
         Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP])).effect(&Effect::roll_dice(
-            &Amount::Plus(1, &Amount::ActivationManaFrom(Subtype::Treasure)),
+            &Amount::Plus(
+                1,
+                &Amount::Paid(PaidAmount::ActivationManaFrom(Subtype::Treasure)),
+            ),
             6,
             &[],
         )),

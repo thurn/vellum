@@ -320,7 +320,7 @@ impl CastingOption {
     /// was paid, create a token that’s a copy of it for each time its squad cost was paid.”" As
     /// a card file writes "Squad {2}": `CastingOption::squad(mana("{2}"))`, beside
     /// [`crate::Ability::SQUAD`], the entering half. The count is asked as multikicker's is and
-    /// kept as the times the spell was kicked ([`crate::Amount::TimesKicked`]), but squad's cost
+    /// kept as the times the spell was kicked ([`crate::PaidAmount::TimesKicked`]), but squad's cost
     /// is no kicker cost, so the spell is not "kicked" ([`CastingOption::kind`] is `None`).
     /// Powder Ganger and Galadhrim Brigade have it.
     ///

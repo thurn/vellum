@@ -215,7 +215,7 @@ impl<L: Layout> Scene<'_, L> {
         }
     }
 
-    /// [`vellum_card::Amount::LifePaidToActivate`]: the life paid to activate the ability this one
+    /// [`vellum_card::PaidAmount::LifePaidToActivate`]: the life paid to activate the ability this one
     /// triggered on, read from its entry on the stack or as it left (see CR 608.2h). 0 of any
     /// objects but the triggering ability.
     #[cold]

@@ -1,5 +1,5 @@
 //! "Whenever you cast a kicked spell, you may have this deal damage to any target equal to the number
-//! of times that spell was kicked" ([`Amount::TimesKickedOf`]), with test-only cards (see CR 702.33d
+//! of times that spell was kicked" ([`PaidAmount::TimesKickedOf`]), with test-only cards (see CR 702.33d
 //! and CR 608.2h).
 
 use vellum_card::prelude::*;
@@ -29,7 +29,7 @@ static AFTERSHOCKS: CardDef = card(
                     you(),
                     &Effect::DealDamage {
                         to: Recipients::target(SpecIx::new(0)),
-                        amount: Amount::TimesKickedOf(Objects::TriggeredOn),
+                        amount: Amount::Paid(PaidAmount::TimesKickedOf(Objects::TriggeredOn)),
                     },
                 )),
         ])],

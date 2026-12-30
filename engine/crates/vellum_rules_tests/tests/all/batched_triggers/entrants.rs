@@ -3,7 +3,7 @@
 
 use super::*;
 use vellum_card::effect::build::create_copies_arriving;
-use vellum_card::{Arrival, Replacement, Rewrite};
+use vellum_card::{Arrival, PaidAmount, Replacement, Rewrite};
 use vellum_kernel::bitboard::Bitboard;
 use vellum_kernel::event::Sink;
 use vellum_rules::replacement::event::{self, Entry, Reason};
@@ -60,7 +60,7 @@ static FREE_WATCHER: CardDef =
             &Trigger::of(TriggerEvent::Enters, Subject::A(YOUR_CREATURES)).batched()
         )
         .only_if(&Condition::Compare(
-            Amount::ManaSpentOnEntrants,
+            Amount::Paid(PaidAmount::ManaSpentOnEntrants),
             Comparison::Equal,
             Amount::Fixed(0),
         ))

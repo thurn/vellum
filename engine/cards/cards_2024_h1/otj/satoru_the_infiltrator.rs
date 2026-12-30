@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::SatoruTheInfiltrator
         .batched(),
     )
     .only_if(&Condition::Compare(
-        Amount::ManaSpentOnEntrants,
+        Amount::Paid(PaidAmount::ManaSpentOnEntrants),
         Comparison::Equal,
         Amount::Fixed(0),
     ))

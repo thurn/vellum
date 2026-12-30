@@ -4,7 +4,7 @@
 //! Implements: none. Writes Oracle text from card data.
 
 use super::super::{Ctx, mana_text};
-use crate::{Amount, CastingOption, Effect, Face, ManaCost, Players};
+use crate::{Amount, CastingOption, Effect, Face, ManaCost, PaidAmount, Players};
 
 /// The costs of `face` that may be paid any number of times.
 fn costs(face: &Face) -> impl Iterator<Item = ManaCost> + '_ {
@@ -61,7 +61,7 @@ impl Ctx {
                 .filter_map(|other| match other {
                     Effect::GainLife {
                         player: Players::You,
-                        amount: Amount::TimesPaid(of),
+                        amount: Amount::Paid(PaidAmount::TimesPaid(of)),
                     } if *of == index => Some(", and you gain 1 life"),
                     _ => None,
                 })

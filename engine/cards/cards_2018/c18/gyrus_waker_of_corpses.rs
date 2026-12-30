@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::GyrusWakerOfCorpses
     .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::ManaSpent(Objects::This),
+            &Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
         )),
         Ability::triggered(&Trigger::ATTACKS)
             .target(&LESSER_CREATURE_CARD)

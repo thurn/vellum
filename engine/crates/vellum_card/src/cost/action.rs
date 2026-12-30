@@ -7,7 +7,7 @@ use crate::counter::CounterKind;
 ///
 /// The stack entry of an ability whose cost leaves the number open keeps it as its X, and the
 /// effect reads it as [`crate::Amount::X`] where the card says X, and as
-/// [`crate::Amount::CountersPaid`] where it says "removed this way" or "that much".
+/// [`crate::PaidAmount::CountersPaid`] where it says "removed this way" or "that much".
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Removed {
     /// "Remove two +1/+1 counters": the number the card prints, 2 or more.

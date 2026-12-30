@@ -33,7 +33,7 @@ pub static CARD: CardDef = Printed::GeometricNexus
             Effect::AddCounters {
                 objects: those(),
                 kind: CounterKind::PlusOne,
-                count: Amount::CountersPaid,
+                count: Amount::Paid(PaidAmount::CountersPaid),
             },
         ])),
     ])

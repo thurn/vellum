@@ -13,7 +13,7 @@ pub static CARD: CardDef = Printed::GravenLore
     .abilities(&[Ability::spell().effect(&sequence(&[
         Effect::Scry {
             player: you(),
-            count: Amount::SnowManaSpent,
+            count: Amount::Paid(PaidAmount::SnowManaSpent),
         },
         draw(you(), 3),
     ]))])

@@ -2,9 +2,9 @@
 
 use super::{Ctx, count_of, quantity};
 use crate::CounterKind;
-use crate::effect::Amount;
 use crate::effect::Objects;
 use crate::effect::Players;
+use crate::effect::{Amount, PaidAmount};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -82,11 +82,15 @@ impl Ctx {
                 }
                 _ => "that amount".to_owned(),
             },
-            Amount::CountersPaid if let Some((kind, _)) = self.counters_removed() => {
+            Amount::Paid(PaidAmount::CountersPaid)
+                if let Some((kind, _)) = self.counters_removed() =>
+            {
                 format!("the number of {} counters removed this way", kind.name())
             }
-            Amount::CountersPaid => "the amount of {E} paid this way".to_owned(),
-            Amount::TotalPowerPaid => "the total power of the sacrificed creatures".to_owned(),
+            Amount::Paid(PaidAmount::CountersPaid) => "the amount of {E} paid this way".to_owned(),
+            Amount::Paid(PaidAmount::TotalPowerPaid) => {
+                "the total power of the sacrificed creatures".to_owned()
+            }
             Amount::KeptOnTop => "the number of cards you put on top of your library".to_owned(),
             Amount::ChosenBefore => "the number of creatures chosen before it".to_owned(),
             Amount::DestroyedThisWay => format!(
@@ -121,8 +125,12 @@ impl Ctx {
             }
             Amount::ChosenNumber => "the chosen number".to_owned(),
             Amount::TwoToTheX => "2ˣ".to_owned(),
-            Amount::TimesReplicated => "the number of times its replicate cost was paid".to_owned(),
-            Amount::CrewersThisTurn => "the number of creatures that crewed it this turn".into(),
+            Amount::Paid(PaidAmount::TimesReplicated) => {
+                "the number of times its replicate cost was paid".to_owned()
+            }
+            Amount::Paid(PaidAmount::CrewersThisTurn) => {
+                "the number of creatures that crewed it this turn".into()
+            }
             Amount::DamageTakenThisTurn(Objects::This) => {
                 "the amount of damage dealt to it this turn".into()
             }
@@ -150,43 +158,59 @@ impl Ctx {
             Amount::AsCast(amount) => format!("{} as you cast this spell", self.amount(*amount)),
             // Of a target, which the instruction has just named.
             Amount::DamageTakenThisTurn(_) => "the damage already dealt to it this turn".to_owned(),
-            Amount::TimesKicked => "the number of times it was kicked".to_owned(),
-            Amount::TimesPaid(index) => {
+            Amount::Paid(PaidAmount::TimesKicked) => "the number of times it was kicked".to_owned(),
+            Amount::Paid(PaidAmount::TimesPaid(index)) => {
                 format!("the number of times you paid {}", self.repeated_cost(index))
             }
-            Amount::TimesKickedOf(_) => "the number of times that spell was kicked".to_owned(),
-            Amount::SacrificedForSpell => "the number of creatures sacrificed this way".to_owned(),
+            Amount::Paid(PaidAmount::TimesKickedOf(_)) => {
+                "the number of times that spell was kicked".to_owned()
+            }
+            Amount::Paid(PaidAmount::SacrificedForSpell) => {
+                "the number of creatures sacrificed this way".to_owned()
+            }
             Amount::ManaValue(Objects::RevealedBy(Players::EachPlayer)) => {
                 "the total mana value of all cards revealed this way".to_owned()
             }
-            Amount::EmergeToughness => "the sacrificed creature's toughness".to_owned(),
-            Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),
-            Amount::ActivationColorsSpent => {
+            Amount::Paid(PaidAmount::EmergeToughness) => {
+                "the sacrificed creature's toughness".to_owned()
+            }
+            Amount::Paid(PaidAmount::ColorsSpent) => {
+                "the number of colors of mana spent to cast this spell".into()
+            }
+            Amount::Paid(PaidAmount::ActivationColorsSpent) => {
                 "the number of colors of mana spent to activate this ability".into()
             }
-            Amount::ActivationManaFrom(from) => super::super::dice::activation_mana(from),
-            Amount::ColorsSpentOf(objects) => format!(
+            Amount::Paid(PaidAmount::ActivationManaFrom(from)) => {
+                super::super::dice::activation_mana(from)
+            }
+            Amount::Paid(PaidAmount::ColorsSpentOf(objects)) => format!(
                 "the number of colors of mana spent to cast {}",
                 self.objects(objects)
             ),
-            Amount::ManaSpentOnEntrants => "the amount of mana spent to cast them".into(),
-            Amount::ManaSpent(objects) => {
+            Amount::Paid(PaidAmount::ManaSpentOnEntrants) => {
+                "the amount of mana spent to cast them".into()
+            }
+            Amount::Paid(PaidAmount::ManaSpent(objects)) => {
                 format!("the amount of mana spent to cast {}", self.objects(objects))
             }
-            Amount::ColorSpent(objects, color) => format!(
+            Amount::Paid(PaidAmount::ColorSpent(objects, color)) => format!(
                 "the amount of {} mana spent to cast {}",
                 super::super::words::symbol(color),
                 self.objects(objects)
             ),
-            Amount::ManaSpentFrom { objects, from } => self.mana_from(objects, from),
-            Amount::ManaSpentFromType { objects, from } => format!(
+            Amount::Paid(PaidAmount::ManaSpentFrom { objects, from }) => {
+                self.mana_from(objects, from)
+            }
+            Amount::Paid(PaidAmount::ManaSpentFromType { objects, from }) => format!(
                 "the amount of mana from {} spent to cast {}",
                 super::super::words::plural_types(from),
                 self.cast_object(objects)
             ),
             // "The amount of {S} spent to cast this spell".
-            Amount::SnowManaSpent => "the amount of {S} spent to cast this spell".into(),
-            Amount::UpkeepManaSpent(colors) => format!(
+            Amount::Paid(PaidAmount::SnowManaSpent) => {
+                "the amount of {S} spent to cast this spell".into()
+            }
+            Amount::Paid(PaidAmount::UpkeepManaSpent(colors)) => format!(
                 "the amount of {} spent this way",
                 count_of::upkeep_color_symbols(colors)
             ),
@@ -261,7 +285,9 @@ impl Ctx {
                 )
             }
             Amount::PlayersAttacked => "the number of players you attacked this combat".to_owned(),
-            Amount::CrewPaymentCount => "the number of creatures that crewed it".to_owned(),
+            Amount::Paid(PaidAmount::CrewPaymentCount) => {
+                "the number of creatures that crewed it".to_owned()
+            }
             Amount::Times(2, amount) => format!("twice {}", self.amount(*amount)),
             Amount::Times(n, amount) => format!("{n} times {}", self.amount(*amount)),
             // The number leads what a cost took: "2 plus the sacrificed permanent's mana value".
@@ -499,8 +525,8 @@ impl Ctx {
             Amount::NotedLifeTotal(objects) => {
                 format!("the last noted life total for {}", self.objects(objects))
             }
-            Amount::LifePaidToActivate(_) => "that much life".to_owned(),
-            Amount::EntryLifePaid(objects) => {
+            Amount::Paid(PaidAmount::LifePaidToActivate(_)) => "that much life".to_owned(),
+            Amount::Paid(PaidAmount::EntryLifePaid(objects)) => {
                 format!("the life paid as {} entered", self.objects(objects))
             }
             Amount::CommanderCasts(players) => {

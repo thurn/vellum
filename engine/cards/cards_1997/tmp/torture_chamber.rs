@@ -8,7 +8,7 @@
 //! {1}, {T}, Remove all pain counters from this artifact: It deals damage to target creature equal
 //! to the number of pain counters removed this way.
 // End of the generated card header.
-// Provisional (unread e10e07c57828, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 23d58c5b3c61, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -31,7 +31,7 @@ pub static CARD: CardDef =
             .target(&TargetSpec::creature())
             .effect(&Effect::DealDamage {
                 to: Recipients::Permanents(target()),
-                amount: Amount::CountersPaid,
+                amount: Amount::Paid(PaidAmount::CountersPaid),
             }),
         ])
         .wordings(&[

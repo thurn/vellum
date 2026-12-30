@@ -4,7 +4,7 @@
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
 use vellum_card::definition::Shape;
-use vellum_card::{Amount, FaceIx, Node, Objects, TriggerEvent};
+use vellum_card::{Amount, FaceIx, Node, Objects, PaidAmount, TriggerEvent};
 use vellum_kernel::Number as _;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
@@ -60,11 +60,11 @@ pub(super) fn cast_player<L: Layout>(
 
 /// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for an
 /// ability that counts the times its creature was kicked or its squad cost was paid
-/// ([`Amount::TimesKicked`]), that count, which the ability needs once the creature has left
+/// ([`PaidAmount::TimesKicked`]), that count, which the ability needs once the creature has left
 /// (see CR 608.2h). Galadhrim Brigade's ruling: "If the spell resolves but the creature with squad
 /// leaves the battlefield before its squad ability resolves, you'll still create the token copies."
 /// An ability that reads the toughness of the creature its creature's emerge cost sacrificed
-/// ([`Amount::EmergeToughness`]) keeps that number the same way.
+/// ([`PaidAmount::EmergeToughness`]) keeps that number the same way.
 #[inline]
 pub(super) fn entered_amount<L: Layout>(
     s: &State<L>,
@@ -212,11 +212,11 @@ pub(super) fn came_from<L: Layout>(s: &State<L>, slot: L::Slot, from: Zone, zone
 }
 
 /// How much of the mana spent to cast `spell` the ability `of`, which triggered on the casting of
-/// it, counts by what made it ([`Amount::ManaSpentFromType`]), and 0 where it counts none. The
+/// it, counts by what made it ([`PaidAmount::ManaSpentFromType`]), and 0 where it counts none. The
 /// number no longer changes, so it is the last known one of a spell that leaves the stack before
 /// the ability resolves (see CR 608.2h). One AND in a game with no such ability.
 ///
-/// [`Amount::ManaSpentFromType`]: vellum_card::Amount::ManaSpentFromType
+/// [`PaidAmount::ManaSpentFromType`]: vellum_card::PaidAmount::ManaSpentFromType
 #[inline]
 pub(super) fn cast_amount<L: Layout>(
     s: &State<L>,
@@ -232,7 +232,7 @@ pub(super) fn cast_amount<L: Layout>(
 }
 
 /// The color the ability counts the mana spent of, as "for each {U}{U} spent to cast it" does
-/// ([`Amount::ColorSpent`]). What was spent never changes, so the number read as the permanent
+/// ([`PaidAmount::ColorSpent`]). What was spent never changes, so the number read as the permanent
 /// enters is its last known one should it leave before the ability resolves (see CR 608.2h).
 #[cold]
 #[inline(never)]
@@ -242,7 +242,7 @@ fn color_read<L: Layout>(
 ) -> Option<vellum_card::ManaColor> {
     let mut read = None;
     super::ability(t, of).walk(&mut |node| {
-        if let Node::Amount(Amount::ColorSpent(_, color)) = node {
+        if let Node::Amount(Amount::Paid(PaidAmount::ColorSpent(_, color))) = node {
             read = Some(*color);
         }
     });

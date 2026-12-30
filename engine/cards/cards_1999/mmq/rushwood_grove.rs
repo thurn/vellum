@@ -7,7 +7,7 @@
 //! {T}, Remove any number of storage counters from this land: Add {G} for each storage counter
 //! removed this way.
 // End of the generated card header.
-// Provisional (unread 2b0f3d401f2e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 8b4e65a0ca48, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,7 +20,10 @@ pub static CARD: CardDef = Printed::RushwoodGrove
                 CostPart::TAP,
                 CostPart::remove_any_number(CounterKind::Storage),
             ]),
-            &[Term::counted(ManaColor::Green, Amount::CountersPaid)],
+            &[Term::counted(
+                ManaColor::Green,
+                Amount::Paid(PaidAmount::CountersPaid),
+            )],
         ),
     ])
     .card();

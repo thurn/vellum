@@ -16,7 +16,7 @@ from .node import Unsupported
 # amounts, which the rules read as targets are chosen (`check/target_amounts.rs`).
 AMOUNT_LIMIT: re.Pattern[str] = re.compile(
     r"Comparison::(?!Equal\b)\w+,\s*StatValue::Amount\(&(?!"
-    r"Amount::ManaSpent\(Objects::This\)|"
+    r"Amount::Paid\(PaidAmount::ManaSpent\(Objects::This\)\)|"
     r"Amount::ManaValue\(Objects::TriggeredOn\)|"
     r"Amount::Counters\(Objects::This,)"
 )

@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::SpellContortion
             unless_its_controller_pays(&counter(target()), mana("{2}")),
             Effect::Draw {
                 player: you(),
-                count: Amount::TimesKicked,
+                count: Amount::Paid(PaidAmount::TimesKicked),
             },
         ]))])
     .casting(&[CastingOption::Multikicker(mana("{1}{U}"))])

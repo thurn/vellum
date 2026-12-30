@@ -14,7 +14,7 @@ pub static CARD: CardDef = Printed::EnclaveElite
     .keywords(Keywords::ISLANDWALK)
     .abilities(&[Ability::replacing(&Replacement::enters_with_counters(
         CounterKind::PlusOne,
-        &Amount::TimesKicked,
+        &Amount::Paid(PaidAmount::TimesKicked),
     ))])
     .casting(&[CastingOption::Multikicker(mana("{1}{U}"))])
     .card();

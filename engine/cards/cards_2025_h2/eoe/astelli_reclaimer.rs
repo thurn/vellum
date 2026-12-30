@@ -14,7 +14,7 @@ use crate::prelude::*;
 
 /// "Noncreature, nonland permanent card with mana value X or less from your graveyard", X
 /// being the mana spent to cast this creature.
-const AS_SPENT: Amount = Amount::ManaSpent(Objects::This);
+const AS_SPENT: Amount = Amount::Paid(PaidAmount::ManaSpent(Objects::This));
 
 const RETURNED: TargetSpec = TargetSpec::graveyard_card(Filter::All(&[
     Filter::Types(Types::PERMANENT),

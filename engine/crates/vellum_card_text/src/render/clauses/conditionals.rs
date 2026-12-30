@@ -5,7 +5,7 @@ use super::super::Ctx;
 use crate::characteristics::Supertypes;
 use crate::continuous::Modification;
 use crate::effect::{
-    Amount, Choose, Comparison, Condition, Effect, Objects, Players, PutTo, Taken,
+    Amount, Choose, Comparison, Condition, Effect, Objects, PaidAmount, Players, PutTo, Taken,
 };
 use crate::filter::{Filter, Stat, StatValue};
 
@@ -134,7 +134,7 @@ pub(super) fn power_within_colors(condition: Condition, then: &Effect) -> Option
     let Condition::Compare(
         Amount::Power(asked @ Objects::Target(_)),
         Comparison::AtMost,
-        colors @ Amount::ColorsSpent,
+        colors @ Amount::Paid(PaidAmount::ColorsSpent),
     ) = condition
     else {
         return None;

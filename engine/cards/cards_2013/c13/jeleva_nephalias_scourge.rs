@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::JelevaNephaliasScourge
     .abilities(&[
         when_enters(&Effect::ExileLinked(top_of_library_amount(
             &Players::EachPlayer,
-            &Amount::ManaSpent(Objects::This),
+            &Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
         ))),
         Ability::triggered(&Trigger::ATTACKS).effect(&may_cast_on(
             you(),

@@ -37,7 +37,10 @@ pub static CARD: CardDef = Printed::RasputinTheOneiromancer
                 CostPart::TAP,
                 CostPart::remove_any_number(CounterKind::Dream),
             ]),
-            &[Term::counted(ManaColor::Colorless, Amount::CountersPaid)],
+            &[Term::counted(
+                ManaColor::Colorless,
+                Amount::Paid(PaidAmount::CountersPaid),
+            )],
         )
         .x_not_zero(),
         Ability::activated(Cost::of_parts(&[

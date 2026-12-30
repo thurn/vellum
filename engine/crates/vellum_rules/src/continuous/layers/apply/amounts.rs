@@ -7,7 +7,7 @@ use vellum_kernel::derive::Rederive;
 use vellum_kernel::query::{ExiledCards, PtStat};
 use vellum_kernel::static_ability::{self, GraveyardScope, HandScope};
 
-use vellum_card::{Amount, CounterKind, Stat, Zone};
+use vellum_card::{Amount, CounterKind, PaidAmount, Stat, Zone};
 
 use super::Reader;
 use super::filtering::{
@@ -32,6 +32,10 @@ use crate::table::GameTable;
 ///
 /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
 #[allow(clippy::too_many_lines)] // One arm per amount the layers read.
+#[allow(
+    clippy::match_wildcard_for_single_variants,
+    reason = "the guards pick amounts by shape"
+)]
 pub(super) fn defined<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
@@ -66,7 +70,7 @@ pub(super) fn defined<L: Layout>(
         // "The life paid as it entered" (see CR 607.2g), of the permanent with the ability: 0 for one
         // that became a copy later, unless life was paid as it entered
         // for an ability of its own.
-        Amount::EntryLifePaid(Objects::This) => {
+        Amount::Paid(PaidAmount::EntryLifePaid(Objects::This)) => {
             let paid = (by.at)
                 .and_then(|at| s.entry_life_paid(s.battlefield()[at]))
                 .map_or(0, vellum_kernel::Number::to_i64);
@@ -455,8 +459,31 @@ pub(super) fn defined<L: Layout>(
             count_player_counters(s, s.opponents_of(by.you), kind)
         }
         Amount::ThatMany
-        | Amount::CountersPaid
-        | Amount::TotalPowerPaid
+        | Amount::Paid(
+            PaidAmount::CountersPaid
+            | PaidAmount::TotalPowerPaid
+            | PaidAmount::CrewPaymentCount
+            | PaidAmount::LifePaidToActivate(_)
+            | PaidAmount::EntryLifePaid(_)
+            | PaidAmount::TimesReplicated
+            | PaidAmount::SacrificedForSpell
+            | PaidAmount::EmergeToughness
+            | PaidAmount::TimesPaid(_)
+            | PaidAmount::TimesKicked
+            | PaidAmount::TimesKickedOf(_)
+            | PaidAmount::CrewersThisTurn
+            | PaidAmount::ColorsSpent
+            | PaidAmount::ColorsSpentOf(_)
+            | PaidAmount::ActivationColorsSpent
+            | PaidAmount::ActivationManaFrom(_)
+            | PaidAmount::ManaSpentFrom { .. }
+            | PaidAmount::ManaSpentFromType { .. }
+            | PaidAmount::SnowManaSpent
+            | PaidAmount::UpkeepManaSpent(_)
+            | PaidAmount::ManaSpentOnEntrants
+            | PaidAmount::ColorSpent(..)
+            | PaidAmount::ManaSpent(_),
+        )
         | Amount::KeptOnTop
         | Amount::ChosenBefore
         | Amount::NontokensExiledThisWay
@@ -483,7 +510,6 @@ pub(super) fn defined<L: Layout>(
         | Amount::Divided { .. }
         | Amount::DividedEvenly { .. }
         | Amount::PlayersAttacked
-        | Amount::CrewPaymentCount
         | Amount::UnspentMana(_)
         | Amount::UnspentManaOf(..)
         | Amount::ExcessDamage(_)
@@ -516,8 +542,6 @@ pub(super) fn defined<L: Layout>(
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::NotedLifeTotal(_)
-        | Amount::LifePaidToActivate(_)
-        | Amount::EntryLifePaid(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)
         | Amount::UntappedLandsAsTurnBegan(_)
@@ -535,14 +559,8 @@ pub(super) fn defined<L: Layout>(
         | Amount::TriggeringTargets
         | Amount::PermanentAndSpellColorsThisTurn
         | Amount::ChosenNumber
-        | Amount::TimesReplicated
-        | Amount::SacrificedForSpell
         | Amount::NotedOnSpell(_)
-        | Amount::EmergeToughness
         | Amount::TwoToTheX
-        | Amount::TimesPaid(_)
-        | Amount::TimesKicked
-        | Amount::TimesKickedOf(_)
         | Amount::DamageTakenThisTurn(_)
         | Amount::TimesRegeneratedThisTurn(_)
         | Amount::DamageTakenFromThisTurn { .. }
@@ -551,22 +569,10 @@ pub(super) fn defined<L: Layout>(
         | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
-        | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
-        | Amount::ColorsSpent
-        | Amount::ColorsSpentOf(_)
-        | Amount::ActivationColorsSpent
-        | Amount::ActivationManaFrom(_)
-        | Amount::ManaSpentFrom { .. }
-        | Amount::ManaSpentFromType { .. }
-        | Amount::SnowManaSpent
-        | Amount::UpkeepManaSpent(_)
-        | Amount::ManaSpentOnEntrants
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
-        | Amount::ColorSpent(..)
-        | Amount::ManaSpent(_)
         | Amount::Greatest(..)
         | Amount::Least(..)
         | Amount::Distinct(..)

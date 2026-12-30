@@ -1,7 +1,7 @@
 //! Walking expression nodes: [`Filter`], [`Objects`], [`Players`], [`Amount`] and [`Condition`].
 
 use crate::continuous::SpellCost;
-use crate::effect::{Amount, Condition, Objects, Players, Tally};
+use crate::effect::{Amount, Condition, Objects, PaidAmount, Players, Tally};
 use crate::filter::Filter;
 
 use super::{Node, Visit};
@@ -413,8 +413,23 @@ impl Amount {
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
-            | Amount::CountersPaid
-            | Amount::TotalPowerPaid
+            | Amount::Paid(
+                PaidAmount::CountersPaid
+                | PaidAmount::TotalPowerPaid
+                | PaidAmount::TimesReplicated
+                | PaidAmount::SacrificedForSpell
+                | PaidAmount::EmergeToughness
+                | PaidAmount::TimesPaid(_)
+                | PaidAmount::TimesKicked
+                | PaidAmount::CrewersThisTurn
+                | PaidAmount::ColorsSpent
+                | PaidAmount::ActivationColorsSpent
+                | PaidAmount::ActivationManaFrom(_)
+                | PaidAmount::ManaSpentOnEntrants
+                | PaidAmount::SnowManaSpent
+                | PaidAmount::UpkeepManaSpent(_)
+                | PaidAmount::CrewPaymentCount,
+            )
             | Amount::KeptOnTop
             | Amount::ChosenBefore
             | Amount::NontokensExiledThisWay
@@ -434,19 +449,7 @@ impl Amount {
             | Amount::TriggeringTargets
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::ChosenNumber
-            | Amount::TimesReplicated
-            | Amount::SacrificedForSpell
             | Amount::NotedOnSpell(_)
-            | Amount::EmergeToughness
-            | Amount::TimesPaid(_)
-            | Amount::TimesKicked
-            | Amount::CrewersThisTurn
-            | Amount::ColorsSpent
-            | Amount::ActivationColorsSpent
-            | Amount::ActivationManaFrom(_)
-            | Amount::ManaSpentOnEntrants
-            | Amount::SnowManaSpent
-            | Amount::UpkeepManaSpent(_)
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
                 ..
@@ -456,7 +459,6 @@ impl Amount {
                 ..
             }
             | Amount::PlayersAttacked
-            | Amount::CrewPaymentCount
             | Amount::PlayersLost => {}
             Amount::WereAttached(filter)
             | Amount::WerePermanents(filter)
@@ -570,8 +572,16 @@ impl Amount {
             | Amount::TimesMutated(objects)
             | Amount::CastsOfCommander(objects)
             | Amount::NotedLifeTotal(objects)
-            | Amount::EntryLifePaid(objects)
-            | Amount::LifePaidToActivate(objects)
+            | Amount::Paid(
+                PaidAmount::EntryLifePaid(objects)
+                | PaidAmount::LifePaidToActivate(objects)
+                | PaidAmount::ManaSpent(objects)
+                | PaidAmount::TimesKickedOf(objects)
+                | PaidAmount::ColorsSpentOf(objects)
+                | PaidAmount::ColorSpent(objects, _)
+                | PaidAmount::ManaSpentFrom { objects, .. }
+                | PaidAmount::ManaSpentFromType { objects, .. },
+            )
             | Amount::ManaValue(objects)
             | Amount::TotalToxic(objects)
             | Amount::ColorsOf(objects)
@@ -583,13 +593,7 @@ impl Amount {
             | Amount::CreatureTypesOf(objects)
             | Amount::TypeWordCount(objects)
             | Amount::ExcessDamage(objects)
-            | Amount::Counters(objects, _)
-            | Amount::ManaSpent(objects)
-            | Amount::TimesKickedOf(objects)
-            | Amount::ColorsSpentOf(objects)
-            | Amount::ColorSpent(objects, _)
-            | Amount::ManaSpentFrom { objects, .. }
-            | Amount::ManaSpentFromType { objects, .. } => objects.walk(visit),
+            | Amount::Counters(objects, _) => objects.walk(visit),
         }
     }
 }

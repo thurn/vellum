@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::PrimitiveJustice
             destroy(target()),
             Effect::GainLife {
                 player: you(),
-                amount: Amount::TimesPaid(1),
+                amount: Amount::Paid(PaidAmount::TimesPaid(1)),
             },
         ]))])
     .card();

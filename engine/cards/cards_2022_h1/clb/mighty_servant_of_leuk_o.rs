@@ -15,7 +15,7 @@ use crate::prelude::*;
 
 /// "It was crewed by exactly two creatures", of the crew ability that made it crewed.
 const BY_TWO: Condition = Condition::Compare(
-    Amount::CrewPaymentCount,
+    Amount::Paid(PaidAmount::CrewPaymentCount),
     Comparison::Equal,
     Amount::Fixed(2),
 );

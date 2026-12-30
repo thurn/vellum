@@ -790,7 +790,7 @@ pub enum KeywordEffect {
     /// Store how many were sacrificed for this stack object: the permanents that the last
     /// instruction to sacrifice of this effect sacrificed, whoever controlled them. The spell whose
     /// "when you cast this spell" ability says it keeps the number while it is on the stack, for
-    /// [`Amount::SacrificedForSpell`]. A spell that has left the stack keeps none, and a copy of the
+    /// [`PaidAmount::SacrificedForSpell`]. A spell that has left the stack keeps none, and a copy of the
     /// spell has none of its own. Gluttonous Hellkite.
     RememberSacrificedOnSpell,
     /// Note this number for the source: the spell whose "when you cast this spell" ability says it

@@ -6,7 +6,7 @@
 //! {T}, Remove all +1/+1 counters from this creature: It deals damage to any target equal to the
 //! number of +1/+1 counters removed this way.
 // End of the generated card header.
-// Provisional (unread 42faca35ace5, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 7f8f8ad4d7c2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;
@@ -26,7 +26,7 @@ pub static CARD: CardDef = Printed::MoltenHydra
         .target(&TargetSpec::any_target())
         .effect(&Effect::DealDamage {
             to: Recipients::target(SpecIx::new(0)),
-            amount: Amount::CountersPaid,
+            amount: Amount::Paid(PaidAmount::CountersPaid),
         }),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])

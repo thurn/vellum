@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::AetherfluxConduit
             &Effect::AddPlayerCounters {
                 player: you(),
                 kind: CounterKind::Energy,
-                count: Amount::ManaSpent(Objects::TriggeredOn),
+                count: Amount::Paid(PaidAmount::ManaSpent(Objects::TriggeredOn)),
             },
         ),
         Ability::activated(Cost::of(

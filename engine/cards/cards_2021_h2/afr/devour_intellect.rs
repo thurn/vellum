@@ -15,10 +15,10 @@ pub static CARD: CardDef = Printed::DevourIntellect
         .target(&TargetSpec::opponent())
         .effect(&if_else(
             Condition::Compare(
-                Amount::ManaSpentFrom {
+                Amount::Paid(PaidAmount::ManaSpentFrom {
                     objects: Objects::This,
                     from: Subtype::Treasure,
-                },
+                }),
                 Comparison::MoreThan,
                 Amount::Fixed(0),
             ),

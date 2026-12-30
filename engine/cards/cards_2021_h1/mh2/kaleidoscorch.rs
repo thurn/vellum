@@ -7,7 +7,7 @@
 //! Flashback {4}{R} (You may cast this card from your graveyard for its flashback cost. Then exile
 //! it.)
 // End of the generated card header.
-// Provisional (unread 2ad87a7ddc0e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 220cd6e75e1c, proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;
@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::Kaleidoscorch
         .target(&TargetSpec::any_target())
         .effect(&Effect::DealDamage {
             to: Recipients::target(SpecIx::new(0)),
-            amount: Amount::ColorsSpent,
+            amount: Amount::Paid(PaidAmount::ColorsSpent),
         })])
     .flavor_words(&[FlavorWord::new(0, "Converge")])
     .casting(&[CastingOption::Flashback {

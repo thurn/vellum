@@ -6,7 +6,7 @@
 //! {T}, Remove any number of charge counters from this artifact: Add {U}, then add an additional
 //! {U} for each charge counter removed this way.
 // End of the generated card header.
-// Provisional (unread c2e2484ee04b, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (unread 6218bb577fe5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::BlueManaBattery
             ]),
             &[
                 Term::one(ManaColor::Blue),
-                Term::counted(ManaColor::Blue, Amount::CountersPaid),
+                Term::counted(ManaColor::Blue, Amount::Paid(PaidAmount::CountersPaid)),
             ],
         ),
     ])
