@@ -21,6 +21,14 @@ pub static CARD: CardDef = Printed::WallOfMourning
             )),
         )),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+            .only_if(&Condition::Compare(
+                Amount::DifferentPowers(&permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ]))),
+                Comparison::AtLeast,
+                Amount::Fixed(3),
+            ))
             .coven()
             .effect(&sequence(&[
                 choose(

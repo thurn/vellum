@@ -35,6 +35,7 @@ pub static CARD: CardDef = Printed::SefrisOfTheHiddenWays
             ))
             .effect(&return_to_battlefield(target())),
     ])
+    .flavor_words(&[FlavorWord::new(1, "Create Undead")])
     .card()
     .creating(&[
         &crate::tafr::lost_mine_of_phandelver::CARD,

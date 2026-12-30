@@ -50,6 +50,7 @@ pub static CARD: CardDef = Printed::DeathTyrant
                 counters_if: None,
             })),
     ])
+    .flavor_words(&[FlavorWord::new(0, "Negative Energy Cone")])
     .card()
     .creating(&[&ZOMBIE]);
 
