@@ -175,32 +175,33 @@ const LIFE_OR_MANA: &[Scenario] = &[
 ];
 
 /// A Commander game of three in which player 0 leads with Sivitri, whom they have cast once.
-const COMMANDED: &[Scenario] = &[Scenario::new(
-    "Sivitri costs {2} more to cast as a commander the second time",
-)
-.seats(3)
-.format(GameFormat::Commander)
-.at(1, P0, TurnStep::PrecombatMain)
-.interaction(&[URZA, REKI])
-.command_zone(P0, &[SIVITRI])
-.command_zone(P1, &[URZA])
-.command_zone(P2, &[REKI])
-.library(P0, &[PLAINS; 4])
-.library(P1, &[PLAINS; 4])
-.library(P2, &[PLAINS; 4])
-.commander_casts(P0, 1)
-.battlefield(P0, &[ISLAND, ISLAND, ISLAND, SWAMP, SWAMP, SWAMP, PLAINS])
-.actions(&[
-    ME.casts(SIVITRI),
-    Resolve,
-    ME.controls(SIVITRI, 1),
-    ME.tapped(ISLAND, 3),
-    ME.tapped(SWAMP, 3),
-    ME.has(Zone::Command, SIVITRI, 0),
-    ME.activates(SIVITRI, 0),
-    Resolve,
-    ME.has_loyalty(SIVITRI, 5),
-])];
+const COMMANDED: &[Scenario] =
+    &[
+        Scenario::new("Sivitri costs {2} more to cast as a commander the second time")
+            .seats(3)
+            .format(GameFormat::Commander)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .interaction(&[URZA, REKI])
+            .command_zone(P0, &[SIVITRI])
+            .command_zone(P1, &[URZA])
+            .command_zone(P2, &[REKI])
+            .library(P0, &[PLAINS; 4])
+            .library(P1, &[PLAINS; 4])
+            .library(P2, &[PLAINS; 4])
+            .commander_casts(P0, 1)
+            .battlefield(P0, &[ISLAND, ISLAND, ISLAND, SWAMP, SWAMP, SWAMP, PLAINS])
+            .actions(&[
+                ME.casts(SIVITRI),
+                Resolve,
+                ME.controls(SIVITRI, 1),
+                ME.tapped(ISLAND, 3),
+                ME.tapped(SWAMP, 3),
+                ME.has(Zone::Command, SIVITRI, 0),
+                ME.activates(SIVITRI, 0),
+                Resolve,
+                ME.has_loyalty(SIVITRI, 5),
+            ]),
+    ];
 
 /// The same path for a cost in mana.
 const IN_MANA: &[Scenario] = &[Scenario::new(
@@ -222,5 +223,9 @@ const IN_MANA: &[Scenario] = &[Scenario::new(
     THEM.tapped(ISLAND, 2),
 ])];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
-    &[(SIVITRI, IN_LIFE), (SIVITRI, LIFE_OR_MANA), (SIVITRI, COMMANDED), (SPIRIT, IN_MANA)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (SIVITRI, IN_LIFE),
+    (SIVITRI, LIFE_OR_MANA),
+    (SIVITRI, COMMANDED),
+    (SPIRIT, IN_MANA),
+];
