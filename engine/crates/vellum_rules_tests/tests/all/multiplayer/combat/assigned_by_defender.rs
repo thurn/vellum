@@ -22,6 +22,9 @@ static FORMATION: CardDef = vellum_card::card(
 static AS_THOUGH_UNBLOCKED: RuleChange =
     assigns_combat_damage(Objects::This, Assigns::AsThoughUnblocked);
 
+static DIVIDED_FREELY: RuleChange =
+    assigns_combat_damage(Objects::This, Assigns::DividedAmongDefendingAndCreatures);
+
 /// A creature with power 5 and toughness 9.
 const fn big(keywords: Keywords) -> Face {
     Face::EMPTY
@@ -37,6 +40,10 @@ static RHOX: CardDef = vellum_card::card(
     "Test Rhox",
     &[big(Keywords::NONE).abilities(&[Ability::rule_change(&AS_THOUGH_UNBLOCKED)])],
 );
+static ORGG: CardDef = vellum_card::card(
+    "Test Orgg",
+    &[big(Keywords::NONE).abilities(&[Ability::rule_change(&DIVIDED_FREELY)])],
+);
 /// Survives ten damage.
 static WALL: CardDef = vellum_card::card(
     "Test Wall",
@@ -44,7 +51,7 @@ static WALL: CardDef = vellum_card::card(
 );
 
 static TABLE: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &WALKER, &HUMAN, &FORMATION, &TRAMPLER, &BRUTE, &TWICE, &FIRST, &RHOX, &WALL,
+    &LAND, &BEAR, &WALKER, &HUMAN, &FORMATION, &TRAMPLER, &BRUTE, &TWICE, &FIRST, &RHOX, &ORGG, &WALL,
 ]);
 const CARDS_HELD: &Decklist = &[
     (20, "Test Land"),
@@ -56,6 +63,7 @@ const CARDS_HELD: &Decklist = &[
     (2, "Test Twice"),
     (2, "Test First"),
     (2, "Test Rhox"),
+    (2, "Test Orgg"),
     (6, "Test Wall"),
 ];
 
@@ -267,5 +275,27 @@ fn the_player_attacked_makes_the_attackers_other_choices() {
         g.pick(&d, Opt::No);
         assert!(asked(&mut g).is_none());
         assert_eq!(damage(&g, wall), 5);
+    }
+}
+
+/// The same of a creature that nothing blocks, whose damage its controller could otherwise divide
+/// among the player and their creatures.
+#[test]
+fn the_player_attacked_chooses_for_an_unblocked_attacker_too() {
+    for (formation, decider) in [(true, Seat::P1), (false, Seat::P0)] {
+        let mut g = pod_of(&TABLE, CARDS_HELD, 2, Seat::P0);
+        if formation {
+            g.put(Seat::P1, "Test Formation");
+        }
+        let attacker = g.put(Seat::P0, "Test Orgg");
+        let wall = g.put(Seat::P1, "Test Wall");
+        let before = life(&g, Seat::P1);
+        blocked(&mut g, &[(attacker, AttackTarget::Player(Seat::P1), &[])]);
+        let d = asked(&mut g).expect("whether its damage is divided");
+        assert_eq!((d.kind, d.decider), (DecisionKind::YesNo, decider));
+        g.pick(&d, Opt::No);
+        assert!(asked(&mut g).is_none());
+        assert_eq!(life(&g, Seat::P1), before - 5);
+        assert_eq!(damage(&g, wall), 0);
     }
 }

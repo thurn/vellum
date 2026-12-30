@@ -32,8 +32,8 @@ fn rules(t: &GameTable) -> Rules {
 }
 
 /// The player who assigns the combat damage of the attacker in `source` in place of its controller,
-/// if an ability says one does: the controller of that ability. An attacker that nothing blocks has
-/// no damage to divide, so nobody does for it.
+/// if an ability says one does: the controller of that ability. They also choose for an attacker that
+/// nothing blocks, where it has another way to assign its damage ([`super::freely`]).
 #[inline]
 pub(super) fn assigner<L: Layout>(
     s: &State<L>,
@@ -55,7 +55,7 @@ fn in_force<L: Layout>(
     source: L::Slot,
     rules: Rules,
 ) -> Option<Seat> {
-    if !s.object(source).is_attacking() || blockers_of(s, source).is_empty() {
+    if !s.object(source).is_attacking() {
         return None;
     }
     let mut player = None;
@@ -81,7 +81,11 @@ fn any_affected<L: Layout>(s: &State<L>, t: &GameTable, rules: Rules) -> bool {
     s.battlefield().iter().any(|&slot| {
         assigns_now(s, slot)
             && !assigned(s, t, slot).is_zero()
+            && match blockers_of(s, slot).count() {
+                0 => false,
+                1 => over_planeswalkers::tramples(s, t, slot),
+                _ => true,
+            }
             && in_force(s, t, slot, rules).is_some()
-            && (blockers_of(s, slot).count() > 1 || over_planeswalkers::tramples(s, t, slot))
     })
 }
