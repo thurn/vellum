@@ -16164,6 +16164,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Stumpsquall Hydra",
+    "scenario": "with the Hydra gone, a commander may still get all its counters",
+    "gap": "XMage asks for the targets of the distribution, and the exporter gives no answer to that question. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stumpsquall Hydra",
+    "scenario": "with the Hydra gone, no commander need get its counters",
+    "gap": "XMage asks for at least one target of the distribution (TargetPermanentAmount with a minimum of 1), so it cannot choose no commander as the 2020-11-10 ruling allows, and the exporter gives no answer to that question."
+  },
+  {
+    "oracle": "forge",
+    "card": "Stumpsquall Hydra",
+    "scenario": "with the Hydra gone, no commander need get its counters",
+    "gap": "Forge's card script sets MinChoiceAmount$ 1, so it cannot choose no commander as the 2020-11-10 ruling allows, and it never asks the yes or no that the scenario answers."
+  },
+  {
+    "oracle": "xmage",
     "card": "Tevesh Szat, Doom of Fools",
     "scenario": "generated 15: activate ability 1 on the battlefield with two extra creatures",
     "gap": "XMage asks which creature to sacrifice with no yes-or-no question before it, so the exporter's yes answer is read as that choice. Forge plays the scenario."

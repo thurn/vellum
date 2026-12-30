@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When Stumpsquall Hydra left the battlefield with its enters trigger on the
+  stack, all X counters went to an opponent's lone commander without a question,
+  though the player may choose none. The last recipient of a distribution takes
+  all that is left, and nothing in the vocabulary tells a mandatory recipient
+  from one of "any number". Guard: the scenario "with the Hydra gone, no
+  commander need get its counters". No type can express it yet.
+
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every
   token one counter for each token of the stack. The list of events that each
