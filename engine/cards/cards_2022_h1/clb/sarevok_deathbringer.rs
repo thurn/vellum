@@ -6,6 +6,7 @@
 //! that player loses X life, where X is Sarevok's power.
 //! Choose a Background (You can have a Background as a second commander.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

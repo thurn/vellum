@@ -59,10 +59,7 @@ const DIED_BLOCKING: &[Scenario] = &[
         ]),
     Scenario::new("A stolen Prowler removed from blocking draws for its new controller")
         .interaction(&[RAY, BOLT])
-        .battlefield(
-            P0,
-            &[BEARS, ISLAND, ISLAND, ISLAND, ISLAND, MOUNTAIN],
-        )
+        .battlefield(P0, &[BEARS, ISLAND, ISLAND, ISLAND, ISLAND, MOUNTAIN])
         .hand(P0, &[RAY, BOLT])
         .battlefield(P1, &[PROWLER])
         .library(P0, &[PLAINS; 3])
@@ -86,48 +83,52 @@ const DIED_BLOCKING: &[Scenario] = &[
 
 /// An Adventure spell's mana value is its own, and "any target that isn't a commander" leaves
 /// out each player's commander while keeping both players. The Adventure returns a legendary land.
-const NOT_A_COMMANDER: &[Scenario] = &[Scenario::new(
-    "Lozhan can't target a commander when Rob the Hoard returns a legendary land",
-)
-.interaction(&[CRYSTAL, URBORG, ARCANIS])
-.format(GameFormat::Commander)
-.command_zone(P0, &[])
-.command_zone(P1, &[])
-.commander(P0, LOZHAN)
-.commander(P1, ARCANIS)
-.battlefield(P0, &[LOZHAN, PLAINS, PLAINS])
-.battlefield(P1, &[ARCANIS, BEARS])
-.hand(P0, &[CRYSTAL])
-.graveyard(P0, &[URBORG])
-.library(P0, &[PLAINS; 3])
-.library(P1, &[PLAINS; 3])
-.actions(&[
-    ME.casts_face(CRYSTAL, FaceIx::BACK),
-    ME.deciding(DecisionKind::Target, 3),
-    ME.targets_player(THEM),
-    Resolve,
-    THEM.life(38),
-    Resolve,
-    ME.has(Zone::Hand, URBORG, 1),
-])];
+const NOT_A_COMMANDER: &[Scenario] =
+    &[
+        Scenario::new(
+            "Lozhan can't target a commander when Rob the Hoard returns a legendary land",
+        )
+        .interaction(&[CRYSTAL, URBORG, ARCANIS])
+        .format(GameFormat::Commander)
+        .command_zone(P0, &[])
+        .command_zone(P1, &[])
+        .commander(P0, LOZHAN)
+        .commander(P1, ARCANIS)
+        .battlefield(P0, &[LOZHAN, PLAINS, PLAINS])
+        .battlefield(P1, &[ARCANIS, BEARS])
+        .hand(P0, &[CRYSTAL])
+        .graveyard(P0, &[URBORG])
+        .library(P0, &[PLAINS; 3])
+        .library(P1, &[PLAINS; 3])
+        .actions(&[
+            ME.casts_face(CRYSTAL, FaceIx::BACK),
+            ME.deciding(DecisionKind::Target, 3),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(38),
+            Resolve,
+            ME.has(Zone::Hand, URBORG, 1),
+        ]),
+    ];
 
 /// "Any target that isn't a Dragon": players and other creatures.
-const NOT_A_DRAGON: &[Scenario] = &[Scenario::new(
-    "A damaged Dragon deals that much to a target that isn't a Dragon",
-)
-.interaction(&[BOLT])
-.battlefield(P0, &[DRAGON, MOUNTAIN])
-.hand(P0, &[BOLT])
-.battlefield(P1, &[BEARS])
-.actions(&[
-    ME.casts(BOLT),
-    ME.targets(DRAGON),
-    Resolve,
-    ME.deciding(DecisionKind::Target, 3),
-    ME.targets_player(THEM),
-    Resolve,
-    THEM.life(17),
-])];
+const NOT_A_DRAGON: &[Scenario] =
+    &[
+        Scenario::new("A damaged Dragon deals that much to a target that isn't a Dragon")
+            .interaction(&[BOLT])
+            .battlefield(P0, &[DRAGON, MOUNTAIN])
+            .hand(P0, &[BOLT])
+            .battlefield(P1, &[BEARS])
+            .actions(&[
+                ME.casts(BOLT),
+                ME.targets(DRAGON),
+                Resolve,
+                ME.deciding(DecisionKind::Target, 3),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+            ]),
+    ];
 
 /// The token is made only when the damaged player has no creature to sacrifice.
 const SACRIFICE_OR_TOKEN: &[Scenario] = &[

@@ -11,9 +11,7 @@
 
 use crate::prelude::*;
 
-static CAT_DRAGON: CardDef = Token::CatDragonToken
-    .keywords(Keywords::FLYING)
-    .card();
+static CAT_DRAGON: CardDef = Token::CatDragonToken.keywords(Keywords::FLYING).card();
 
 pub static CARD: CardDef = Printed::WasitoraNekoruQueen
     .keywords(Keywords::FLYING.union(Keywords::TRAMPLE))
