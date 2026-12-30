@@ -309,7 +309,6 @@ const MANEUVERS: &[Scenario] = &[Scenario::new(
     ME.chooses_number(FRIEND),
     ME.chooses_number(FOE),
     ME.chooses_number(FOE),
-    ME.picks(ANGEL),
     SECOND.picks(GIANT),
     ME.has(Zone::Hand, ANGEL, 1),
     SECOND.controls(BEARS, 1),
