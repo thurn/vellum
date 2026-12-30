@@ -246,9 +246,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
     match node {
         Node::Condition(
             Condition::CardsAboveInGraveyard(..) | Condition::CardDirectlyAboveInGraveyard(..),
-        ) => {
-            Capability::ArrangesGraveyard.bit()
-        }
+        ) => Capability::ArrangesGraveyard.bit(),
         Node::Condition(Condition::AbilityNotUsedThisTurn) => Capability::AbilityUsedThisTurn.bit(),
         Node::Condition(Condition::CameUnderControlThisTurn)
         | Node::Filter(Filter::CameUnderControlThisTurn) => Capability::ReadsControlTurn.bit(),

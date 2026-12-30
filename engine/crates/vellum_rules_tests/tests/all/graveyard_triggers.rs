@@ -674,10 +674,7 @@ fn a_card_triggers_only_with_a_creature_card_directly_above_it_in_the_graveyard(
 /// creature card directly above it goes right under one, whichever order they moved in.
 #[test]
 fn a_card_put_in_with_a_creature_card_lands_right_under_it() {
-    for others in [
-        ["Test Land", "Test Moeba"],
-        ["Test Moeba", "Test Land"],
-    ] {
+    for others in [["Test Land", "Test Moeba"], ["Test Moeba", "Test Land"]] {
         let (t, mut s, p, mut x) = game();
         let mut cards = Bitboard::single(card_in(&t, &mut s, p, "Test Spark", Zone::Hand));
         for name in others {
