@@ -239,12 +239,16 @@ impl Ability {
     }
 
     /// Whether several players each pick a permanent in secret as it resolves
-    /// ([`ChoiceEffect::SecretSelections`](crate::ChoiceEffect::SecretSelections)).
+    /// ([`ChoiceEffect::SecretSelections`](crate::ChoiceEffect::SecretSelections),
+    /// [`ChoiceEffect::SecretCreaturePair`](crate::ChoiceEffect::SecretCreaturePair)).
     pub fn selects_in_secret(&self) -> bool {
         matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
             matches!(
                 instruction,
-                Effect::Choice(crate::ChoiceEffect::SecretSelections { .. })
+                Effect::Choice(
+                    crate::ChoiceEffect::SecretSelections { .. }
+                        | crate::ChoiceEffect::SecretCreaturePair
+                )
             )
         }))
     }

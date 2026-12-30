@@ -148,10 +148,14 @@ pub fn enchanted_as_x<L: Layout>(s: &State<L>, slot: L::Slot) -> u32 {
 
 /// The value of X with which the permanent in `p` reads `objects`, the filter of what its ability
 /// is about: the value it chose as it entered ([`State::chosen_x`]), or the player it enchants for
-/// "creatures enchanted player controls" ([`enchanted_as_x`]). One test of the table while no card
-/// of the game can enchant a player.
+/// "creatures enchanted player controls" ([`enchanted_as_x`]), or the permanent itself for
+/// "creatures with the same name as this creature" ([`super::object_as_x`]). One test of the table
+/// for each while no card of the game can enchant a player or reads what its source is.
 #[inline]
 pub fn names_as_x<L: Layout>(s: &State<L>, t: &GameTable, p: L::Slot, objects: &Filter) -> u32 {
+    if t.can(Capability::ReadsSourceStats) && objects.reads_source_name() {
+        return super::object_as_x(s.object_ref(p));
+    }
     if t.can(Capability::PlayerAttachments) && names_enchanted_player(objects) {
         return enchanted_as_x(s, p);
     }

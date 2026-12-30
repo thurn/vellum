@@ -2,6 +2,8 @@
 //! three: who is asked, what they are offered, and that no one learns an answer before all are
 //! revealed. P0 has the ability.
 
+mod pairs;
+
 use std::collections::BTreeSet;
 
 use vellum_card::effect::build::choose_hand_count;
@@ -145,6 +147,35 @@ static HUNT: CardDef = card(
         ])],
 );
 
+/// "{0}: Each player secretly chooses a creature they control and a creature they don't control.
+/// Then those choices are revealed. Destroy each creature chosen this way."
+static CALL: CardDef = card(
+    "Test Call",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
+            Effect::secret_creature_pair(),
+            destroy(those()),
+        ]))])],
+);
+
+/// "{0}: You choose how each player votes this turn."
+static PUPPETEER: CardDef = card(
+    "Test Puppeteer",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(
+            &[Ability::activated(Cost::NONE).effect(&Effect::ChangeRule {
+                rule: &RuleChange {
+                    players: Players::You,
+                    what: Governed::ChooseVotes,
+                    when: When::AsUsual,
+                },
+                duration: Duration::EndOfTurn,
+            })],
+        )],
+);
+
 /// A 1/1 creature.
 static BEAR: CardDef = card(
     "Test Bear",
@@ -152,7 +183,7 @@ static BEAR: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BALLOT, &STANDOFF, &SPEAKER, &LOCK, &AMBUSH, &BEAR, &POLL, &HUNT,
+    &LAND, &BALLOT, &STANDOFF, &SPEAKER, &LOCK, &AMBUSH, &CALL, &PUPPETEER, &BEAR, &POLL, &HUNT,
 ]);
 const DECK: &Decklist = &[
     (42, LAND.name),
@@ -163,6 +194,8 @@ const DECK: &Decklist = &[
     (2, SPEAKER.name),
     (2, LOCK.name),
     (2, AMBUSH.name),
+    (2, CALL.name),
+    (2, PUPPETEER.name),
     (4, BEAR.name),
 ];
 

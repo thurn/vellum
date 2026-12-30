@@ -146,6 +146,19 @@ fn a_secret_choice_of_permanents_is_revealed_and_then_used() {
     );
 }
 
+#[test]
+fn a_secret_pair_of_creatures_is_revealed_and_then_destroyed() {
+    static ABILITY: Ability = Ability::spell().effect(&sequence(&[
+        Effect::secret_creature_pair(),
+        destroy(those()),
+    ]));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Each player secretly chooses a creature they control and a creature they don't control. \
+         Then those choices are revealed. Destroy each creature chosen this way."
+    );
+}
+
 /// The amount is of tokens created, and the trigger of what the mana came from.
 #[test]
 fn treasures_created_and_spent_are_said() {

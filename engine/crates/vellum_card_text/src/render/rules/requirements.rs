@@ -163,8 +163,13 @@ impl Ctx {
         if objects == Objects::Those {
             return "they are goaded".to_owned();
         }
-        let verb = if self.is_plural(objects) { "are" } else { "is" };
-        format!("{} {verb} goaded", self.objects(objects))
+        let plural = self.is_plural(objects);
+        let subject = self.objects(objects);
+        if subject == "it" {
+            return "it's goaded".to_owned();
+        }
+        let verb = if plural { "are" } else { "is" };
+        format!("{subject} {verb} goaded")
     }
 
     /// "You choose how those creatures block".

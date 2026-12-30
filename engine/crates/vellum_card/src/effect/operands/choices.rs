@@ -148,7 +148,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         ChoiceEffect::FlipForOpponents { .. } | ChoiceEffect::SecretBinary { .. } => {
             Operands::of_players(&Players::EachOpponent)
         }
-        ChoiceEffect::SecretCreatureVote => {
+        ChoiceEffect::SecretCreatureVote | ChoiceEffect::SecretCreaturePair => {
             static CREATURE: crate::Filter = crate::Filter::Types(crate::Types::CREATURE);
             Operands::of_players(&Players::EachPlayer).filter(Some(&CREATURE))
         }

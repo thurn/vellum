@@ -39,6 +39,7 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         AbilityKind::Static if ability.rule().is_some() => {
             rule_of_its_own(ability)
                 || taxes_targeting(ability)
+                || goads_a_group(ability)
                 || changes_player_rules(ability)
                 || super::classify::triggers_again(ability)
         }
@@ -242,4 +243,18 @@ fn taxes_targeting(ability: &Ability) -> bool {
             ) && rule.when == When::AsUsual
                 && rule.players == Players::EachOpponent
         })
+}
+
+/// Whether `ability` is a static ability that only goads the creatures a filter accepts, as "Other
+/// creatures with the same name as this creature are goaded." does. [`crate::State::goaders_of`]
+/// reads the abilities each permanent has, granted ones among them, and the permanent's controller
+/// is who goads (see [CR 701.15b]).
+///
+/// [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
+pub(super) fn goads_a_group(ability: &Ability) -> bool {
+    (ability.rule()).is_some_and(|rule| {
+        rule.what.group().is_some() && RuleKind::of(rule) == Ok(RuleKind::Goaded)
+    }) && ability.condition().is_none()
+        && ability.layer().is_none()
+        && ability.replacement().is_none()
 }

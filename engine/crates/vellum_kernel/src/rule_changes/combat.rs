@@ -13,7 +13,9 @@ mod costs;
 
 use vellum_card::{BlockedBy, Filter, Governed, Node, Objects, Players, RuleChange, When, Zone};
 
-use super::filters::{of_a_permanent, of_a_permanent_or_the_chosen_type};
+use super::filters::{
+    of_a_permanent, of_a_permanent_or_its_makers_name, of_a_permanent_or_the_chosen_type,
+};
 use super::{RuleKind, Unchecked};
 
 /// Whether `players` is allowed on a `Governed::CastSpells` rule with `when`. A resolving effect may
@@ -430,7 +432,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // ability is about or an effect names. A filter that asks which creatures are goaded would
         // read itself.
         what @ Governed::GoadedMatching(objects) => match what.group() {
-            Some(group) if !of_a_permanent(group.filter) || asks_who_is_goaded(&group.filter) => {
+            Some(group)
+                if !of_a_permanent_or_its_makers_name(group.filter)
+                    || asks_who_is_goaded(&group.filter) =>
+            {
                 Err(Unchecked::Filter)
             }
             None if !goads_these(objects) => Err(Unchecked::Rule),

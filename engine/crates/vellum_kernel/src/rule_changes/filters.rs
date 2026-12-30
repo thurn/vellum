@@ -6,6 +6,20 @@ use vellum_card::{ChosenKind, CostPart, Filter, StatValue};
 
 use super::spell::of_a_spell_whatever_x;
 
+/// Whether `filter` is one [`of_a_permanent`], or asks beside that for "the same name as this
+/// creature" ([`Filter::SameNameAs`] of [`vellum_card::Objects::This`]), the permanent whose static
+/// ability makes the change. Its reader passes that permanent as X
+/// ([`crate::filter::names_as_x`]).
+pub(super) fn of_a_permanent_or_its_makers_name(filter: Filter) -> bool {
+    if let Filter::All(filters) = filter {
+        filters
+            .iter()
+            .all(|&filter| of_a_permanent_or_its_makers_name(filter))
+    } else {
+        matches!(filter, Filter::SameNameAs(vellum_card::Objects::This)) || of_a_permanent(filter)
+    }
+}
+
 /// Whether a filter of the permanents whose abilities can't be activated reads only what a
 /// permanent is and the controller of the permanent that makes the change: no chosen value, no
 /// X and no other object. A rule change's reader passes no chosen value.

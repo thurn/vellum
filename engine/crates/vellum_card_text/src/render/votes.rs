@@ -9,6 +9,10 @@ use crate::continuous::{Duration, Modification};
 use crate::effect::{Amount, ChoiceEffect, Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
 
+/// What [`ChoiceEffect::SecretCreaturePair`] says.
+pub(super) const SECRET_PAIR: &str = "each player secretly chooses a creature they control and a \
+     creature they don't control. Then those choices are revealed";
+
 /// The sentences one after another, each but the first with a capital: the caller writes the first.
 fn said_in_turn(mut sentences: Vec<String>) -> String {
     for sentence in &mut sentences[1..] {
@@ -348,6 +352,25 @@ impl Ctx {
         Some(vec![format!(
             "{chosen}, and that player sacrifices those {kind}"
         )])
+    }
+
+    /// The creatures each player chose in secret ([`SECRET_PAIR`]), then "Destroy each creature
+    /// chosen this way."
+    pub(super) fn secret_creature_pair_destroyed(effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::Choice(ChoiceEffect::SecretCreaturePair),
+            Effect::Destroy {
+                objects: Objects::Those,
+                regeneration: crate::Regeneration::Allowed,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        Some(vec![
+            SECRET_PAIR.to_owned(),
+            "destroy each creature chosen this way".to_owned(),
+        ])
     }
 
     /// The numbers chosen in secret ([`Ctx::secret_numbers`]), then "if they match, [then].
