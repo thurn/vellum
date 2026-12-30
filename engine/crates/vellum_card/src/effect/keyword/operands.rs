@@ -82,6 +82,7 @@ impl KeywordEffect {
             | KeywordEffect::CloakShuffledTapped(objects)
             | KeywordEffect::ManifestShuffled(objects)
             | KeywordEffect::Detain(objects)
+            | KeywordEffect::TurnFaceDownAs(objects, _)
             | KeywordEffect::NextTime(NextTime::AdaptAsBare(objects))
             | KeywordEffect::ReturnFaceDown(objects)
             | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }

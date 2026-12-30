@@ -3,7 +3,10 @@
 //! They're 5/5 artifact creatures."
 
 use super::Ctx;
-use crate::effect::{Effect, FaceDownWay, Manifest, Objects, PutOnto};
+use super::filters::Kind;
+use crate::effect::{Effect, FaceDownWay, Manifest, Objects, Players, PutOnto};
+use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::prelude::onto_battlefield;
 
 /// The cards chosen just before, put onto the battlefield.
@@ -33,31 +36,101 @@ impl Ctx {
             return None;
         }
         let put = self.hidden_put(choose, &Effect::PutOntoBattlefield(&CHOSEN))?;
-        Some(said_face_down(&put, way, prompt.most > 1))
+        Some(format!(
+            "{put} face down. {}",
+            what_it_is(way, prompt.most > 1)
+        ))
     }
 
     /// `player` manifests, cloaks or puts `cards` onto the battlefield face down.
     pub(super) fn turned_face_down(&mut self, manifest: Manifest) -> String {
         let Manifest { player, cards, way } = manifest;
         let several = self.is_plural(cards);
-        let said = self.clause(player, way.verbs(), |c| c.objects(cards));
-        if way.enter_together() {
-            said_face_down(&format!("{said} onto the battlefield"), way, several)
-        } else {
-            said
+        let said = self.clause(player, way.verbs(), |c| {
+            c.all_put_away(cards).unwrap_or_else(|| c.objects(cards))
+        });
+        if !way.enter_together() {
+            return said;
         }
+        let put = format!("{said} onto the battlefield face down");
+        match way {
+            // Cards that may be other players' say whose the permanents are.
+            FaceDownWay::TypedArtifactCreature(_) => {
+                let whose = self.possessive(player);
+                format!("{put} under {whose} control. {}", what_it_is(way, several))
+            }
+            FaceDownWay::Manifest | FaceDownWay::Cloak | FaceDownWay::ArtifactCreature5_5 => {
+                format!("{put}. {}", what_it_is(way, several))
+            }
+        }
+    }
+
+    /// "All creature cards exiled with this enchantment" and "all creature cards milled this way".
+    /// `None` for any other cards.
+    fn all_put_away(&mut self, cards: Objects) -> Option<String> {
+        let Objects::Matching(&among, filter) = cards else {
+            return None;
+        };
+        let which = match among {
+            Objects::ExiledWithThis => format!("exiled with {}", self.this),
+            Objects::Milled => "milled this way".to_owned(),
+            _ => return None,
+        };
+        let kind = Kind::Card(None);
+        Some(format!(
+            "all {} {which}",
+            self.noun(filter, kind).plural(kind)
+        ))
+    }
+
+    /// "Target player mills two cards, then exiles their graveyard", where another ability of the
+    /// same object finds the cards exiled.
+    pub(super) fn mill_then_exile_graveyard(
+        &mut self,
+        mill: &Effect,
+        next: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::Mill {
+                player: player @ Players::Target(_),
+                count,
+            },
+            &Effect::ExileLinked(Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                players,
+                filter: Filter::Any,
+            }),
+        ) = (mill, next)
+        else {
+            return None;
+        };
+        (*players == player).then(|| {
+            let mills = self.cards(player, ("mill", "mills"), count);
+            format!("{mills}, then exiles their graveyard")
+        })
+    }
+
+    /// "Turn [permanents] face down" with the sentence that says what they are then.
+    pub(super) fn turned_down_as(&mut self, objects: Objects, way: FaceDownWay) -> String {
+        let several = self.is_plural(objects);
+        let turned = self.acts(("turn", "turns"), objects, " face down");
+        format!("{turned}. {}", what_it_is(way, several))
     }
 }
 
-/// `put`, which puts one card or `several` onto the battlefield, with "face down" and a sentence
-/// that says what they are there.
-fn said_face_down(put: &str, way: FaceDownWay, several: bool) -> String {
+/// The sentence that says what one permanent or `several` are face down: "It's a 2/2 Cyberman
+/// artifact creature".
+fn what_it_is(way: FaceDownWay, several: bool) -> String {
     let face = crate::FACE_DOWN_COPY.face(way.face());
-    let types = super::words::types(face.types).join(" ");
+    let mut words = super::words::types(face.types);
+    if let FaceDownWay::TypedArtifactCreature(subtype) = way {
+        words.insert(0, subtype.name().to_owned());
+    }
+    let what = words.join(" ");
     let (power, toughness) = (face.power.unwrap_or(0), face.toughness.unwrap_or(0));
     if several {
-        format!("{put} face down. They're {power}/{toughness} {types}s")
+        format!("They're {power}/{toughness} {what}s")
     } else {
-        format!("{put} face down. It's a {power}/{toughness} {types}")
+        format!("It's a {power}/{toughness} {what}")
     }
 }

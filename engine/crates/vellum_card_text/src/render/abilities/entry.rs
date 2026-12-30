@@ -78,6 +78,7 @@ impl Ctx {
             | KeywordEffect::CloakShuffledTapped(_)
             | KeywordEffect::ManifestShuffled(_)
             | KeywordEffect::Detain(_)
+            | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::IgnoreThis
             | KeywordEffect::ReturnFaceDown(_)

@@ -6102,6 +6102,13 @@ public final class VellumForgeHarness {
                 if (x != null) {
                     ability.setXManaCostPaid(x.get("n").getAsInt());
                 }
+            } else if (ability.isTrigger() && ability.getTrigger().getSpawningAbility() == null
+                    && ability.getTrigger().getMode() == TriggerType.ChangesZone
+                    && "Battlefield".equals(ability.getTrigger().getParam("Destination"))) {
+                // The X of "When this enters, each opponent mills X cards" is the spell's (CR 107.3m),
+                // which Forge's rules read when the trigger has no X of its own. As the trigger goes
+                // on the stack, `MillAi` gives it one: the mana its player has left.
+                ability.setXManaCostPaid(null);
             }
             if (agreedTaps != null && ability.getPayCosts() != null && !ability.getPayCosts().getTotalMana().isZero()) {
                 floatTaps(ability, agreedTaps, true);

@@ -613,6 +613,7 @@ mod turn_history;
 mod turn_plan;
 mod turn_points;
 mod twice_each_turn;
+mod typed_face_down;
 mod unattach_from_source;
 mod unattached_from;
 mod uncovered_clauses;

@@ -322,7 +322,9 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::TurnFaceUp(objects) => {
                 crate::objects::face_down::turn_up_instruction(self, objects)?
             }
-            Effect::TurnFaceDown(objects) => crate::objects::turn_down::instruction(self, objects)?,
+            Effect::TurnFaceDown(objects) => {
+                crate::objects::turn_down::instruction(self, objects, vellum_card::FaceIx::DOWN)?
+            }
             Effect::Doors { rooms, how } => crate::objects::room::instruction(self, rooms, how)?,
             Effect::ReturnTransformed {
                 cards,

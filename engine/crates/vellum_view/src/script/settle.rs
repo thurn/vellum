@@ -269,6 +269,7 @@ impl Builder<'_> {
         now.keywords.clone_from(&next.keywords);
         now.pt = next.pt;
         now.copy_pt = next.copy_pt;
+        now.face_down_type.clone_from(&next.face_down_type);
         now.copy_name.clone_from(&next.copy_name);
         self.emit(
             Act::Flip {

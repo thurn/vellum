@@ -30,14 +30,14 @@ impl GameTable {
     /// The printed subtypes of the face `face` of the card at `card` by the game's numbers: found
     /// once per game for its first two faces, and from the face itself for any other. A face-down
     /// permanent has none (see [CR 708.2a]): it "becomes a 2/2 face-down creature with no text, no
-    /// name, no subtypes, and no mana cost."
+    /// name, no subtypes, and no mana cost." One that an effect listed a subtype for has that one.
     ///
     /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
     #[inline]
     pub fn face_subtypes(&self, card: impl CardId, face: FaceIx) -> GameSubtypes {
         match self.face_subtypes[card.index()].get(usize::from(face.get())) {
             Some(&subtypes) => subtypes,
-            None if face.is_face_down() => GameSubtypes::NONE,
+            None if matches!(face, FaceIx::DOWN | FaceIx::DOWN_WARD) => GameSubtypes::NONE,
             None => self
                 .subtypes
                 .of(self.def(card).face(face).subtypes.read(&Words::NONE)),
@@ -81,6 +81,14 @@ impl GameTable {
     #[inline]
     pub fn face_down_land<L: Layout>(&self, index: usize) -> L::Card {
         let (s, l) = self.face_down_lands[index].expect("face-down basic land");
+        L::of::<GameIndex>(s, l)
+    }
+
+    /// The game index of [`vellum_card::FACE_DOWN_TYPED_ARTIFACT_CARDS`]`[index]`.
+    #[inline]
+    pub fn face_down_typed_artifact<L: Layout>(&self, index: usize) -> L::Card {
+        let (s, l) = self.face_down_typed_artifacts[index]
+            .expect("a face-down artifact creature with a type in a game whose cards make one");
         L::of::<GameIndex>(s, l)
     }
 

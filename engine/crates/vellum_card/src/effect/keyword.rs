@@ -23,7 +23,7 @@ pub use upkeep::{UpkeepAction, UpkeepLimit};
 use crate::CardDef;
 use crate::characteristics::{Keywords, Subtype};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, AnteEffect, Effect, NextTime, Objects, Players};
+use crate::effect::{Amount, AnteEffect, Effect, FaceDownWay, NextTime, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -160,6 +160,15 @@ pub enum KeywordEffect {
     /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
     /// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
     ReturnFaceDownLand { cards: Objects, subtype: Subtype },
+    /// "Turn [permanents] face down. They're [what the way lists]": [`Effect::TurnFaceDown`] with
+    /// the characteristics of [`FaceDownWay::face`] in place of a plain 2/2's ([CR 708.2a]): "If a
+    /// face-up permanent is turned face down by a spell or ability that doesn't list any
+    /// characteristics for that object, it becomes a 2/2 face-down creature with no text, no name,
+    /// no subtypes, and no mana cost." The way is one that is no keyword action
+    /// ([`FaceDownWay::enter_together`]). Cyber Conversion.
+    ///
+    /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+    TurnFaceDownAs(Objects, FaceDownWay),
     /// Cumulative upkeep whose cost is an action ([CR 702.24a]).
     ///
     /// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a

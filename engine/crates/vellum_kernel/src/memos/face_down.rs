@@ -101,9 +101,10 @@ impl<L: Layout> State<L> {
 
     /// Turns the face-up `permanent` face down. It stays the same object, with its counters,
     /// damage, attachments and what it chose as it entered, and the effects on it still apply.
-    /// It has the characteristics of [`FaceIx::DOWN`] (see [CR 708.2a]): "it becomes a 2/2
-    /// face-down creature with no text, no name, no subtypes, and no mana cost." The rules decide
-    /// that it may be turned.
+    /// It has the characteristics of `face`: [`FaceIx::DOWN`]'s unless the effect lists others
+    /// (see [CR 708.2a]): "If a face-up permanent is turned face down by a spell or ability that
+    /// doesn’t list any characteristics for that object, it becomes a 2/2 face-down creature with
+    /// no text, no name, no subtypes, and no mana cost." The rules decide that it may be turned.
     ///
     /// It gets a new timestamp (see [CR 613.7f]): "A permanent receives a new timestamp each time
     /// it turns face up or face down." Every player saw which card it is and keeps knowing it.
@@ -122,12 +123,12 @@ impl<L: Layout> State<L> {
     /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
     #[cold]
     #[inline(never)]
-    pub fn turn_face_down(&mut self, permanent: Permanent<L>) -> Result<(), Full> {
+    pub fn turn_face_down(&mut self, permanent: Permanent<L>, face: FaceIx) -> Result<(), Full> {
         let slot = permanent.slot();
-        debug_assert!(!self.object(slot).face.is_face_down());
+        debug_assert!(!self.object(slot).face.is_face_down() && face.is_face_down());
         let timestamp = self.take_timestamp();
         let o = self.object_mut(slot);
-        o.face = FaceIx::DOWN;
+        o.face = face;
         o.timestamp = timestamp;
         self.flags.derived_dirty = true;
         let done = (self.memos).end(|e| {

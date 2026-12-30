@@ -457,6 +457,10 @@ pub struct ObjectRecord {
     /// For a face-down permanent, the numbers it has instead of 2/2, if it has others.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_pt: Option<[i8; 2]>,
+    /// The type line of a face-down permanent that the effect which turned it face down gave a
+    /// subtype: "Artifact Creature — Cyberman", "Land — Forest". Both players are told.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face_down_type: Option<String>,
     /// The name a copy's exception or an effect gives, which the title shows, not `name`'s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_name: Option<String>,
