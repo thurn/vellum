@@ -27,10 +27,7 @@ pub static CARD: CardDef = Printed::LaraCroftTombRaider
                 TargetKind::GraveyardCard,
                 Filter::All(&[
                     Filter::Supertypes(Supertypes::LEGENDARY),
-                    Filter::AnyOf(&[
-                        Filter::Types(Types::ARTIFACT),
-                        Filter::Types(Types::LAND),
-                    ]),
+                    Filter::AnyOf(&[Filter::Types(Types::ARTIFACT), Filter::Types(Types::LAND)]),
                 ]),
             ))
             .effect(&sequence(&[
@@ -62,20 +59,21 @@ pub mod scenarios {
     const LARA: &str = Card::LaraCroftTombRaider;
     const KARAKAS: &str = Card::Karakas;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Lara Croft plays a legendary land from an opponent's graveyard",
-    )
-    .interaction(&[KARAKAS])
-    .battlefield(P0, &[LARA])
-    .graveyard(P1, &[KARAKAS])
-    .actions(&[
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(LARA),
-        ME.target_count(1),
-        Resolve,
-        advance_to(1, TurnStep::PostcombatMain),
-        ME.plays(KARAKAS),
-        ME.controls(KARAKAS, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Lara Croft plays a legendary land from an opponent's graveyard")
+                .interaction(&[KARAKAS])
+                .battlefield(P0, &[LARA])
+                .graveyard(P1, &[KARAKAS])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(LARA),
+                    ME.target_count(1),
+                    Resolve,
+                    advance_to(1, TurnStep::PostcombatMain),
+                    ME.plays(KARAKAS),
+                    ME.controls(KARAKAS, 1),
+                ]),
+        ];
 }

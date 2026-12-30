@@ -33,27 +33,34 @@ pub mod scenarios {
 
     const FORAGER: &str = Card::EtherealForager;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Ethereal Forager returns only a card that its own delve exiled",
-    )
-    .battlefield(
-        P0,
-        &[Card::Island, Card::Island, Card::Island, Card::Island, Card::Island],
-    )
-    .hand(P0, &[FORAGER])
-    .graveyard(P0, &[Prop::Instant])
-    .exile(P0, &[Prop::Sorcery])
-    .library(P0, &[Card::Island, Card::Island])
-    .library(P1, &[Card::Island, Card::Island])
-    .actions(&[
-        ME.casts(FORAGER),
-        Resolve,
-        advance_to(3, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(FORAGER),
-        Resolve,
-        ME.yes(),
-        ME.has(Zone::Hand, Prop::Instant, 1),
-        ME.has(Zone::Exile, Prop::Sorcery, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Ethereal Forager returns only a card that its own delve exiled")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[FORAGER])
+                .graveyard(P0, &[Prop::Instant])
+                .exile(P0, &[Prop::Sorcery])
+                .library(P0, &[Card::Island, Card::Island])
+                .library(P1, &[Card::Island, Card::Island])
+                .actions(&[
+                    ME.casts(FORAGER),
+                    Resolve,
+                    advance_to(3, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(FORAGER),
+                    Resolve,
+                    ME.yes(),
+                    ME.has(Zone::Hand, Prop::Instant, 1),
+                    ME.has(Zone::Exile, Prop::Sorcery, 1),
+                ]),
+        ];
 }

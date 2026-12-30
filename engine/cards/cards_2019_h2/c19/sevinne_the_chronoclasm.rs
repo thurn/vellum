@@ -47,23 +47,30 @@ pub mod scenarios {
     const PLUNDER: &str = Card::MemoryPlunder;
     const BOLT: &str = Card::LightningBolt;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Sevinne doesn't copy a spell cast from an opponent's graveyard",
-    )
-    .interaction(&[PLUNDER, BOLT])
-    .battlefield(
-        P0,
-        &[SEVINNE, Card::Island, Card::Island, Card::Island, Card::Island],
-    )
-    .hand(P0, &[PLUNDER])
-    .graveyard(P1, &[BOLT])
-    .actions(&[
-        ME.casts(PLUNDER),
-        Resolve,
-        ME.chooses(DecisionKind::CastOffer, BOLT),
-        ME.targets_player(THEM),
-        stack(1),
-        Resolve,
-        THEM.life(17),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sevinne doesn't copy a spell cast from an opponent's graveyard")
+                .interaction(&[PLUNDER, BOLT])
+                .battlefield(
+                    P0,
+                    &[
+                        SEVINNE,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[PLUNDER])
+                .graveyard(P1, &[BOLT])
+                .actions(&[
+                    ME.casts(PLUNDER),
+                    Resolve,
+                    ME.chooses(DecisionKind::CastOffer, BOLT),
+                    ME.targets_player(THEM),
+                    stack(1),
+                    Resolve,
+                    THEM.life(17),
+                ]),
+        ];
 }

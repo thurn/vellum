@@ -15,36 +15,36 @@ static YOUR_CARDS: Filter =
     Filter::All(&[Filter::Owned(&Players::You), Filter::Not(&Filter::Token)]);
 
 pub static CARD: CardDef = Printed::MagusOfTheWill
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{2}{B}"),
-        &[CostPart::TAP, CostPart::EXILE],
-    ))
-    .effect(&sequence(&[
-        change_rule(
-            &RuleChange {
-                players: Players::You,
-                what: Governed::PlayLandsFrom(Zone::Graveyard),
-                when: When::AsUsual,
-            },
-            Duration::EndOfTurn,
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}{B}"), &[CostPart::TAP, CostPart::EXILE])).effect(
+            &sequence(&[
+                change_rule(
+                    &RuleChange {
+                        players: Players::You,
+                        what: Governed::PlayLandsFrom(Zone::Graveyard),
+                        when: When::AsUsual,
+                    },
+                    Duration::EndOfTurn,
+                ),
+                change_rule(
+                    &RuleChange {
+                        players: Players::You,
+                        what: Governed::CastFromGraveyard {
+                            spells: Filter::Any,
+                            parts: &[],
+                            enters_with: None,
+                        },
+                        when: When::AsUsual,
+                    },
+                    Duration::EndOfTurn,
+                ),
+                replace_until(
+                    &Replacement::put_into(&YOUR_CARDS, Zone::Graveyard, Zone::Exile),
+                    Duration::EndOfTurn,
+                ),
+            ]),
         ),
-        change_rule(
-            &RuleChange {
-                players: Players::You,
-                what: Governed::CastFromGraveyard {
-                    spells: Filter::Any,
-                    parts: &[],
-                    enters_with: None,
-                },
-                when: When::AsUsual,
-            },
-            Duration::EndOfTurn,
-        ),
-        replace_until(
-            &Replacement::put_into(&YOUR_CARDS, Zone::Graveyard, Zone::Exile),
-            Duration::EndOfTurn,
-        ),
-    ]))])
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]
@@ -61,7 +61,14 @@ pub mod scenarios {
     .interaction(&[BOLT])
     .battlefield(
         P0,
-        &[MAGUS, BEARS, Card::Swamp, Card::Swamp, Card::Swamp, Card::Mountain],
+        &[
+            MAGUS,
+            BEARS,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Mountain,
+        ],
     )
     .graveyard(P0, &[BOLT, Card::Forest])
     .actions(&[

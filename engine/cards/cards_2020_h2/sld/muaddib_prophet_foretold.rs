@@ -61,17 +61,21 @@ pub mod scenarios {
 
     const MUADDIB: &str = Card::MuaddibProphetForetold;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Muad'Dib with delirium plays a land from the top of the library",
-    )
-    .battlefield(P0, &[MUADDIB])
-    .graveyard(P0, &[Prop::Sorcery, Prop::Instant, Prop::Vanilla, Card::Plains])
-    .library(P0, &[Card::Forest, Card::Island])
-    .actions(&[
-        ME.plays(Card::Forest),
-        ME.controls(Card::Forest, 1),
-        Resolve,
-        ME.no(),
-        ME.has_cards(Zone::Library, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Muad'Dib with delirium plays a land from the top of the library")
+                .battlefield(P0, &[MUADDIB])
+                .graveyard(
+                    P0,
+                    &[Prop::Sorcery, Prop::Instant, Prop::Vanilla, Card::Plains],
+                )
+                .library(P0, &[Card::Forest, Card::Island])
+                .actions(&[
+                    ME.plays(Card::Forest),
+                    ME.controls(Card::Forest, 1),
+                    Resolve,
+                    ME.no(),
+                    ME.has_cards(Zone::Library, 1),
+                ]),
+        ];
 }

@@ -56,28 +56,29 @@ pub mod scenarios {
     const BEARS: &str = Card::GrizzlyBears;
     const RELIC: &str = Card::DarksteelRelic;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Tayam pays with counters of two kinds from two creatures",
-    )
-    .interaction(&[RELIC])
-    .permanents(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            Permanent::new(BEARS).counters(CounterKind::PlusOne, 2),
-            Permanent::new(Card::Forest),
-            Permanent::new(Card::Forest),
-            Permanent::new(Card::Forest),
-            Permanent::new(TAYAM).counters(CounterKind::Vigilance, 1),
-        ],
-    )
-    .graveyard(P0, &[RELIC])
-    .library(P0, &[Card::Island, Card::Island, Card::Island])
-    .actions(&[
-        ME.activates(TAYAM, 1),
-        Resolve,
-        ME.picks(RELIC),
-        ME.controls(RELIC, 1),
-        ME.counters(BEARS, CounterKind::PlusOne, 0),
-        ME.counters(TAYAM, CounterKind::Vigilance, 0),
-    ])];
+            Scenario::new("Tayam pays with counters of two kinds from two creatures")
+                .interaction(&[RELIC])
+                .permanents(
+                    P0,
+                    &[
+                        Permanent::new(BEARS).counters(CounterKind::PlusOne, 2),
+                        Permanent::new(Card::Forest),
+                        Permanent::new(Card::Forest),
+                        Permanent::new(Card::Forest),
+                        Permanent::new(TAYAM).counters(CounterKind::Vigilance, 1),
+                    ],
+                )
+                .graveyard(P0, &[RELIC])
+                .library(P0, &[Card::Island, Card::Island, Card::Island])
+                .actions(&[
+                    ME.activates(TAYAM, 1),
+                    Resolve,
+                    ME.picks(RELIC),
+                    ME.controls(RELIC, 1),
+                    ME.counters(BEARS, CounterKind::PlusOne, 0),
+                    ME.counters(TAYAM, CounterKind::Vigilance, 0),
+                ]),
+        ];
 }
