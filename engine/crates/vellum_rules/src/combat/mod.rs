@@ -510,13 +510,14 @@ pub fn can_block<L: Layout>(
     let Some(target) = s.object(attacker).attack_target() else {
         return false;
     };
-    if !matches!(
+    // See CR 506.4c: an attacker whose planeswalker or battle left combat "may be blocked", by
+    // the player who would have defended it. That is the rare case, so it is checked first and
+    // out of line, and the common case costs what it did.
+    let removed = !matches!(
         target,
         AttackTarget::Player(_) | AttackTarget::Planeswalker(_) | AttackTarget::Battle(_)
-    ) {
-        return false;
-    }
-    if L::Slot::PLAYERS > 2 && !defenders::attacks(s, target, s.controller(blocker)) {
+    );
+    if (removed || L::Slot::PLAYERS > 2) && !defenders::attacks(s, target, s.controller(blocker)) {
         return false;
     }
     let evasion = s.derived(attacker).keywords;

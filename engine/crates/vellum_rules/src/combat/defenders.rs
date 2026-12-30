@@ -200,7 +200,27 @@ pub(super) fn attacks<L: Layout>(s: &State<L>, target: AttackTarget<L>, player: 
         AttackTarget::Player(attacked) => attacked == player,
         AttackTarget::Planeswalker(walker) => s.controller(walker) == player,
         AttackTarget::Battle(battle) => s.protector(battle) == Some(player),
-        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => false,
+        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => {
+            removed_defender(s, target) == Some(player)
+        }
+    }
+}
+
+/// The player who defends an attacker whose planeswalker or battle left combat, which "may be
+/// blocked" (see [CR 506.4c]): the player who controlled the planeswalker, or the one defending
+/// player. A battle that left in a game of more than two players leaves no one to name.
+///
+/// [CR 506.4c]: https://yawgatog.com/resources/magic-rules/#R5064c
+#[cold]
+#[inline(never)]
+pub(super) fn removed_defender<L: Layout>(s: &State<L>, target: AttackTarget<L>) -> Option<Seat> {
+    match target {
+        AttackTarget::RemovedPlaneswalker(player) => Some(player),
+        AttackTarget::Removed => {
+            let all = s.defending_players();
+            (all.count() == 1).then(|| all.in_seat_order().next())?
+        }
+        _ => None,
     }
 }
 

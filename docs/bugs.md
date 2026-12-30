@@ -13475,3 +13475,12 @@ was not found and fixed in the same session. Newest first.
   "Forbidding Spirit's enters trigger makes each attacker cost {2} until its
   controller's turn" in
   `engine/crates/vellum_cards/src/library/attack_in_life.rs`.
+
+- An attacker whose planeswalker or battle had left combat could not be
+  blocked: `can_block` returned false for `AttackTarget::Removed` and
+  `AttackTarget::RemovedPlaneswalker`, although CR 506.4c says it "may be
+  blocked". `defenders::attacks` and the landwalk check in `evasion` did the
+  same. They now name the player who controlled the planeswalker, or the one
+  defending player, through `defenders::removed_defender`. Guard: the scenarios
+  `an_attacker_whose_planeswalker_left_can_be_blocked` in
+  `vellum_rules_tests::combat`.

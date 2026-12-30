@@ -611,6 +611,34 @@ fn an_attacker_whose_planeswalker_left_deals_no_damage() {
 }
 
 #[test]
+fn an_attacker_whose_planeswalker_left_can_be_blocked() {
+    // CR 506.4c: "It may be blocked. If it is unblocked, it will deal no combat damage."
+    let mut g = Game::new();
+    let (a, d) = (g.attacker, g.defender());
+    let ogre = g.put(a, "Ogre");
+    let walker = g.put(d, "Walker");
+    let blocker = g.put(d, "Bear");
+    g.pass_to_combat();
+    g.pick(DecisionKind::Attacker, Opt::attack(ogre));
+    g.pick(DecisionKind::AttackTarget, Opt::Defender(Some(walker)));
+    stop_at(&mut g, TurnStep::DeclareAttackers);
+    g.s.move_object(
+        &mut crate::facade::replacement::event::Sink::off(),
+        walker,
+        Zone::Graveyard,
+        Place::Top,
+    )
+    .unwrap();
+    while g.decide().kind == DecisionKind::Priority {
+        g.pick(DecisionKind::Priority, Opt::Pass);
+    }
+    g.pick(DecisionKind::Blocker, Opt::Block(blocker));
+    g.finish_combat();
+    assert!(!g.on_battlefield(blocker));
+    assert_eq!(g.life(d), 20);
+}
+
+#[test]
 fn combat_goes_on_when_every_declared_attacker_is_removed() {
     // CR 508.8 skips the declare blockers and combat damage steps only if no creature was
     // declared as an attacker, not when the attackers are gone by the end of the step.
