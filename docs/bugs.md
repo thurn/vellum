@@ -24,6 +24,7 @@ was not found and fixed in the same session. Newest first.
   order changes nothing. Only counters alone counted as alike in any order.
   Guard: "Bounty of the Hunt divides its counters between two creatures", a
   scenario that fails on any decision it does not script.
+
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
   instruction to exile skipped a card already in exile, so "if you do" was false
