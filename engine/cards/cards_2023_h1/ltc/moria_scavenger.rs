@@ -36,24 +36,26 @@ pub mod scenarios {
     const ARMY: &str = "Orc Army Token";
 
     pub const SCENARIOS: &[Scenario] =
-        &[Scenario::new("Moria Scavenger chooses which of two Armies grows")
-            .hand(P0, &["Grizzly Bears"])
-            .library(P0, &["Island"; 3])
-            .permanents(
-                P0,
-                &[
-                    Permanent::new("Moria Scavenger"),
-                    Permanent::token(ARMY).counters(CounterKind::PlusOne, 1),
-                    Permanent::token(ARMY)
-                        .counters(CounterKind::PlusOne, 3)
-                        .tapped(),
-                ],
-            )
-            .actions(&[
-                ME.activates("Moria Scavenger", 0),
-                Resolve,
-                ME.picks(ARMY),
-                ME.has(Zone::Battlefield, ARMY, 2),
-                ME.has(Zone::Graveyard, "Grizzly Bears", 1),
-            ])];
+        &[
+            Scenario::new("Moria Scavenger chooses which of two Armies grows")
+                .hand(P0, &["Grizzly Bears"])
+                .library(P0, &["Island"; 3])
+                .permanents(
+                    P0,
+                    &[
+                        Permanent::new("Moria Scavenger"),
+                        Permanent::token(ARMY).counters(CounterKind::PlusOne, 1),
+                        Permanent::token(ARMY)
+                            .counters(CounterKind::PlusOne, 3)
+                            .tapped(),
+                    ],
+                )
+                .actions(&[
+                    ME.activates("Moria Scavenger", 0),
+                    Resolve,
+                    ME.picks(ARMY),
+                    ME.has(Zone::Battlefield, ARMY, 2),
+                    ME.has(Zone::Graveyard, "Grizzly Bears", 1),
+                ]),
+        ];
 }

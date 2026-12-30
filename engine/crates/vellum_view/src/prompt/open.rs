@@ -318,11 +318,7 @@ fn word_selection<L: Layout>(
             view.subtitle = Msg::prompt_choose_graveyard();
         }
         Purpose::Choose if holes.what.is_none() && chooses_creature(t, obs, d) => {
-            view.title = if chooses_only_armies(t, obs, d) {
-                Msg::prompt_choose_army()
-            } else {
-                Msg::prompt_choose_creature()
-            };
+            view.title = creature_title(t, obs, d);
         }
         Purpose::SearchPair
             if let Some(ability) = obs.resolving_ability(t)
@@ -545,18 +541,20 @@ fn chooses_creature<L: Layout>(t: &GameTable, obs: Observation<'_, L>, d: &Decis
         })
 }
 
-/// Whether every candidate of a creature pick is an Army, which the title then names: amass
-/// asks this of a player with several ("Choose an Army creature you control",
-/// [CR 701.47a](https://yawgatog.com/resources/magic-rules/#R70147a)).
-fn chooses_only_armies<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    d: &Decision<L>,
-) -> bool {
-    let vellum_engine::Candidates::Objects(slots) = &d.candidates else {
-        return false;
-    };
-    slots.all(|slot| obs.shown().has_subtype(t, slot, Subtype::Army))
+/// The title of a creature pick. It names Armies where every candidate is one, as when amass
+/// asks a player with several to "Choose an Army creature you control"
+/// ([CR 701.47a](https://yawgatog.com/resources/magic-rules/#R70147a)).
+fn creature_title<L: Layout>(t: &GameTable, obs: Observation<'_, L>, d: &Decision<L>) -> Msg {
+    let armies = matches!(
+        &d.candidates,
+        vellum_engine::Candidates::Objects(slots)
+            if slots.all(|slot| obs.shown().has_subtype(t, slot, Subtype::Army))
+    );
+    if armies {
+        Msg::prompt_choose_army()
+    } else {
+        Msg::prompt_choose_creature()
+    }
 }
 
 /// Only a pick confined to the hand is always a reveal. A mixed cost still
