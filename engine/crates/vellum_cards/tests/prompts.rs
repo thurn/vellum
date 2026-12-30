@@ -249,6 +249,11 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
                 "declining is only offered before the first pick: {at}"
             );
         }
+        // Sacrificing creatures of a total power: the permanent that asks is in `about`, and it
+        // is offered too while it is one of the chooser's creatures.
+        (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::SacrificeByPower => {
+            assert_controlled_battlefield_candidates(state, d.player, offered(d), at);
+        }
         (Shape::Pick, Part::Pick)
             if matches!(d.prompt.purpose, Purpose::EnterAsCopy | Purpose::Enchant) =>
         {
