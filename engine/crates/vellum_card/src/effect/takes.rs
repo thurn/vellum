@@ -36,6 +36,7 @@ impl Effect {
             | Effect::OnStack(
                 super::StackEffect::CounterThenMayCopy { spell: objects, .. }
                 | super::StackEffect::CounterToLibraryEnd(objects)
+                | super::StackEffect::CounterToLibraryBottom(objects)
                 | super::StackEffect::CounterOntoBattlefield(objects, _),
             )
             | Effect::CounterInto {
@@ -318,6 +319,7 @@ impl Effect {
             | Effect::FirstWilling(..)
             | Effect::FirstToPay { .. }
             | Effect::ControlPlayer(..)
+            | Effect::ControlPlayerBy { .. }
             | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)

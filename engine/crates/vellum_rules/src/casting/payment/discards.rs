@@ -327,6 +327,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::FirstWilling(..)
         | Effect::FirstToPay { .. }
         | Effect::ControlPlayer(..)
+        | Effect::ControlPlayerBy { .. }
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep
         | Effect::OnStack(_)

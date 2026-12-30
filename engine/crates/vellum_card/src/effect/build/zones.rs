@@ -102,6 +102,13 @@ pub const fn counter_to_your_choice_of_library_end(spell: Objects) -> Effect {
     Effect::OnStack(crate::StackEffect::CounterToLibraryEnd(spell))
 }
 
+/// [`StackEffect::CounterToLibraryBottom`](crate::StackEffect::CounterToLibraryBottom): "counter
+/// [spell]. If that spell is countered this way, put it on the bottom of its owner's library
+/// instead of into that player's graveyard."
+pub const fn counter_to_library_bottom(spell: Objects) -> Effect {
+    Effect::OnStack(crate::StackEffect::CounterToLibraryBottom(spell))
+}
+
 /// [`Effect::ExiledInstead`] with [`Departure::Dying`]: "If [objects] would die this turn, exile
 /// [them] instead", as Lava Coil and Scorching Dragonfire say of the creature they damaged. It
 /// replaces only a move to the graveyard and ends with the turn ([CR 700.4]): "The term dies

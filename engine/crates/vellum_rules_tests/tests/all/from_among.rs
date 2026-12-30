@@ -3,14 +3,20 @@
 //! the filter (`Objects::Matching`), never a card of that kind deeper in the library.
 
 use vellum_card::effect::build::{
-    choose, creature, matching, put_onto_battlefield, reveal, sequence, those, top_of_library,
+    choose, creature, matching, nonland, put_into_library, put_onto_battlefield, return_to_hand,
+    reveal, sequence, those, top_of_library,
 };
-use vellum_card::{Amount, Effect, Objects, Place, Prompt, Purpose, PutOnto};
+use vellum_card::{
+    Amount, ChoiceEffect, Effect, LibraryPosition, Objects, Place, Prompt, Purpose, PutOnto,
+};
 
 use super::LAND;
 use super::cast::{Game, cast};
+use super::target_chosen_by_another::{
+    Pod, Slot as PodSlot, choose_object, offered as pod_offered,
+};
 use crate::facade::card::{Ability, CardDef, Face, ManaCost, Players, Types};
-use crate::facade::ids::Slot;
+use crate::facade::ids::{Seat, Slot};
 use crate::facade::state::{CounterKind, Zone};
 use crate::facade::{CardTable, Choice, Decklist, Profile};
 
@@ -98,13 +104,41 @@ static GIANT: CardDef = CardDef {
     }],
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &THRONE, &BEAR, &WOLF, &GIANT]);
+/// "Them": the cards revealed that are still in your library.
+const REVEALED: Objects = Objects::RevealedBy(&Players::You);
+
+/// "Reveal the top ten cards of your library. Starting with the next opponent in turn order,
+/// each opponent chooses a different nonland card from among them. Put the chosen cards into
+/// your hand and the rest on the bottom of your library in a random order."
+static INSIGHTS: CardDef = CardDef {
+    name: "Test Insights",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        cost: ManaCost::new(0, [0; 6]),
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            reveal(top_of_library(&Players::You, 10)),
+            Effect::Choice(ChoiceEffect::DistinctByOpponentsAmong {
+                among: REVEALED,
+                filter: &nonland(),
+            }),
+            return_to_hand(those()),
+            put_into_library(REVEALED, LibraryPosition::BottomRandom),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+};
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &THRONE, &BEAR, &WOLF, &GIANT, &INSIGHTS]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (2, "Test Throne"),
     (2, "Test Bear"),
     (2, "Test Wolf"),
     (4, "Test Giant"),
+    (2, "Test Insights"),
 ];
 
 /// A game in `me`'s precombat main phase with `top` on top of their library, the first named
@@ -163,4 +197,51 @@ fn a_creature_card_below_the_revealed_cards_is_never_put_onto_the_battlefield() 
             .all(|&slot| g.s.definition_name(&g.t, slot) != GIANT.name),
         "no creature entered"
     );
+}
+
+/// A game of P0 and three opponents in which `nonland` and then lands are the top ten cards of
+/// P0's library, and P0 casts the test Insights.
+fn insights(nonland: &[&str]) -> (Pod, Vec<PodSlot>) {
+    let mut g = Pod::of(&CARDS, DECK, 4);
+    for _ in nonland.len()..10 {
+        g.give(Seat::P0, LAND.name, Zone::Library);
+    }
+    let named = nonland
+        .iter()
+        .map(|name| g.give(Seat::P0, name, Zone::Library))
+        .collect();
+    g.cast(Seat::P0, INSIGHTS.name);
+    (g, named)
+}
+
+/// Each opponent from the caster's left chooses a card nobody has chosen, and the chosen cards
+/// go to the caster's hand while the fourth stays in the library.
+#[test]
+fn each_opponent_in_turn_order_chooses_a_different_revealed_card() {
+    let (mut g, cards) = insights(&[BEAR.name, WOLF.name, GIANT.name, THRONE.name]);
+    for (seat, pick) in [(Seat::P1, 2), (Seat::P2, 0)] {
+        let d = g.settle();
+        assert_eq!(d.player, seat);
+        choose_object(&mut g, &d, cards[pick]);
+    }
+    let d = g.settle();
+    assert_eq!(d.player, Seat::P3);
+    assert!(!pod_offered(&d).contains(&cards[2]));
+    assert!(!pod_offered(&d).contains(&cards[0]));
+    choose_object(&mut g, &d, cards[1]);
+    g.settle();
+    let zones: Vec<Zone> = cards.iter().map(|&slot| g.s.object(slot).zone()).collect();
+    assert_eq!(zones, [Zone::Hand, Zone::Hand, Zone::Hand, Zone::Library]);
+}
+
+/// With fewer nonland cards than opponents, all of them are chosen.
+#[test]
+fn with_fewer_nonland_cards_than_opponents_all_are_chosen() {
+    let (mut g, cards) = insights(&[BEAR.name, WOLF.name]);
+    let d = g.settle();
+    assert_eq!(d.player, Seat::P1);
+    choose_object(&mut g, &d, cards[1]);
+    g.settle();
+    let zones: Vec<Zone> = cards.iter().map(|&slot| g.s.object(slot).zone()).collect();
+    assert_eq!(zones, [Zone::Hand, Zone::Hand]);
 }

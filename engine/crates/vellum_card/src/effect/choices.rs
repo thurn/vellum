@@ -392,6 +392,11 @@ pub enum ChoiceEffect {
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     /// [CR 118.6]: https://yawgatog.com/resources/magic-rules/#R1186
     PayItsManaCostOrSacrifice { players: Players, among: Filter },
+    /// "Sacrifice it unless you pay its mana cost reduced by {less}": the controller of the effect
+    /// pays the mana cost of each permanent `of` names with `less` of its generic mana gone, or
+    /// sacrifices it. Only generic mana is reduced (see CR 118.7a), an {X} is 0, and one with no
+    /// mana cost can't be paid for (see CR 118.6). Flash.
+    PayItsReducedManaCostOrSacrifice { of: Objects, less: u8 },
     /// "For each player, you choose from among the permanents that player controls an artifact
     /// and a creature. Then each player sacrifices all other nonland permanents they control":
     /// the controller of the effect keeps one of each player's permanents `choose_from` accepts
@@ -610,6 +615,24 @@ pub enum ChoiceEffect {
     /// your graveyard that hasn't been chosen." The outcome is every card chosen (CR 101.4,
     /// 608.2d). Rejoin the Fight.
     DistinctByOpponents(&'static Filter),
+    /// "Starting with the next opponent in turn order, each opponent chooses a different [filter]
+    /// card from among them": [`ChoiceEffect::DistinctByOpponents`] of the cards `among` names.
+    /// The outcome is every card chosen (CR 101.4, 608.2d). Manifold Insights.
+    DistinctByOpponentsAmong {
+        among: Objects,
+        filter: &'static Filter,
+    },
+    /// "Choose a [filter] permanent you don't control, then each other player chooses a [filter]
+    /// permanent they don't control that hasn't been chosen this way." The controller of the effect
+    /// chooses first, then the others in turn order from the active player, and a player with
+    /// nothing left is skipped. The outcome is every permanent chosen (CR 101.4, 608.2d). Fortunate
+    /// Few.
+    EachChoosesUnchosenOfOthers(Filter),
+    /// "Each player chooses a creature type and [any number of] cards of that type from their
+    /// graveyard": each player in turn order from the active player chooses a type and then any
+    /// number of their own cards that have it. The outcome is every card chosen, for the next
+    /// instruction to move at once (CR 101.4, 608.2d). Grave Sifter.
+    EachChoosesCreatureTypeThenCards,
     /// "Each [player] chooses a [among] they control." Each player chooses in turn order against
     /// the same game, and the outcome is every permanent chosen (CR 101.4, 608.2d). Summon:
     /// Valefor.

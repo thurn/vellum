@@ -730,6 +730,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::FirstWilling(..)
         | Effect::FirstToPay { .. }
         | Effect::ControlPlayer(..)
+        | Effect::ControlPlayerBy { .. }
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep
         | Effect::OnStack(_)

@@ -90,6 +90,17 @@ impl TargetSpec {
         }
     }
 
+    /// "[Permanent] of an opponent's choice": the caster picks an opponent as they cast the spell,
+    /// and that opponent picks the target among the permanents `filter` accepts, read from the
+    /// caster's side (see CR 601.2c). Volcanic Offering.
+    #[must_use]
+    pub const fn permanent_of_opponents_choice(filter: Filter) -> TargetSpec {
+        TargetSpec {
+            chosen_by_opponent: Some(OpponentsChoice::Any),
+            ..TargetSpec::permanent(filter)
+        }
+    }
+
     /// "[That player] chooses target creature one of their opponents controls": the player the
     /// triggered ability carries chooses the target, among the creatures their opponents control
     /// ([CR 115.1]): "Some spells and abilities require their controller to choose one or more

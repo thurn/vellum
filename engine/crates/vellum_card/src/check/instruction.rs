@@ -113,6 +113,7 @@ impl Scope<'_> {
                 | crate::StackEffect::CopyForEachPermanentOrPlayer(of)
                 | crate::StackEffect::CounterThenMayCopy { spell: of, .. }
                 | crate::StackEffect::CounterToLibraryEnd(of)
+                | crate::StackEffect::CounterToLibraryBottom(of)
                 | crate::StackEffect::CounterOntoBattlefield(of, _)
                 | crate::StackEffect::ExileRemembered { spell: of, .. },
             ) => {
@@ -768,6 +769,7 @@ impl Scope<'_> {
             | Effect::RingTempts(_)
             | Effect::LoseGame(_)
             | Effect::ControlPlayer(..)
+            | Effect::ControlPlayerBy { .. }
             | Effect::RestartGame { .. }
             | Effect::EndTurn
             | Effect::AdditionalStep(_)

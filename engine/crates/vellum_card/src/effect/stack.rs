@@ -208,6 +208,9 @@ pub enum StackEffect {
     /// the top or bottom of its owner's library instead of into that player's graveyard." The
     /// controller of this effect chooses, not the spell's owner. Hinder.
     CounterToLibraryEnd(Objects),
+    /// "Counter [spell]. If that spell is countered this way, put it on the bottom of its owner's
+    /// library instead of into that player's graveyard." Spell Crumple.
+    CounterToLibraryBottom(Objects),
     /// "Counter [spell]. If [a spell of one of these types] is countered this way, put that card
     /// onto the battlefield under your control instead of into its owner's graveyard"
     /// ([CR 614.1a]): "Effects that use the word “instead” are replacement effects." Only a
@@ -312,6 +315,7 @@ impl StackEffect {
             | StackEffect::CounterAbilities(_)
             | StackEffect::CounterThenMayCopy { .. }
             | StackEffect::CounterToLibraryEnd(_)
+            | StackEffect::CounterToLibraryBottom(_)
             | StackEffect::CopyForPaidTargets(_)
             | StackEffect::CopyForOtherOpponents
             | StackEffect::RetargetAnyOthers

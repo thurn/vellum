@@ -27,6 +27,36 @@ pub(crate) fn control_player_instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let controller = run.resolution().entry.controller();
     let named = run.scene().players(players);
+    control_by(run, controller, named, span)
+}
+
+/// [`Effect::ControlPlayerBy`](vellum_card::Effect::ControlPlayerBy): the same, by the player
+/// `controller` names. A target that is illegal names nobody, so nothing is controlled (see
+/// CR 608.2b).
+#[cold]
+#[inline(never)]
+pub(crate) fn control_player_by_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    controller: Players,
+    player: Players,
+    span: ControlSpan,
+) -> Result<Outcome<L>, Full> {
+    let named = run.scene().players(player);
+    // A player who has left the game controls nobody (see CR 800.4b).
+    let controller = run.scene().players(controller).sole();
+    let Some(controller) = controller.filter(|&seat| run.state().players().contains(seat)) else {
+        return Outcome::of(Bitboard::EMPTY, 0);
+    };
+    control_by(run, controller, named, span)
+}
+
+/// An effect on each player `named`, which `controller` controls.
+fn control_by<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    controller: crate::ids::Seat,
+    named: crate::PlayerSet,
+    span: ControlSpan,
+) -> Result<Outcome<L>, Full> {
     if matches!(
         span,
         ControlSpan::ThisResolution | ControlSpan::ThatSpellResolving

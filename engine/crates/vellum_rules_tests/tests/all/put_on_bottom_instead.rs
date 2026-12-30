@@ -7,12 +7,17 @@ use vellum_card::prelude::{
     discard_cards, each_player, hand_of, mill, modify, nontoken, permanents, you,
 };
 
+use vellum_card::LibraryPosition;
+use vellum_card::effect::build::{
+    counter_to_library_bottom, put_into_library, sequence, target, this,
+};
+
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::card::Purpose;
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Event;
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile, Scratch};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, Scratch};
 
 static WHEEL: CardDef = card(
     "Test Wheel",
@@ -339,4 +344,64 @@ fn a_dying_creatures_owner_chooses_between_it_and_an_exile() {
         g.pick(Opt::Object(if exile { rest } else { wheel }));
         assert_eq!(g.s.object(bear).zone(), zone);
     }
+}
+
+/// "Counter target spell. If that spell is countered this way, put it on the bottom of its
+/// owner's library instead. Put [this] on the bottom of its owner's library."
+static CRUMPLE: CardDef = card(
+    "Test Crumple",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell()
+            .target(&TargetSpec::spell())
+            .effect(&sequence(&[
+                counter_to_library_bottom(target()),
+                put_into_library(this(), LibraryPosition::Bottom),
+            ]))])],
+);
+
+static CRUMPLE_CARDS: CardTable = CardTable::new(&[&LAND, &NOTHING, &CRUMPLE]);
+const CRUMPLE_DECK: &Decklist = &[(20, LAND.name), (4, NOTHING.name), (4, CRUMPLE.name)];
+
+/// Casts a spell of the active player's and `crumples` Crumples of the other's, each aimed at
+/// the first spell, and resolves them all.
+fn crumpled(crumples: usize) -> (Game, Slot, Vec<Slot>) {
+    let mut g = Game::with(&CRUMPLE_CARDS, CRUMPLE_DECK, Profile::EXACT);
+    let spell = g.give(g.me, NOTHING.name, Zone::Hand);
+    let held: Vec<Slot> = (0..crumples)
+        .map(|_| g.give(g.them, CRUMPLE.name, Zone::Hand))
+        .collect();
+    g.main(g.me);
+    g.pick(cast(spell));
+    // The caster passes with their spell on the stack.
+    g.choose(Choice(0));
+    for &crumple in &held {
+        g.pick(cast(crumple));
+        if g.current().kind == DecisionKind::Target {
+            g.pick_object(spell);
+        }
+    }
+    while !g.s.stack().is_empty() {
+        g.choose(Choice(0));
+    }
+    (g, spell, held)
+}
+
+#[test]
+fn the_countered_spell_and_the_counter_both_go_to_the_bottom_of_their_owners_libraries() {
+    let (g, spell, held) = crumpled(1);
+    assert_eq!(bottom(&g, g.me, 1), [spell]);
+    assert_eq!(bottom(&g, g.them, 1), [held[0]]);
+    assert!(g.s.graveyard(g.me).is_empty() && g.s.graveyard(g.them).is_empty());
+}
+
+/// The second Crumple has no target left as it would resolve, so it goes to the graveyard and
+/// not to the bottom.
+#[test]
+fn a_crumple_whose_target_has_gone_does_not_go_to_the_bottom() {
+    let (g, spell, held) = crumpled(2);
+    assert_eq!(bottom(&g, g.me, 1), [spell]);
+    assert_eq!(bottom(&g, g.them, 1), [held[1]]);
+    assert_eq!(g.s.graveyard(g.them), [held[0]]);
 }

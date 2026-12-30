@@ -438,6 +438,7 @@ impl Effect {
             | Effect::FirstWilling(..)
             | Effect::FirstToPay { .. }
             | Effect::ControlPlayer(..)
+            | Effect::ControlPlayerBy { .. }
             | Effect::ExtraTurn(..)
             | Effect::AdditionalStep(_)
             | Effect::AdditionalStepPhases(..)

@@ -51,10 +51,15 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             ..Operands::of_players(player)
         },
         ChoiceEffect::DistinctByOpponents(filter) => Operands::NONE.filter(Some(filter)),
+        ChoiceEffect::EachChoosesUnchosenOfOthers(filter)
+        | ChoiceEffect::EachMayChoosePermanent(filter) => Operands::NONE.filter(Some(filter)),
+        ChoiceEffect::DistinctByOpponentsAmong { among, filter } => {
+            Operands::of_objects(among).filter(Some(filter))
+        }
+        ChoiceEffect::PayItsReducedManaCostOrSacrifice { of, .. } => Operands::of_objects(of),
         ChoiceEffect::ChooseParty(players) => {
             Operands::of_players(players).filter(Some(&Filter::PARTY_MEMBER))
         }
-        ChoiceEffect::EachMayChoosePermanent(filter) => Operands::NONE.filter(Some(filter)),
         ChoiceEffect::ExilePair(first, second) => Operands {
             also: Some(second),
             ..Operands::NONE.filter(Some(first))
@@ -120,7 +125,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::ReturnByPermanentType { .. }
         | ChoiceEffect::ReturnWithinPower { .. }
         | ChoiceEffect::EachPlayerChoosesCreatureType { .. }
-        | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }) => chosen::held(c),
+        | ChoiceEffect::EachPlayerChoosesCreatureTypeSparing { .. }
+        | ChoiceEffect::EachChoosesCreatureTypeThenCards) => chosen::held(c),
         ChoiceEffect::AttachToEach {
             recipients,
             from: _,

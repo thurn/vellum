@@ -1,10 +1,11 @@
 //! Choices made across several players as an instruction resolves:
 //! [`ChoiceEffect::DistinctByOpponents`], [`ChoiceEffect::EachChoosesOwn`],
+//! [`ChoiceEffect::EachChoosesUnchosenOfOthers`],
 //! [`ChoiceEffect::DiscardOrSacrifice`], and [`ChoiceEffect::TemptWithTokens`].
 //!
 //! Implements: none. APNAP choice order, discard, sacrifice, and token rules belong to their owning modules.
 
-use vellum_card::{Amount, Arrival, CardDef, Filter, Players, Prompt, Purpose};
+use vellum_card::{Amount, Arrival, CardDef, Filter, Objects, Players, Prompt, Purpose};
 use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::event::Event;
@@ -20,12 +21,14 @@ use crate::layout::Layout;
 use crate::state::{Zone, ZoneKey};
 
 /// "Starting with the next opponent in turn order, each opponent chooses a [matching] card in
-/// your graveyard that hasn't been chosen." Opponents with no remaining matching card are skipped.
-/// The outcome is every card chosen, for the next instruction to move together.
+/// your graveyard that hasn't been chosen", or of the cards `among` names, such as revealed ones.
+/// Opponents with no remaining matching card are skipped. The outcome is every card chosen, for
+/// the next instruction to move together.
 #[cold]
 #[inline(never)]
 pub(super) fn distinct_by_opponents<L: Layout>(
     run: &mut Run<'_, '_, L>,
+    among: Option<Objects>,
     filter: &'static Filter,
 ) -> Result<Outcome<L>, Stop> {
     let you = run.you();
@@ -34,10 +37,11 @@ pub(super) fn distinct_by_opponents<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let first = run.state().next_player(you);
-    let graveyard = run.state().zone(ZoneKey::Of(you, Zone::Graveyard));
-    let candidates = run
-        .scene()
-        .passing(run.state().only_cards(graveyard), *filter);
+    let cards = match among {
+        Some(objects) => run.scene().objects(objects),
+        None => run.state().zone(ZoneKey::Of(you, Zone::Graveyard)),
+    };
+    let candidates = run.scene().passing(run.state().only_cards(cards), *filter);
     if candidates.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -87,6 +91,60 @@ pub(super) fn each_chooses_own<L: Layout>(
         })?;
         chosen.insert(picked);
         // Every player learns the choice before the next is made (see CR 101.4).
+        let source_controller = run.resolution().entry.controller();
+        let game = run.game();
+        game.sink.note(Event::PermanentAffected {
+            object: game.state.object_ref(picked),
+            controller: player,
+            source_controller,
+            impact: None,
+        });
+    }
+    Ok(Outcome::acted_on(run.state(), chosen))
+}
+
+/// "Choose a [filter] permanent you don't control, then each other player chooses a [filter]
+/// permanent they don't control that hasn't been chosen this way." You choose first, then the
+/// other players in turn order from the active player, each knowing the choices before theirs
+/// (see CR 101.4, see CR 608.2d). A player with nothing left to choose is skipped. The outcome is
+/// every permanent chosen.
+#[cold]
+#[inline(never)]
+pub(super) fn each_chooses_unchosen_of_others<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    filter: Filter,
+) -> Result<Outcome<L>, Stop> {
+    let game = run.game();
+    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+    let permanents = run.state().permanents().slots();
+    let candidates = run.scene().passing(permanents, filter);
+    if candidates.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let you = run.you();
+    let mut others = run.state().players();
+    others.remove(you);
+    let active = run.state().turn().active();
+    let order: Vec<_> = core::iter::once(you)
+        .chain(run.state().players_in_turn_order_from(active, others))
+        .collect();
+    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let mut chosen = Bitboard::EMPTY;
+    for player in order {
+        if !run.state().players().contains(player) {
+            continue;
+        }
+        let left = (candidates & !chosen).filter(|slot| run.state().controller(slot) != player);
+        if left.is_empty() {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
+        let picked = resolution.described_by(filter, |resolution| {
+            choices::pick(game, resolution, player, left, prompt)
+        })?;
+        // One token of a stack of them is chosen, and the rest stay choosable.
+        let picked = crate::zones::tokens::stack::split_one(game.state, game.sink, picked)?;
+        chosen.insert(picked);
         let source_controller = run.resolution().entry.controller();
         let game = run.game();
         game.sink.note(Event::PermanentAffected {

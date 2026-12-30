@@ -9,17 +9,18 @@ use crate::Other as _;
 use crate::SHARED_ZONES_FORMAT;
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{
-    choose_cards, choose_one_of_each, except_those, exile, permanents, put_into_library, sequence,
-    those,
+    choose_cards, choose_one_of_each, except_those, exile, permanents, put_into_library,
+    return_to_hand, sequence, those,
 };
 use vellum_card::{
-    Ability, CardDef, Cost, Face, Filter, LibraryPosition, ObjectAbility, Objects, Players, Prompt,
-    Purpose, Types,
+    Ability, CardDef, ChoiceEffect, Cost, Effect, Face, Filter, LibraryPosition, ManaCost,
+    ObjectAbility, Objects, Players, Prompt, Purpose, Subtype, Subtypes, Types,
 };
 
 use super::cast::Game;
+use super::target_chosen_by_another::Pod;
 use super::{LAND, begin};
-use crate::facade::ids::Slot;
+use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::{Event, Sink};
 use crate::facade::state::{State, Zone, ZoneKey};
 use crate::facade::zone::Place;
@@ -482,4 +483,96 @@ fn in_the_shared_deck_format_the_player_searches_and_arranges_the_one_library() 
     let exile = game.s.zone(ZoneKey::Of(me, Zone::Exile))
         | game.s.zone(ZoneKey::Of(game.them, Zone::Exile));
     assert_eq!(exile.count() as usize, rest);
+}
+
+/// "Each player chooses a creature type and returns any number of cards of that type from their
+/// graveyard to their hand."
+static SIFT: CardDef = vellum_card::card(
+    "Test Sift",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&sequence(&[
+            Effect::Choice(ChoiceEffect::EachChoosesCreatureTypeThenCards),
+            return_to_hand(those()),
+        ]))])],
+);
+
+static ELF: CardDef = vellum_card::card(
+    "Test Elf",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .subtypes(Subtypes::of(&[Subtype::Elf]))
+        .power_toughness(1, 1)],
+);
+static GOBLIN: CardDef = vellum_card::card(
+    "Test Goblin",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .subtypes(Subtypes::of(&[Subtype::Goblin]))
+        .power_toughness(1, 1)],
+);
+/// A card of a creature type that is no creature card.
+static KIN: CardDef = vellum_card::card(
+    "Test Kin",
+    &[Face::EMPTY
+        .types(Types::KINDRED.union(Types::SORCERY))
+        .subtypes(Subtypes::of(&[Subtype::Elf]))],
+);
+
+static SIFT_CARDS: CardTable = CardTable::new(&[&LAND, &SIFT, &ELF, &GOBLIN, &KIN]);
+const SIFT_DECK: &Decklist = &[
+    (30, "Test Land"),
+    (2, "Test Sift"),
+    (4, "Test Elf"),
+    (4, "Test Goblin"),
+    (4, "Test Kin"),
+];
+
+/// Players choose in turn order from the active player, each a type and then any number of
+/// their own cards of it, none at all included, and the cards return together once all have.
+#[test]
+fn each_player_chooses_a_type_and_any_number_of_their_cards_return_together() {
+    let mut g = Pod::of(&SIFT_CARDS, SIFT_DECK, 4);
+    let elf = g.give(Seat::P0, ELF.name, Zone::Graveyard);
+    let kin = g.give(Seat::P0, KIN.name, Zone::Graveyard);
+    let goblin = g.give(Seat::P0, GOBLIN.name, Zone::Graveyard);
+    let theirs = g.give(Seat::P1, ELF.name, Zone::Graveyard);
+    g.s.board().set_active(Seat::P2);
+    g.cast(Seat::P0, SIFT.name);
+    let mut asked = Vec::new();
+    let mut returning = vec![elf, kin];
+    let mut shown = Vec::new();
+    loop {
+        let d = g.settle();
+        if d.kind == DecisionKind::Priority {
+            break;
+        }
+        let subtype = |i: u16| match d.candidates.option(Choice(i)) {
+            Some(Opt::Number(n)) => g.t.subtypes().subtype(u8::try_from(n).unwrap()),
+            _ => None,
+        };
+        if let Some(i) = (0..d.len() as u16).find(|&i| subtype(i) == Some(Subtype::Elf)) {
+            asked.push(d.player);
+            g.answer(Choice(i));
+        } else if d.player == Seat::P0 && !returning.is_empty() {
+            let card = returning.pop().unwrap();
+            g.pick(&d, Opt::Object(card));
+            shown.extend(g.revealed());
+            assert_eq!(g.s.object(kin).zone(), Zone::Graveyard, "not yet");
+        } else {
+            g.pick(&d, Opt::Done);
+        }
+    }
+    assert_eq!(asked, [Seat::P2, Seat::P3, Seat::P0, Seat::P1]);
+    shown.extend(g.revealed());
+    shown.sort_unstable();
+    let mut picked = vec![elf, kin];
+    picked.sort_unstable();
+    assert_eq!(shown, picked, "both choices were public");
+    let zones = [elf, kin, goblin, theirs].map(|slot| g.s.object(slot).zone());
+    assert_eq!(
+        zones,
+        [Zone::Hand, Zone::Hand, Zone::Graveyard, Zone::Graveyard]
+    );
 }

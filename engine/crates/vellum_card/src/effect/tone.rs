@@ -56,6 +56,7 @@ impl Effect {
             | Effect::OnStack(
                 super::StackEffect::CounterThenMayCopy { spell: objects, .. }
                 | super::StackEffect::CounterToLibraryEnd(objects)
+                | super::StackEffect::CounterToLibraryBottom(objects)
                 | super::StackEffect::CounterOntoBattlefield(objects, _)
                 | super::StackEffect::ExileRemembered { spell: objects, .. },
             )
@@ -283,6 +284,7 @@ impl Effect {
             | Effect::Mill { player, .. }
             | Effect::LoseGame(player)
             | Effect::ControlPlayer(player, _)
+            | Effect::ControlPlayerBy { player, .. }
             | Effect::SacrificeChosen { player, .. } => {
                 if is_target_player(player, target) {
                     ToneAcc::One(TargetTone::Harmful)

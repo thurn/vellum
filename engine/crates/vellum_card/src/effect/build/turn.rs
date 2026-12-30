@@ -30,6 +30,15 @@ pub const fn control_player_as_it_resolves(player: Players) -> Effect {
     Effect::ControlPlayer(player, ControlSpan::ThatSpellResolving)
 }
 
+/// [`Effect::ControlPlayerBy`]: "[controller] controls [player] during [player]'s next turn".
+pub const fn controls_next_turn(controller: Players, player: Players) -> Effect {
+    Effect::ControlPlayerBy {
+        controller,
+        player,
+        span: ControlSpan::NextTurn,
+    }
+}
+
 /// [`Effect::ExtraTurn`]: "[player] takes an extra turn after this one".
 pub const fn extra_turn(player: Players) -> Effect {
     Effect::ExtraTurn(player, None)

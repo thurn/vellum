@@ -63,6 +63,10 @@ impl Ctx {
             | ChoiceEffect::CastWithinOrHand { .. }
             | ChoiceEffect::CastCounteredInExile
             | ChoiceEffect::DistinctByOpponents(_)
+            | ChoiceEffect::DistinctByOpponentsAmong { .. }
+            | ChoiceEffect::EachChoosesUnchosenOfOthers(_)
+            | ChoiceEffect::EachChoosesCreatureTypeThenCards
+            | ChoiceEffect::PayItsReducedManaCostOrSacrifice { .. }
             | ChoiceEffect::EachChoosesOwn { .. }
             | ChoiceEffect::EachMayChoosePermanent(_)
             | ChoiceEffect::ExilePair(..)
@@ -625,6 +629,12 @@ impl Ctx {
         }
         if let Some(clauses) =
             (self.pile_sacrificed(effects)).or_else(|| self.only_piles_in_combat(effects))
+        {
+            return Some(clauses);
+        }
+        if let Some(clauses) = (self.each_controls_the_other(effects))
+            .or_else(|| self.own_types_returned(effects))
+            .or_else(|| self.opponents_chose_of_revealed(effects))
         {
             return Some(clauses);
         }

@@ -351,6 +351,7 @@ impl Effect {
             | Effect::RingTempts(_)
             | Effect::LoseGame(_)
             | Effect::ControlPlayer(..)
+            | Effect::ControlPlayerBy { .. }
             | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)

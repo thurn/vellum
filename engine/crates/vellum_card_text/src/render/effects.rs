@@ -623,6 +623,15 @@ impl Ctx {
             ],
             Effect::ExtraTurn(player, ability) => self.extra_turn(player, ability),
             Effect::ControlPlayer(player, span) => self.control_player(player, span),
+            Effect::ControlPlayerBy {
+                controller, player, ..
+            } => {
+                let controller = self.player(controller);
+                let player = self.player(player);
+                vec![format!(
+                    "{controller} controls {player} during their next turn"
+                )]
+            }
             Effect::Subgame => vec![
                 "players play a Magic subgame, using their libraries as their decks".to_owned(),
             ],

@@ -61,6 +61,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::OnStack(
             crate::StackEffect::CounterThenMayCopy { spell: objects, .. }
             | crate::StackEffect::CounterToLibraryEnd(objects)
+            | crate::StackEffect::CounterToLibraryBottom(objects)
             | crate::StackEffect::CounterOntoBattlefield(objects, _)
             | crate::StackEffect::ExileRemembered { spell: objects, .. }
             | crate::StackEffect::PutRemembered { card: objects, .. },
@@ -316,6 +317,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::FirstWilling(..)
         | Effect::FirstToPay { .. }
         | Effect::ControlPlayer(..)
+        | Effect::ControlPlayerBy { .. }
         | Effect::RestartGame { .. }
         | Effect::EndTurn
         | Effect::AdditionalStep(_)

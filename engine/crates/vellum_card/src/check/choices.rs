@@ -196,6 +196,10 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::CastCounteredInExile
         | ChoiceEffect::RevealUntilMatches { .. }
         | ChoiceEffect::DistinctByOpponents(_)
+        | ChoiceEffect::DistinctByOpponentsAmong { .. }
+        | ChoiceEffect::EachChoosesUnchosenOfOthers(_)
+        | ChoiceEffect::EachChoosesCreatureTypeThenCards
+        | ChoiceEffect::PayItsReducedManaCostOrSacrifice { .. }
         | ChoiceEffect::EachChoosesOwn { .. }
         | ChoiceEffect::EachMayChoosePermanent(_)
         | ChoiceEffect::ExilePair(..)
