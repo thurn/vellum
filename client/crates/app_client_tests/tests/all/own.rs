@@ -543,6 +543,7 @@ fn a_blockers_crescent_is_in_the_tables_band() {
         &creature(Side::OPPONENT, |card| {
             card.combat = Some(Combat::Blocking {
                 attacker: Some(ObjectId(7)),
+                additional: Vec::new(),
             });
         }),
         0,
@@ -571,6 +572,7 @@ fn a_blocker_does_not_slide_toward_its_dead_attacker() {
         blocker.types = vec![CardType::Creature];
         blocker.combat = Some(Combat::Blocking {
             attacker: dead.then_some(attacker),
+            additional: Vec::new(),
         });
         let frame = show(&mut client(), &view, 0);
         (frame.draws.iter())
@@ -743,6 +745,7 @@ fn enhanced_combat_emits_vfx_sparks_and_ambient_motion_and_steps_down_cleanly() 
         &creature(Side::OPPONENT, |card| {
             card.combat = Some(Combat::Blocking {
                 attacker: Some(ObjectId(7)),
+                additional: Vec::new(),
             });
         }),
         300 * MS,

@@ -39,23 +39,60 @@ impl Builder<'_> {
     /// creature"): each record says so with no motion, and the line between them begins.
     pub(super) fn block(&mut self, blocker: ObjectId, attacker: ObjectId, cause: Option<Subject>) {
         if let Some(mut object) = self.permanent(blocker) {
-            let blocking = Some(Combat::Blocking {
-                attacker: Some(attacker),
-            });
-            if object.combat != blocking {
-                object.combat = blocking;
-                let fact = Fact::Object { object };
-                self.emit(Act::Set { fact }, cause);
+            if let Some(Combat::Blocking {
+                attacker: Some(first),
+                additional,
+            }) = &mut object.combat
+            {
+                if *first != attacker && !additional.contains(&attacker) {
+                    additional.push(attacker);
+                    self.set_combat_object(object, cause);
+                }
+            } else {
+                object.combat = Some(Combat::Blocking {
+                    attacker: Some(attacker),
+                    additional: Vec::new(),
+                });
+                self.set_combat_object(object, cause);
             }
         }
-        if let Some(mut object) = self.permanent(attacker)
-            && let Some(Combat::Attacking { blocked, .. }) = &mut object.combat
-            && !*blocked
-        {
-            *blocked = true;
-            let fact = Fact::Object { object };
-            self.emit(Act::Set { fact }, cause);
+        self.set_blocked(attacker, true, cause);
+    }
+
+    /// An effect replaces the whole assignment, including any blocks of a band.
+    pub(super) fn change_blocks(
+        &mut self,
+        blocker: ObjectId,
+        attackers: &[ObjectId],
+        cause: Option<Subject>,
+    ) {
+        if let Some(mut object) = self.permanent(blocker) {
+            object.combat = attackers
+                .split_first()
+                .map(|(&first, rest)| Combat::Blocking {
+                    attacker: Some(first),
+                    additional: rest.to_vec(),
+                });
+            self.set_combat_object(object, cause);
         }
+        for &slot in attackers {
+            self.set_blocked(slot, true, cause);
+        }
+    }
+
+    pub(super) fn set_blocked(&mut self, slot: ObjectId, value: bool, cause: Option<Subject>) {
+        if let Some(mut object) = self.permanent(slot)
+            && let Some(Combat::Attacking { blocked, .. }) = &mut object.combat
+            && *blocked != value
+        {
+            *blocked = value;
+            self.set_combat_object(object, cause);
+        }
+    }
+
+    fn set_combat_object(&mut self, object: ObjectView, cause: Option<Subject>) {
+        let fact = Fact::Object { object };
+        self.emit(Act::Set { fact }, cause);
     }
 
     /// Every permanent leaves combat as a step that is not combat's begins

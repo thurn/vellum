@@ -447,6 +447,10 @@ impl<'a> Builder<'a> {
             &GameEvent::Block {
                 blocker, attacker, ..
             } => self.block(blocker, attacker, cause),
+            GameEvent::BlocksChanged { blocker, attackers } => {
+                self.change_blocks(*blocker, attackers, cause);
+            }
+            &GameEvent::Unblocked { attacker } => self.set_blocked(attacker, false, cause),
             &GameEvent::StepBegins { step, active } => self.step_begins(i, step, active),
             &GameEvent::TurnedFaceUp { slot } => self.turn_up(slot, cause),
             &GameEvent::GainControl { slot, player } => self.gain_control(slot, player, cause),

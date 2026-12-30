@@ -608,6 +608,7 @@ fn the_table_sets_and_the_stage_dwells_and_announces() {
     let blocker = ObjectView::from(ObjectRecord {
         combat: Some(Combat::Blocking {
             attacker: Some(ObjectId(12)),
+            additional: Vec::new(),
         }),
         ..creature(9, "Hill Giant", 3, 3).into_record()
     });

@@ -13,6 +13,7 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::replacement::event::{Event, Sink};
 use crate::state::State;
 use crate::table::Capability;
 
@@ -38,7 +39,7 @@ pub(super) fn instruction<L: Layout>(
     let s = &mut *game.state;
     let t = game.table;
     let blocker_ref = s.object_ref(blocker_slot);
-    unblock(s, blocker);
+    unblock(s, game.sink, blocker);
     layers::refresh(s, t, game.sink)?;
     let candidates =
         if s.is_current(blocker_ref) && s.derived(blocker_slot).types.contains(Types::CREATURE) {
@@ -81,18 +82,33 @@ pub(super) fn instruction<L: Layout>(
 /// creature blocked this combat unblocked (see [CR 509.1h]).
 ///
 /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
-fn unblock<L: Layout>(s: &mut State<L>, blocker: Permanent<L>) {
+fn unblock<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>, blocker: Permanent<L>) {
     let blocker_slot = blocker.slot();
     let blocker_ref = s.object_ref(blocker_slot);
     let was_blocking = s.object(blocker_slot).blocked_attackers();
     s.remove_from_combat(blocker);
+    if sink.records() {
+        sink.together();
+        sink.note(Event::BlocksChanged {
+            blocker: blocker_ref,
+            attackers: Bitboard::EMPTY,
+        });
+    }
     for atk_slot in was_blocking.iter() {
         if s.object(atk_slot).is_attacking()
             && !s.was_blocked_by_other_this_combat(atk_slot, blocker_ref)
             && let Some(atk) = s.permanent_at(atk_slot)
         {
             s.become_unblocked(atk);
+            if sink.records() {
+                sink.note(Event::Unblocked {
+                    attacker: s.object_ref(atk_slot),
+                });
+            }
         }
+    }
+    if sink.records() {
+        sink.apart();
     }
 }
 
@@ -108,7 +124,8 @@ pub(super) fn remove_unblocking<L: Layout>(
     let mut removed = Bitboard::EMPTY;
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         removed.insert(permanent.slot());
-        unblock(run.game().state, permanent);
+        let game = run.game();
+        unblock(game.state, game.sink, permanent);
     }
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;

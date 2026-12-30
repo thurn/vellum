@@ -5,6 +5,7 @@
 mod affected;
 mod attachments;
 mod awaken;
+mod blocks;
 mod designations;
 mod firebending;
 

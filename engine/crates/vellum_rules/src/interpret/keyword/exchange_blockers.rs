@@ -65,6 +65,14 @@ pub(super) fn instruction<L: Layout>(
             moved.insert(blocker.slot());
         }
     }
+    if game.sink.records() {
+        game.sink.together();
+        let mut left = s.permanents_in(moved);
+        while let Some(blocker) = s.next_permanent(&mut left) {
+            combat::undeclared::note_assignment(s, game.sink, blocker.slot());
+        }
+        game.sink.apart();
+    }
     // A static ability may ask which creatures block which.
     layers::refresh(s, t, game.sink)?;
     Ok(Outcome::acted_on(run.state(), moved))

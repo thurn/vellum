@@ -213,9 +213,12 @@ impl Display for Status<'_> {
                     write!(f, " #{walker}")?;
                 }
             }
-            Some(Combat::Blocking { attacker }) => {
+            Some(Combat::Blocking {
+                attacker,
+                additional,
+            }) => {
                 f.write_str(" blocking")?;
-                if let Some(attacker) = attacker {
+                for attacker in attacker.iter().chain(additional) {
                     write!(f, " #{attacker}")?;
                 }
             }
