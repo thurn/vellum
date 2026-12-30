@@ -15,6 +15,7 @@ rust/engine/Cargo.toml as its manifest.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -331,6 +332,24 @@ def test_ignite_integration_prebuild_skips_packages_with_no_selected_suite() -> 
         args[args.index("--workspace") :] = ["-p", "ignite_sim"]
         assert gate_targets.main(args) == 0
     nextest.assert_not_called()
+
+
+def test_ignite_integration_prebuild_builds_every_binary_its_listing_names() -> None:
+    family = families()["ignite-integration"]
+    named = set(re.findall(r"binary_id\(=([\w:]+)\)", family["list"]))
+    build = tables("product")[family["needs"][0]]["build"].split()
+    args = build[build.index("integration") :]
+    args[args.index("{packages}") : args.index("{packages}") + 1] = [
+        *["-p", "ignite_daemon"],
+        *["-p", "ignite_cli"],
+    ]
+    inventory = [{"name": "ignite_cli"}, {"name": "ignite_daemon"}]
+    command = gate_targets.command(args, inventory)
+
+    # A cold prebuild has no test names yet, and the listing that follows it
+    # discovers tests in both binaries, so neither harness can be left out.
+    assert named == {"ignite_cli::integration", "ignite_daemon"}
+    assert command[3:6] == ["--lib", "--test", "integration"]
 
 
 def test_a_target_name_that_members_share_is_passed_to_cargo_once() -> None:
