@@ -33,6 +33,16 @@ ATTACK_COST: re.Pattern[str] = re.compile(
     r"can't attack you( or planeswalkers you control)? unless their controller pays",
     re.I,
 )
+# "... unless their controller pays {X} ..., where X is the number of basic land types among lands you
+# control.": XMage asks for nothing while that player controls no such land.
+DOMAIN_COST: re.Pattern[str] = re.compile(
+    r"unless their controller pays \{X\}[^.]*, "
+    r"where X is the number of basic land types among lands you control",
+    re.I,
+)
+BASIC_LANDS: frozenset[str] = frozenset(
+    {"Plains", "Island", "Swamp", "Mountain", "Forest"}
+)
 # "Each creature with one or more counters on it can't attack you ...", asked of those alone.
 COUNTER_COST: re.Pattern[str] = re.compile(
     r"with one or more counters on it can't attack you( or planeswalkers you control)? "
@@ -113,6 +123,10 @@ def attack_costs(
         if cost is None or (planeswalker and cost.group(1) is None):
             continue
         if permanent.get("tapped") and WHILE_UNTAPPED.search(text):
+            continue
+        if DOMAIN_COST.search(text) and not any(
+            other["card"] in BASIC_LANDS for other in battlefield
+        ):
             continue
         count += 1
     return count

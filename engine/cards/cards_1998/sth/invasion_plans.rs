@@ -5,6 +5,7 @@
 //! All creatures block each combat if able.
 //! The attacking player chooses how each creature blocks each combat.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

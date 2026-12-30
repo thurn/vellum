@@ -38,8 +38,8 @@ pub enum Assigns {
     /// "Rather than the attacking player, you assign the combat damage of each creature attacking
     /// you. You can divide that creature's combat damage as you choose among any of the creatures
     /// blocking it": the controller of the ability assigns it for each blocked attacker among
-    /// these, in place of the attacker's controller ([CR 510.1c]): "Otherwise, it assigns its combat
-    /// damage to those creatures divided as its controller chooses among them." All of it goes to
+    /// these, in place of the attacker's controller ([CR 510.1c]): it "assigns its combat damage to
+    /// those creatures divided as its controller chooses among them." All of it goes to
     /// creatures blocking the attacker, even of an attacker with trample. The filter says which
     /// attackers, as [`crate::Filter::AttackingPlayer`] of "you" leaves out those attacking a
     /// planeswalker. Defensive Formation.

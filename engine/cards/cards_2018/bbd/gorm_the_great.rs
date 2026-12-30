@@ -7,6 +7,7 @@
 //! Vigilance
 //! Gorm must be blocked if able, and Gorm must be blocked by two or more creatures if able.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
