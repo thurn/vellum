@@ -376,6 +376,12 @@ pub(super) struct TestProgram {
     before: Option<(u64, std::time::SystemTime)>,
 }
 
+impl TestProgram {
+    pub(super) fn key(&self) -> super::growth::FlightKey {
+        (self.plan.request.clone(), self.plan.hash.clone())
+    }
+}
+
 fn stamp(path: &Path) -> io::Result<Option<(u64, std::time::SystemTime)>> {
     match fs::metadata(path) {
         Ok(file) => Ok(Some((file.len(), file.modified()?))),
@@ -656,12 +662,17 @@ impl super::BuildManager {
     /// answer its callers, since they may still be running the previous snapshot.
     pub(super) fn publish_program(&self, plan: &Plan) {
         let request = &plan.request;
+        // An edit while Cargo waited for cores or linked the program makes its
+        // contents uncertain. Do not answer a waiter with that executable.
+        if !self.unchanged(request, &plan.hash) {
+            return;
+        }
         if publish(
             &plan.path,
             &request.product,
             &plan.hash,
             &plan.product.programs,
-            self.unchanged(request, &plan.hash),
+            true,
         )
         .is_err()
         {

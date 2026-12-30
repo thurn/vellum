@@ -1622,7 +1622,14 @@ Rules for trees:
   cores waits for it: the build looks for such requests when it starts, and one
   Cargo command makes both programs. The sibling must have the same command
   apart from its `--bin`, unchanged inputs, and the same ticket, class and
-  session. Two builds that share a directory of compiled crates still take turns
+  session.
+- When a landing queues both a standalone program and integration tests for
+  cores, the tests go first if they can link the requested program at the same
+  input hash. The test product's `test_programs` maps each program to the
+  package whose tests link it. Ignite uses the program only if the tests built
+  successfully, replaced the executable and left its inputs unchanged. Otherwise
+  the standalone build still runs.
+- Two builds that share a directory of compiled crates still take turns
   while they compile, because Cargo locks it. Most `build-outputs` time is this:
   the second build reuses what the first one compiled. A request that waits
   looks at what was made each time a build in the tree succeeds. If its own

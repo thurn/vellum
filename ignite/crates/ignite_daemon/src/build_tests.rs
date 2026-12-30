@@ -48,6 +48,7 @@ struct Launched {
     /// While set, a build waits for cores until the test adds one to `granted`.
     cores_busy: bool,
     granted: usize,
+    grant_to: Option<&'static str>,
     /// The builds that wait for cores, and how often one gave its cores back.
     queued: usize,
     returned: usize,

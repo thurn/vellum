@@ -369,6 +369,15 @@ impl BuildManager {
                     // Observe the actual package selection, including a combined build and
                     // any separate retry after it fails, while we own the output directories.
                     let programs = self.test_programs(plan);
+                    if alone
+                        && !programs.is_empty()
+                        && plan.product.programs.is_empty()
+                        && crate::steps::class() == Some(super::Class::Land)
+                    {
+                        guard.flight.test_programs.get_or_init(|| {
+                            programs.iter().map(programs::TestProgram::key).collect()
+                        });
+                    }
                     let outcome = self.run(
                         plan,
                         &guard,

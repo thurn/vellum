@@ -90,7 +90,7 @@ impl TestLauncher {
         while self.with(|s| s.cores_busy) {
             held.give_up();
             self.with(|s| s.queued += 1);
-            self.wait_for(|s| s.granted > 0);
+            self.wait_for(|s| s.granted > 0 && s.grant_to.is_none_or(|arg| spec.args[1] == arg));
             self.with(|s| {
                 s.granted -= 1;
                 s.queued -= 1;

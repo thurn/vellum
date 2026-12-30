@@ -5720,5 +5720,10 @@
     "label": "Listing the `module` check at the landing gate now compares the tree with the fork point once, not twice: the boundary check takes the diff that the listing already read. On the same five-commit diff in a cloud container the listing went from 10 Git processes, two of them scans of the whole tree, to 8 with one scan, which saves about 70 ms of a warm 180 ms listing. Each replay of a landing runs this listing.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "When a landing queues both the scenario program and integration tests that link it, Ignite lets the tests take the cores first. The deterministic replay ran two Cargo commands before and one after. It still runs two when an input changes during compilation or the tests leave the old executable in place.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

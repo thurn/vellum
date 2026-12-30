@@ -324,3 +324,86 @@ impl crate::build::DiskRoom for Tight {
         thread::yield_now();
     }
 }
+
+/// Both commands queued behind another user's cores. Give the standalone program its
+/// grant first, even though the integration tests can link the same executable.
+#[test]
+fn a_landing_returns_the_first_grant_to_let_tests_link_its_program() {
+    use super::super::programs_tests::{integration_fixture, tool_contents_for_check, write_tool};
+
+    for (case, edit, replace) in [
+        ("matching", false, true),
+        ("edited", true, true),
+        ("untouched", false, false),
+    ] {
+        let f = integration_fixture(&format!("landing-grants-{case}"));
+        let steps = Steps::new(Arc::new(FakeClock::new(Timestamp::EPOCH)));
+        let land = steps.begin(
+            Kind::Verb("land".to_owned()),
+            Work {
+                class: Some(Class::Land),
+                ..Work::default()
+            },
+        );
+        let start = |product: &'static str, packages: Vec<String>| {
+            let (manager, land) = (f.manager.clone(), land.clone());
+            thread::spawn(move || {
+                let _entered = land.enter();
+                manager.ensure(&tree(), product, &packages)
+            })
+        };
+        write_tool(&f.dir, "previous");
+        f.launcher.with(|s| s.cores_busy = true);
+        let program = start("programs", vec![]);
+        f.launcher.wait_for(|s| s.queued == 1);
+        let tests = start("tests", names(&["b"]));
+        f.launcher.wait_for(|s| s.queued == 2);
+        f.launcher.with(|s| {
+            s.grant_to = Some("build");
+            s.granted = 1;
+        });
+        f.launcher.wait_for(|s| s.returned == 1 || s.active == 1);
+        let yielded = f.launcher.with(|s| s.returned == 1);
+        if !yielded {
+            write_tool(&f.dir, "standalone");
+            f.launcher.release_one();
+            f.launcher.wait_for(|s| s.active == 0);
+        }
+        f.launcher.with(|s| {
+            s.grant_to = None;
+            s.cores_busy = false;
+            s.granted = 1;
+        });
+        f.launcher.wait_for(|s| s.active == 1);
+        if replace {
+            write_tool(&f.dir, "integration tests");
+        }
+        if edit {
+            f.git.set_object("b", oid('2'));
+        }
+        f.launcher.release_one();
+        assert!(matches!(tests.join().unwrap(), BuildResult::Built { .. }));
+        let shared = replace && !edit;
+        if !shared {
+            write_tool(&f.dir, "standalone");
+        }
+        f.launcher.release_one();
+        let result = program.join().unwrap();
+        assert_eq!(
+            f.launcher.builds().len(),
+            if shared { 1 } else { 2 },
+            "{case}"
+        );
+        assert!(yielded, "{case}");
+        assert_eq!(result == BuildResult::Current, shared, "{case}");
+        let expected = if shared {
+            "integration tests"
+        } else {
+            "standalone"
+        };
+        assert_eq!(tool_contents_for_check(&f.dir), expected, "{case}");
+        if edit {
+            assert!(!f.manager.current(&tree(), "programs", &[]));
+        }
+    }
+}

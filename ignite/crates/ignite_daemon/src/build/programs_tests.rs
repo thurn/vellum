@@ -266,7 +266,7 @@ programs = ["target/debug/tool"]
     }
 }
 
-fn integration_fixture(name: &str) -> Fixture {
+pub(super) fn integration_fixture(name: &str) -> Fixture {
     let f = fixture(name, true);
     fs::create_dir_all(f.dir.join("checks")).unwrap();
     fs::write(

@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Condvar, Mutex, PoisonError, Weak};
+use std::sync::{Arc, Condvar, Mutex, OnceLock, PoisonError, Weak};
 use std::time::Duration;
 
 use ignite_core::ids::InputHash;
@@ -44,6 +44,9 @@ pub(super) struct Flight {
     /// The program this build makes, when it can also make the programs that later requests ask
     /// for while it waits for cores.
     pub(super) program: Option<Waiting>,
+    /// The programs this landing's integration tests may link. This only orders
+    /// requests. The tests still have to publish a matching snapshot.
+    pub(super) test_programs: OnceLock<Vec<super::growth::FlightKey>>,
 }
 
 /// What a build that stands aside finds when it asks for its outputs again.
@@ -88,6 +91,7 @@ impl Flight {
             aside: AtomicBool::new(false),
             passed: AtomicBool::new(false),
             program: None,
+            test_programs: OnceLock::new(),
         }
     }
 
@@ -366,15 +370,33 @@ impl<'a> FlightGuard<'a> {
         self.manager.ended.notify_all();
     }
 
-    /// A build that reserved an overlapping directory while this one stood aside.
-    fn ahead(&self, state: &State) -> Option<Turn> {
-        state.flights.iter().find_map(|((request, _), flight)| {
-            (request.tree == self.request.tree
-                && !Arc::ptr_eq(flight, &self.flight)
-                && !flight.stands_aside()
-                && flight.overlaps(&self.flight.outputs))
-            .then(|| Turn::Build(Arc::clone(flight), request.clone()))
+    /// When both builds queued for cores, a landing's standalone program used to take
+    /// the first grant and block the tests that also link it. Let those tests go first.
+    /// Only a test command can offer a program, so the two cannot defer to each other.
+    /// A build waiting for room or readers has given up its slot and has no such priority.
+    fn tests_link_program(&self, flight: &Flight) -> bool {
+        flight.test_programs.get().is_some_and(|programs| {
+            programs
+                .iter()
+                .any(|(request, hash)| request == &self.request && hash == &self.hash)
+                && crate::steps::class() == Some(super::Class::Land)
         })
+    }
+
+    /// A build that reserved an overlapping directory or can supply this program.
+    fn ahead(&self, state: &State) -> Option<Turn> {
+        state
+            .flights
+            .iter()
+            .find_map(|(key @ (request, _), flight)| {
+                (request.tree == self.request.tree
+                    && !Arc::ptr_eq(flight, &self.flight)
+                    && flight.overlaps(&self.flight.outputs)
+                    && (!flight.stands_aside()
+                        || (!state.waiting_for_room.contains(key)
+                            && self.tests_link_program(flight))))
+                .then(|| Turn::Build(Arc::clone(flight), request.clone()))
+            })
     }
 
     /// Builds in this daemon can share a file lock. Check the reservation again
