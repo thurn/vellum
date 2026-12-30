@@ -67,7 +67,7 @@ fn a_creature_must_attack_that_planeswalker_and_no_other_defender() {
     let (mut g, [bear, other], lure) = lured();
     g.enter(Seat::P2, "Test Walker");
     let d = attackers(&mut g);
-    assert_eq!(options(&d), [Opt::attack(bear), Opt::attack(other)]);
+    assert_attack_choices(&d, &[Opt::attack(bear), Opt::attack(other)]);
     g.pick(&d, Opt::attack(bear));
     let d = g.decide();
     assert!(attacks_lure(&g, bear, lure));
@@ -119,15 +119,12 @@ fn a_ban_frees_the_creature_and_a_cost_to_attack_the_player_does_not() {
     let (mut g, [bear, other], _) = lured();
     g.put(Seat::P1, "Test Hedge");
     let d = attackers(&mut g);
-    assert_eq!(
-        options(&d),
-        [Opt::Done, Opt::attack(bear), Opt::attack(other)]
-    );
+    assert_attack_choices(&d, &[Opt::Done, Opt::attack(bear), Opt::attack(other)]);
 
     let (mut g, [bear, other], lure) = lured();
     g.put(Seat::P1, "Test Toll");
     let d = attackers(&mut g);
-    assert_eq!(options(&d), [Opt::attack(bear), Opt::attack(other)]);
+    assert_attack_choices(&d, &[Opt::attack(bear), Opt::attack(other)]);
     g.pick(&d, Opt::attack(bear));
     g.decide();
     assert!(attacks_lure(&g, bear, lure));
@@ -142,10 +139,7 @@ fn a_planeswalker_that_returned_is_not_the_one_to_attack() {
     g.s.board().place(lure, Zone::Battlefield).unwrap();
     crate::facade::rederive(&mut g.s, &g.t).unwrap();
     let d = attackers(&mut g);
-    assert_eq!(
-        options(&d),
-        [Opt::Done, Opt::attack(bear), Opt::attack(other)]
-    );
+    assert_attack_choices(&d, &[Opt::Done, Opt::attack(bear), Opt::attack(other)]);
 }
 
 /// A creature can obey one of two requirements that name different things to attack, and chooses

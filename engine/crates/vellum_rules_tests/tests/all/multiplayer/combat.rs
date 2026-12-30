@@ -306,6 +306,16 @@ struct Pod {
     x: Scratch<Large>,
 }
 
+/// Checks which attacker choices are offered. Slot order comes from the shuffled deck.
+#[track_caller]
+fn assert_attack_choices(d: &Decision<Large>, expected: &[Opt<Large>]) {
+    let offered: Vec<_> = d.candidates.options().collect();
+    assert!(
+        offered.len() == expected.len() && expected.iter().all(|option| offered.contains(option)),
+        "expected attacker choices {expected:?}, got {offered:?}"
+    );
+}
+
 /// A game of `seats` seats at P0's first precombat main phase, P0 holding priority.
 fn pod(seats: usize) -> Pod {
     pod_from(seats, Seat::P0)
