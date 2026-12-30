@@ -60,6 +60,7 @@ mod reveal_capped;
 pub use choosable::render_choosable;
 mod card_grants;
 mod champion;
+mod chapter_passages;
 mod chosen;
 mod chosen_put;
 mod clauses;

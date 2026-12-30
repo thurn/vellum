@@ -121,6 +121,7 @@ was not found and fixed in the same session. Newest first.
   counts one for each player whenever the spec takes one for each. Guard: the
   test `a_poisoned_opponent_leaves_while_the_cards_are_chosen` in
   `vellum_rules_tests`.
+
 - A creature that prevents damage and removes that many counters from itself
   triggered "when one or more counters are removed this way" even while an
   effect said that its counters can't be removed. `change_each` in

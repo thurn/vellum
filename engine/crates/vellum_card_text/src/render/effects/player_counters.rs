@@ -46,6 +46,9 @@ impl Ctx {
                     super::super::words::with_article(&format!("{} counter", kind.name()))
                 )
             }
+            (_, crate::Amount::Times(2, crate::Amount::Carried)) => {
+                format!("twice that many {} counters", kind.name())
+            }
             _ => c.quantity(count, &format!("{} counters", kind.name())),
         })
     }

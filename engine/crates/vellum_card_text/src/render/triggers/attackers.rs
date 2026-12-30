@@ -6,7 +6,7 @@
 use super::super::filters::Kind;
 use super::super::words::number;
 use super::Ctx;
-use crate::effect::Players;
+use crate::effect::{Amount, Players};
 use crate::filter::Filter;
 use crate::phrases::ATTACKING_PLAYER;
 use crate::trigger::{Declared, Subject, Trigger};
@@ -151,7 +151,13 @@ impl Ctx {
             && (self.names_attacking_player()
                 || (!declared.per_player() && self.names_that_attacker()))
         {
-            return format!("whenever a player attacks {whom}");
+            // "... with one or more creatures", of an ability that counts them.
+            let counted = if self.counts_the_attackers() {
+                " with one or more creatures"
+            } else {
+                ""
+            };
+            return format!("whenever a player attacks {whom}{counted}");
         }
         // "Whenever an opponent attacks you."
         if trigger.whose != Players::EachPlayer
@@ -178,6 +184,17 @@ impl Ctx {
         } else {
             format!("whenever {who} attacks {whom} with {how_many} {other}{attackers}")
         }
+    }
+
+    /// Whether the ability's effect reads how many creatures attacked.
+    fn counts_the_attackers(&self) -> bool {
+        let mut counted = false;
+        if let Some(ability) = self.ability {
+            ability.walk(&mut |node| {
+                counted |= matches!(node, crate::Node::Amount(&Amount::Carried));
+            });
+        }
+        counted
     }
 
     /// Whether the ability's effect calls the player who attacked "that player".
