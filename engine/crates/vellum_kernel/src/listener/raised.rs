@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Names the events that delayed triggers and changes of control wait for.
 
-use vellum_card::{DealtTo, PlayKind, Subject, Trigger, TriggerEvent};
+use vellum_card::{DealtTo, ManaEvent, PlayKind, Subject, Trigger, TriggerEvent};
 
 use crate::event::EventKind;
 
@@ -40,7 +40,10 @@ pub(super) const fn for_a_listener(trigger: &Trigger) -> Option<EventKind> {
         } else {
             EventKind::DiscardedByOpponent
         })
-    } else if matches!(event, TriggerEvent::Acts(_)) {
+    } else if matches!(
+        event,
+        TriggerEvent::Acts(_) | TriggerEvent::Mana(ManaEvent::ActivatesSpending(_))
+    ) {
         Some(EventKind::Acted)
     } else if matches!(
         event,

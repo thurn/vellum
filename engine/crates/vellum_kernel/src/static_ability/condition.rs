@@ -392,6 +392,9 @@ fn read_amount<L: Layout>(
         }
         Some(Counted::MostOpposingPermanents(filter)) => wide(results.most_opposing_count(filter)),
         Some(Counted::Life) => s.player(results.you()).life().to_i64(),
+        Some(Counted::LifeTimes(times)) => {
+            (s.player(results.you()).life().to_i64()).saturating_mul(i64::from(times))
+        }
         // See CR 103.4: "Each player begins the game with a starting life total of 20.", or of
         // 40 in a Commander game.
         Some(Counted::StartingLife) => results.starting_life(),

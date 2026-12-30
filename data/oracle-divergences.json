@@ -21172,5 +21172,26 @@
       "to any other ability, regardless of what other abilities the object ",
       "may currently have or may have had in the past.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grell Philosopher",
+    "scenario": "Grell Philosopher lends again in its controller's upkeep",
+    "reason": [
+      "XMage lets blue mana pay only for blue symbols of the abilities it ",
+      "lends, because its effect gives the mana the color it already has ",
+      "rather than the color the cost asks for."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/g/GrellPhilosopher.java#getAsThoughManaType"
+    ],
+    "cr": [
+      "CR 609.4b (https://yawgatog.com/resources/magic-rules/#R6094b): \"If ",
+      "an effect allows a player to spend mana 'as though it were mana of any ",
+      "[type or color],' this affects only how the player may pay a cost. It ",
+      "doesn't change that cost, and it doesn't change what mana was actually ",
+      "spent to pay that cost. The same is true for effects that say 'mana of ",
+      "any type can be spent.'\""
+    ]
   }
 ]

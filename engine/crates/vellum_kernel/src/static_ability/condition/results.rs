@@ -232,6 +232,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
                 | Counted::GraveyardTypes(_)
                 | Counted::GraveyardManaValues(_)
                 | Counted::Life
+                | Counted::LifeTimes(_)
                 | Counted::StartingLife
                 | Counted::LowestOpposingLife
                 | Counted::AtLife(_)

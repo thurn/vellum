@@ -170,6 +170,8 @@ pub(in crate::derive) enum Recipe {
     Act(Seat, Act),
     /// The player spends at least `n` mana casting spells this turn.
     Expend(Seat, u8),
+    /// The player activates an ability by spending at least `n` mana.
+    ActivateFor(Seat, u8),
     /// The player casts Lightning Bolt with the mana of a permanent of the subtype.
     PayFrom(Seat, Subtype),
     CreateTokens(Seat),

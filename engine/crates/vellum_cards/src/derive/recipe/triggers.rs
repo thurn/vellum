@@ -154,6 +154,9 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         // Each act of the set: a player's, a permanent's, or day and night changing.
         TriggerEvent::Acts(acts) => acts::recipes(event, acts, filter),
         TriggerEvent::Mana(ManaEvent::Expends(n)) => on(event, move |player| Recipe::Expend(player, n)),
+        TriggerEvent::Mana(ManaEvent::ActivatesSpending(n)) => {
+            on(event, move |player| Recipe::ActivateFor(player, n))
+        }
         TriggerEvent::Mana(ManaEvent::PaidFromSubtype(from)) => {
             on(event, move |player| Recipe::PayFrom(player, from))
         }

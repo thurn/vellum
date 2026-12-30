@@ -233,6 +233,7 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
         return Ok(());
     };
     let (player, object) = (entry.controller(), entry.source());
+    let spent = s.take_activation_mana(t, player);
     // "If you removed two or more loyalty counters to activate it" reads the number later.
     let amount = if act == Act::ActivatesLoyalty {
         crate::casting::parts::loyalty_removed(s, t)?
@@ -249,7 +250,7 @@ pub(crate) fn ability_activated<L: Layout>(s: &mut State<L>, t: &GameTable) -> R
             by: None,
             object,
             before: L::Count::ZERO,
-            after: L::Count::ZERO,
+            after: spent,
             amount,
         },
     )
@@ -282,11 +283,13 @@ pub(super) fn acted<L: Layout>(
             && i64::from(n) <= after.to_i64())
         .then(|| TriggerInfo::new(None, player, L::Count::ZERO));
     }
-    if let ClassifiedTrigger::PaidFrom(from) = *classified {
-        return super::paid_from::fires(subject.table, from, (act, player, amount));
-    }
     let ClassifiedTrigger::Acted(acts) = *classified else {
-        return None;
+        return super::paid_from::fires(
+            subject,
+            classified,
+            (act, player, object),
+            (after, amount),
+        );
     };
     // An exhaust ability is an activated ability too, and so are ninjutsu, embalm, eternalize, a
     // boast ability, a power-up ability, an outlast ability and a loyalty ability.

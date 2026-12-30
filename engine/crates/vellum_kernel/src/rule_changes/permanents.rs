@@ -149,18 +149,24 @@ pub(super) fn of_loyalty_timing(permanents: Objects) -> Result<RuleKind, Uncheck
 }
 
 /// The kind of a rule about permanents: each is asked where the rules can find what it is about.
+#[allow(clippy::too_many_lines, reason = "one arm per kind of rule")]
 pub(super) fn of_permanents(
     permanents: Objects,
     rule: PermanentRule,
 ) -> Result<RuleKind, Unchecked> {
     match (rule, permanents) {
-        // "Creatures you control": read as an ability of one would be activated.
+        // "Creatures you control" and "other creatures you control": read as an ability of one would
+        // be activated.
         (
             PermanentRule::ActivateAsThoughHasty,
             Objects::All {
                 zone: Zone::Battlefield,
                 filter,
-            },
+            }
+            | Objects::Other(&Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            }),
         ) => {
             if of_a_permanent(filter) {
                 Ok(RuleKind::ActivatesAsThoughHasty)

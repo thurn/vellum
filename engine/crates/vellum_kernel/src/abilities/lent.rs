@@ -7,7 +7,7 @@ use std::ops::ControlFlow;
 
 use vellum_card::{
     Ability, AbilityKind, BasicLandTypes, FaceAbility, FaceIx, Filter, Keywords, Lends, Lent,
-    LentFrom, Limit, Modification, ObjectAbility, Objects, Words, Zone,
+    LentFrom, LentSpending, Limit, Modification, ObjectAbility, Objects, Words, Zone,
 };
 
 use crate::bitboard::Bitboard;
@@ -68,6 +68,7 @@ pub(super) fn gives(which: Lends, only_mana: bool, ability: &Ability) -> bool {
                     | Lends::ActivatedAndTriggered
                     | Lends::Triggered
                     | Lends::ActivatedOnceEachTurn
+                    | Lends::ActivatedColorAsAny(_)
                     | Lends::ActivatedAnyColor => true,
                 }
         }
@@ -280,19 +281,19 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Whether `ability` is a lent ability whose lending effect lets mana be spent as though it
-    /// were mana of any color to activate it ([`Lends::ActivatedAnyColor`]).
+    /// Which mana may be spent as though it were mana of any color to activate `ability`, if it is a
+    /// lent ability whose lending effect says so ([`Lends::spending`]).
     #[inline]
-    pub fn lent_any_color(&self, t: &GameTable, ability: ObjectAbility) -> bool {
+    pub fn lent_spending(&self, t: &GameTable, ability: ObjectAbility) -> Option<LentSpending> {
         if let ObjectAbility::Lent(row, _) = ability
             && t.can(Capability::LentAnyColor)
         {
             self.grant_rows()
                 .get(usize::from(row))
                 .and_then(|&row| self.lends_in(t, row))
-                .is_some_and(Lends::any_color)
+                .and_then(Lends::spending)
         } else {
-            false
+            None
         }
     }
 

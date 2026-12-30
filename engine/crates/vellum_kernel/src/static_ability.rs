@@ -30,6 +30,7 @@ mod emblems;
 mod filters;
 pub use filters::read_by_the_layers;
 use filters::read_when;
+pub(crate) use filters::reads_mana_abilities;
 mod graveyards;
 mod inputs;
 mod life_threshold;

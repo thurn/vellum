@@ -192,11 +192,15 @@ fn damaged_player_target_facts(ability: &Ability) -> Capabilities {
 
 /// What the layers read as they apply `spec` that few games have a card for.
 fn facts_read_by_the_layers(spec: &vellum_card::LayerSpec) -> Capabilities {
-    use crate::static_ability::{reads_keywords_in_layer_6, reads_player_counters};
+    use crate::static_ability::{
+        reads_keywords_in_layer_6, reads_mana_abilities, reads_player_counters,
+    };
+    let mana = reads_mana_abilities(spec);
     let keywords = reads_keywords_in_layer_6(spec);
     let counters = reads_player_counters(spec);
     Capabilities::when(keywords, Capability::ReadsKeywordsInLayer6)
         | Capabilities::when(counters, Capability::LayersReadPlayerCounters)
+        | Capabilities::when(mana, Capability::LayersReadManaAbilities)
 }
 
 pub(super) fn facts_read_by_condition(condition: &Condition) -> Capabilities {

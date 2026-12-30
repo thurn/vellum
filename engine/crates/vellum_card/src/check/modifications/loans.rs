@@ -55,11 +55,22 @@ impl Scope<'_> {
     }
 
     /// Checks what a resolving effect lends: the activated abilities of the card whose casting
-    /// the ability triggered on, or of a permanent it targeted, to its own permanent.
+    /// the ability triggered on, to its own permanent, or of a permanent it targeted, to its own
+    /// permanent or to each one on the battlefield that a filter accepts.
     pub(super) const fn resolved_loan(self, objects: &Objects, lent: &crate::Lent) -> Checked {
         if let crate::LentFrom::Target(spec) = lent.from
-            && matches!(objects, Objects::This)
-            && matches!(lent.which, crate::Lends::Activated)
+            && matches!(
+                objects,
+                Objects::This
+                    | Objects::All {
+                        zone: crate::Zone::Battlefield,
+                        ..
+                    }
+            )
+            && matches!(
+                lent.which,
+                crate::Lends::Activated | crate::Lends::ActivatedColorAsAny(_)
+            )
         {
             return self.objects(&Objects::Target(spec));
         }

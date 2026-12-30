@@ -207,7 +207,7 @@ impl<L: Layout> State<L> {
     /// effects give a card elsewhere is never a mana ability.
     #[cold]
     #[inline(never)]
-    pub(super) fn has_mana_ability(&self, t: &GameTable, slot: L::Slot) -> bool {
+    pub fn has_mana_ability(&self, t: &GameTable, slot: L::Slot) -> bool {
         self.has_mana_ability_so_far(t, slot) || self.intrinsic_mana(t, slot) != 0
     }
 

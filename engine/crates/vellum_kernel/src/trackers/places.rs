@@ -150,6 +150,9 @@ pub struct Tallies {
     pub(super) created: Vec<(&'static Filter, u8)>,
     /// Where each player's payment notes the marks of its mana ([`Tallies::payment_marks`]).
     pub(super) payment_marks: Option<u8>,
+    /// Where each player's payment for an activated ability counts its mana
+    /// ([`Tallies::activation_mana`]).
+    pub(super) activation_mana: Option<u8>,
     /// Each filter the total power of whose creatures that died a card reads.
     pub(super) power_died: Vec<PowerPlaces>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
@@ -237,6 +240,7 @@ impl Tallies {
         paid_from: Vec::new(),
         created: Vec::new(),
         payment_marks: None,
+        activation_mana: None,
         power_died: Vec::new(),
         layers: false,
         entered: false,
@@ -362,6 +366,7 @@ impl Tallies {
         tallies.place_paid_from(history.paid_from);
         tallies.place_created(history.created);
         tallies.place_payment_marks(history.payments);
+        tallies.place_activation_mana(history.activation_mana);
         tallies.departures |= !history.power_died.is_empty();
         tallies.place_power_died(history.power_died);
         tallies
@@ -398,6 +403,7 @@ impl Tallies {
             .chain(self.paid_from.iter().map(|&(_, at)| at))
             .chain(self.created.iter().map(|&(_, at)| at))
             .chain(self.payment_marks)
+            .chain(self.activation_mana)
             .chain(
                 self.power_died
                     .iter()

@@ -563,3 +563,82 @@ fn blue_mana_pays_the_price_of_a_borrowed_mana_ability() {
     let floating = g.s.player(g.me).mana().amounts();
     assert_eq!(i64::from(floating[ManaColor::Green.index()]), 2);
 }
+
+/// "{0}: Each creature you control gains all activated abilities of target creature until end of
+/// turn. You may spend blue mana as though it were mana of any color to activate those abilities."
+static TINKERER: CardDef = card(
+    "Test Tinkerer",
+    &[creature_with(&[Ability::activated(Cost::NONE)
+        .target(&TargetSpec::creature())
+        .effect(&modify(
+            permanents(creature_you_control()),
+            &[Modification::Lend(&Lent {
+                from: LentFrom::TARGET,
+                which: Lends::ActivatedColorAsAny(ManaColor::Blue),
+            })],
+            Duration::EndOfTurn,
+        ))])],
+);
+static TINKERED_CARDS: CardTable =
+    CardTable::new(&[&BLUE_LAND, &GREEN_LAND, &TINKERER, &PRICED, &COSTLY]);
+const TINKERED_DECK: &Decklist = &[
+    (20, "Test Blue Land"),
+    (20, "Test Green Land"),
+    (8, "Test Tinkerer"),
+    (8, "Test Priced"),
+    (4, "Test Costly"),
+];
+
+/// Every creature its controller had then gains the abilities, and one that arrives later doesn't.
+/// Blue mana pays {R} of the abilities the effect gave, however the mana is paid, and no colored
+/// symbol of an ability that the same creature has of its own (see CR 609.4b). Green mana pays
+/// neither.
+#[test]
+fn blue_mana_pays_for_the_abilities_lent_to_a_group_alone() {
+    for (lands, pays) in [
+        ([BLUE_LAND.name, BLUE_LAND.name], true),
+        ([GREEN_LAND.name, GREEN_LAND.name], false),
+    ] {
+        for payment in [Payment::KeepMostPayable, Payment::Manual] {
+            let profile = Profile {
+                payment,
+                ..Profile::EXACT
+            };
+            let mut g = Game::with(&TINKERED_CARDS, TINKERED_DECK, profile);
+            let tinkerer = g.give(g.me, TINKERER.name, Zone::Battlefield);
+            let priced = g.give(g.me, PRICED.name, Zone::Battlefield);
+            let costly = g.give(g.them, COSTLY.name, Zone::Battlefield);
+            for land in lands {
+                g.give(g.me, land, Zone::Battlefield);
+            }
+            borrow(&mut g, tinkerer, costly);
+            let late = g.give(g.me, PRICED.name, Zone::Battlefield);
+            assert!(lent(&mut g, late).is_empty());
+            assert!(lent(&mut g, costly).is_empty(), "their creature");
+            for slot in [tinkerer, priced] {
+                let all = lent(&mut g, slot);
+                assert_eq!(all.len(), 5);
+                // "{R/W}{R/W}" and "{R}{R}".
+                for ability in [all[3], all[4]] {
+                    assert_eq!(offers(&mut g, slot, ability), pays, "{lands:?}");
+                }
+            }
+            // "{1}{R}", its own.
+            assert!(!offers(&mut g, priced, ObjectAbility::own(0)));
+            if !pays {
+                continue;
+            }
+            let ability = lent(&mut g, priced)[4];
+            let before = g.s.player(g.me).life();
+            g.pick(Opt::Activate {
+                slot: priced,
+                ability,
+            });
+            while g.current().kind != DecisionKind::Priority {
+                g.choose(Choice(0));
+            }
+            g.pass_both();
+            assert_eq!(g.s.player(g.me).life(), before + 3);
+        }
+    }
+}

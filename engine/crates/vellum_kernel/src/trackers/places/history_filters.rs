@@ -62,6 +62,9 @@ pub(crate) struct HistoryFilters {
     pub(crate) created: Vec<&'static Filter>,
     /// Whether some ability triggers on what mana paid for ([`vellum_card::ManaEvent::PaidFromSubtype`]).
     pub(crate) payments: bool,
+    /// Whether some ability triggers on how much mana was spent to activate another
+    /// ([`vellum_card::ManaEvent::ActivatesSpending`]).
+    pub(crate) activation_mana: bool,
     /// The kinds of spell whose greatest mana value is read.
     pub(crate) greatest_casts: Vec<&'static Filter>,
     /// The kinds of creature whose total power as they died is read, at most

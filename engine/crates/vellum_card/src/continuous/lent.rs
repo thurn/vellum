@@ -95,7 +95,8 @@ pub enum LentFrom {
     /// that permanent has then, those other effects gave it among them and those it lost not
     /// ([CR 608.2h]), so they stay when it leaves or changes ([CR 611.2a]). Each such effect gives
     /// abilities of its own, with their own activation limits. Only a resolving
-    /// [`crate::Effect::Modify`] takes from it. Quicksilver Elemental.
+    /// [`crate::Effect::Modify`] takes from it, for its own permanent (Quicksilver Elemental) or for
+    /// each permanent on the battlefield that a filter accepts then (Grell Philosopher).
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     /// [CR 611.2a]: https://yawgatog.com/resources/magic-rules/#R6112a
@@ -171,6 +172,14 @@ pub enum Lends {
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     ActivatedAnyColor,
+    /// Every activated ability, as [`Lends::Activated`] says, and mana of this color may be spent
+    /// as though it were mana of any color to activate those abilities, as
+    /// [`crate::Governed::SpendColorAsAnyColor`] says of a permanent's own ([CR 609.4b]): "this
+    /// affects only how the player may pay a cost." The permission is about the abilities this
+    /// effect gave, so it pays for no other ability of the same permanent. Grell Philosopher.
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    ActivatedColorAsAny(crate::ManaColor),
     /// As [`Self::ActivatedAnyColor`], except for loyalty abilities (see CR 606.2).
     NonloyaltyAnyColor,
     /// Every loyalty ability (see CR 606.2) of each *other* card that lends: the lender is
@@ -204,9 +213,28 @@ impl Lends {
         matches!(self, Lends::ActivatedOnceEachTurn)
     }
 
-    /// Whether mana may be spent as though it were mana of any color to activate each ability
-    /// lent.
-    pub const fn any_color(self) -> bool {
-        matches!(self, Lends::ActivatedAnyColor | Lends::NonloyaltyAnyColor)
+    /// Which mana may be spent as though it were mana of any color to activate each ability lent,
+    /// if any may.
+    pub const fn spending(self) -> Option<LentSpending> {
+        match self {
+            Lends::ActivatedAnyColor | Lends::NonloyaltyAnyColor => Some(LentSpending::AnyMana),
+            Lends::ActivatedColorAsAny(color) => Some(LentSpending::Mana(color)),
+            Lends::Activated
+            | Lends::ActivatedNonMana
+            | Lends::ActivatedAndTriggered
+            | Lends::Triggered
+            | Lends::ActivatedOnceEachTurn
+            | Lends::Loyalty => None,
+        }
     }
+}
+
+/// Which mana a player may spend as though it were mana of any color to activate the abilities
+/// that an effect lent ([`Lends::spending`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LentSpending {
+    /// "You may spend mana as though it were mana of any color."
+    AnyMana,
+    /// "You may spend blue mana as though it were mana of any color."
+    Mana(crate::ManaColor),
 }

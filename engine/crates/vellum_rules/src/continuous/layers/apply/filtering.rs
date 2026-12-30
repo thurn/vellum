@@ -214,6 +214,8 @@ pub(super) fn passes<L: Layout>(
         Filter::Keywords(keywords) => d.keywords.matches(keywords),
         // Admitted where a keyword is, for the same reasons.
         Filter::WithToxic => s.row_has_toxic(t, s.battlefield()[i], d),
+        // Admitted only in an effect that begins in layer 7, before which the abilities were settled.
+        Filter::HasManaAbility => s.has_mana_ability(t, s.battlefield()[i]),
         // Admitted only in an effect that begins in layer 7.
         Filter::NoAbilities => s.row_has_no_abilities(t, s.battlefield()[i], d),
         Filter::AttachedTo(_) if let Some(host) = static_ability::attached_to_a(filter) => {
@@ -295,7 +297,6 @@ pub(super) fn passes<L: Layout>(
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasTapAbility
-        | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)

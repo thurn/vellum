@@ -473,6 +473,16 @@ fn apply_layers<L: Layout>(
         let split = (list.as_slice()).partition_point(|a| a.layer <= Layer::PtModifying);
         let (to_7c, after) = list.as_slice().split_at(split);
         let mut begun = None;
+        // "Each creature you control with a mana ability gets +2/+2" asks what layer 6 made of each.
+        let (settled, to_7c) = if t.can(Capability::LayersReadManaAbilities) {
+            let split = to_7c.partition_point(|a| a.layer <= Layer::Ability);
+            let (before, from_7a) = to_7c.split_at(split);
+            let applied = apply_in_order(s, t, before, &mut begun, trials, trace);
+            s.settle_abilities(t);
+            (applied, from_7a)
+        } else {
+            (Ok(()), to_7c)
+        };
         let first = if t.can(Capability::ReadsBasePower) {
             apply_keeping_base_powers(s, t, to_7c, &mut begun, trials, trace)
         } else {
@@ -481,7 +491,10 @@ fn apply_layers<L: Layout>(
         let counters_res = apply::counters(s, t);
         trace.record(s, Stage::Counters);
         let second = apply_in_order(s, t, after, &mut begun, trials, trace);
-        listed = listed.and(first).and(counters_res).and(second);
+        if t.can(Capability::LayersReadManaAbilities) {
+            s.resume();
+        }
+        listed = listed.and(settled).and(first).and(counters_res).and(second);
         for a in list.iter() {
             let removes_abilities = a.change.removes_abilities();
             applied.removed |= removes_abilities;

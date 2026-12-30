@@ -716,6 +716,11 @@ pub(super) fn with_duration(
     duration: Duration,
     after: &str,
 ) -> String {
+    if let Some(text) =
+        super::lent::spending_after_duration(text, modifications, |gains| format!("{gains}{after}"))
+    {
+        return text;
+    }
     // "Until end of turn, target creature gains trample and gets +1/+0 for each card ...":
     // after the count the duration would read as part of it.
     let counted_after_keywords = duration == Duration::EndOfTurn

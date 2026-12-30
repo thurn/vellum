@@ -275,6 +275,25 @@ fn champion(def: &'static CardDef, place: Place, player: Seat) -> Option<Opening
     Some(out)
 }
 
+/// `player` activates Jayemdae Tome's "{4}, {T}: Draw a card." with four Mountains, which spends at
+/// least `n` mana if `n` is no more than that.
+pub(super) fn activate_for(
+    def: &'static CardDef,
+    place: Place,
+    player: Seat,
+    n: u8,
+) -> Option<Opening> {
+    if n > 4 {
+        return None;
+    }
+    let tome = ("spend mana to activate an ability", names::JAYEMDAE_TOME, 0);
+    let mut out = activate_other(def, place, player, tome);
+    for _ in 0..4 {
+        out.permanent(player, names::MOUNTAIN);
+    }
+    Some(out)
+}
+
 /// `player` counters the Grizzly Bears that the other player casts, with Counterspell.
 fn counter_a_spell(def: &'static CardDef, place: Place, player: Seat) -> Opening {
     let caster = if player == P0 { P1 } else { P0 };

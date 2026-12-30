@@ -291,6 +291,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             condition.walk(&mut visit);
         }
         found.payments |= triggers::watches_payments(def);
+        found.activation_mana |= triggers::counts_activation_mana(def);
         super::super::rule_facts::add_first_arrivals(def, &mut found.moves);
         super::super::rule_facts::add_first_discards(def, &mut found.discarded);
         if found.moves.len() > crate::trackers::MOVE_PLACES

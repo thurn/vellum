@@ -22525,5 +22525,15 @@
       "otherwise"
     ],
     "order": "vote, vote, sacrifice, vote, vote, lose 4 -> vote, vote, sacrifice, lose 4"
+  },
+  "Bane, Lord of Darkness": {
+    "reason": "wording",
+    "note": "The renderer drops \"have you\"; the definition has the target opponent decide and Bane's controller draw the card. \"Toughness less than or equal to that creature's toughness\" is \"equal or lesser toughness\".",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "most"
+    ]
   }
 }

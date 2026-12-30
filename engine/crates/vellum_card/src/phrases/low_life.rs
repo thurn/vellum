@@ -11,6 +11,14 @@ pub const IS_BELOW_HALF_LIFE: Condition = Condition::Compare(
     Amount::StartingLife(Players::You),
 );
 
+/// "Your life total is less than or equal to half your starting life total". Twice the life total is
+/// compared, as in [`IS_BELOW_HALF_LIFE`]. Bane, Lord of Darkness.
+pub const IS_AT_MOST_HALF_LIFE: Condition = Condition::Compare(
+    Amount::Times(2, &Amount::Life(Players::You)),
+    Comparison::AtMost,
+    Amount::StartingLife(Players::You),
+);
+
 /// "For each opponent whose life total is less than half their starting life total". Anya,
 /// Merciless Angel.
 pub const OPPONENTS_BELOW_HALF_LIFE: Amount =

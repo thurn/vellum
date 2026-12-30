@@ -5,7 +5,7 @@
 use vellum_card::effect::build::{add_counters, gain_life, this, you};
 use vellum_card::{
     Ability, CardDef, Cost, CounterKind, Face, Filter, GrantIx, LayerSpec, Lends, Lent, LentFrom,
-    Modification, ObjectAbility, Objects, Players, Subtype, Types,
+    LentSpending, Modification, ObjectAbility, Objects, Players, Subtype, Types,
 };
 
 use super::LAND;
@@ -570,8 +570,11 @@ fn only_the_chosen_object_lends_and_only_its_nonloyalty_ability() {
     let chooser = choose_on_entry(&mut g, Opt::Object(donor));
     assert_eq!(lenders(&g, chooser), ["Test Donor"]);
     let borrowed = lent_by(&g, chooser, "Test Donor");
-    assert!(g.s.lent_any_color(&g.t, borrowed));
-    assert!(!g.s.lent_any_color(&g.t, ObjectAbility::own(3)));
+    assert_eq!(
+        g.s.lent_spending(&g.t, borrowed),
+        Some(LentSpending::AnyMana)
+    );
+    assert_eq!(g.s.lent_spending(&g.t, ObjectAbility::own(3)), None);
     assert!(!offers(&mut g, donor, ObjectAbility::own(0)));
     assert!(offers(&mut g, other, ObjectAbility::own(0)));
     assert!(offers(&mut g, chooser, borrowed));
@@ -642,7 +645,10 @@ fn a_chain_of_choices_passes_a_mana_ability_on() {
         refresh(&mut g);
         assert_eq!(lenders(&g, middle), [ROCK.name]);
         assert_eq!(lenders(&g, last), [CHOOSER.name, ROCK.name]);
-        assert!(g.s.lent_any_color(&g.t, lent_by(&g, last, ROCK.name)));
+        assert_eq!(
+            g.s.lent_spending(&g.t, lent_by(&g, last, ROCK.name)),
+            Some(LentSpending::AnyMana)
+        );
         // The artifact and the middle one were chosen, so only the last can make mana.
         assert!(g.offers_cast(spell));
         g.s.board().set_tapped(last, true);

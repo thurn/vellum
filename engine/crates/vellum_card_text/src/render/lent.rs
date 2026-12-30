@@ -6,6 +6,32 @@ use super::filters::{Kind, Noun};
 use crate::continuous::FlashbackCost;
 use crate::{Filter, Objects, Zone};
 
+/// "You may spend blue mana as though it were mana of any color to activate those abilities"
+/// ([`crate::Lends::spending`]).
+fn spending_text(spending: crate::LentSpending) -> String {
+    let mana = match spending {
+        crate::LentSpending::AnyMana => "mana".to_owned(),
+        crate::LentSpending::Mana(color) => format!("{} mana", crate::naming::mana_color(color)),
+    };
+    format!("You may spend {mana} as though it were mana of any color to activate those abilities")
+}
+
+/// `text`, which says what permanents gain, with their duration before the sentence about the mana
+/// that activates those abilities: "gains all activated abilities of target artifact until end of
+/// turn. You may spend blue mana ..." `None` for a `text` with no such sentence.
+pub(super) fn spending_after_duration(
+    text: &str,
+    modifications: &[crate::Modification],
+    with_duration: impl Fn(&str) -> String,
+) -> Option<String> {
+    let [crate::Modification::Lend(lent)] = modifications else {
+        return None;
+    };
+    let sentence = format!(". {}", spending_text(lent.which.spending()?));
+    let gains = text.strip_suffix(&sentence)?;
+    Some(format!("{}{sentence}", with_duration(gains)))
+}
+
 impl Ctx {
     /// "Has beam me up. The beam me up cost is equal to that spell's mana cost. Scotty can't be
     /// beamed up to cast a spell this way." ([`crate::Modification::GrantBeamMeUp`]), where `has` is
@@ -54,6 +80,7 @@ impl Ctx {
             | crate::Lends::ActivatedNonMana
             | crate::Lends::ActivatedOnceEachTurn
             | crate::Lends::NonloyaltyAnyColor
+            | crate::Lends::ActivatedColorAsAny(_)
             | crate::Lends::ActivatedAnyColor => "all activated abilities",
             crate::Lends::ActivatedAndTriggered => "all activated and triggered abilities",
             crate::Lends::Triggered => "all triggered abilities",
@@ -113,10 +140,8 @@ impl Ctx {
         } else {
             from
         };
-        if lent.which.any_color() {
-            format!(
-                "{from}. You may spend mana as though it were mana of any color to activate those abilities"
-            )
+        if let Some(spending) = lent.which.spending() {
+            format!("{from}. {}", spending_text(spending))
         } else if lent.which.mana()
             || !lent.which.activated()
             || lent.which == crate::Lends::Loyalty

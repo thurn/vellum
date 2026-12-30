@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Stores the progress of a casting while it waits for a decision.
 
-use vellum_card::{ManaColor, SpecIx, Zone};
+use vellum_card::{LentSpending, ManaColor, SpecIx, Zone};
 
 use super::CastStep;
 use crate::fixed::Full;
@@ -84,7 +84,7 @@ pub struct Casting<L: Layout = Small> {
     /// ([`vellum_card::Measure::ForMana`]), three bits a color in W, U, B, R, G order: the
     /// count of color `c` is `(paid_colors >> (3 * c)) & 7`. Generic mana they paid is in
     /// `substituted`. The steps after that part read it ([`Casting::paid`]). An activation, which
-    /// nothing convokes, keeps [`Casting::pays_nothing`], [`Casting::lent_any_color`] and
+    /// nothing convokes, keeps [`Casting::pays_nothing`], [`Casting::lent_spending`] and
     /// [`Casting::added_parts`] here.
     pub paid_colors: u16,
     /// Which hybrid symbols were paid by tapping creatures for convoke (see CR 702.51a).
@@ -260,6 +260,9 @@ impl<L: Layout> Casting<L> {
 
     const PAYS_NOTHING: u16 = 1 << 15;
     const LENT_ANY_COLOR: u16 = 1 << 14;
+    /// Where one more than the index of the color of [`LentSpending::Mana`] is kept, in three bits
+    /// above the low byte, which holds [`Casting::added_parts`].
+    const LENT_COLOR: u32 = 8;
 
     /// Whether {0} is paid rather than the whole cost of the ability being activated, as
     /// [`vellum_card::EquipRule::FirstIsFree`] says. Determined as the activation begins, and only
@@ -275,18 +278,27 @@ impl<L: Layout> Casting<L> {
         self.paid_colors |= Self::PAYS_NOTHING;
     }
 
-    /// Whether the ability being activated was lent with [`vellum_card::Lends::ActivatedAnyColor`],
-    /// so mana may be spent as though it were mana of any color to activate it (see CR 609.4b).
+    /// Which mana may be spent as though it were mana of any color to activate the ability being
+    /// activated, if it was lent so ([`vellum_card::Lends::spending`], see CR 609.4b).
     #[inline]
-    pub fn lent_any_color(&self) -> bool {
-        self.paid_colors & Self::LENT_ANY_COLOR != 0 && matches!(self.kind, CastKind::Activation)
+    pub fn lent_spending(&self) -> Option<LentSpending> {
+        if !matches!(self.kind, CastKind::Activation) {
+            None
+        } else if self.paid_colors & Self::LENT_ANY_COLOR != 0 {
+            Some(LentSpending::AnyMana)
+        } else {
+            let color = usize::from(self.paid_colors >> Self::LENT_COLOR & 0b111).checked_sub(1)?;
+            ManaColor::ALL.get(color).copied().map(LentSpending::Mana)
+        }
     }
 
-    /// Keeps that the activation was lent with [`vellum_card::Lends::ActivatedAnyColor`]
-    /// ([`Casting::lent_any_color`]).
-    pub fn set_lent_any_color(&mut self) {
+    /// Keeps how the activation's lending effect lets mana be spent ([`Casting::lent_spending`]).
+    pub fn lend_spending(&mut self, spending: LentSpending) {
         debug_assert!(matches!(self.kind, CastKind::Activation));
-        self.paid_colors |= Self::LENT_ANY_COLOR;
+        self.paid_colors |= match spending {
+            LentSpending::AnyMana => Self::LENT_ANY_COLOR,
+            LentSpending::Mana(color) => (color as u16 + 1) << Self::LENT_COLOR,
+        };
     }
 
     /// How many permanents other permanents' rule changes add to the cost of the ability being

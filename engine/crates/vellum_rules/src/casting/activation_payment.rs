@@ -2,6 +2,7 @@
 //!
 //! Implements: CR 609.4b
 
+use vellum_card::LentSpending;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::Number as _;
 use vellum_kernel::UnsignedNumber as _;
@@ -118,9 +119,9 @@ pub(super) struct ActivationPayment<L: Layout> {
     contains_snow: bool,
     /// Whether it is an ability that some mana names ([`Paying::activating`]).
     keyworded: mana::Keyworded,
-    /// Whether the ability was lent with [`vellum_card::Lends::ActivatedAnyColor`], letting mana
-    /// be spent as though it were mana of any color to activate it (see CR 609.4b).
-    lent_any_color: bool,
+    /// Which mana may be spent as though it were mana of any color to activate the ability, if it was
+    /// lent so ([`vellum_card::Lends::spending`], see CR 609.4b).
+    lent_spending: Option<LentSpending>,
     /// The X announced for the ability, or the one asked about, which a part paid with objects
     /// of total mana value X ([`Measure::TotalManaValueX`]) must come to.
     x: u64,
@@ -157,7 +158,7 @@ impl<L: Layout> ActivationPayment<L> {
             of.source?,
             cost,
             c.cost_choice(),
-            c.lent_any_color(),
+            c.lent_spending(),
             Owed::of_entry(s, t, entry, c),
         )
     }
@@ -172,12 +173,12 @@ impl<L: Layout> ActivationPayment<L> {
         source: ObjectRef<L>,
         cost: PaymentCost<L>,
         choice: Option<u8>,
-        lent_any_color: bool,
+        lent_spending: Option<LentSpending>,
         added: Option<Box<Owed<L>>>,
     ) -> Option<Self> {
         let ability = entry.ability_in(t)?;
         let has_removal = takes_objects(t, ability.cost());
-        let any_color_applies = lent_any_color || has_spending_rule(t);
+        let any_color_applies = lent_spending.is_some() || has_spending_rule(t);
         if !has_removal && added.is_none() && (!any_color_applies || !has_symbols(cost)) {
             return None;
         }
@@ -188,7 +189,7 @@ impl<L: Layout> ActivationPayment<L> {
             ability,
             s.entry_words(entry),
         )
-        .with_lent_any_color(lent_any_color)
+        .with_lent_spending(lent_spending)
         .choosing(choice)
         .adding(added);
         payment.cards_first = !parts::mana_before_parts(s, t);
@@ -276,7 +277,7 @@ impl<L: Layout> ActivationPayment<L> {
             contains_colorless: mana::has_colorless_symbol(&cost.mana),
             contains_snow: cost.mana.snow() > 0,
             keyworded: mana::Keyworded::of(ability),
-            lent_any_color: false,
+            lent_spending: None,
             x: 0,
             reads: mana::MarksRead::default(),
             added: None,
@@ -289,9 +290,10 @@ impl<L: Layout> ActivationPayment<L> {
         self
     }
 
-    /// This payment for an ability lent with [`vellum_card::Lends::ActivatedAnyColor`].
-    pub(super) const fn with_lent_any_color(mut self, lent_any_color: bool) -> Self {
-        self.lent_any_color = lent_any_color;
+    /// This payment for an ability lent so that `lent_spending` pays for it
+    /// ([`vellum_card::Lends::spending`]).
+    pub(super) const fn with_lent_spending(mut self, lent_spending: Option<LentSpending>) -> Self {
+        self.lent_spending = lent_spending;
         self
     }
 
@@ -355,12 +357,8 @@ impl<L: Layout> ActivationPayment<L> {
         if s.permanent(self.source).is_none() {
             return rule_change::spends_for_anything(s, t, self.player);
         }
-        let spends = rule_change::spends_to_activate(s, t, self.player, self.source.slot);
-        if self.lent_any_color {
-            spends.max(SpendsToActivate::AnyColor)
-        } else {
-            spends
-        }
+        rule_change::spends_to_activate(s, t, self.player, self.source.slot)
+            .or_lent(self.lent_spending)
     }
 
     fn matching_cost(

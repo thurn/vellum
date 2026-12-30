@@ -425,7 +425,7 @@ macro_rules! with_first_capabilities {
             ReadsActivated = 219,
             /// A face, token or ability can give a Saga read ahead (see CR 702.155a).
             ReadAhead = 220,
-            /// [`vellum_card::Lends::ActivatedAnyColor`]: mana of any color pays for lent abilities.
+            /// [`vellum_card::Lends::spending`]: mana of another color pays for lent abilities.
             LentAnyColor = 221,
             /// Damage may leave a planeswalker one counter ([`vellum_card::Rewrite::LeaveOneLoyalty`]).
             LeavesOneLoyalty = 222,
@@ -557,6 +557,14 @@ macro_rules! with_first_capabilities {
             /// ([`vellum_card::Amount::LifePaidToActivate`]), so an activation that took another
             /// amount than its cost's own parts say records it ([`crate::State::record_life_paid`]).
             ReadsActivationLife = 430,
+            /// An ability triggers on another activated by spending some amount of mana
+            /// ([`vellum_card::ManaEvent::ActivatesSpending`]), so each payment for an activated
+            /// ability is counted ([`crate::State::note_activation_mana`]).
+            CountsActivationMana = 440,
+            /// A static ability affects the permanents with a mana ability
+            /// ([`vellum_card::Filter::HasManaAbility`]), so the layers make every ability readable
+            /// before layer 7 ([`crate::derive::Rederive::settle_abilities`]).
+            LayersReadManaAbilities = 441,
             $($later)*
         }
     };

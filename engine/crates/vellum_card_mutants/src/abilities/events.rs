@@ -234,7 +234,11 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         | Event::LosesCoinFlip
         // An act or expend, or any spell the player casts, whatever mana paid for it.
         | Event::Acts(_)
-        | Event::Mana(ManaEvent::Expends(_) | ManaEvent::PaidFromSubtype(_)) => Event::Casts,
+        | Event::Mana(
+            ManaEvent::Expends(_)
+            | ManaEvent::PaidFromSubtype(_)
+            | ManaEvent::ActivatesSpending(_),
+        ) => Event::Casts,
         // Also let a cast copy count as playing a card.
         Event::PlaysFrom { from, kind: PlayKind::Card } => {
             Event::PlaysFrom { from, kind: PlayKind::LandOrSpell }

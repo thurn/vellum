@@ -178,6 +178,7 @@ pub(super) fn watched(
         ClassifiedTrigger::Expended(_)
         // The player who cast the spell or activated the ability.
         | ClassifiedTrigger::PaidFrom(_)
+        | ClassifiedTrigger::ActivatedSpending(_)
         | ClassifiedTrigger::MillsBatch
         | ClassifiedTrigger::Step(_)
         | ClassifiedTrigger::Draw(_)

@@ -289,6 +289,7 @@ mod land_entry_and_sacrifice;
 mod land_mana;
 pub mod lasting_counters;
 mod lasting_effects;
+mod lasting_permissions;
 pub mod lasting_replacements;
 pub mod layer_amounts;
 pub mod layer_conditions;
