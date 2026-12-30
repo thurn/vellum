@@ -6,9 +6,9 @@ import subprocess
 from collections import defaultdict, deque
 from pathlib import Path
 
-from .. import rust_items
-from ..client.purity import rust_tokens
-from . import graph, manifest
+from . import rust_items
+from .client.purity import rust_tokens
+from .modules import graph, manifest
 
 KERNEL = "engine/crates/vellum_kernel/src"
 STATE = f"{KERNEL}/state.rs"

@@ -55,6 +55,7 @@ from .. import (
     ignite_safety,
     justfile_format,
     literals,
+    module_idle,
     oracle_lists,
     paths,
     plan_references,
@@ -67,8 +68,6 @@ from .. import (
     thread_starts,
     two_player,
 )
-
-from ..modules import idle
 from .rule_files import Incomplete, RuleFiles, SELF, SOURCE_MANIFEST, git
 from .rule_files import landing_changes as landing_changes
 
@@ -397,8 +396,8 @@ def scenario_guards_check(files: RuleFiles) -> list[str]:
 
 def module_idle_check(root: Path) -> list[str]:
     try:
-        return idle.check(root)
-    except idle.Incomplete as error:
+        return module_idle.check(root)
+    except module_idle.Incomplete as error:
         raise Incomplete(str(error)) from error
 
 
@@ -574,7 +573,7 @@ CHECKS: tuple[Check, ...] = (
         "module-idle",
         "source",
         module_idle_check,
-        (*idle.INPUTS, module("modules/idle")),
+        (*module_idle.INPUTS, module("module_idle")),
     ),
     Check(
         "test-modules",

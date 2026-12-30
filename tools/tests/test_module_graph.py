@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import paths
-from vellum_tools.modules import determinism, graph, idle, manifest, sync, uncapped
+from vellum_tools import module_idle, paths
+from vellum_tools.modules import determinism, graph, manifest, sync, uncapped
 
 ON_WINDOWS: bool = sys.platform == "win32"
 API = "vellum_module_client"
@@ -223,7 +223,7 @@ def test_module_idle_rejects_transitive_registry_edge(tmp_path: Path) -> None:
     lock = LOCK + extra("vellum_app") + f'dependencies = ["{REGISTRY}"]\n'
     clean = workspace(tmp_path / "clean", lock)
     assert (
-        idle.module_paths(
+        module_idle.module_paths(
             clean,
             fixture_graph(clean, graph.Policy()).metadata,
             graph.lock_packages(manifest.table(clean / "Cargo.lock")),
@@ -233,7 +233,7 @@ def test_module_idle_rejects_transitive_registry_edge(tmp_path: Path) -> None:
 
     lock += extra("consumer") + 'dependencies = ["vellum_app"]\n'
     dirty = workspace(tmp_path / "dirty", lock)
-    assert idle.module_paths(
+    assert module_idle.module_paths(
         dirty,
         fixture_graph(dirty, graph.Policy()).metadata,
         graph.lock_packages(manifest.table(dirty / "Cargo.lock")),
@@ -246,7 +246,7 @@ def test_module_idle_rejects_core_dependency_on_module_without_registry(
     # Cargo.lock records this edge even when Cargo declares it only for tests.
     lock = LOCK + extra("consumer") + f'dependencies = ["{MODULE}"]\n'
     dirty = workspace(tmp_path / "dirty", lock)
-    assert idle.module_paths(
+    assert module_idle.module_paths(
         dirty,
         fixture_graph(dirty, graph.Policy()).metadata,
         graph.lock_packages(manifest.table(dirty / "Cargo.lock")),
@@ -255,20 +255,20 @@ def test_module_idle_rejects_core_dependency_on_module_without_registry(
 
 @pytest.fixture
 def idle_sources(tmp_path: Path) -> Path:
-    for path, names in idle.RUNTIME_TYPES.items():
+    for path, names in module_idle.RUNTIME_TYPES.items():
         source = tmp_path / path
         source.parent.mkdir(parents=True, exist_ok=True)
         source.write_text(
             "".join(f"struct {name} {{ value: u32 }}\n" for name in names)
         )
-    (tmp_path / idle.STATE).write_text(
+    (tmp_path / module_idle.STATE).write_text(
         "struct State<L> { value: L }\n"
         "const _: () = { assert!(size_of::<State<Small>>() == 21_544); };\n"
     )
-    (tmp_path / idle.LAYOUT).write_text(
+    (tmp_path / module_idle.LAYOUT).write_text(
         "struct Small;\nimpl Layout for Small {\n    type Hooks = ();\n}\n"
     )
-    contract = tmp_path / idle.LAYOUT_TEST
+    contract = tmp_path / module_idle.LAYOUT_TEST
     contract.parent.mkdir(parents=True)
     contract.write_text(
         "fn layout_contract() { assert_eq!(size_of::<State<Small>>(), 21_544); }\n"
@@ -279,14 +279,14 @@ def idle_sources(tmp_path: Path) -> Path:
 def test_module_idle_accepts_runtime_data_and_unit_hooks(idle_sources: Path) -> None:
     frame = idle_sources / "client/crates/kit_frame/src/frame.rs"
     frame.write_text("struct Frame { view: PlayerView }\n// registry: Modes\n")
-    assert idle.check_source(idle_sources) == []
+    assert module_idle.check_source(idle_sources) == []
 
 
 @pytest.mark.parametrize(
     "path,before,after,rule",
     [
         (
-            idle.STATE,
+            module_idle.STATE,
             "value: L",
             "pending: Option<SetupInput<'static>>",
             "retained-setup",
@@ -303,10 +303,10 @@ def test_module_idle_accepts_runtime_data_and_unit_hooks(idle_sources: Path) -> 
             "use crate::Modes as Catalog;\nstruct Frame { other: Catalog }",
             "retained-setup",
         ),
-        (idle.LAYOUT, "Hooks = ()", "Hooks = usize", "small-hooks"),
-        (idle.STATE, "value: L", "hooks: u32", "small-hooks"),
-        (idle.STATE, "== 21_544", "== 21_552", "small-size"),
-        (idle.LAYOUT_TEST, ", 21_544", ", 21_552", "small-size"),
+        (module_idle.LAYOUT, "Hooks = ()", "Hooks = usize", "small-hooks"),
+        (module_idle.STATE, "value: L", "hooks: u32", "small-hooks"),
+        (module_idle.STATE, "== 21_544", "== 21_552", "small-size"),
+        (module_idle.LAYOUT_TEST, ", 21_544", ", 21_552", "small-size"),
     ],
 )
 def test_module_idle_source_violations_name_the_rule(
@@ -314,7 +314,7 @@ def test_module_idle_source_violations_name_the_rule(
 ) -> None:
     source = idle_sources / path
     source.write_text(source.read_text().replace(before, after))
-    problems = idle.check_source(idle_sources)
+    problems = module_idle.check_source(idle_sources)
     assert len(problems) == 1
     assert problems[0].startswith(f"{path}:")
     assert f"module-idle/{rule}:" in problems[0]
