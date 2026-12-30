@@ -46,10 +46,10 @@ use super::{owed, spent};
 mod evidence;
 mod from_lands;
 mod options;
-pub(super) use options::payable_through;
-use options::{Found, step_options};
 pub(super) use from_lands::Before;
 pub(crate) use from_lands::payable_by_steps;
+pub(super) use options::payable_through;
+use options::{Found, step_options};
 mod paid_life;
 mod payees;
 mod picks;
@@ -63,7 +63,6 @@ pub(super) use resolving::pay_resolving;
 /// Whether the rest of a cost, `ManaCost`, is still payable in a state a step of the payment
 /// leaves.
 type Keeps<'a, L> = &'a dyn Fn(&State<L>, PaymentCost<L>) -> Result<bool, Full>;
-
 
 /// Whether a payment by `player` offers outlets: when they control an outlet that
 /// could take a permanent now.
@@ -439,7 +438,16 @@ fn choose_color<L: Layout>(
     let o = paid_whole(&ways, paid, true).expect("every object chosen");
     if o.printed.is_for_chosen_player() {
         let cost = payment.remaining();
-        let made = payees::choose(s, t, sink, c.player, o, paid, cost, &casting_keeps(s, t, &c)?)?;
+        let made = payees::choose(
+            s,
+            t,
+            sink,
+            c.player,
+            o,
+            paid,
+            cost,
+            &casting_keeps(s, t, &c)?,
+        )?;
         return activate(s, t, sink, c, o, paid, made, payment);
     }
     loop {
