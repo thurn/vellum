@@ -16534,5 +16534,11 @@
     "card": "Endless Wurm",
     "scenario": "generated 34: wait for a step twice on the battlefield",
     "gap": "After the scripted yes to sacrificing an enchantment at the first upkeep, XMage's test player no longer finds Endless Wurm when told to attack with it. Forge plays the scenario as Vellum does. The cause is not established."
+  },
+  {
+    "oracle": "forge",
+    "card": "Superior Numbers",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "Forge asks for the target opponent before the target creature. The script answers the creature first, so it finds only the player offered. A scenario with one creature asks no creature question."
   }
 ]

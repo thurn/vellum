@@ -5,6 +5,7 @@
 //! You may tap or untap target artifact, creature, or land.
 //! Draw a card at the beginning of the next turn's upkeep.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! • Target player gains X life.
 //! • Prevent the next X damage that would be dealt to any target this turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

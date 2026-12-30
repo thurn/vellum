@@ -4,6 +4,7 @@
 //!
 //! Tap X target creatures. Winter Blast deals 2 damage to each of those creatures with flying.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

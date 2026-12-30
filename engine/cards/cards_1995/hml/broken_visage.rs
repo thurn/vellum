@@ -6,6 +6,7 @@
 //! creature token. Its power is equal to that creature's power and its toughness is equal to that
 //! creature's toughness. Sacrifice the token at the beginning of the next end step.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

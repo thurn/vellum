@@ -21,10 +21,7 @@ pub static CARD: CardDef = Printed::HarshJustice
         Ability::triggered(
             &const {
                 Trigger::deals_damage(
-                    Subject::A(Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Attacking,
-                    ])),
+                    Subject::A(Filter::Types(Types::CREATURE)),
                     Dealing::Combat,
                     DealtTo::Player,
                 )

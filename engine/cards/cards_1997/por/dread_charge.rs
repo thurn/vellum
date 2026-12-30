@@ -4,6 +4,7 @@
 //!
 //! Black creatures you control can't be blocked this turn except by black creatures.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

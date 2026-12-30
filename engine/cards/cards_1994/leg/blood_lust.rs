@@ -5,6 +5,7 @@
 //! If target creature has toughness 5 or greater, it gets +4/-4 until end of turn. Otherwise, it
 //! gets +4/-X until end of turn, where X is its toughness minus 1.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
