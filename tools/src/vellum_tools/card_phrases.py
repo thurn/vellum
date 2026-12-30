@@ -236,6 +236,11 @@ GENERAL_PHRASES: list[tuple[str, str]] = [
         r" the bottom of (?:its|their) owners? librar(?:y|ies)\b",
         r", then put \1 cards from your hand on the bottom of your library",
     ),
+    # A vote between two options has one branch for the first winning, so the other's "or the
+    # vote is tied" is every other case (CR 701.38). The renderer names every vote's ability
+    # word "council's dilemma".
+    (r"\bif [\w' -]+? gets more votes or the vote is tied ?,", "otherwise ,"),
+    (r"\bwill of the council\b", "council's dilemma"),
 ]
 
 PHRASES: list[tuple[str, str]] = [

@@ -21123,17 +21123,6 @@
       "was"
     ]
   },
-  "Coercive Portal": {
-    "reason": "wording",
-    "note": "The renderer says \"otherwise\" where the card says \"if homage gets more votes or the vote is tied\". With two options those are exactly the cases in which carnage does not get more votes. It also names the vote's ability word differently.",
-    "missing": [
-      "tied"
-    ],
-    "extra": [
-      "otherwise"
-    ],
-    "order": "vote, vote, sacrifice, destroy, vote, vote, draw -> vote, vote, sacrifice, destroy, draw"
-  },
   "Lord Windgrace": {
     "reason": "wording",
     "note": "The renderer says \"if those cards are a land card\" of the one discarded card, and the second draw is the additional one.",
@@ -22588,5 +22577,35 @@
       "otherwise"
     ],
     "order": "vote, vote, vote, vote -> vote, vote"
+  },
+  "Divergent Transformations": {
+    "reason": "wording",
+    "note": "The renderer says \"those cards\" for the creatures exiled this way, and \"the rest back into their library\" for the shuffle after the card found enters the battlefield. The instruction shuffles that library either way.",
+    "missing": [
+      "shuffle"
+    ],
+    "extra": [
+      "back"
+    ],
+    "order": "exile, reveal, reveal, shuffle -> exile, reveal, reveal"
+  },
+  "Sail into the West": {
+    "reason": "wording",
+    "note": "The renderer says each player chooses up to two cards from among their own graveyard and returns them to their owners' hands. A card in your graveyard is yours, so this is returning up to two cards to your hand.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Travel Through Caradhras": {
+    "reason": "wording",
+    "note": "A player searches here exactly when at least one vote is for Redhorn Pass, so shuffling then is shuffling if you searched your library this way.",
+    "missing": [],
+    "extra": [
+      "1",
+      "least"
+    ],
+    "order": "vote, vote, shuffle, vote, exile -> vote, vote, vote, shuffle, vote, exile"
   }
 }
