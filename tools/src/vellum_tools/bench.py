@@ -538,6 +538,7 @@ def count_script(
     key: str | None = None,
     cargo_home: str | None = None,
     host_free_kib: int | None = None,
+    native_checkout: Path | None = None,
 ) -> str:
     """Run Cargo or the gate's build and measurement script under one lock. Only the
     gate shares a target across checkouts. With a key, store the successful count."""
@@ -562,7 +563,9 @@ if [ "$(cat {stamp} 2>/dev/null)" = {shlex.quote(checkout)} ]; then
   restore_pack=true
 fi
 """
-        source += vm_host.bench_source_script(seed="$restore_pack")
+        source += vm_host.bench_source_script(
+            seed="$restore_pack", checkout=native_checkout, includes=COUNT_SOURCES
+        )
         # The library embeds CARGO_MANIFEST_DIR. Mark it dirty so the existing
         # build relinks the benchmarks with the mirror's corpus path.
         clean = f"""if $restore_pack; then
@@ -777,6 +780,11 @@ def run_count(
     host_free_kib = (
         vm_host.lima_free_kib() if not vm_host.NATIVE and not system.WINDOWS else None
     )
+    native_checkout = (
+        root
+        if vm_host.NATIVE and name == GATE_NAME and isinstance(root, Path)
+        else None
+    )
     script = count_script(
         provision_script(toolchain(root), runner),
         cargo,
@@ -788,6 +796,7 @@ def run_count(
         key=key,
         cargo_home=cargo_home,
         host_free_kib=host_free_kib,
+        native_checkout=native_checkout,
     )
     where = str(root / "engine") if mounted and isinstance(root, Path) else "/"
     command = (
@@ -795,7 +804,7 @@ def run_count(
         if vm_host.NATIVE or system.WINDOWS
         else vm_host.lima_count_command(VM, where, script)
     )
-    if mounted:
+    if mounted or native_checkout is not None:
         run = relayed(
             command,
             cwd=vm_host.shell_host_cwd(),

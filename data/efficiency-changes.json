@@ -6000,5 +6000,10 @@
     "label": "After a play run of `just set check` crashes, only halves of the cards without a verdict run again, not halves of the whole batch: a fake five-card batch that dies on its third card starts the scenario binary three times instead of four.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The native count gate mirrors the candidate checkout directly from Git's file list instead of writing and extracting a local tar archive. The comparison fixture extracts one archive for the reference commit, down from two, and reports the changed candidate corpus with the existing executable.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

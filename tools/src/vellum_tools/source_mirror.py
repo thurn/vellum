@@ -11,7 +11,9 @@ rebuilds exactly the crates whose sources differ from the last build.
 from __future__ import annotations
 
 import filecmp
+import os
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -34,10 +36,21 @@ def same(incoming: Path, source: Path) -> bool:
     return source.is_file() and filecmp.cmp(incoming, source, shallow=False)
 
 
-def mirror(incoming: Path, source: Path) -> None:
-    """Changes `source` to hold what `incoming` holds, touching only what differs."""
+def mirror(
+    incoming: Path,
+    source: Path,
+    selected: dict[Path, set[str]] | None = None,
+    *,
+    seed: bool = False,
+) -> None:
+    """Update the mirror, or seed it with the file times of a restored build."""
     source.mkdir(parents=True, exist_ok=True)
-    wanted = {path.name: path for path in incoming.iterdir()}
+    names = (
+        (path.name for path in incoming.iterdir())
+        if selected is None
+        else iter(selected.get(incoming, ()))
+    )
+    wanted = {name: incoming / name for name in names}
     for old in list(source.iterdir()):
         if old.name not in wanted:
             remove(old)
@@ -47,12 +60,60 @@ def mirror(incoming: Path, source: Path) -> None:
         if new.is_dir() and not new.is_symlink():
             if exists and (old.is_symlink() or not old.is_dir()):
                 remove(old)
-            mirror(new, old)
-        elif not exists or not same(new, old):
+            mirror(new, old, selected, seed=seed)
+        elif seed or not exists or not same(new, old):
             if exists:
                 remove(old)
-            shutil.copy(new, old, follow_symlinks=False)
+            copy = shutil.copy2 if seed else shutil.copy
+            copy(new, old, follow_symlinks=False)
+
+
+def checkout_files(root: Path, includes: tuple[str, ...]) -> list[Path]:
+    listing = subprocess.run(
+        [
+            "git",
+            "ls-files",
+            "-z",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "--",
+            *includes,
+        ],
+        cwd=root,
+        capture_output=True,
+        check=True,
+    ).stdout
+    files = []
+    for name in sorted(set(listing.split(b"\0")) - {b""}):
+        relative = Path(os.fsdecode(name))
+        path = root / relative
+        if path.is_symlink() or path.is_file():
+            files.append(relative)
+    return files
+
+
+def mirror_checkout(
+    root: Path, source: Path, includes: tuple[str, ...], *, seed: bool
+) -> None:
+    """Mirror tracked and unignored checkout files without writing an archive."""
+    selected: dict[Path, set[str]] = {}
+    for relative in checkout_files(root, includes):
+        path = root / relative
+        while path != root:
+            names = selected.setdefault(path.parent, set())
+            if path.name in names:
+                break
+            names.add(path.name)
+            path = path.parent
+    mirror(root, source, selected, seed=seed)
 
 
 if __name__ == "__main__":
-    mirror(Path(sys.argv[1]), Path(sys.argv[2]))
+    incoming, source = map(Path, sys.argv[1:3])
+    if len(sys.argv) == 3:
+        mirror(incoming, source)
+    else:
+        mirror_checkout(
+            incoming, source, tuple(sys.argv[4:]), seed=sys.argv[3] == "true"
+        )
