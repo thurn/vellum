@@ -296,8 +296,6 @@ impl Landing {
         let mut last_cause = String::new();
         let mut first_landed_since = None;
         let mut formatted: Option<Formatted> = None;
-        // Lints are fixed by machine once a landing.
-        let mut fixed_lints = false;
         // Checks found failing at the tip as well, left out of every later gate (see `base`).
         let mut excused = crate::checks::Excused::new();
         let doubted = possibly_fixed::Doubted::default();
@@ -602,18 +600,16 @@ impl Landing {
                 self.observe_gate(&options, &gated, &excused);
             }
             let gated_head = rebased.head.clone();
-            if !fixed_lints
-                && !resumed
+            if !resumed
                 && expressed.is_none()
-                && let Some(commit) =
-                    self.fix_lints(ctx, held, &mut rebased, &mut changed, &gated)?
+                && self.fix_lints(ctx, held, &mut rebased, &mut changed, &gated, &mut formatted)?
             {
-                fixed_lints = true;
-                formatted.get_or_insert_default().fixed = Some(commit);
                 last_cause = "the lints the checks reported were fixed".to_owned();
-                // The next pass runs only the checks whose inputs the fix changed, and the
-                // ones that failed.
-                last_passed = base::partial_passed(&gated_head, &changed, gated).or(last_passed);
+                // What the gate left out as set aside must be judged again, and a family that
+                // passed without it cannot be carried over.
+                let partial = base::partial_passed(&gated_head, &changed, gated);
+                last_passed = partial.filter(|_| excused.is_empty());
+                excused.clear();
                 continue;
             }
             if !resumed && expressed.is_none() {
