@@ -62,7 +62,7 @@ impl Ctx {
         let cards = self.noun(filter, card).plural(card);
         Some(format!(
             "at least {} fewer {cards} in their graveyard",
-            super::super::words::number(u8::try_from(n).ok()?)
+            super::super::words::number(n)
         ))
     }
 
