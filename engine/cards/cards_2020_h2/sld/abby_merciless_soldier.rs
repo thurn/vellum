@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::AbbyMercilessSoldier
             .effect(&create_tokens_arriving(
                 you(),
                 &CORDYCEPS_INFECTED,
-                Amount::ManaSpent(Objects::This),
+                Amount::Paid(PaidAmount::ManaSpent(Objects::This)),
                 Arrival::NONE,
             )),
         Ability::replacing(&Replacement::ENTERS_UNDER_CHOSEN_OPPONENT),
