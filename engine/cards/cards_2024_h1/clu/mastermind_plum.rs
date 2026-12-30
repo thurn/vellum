@@ -26,10 +26,7 @@ pub static CARD: CardDef = Printed::MastermindPlum
     .abilities(&[
         whenever_attacks(&sequence(&[
             exile(target()),
-            if_then(
-                ARTIFACT_EXILED,
-                &create_tokens(you(), &TREASURE, 1),
-            ),
+            if_then(ARTIFACT_EXILED, &create_tokens(you(), &TREASURE, 1)),
         ]))
         .target(&TargetSpec::up_to_one(
             TargetKind::GraveyardCard,
