@@ -32,24 +32,36 @@ pub mod scenarios {
 
     const BARRIER: &str = Card::MysticBarrier;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Mystic Barrier asks for a direction as it enters and in each of your upkeeps",
-    )
-    .battlefield(P0, &[Card::Plains; 5])
-    .hand(P0, &[BARRIER])
-    .library(P0, &[Card::Plains; 3])
-    .library(P1, &[Card::Plains; 3])
-    .actions(&[
-        ME.casts(BARRIER),
-        Resolve,
-        stack(1),
-        Resolve,
-        ME.chooses_named("Left"),
-        advance_to(2, TurnStep::End),
-        THEM.passes(),
-        stack(1),
-        Resolve,
-        ME.chooses_named("Right"),
-        stack(0),
-    ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Mystic Barrier asks for a direction as it enters and in each of your upkeeps",
+        )
+        .battlefield(P0, &[Card::Plains; 5])
+        .hand(P0, &[BARRIER])
+        .library(P0, &[Card::Plains; 3])
+        .library(P1, &[Card::Plains; 3])
+        .actions(&[
+            ME.casts(BARRIER),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.chooses_named("Left"),
+            advance_to(2, TurnStep::End),
+            THEM.passes(),
+            stack(1),
+            Resolve,
+            ME.chooses_named("Right"),
+            stack(0),
+        ]),
+        // Ends at the question, so that its picture can be looked at.
+        Scenario::new("Mystic Barrier offers left and right")
+            .battlefield(P0, &[Card::Plains; 5])
+            .hand(P0, &[BARRIER])
+            .actions(&[
+                ME.casts(BARRIER),
+                Resolve,
+                Resolve,
+                ME.deciding(DecisionKind::ChooseObject, 2),
+            ]),
+    ];
 }
