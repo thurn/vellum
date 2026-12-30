@@ -63,7 +63,6 @@ pub mod scenarios {
             .at(1, P0, TurnStep::PrecombatMain)
             .actions(&[
                 ME.casts(Card::ReinsOfPower),
-                ME.targets_player(THEM),
                 Resolve,
                 THEM.controls(Prop::Vanilla, 1),
                 ME.controls(Prop::Vanilla, 0),

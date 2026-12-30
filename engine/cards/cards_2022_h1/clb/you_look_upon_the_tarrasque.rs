@@ -78,6 +78,8 @@ pub mod scenarios {
                 ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
                 ME.targets(Prop::Vanilla),
                 Resolve,
+                ME.passes(),
+                THEM.passes(),
                 ME.attacks_with(Prop::Vanilla),
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.has(Zone::Graveyard, Card::WindDrake, 1),
