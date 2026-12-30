@@ -680,7 +680,9 @@ def test_clippy_reports_every_library_without_tests(
     lines = [message("compiler-artifact", package_id) for package_id in ids]
     if level:
         lines.append(
-            message("compiler-message", ids[1], message={"level": level, "message": "x"})
+            message(
+                "compiler-message", ids[1], message={"level": level, "message": "x"}
+            )
         )
     lines.append(
         message("build-finished", "", success=returncode == 0),
