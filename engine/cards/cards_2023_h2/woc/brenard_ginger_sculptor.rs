@@ -36,7 +36,7 @@ pub static CARD: CardDef = Printed::BrenardGingerSculptor
             ],
         }),
         Ability::triggered(&TRIGGER_0).effect(&sequence(&[
-            may(you(), &exile(that_card())),
+            may(you(), &exile(that_card_where_it_went())),
             if_then(
                 Condition::Did,
                 &create_copy_except(you(), that_card(), ExceptIx::new(0)),

@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::MordorOnTheMarch
             choose(
                 you(),
                 cards_in(Zone::Graveyard, &you(), Filter::Types(Types::CREATURE)),
-                Prompt::new(Purpose::Choose),
+                Prompt::new(Purpose::Choose).most(1),
             ),
             exile(those()),
             create_copy(you(), those()),

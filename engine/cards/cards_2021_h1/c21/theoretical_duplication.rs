@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::TheoreticalDuplication
         Ability::triggered(&THEIR_CREATURE_ENTERS)
             .effect(&create_copy(you(), Objects::TriggeredOn)),
     ])
+    .wordings(&[Wording::of(1).refers(&[(0, Reference::That(ReferenceNoun::Creature))])])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -9,7 +9,7 @@ use crate::Rewrite;
 use crate::characteristics::Types;
 use crate::continuous::Duration;
 use crate::cost::CastingOption;
-use crate::effect::{Amount, Arrival, CopyChange, CopyException, Objects, Players};
+use crate::effect::{Amount, Arrival, Condition, CopyChange, CopyException, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
@@ -75,6 +75,39 @@ impl Ctx {
     /// chosen first, as Yenna, Redtooth Regent says: "Choose target enchantment you control that
     /// doesn't have the same name as another permanent you control. Create a token that's a copy
     /// of it".
+    pub(super) fn chosen_before_either_branch(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            Effect::If {
+                condition,
+                otherwise: None,
+                ..
+            },
+            Effect::If {
+                condition: Condition::Not(opposite),
+                otherwise: None,
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let [spec] = self.targets else {
+            return None;
+        };
+        if condition != *opposite || !spec.optional || self.mentioned.first() == Some(&true) {
+            return None;
+        }
+        // "Choose up to one other target artifact. If ..., copy it. If not, ...": both
+        // branches speak of the one target, so it is named before them.
+        let chosen = self.copied_object(crate::build::target());
+        let mut text = vec![format!("choose {chosen}")];
+        text.extend(self.sequence(effects));
+        Some(text)
+    }
+
     pub(super) fn create_copies(
         &mut self,
         player: Players,

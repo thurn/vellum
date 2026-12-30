@@ -501,6 +501,39 @@ pub(super) fn own_cards(objects: Objects) -> bool {
 }
 
 impl Ctx {
+    /// "Exile a creature card from your graveyard. Create a token that's a copy of it": the
+    /// mandatory pick of a card of your graveyard and the exile of it are one instruction.
+    pub(in crate::render) fn exile_a_card_to_copy(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            Effect::Choose {
+                player: Players::You,
+                among,
+                optional: false,
+                hidden: false,
+                ..
+            },
+            Effect::Exile(Objects::Those),
+            rest @ ..,
+        ] = effects
+        else {
+            return None;
+        };
+        if !matches!(rest.first(), Some(Effect::CreateCopies { .. })) || !own_cards(*among) {
+            return None;
+        }
+        let chosen = self.choose(Players::You, *among, false);
+        let card = chosen.first()?.strip_prefix("choose ")?;
+        let mut text = vec![format!(
+            "exile {}",
+            card.replace(" in your graveyard", " from your graveyard")
+        )];
+        text.extend(self.sequence(rest));
+        Some(text)
+    }
+
     /// Each player chooses before the single exile instruction moves all chosen objects.
     pub(in crate::render) fn exile_from_hand_or_battlefield(
         &mut self,
