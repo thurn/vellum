@@ -276,6 +276,7 @@ impl Ctx {
             | CopyChange::CreatureType(_)
             | CopyChange::OnlySubtype(_)
             | CopyChange::Has(_)
+            | CopyChange::WithoutSoulbond
             | CopyChange::WithoutManaCost
             | CopyChange::IfCreature { .. }
             | CopyChange::IfNotCreature(_)
@@ -302,6 +303,7 @@ impl Ctx {
                 | CopyChange::SetCardTypes(_)
                 | CopyChange::Name(_)
                 | CopyChange::Has(_)
+                | CopyChange::WithoutSoulbond
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
                 | CopyChange::IfNotCreature(_)
@@ -336,7 +338,10 @@ impl Ctx {
         for &change in changes {
             if matches!(
                 change,
-                CopyChange::AddKeywords(_) | CopyChange::WithSupertypes(_) | CopyChange::Has(_)
+                CopyChange::AddKeywords(_)
+                    | CopyChange::WithSupertypes(_)
+                    | CopyChange::Has(_)
+                    | CopyChange::WithoutSoulbond
             ) {
                 except.push_str(", except ");
                 except.push_str(&self.copy_change(change, !single));

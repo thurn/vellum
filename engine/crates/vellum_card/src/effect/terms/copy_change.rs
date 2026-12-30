@@ -101,6 +101,12 @@ pub enum CopyChange {
     /// copied." The face that lists the exception lists the ability in
     /// [`crate::Face::grants`].
     Has(GrantIx),
+    /// "And loses soulbond" ([CR 707.9a]): the copy has neither of the two triggered abilities
+    /// that soulbond is (see CR 702.95a), and a copy of the copy has neither either. Mirage
+    /// Phalanx.
+    ///
+    /// [CR 707.9a]: https://yawgatog.com/resources/magic-rules/#R7079a
+    WithoutSoulbond,
     /// "Except it has [keywords]", such as haste. These abilities are copiable (CR 707.9a).
     AddKeywords(crate::Keywords),
     /// "Except it has no mana cost", as embalm's and eternalize's tokens are made

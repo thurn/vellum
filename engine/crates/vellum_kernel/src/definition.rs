@@ -180,7 +180,8 @@ impl<L: Layout> State<L> {
     /// with the keywords of the faces
     /// of a merged permanent's other cards ([`Copiable::merged_faces`]). The mask of
     /// absent abilities starts with any CDA omitted by a power and toughness exception
-    /// ([`Copiable::omits_pt_definitions`]).
+    /// ([`Copiable::omits_pt_definitions`]), and soulbond if an exception took it
+    /// ([`Copiable::loses_soulbond`]).
     ///
     /// # Errors
     ///
@@ -202,6 +203,16 @@ impl<L: Layout> State<L> {
         printed.keywords = values.keywords(t);
         if let Some(types) = values.own_land_types(t, &Words::NONE) {
             printed.keywords = (printed.keywords).union(values.mana_beside_printed(t, types));
+        }
+        if values.loses_soulbond(t) {
+            for (ability, index) in values.face(t).abilities.iter().zip(0u8..) {
+                if ability.is_soulbond() || ability.is_soulbond_other() {
+                    printed.lost = printed
+                        .lost
+                        .with(AbilityIx::new(index))
+                        .ok_or(Full::here())?;
+                }
+            }
         }
         if let Some((power, toughness)) = pt {
             printed.power = L::Pt::from(power);

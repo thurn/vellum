@@ -67,6 +67,7 @@ fn subtype_in(change: &CopyChange) -> Option<Subtype> {
         | CopyChange::WithoutSupertypes(_)
         | CopyChange::WithSupertypes(_)
         | CopyChange::Has(_)
+        | CopyChange::WithoutSoulbond
         | CopyChange::AddKeywords(_)
         | CopyChange::WithoutManaCost
         | CopyChange::StartingLoyalty(_)

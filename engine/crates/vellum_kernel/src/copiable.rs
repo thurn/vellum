@@ -360,6 +360,7 @@ impl<L: Layout> Copiable<L> {
             CopyChange::AddSubtype(_)
             | CopyChange::AddCardTypes(_)
             | CopyChange::WithoutManaCost
+            | CopyChange::WithoutSoulbond
             | CopyChange::IfCreature { .. }
             | CopyChange::IfNotCreature(_)
             | CopyChange::AddKeywords(_) => true,
@@ -498,6 +499,7 @@ impl<L: Layout> Copiable<L> {
                             | CopyChange::SetCardTypes(_)
                             | CopyChange::Name(_)
                             | CopyChange::WithoutManaCost
+                            | CopyChange::WithoutSoulbond
                             | CopyChange::IfCreature { .. }
                             | CopyChange::IfNotCreature(_)
                             | CopyChange::AddKeywords(_) => None,
@@ -725,6 +727,13 @@ impl<L: Layout> Copiable<L> {
         self.excepted_pt(t).is_some()
     }
 
+    /// Whether a copy exception took soulbond from these values ([`CopyChange::WithoutSoulbond`]).
+    pub fn loses_soulbond(self, t: &GameTable) -> bool {
+        (self.additions.iter()).any(|addition| {
+            (addition.changes(t).iter()).any(|change| matches!(change, CopyChange::WithoutSoulbond))
+        })
+    }
+
     /// The last power and toughness exception and its position among the additions.
     fn last_pt_exception(self, t: &GameTable) -> Option<(usize, (i8, i8))> {
         self.additions
@@ -766,6 +775,7 @@ impl<L: Layout> Copiable<L> {
                     | CopyChange::StartingLoyaltyOfSacrificed
                     | CopyChange::WithSupertypes(_)
                     | CopyChange::Has(_)
+                    | CopyChange::WithoutSoulbond
                     | CopyChange::WithoutManaCost
                     | CopyChange::IfCreature { .. }
                     | CopyChange::IfNotCreature(_)

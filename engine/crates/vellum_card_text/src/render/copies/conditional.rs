@@ -75,6 +75,13 @@ impl Ctx {
             {
                 exceptions.push(subtype_and_card_types(sub, *types, plural));
                 rest = tail;
+            } else if let [CopyChange::WithoutSoulbond, tail @ ..] = after
+                && matches!(first, CopyChange::AddKeywords(_))
+            {
+                let loses = if plural { "lose" } else { "loses" };
+                let has = self.copy_change(*first, plural);
+                exceptions.push(format!("{has} and {loses} soulbond"));
+                rest = tail;
             } else {
                 exceptions.push(self.copy_change(*first, plural));
                 rest = after;

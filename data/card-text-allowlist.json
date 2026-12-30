@@ -23876,5 +23876,18 @@
       "control"
     ],
     "extra": []
+  },
+  "Haunting Imitation": {
+    "reason": "wording",
+    "note": "The renderer says \"if the creature cards among it are a creature card\" and otherwise returns the card: the same split as \"for each creature card revealed this way\" and \"if no creature cards were revealed this way\".",
+    "missing": [
+      "no",
+      "revealed",
+      "were"
+    ],
+    "extra": [
+      "among",
+      "otherwise"
+    ]
   }
 }

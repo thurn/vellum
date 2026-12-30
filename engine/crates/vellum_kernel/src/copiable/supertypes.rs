@@ -39,6 +39,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::OnlySubtype(_)
                 | CopyChange::Name(_)
                 | CopyChange::Has(_)
+                | CopyChange::WithoutSoulbond
                 | CopyChange::WithoutManaCost
                 | CopyChange::StartingLoyalty(_)
                 | CopyChange::StartingLoyaltyOfSacrificed

@@ -135,6 +135,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::StartingLoyaltyOfSacrificed
                 | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)
+                | CopyChange::WithoutSoulbond
                 | CopyChange::WithoutManaCost
                 | CopyChange::IfCreature { .. }
                 | CopyChange::IfNotCreature(_)
