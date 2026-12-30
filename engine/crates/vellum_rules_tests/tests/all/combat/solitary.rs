@@ -32,6 +32,13 @@ static NOT_ALONE: RuleChange = rule(Governed::Alone {
     block: false,
     creatures: Objects::This,
 });
+static NEEDS_TWO: RuleChange = rule(Governed::UnlessOthers {
+    attack: true,
+    block: false,
+    creatures: Objects::This,
+    others: 2,
+});
+static FOLLOWS: RuleChange = rule(Governed::AttacksIfOthersAttack(Objects::This));
 static MUST_ATTACK: RuleChange = rule(Governed::MustAttack(Objects::This));
 static ATTACK_COST: RuleChange = rule(Governed::AttackCost(ManaCost::generic(1)));
 static WALKER_COST: RuleChange = rule(Governed::AttackCostWithPlaneswalkers(ManaCost::generic(1)));
@@ -68,6 +75,19 @@ creature!(
     "Reckless",
     Keywords::NONE,
     &[Ability::rule_change(&MUST_ATTACK)]
+);
+creature!(
+    SQUAD,
+    "Squad",
+    Keywords::NONE,
+    &[Ability::rule_change(&NEEDS_TWO)]
+);
+// "If a creature you control attacks, this creature also attacks if able."
+creature!(
+    FOLLOWER,
+    "Follower",
+    Keywords::NONE,
+    &[Ability::rule_change(&FOLLOWS)]
 );
 creature!(
     LONER,
@@ -147,6 +167,8 @@ static CARDS: CardTable = CardTable::new(&[
     &BANDER,
     &SHY,
     &RECKLESS,
+    &SQUAD,
+    &FOLLOWER,
     &LONER,
     &LONE_BANDER,
     &RECKLESS_LONER,
@@ -159,7 +181,7 @@ static CARDS: CardTable = CardTable::new(&[
     &WALKER,
 ]);
 
-const CREATURES: [&str; 9] = [
+const CREATURES: [&str; 11] = [
     "Plain",
     "Bander",
     "Shy",
@@ -169,6 +191,8 @@ const CREATURES: [&str; 9] = [
     "RecklessLoner",
     "WildLoner",
     "ShyLoner",
+    "Squad",
+    "Follower",
 ];
 
 fn game(seed: u64) -> Game {

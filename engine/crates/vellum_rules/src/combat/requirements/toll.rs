@@ -4,6 +4,10 @@
 //! checks each creature they control to see whether it's affected by any requirements (effects that
 //! say a creature attacks if able, or that it attacks if some condition is met)."
 //!
+//! "If a creature you control attacks, this creature also attacks if able."
+//! ([`vellum_card::Governed::AttacksIfOthersAttack`]) is the same requirement of one creature
+//! ([`super::if_others`]), and [`conditional`] counts both.
+//!
 //! So a declaration of some attackers counts one more requirement for each creature in it and each
 //! such permanent, and must obey the most that any declaration of attackers can. Declaring no
 //! attacker stays legal while the other requirements ask nothing ([`allows_no_attack`]). A creature
@@ -18,7 +22,7 @@
 
 use super::hosts::Hosts;
 use super::solitary::Solitary;
-use super::{AttackBoard, AttackPick};
+use super::{AttackBoard, AttackPick, if_others};
 use crate::combat::attack_cost::AttackCosts;
 use crate::continuous::rule_change::makers;
 use crate::fixed::Full;
@@ -49,33 +53,45 @@ fn count_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
         .sum()
 }
 
-/// Whether declaring no attacker is legal though attacking would obey requirements: `toll` of them
-/// on each creature ([`count`]) count only once some creature attacks, and no declaration obeys any
-/// other. `board` has no attacker declared.
+/// How many requirements of the creature in `slot` count only once some creature attacks: the
+/// [`count`] on each creature, and its own ([`if_others::count`]).
+pub(super) fn conditional<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u32 {
+    count(s, t) + if_others::count(s, t, slot)
+}
+
+/// Whether some creature may have a [`conditional`] requirement.
+#[inline]
+pub(super) fn conditional_possible<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
+    if_others::possible(t) || count(s, t) > 0
+}
+
+/// Whether declaring no attacker is legal though attacking would obey requirements: some of them
+/// count only once some creature attacks ([`conditional`]), and no declaration obeys any other.
+/// `board` has no attacker declared.
 #[cold]
 #[inline(never)]
 pub(super) fn allows_no_attack<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    toll: u32,
     board: &AttackBoard<L::Slot>,
     hosts: &Hosts,
     solitary: &Solitary<L::Slot>,
     costs: Option<&AttackCosts<L>>,
 ) -> Result<bool, Full> {
-    let others = (hosts.less(toll))
-        .best(&board.less(toll), s, t, None, costs)?
-        .max(solitary.less(toll).best(s, t, None, costs)?);
+    let of = |slot| conditional(s, t, slot);
+    let others = (hosts.less(board, &of))
+        .best(&board.less(&of), s, t, None, costs)?
+        .max(solitary.less(&of).best(s, t, None, costs)?);
     Ok(others.unwrap_or(0) == 0)
 }
 
 impl<S: SlotId> AttackBoard<S> {
-    /// The same with `toll` fewer requirements on each creature still to declare. One with none has
-    /// none of these: it owes a cost.
-    pub(super) fn less(&self, toll: u32) -> AttackBoard<S> {
+    /// The same without the requirements that `of` counts of each creature still to declare. One that
+    /// counts none has none of these: it owes a cost.
+    pub(super) fn less(&self, of: &dyn Fn(S) -> u32) -> AttackBoard<S> {
         let eligible = (self.eligible.iter())
             .map(|&pick| AttackPick {
-                required: pick.required.saturating_sub(toll),
+                required: pick.required.saturating_sub(of(pick.slot)),
                 ..pick
             })
             .collect();

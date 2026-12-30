@@ -42,6 +42,12 @@ static NOT_ALONE: RuleChange = rule(Governed::Alone {
     block: true,
     creatures: Objects::This,
 });
+static NEEDS_TWO: RuleChange = rule(Governed::UnlessOthers {
+    attack: true,
+    block: true,
+    creatures: Objects::This,
+    others: 2,
+});
 static BLOCK_COST: RuleChange = RuleChange {
     players: Players::EachPlayer,
     ..rule(Governed::BlockCost(ManaCost::generic(1)))
@@ -101,6 +107,12 @@ creature!(
     Keywords::NONE,
     &[Ability::rule_change(&NOT_ALONE)]
 );
+creature!(
+    SQUAD,
+    "Squad",
+    Keywords::NONE,
+    &[Ability::rule_change(&NEEDS_TWO)]
+);
 creature!(DORK, "Dork", Keywords::NONE, &[Ability::tap_for_mana(BLUE)]);
 // "As long as this creature is attacking, creatures can't block unless their controller pays {1}
 // for each of those creatures."
@@ -135,7 +147,8 @@ static ISLE: CardDef = vellum_card::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &PLAIN, &MENACER, &BAIT, &PREY, &EAGER, &RECKLESS, &SHY, &DORK, &USHER, &LEVY, &TOLL, &ISLE,
+    &PLAIN, &MENACER, &BAIT, &PREY, &EAGER, &RECKLESS, &SHY, &SQUAD, &DORK, &USHER, &LEVY, &TOLL,
+    &ISLE,
 ]);
 const DECK: &Decklist = &[
     (4, "Plain"),
@@ -145,6 +158,7 @@ const DECK: &Decklist = &[
     (4, "Eager"),
     (4, "Reckless"),
     (4, "Shy"),
+    (4, "Squad"),
     (4, "Dork"),
     (1, "Usher"),
     (7, "Levy"),
@@ -274,21 +288,42 @@ fn play_declarations(g: &mut Game, rng: &mut u64, seed: u64, board: &str) -> [u3
     asked
 }
 
+/// Creatures that need two others beside them, some of which owe a cost: each question is the
+/// reference's, and a declaration begun can always be finished.
+#[test]
+fn creatures_that_need_two_others_match_the_reference_beside_costs() {
+    check_seeded_declarations(
+        600,
+        &["Plain", "Squad", "Squad", "Reckless", "Shy", "Dork"],
+        &["Plain", "Squad", "Squad", "Eager", "Dork"],
+        300,
+    );
+}
+
 /// On seeded boards, every attacker, blocker and end of a declaration offered is exactly what the
 /// enumerating reference finds, and what is declared can be paid for.
 #[test]
 fn declarations_match_the_reference_on_2000_seeded_boards() {
-    const ATTACKERS: [&str; 7] = [
-        "Plain", "Menacer", "Bait", "Prey", "Reckless", "Shy", "Dork",
-    ];
-    const BLOCKERS: [&str; 4] = ["Plain", "Eager", "Shy", "Dork"];
+    check_seeded_declarations(
+        2000,
+        &[
+            "Plain", "Menacer", "Bait", "Prey", "Reckless", "Shy", "Dork",
+        ],
+        &["Plain", "Eager", "Shy", "Dork"],
+        1000,
+    );
+}
+
+/// Plays the declarations of `boards` seeded boards of up to three `attackers` and four `blockers`,
+/// of which at least `least` questions of each kind are asked.
+fn check_seeded_declarations(boards: u64, attackers: &[&str], blockers: &[&str], least: u32) {
     let mut asked = [0; 2];
-    for seed in 0..2000u64 {
+    for seed in 0..boards {
         let mut rng = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(1);
         let mut g = game(seed);
         let (me, them) = (g.attacker, g.defender());
         let mut board: Vec<String> = Vec::new();
-        for (player, names, most) in [(me, &ATTACKERS[..], 3), (them, &BLOCKERS[..], 4)] {
+        for (player, names, most) in [(me, attackers, 3), (them, blockers, 4)] {
             for _ in 0..=next_rng(&mut rng) % most {
                 let name = names[(next_rng(&mut rng) % names.len() as u64) as usize];
                 let host = g.put(player, name);
@@ -320,5 +355,8 @@ fn declarations_match_the_reference_on_2000_seeded_boards() {
         asked[0] += of_game[0];
         asked[1] += of_game[1];
     }
-    assert!(asked.iter().all(|&n| n >= 1000), "only {asked:?} questions");
+    assert!(
+        asked.iter().all(|&n| n >= least),
+        "only {asked:?} questions"
+    );
 }

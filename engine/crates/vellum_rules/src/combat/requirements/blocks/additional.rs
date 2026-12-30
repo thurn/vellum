@@ -15,7 +15,7 @@ use super::search::{BlockSearch, BlockerState};
 #[derive(Clone, PartialEq, Eq)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "four independent blocking flags"
+    reason = "three independent blocking flags"
 )]
 pub(super) struct FewBlocks {
     /// The tracked attackers it can still block.
@@ -25,7 +25,8 @@ pub(super) struct FewBlocks {
     /// How many requirements it obeys by blocking anything.
     pub(super) required: u32,
     pub(super) can_block_plain: bool,
-    pub(super) alone: bool,
+    /// The fewest blockers that a declaration with it has ([`super::company_to_block`]).
+    pub(super) company: u16,
     pub(super) power: i64,
     pub(super) needs_greater: bool,
     /// Whether it is a declared blocker already, which adds nothing to how many creatures block.
@@ -192,7 +193,7 @@ impl BlockSearch {
         // Blocking an attacker that nothing tracks matters only as company for a creature that
         // can't block alone or needs greater power.
         let plain =
-            may_block && blocker.can_block_plain && (self.has_any_alone || self.has_any_greater);
+            may_block && blocker.can_block_plain && (self.most_company > 0 || self.has_any_greater);
         if !chosen.is_empty() || plain {
             let gained = if blocker.declared {
                 0
@@ -203,7 +204,7 @@ impl BlockSearch {
             let after = if blocker.declared {
                 state
             } else {
-                state.add(1, blocker.alone, blocker.power, blocker.needs_greater)
+                state.add(1, blocker.company, blocker.power, blocker.needs_greater)
             };
             self.search_few(few, idx + 1, chosen, after, placed);
             self.pairs_chosen -= gained;

@@ -20,6 +20,14 @@ was not found and fixed in the same session. Newest first.
   once its first declare blockers step begins. `TurnPoint::InPhaseBefore` now
   says it of the current phase. Guard: the scenario "Melee is cast in a second
   combat and lasts for one", for the same words.
+- Two identical tokens that can't attack alone could not attack together, nor
+  block together, while the engine held them as one stack. The search for a
+  legal declaration listed the stack as a single creature, so it found no
+  company for the first token. `list_tokens` in `combat/requirements/company.rs`
+  and `BlockBoard::tokens_for_company` now count as many tokens as the
+  restriction can ask for. Writing the same restriction for "at least two other
+  creatures" found it. Guard: the tests in `combat/stacks/company.rs` of
+  `vellum_rules_tests`.
 
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom

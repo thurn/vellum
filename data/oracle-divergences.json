@@ -18592,5 +18592,33 @@
       "illegal target, it fails to determine any such information. Any part ",
       "of the effect that requires that information won't happen.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chaosphere",
+    "scenario": [
+      "A creature given flying after Chaosphere entered can't block on the ",
+      "ground"
+    ],
+    "reason": [
+      "XMage gives the creature that Jump gave flying reach as well. The ",
+      "constructor gives reach with a plain GainAbilityAllEffect and never ",
+      "calls setDependedToType, so ContinuousEffectImpl.isDependentTo finds ",
+      "nothing that the effect depends on and applies it in timestamp order, ",
+      "before Jump's, while the creature still has no flying. Under CR 613.8a ",
+      "it depends on Jump's effect, which changes what it applies to, and ",
+      "applies after it, when the creature has flying."
+    ],
+    "code": "Mage.Sets/src/mage/cards/c/Chaosphere.java#Chaosphere.Chaosphere",
+    "cr": [
+      "CR 613.8a (https://yawgatog.com/resources/magic-rules/#R6138a): \"An ",
+      "effect is said to 'depend on' another if (a) it's applied in the same ",
+      "layer (and, if applicable, sublayer) as the other effect; (b) applying ",
+      "the other would change the text or the existence of the first effect, ",
+      "what it applies to, or what it does to any of the things it applies ",
+      "to; and (c) neither effect is from a characteristic-defining ability ",
+      "or both effects are from characteristic-defining abilities. Otherwise, ",
+      "the effect is considered to be independent of the other effect.\""
+    ]
   }
 ]

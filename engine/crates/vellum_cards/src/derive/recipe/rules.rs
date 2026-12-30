@@ -92,12 +92,16 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                     Governed::SpellCap { spells, limit } if rule.players != Players::Enchanted => {
                         out.extend(spell_cap_openings(def, place, rule.players, spells, limit));
                     }
-                    Governed::MustAttack(objects) | Governed::OnlyAttacksAlone(objects)
+                    Governed::MustAttack(objects)
+                    | Governed::OnlyAttacksAlone(objects)
+                    | Governed::AttacksIfOthersAttack(objects)
                         if objects != Objects::AttachedTo =>
                     {
                         out.extend(open_recipe(def, place, Recipe::Attack(P0)));
                     }
-                    Governed::Alone { .. } | Governed::UnlessGreaterPower { .. } => {
+                    Governed::Alone { .. }
+                    | Governed::UnlessGreaterPower { .. }
+                    | Governed::UnlessOthers { .. } => {
                         out.extend(open_recipe(def, place, Recipe::Attack(P0)));
                         out.extend(open_recipe(def, place, Recipe::Attack(P1)));
                     }

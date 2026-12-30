@@ -403,6 +403,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             Governed::Attack(_)
             | Governed::BlockedBy { .. }
             | Governed::RequireBlock { .. }
+            | Governed::MustBlockBy { .. }
             | Governed::AttackDespiteDefender(_)
             | Governed::AttackDespiteDefenderAgainst(_)
             | Governed::AssignsCombatDamage { .. } => {

@@ -46,6 +46,7 @@ mod promised;
 mod protected_kind;
 mod reselected;
 mod sectors;
+mod taunted;
 mod toll;
 
 type Slot = <Large as crate::facade::Layout>::Slot;
@@ -216,6 +217,9 @@ static CARDS: CardTable = CardTable::new(&[
     &attack_chooser::PAYER,
     &attack_chooser::RELIC,
     &toll::CURFEW,
+    &taunted::TAUNTER,
+    &taunted::SQUAD,
+    &taunted::FOLLOWER,
     &obligations::BOND,
     &obligations::PROD,
     &obligations::BELL,
@@ -400,6 +404,21 @@ impl Pod {
     /// Resolves the activated ability `ability` of `source`, controlled by its owner, with
     /// `target`, if any, its one object target.
     fn resolve(&mut self, source: Slot, ability: &'static Ability, target: Option<Slot>) {
+        let target = target.map(|slot| Target::object(SpecIx::new(0), self.s.object_ref(slot)));
+        self.resolve_with(source, ability, target);
+    }
+
+    /// [`Pod::resolve`] with `target`, which may be a player.
+    fn resolve_at(&mut self, source: Slot, ability: &'static Ability, target: Target<Large>) {
+        self.resolve_with(source, ability, Some(target));
+    }
+
+    fn resolve_with(
+        &mut self,
+        source: Slot,
+        ability: &'static Ability,
+        target: Option<Target<Large>>,
+    ) {
         let source = self.s.object_ref(source);
         let mut entry = StackEntry::<Large>::new(StackItem::Activated {
             of: AbilityRef {
@@ -413,9 +432,7 @@ impl Pod {
             paid: None,
         });
         if let Some(target) = target {
-            entry
-                .targets
-                .push(Target::object(SpecIx::new(0), self.s.object_ref(target)));
+            entry.targets.push(target);
         }
         let legal = crate::facade::stack::resolve::legal_targets(&self.s, &self.t, &entry, ability);
         let mut resolution = Resolution::new(entry, ability, legal, None);

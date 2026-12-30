@@ -7,7 +7,7 @@
 //!
 //! Implements: none. Blocker search helper for `combat::requirements`.
 
-use super::{block_limit, cant_block_alone, is_blockable, needs_greater_power_to_block};
+use super::{block_limit, company_to_block, is_blockable, needs_greater_power_to_block};
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Types};
 use crate::combat::block_cost;
@@ -15,7 +15,7 @@ use crate::combat::defenders::counts_against;
 use crate::combat::{can_block, has};
 use crate::continuous::combat_rules::{
     blocker_bounds, blocks_only_allows, combat_requirement_count, combat_rules_on,
-    one_blocker_requirements,
+    one_blocker_requirements, required_by_filter,
 };
 use crate::continuous::rule_change::groups;
 use crate::engine::collapse;
@@ -58,8 +58,8 @@ fn counts_as_blocker<L: Layout>(s: &State<L>, slot: L::Slot, player: crate::ids:
     s.defending_players().count() == 1 || s.controller(slot) == player
 }
 
-/// The requirements of `player`'s creatures to block one attacker each ([`RuleKind::BlocksIfAble`]),
-/// as (blocker, attacker) pairs, one for each requirement (see [CR 509.1c]): "The defending
+/// The requirements of `player`'s creatures to block one attacker each ([`RuleKind::BlocksIfAble`],
+/// and [`RuleKind::MustBlockBy`] of the creatures its filter accepts), as (blocker, attacker) pairs, one for each requirement (see [CR 509.1c]): "The defending
 /// player checks each creature they control to see whether it's affected by any requirements
 /// (effects that say a creature must block, or that it must block if some condition is
 /// met)." Only attackers among `attackers` count; one that has left the battlefield is no
@@ -73,10 +73,21 @@ fn block_pairs<L: Layout>(
     attackers: Bitboard<L::Slot>,
 ) -> Vec<BlockPair<L::Slot>> {
     let of_kind = t.rules_of(RuleKind::BlocksIfAble);
-    if of_kind.is_empty() {
-        return Vec::new();
+    let mut pairs = if of_kind.is_empty() {
+        Vec::new()
+    } else {
+        pairs_in_force(s, t, player, attackers, of_kind)
+    };
+    if !t.rules_of(RuleKind::MustBlockBy).is_empty() {
+        for &attacker in s.battlefield() {
+            if attackers.contains(attacker) {
+                let rules = combat_rules_on(s, t, attacker);
+                let required = required_by_filter(s, t, attacker, player, rules);
+                pairs.extend(required.into_iter().map(|blocker| (blocker, attacker)));
+            }
+        }
     }
-    pairs_in_force(s, t, player, attackers, of_kind)
+    pairs
 }
 
 /// [`block_pairs`] in a game with a requirement to block one attacker.
@@ -302,13 +313,14 @@ impl<L: Layout> BlockBoard<L> {
 
     /// Whether finishing now is legal and obeys the most requirements.
     fn can_finish(&self, s: &State<L>, t: &GameTable, goal: u32) -> bool {
-        let count = self.declared.count();
-        if count > u32::from(self.limit)
-            || (count == 1
-                && self.has_alone_rule
-                && self.declared.any(|slot| cant_block_alone(s, t, slot)))
-        {
+        if self.declared.count() > u32::from(self.limit) {
             return false;
+        }
+        if self.has_alone_rule {
+            let count = s.count_objects(self.declared);
+            if (self.declared).any(|slot| count < u64::from(company_to_block(s, t, slot))) {
+                return false;
+            }
         }
         if self.has_alone_rule {
             let (mut max_power, mut max_need): (Option<i64>, Option<i64>) = (None, None);

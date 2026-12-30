@@ -280,6 +280,11 @@ pub enum Governed {
         attackers: Objects,
         blockers: &'static Objects,
     },
+    /// "All [blockers] able to block [attackers] do so". [Rules](combat_docs#mustblockby).
+    MustBlockBy {
+        attackers: Objects,
+        blockers: &'static Filter,
+    },
     /// These attackers can be blocked only as `by` allows. [Rules](combat_docs#blockedby).
     BlockedBy { attackers: Objects, by: BlockedBy },
     /// These can block only attackers the filter accepts. [Rules](combat_docs#blocksonly).
@@ -317,6 +322,14 @@ pub enum Governed {
         attack: bool,
         block: bool,
         creatures: Objects,
+    },
+    /// "[Creatures] can't attack unless at least [others] other creatures attack", and the same of
+    /// blocking. [Rules](combat_docs#unlessothers).
+    UnlessOthers {
+        attack: bool,
+        block: bool,
+        creatures: Objects,
+        others: u8,
     },
     /// "[Creatures] can only attack alone." [Rules](combat_docs#onlyattacksalone).
     OnlyAttacksAlone(Objects),
@@ -387,6 +400,8 @@ pub enum Governed {
     AttacksPermanentIfAble(Objects, Objects),
     /// The players' creatures attack this permanent if able ([rules](combat_docs#playerscreaturesattackpermanentifable)).
     PlayersCreaturesAttackPermanentIfAble(Objects),
+    /// The players' creatures attack you if able ([rules](combat_docs#playerscreaturesattackyouifable)).
+    PlayersCreaturesAttackYouIfAble,
     /// "Each creature attacks each combat if able and attacks a player other than you if
     /// able": two requirements of each creature a filter accepts, whoever controls it.
     /// [Rules](combat_docs#attacksothersifable).
@@ -396,6 +411,8 @@ pub enum Governed {
     MustAttackYouOrPlaneswalkers,
     /// If one creature attacks, all do if able. [Rules](combat_docs#allattackifanydoes).
     AllAttackIfAnyDoes,
+    /// "If a creature you control attacks, [these] also attack if able". [Rules](combat_docs#attacksifothersattack).
+    AttacksIfOthersAttack(Objects),
     /// Cast these from a library's top. [Rules](permission_docs#castfromlibrarytop).
     CastFromLibraryTop { spells: Filter, pay_life: bool },
     /// One such cast each turn. [Rules](permission_docs#castfromlibrarytoponceeachturn).

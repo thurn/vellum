@@ -756,6 +756,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
         | Governed::RequireBlock { .. }
+        | Governed::MustBlockBy { .. }
         | Governed::BlockedBy { .. }
         | Governed::BlocksOnly { .. }
         | Governed::MustAttack(_)
@@ -763,6 +764,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::Goaded
         | Governed::Alone { .. }
         | Governed::UnlessGreaterPower { .. }
+        | Governed::UnlessOthers { .. }
         | Governed::OnlyAttacksAlone(_)
         | Governed::CombatLimit { .. }
         | Governed::AttackCost(_)
@@ -794,6 +796,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttacksPlayerIfAble(_)
         | Governed::AttacksPermanentIfAble(..)
         | Governed::PlayersCreaturesAttackPermanentIfAble(_)
+        | Governed::PlayersCreaturesAttackYouIfAble
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::EnteringCausesNoTriggers(_)
@@ -822,6 +825,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttacksOthersIfAble(_)
         | Governed::MustAttackYouOrPlaneswalkers
         | Governed::AllAttackIfAnyDoes
+        | Governed::AttacksIfOthersAttack(_)
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromLibraryTopOnceEachTurn { .. }
         | Governed::CastFromLibraryTopWithParts { .. }

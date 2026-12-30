@@ -180,6 +180,9 @@ impl Governed {
             | Governed::RequireBlock {
                 attackers: objects, ..
             }
+            | Governed::MustBlockBy {
+                attackers: objects, ..
+            }
             | Governed::BeBlocked(objects)
             | Governed::BlockedBy {
                 attackers: objects, ..
@@ -206,12 +209,16 @@ impl Governed {
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::AttacksPermanentIfAble(objects, _)
             | Governed::PlayersCreaturesAttackPermanentIfAble(objects)
+            | Governed::AttacksIfOthersAttack(objects)
             | Governed::AttacksOthersIfAble(objects)
             | Governed::OnlyAttacksAlone(objects)
             | Governed::Alone {
                 creatures: objects, ..
             }
             | Governed::UnlessGreaterPower {
+                creatures: objects, ..
+            }
+            | Governed::UnlessOthers {
                 creatures: objects, ..
             }
             | Governed::AttackOrBlock(objects)
@@ -376,6 +383,7 @@ impl Governed {
             | Governed::MustAttackYouOrPlaneswalkers
             | Governed::AttackLimitAgainst(..)
             | Governed::AllAttackIfAnyDoes
+            | Governed::PlayersCreaturesAttackYouIfAble
             | Governed::MoreSpellsThisTurn(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastOwnedExiledWithThis { .. }

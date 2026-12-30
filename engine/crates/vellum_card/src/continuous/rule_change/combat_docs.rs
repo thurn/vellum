@@ -125,6 +125,15 @@
 //! declaration of blockers is illegal." Made with [`When::AsUsual`], usually by an effect
 //! about its target for a turn.
 //!
+//! # `MustBlockBy`
+//!
+//! "All creatures with flying able to block this creature do so.": [`Governed::MustBlock`] of the
+//! creatures `blockers` accepts alone. Each of them has a requirement of its own to block each
+//! attacker this is about ([CR 509.1c]), so one that can block only one of several such attackers
+//! blocks any one of them. Which creatures the filter accepts is read as blockers are declared,
+//! for the controller of the permanent with the ability. Made with [`When::AsUsual`] for "you" by a
+//! static ability of the attacker, or of a permanent attached to it. Talruum Piper.
+//!
 //! # `BlockedBy`
 //!
 //! These attackers can be blocked only as `by` allows: by the creatures a filter accepts
@@ -141,7 +150,11 @@
 //! with its own ([`crate::Filter::NO_STRONGER_THAN_THIS`]), both read as blockers are declared:
 //! Spitfire Handler. An effect that started it keeps its controller, who is "you" in a filter of
 //! whose attackers they are, whoever controls the blockers later: "can't block creatures you
-//! control" of Immortal Obligation.
+//! control" of Immortal Obligation. A static ability about the creature it is attached to can
+//! compare the attacker's power with that creature's present toughness
+//! ([`crate::Filter::WEAKER_THAN_BLOCKERS_TOUGHNESS`]): Ironclaw Curse. One about the creatures a
+//! filter accepts is of every player's creatures, and which those are is read as blockers are
+//! declared: "Creatures with flying can block only creatures with flying." of Chaosphere.
 //!
 //! # `ReachAgainst`
 //!
@@ -477,6 +490,28 @@
 //! or only by paying, need not. Two permanents that say it make two requirements of each creature.
 //! Made with [`When::AsUsual`] for each opponent, as a static ability of a permanent. War's Toll.
 //!
+//! # `AttacksIfOthersAttack`
+//!
+//! "If a creature you control attacks, this creature also attacks if able.": a requirement of these
+//! creatures alone, which asks nothing until a creature is declared as an attacker
+//! ([CR 508.1d]): "effects that say a creature attacks if able, or that it attacks if some
+//! condition is met". So a declaration with no attacker obeys it, and so does one of this creature
+//! by itself. The creature may attack another player than the others do. Of two such creatures,
+//! neither has to attack while nothing does, and once one is declared the other must be too.
+//! Made with [`When::AsUsual`] for "you" by a static ability of the creature, or of a permanent
+//! attached to it. Ekundu Cyclops.
+//!
+//! # `UnlessOthers`
+//!
+//! "This creature can't attack unless at least two other creatures attack." and "This creature can't
+//! block unless at least two other creatures block.": restrictions ([CR 508.1c], [CR 509.1b]) that
+//! ask for `others` creatures beside this one in the declaration, where [`Governed::Alone`] asks for
+//! one. The others may attack or block anything, and several creatures with the restriction
+//! count for each other. Only the declaration itself is checked, so what is put onto the battlefield
+//! attacking doesn't count and losing the others later changes nothing. The blockers of another
+//! defending player don't count (see CR 802.4b). Made with [`When::AsUsual`] for "you" by a static
+//! ability of the creature, or of a permanent attached to it. Orcish Conscripts.
+//!
 //! # `BeBlocked`
 //!
 //! Blocking these attacking creatures, as "This creature can't be blocked." and Kappa
@@ -578,6 +613,14 @@
 //! declared, those that arrive after the effect began among them ([CR 611.2c]). The permanent
 //! is the one there as the effect begins. Only a resolving effect starts it, for the players
 //! the rule names. Gideon Jura.
+//!
+//! # `PlayersCreaturesAttackYouIfAble`
+//!
+//! "During that player's next turn, creatures they control attack you if able.":
+//! [`Governed::PlayersCreaturesAttackPermanentIfAble`] with the controller of the spell or ability as
+//! the one to attack, found as the effect begins. Attacking a planeswalker or a battle of theirs
+//! obeys none of it, and a creature that can't attack them, or only by paying, may attack anybody
+//! or nobody. Only a resolving effect starts it, for the player it targets. Taunt.
 //!
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 //! [CR 611.2c]: https://yawgatog.com/resources/magic-rules/#R6112c

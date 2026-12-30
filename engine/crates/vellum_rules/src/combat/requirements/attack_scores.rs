@@ -15,7 +15,9 @@ use crate::table::GameTable;
 #[derive(Clone, Copy, Default)]
 pub(super) struct Chosen {
     pub(super) count: usize,
-    pub(super) sole_alone: bool,
+    /// The fewest attackers that a declaration with these creatures has
+    /// ([`super::company_to_attack`]).
+    pub(super) company: u16,
     pub(super) obeyed: u32,
     pub(super) max_power: Option<i64>,
     pub(super) max_need: Option<i64>,
@@ -26,17 +28,13 @@ impl Chosen {
     pub(super) fn with(
         self,
         required: u32,
-        alone: bool,
+        company: u16,
         power: i64,
         needs_greater: bool,
     ) -> Chosen {
         Chosen {
             count: self.count + 1,
-            sole_alone: if self.count == 0 {
-                alone
-            } else {
-                self.sole_alone
-            },
+            company: self.company.max(company),
             obeyed: self.obeyed + required,
             max_power: Some(self.max_power.map_or(power, |m| m.max(power))),
             max_need: if needs_greater {
@@ -45,6 +43,11 @@ impl Chosen {
                 self.max_need
             },
         }
+    }
+
+    /// Whether some creature needs more attackers beside it than there are (see CR 508.1c).
+    pub(super) fn short_of_company(self) -> bool {
+        self.count < usize::from(self.company)
     }
 
     pub(super) fn needs_greater_unmet(self) -> bool {
@@ -109,8 +112,9 @@ pub(super) fn attack_greater_power_unmet<L: Layout>(
     max_need.is_some_and(|n| max_power.is_none_or(|m| m <= n))
 }
 
-/// One optional attacker: `(required, alone, power, needs_greater)`.
-pub(super) type OptionalPick = (u32, bool, i64, bool);
+/// One optional attacker: `(required, company, power, needs_greater)`, where `company` is the fewest
+/// attackers that a declaration with it has ([`super::company_to_attack`]).
+pub(super) type OptionalPick = (u32, u16, i64, bool);
 
 /// The most requirements a legal declaration of `chosen` and some of `optional` obeys, no more
 /// than `limit` attacking: `None` if there is none.
@@ -130,7 +134,7 @@ pub(super) fn best_of(limit: usize, chosen: Chosen, optional: Vec<OptionalPick>)
     };
     // Case 1: no creature needing greater power attacks (possible only if none is chosen yet).
     if chosen.max_need.is_none() {
-        let plain: Vec<(u32, bool)> = optional
+        let plain: Vec<(u32, u16)> = optional
             .iter()
             .filter(|&&(_, _, _, ng)| !ng)
             .map(|&(r, a, _, _)| (r, a))
@@ -141,7 +145,7 @@ pub(super) fn best_of(limit: usize, chosen: Chosen, optional: Vec<OptionalPick>)
     if let Some(m) = chosen.max_power
         && chosen.max_need.is_none_or(|n| m > n)
     {
-        let kept: Vec<(u32, bool)> = optional
+        let kept: Vec<(u32, u16)> = optional
             .iter()
             .filter(|&&(_, _, p, ng)| !ng || p < m)
             .map(|&(r, a, _, _)| (r, a))
@@ -150,12 +154,12 @@ pub(super) fn best_of(limit: usize, chosen: Chosen, optional: Vec<OptionalPick>)
     }
     // Case 3: pick one optional creature without `needs_greater` as the greatest-power anchor.
     if chosen.count < limit {
-        for (i, &(req, alone, power, ng)) in optional.iter().enumerate() {
+        for (i, &(req, company, power, ng)) in optional.iter().enumerate() {
             if ng || chosen.max_need.is_some_and(|n| power <= n) {
                 continue;
             }
-            let with_anchor = chosen.with(req, alone, power, false);
-            let kept: Vec<(u32, bool)> = optional
+            let with_anchor = chosen.with(req, company, power, false);
+            let kept: Vec<(u32, u16)> = optional
                 .iter()
                 .enumerate()
                 .filter(|&(j, &(_, _, p, ng_j))| j != i && (!ng_j || p < power))
@@ -167,41 +171,37 @@ pub(super) fn best_of(limit: usize, chosen: Chosen, optional: Vec<OptionalPick>)
     best
 }
 
-/// [`best_of`] when no creature has a greater-power restriction.
-fn best_of_plain(limit: usize, chosen: Chosen, mut optional: Vec<(u32, bool)>) -> Option<u32> {
-    if chosen.count > limit {
+/// [`best_of`] when no creature has a greater-power restriction. Each optional attacker is
+/// `(required, company)`.
+fn best_of_plain(limit: usize, chosen: Chosen, mut optional: Vec<(u32, u16)>) -> Option<u32> {
+    let least = chosen.count.max(usize::from(chosen.company));
+    let most = limit.min(chosen.count + optional.len());
+    if chosen.count > limit || least > most {
         return None;
     }
-    let mut best: Option<u32> = None;
-    let mut consider = |val: u32| {
-        best = Some(best.map_or(val, |cur| cur.max(val)));
-    };
-    // k = 0 attackers.
-    if chosen.count == 0 {
-        consider(0);
-    }
-    // k = 1 attacker.
-    if limit >= 1 {
-        if chosen.count == 1 {
-            if !chosen.sole_alone {
-                consider(chosen.obeyed);
-            }
-        } else if chosen.count == 0
-            && let Some(max_single) = optional
-                .iter()
-                .filter(|&&(_, alone)| !alone)
-                .map(|&(req, _)| req)
-                .max()
+    vellum_kernel::sorting::by_key(&mut optional, |a| std::cmp::Reverse(a.0));
+    // With `count` attackers, those that need no more than that many may be among them, and the ones
+    // that obey the most are. Once no creature needs more, a larger attack obeys no less.
+    let needed = (optional.iter())
+        .map(|&(_, company)| usize::from(company))
+        .fold(least, usize::max);
+    let mut best = None;
+    for count in (least..needed.min(most)).chain([most]) {
+        let take = count - chosen.count;
+        let mut added = (optional.iter())
+            .filter(|&&(_, company)| usize::from(company) <= count)
+            .map(|&(required, _)| required);
+        let mut taken = 0;
+        let mut obeyed = chosen.obeyed;
+        while taken < take
+            && let Some(required) = added.next()
         {
-            consider(max_single);
+            taken += 1;
+            obeyed += required;
         }
-    }
-    // k >= 2 attackers: no creature attacks alone, so any subset up to `limit` is legal.
-    if limit >= 2 && chosen.count + optional.len() >= 2 {
-        let take = (limit - chosen.count).min(optional.len());
-        vellum_kernel::sorting::by_key(&mut optional, |a| std::cmp::Reverse(a.0));
-        let added: u32 = optional.iter().take(take).map(|&(r, _)| r).sum();
-        consider(chosen.obeyed + added);
+        if taken == take {
+            best = best.max(Some(obeyed));
+        }
     }
     best
 }

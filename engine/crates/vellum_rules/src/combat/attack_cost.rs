@@ -35,6 +35,7 @@
 //! Implements: none. The combat module declares the rules of declaring attackers.
 
 mod affordable;
+mod company;
 mod price;
 mod with_life;
 pub(super) use affordable::affordable;
@@ -395,9 +396,9 @@ fn keep_payable_of_several<L: Layout>(
 
 /// Of `targets`, keeps those the active player can pay for the creature in `chosen` to attack,
 /// whether it is declared yet or not, with the other attackers attacking what they attack now
-/// ([`keep_payable_of_several`]). One that costs nothing stays. A lone creature that can't attack
-/// alone keeps a target only if some other creature could still be paid for beside it, so that the
-/// declaration can be finished (see [CR 508.1c]).
+/// ([`keep_payable_of_several`]). One that costs nothing stays. While a
+/// creature needs others to attack beside it, a target is kept only if as many could still be paid for,
+/// so that the declaration can be finished (see [CR 508.1c]).
 ///
 /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
 #[cold]
@@ -411,15 +412,15 @@ pub(super) fn keep_targets_payable_for<L: Layout>(
     let mut attackers = attacking(s);
     attackers.insert(chosen);
     let funds = Funds::<L>::of(s, t, s.turn().active())?;
-    let needs_company = !t.rules_of(RuleKind::Alone).is_empty()
-        && s.count_objects(attackers) == 1
-        && (super::requirements::cant_attack_alone(s, t, chosen)
-            || super::requirements::needs_greater_power_to_attack(s, t, chosen));
+    let company = company::Needed::of(s, t, attackers, chosen);
     let mut kept: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for &opt in targets.as_slice() {
         let target = target_of(s, opt);
         if pays_attacking(s, t, &funds, attackers, chosen, target)?
-            && (!needs_company || pays_for_company(s, t, &funds, chosen, target)?)
+            && match &company {
+                Some(company) => company.is_paid_for(s, t, &funds, attackers, chosen, target)?,
+                None => true,
+            }
             // While a player has room for only so many, `requirements::keep_targets` weighs it.
             && !(limits_possible(t)
                 && !in_force(s, t)
@@ -430,58 +431,6 @@ pub(super) fn keep_targets_payable_for<L: Layout>(
     }
     *targets = kept;
     Ok(())
-}
-
-/// Whether `funds` pay for the creature in `chosen`, the only attacker, to attack `target` and for
-/// some other creature to attack something it may.
-#[cold]
-#[inline(never)]
-fn pays_for_company<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    funds: &Funds<L>,
-    chosen: L::Slot,
-    target: AttackTarget<L>,
-) -> Result<bool, Full> {
-    let alone = Bitboard::single(chosen);
-    let moved = Some((chosen, target));
-    let owed = total_with(s, t, alone, moved, Summed::Mana)?;
-    let life = total_with(s, t, alone, moved, Summed::Life)?;
-    let needs_greater = super::requirements::needs_greater_power_to_attack(s, t, chosen);
-    let chosen_power = if needs_greater {
-        s.power(t, chosen).to_i64()
-    } else {
-        0
-    };
-    for other in super::eligible_attackers::<L, false>(s, t).filter(|&slot| {
-        slot != chosen
-            && super::requirements::may_join(s, t, alone, slot)
-            && (!needs_greater
-                || (!super::requirements::needs_greater_power_to_attack(s, t, slot)
-                    && s.power(t, slot).to_i64() > chosen_power))
-    }) {
-        let mut both = alone;
-        both.insert(other);
-        for &opt in super::attackable::targets(s, t, other)?.as_slice() {
-            let place = target_of(s, opt);
-            // The creature in `chosen` may take the last room at a planeswalker or a player.
-            if place == target && room_at(s, t, place).is_some_and(|room| room < 2) {
-                continue;
-            }
-            let more = plus(
-                times(attack_cost_of(s, t, place)?, 1)?,
-                times(combat_cost_on(s, t, other)?, 1)?,
-            )?;
-            let tax = tax_per_counter(s, t, other, place)?;
-            let more = plus(more, times(ManaCost::generic(1), tax)?)?;
-            let total = plus(owed, more)?;
-            let life = plus(life, times(attack_life_of(s, t, place)?, 1)?)?;
-            if pays_total(s, t, funds, (total, life), tapping(s, both))? {
-                return Ok(true);
-            }
-        }
-    }
-    Ok(false)
 }
 
 /// Whether the active player can pay for the creature in `chosen` to attack what `first`, a
