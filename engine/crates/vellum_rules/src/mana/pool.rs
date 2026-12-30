@@ -15,12 +15,14 @@ use crate::layout::{Layout, Queue, Small, Table};
 use crate::state::{Derived, State};
 use crate::table::{Capability, GameTable};
 
+mod decision;
 mod payable;
 mod payers;
 mod shares;
 mod unspent;
 mod usable;
 
+pub(crate) use self::decision::DecisionSources;
 pub use self::payable::payable;
 pub(crate) use self::payable::{
     life_symbols, life_symbols_of_action, payable_from, payable_without_outlets,
@@ -80,10 +82,6 @@ fn hand_funds<L: Layout>(
         Ok(())
     })
 }
-
-/// Source classes shared by the casting checks of one priority decision. Allocated only
-/// when a spell needs the rich payability check and the payment cannot use restricted mana.
-pub(crate) type CastingSources<L> = OnceCell<Option<Box<Sources<L>>>>;
 
 /// What a player can pay with, found by the first check that needs it. It keeps the whole answer
 /// of [`Funds::of`], because turning that into an `Option` copies the funds once more.
@@ -475,60 +473,6 @@ impl<L: Layout> Funds<L> {
             || (paying.reads_restrictions(t) && self.pays_restricted(s, t, cost, exclude, paying))
             || (self.may_have_rich
                 && super::rich::pays(self, s, t, cost, exclude, paying, Outlets::Skip))
-    }
-
-    /// Checks rich sources for a spell after the plain check failed. When the game has no
-    /// restricted mana, the same source classes apply for every spell in the decision.
-    #[cold]
-    #[inline(never)]
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn pays_casting(
-        &self,
-        s: &State<L>,
-        t: &GameTable,
-        cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
-        paying: Paying<L>,
-        cached: &CastingSources<L>,
-    ) -> bool {
-        if !self.may_have_rich {
-            return false;
-        }
-        if paying.is_limited() {
-            return self.pays_for(s, t, cost, Bitboard::EMPTY, paying);
-        }
-        // A mana ability that exiles cards from a graveyard may not take the card being cast from
-        // there, which is on the stack by the time mana is paid (see CR 601.2a).
-        if t.can_either(Capability::RemembersMana, Capability::CardOutlet) {
-            return self.pays_for(s, t, cost, Bitboard::EMPTY, paying);
-        }
-        let none = Bitboard::EMPTY;
-        // The sources every spell shares may take life or energy that this one still costs.
-        if !paying.owes_all().is_none() {
-            return self.pays_for(
-                s,
-                t,
-                cost,
-                none,
-                Paying::NOTHING.owing_all(paying.owes_all()),
-            );
-        }
-        if !super::rich::out_of_reach(self, s, t, cost, none, Paying::NOTHING) {
-            let sources = cached.get_or_init(|| {
-                Sources::of(s, t, self.player, none, Paying::NOTHING)
-                    .ok()
-                    .map(Box::new)
-            });
-            // The payment's own scan widens if the sources don't fit in the layout.
-            if sources.as_ref().is_none_or(|sources| {
-                super::rich::pays_with_sources(s, t, self.player, cost, sources)
-                    .unwrap_or_else(|_| super::approximate::assumed_payable())
-            }) {
-                return true;
-            }
-        }
-        t.can(Capability::PricedMana)
-            && super::rich::pays_through_outlets(s, t, self.player, cost, none, Paying::NOTHING)
-                .unwrap_or_else(|_| super::approximate::assumed_payable())
     }
 
     /// [`Funds::pays`] for a spell, in a game whose cards make restricted mana: a source of

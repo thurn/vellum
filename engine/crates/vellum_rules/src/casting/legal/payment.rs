@@ -154,7 +154,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
         } else {
             mana::toll::Toll::NONE
         };
-        funds.pays_casting(s, t, cost, paying.owing_all(owes), &now.rich_sources)
+        funds.pays_casting(s, t, cost, paying.owing_all(owes), &now.sources)
     }
 }
 

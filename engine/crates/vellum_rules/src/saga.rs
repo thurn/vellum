@@ -301,7 +301,7 @@ fn final_chapter<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Optio
     chapters(s, t, slot).map(|(_, _, _, (_, last))| last).max()
 }
 
-/// Sagas that must be sacrificed in the current state-based action batch. The last chapter
+/// The `sagas` that must be sacrificed in the current state-based action batch. The last chapter
 /// is read from current abilities. Waiting and stacked triggers are read from the definitions
 /// recorded when they triggered, so a change in characteristics cannot erase them.
 ///
@@ -317,26 +317,28 @@ fn final_chapter<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Optio
 /// [CR 715.4]: https://yawgatog.com/resources/magic-rules/#R7154
 #[cold]
 #[inline(never)]
-pub(crate) fn completed<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
-    let saga = t.subtypes().has(Subtype::Saga);
-    s.permanents_with_derived()
-        .filter_map(|(slot, d)| {
-            if !saga.of(d.subtypes) {
-                return None;
-            }
-            let final_chapter = final_chapter(s, t, slot)?;
-            if s.counters_of(slot, CounterKind::Lore) < L::Count::from(final_chapter) {
-                return None;
-            }
-            let source = Some(s.object_ref(slot));
-            let chapter = |of: &AbilityRef<L, TriggeredAbility>| {
-                of.source == source && trigger::ability(t, of).chapter_numbers().is_some()
-            };
-            (!trigger::waiting_or_on_stack(s, chapter)
-                && !crate::continuous::rule_change::cant_be_sacrificed(s, t, slot))
-            .then_some(slot)
-        })
-        .collect()
+pub(crate) fn completed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sagas: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    sagas.filter(|slot| {
+        // Chapters are listed from the first, so a Saga that has more to tell mostly says so
+        // before all its abilities are read.
+        let lore = s.counters_of(slot, CounterKind::Lore);
+        let mut last_chapters = chapters(s, t, slot).map(|(.., (_, last))| last).peekable();
+        if last_chapters.peek().is_none()
+            || last_chapters.any(|chapter| lore < L::Count::from(chapter))
+        {
+            return false;
+        }
+        let source = Some(s.object_ref(slot));
+        let chapter = |of: &AbilityRef<L, TriggeredAbility>| {
+            of.source == source && trigger::ability(t, of).chapter_numbers().is_some()
+        };
+        !trigger::waiting_or_on_stack(s, chapter)
+            && !crate::continuous::rule_change::cant_be_sacrificed(s, t, slot)
+    })
 }
 
 /// The intrinsic entry replacements of a Saga (see [CR 614.12] for checking the
