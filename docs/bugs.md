@@ -53,6 +53,7 @@ was not found and fixed in the same session. Newest first.
   which ability it takes (`mana::pay::Which`), and only one that names the
   ability, at priority, may take an instant-only one. A test pays with such a
   land.
+
 - A resolving effect that offered a cast of a commander from the command zone
   offered it even to a player who could not pay the commander tax, because
   `Ways::of` in `casting/legal/ways.rs` added the tax only to casts made at
@@ -66,6 +67,7 @@ was not found and fixed in the same session. Newest first.
   but not of the ability's own source, and the card table did not ask for the
   source to be kept. Both now cover the source. Guard: the scenario "The Flood
   of Mars is copied as it last was once it has left".
+
 - "If excess damage was dealt this way" never held after an instruction by which
   a named creature, rather than the spell, deals the damage. `deal_from` in
   `interpret/fight.rs` worked out no excess damage for one recipient and dropped
