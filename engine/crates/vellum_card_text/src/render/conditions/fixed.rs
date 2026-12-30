@@ -505,7 +505,7 @@ fn counts_auras_on_this(objects: Objects) -> bool {
     parts.contains(&aura)
         && parts.contains(&attached)
         && (parts.iter()).all(|&part| {
-            part == aura || part == attached || part == Filter::Types(Types::ENCHANTMENT)
+            part == aura || part == attached || part == Filter::Types(crate::Types::ENCHANTMENT)
         })
 }
 
