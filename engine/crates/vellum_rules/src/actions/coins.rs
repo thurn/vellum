@@ -417,7 +417,9 @@ pub(crate) fn flip_each_player<L: Layout>(
 
 /// [`ChoiceEffect::FlipForOpponents`](vellum_card::ChoiceEffect::FlipForOpponents): the
 /// controller flips a coin for each of their opponents, in turn order, all of them before anything
-/// is done about any (see [CR 608.2c]). Each is won or lost (see [CR 705.2]). Then `won` runs
+/// is done about any, since (see [CR 608.2c]) "The controller of the spell or ability follows its
+/// instructions in the order written." Each is won or lost (see [CR 705.2]): "If the call matches
+/// the result, the player wins the flip." Then `won` runs
 /// with the number won, and `lost` with the opponents whose flips were lost kept as
 /// [`Players::Unpaid`]. The outcome is the flips won.
 ///

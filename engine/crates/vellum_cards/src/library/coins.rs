@@ -374,7 +374,35 @@ const VORTEX_OF_THREE: &[Scenario] = &[POD
         ME.life(40),
         Player(P1).life(40),
         Player(P2).life(37),
-    ])];
+    ]),
+    POD.titled("An opponent who left before the trigger resolves gets no coin")
+        .seed(HEADS_TAILS)
+        .interaction(COMMANDERS)
+        .life(P1, 3)
+        .battlefield(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[VORTEX, names::LIGHTNING_BOLT])
+        .library(P0, &[names::SWAMP])
+        .actions(&[
+            ME.casts(VORTEX),
+            Resolve,
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Hand, names::SWAMP, 1),
+            Player(P2).life(40),
+        ])];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
