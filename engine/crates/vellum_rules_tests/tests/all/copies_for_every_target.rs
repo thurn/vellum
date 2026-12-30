@@ -391,3 +391,27 @@ fn an_ability_is_copied_for_each_other_permanent_and_player() {
     assert_eq!(bears.map(|bear| g.s.object(bear).damage().to_i64()), [1, 1]);
     assert_eq!(g.s.object(pinger).damage().to_i64(), 1);
 }
+
+/// The ability's source has left, so it gets no copy, and neither does an opponent's creature
+/// with hexproof, which is no legal target for a copy.
+#[test]
+fn an_ability_whose_source_has_left_is_copied_only_for_legal_targets() {
+    let (mut g, bears) = game();
+    let (me, them) = (g.me, g.them);
+    let hexproof = g.give(them, HEXPROOF.name, In::Battlefield);
+    let pinger = g.give(me, PINGER.name, In::Battlefield);
+    g.main(me);
+    g.pick(Opt::Activate {
+        slot: pinger,
+        ability: vellum_card::ObjectAbility::own(0),
+    });
+    g.pick(Opt::Player(them));
+    let echo = g.give(me, ECHO.name, In::Hand);
+    g.pick(cast(echo));
+    (g.s.move_object(&mut Sink::off(), pinger, In::Graveyard, Place::Top)).unwrap();
+    g.pass_both();
+    resolve(&mut g);
+    assert_eq!(life(&g), [19, 19]);
+    assert_eq!(bears.map(|bear| g.s.object(bear).damage().to_i64()), [1, 1]);
+    assert_eq!(g.s.object(hexproof).damage().to_i64(), 0);
+}
