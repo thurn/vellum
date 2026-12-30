@@ -123,6 +123,12 @@ pub const fn sacrifice_by_filters(players: Players, filters: &'static [Filter]) 
     Effect::Choice(ChoiceEffect::SacrificeByFilters { players, filters })
 }
 
+/// [`ChoiceEffect::PayItsManaCostOrSacrifice`]: "[players] sacrifices the [permanent `among`
+/// accepts] they control unless they pay its mana cost".
+pub const fn pay_its_mana_cost_or_sacrifice(players: Players, among: Filter) -> Effect {
+    Effect::Choice(ChoiceEffect::PayItsManaCostOrSacrifice { players, among })
+}
+
 /// [`ChoiceEffect::RevealForDestroyed`], after an instruction that destroys: "For each
 /// permanent destroyed this way, its controller reveals cards from the top of their library
 /// until [a `matching` card] is revealed and exiles that card. Those players put the exiled

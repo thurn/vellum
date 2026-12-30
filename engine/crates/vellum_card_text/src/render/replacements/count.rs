@@ -316,6 +316,7 @@ impl Ctx {
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)
+            | Players::ControllingMostPermanents
             | Players::EachOther(_)) => format!("{}'s", self.player(players)),
         };
         let many = match count {

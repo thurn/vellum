@@ -460,6 +460,9 @@ impl<L: Layout> Scene<'_, L> {
             Players::OpponentsControllingMore(types) => {
                 crate::continuous::layers::controlling_more(self.s, self.you(), types)
             }
+            Players::ControllingMostPermanents => {
+                crate::continuous::layers::controlling_most(self.s)
+            }
             Players::Unable => self.registers.unable,
             // Of those after "each player", the controller is no opponent.
             Players::OpponentsUnable => self.registers.unable.without(self.you()),

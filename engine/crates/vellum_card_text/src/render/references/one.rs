@@ -98,6 +98,7 @@ impl Ctx {
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)
+            | Players::ControllingMostPermanents
             | Players::EachOther(_)) => format!("{noun} {} controls", self.player(other)),
         }
     }

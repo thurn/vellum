@@ -119,6 +119,12 @@ pub enum CastStep<L: Layout = Small> {
     /// Choosing how many of the Phyrexian symbols that the granted replicate costs repeat are paid
     /// with life (see CR 107.4f), once every instance has its number of payments.
     GrantedReplicateLife,
+    /// Choosing which opponent chooses the mode
+    /// ([`vellum_card::Ability::opponent_chooses_mode`], see CR 700.2e).
+    ModeChooser,
+    /// An opponent of the caster choosing the one mode (see CR 700.2e). The casting stays the
+    /// caster's.
+    OpponentMode(Seat),
 }
 
 /// The payment to resume after activating a mana ability (see CR 601.2g).

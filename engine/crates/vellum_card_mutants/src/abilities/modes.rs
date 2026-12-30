@@ -14,7 +14,8 @@ fn one_away(pawprints: u8) -> impl Iterator<Item = u8> {
 }
 
 /// `ability` with one pawprint more or fewer to spend on the modes of `modal`, or to pay for one
-/// of them (see CR 700.2i), or with another escalate cost ([`escalate_neighbours`]).
+/// of them (see CR 700.2i), or with another escalate cost or chooser
+/// ([`escalate_neighbours`]).
 fn price_neighbours(
     ability: &Ability,
     modal: &'static Modal,
@@ -46,7 +47,7 @@ fn price_neighbours(
 }
 
 /// `ability` where each mode of `modal` beyond the first costs nothing, or one generic mana more
-/// than escalate says (see CR 702.120a).
+/// than escalate says (see CR 702.120a), or whose controller chooses the mode an opponent would.
 fn escalate_neighbours(
     ability: &Ability,
     modal: &'static Modal,
@@ -58,6 +59,15 @@ fn escalate_neighbours(
             format!("{at}, modes"),
             Kind::AdditionalCost,
             "no escalate".to_owned(),
+            Ability::modal(modal),
+        )];
+    }
+    // The controller chooses the mode in the opponent's place.
+    if ability.is_mode_chosen_by_opponent() {
+        return vec![(
+            format!("{at}, modes"),
+            Kind::EffectPlayers,
+            "you choose the mode".to_owned(),
             Ability::modal(modal),
         )];
     }

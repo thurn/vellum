@@ -175,6 +175,14 @@ pub enum Players {
     /// Only a permanent's static ability that keeps them from casting spells or playing lands
     /// names them, and it compares each opponent with its controller. Ward of Bones.
     OpponentsControllingMore(crate::Types),
+    /// "A player who controls more permanents than each other player": the one player with the
+    /// most, whoever that is, and nobody while two or more are tied for the most. Lands and tokens
+    /// count. A phased-out permanent doesn't (see [CR 702.26b]): "a phased-out permanent is treated
+    /// as though it does not exist." Only a permanent's static ability that keeps that player from
+    /// casting spells or playing lands names them. Damping Engine.
+    ///
+    /// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
+    ControllingMostPermanents,
     /// "Each player other than [players]", "each other player": everyone in the game (CR
     /// 102.1) but them.
     EachOther(&'static Players),

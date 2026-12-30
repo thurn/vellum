@@ -26,13 +26,8 @@ impl Ctx {
         if let Some((quality, cost)) = ability.splice() {
             return Some(self.splice(quality, cost, reminder));
         }
-        if ability.is_pay_to_ignore_as_enchanted() {
-            // "Their" graveyard is the paying player's, where a cost before a colon says "your".
-            let cost = self.cost_text(ability.cost()).replace("your", "their");
-            return Some(format!(
-                "Its controller may {} for that player to ignore this effect until end of turn.",
-                crate::render::words::uncapitalized(&cost)
-            ));
+        if let Some(line) = self.ignoring_line(ability) {
+            return Some(line);
         }
         if let Some(line) = (plot(ability, reminder).or_else(|| special_action_line(ability)))
             .or_else(|| self.exert_line(ability, reminder))

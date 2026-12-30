@@ -656,6 +656,8 @@ impl<L: Layout> State<L> {
             | CastStep::TargetType
             | CastStep::TargetChooser
             | CastStep::OpponentTarget(_)
+            | CastStep::ModeChooser
+            | CastStep::OpponentMode(_)
             | CastStep::Reduced
             | CastStep::CostChoice
             | CastStep::GrantedReplicateLife

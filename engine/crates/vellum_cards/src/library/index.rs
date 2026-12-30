@@ -294,6 +294,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     votes::BY_CARD,
     voting_finished::BY_CARD,
     around_the_table::BY_CARD,
+    choosers::BY_CARD,
     seats_and_choices::BY_CARD,
     collected_choices::BY_CARD,
     given_embalm::BY_CARD,

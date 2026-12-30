@@ -63,6 +63,7 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
         | Players::OpponentsWhoAttackedYou
         | Players::OpponentsWho(_)
         | Players::OpponentsControllingMore(_)
+        | Players::ControllingMostPermanents
         | Players::EachOther(_) => None,
     }
 }

@@ -287,6 +287,9 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::SacrificeByFilters { players, filters } => {
             sacrifice::by_filters(run, players, filters)
         }
+        ChoiceEffect::PayItsManaCostOrSacrifice { players, among } => {
+            crate::casting::pay_mana_cost_or_sacrifice(run, players, among)
+        }
         ChoiceEffect::SacrificeInChosenOrder { players, filters } => {
             sacrifice::in_chosen_order(run, players, filters)
         }

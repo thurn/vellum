@@ -181,6 +181,7 @@ impl Ctx {
                 | Players::OpponentsWhoAttackedYou
                 | Players::OpponentsWho(_)
                 | Players::OpponentsControllingMore(_)
+                | Players::ControllingMostPermanents
                 | Players::EachOther(_)
                 | Players::Enchanted
                 | Players::DefendingPlayer
@@ -380,6 +381,7 @@ impl Ctx {
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)
+            | Players::ControllingMostPermanents
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer

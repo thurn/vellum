@@ -121,6 +121,15 @@ pub(crate) fn decision<L: Layout>(
             return decision(s, t, sink, &theirs);
         }
         CastStep::Modes(picks) => super::super::modal::decision(s, t, c, picks)?,
+        CastStep::ModeChooser => super::super::modal::by_opponent::which(s, c)?,
+        CastStep::OpponentMode(chooser) => {
+            let asked = super::super::modal::decision(s, t, c, vellum_card::ModePicks::default())?;
+            Decision {
+                player: chooser,
+                decider: chooser,
+                ..asked
+            }
+        }
         CastStep::TargetCount => {
             use super::super::targets::{different, restricted};
             let spec = target_spec(s, t, top(s), c.spec).expect("the pending target spec");
@@ -337,11 +346,21 @@ pub(crate) fn perform<L: Layout>(
         }
         CastStep::TargetChooser => super::super::targets::chooser::choose(&mut c, option),
         CastStep::OpponentTarget(_) => unreachable!("answered as a target"),
+        CastStep::ModeChooser => super::super::modal::by_opponent::choose(&mut c, option),
         CastStep::CostChoice => return super::super::cost_choice::perform(s, t, sink, c, option),
-        CastStep::Modes(picks) => {
+        CastStep::Modes(_) | CastStep::OpponentMode(_) => {
+            let picks = if let CastStep::Modes(picks) = c.step {
+                picks
+            } else {
+                vellum_card::ModePicks::default()
+            };
             let x = super::super::costs::announces_x(t, top(s), c.free() || c.pays_nothing())
                 && !super::super::modal::chosen_after_x(t, top(s));
-            c.step = super::super::modal::answer(s, t, &c, picks, option, x)?;
+            c.step = if let CastStep::OpponentMode(chooser) = c.step {
+                super::super::modal::by_opponent::answer(s, t, chooser, option, x)?
+            } else {
+                super::super::modal::answer(s, t, &c, picks, option, x)?
+            };
             if !matches!(c.step, CastStep::Modes(_)) {
                 parts::escalate::set_apart(s, t, sink)?;
             }

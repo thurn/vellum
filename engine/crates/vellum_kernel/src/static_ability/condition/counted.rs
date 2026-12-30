@@ -519,6 +519,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::OpponentsWhoAttackedYou
         | Players::OpponentsWho(_)
         | Players::OpponentsControllingMore(_)
+        | Players::ControllingMostPermanents
         | Players::EachOther(_) => None,
     }
 }

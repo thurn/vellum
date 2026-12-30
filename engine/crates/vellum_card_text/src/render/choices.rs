@@ -222,6 +222,7 @@ impl Ctx {
             | ChoiceEffect::ExilePair(..)
             | ChoiceEffect::PhaseOutUnchosen { .. }
             | ChoiceEffect::DiscardOrSacrifice { .. }
+            | ChoiceEffect::PayItsManaCostOrSacrifice { .. }
             | ChoiceEffect::SacrificeFromHitThenReveal
             | ChoiceEffect::KeepSharingWithChosen) => self.kept_or_copied(c),
             ChoiceEffect::ChooseColors => "choose one or more colors".to_owned(),

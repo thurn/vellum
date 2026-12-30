@@ -38,6 +38,7 @@ pub(super) const fn cast_spells_players_allowed(
             Players::OpponentsWhoAttackedYou
                 | Players::OpponentsWho(_)
                 | Players::OpponentsControllingMore(_)
+                | Players::ControllingMostPermanents
                 | Players::DefendingPlayer
         );
     supported_players || named || attackers

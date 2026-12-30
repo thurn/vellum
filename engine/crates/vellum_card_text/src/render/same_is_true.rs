@@ -72,19 +72,44 @@ fn outnumbered_ban(ability: &Ability) -> Option<Types> {
     }
 }
 
+/// The spells in "[A player] can't play lands or cast artifact, creature, or enchantment spells.",
+/// where `ability` keeps from casting the same player whom `before` keeps from playing lands, in the
+/// same paragraph.
+fn cast_beside_lands(before: &Ability, ability: &Ability) -> Option<Filter> {
+    let lands = before.rule().filter(|_| before.condition().is_none())?;
+    let spells = ability.rule().filter(|_| ability.condition().is_none())?;
+    match (lands.what, lands.when, spells.what, spells.when) {
+        (Governed::PlayLands, When::Never, Governed::CastSpells(filter), When::Never)
+            if ability.shares_paragraph() && lands.players == spells.players =>
+        {
+            Some(filter)
+        }
+        _ => None,
+    }
+}
+
 /// How the sentence that adds a type begins.
 const SAME_IS_TRUE: &str = " The same is true for ";
 
 impl Ctx {
     /// "Each opponent who controls more creatures than you can't cast creature spells. The same is
     /// true for artifacts and enchantments.": adds `ability`, the ban for one more type, to the last
-    /// paragraph, which says `before`.
+    /// paragraph, which says `before`. Or "[A player] can't play lands or cast artifact, creature, or
+    /// enchantment spells." ([`cast_beside_lands`]).
     pub(super) fn same_ban_is_true(
         &mut self,
         before: &Ability,
         ability: &Ability,
         lines: &mut [String],
     ) -> bool {
+        if let Some(spells) = cast_beside_lands(before, ability)
+            && let Some(last) = lines.last_mut()
+        {
+            let spells = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+            last.pop();
+            last.extend([" or cast ", &spells, "."]);
+            return true;
+        }
         let (Some(_), Some(types), Some(last)) = (
             outnumbered_ban(before),
             outnumbered_ban(ability),

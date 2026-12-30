@@ -102,6 +102,7 @@ impl Players {
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)
+            | Players::ControllingMostPermanents
             | Players::WhoChose(_)
             | Players::Chosen => false,
             Players::Target(_)

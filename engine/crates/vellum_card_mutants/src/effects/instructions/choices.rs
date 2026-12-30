@@ -336,6 +336,17 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectPlayers, name, Effect::Choice(changed));
             }
         }
+        ChoiceEffect::PayItsManaCostOrSacrifice { players, among } => {
+            for (name, players) in chooser(players) {
+                let changed = ChoiceEffect::PayItsManaCostOrSacrifice { players, among };
+                add(Kind::EffectPlayers, name, Effect::Choice(changed));
+            }
+            if let Filter::GreatestOfController(_, types) = among {
+                let among = Filter::Types(types);
+                let changed = ChoiceEffect::PayItsManaCostOrSacrifice { players, among };
+                add(Kind::EffectObjects, "any of them".to_owned(), Effect::Choice(changed));
+            }
+        }
         ChoiceEffect::SacrificeInChosenOrder { players, filters } => {
             for (name, players) in chooser(players) {
                 let changed = ChoiceEffect::SacrificeInChosenOrder { players, filters };

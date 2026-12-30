@@ -73,6 +73,7 @@ mod changing_objects;
 mod chaos_and_replicas;
 pub mod checks_and_targeting;
 pub mod choices;
+mod choosers;
 pub mod chosen;
 mod chosen_and_lone_attackers;
 mod chosen_as_attached;

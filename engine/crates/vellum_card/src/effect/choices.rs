@@ -444,6 +444,15 @@ pub enum ChoiceEffect {
         players: Players,
         filters: &'static [Filter],
     },
+    /// "Each player sacrifices the one of these they control unless they pay its mana cost": in turn
+    /// order, each of `players` who controls a permanent `among` accepts chooses one of them if
+    /// there are several, then pays its mana cost or doesn't, and once everybody has decided, the
+    /// permanents not paid for are sacrificed at once ([CR 101.4]). The cost has its colors, and an
+    /// {X} in it is 0. One with no mana cost can't be paid for ([CR 118.6]), and {0} can. Tariff.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 118.6]: https://yawgatog.com/resources/magic-rules/#R1186
+    PayItsManaCostOrSacrifice { players: Players, among: Filter },
     /// "For each player, you choose from among the permanents that player controls an artifact
     /// and a creature. Then each player sacrifices all other nonland permanents they control":
     /// the controller of the effect keeps one of each player's permanents `choose_from` accepts

@@ -422,6 +422,7 @@ mod modified;
 mod monocolored_hybrid;
 mod monstrosity;
 mod morph_rules;
+mod most_permanents;
 mod move_all_counters;
 mod mulligan;
 mod mulligan_action;

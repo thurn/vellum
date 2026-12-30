@@ -15254,5 +15254,35 @@
     "card": "The Ever-Changing 'Dane",
     "scenario": "The Ever-Changing 'Dane changes again from a copy",
     "gap": "The script names the ability that the copy exception gives after The Ever-Changing 'Dane, where Forge words it with the name of the creature copied, so the harness does not find the ability that Forge offers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Damping Engine",
+    "scenario": "The controller of Damping Engine sacrifices a land to cast and play a land",
+    "gap": "XMage names no command for the special action that sacrifices a permanent to ignore the effect: its rule text is empty, so the script's search for an activated ability of the card finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Damping Engine",
+    "scenario": "A player tied for the most permanents is free of Damping Engine",
+    "gap": "XMage names no command for the special action that sacrifices a permanent to ignore the effect: its rule text is empty, so the script's search for an activated ability of the card finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Damping Engine",
+    "scenario": "Damping Engine may be sacrificed to ignore itself",
+    "gap": "XMage names no command for the special action that sacrifices a permanent to ignore the effect: its rule text is empty, so the script's search for an activated ability of the card finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Damping Engine",
+    "scenario": "A ban on sacrifices for abilities doesn't stop the one for Damping Engine",
+    "gap": "XMage names no command for the special action that sacrifices a permanent to ignore the effect: its rule text is empty, so the script's search for an activated ability of the card finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Damping Engine",
+    "scenario": "An opponent with the most permanents pays with their own on their turn",
+    "gap": "XMage names no command for the special action that sacrifices a permanent to ignore the effect: its rule text is empty, so the script's search for an activated ability of the card finds none."
   }
 ]

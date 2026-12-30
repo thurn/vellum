@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Yasharn, Implacable Earth stopped a player from sacrificing a nonland permanent
+  to ignore Damping Engine, though taking a special action is neither casting a
+  spell nor activating an ability (CR 116.1). The game pays for that action as
+  it pays for an activation, so the ban on sacrifices "to cast spells or
+  activate abilities" applied to it. It no longer does. Guard: the scenario of
+  Damping Engine with Yasharn on the battlefield.
+
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the

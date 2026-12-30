@@ -5,6 +5,7 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::duration_suffix;
 use crate::effect::{Amount, ChoiceEffect, Objects, Players};
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
@@ -164,6 +165,27 @@ impl Ctx {
                     "starting with you, each player chooses up to {keep} permanents they control. \
                      All permanents other than {except} that weren't chosen this way phase out"
                 )
+            }
+            // "Each player sacrifices the creature they control with the greatest mana value unless
+            // they pay that creature's mana cost."
+            ChoiceEffect::PayItsManaCostOrSacrifice { players, among } => {
+                let who = self.player(players);
+                let kind = Kind::Permanent;
+                if let Filter::GreatestOfController(crate::Stat::ManaValue, types) = among {
+                    let noun = self.noun(Filter::Types(types), kind);
+                    let (one, many) = (noun.singular(kind), noun.plural(kind));
+                    format!(
+                        "{who} sacrifices the {one} they control with the greatest mana value \
+                         unless they pay that {one}'s mana cost. If two or more {many} a player \
+                         controls are tied for greatest, that player chooses one"
+                    )
+                } else {
+                    let one = self.noun(among, kind).indefinite(kind);
+                    format!(
+                        "{who} sacrifices {one} they control of their choice unless they pay its \
+                         mana cost"
+                    )
+                }
             }
             ChoiceEffect::DiscardOrSacrifice { players, with_you } => {
                 let who = self.player(players);

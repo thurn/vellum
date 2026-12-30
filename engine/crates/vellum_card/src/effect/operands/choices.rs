@@ -37,7 +37,8 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             players, among, ..
         })
         | ChoiceEffect::ChooseCardInEachGraveyard { players, among, .. }
-        | ChoiceEffect::EachChoosesOwn { players, among } => {
+        | ChoiceEffect::EachChoosesOwn { players, among }
+        | ChoiceEffect::PayItsManaCostOrSacrifice { players, among } => {
             Operands::of_players(players).filter(Some(among))
         }
         ChoiceEffect::DistinctByOpponents(filter) => Operands::NONE.filter(Some(filter)),

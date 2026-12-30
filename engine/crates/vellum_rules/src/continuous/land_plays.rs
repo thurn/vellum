@@ -11,7 +11,7 @@
 use vellum_card::{Ability, Governed, RuleChange};
 use vellum_kernel::effects::{Affects, Payload};
 
-use super::rule_change::{maker_of, object_rules, own_condition_holds};
+use super::rule_change::{maker_of, object_rules, own_condition_holds, unignored};
 use crate::filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -45,13 +45,14 @@ pub(crate) fn land_plays<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -
 
 /// Whether a rule change in force stops `player` from playing any land ([`Governed::PlayLands`]),
 /// whatever lets them play one (see [CR 101.2]): "When a rule or effect allows or directs something to
-/// happen, and another effect states that it can't happen, the "can't" effect takes precedence."
+/// happen, and another effect states that it can't happen, the "can't" effect takes precedence." Not
+/// one whose maker the player ignores ([`unignored`]).
 ///
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 #[inline]
 pub(crate) fn cant_play_lands<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     let of_kind = t.rules_of(RuleKind::CantPlayLands);
-    !of_kind.is_empty() && !s.rules_for(player).common(of_kind).is_empty()
+    !of_kind.is_empty() && !unignored(s, t, player, s.rules_for(player).common(of_kind)).is_empty()
 }
 
 /// How many more lands `player` may play this turn ([`land_plays`]), none once they have played

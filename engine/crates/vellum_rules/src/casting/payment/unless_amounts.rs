@@ -59,6 +59,17 @@ pub(super) fn unless_its_mana_cost<L: Layout>(
         return Ok(false);
     };
     let about = unless_about(run, effect);
+    unless_mana_or_life(run, player, cost, about)
+}
+
+/// Offers `player` the mana cost `cost`, and returns whether they paid: as it is, and then for a
+/// player who declines, with one more of its Phyrexian symbols paid with life each time.
+pub(super) fn unless_mana_or_life<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    cost: ManaCost,
+    about: Bitboard<L::Slot>,
+) -> Result<bool, Stop> {
     let (game, resolution) = run.resolving();
     for symbols in 0..=cost.phyrexian() {
         let mana = cost.paying_life(symbols);

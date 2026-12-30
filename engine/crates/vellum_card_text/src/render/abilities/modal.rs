@@ -64,6 +64,16 @@ impl Ctx {
             self.modal_after(&lead, ability, modal)
         } else {
             let modes = self.modal(modal, modal.modes.iter());
+            let modes = if ability.is_mode_chosen_by_opponent() {
+                let mut lines = modes.split("\n• ");
+                let first = lines.next().unwrap_or_default();
+                let first = first.replacen("Choose one", "An opponent chooses one", 1);
+                lines.fold(first, |text, mode| {
+                    format!("{text}\n• {}", to_its_controller(mode.to_owned()))
+                })
+            } else {
+                modes
+            };
             let modes = match ability.escalation_part() {
                 Some(part) => format!("{}\n{modes}", self.escalate_line(part)),
                 None => modes,
@@ -201,6 +211,20 @@ impl Ctx {
             first => modes.replacen(" —", &format!(" and {} —", said_of_you(first)), 1),
         };
         format!("{}, {}", capitalized(lead), uncapitalized(&modes))
+    }
+}
+
+/// A mode that an opponent chooses, which names the one it tells to do something: "You draw three
+/// cards". One that begins with another subject says it already.
+pub(in crate::render) fn to_its_controller(mode: String) -> String {
+    let first = mode.split_whitespace().next().unwrap_or_default();
+    if matches!(
+        first,
+        "You" | "This" | "It" | "That" | "Those" | "Target" | "Each" | "All" | "At"
+    ) {
+        mode
+    } else {
+        format!("You {}", uncapitalized(&mode))
     }
 }
 

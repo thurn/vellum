@@ -149,6 +149,47 @@ fn leaves_out<L: Layout>(
     filter.is_another()
 }
 
+/// Whether `player` can't sacrifice the permanent in `slot` for the part `chosen` of a cost of
+/// `itself`, that of a spell or activated ability or of a special action. Without
+/// `CAST_OR_ACTIVATE` only what keeps it from being sacrificed at all stops it.
+fn cant_sacrifice<L: Layout, const CAST_OR_ACTIVATE: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    itself: L::Slot,
+    chosen: &Chosen,
+    slot: L::Slot,
+) -> bool {
+    if !CAST_OR_ACTIVATE {
+        return cant_be_sacrificed(s, t, slot);
+    }
+    crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, slot)
+        && (cant_be_sacrificed(s, t, slot) || !of_special_action(s, t, itself, chosen))
+}
+
+/// Whether `chosen` is what a special action of the permanent in `itself` costs
+/// ([`vellum_card::Ability::sacrifice_to_ignore`]). The machine that pays for activations pays it,
+/// but what stops a sacrifice "to cast spells or activate abilities" doesn't stop it, since it is
+/// neither (see CR 116.1). An activated ability of the same permanent with the same cost is still
+/// stopped, and then so is this, since the cost alone doesn't say which is paid for. Asked only of a permanent that such a rule protects.
+#[cold]
+#[inline(never)]
+fn of_special_action<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    itself: L::Slot,
+    chosen: &Chosen,
+) -> bool {
+    let costs_it = |special: bool| {
+        s.abilities(t, itself).any(|(_, ability)| {
+            ability.is_special_action_of_a_permanent() == special
+                && (ability.cost().parts().iter())
+                    .any(|part| matches!(part, CostPart::Chosen(_, of) if of == chosen))
+        })
+    };
+    s.object(itself).on_battlefield() && costs_it(true) && !costs_it(false)
+}
+
 fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -186,11 +227,8 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
                     }
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
                     && (action != CostAction::Untap || can_untap_to_pay(s, t, slot))
-                    && !(action == CostAction::Sacrifice && if CAST_OR_ACTIVATE {
-                        crate::continuous::rule_change::cant_sacrifice_to_pay(s, t, player, slot)
-                    } else {
-                        cant_be_sacrificed(s, t, slot)
-                    })
+                    && !(action == CostAction::Sacrifice
+                        && cant_sacrifice::<L, CAST_OR_ACTIVATE>(s, t, player, itself, chosen, slot))
                     // Any permanent takes no counters, as blight X with an X of 0 asks.
                     && !matches!(action, CostAction::PutCounters(kind, 1..)
                         if crate::continuous::rule_change::permanent_cant_get_counters(s, t, slot, kind))

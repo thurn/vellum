@@ -11,6 +11,11 @@ impl Scope<'_> {
         {
             return Err(Malformed::ModeRange);
         }
+        // An opponent is asked for one mode, of a spell or ability that says no other choice of
+        // modes and no cost of one.
+        if self.ability.is_mode_chosen_by_opponent() && !opponent_can_choose(modal) {
+            return Err(Malformed::ModeRange);
+        }
         // A random mode is picked as a triggered ability is put on the stack.
         if !mode_count_fits(modal)
             || (modal.choose.together && !returns_together(modal))
@@ -94,6 +99,21 @@ impl Scope<'_> {
         };
         both(both(condition, up_to), body)
     }
+}
+
+/// Whether an opponent can choose the mode of `modal` ([`crate::Ability::opponent_chooses_mode`]):
+/// it is one mode, which costs nothing more, whatever was chosen before.
+const fn opponent_can_choose(modal: &crate::Modal) -> bool {
+    let count = modal.choose;
+    count.min == 1
+        && count.max == 1
+        && count.up_to.is_none()
+        && count.budget == 0
+        && modal.extra.is_none()
+        && !(count.x || count.random || count.unchosen || count.or_none)
+        && !(count.distinct_targets || count.together)
+        && !(modal.spree || modal.tiered || modal.repeat || modal.escalates())
+        && !modal.has_mode_costs()
 }
 
 /// Whether no mode of `modal` has a target.

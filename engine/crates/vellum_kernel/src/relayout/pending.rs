@@ -298,6 +298,8 @@ impl<L: Layout> Relayout for Pending<L> {
                     CastStep::TargetType => CastStep::TargetType,
                     CastStep::TargetChooser => CastStep::TargetChooser,
                     CastStep::OpponentTarget(chooser) => CastStep::OpponentTarget(chooser),
+                    CastStep::ModeChooser => CastStep::ModeChooser,
+                    CastStep::OpponentMode(chooser) => CastStep::OpponentMode(chooser),
                     CastStep::Reduced => CastStep::Reduced,
                     CastStep::CostChoice => CastStep::CostChoice,
                     CastStep::GrantedReplicateLife => CastStep::GrantedReplicateLife,

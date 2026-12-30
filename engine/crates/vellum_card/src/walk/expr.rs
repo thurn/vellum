@@ -363,6 +363,7 @@ impl Players {
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)
             | Players::OpponentsControllingMore(_)
+            | Players::ControllingMostPermanents
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

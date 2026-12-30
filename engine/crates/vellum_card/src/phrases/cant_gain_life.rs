@@ -75,6 +75,7 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         | Players::OpponentsWhoAttackedYou
         | Players::OpponentsWho(_)
         | Players::OpponentsControllingMore(_)
+        | Players::ControllingMostPermanents
         | Players::EachOther(_)
         | Players::Enchanted
         | Players::DefendingPlayer

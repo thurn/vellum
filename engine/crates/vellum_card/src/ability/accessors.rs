@@ -60,7 +60,8 @@ impl Ability {
             (Interface::Targets(a), Interface::Targets(b)) => {
                 a.len() == b.len() && std::ptr::eq(a.as_ptr(), b.as_ptr())
             }
-            (Interface::Modal(a), Interface::Modal(b)) => std::ptr::eq(a, b),
+            (Interface::Modal(a), Interface::Modal(b))
+            | (Interface::OpponentChooses(a), Interface::OpponentChooses(b)) => std::ptr::eq(a, b),
             (Interface::Escalating(a, part), Interface::Escalating(b, other)) => {
                 std::ptr::eq(a, b) && part == other
             }
@@ -78,7 +79,10 @@ impl Ability {
     pub const fn targets(&self) -> &'static [TargetSpec] {
         match self.interface {
             Interface::Targets(targets) => targets,
-            Interface::Product { .. } | Interface::Modal(_) | Interface::Escalating(..) => &[],
+            Interface::Product { .. }
+            | Interface::Modal(_)
+            | Interface::Escalating(..)
+            | Interface::OpponentChooses(_) => &[],
         }
     }
 
@@ -88,7 +92,9 @@ impl Ability {
         match self.interface {
             Interface::Targets(targets) => Ok(targets),
             Interface::Product { .. } => Ok(&[]),
-            Interface::Modal(modal) | Interface::Escalating(modal, _) => Err(modal),
+            Interface::Modal(modal)
+            | Interface::Escalating(modal, _)
+            | Interface::OpponentChooses(modal) => Err(modal),
         }
     }
 
@@ -99,9 +105,10 @@ impl Ability {
     pub const fn produces(&self) -> ManaSet {
         match self.interface {
             Interface::Product { set, .. } => set,
-            Interface::Targets(_) | Interface::Modal(_) | Interface::Escalating(..) => {
-                ManaSet::NONE
-            }
+            Interface::Targets(_)
+            | Interface::Modal(_)
+            | Interface::Escalating(..)
+            | Interface::OpponentChooses(_) => ManaSet::NONE,
         }
     }
 
@@ -112,7 +119,10 @@ impl Ability {
     pub const fn product(&self) -> &'static [Term] {
         match self.interface {
             Interface::Product { terms, .. } => terms,
-            Interface::Targets(_) | Interface::Modal(_) | Interface::Escalating(..) => &[],
+            Interface::Targets(_)
+            | Interface::Modal(_)
+            | Interface::Escalating(..)
+            | Interface::OpponentChooses(_) => &[],
         }
     }
 

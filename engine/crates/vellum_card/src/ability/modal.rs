@@ -347,8 +347,36 @@ impl Ability {
     pub const fn escalation_part(&self) -> Option<&'static CostPart> {
         match self.interface {
             Interface::Escalating(_, part) => Some(part),
-            Interface::Targets(_) | Interface::Modal(_) | Interface::Product { .. } => None,
+            Interface::Targets(_)
+            | Interface::Modal(_)
+            | Interface::OpponentChooses(_)
+            | Interface::Product { .. } => None,
         }
+    }
+
+    /// "An opponent chooses one —": this modal ability with an opponent choosing its one mode
+    /// where its controller would ([CR 700.2e]): "Some spells and abilities specify that a player
+    /// other than their controller chooses a mode for it. In that case, the other player does so
+    /// when the spell or ability's controller normally would do so. If there is more than one
+    /// other player who could make such a choice, the spell or ability's controller decides which
+    /// of those players will make the choice." Library of Lat-Nam.
+    ///
+    /// [CR 700.2e]: https://yawgatog.com/resources/magic-rules/#R7002e
+    #[must_use]
+    pub const fn opponent_chooses_mode(self) -> Ability {
+        let Interface::Modal(modal) = self.interface else {
+            panic!("only a modal ability has a mode for an opponent to choose");
+        };
+        Ability {
+            interface: Interface::OpponentChooses(modal),
+            ..self
+        }
+    }
+
+    /// Whether an opponent chooses its mode ([`Ability::opponent_chooses_mode`]).
+    #[inline]
+    pub const fn is_mode_chosen_by_opponent(&self) -> bool {
+        matches!(self.interface, Interface::OpponentChooses(_))
     }
 
     /// An activated ability with cost `cost` whose controller chooses its modes as they
@@ -408,6 +436,7 @@ impl Ability {
         };
         let interface = match self.interface {
             Interface::Escalating(_, part) => Interface::Escalating(modal, part),
+            Interface::OpponentChooses(_) => Interface::OpponentChooses(modal),
             Interface::Targets(_) | Interface::Modal(_) | Interface::Product { .. } => {
                 Interface::Modal(modal)
             }
@@ -437,7 +466,9 @@ impl Ability {
     #[inline]
     pub const fn modes(&self) -> Option<&'static Modal> {
         match self.interface {
-            Interface::Modal(modal) | Interface::Escalating(modal, _) => Some(modal),
+            Interface::Modal(modal)
+            | Interface::Escalating(modal, _)
+            | Interface::OpponentChooses(modal) => Some(modal),
             Interface::Targets(_) | Interface::Product { .. } => None,
         }
     }
