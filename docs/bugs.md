@@ -9,8 +9,8 @@ was not found and fixed in the same session. Newest first.
 - Kasla missed spells that gained convoke from Wand of the Worldsoul because
   casting removed the temporary keyword before checking cast triggers. The
   engine now checks cast triggers while the grant still applies, then removes
-  it. Kasla's Wand scenario checks that the granted spell triggers her and
-  the following spell casts without triggering her.
+  it. Kasla's Wand scenario checks that the granted spell triggers her and the
+  following spell casts without triggering her.
 
 - An optional "create a token that's a copy of it" or "you may have this become
   a copy of it" asked its yes-or-no question with no target chosen, when either
