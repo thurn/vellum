@@ -790,16 +790,9 @@ def ability_word() -> re.Pattern[str]:
     return re.compile(rf"(^|• ?)(?:{written}) ?— ?", re.IGNORECASE)
 
 
-# Oracle names a count and defines it later in the sentence: "deals X damage to any target, where
-# X is the number of Forests you control". The renderer states the count in its place.
-DEFINED_X = "where x is"
-
-
 def spoken(paragraph: str) -> list[str]:
     """The words of a normalized paragraph that carry its meaning, in order."""
-    text = ability_word().sub(r"\1", paragraph).lower()
-    if DEFINED_X in text:
-        text = re.sub(r"(?<![\w{/+-])x(?![\w}/])", "", text)
+    text = card_phrases.drop_defined_x(ability_word().sub(r"\1", paragraph).lower())
     for pattern, plain in PHRASES:
         text = re.sub(pattern, plain, text)
     out: list[str] = []

@@ -5,6 +5,8 @@ holds them with its own, and applies these after them: its own have already made
 
 from __future__ import annotations
 
+import re
+
 PHRASES: list[tuple[str, str]] = [
     # The player chooses the cards in their own hand and reveals them, you choose one, and its
     # owner, who is that player, discards it (Blackmail, Cabal Interrogator, Hollow Specter).
@@ -78,7 +80,18 @@ PHRASES: list[tuple[str, str]] = [
     # "Put your choice of a first strike or trample counter" is "put a first strike or trample
     # counter": whoever puts the counter chooses its kind.
     (r"\bput your choice of (?=an? [^.]*?\bcounter\b)", "put "),
-    # "Mana value less than or equal to its power" is "mana value X or less, where X is its
-    # power", whose X `spoken` has already dropped.
-    (r"\bmana value at most (?=(?:~'s|its) power\b)", "mana value less "),
 ]
+
+
+def drop_defined_x(text: str) -> str:
+    """Drops X when the same text defines it."""
+    if "where x is" not in text:
+        return text
+    # Preserve the inclusive mana-value limit before dropping its X. Oracle may state the
+    # creature's power directly, or define X at the end of the sentence.
+    text = re.sub(
+        r"\bmana value x or less\b(?=[^.]*\bwhere x is (?:~'s|its) power\b)",
+        "mana value at most x",
+        text,
+    )
+    return re.sub(r"(?<![\w{/+-])x(?![\w}/])", "", text)

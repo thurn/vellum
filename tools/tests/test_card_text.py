@@ -1173,6 +1173,20 @@ def test_the_greatest_or_tied_for_it_is_at_least_the_greatest() -> None:
     assert card_words.spoken(oracle) != card_words.spoken(least)
 
 
+def test_a_mana_value_limit_includes_the_creatures_power() -> None:
+    oracle = (
+        "Cast target card with mana value less than or equal to this creature's power "
+        "from your graveyard."
+    )
+    rendered = (
+        "Cast target card with mana value X or less from your graveyard, "
+        "where X is this creature's power."
+    )
+    assert card_text.problems({"Bear": compared(oracle, rendered)}, {}, ()) == []
+    strict = oracle.replace("less than or equal to", "less than")
+    assert card_text.problems({"Bear": compared(strict, rendered)}, {}, ())
+
+
 def test_a_casting_restriction_and_a_cost_per_life_lost_said_two_ways() -> None:
     oracle = (
         "You can't cast ~ unless an opponent lost life this turn. Creature spells you cast "
