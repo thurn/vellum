@@ -597,6 +597,13 @@ pub(super) fn may_cast_up_to(effect: Effect, add: &mut impl FnMut(Kind, String, 
         let effect = with(CastBudget { spells, ..max });
         add(Kind::Amount, format!("up to {spells}"), effect);
     }
+    if max.within_x {
+        let effect = with(CastBudget {
+            within_x: false,
+            ..max
+        });
+        add(Kind::Amount, "any total mana value".to_owned(), effect);
+    }
     if let Some(total) = max.total_mana_value {
         for total in [total.saturating_add(1), total.saturating_sub(1)] {
             let effect = with(CastBudget {

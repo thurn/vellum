@@ -117,7 +117,8 @@ pub(super) fn watched(
         // The land or the spell, and who played it.
         | ClassifiedTrigger::PlaysFrom { .. }
         // The card played, and who played it.
-        | ClassifiedTrigger::PlaysExiledWithThis => (About::Filtered, true),
+        | ClassifiedTrigger::PlaysExiledWithThis
+        | ClassifiedTrigger::PlaysThisWay => (About::Filtered, true),
         // The permanent whose loyalty ability is activated, and the player who activates it.
         ClassifiedTrigger::Acted(acts) if acts == Acts::of(Act::ActivatesLoyalty) => {
             (About::Filtered, true)

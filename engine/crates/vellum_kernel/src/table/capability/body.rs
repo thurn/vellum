@@ -501,6 +501,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                 | Governed::CastOncePerType(_)
                 | Governed::PlayOwnExiledWithThis
                 | Governed::OneForeignCastFromLinkedExile
+                | Governed::LinkedPlayOnOwnTurn
                 | Governed::PlayOwnExiledThisTurn
                 | Governed::PlayFromExile { .. }
                 | Governed::CastFromExile { .. }
@@ -514,6 +515,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
             Governed::PlayExiledFreeOnceOnYourTurn
                 | Governed::PlayLinkedOneSpellPerTurn
                 | Governed::OneForeignCastFromLinkedExile
+                | Governed::LinkedPlayOnOwnTurn
         ),
         Capability::AbilityUsedThisTurn,
     ) | Capabilities::when(
@@ -535,6 +537,7 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
                     ..
                 }
                 | Governed::PlayExiledWithThis
+                | Governed::LinkedPlayOnOwnTurn
                 | Governed::PlayOpponentLibraryTop {
                     any_color: true,
                     ..

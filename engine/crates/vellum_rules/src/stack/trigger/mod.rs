@@ -87,7 +87,9 @@ pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use craft::craft_materials;
 pub(crate) use delayed::name_one_token;
 pub(crate) use exiled::match_exiled_from_library;
-pub(crate) use exiled_plays::played_exiled_with;
+pub(crate) use exiled_plays::{
+    forget_departed_permitters, hears_plays, played_exiled_with, played_this_way, triggers_this_way,
+};
 pub(crate) use exploits::exploited;
 use fires::fires;
 pub(crate) use grown::grown;

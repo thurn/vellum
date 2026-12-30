@@ -628,6 +628,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CastOncePerType(_)
         | Governed::PlayOwnExiledWithThis
         | Governed::OneForeignCastFromLinkedExile
+        | Governed::LinkedPlayOnOwnTurn
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }

@@ -48,7 +48,7 @@ mod one_play;
 pub(crate) use for_less::discount;
 pub(super) use for_less::{begin_on_spell, less_of_cast};
 pub(super) use limited::{offers, paying};
-pub(super) use one_play::{begin_from_exile, commit_spell, use_one_play};
+pub(super) use one_play::{begin_from_exile, commit_spell, use_for_land};
 
 /// The cards in exile each permanent lets `player` cast, with what it says of casting them: any number
 /// of them ([`any_number`]), or one more this turn ([`once_each_turn`]).
@@ -99,8 +99,8 @@ fn any_number<L: Layout>(
                 let cards = limited::cards(s, t, (maker, id), player, linked, face)?;
                 return Some((cards, terms));
             }
-            if terms.one_foreign_spell {
-                return Some((foreign::cards(s, t, (maker, id), player)?, terms));
+            if foreign::is_one_each_turn(terms) {
+                return Some((foreign::cards(s, t, (maker, id), player, terms)?, terms));
             }
             if (terms.once_on_your_turn
                 && (s.turn().active() != player
@@ -554,6 +554,7 @@ fn best_permission<L: Layout>(
             own: a.own && b.own,
             own_this_turn: a.own_this_turn && b.own_this_turn,
             one_foreign_spell: a.one_foreign_spell && b.one_foreign_spell,
+            one_play_on_own_turn: a.one_play_on_own_turn && b.one_play_on_own_turn,
             // The player would choose the permission that takes the most off.
             less: a.less.max(b.less),
             linked: a.linked.and(b.linked),
@@ -650,28 +651,6 @@ pub(super) fn use_once<L: Layout>(
     match used {
         Some((maker, ability)) => s.mark_ability_used(maker, ability),
         None => Ok(()),
-    }
-}
-
-/// [`use_once`] for the land card in `slot` that `player` plays from exile, unless a permission that
-/// lets them play any number of cards allows it.
-#[cold]
-#[inline(never)]
-pub(super) fn use_for_land<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    slot: L::Slot,
-) -> Result<(), Full> {
-    let freely = super::land::permitted_lands(s, t, player).contains(slot)
-        || lands_after_spell(s, t, player).contains(slot)
-        || permitted(s, t, player, None).any(|(cards, terms)| {
-            cards.contains(slot) && terms.lands && !terms.once_on_your_turn && !terms.one_play
-        });
-    if freely || use_one_play(s, t, player, slot, None) {
-        Ok(())
-    } else {
-        use_once(s, t, player, slot)
     }
 }
 

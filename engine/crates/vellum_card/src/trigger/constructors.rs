@@ -296,6 +296,19 @@ impl Trigger {
         .whose(whose)
     }
 
+    /// "When [whose] cast [card] this way", "When they do": [whose] play a card that `card` accepts
+    /// under the permission that a static ability of the same permanent gives, linked to this one
+    /// ([CR 603.11]): "These objects combine the abilities into one paragraph, with the static
+    /// ability first, followed by each triggered ability that’s linked to it." A card
+    /// played under any other permission triggers nothing, and neither does one if the permanent has
+    /// left by the time the spell becomes cast. The permissions that say which permanent gave them are those to cast from the top of a library and
+    /// [`crate::Governed::LinkedPlayOnOwnTurn`]. Galea, Kindler of Hope.
+    ///
+    /// [CR 603.11]: https://yawgatog.com/resources/magic-rules/#R60311
+    pub const fn plays_this_way(whose: Players, card: Filter) -> Trigger {
+        Trigger::of(TriggerEvent::PlaysThisWay, Subject::A(card)).whose(whose)
+    }
+
     /// "Until end of turn, whenever you play a land or cast a spell this way": the player plays
     /// one of the cards in exile that this delayed ability carries ([`crate::Effect::Delay`] with
     /// the cards an instruction before exiled). The object it triggers on is the land or the

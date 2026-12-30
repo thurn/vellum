@@ -207,6 +207,12 @@ impl Ctx {
         self.it_next
             .set(Self::lead_names_the_actor(trigger, ability));
         let mut clauses = self.body(ability.body());
+        // "When they do, exile the top card of their library."
+        if matches!(trigger.event, TriggerEvent::PlaysThisWay) {
+            for clause in &mut clauses {
+                *clause = clause.replace("that player's", "their");
+            }
+        }
         self.this_is_it = false;
         self.it_next.set(false);
         if ability.condition().is_none() {

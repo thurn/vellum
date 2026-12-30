@@ -215,6 +215,7 @@ impl Ctx {
             | TriggerEvent::Copies
             | TriggerEvent::PlaysFrom { .. }
             | TriggerEvent::PlaysExiledWithThis
+            | TriggerEvent::PlaysThisWay
             | TriggerEvent::YouBecomeTargetOfSpellOrAbility
             | TriggerEvent::YouBecomeTargetOfSpell
             | TriggerEvent::PutOntoStack

@@ -227,6 +227,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::ReturnedByThis
             | TriggerEvent::Exploits
             | TriggerEvent::PlaysExiledWithThis
+            | TriggerEvent::PlaysThisWay
             | TriggerEvent::Trains
             | TriggerEvent::Evolves
             | TriggerEvent::BecomesTapped
@@ -405,6 +406,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::ReturnedByThis
             | TriggerEvent::Exploits
             | TriggerEvent::PlaysExiledWithThis
+            | TriggerEvent::PlaysThisWay
             | TriggerEvent::Trains
             | TriggerEvent::Evolves
             | TriggerEvent::BecomesTapped

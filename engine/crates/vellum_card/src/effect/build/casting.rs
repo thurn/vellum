@@ -421,6 +421,7 @@ pub const fn may_cast_up_to_free(player: Players, cards: Objects, max: u8) -> Ef
         max: CastBudget {
             spells: max,
             total_mana_value: None,
+            within_x: false,
             copy: false,
             if_able: false,
         },
@@ -445,6 +446,7 @@ pub const fn may_cast_up_to_on(
         max: CastBudget {
             spells: max,
             total_mana_value: None,
+            within_x: false,
             copy: false,
             if_able: false,
         },
@@ -468,6 +470,25 @@ pub const fn may_cast_up_to_total(
         max: CastBudget {
             spells: max,
             total_mana_value: Some(total),
+            within_x: false,
+            copy: false,
+            if_able: false,
+        },
+    }
+}
+
+/// [`may_cast_any_number_free`], limited by what the spells' mana values add up to: "[player] may
+/// cast any number of spells from among [cards] with total mana value X or less without paying
+/// their mana costs". Rod of Absorption.
+pub const fn may_cast_any_number_within_x(player: Players, cards: Objects) -> Effect {
+    Effect::MayCastUpTo {
+        player,
+        cards,
+        terms: &CastTerms::FREE,
+        max: CastBudget {
+            spells: CastBudget::ANY_NUMBER,
+            total_mana_value: None,
+            within_x: true,
             copy: false,
             if_able: false,
         },
@@ -490,6 +511,7 @@ pub const fn may_cast_copies_free_up_to_total(
         max: CastBudget {
             spells: CastBudget::ANY_NUMBER,
             total_mana_value: Some(total),
+            within_x: false,
             copy: true,
             if_able: false,
         },
@@ -506,6 +528,7 @@ pub const fn may_cast_copies_free_up_to(player: Players, cards: Objects, max: u8
         max: CastBudget {
             spells: max,
             total_mana_value: None,
+            within_x: false,
             copy: true,
             if_able: false,
         },
@@ -524,6 +547,7 @@ pub const fn cast_copies_free_if_able(player: Players, cards: Objects) -> Effect
         max: CastBudget {
             spells: u8::MAX,
             total_mana_value: None,
+            within_x: false,
             copy: true,
             if_able: true,
         },
@@ -542,6 +566,7 @@ pub const fn cast_free_if_able(player: Players, card: Objects) -> Effect {
         max: CastBudget {
             spells: 1,
             total_mana_value: None,
+            within_x: false,
             copy: false,
             if_able: true,
         },

@@ -772,3 +772,14 @@ pub(super) fn one_foreign_exiled(this: &str) -> String {
          own exiled with {this}, and mana of any type can be spent to cast it"
     )
 }
+
+/// "During each player's turn, that player may play a land or cast a spell from among cards exiled
+/// with this enchantment, and they may spend mana as though it were mana of any color to cast that
+/// spell" ([`Governed::LinkedPlayOnOwnTurn`]).
+pub(super) fn one_linked_play(this: &str) -> String {
+    format!(
+        "during each player's turn, that player may play a land or cast a spell from among cards \
+         exiled with {this}, and they may spend mana as though it were mana of any color to cast \
+         that spell"
+    )
+}

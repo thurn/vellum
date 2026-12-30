@@ -328,14 +328,50 @@ fn rules<'a, L: Layout>(
     })
 }
 
+/// What a cast takes from the permission it relies on.
+#[derive(Clone, Copy)]
+pub(in crate::casting) struct Relied<L: Layout> {
+    /// The card whose permission gives the spell haste ([`begin_with_haste`]).
+    haste_from: Option<L::Card>,
+    /// The permanent whose permission it is, where an ability linked to the permission may trigger.
+    pub maker: Option<L::Slot>,
+}
+
+impl<L: Layout> Default for Relied<L> {
+    fn default() -> Self {
+        Relied {
+            haste_from: None,
+            maker: None,
+        }
+    }
+}
+
+/// Does what the permission `relied` on says of `spell`, just put onto the stack under it: the spell
+/// gains haste, or an ability linked to the permission triggers.
+#[inline]
+pub(in crate::casting) fn begin_under<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    relied: Relied<L>,
+    spell: Spell<L>,
+) -> Result<(), Full> {
+    begin_with_haste(s, t, player, relied.haste_from, spell)?;
+    match relied.maker {
+        Some(maker) => crate::stack::trigger::played_this_way(s, t, player, maker, spell.into()),
+        None => Ok(()),
+    }
+}
+
 /// Uses up the permission for one spell each turn that `player` begins to cast `face` of the card
 /// in `slot`, still on top of their library, for its costs. It is chosen before the card
 /// moves, because paying may change the spell's power or remove the permanent that permits the
 /// cast (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows that
 /// player to cast it". A permission that lets the player cast it from there any number of times is
 /// used before one for each turn, and among those one that gives the spell haste
-/// ([`Governed::CastFromLibraryTopWithHaste`]), whose permanent's card is returned
-/// ([`begin_with_haste`]).
+/// ([`Governed::CastFromLibraryTopWithHaste`]), and then one with a linked ability that triggers on
+/// the cast ([`crate::stack::trigger::played_this_way`]). What [`begin_under`] needs of it is
+/// returned.
 ///
 /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
 #[cold]
@@ -350,16 +386,17 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
-) -> Result<Option<L::Card>, Full> {
+) -> Result<Relied<L>, Full> {
     if super::their_library::permission(s, t, player, slot).is_some() {
         // An effect that lets them play it from there any number of times is used before these.
-        return Ok(None);
+        return Ok(Relied::default());
     }
     let face = s.copiable(slot).turned(t, face).face(t);
     let last = if face.cost.x > 0 { u8::MAX } else { 0 };
     let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
     let mut unused = None;
     let mut unlimited = false;
+    let mut relied = Relied::default();
     for id in in_force.iter() {
         let Some((spells, pay_life, once)) = permission(t, id) else {
             continue;
@@ -382,9 +419,16 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
                     // With no permanent that makes it, the card being cast stands for the effect.
                     let maker = rule_change::library_makers(s, t, player, id).next();
                     let source = maker.unwrap_or(slot);
-                    return Ok(Some(s.definition(source).record(t).0));
+                    return Ok(Relied {
+                        haste_from: Some(s.definition(source).record(t).0),
+                        maker: None,
+                    });
                 }
                 unlimited = true;
+                if relied.maker.is_none() && crate::stack::trigger::hears_plays(t) {
+                    relied.maker = rule_change::library_makers(s, t, player, id)
+                        .find(|&maker| crate::stack::trigger::triggers_this_way(s, t, maker));
+                }
             }
         } else if unused.is_some() {
             // Every one permits the cast, and the first is used.
@@ -406,8 +450,9 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
         && !unlimited
     {
         s.mark_ability_used(maker, ability)?;
+        relied.maker = Some(maker);
     }
-    Ok(None)
+    Ok(relied)
 }
 
 /// "If you cast a creature spell this way, it gains haste until end of turn.", of `spell`, just put
@@ -419,7 +464,7 @@ pub(in crate::casting) fn use_library_permission<L: Layout>(
 ///
 /// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
 #[inline]
-pub(in crate::casting) fn begin_with_haste<L: Layout>(
+fn begin_with_haste<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     player: Seat,

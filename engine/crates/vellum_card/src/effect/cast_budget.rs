@@ -11,6 +11,9 @@ pub struct CastBudget {
     /// "With total mana value [N] or less", read of each spell as it would be on the stack, with
     /// X as 0 (see CR 107.3b). `None` where only the number of spells is limited.
     pub total_mana_value: Option<u8>,
+    /// "With total mana value X or less", the X of the resolving spell or ability, in place of a
+    /// number in [`CastBudget::total_mana_value`].
+    pub within_x: bool,
     /// "Copy them. Cast the copies": each spell is a copy of its card, made as it is cast
     /// (see CR 707.12).
     pub copy: bool,

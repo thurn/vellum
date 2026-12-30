@@ -24,7 +24,9 @@ impl Ctx {
     }
 
     /// "Copy those cards. You may cast any number of spells with total mana value 6 or less from
-    /// among the copies without paying their mana costs".
+    /// among the copies without paying their mana costs". Or, with no copies, "you may cast any number
+    /// of spells from among those cards with total mana value X or less ..."
+    /// ([`CastBudget::within_x`]).
     pub(super) fn copies_within_total(
         &mut self,
         player: Players,
@@ -32,6 +34,17 @@ impl Ctx {
         terms: CastTerms,
         most: CastBudget,
     ) -> Option<Vec<String>> {
+        if most.within_x && terms.free {
+            self.may = true;
+            let cast = self.clause(player, ("cast", "casts"), |c| {
+                format!(
+                    "any number of spells from among {} with total mana value X or less without \
+                     paying their mana costs",
+                    c.objects(cards)
+                )
+            });
+            return Some(vec![cast]);
+        }
         if !most.copy || !terms.free {
             return None;
         }

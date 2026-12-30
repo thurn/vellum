@@ -250,6 +250,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastOncePerType(_)
         | Governed::PlayOwnExiledWithThis
         | Governed::OneForeignCastFromLinkedExile
+        | Governed::LinkedPlayOnOwnTurn
         | Governed::PlayOwnExiledThisTurn
         | Governed::LookAtExiledWithThis
         | Governed::CastFromLibraryTop { .. }

@@ -152,12 +152,13 @@ pub(crate) fn begin_cast<L: Layout>(
         && !for_life
         && counters.is_none()
         && costs.added_way().is_none();
-    let hastened_by = from_top
+    let mut relied = from_top
         .then(|| super::legal::use_library_permission(s, t, player, slot, face))
         .transpose()?
-        .flatten();
+        .unwrap_or_default();
     let free_from = (from, costs.is_free(), resolving.is_none(), standing);
-    let exiled_type = exiled::begin_from_exile(s, t, (player, slot, face), free_from)?;
+    let card = (player, slot, face);
+    let exiled_type = exiled::begin_from_exile(s, t, card, free_from, &mut relied.maker)?;
     // A card in exile that holds an effect "until this card is cast from exile" holds it as a spell.
     let held = if from == Zone::Exile && t.can(Capability::UntilCastFromExile) {
         s.held_until_cast(slot)
@@ -240,7 +241,7 @@ pub(crate) fn begin_cast<L: Layout>(
     spends.begin_on_spell(s, spell, card)?;
     exiled::begin_on_spell(s, spell, card, counters, less)?;
     let asks_exiled_type = exiled::once_per_type::begin(s, spell, card, exiled_type)?;
-    super::legal::begin_with_haste(s, t, player, hastened_by, spell)?;
+    super::legal::begin_under(s, t, player, relied, spell)?;
     let uses_later = graveyard::begin(
         s,
         t,

@@ -176,6 +176,8 @@ fn joins_unmarked(before: &Ability, ability: &Ability) -> bool {
         || discounted_and_protected(before, ability).is_some()
         || first_discounted_with_flash(before, ability)
         || same_reveal_first_draw_on_your_turn(before, ability)
+        // "When you cast an Equipment spell this way", after the permission it is linked to.
+        || (ability.trigger()).is_some_and(|t| matches!(t.event, TriggerEvent::PlaysThisWay))
         || (chooses_as_enters(before) && chooses_as_enters(ability))
 }
 
