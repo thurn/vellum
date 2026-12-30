@@ -264,7 +264,7 @@ bitset! {
         CHANGELING = 14,
         /// [CR 702.26a](https://yawgatog.com/resources/magic-rules/#R70226a): "Phasing is a
         /// static ability that modifies the rules of the untap step. During each player’s untap
-        /// step, before the active player untaps their permanents, all phased-in permanents with
+        /// step, before the active player untaps permanents, all phased-in permanents with
         /// phasing that player controls “phase out.”" Oracle's reminder text says "This phases in
         /// or out before you untap during each of your untap steps. While it's phased out, it's
         /// treated as though it doesn't exist." Sandbar Crocodile and Breezekeeper have it.

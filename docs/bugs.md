@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   list to the events that count a trigger once per token. Guard:
   `each_attacking_token_gets_one_counter_from_its_attack` and
   `each_tapped_token_gets_one_counter` in `vellum_rules_tests`.
+
 - An Equipment that had phased out by itself waited for the creature it was
   attached to when that creature phased out after it, instead of phasing in
   during its own controller's untap step. The engine told an attachment that
@@ -70,6 +71,7 @@ was not found and fixed in the same session. Newest first.
   counters when its creature damaged two blockers. Guard:
   `Trigger::deals_damage` makes `DealtTo::Anything` count the total once, so no
   card can be written the per-recipient way.
+
 - A delayed ability that watches several creatures die "this turn" triggered for
   only one of them, so Ghired's Belligerence populated once however many of the
   creatures it damaged died. The path for a creature that leaves the battlefield

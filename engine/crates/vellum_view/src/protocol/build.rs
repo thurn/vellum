@@ -269,7 +269,7 @@ pub fn player_view_after<L: Layout>(
             next_active: Some(side(obs, vellum_engine::next_turn_player(obs.shown(), t))),
         },
         players,
-        battlefield: slots(battlefield_order(obs, &phased_out).into_iter()),
+        battlefield: slots(battlefield_order(obs, &phased_out)),
         objects,
         stack,
         stops,

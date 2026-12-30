@@ -222,29 +222,31 @@ const KEYWORD: &[Scenario] = &[
             THEM.controls(HOLY_STRENGTH, 1),
             ME.pt(CROCODILE, 7, 7),
         ]),
-    Scenario::new("An opponent's Clone of Sandbar Crocodile phases out in its own controller's step")
-        .interaction(&[CLONE])
-        .at(2, P1, TurnStep::PrecombatMain)
-        .battlefield(P0, &[CROCODILE])
-        .battlefield(P1, &[ISLAND; 4])
-        .hand(P1, &[CLONE])
-        .library(P0, &[PLAINS; 4])
-        .library(P1, &[PLAINS; 4])
-        .actions(&[
-            THEM.casts(CLONE),
-            Resolve,
-            THEM.picks_up_to(CROCODILE),
-            THEM.controls(CROCODILE, 1),
-            advance_to(3, TurnStep::Upkeep),
-            ME.controls(CROCODILE, 0),
-            THEM.controls(CROCODILE, 1),
-            advance_to(4, TurnStep::Upkeep),
-            ME.controls(CROCODILE, 0),
-            THEM.controls(CROCODILE, 0),
-            advance_to(5, TurnStep::Upkeep),
-            ME.controls(CROCODILE, 1),
-            THEM.controls(CROCODILE, 0),
-        ]),
+    Scenario::new(
+        "An opponent's Clone of Sandbar Crocodile phases out in its own controller's step",
+    )
+    .interaction(&[CLONE])
+    .at(2, P1, TurnStep::PrecombatMain)
+    .battlefield(P0, &[CROCODILE])
+    .battlefield(P1, &[ISLAND; 4])
+    .hand(P1, &[CLONE])
+    .library(P0, &[PLAINS; 4])
+    .library(P1, &[PLAINS; 4])
+    .actions(&[
+        THEM.casts(CLONE),
+        Resolve,
+        THEM.picks_up_to(CROCODILE),
+        THEM.controls(CROCODILE, 1),
+        advance_to(3, TurnStep::Upkeep),
+        ME.controls(CROCODILE, 0),
+        THEM.controls(CROCODILE, 1),
+        advance_to(4, TurnStep::Upkeep),
+        ME.controls(CROCODILE, 0),
+        THEM.controls(CROCODILE, 0),
+        advance_to(5, TurnStep::Upkeep),
+        ME.controls(CROCODILE, 1),
+        THEM.controls(CROCODILE, 0),
+    ]),
 ];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as

@@ -179,9 +179,9 @@ fn an_attachment_with_phasing_goes_with_its_host_or_alone() {
     }
 }
 
-/// An artifact that phased out directly does so again in its controller's untap step, though what
-/// it was attached to phased out after it and another player's untap step phases that in. See
-/// [CR 702.26g]: only one "that phased out indirectly won't phase in by itself".
+/// An artifact that phased out directly phases in during its controller's untap step, though what
+/// it was attached to phased out after it and another player's untap step phases that in: only
+/// one "that phased out indirectly won't phase in by itself" (see [CR 702.26g]).
 ///
 /// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
 #[test]
