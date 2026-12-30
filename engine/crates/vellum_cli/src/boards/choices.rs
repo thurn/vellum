@@ -12,12 +12,12 @@ use vellum_card_names::names::{
     SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP,
     SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR,
     THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, UNDERCITY,
-    VISIONARY_AUGMENTER, WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
+    VIRTUSS_MANEUVER, VISIONARY_AUGMENTER, WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
     ZADA_HEDRON_GRINDER,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
 
 use super::shorthand::{AJANI_NACATL_AVENGER, ISLAND_, LANDS, MAP_TOKEN, PLAINS_};
 
@@ -34,6 +34,29 @@ const CURATED: &[&str] = &[
 
 /// Boards that put a choice to the human.
 pub(super) const CHOICES: &[Scenario] = &[
+    // Virtus's Maneuver over the most players a game seats: the human names each of the six a
+    // friend or a foe. Each foe has one creature, so none of them is asked anything.
+    Scenario::new("choice-friend-or-foe")
+        .seats(6)
+        .at(4, P0, TurnStep::PrecombatMain)
+        .permanents(
+            P0,
+            &[Permanent::new(SWAMP), Permanent::new(SWAMP), PLAINS_],
+        )
+        .hand(P0, &[VIRTUSS_MANEUVER, PLAINS])
+        .graveyard(P0, &[GRIZZLY_BEARS])
+        .library(P0, LANDS)
+        .permanents(P1, &[Permanent::new(LLANOWAR_ELVES)])
+        .library(P1, LANDS)
+        .permanents(P2, &[Permanent::new(GRIZZLY_BEARS)])
+        .library(P2, LANDS)
+        .permanents(P3, &[Permanent::new(GRIZZLY_BEARS)])
+        .library(P3, LANDS)
+        .permanents(P4, &[Permanent::new(LLANOWAR_ELVES)])
+        .library(P4, LANDS)
+        .permanents(P5, &[Permanent::new(GRIZZLY_BEARS)])
+        .library(P5, LANDS)
+        .actions(&[Action::cast(P0, VIRTUSS_MANEUVER)]),
     // Aang's Iceberg is all the human uses; both players have cards in every pile, and the
     // human a hand to fan out and a creature that may attack.
     Scenario::new("choice-scry")
