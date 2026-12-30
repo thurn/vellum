@@ -114,6 +114,7 @@ pub struct Wording {
     that_spell: bool,
     condition_last: bool,
     says_colorless: bool,
+    player_of_choice: bool,
     assembles_twice: bool,
     each: bool,
     a_counter: bool,
@@ -166,6 +167,7 @@ impl Wording {
             that_spell: false,
             condition_last: false,
             says_colorless: false,
+            player_of_choice: false,
             assembles_twice: false,
             each: false,
             a_counter: false,
@@ -279,6 +281,21 @@ impl Wording {
     /// Whether the text says "[name] is colorless." ([`Wording::says_it_is_colorless`]).
     pub const fn names_colorlessness(&self) -> bool {
         self.says_colorless
+    }
+
+    /// "{T}: A player of your choice adds {C}.", where another card says "Choose a player. That
+    /// player adds {C}." Victory Chimes.
+    #[must_use]
+    pub const fn says_player_of_your_choice(self) -> Wording {
+        Wording {
+            player_of_choice: true,
+            ..self
+        }
+    }
+
+    /// Whether the text says "a player of your choice" ([`Wording::says_player_of_your_choice`]).
+    pub const fn names_player_of_your_choice(&self) -> bool {
+        self.player_of_choice
     }
 
     /// The text ends "If a Rigger you control would assemble a Contraption, it assembles two

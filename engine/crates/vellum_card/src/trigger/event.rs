@@ -215,7 +215,8 @@ impl super::Trigger {
     /// anywhere this turn, that player loses 1 life." An ability about "one or more" such cards
     /// records no player. Duskmantle Guildmage. "Attacks an opponent" and "attacks a player and isn't
     /// blocked" record that opponent as the player attacked (see CR 508.3a), and "one or more
-    /// creatures attack you and aren't blocked" the player who controls them.
+    /// creatures attack you and aren't blocked" the player who controls them. A player who puts
+    /// counters on a permanent they control is named, too.
     pub const fn names_a_player(&self) -> bool {
         self.event.names_a_player()
             && (!self.is_batched_player_damage() || self.is_batched_by_source())
@@ -225,6 +226,7 @@ impl super::Trigger {
                 TriggerEvent::Attacks | TriggerEvent::AttacksAndIsntBlocked
             ) && matches!(self.whose, Players::EachOpponent)
             || self.batched && matches!(self.event, TriggerEvent::AttacksAndIsntBlocked)
+            || self.is_on_putters_own()
             || !self.batched
                 && matches!(
                     self.event,

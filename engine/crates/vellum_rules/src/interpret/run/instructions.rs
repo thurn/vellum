@@ -635,7 +635,9 @@ impl<L: Layout> Run<'_, '_, L> {
                 spent_only,
             }) => mana::add_kept_restricted_instruction(self, player, color, amount, spent_only)?,
             Effect::Mana(
-                ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. },
+                ManaGain::InAnyCombination { .. }
+                | ManaGain::RestrictedCombination { .. }
+                | ManaGain::KeptRestrictedCombination { .. },
             ) => mana::add_combination_instruction(self, *effect)?,
             Effect::Mana(ManaGain::InAnyCombinationOf(mana)) => mana::add_in_colors_of(self, mana)?,
             Effect::Mana(ManaGain::KeptInColors(mana)) => mana::add_kept_in_colors(self, mana)?,

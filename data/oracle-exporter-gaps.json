@@ -13159,6 +13159,36 @@
   },
   {
     "oracle": "xmage",
+    "card": "Victory Chimes",
+    "scenario": "its controller activates it to pay for a spell",
+    "gap": "The exporter names the ability by the mana it makes, \"{T}: Add {C}\", and XMage words it as the card does, \"{T}: A player of your choice adds {C}.\", so the script finds no such ability to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Victory Chimes",
+    "scenario": "its controller activates it to pay for a spell",
+    "gap": "The harness looks for a mana ability that adds mana for the player who activates it, and Forge's ability has its controller choose a player first, so the harness finds none to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Victory Chimes",
+    "scenario": "the chosen opponent gets the mana, and it untaps in their untap step",
+    "gap": "The exporter names the ability by the mana it makes, \"{T}: Add {C}\", and XMage words it as the card does, \"{T}: A player of your choice adds {C}.\", so the script finds no such ability to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Victory Chimes",
+    "scenario": "the chosen opponent gets the mana, and it untaps in their untap step",
+    "gap": "The harness looks for a mana ability that adds mana for the player who activates it, and Forge's ability has its controller choose a player first, so the harness finds none to activate."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stinging Study",
+    "scenario": "with commanders of mana value 2 and 3 their owner chooses which counts",
+    "gap": "The exporter answers with the name of the commander chosen, as Vellum asks for a commander, and XMage asks for a number among the commanders' mana values, so the script's answer is none of its choices. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Last Rites",
     "scenario": "generated 19: cast from hand with filter partners",
     "gap": "XMage asks the caster for a choice that the exporter emits no CHOICE def for."

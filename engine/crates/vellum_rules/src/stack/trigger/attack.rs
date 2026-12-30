@@ -386,7 +386,7 @@ fn carry_attackers<L: Layout>(
     };
     // The group takes the place of the player in what the ability carries.
     if names_the_attacked && pending.info.carries_group() {
-        s.carry_attacked_player(pending.info, attacked)?;
+        s.carry_player(pending.info, attacked)?;
     }
     Ok(())
 }

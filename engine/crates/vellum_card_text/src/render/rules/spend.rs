@@ -567,15 +567,20 @@ impl Ctx {
     }
 }
 
-/// Whether the text that adds the mana adds two or more: "Add {C}{C}", "add three mana" or "add four
-/// mana".
+/// Whether the text that adds the mana adds two or more: "Add {C}{C}", "add three mana", "add four
+/// mana" or "add X mana in any combination of colors".
 fn adds_several(made: &str) -> bool {
     made.split_once("dd ").is_some_and(|(_, what)| {
         let what = what.split('.').next().unwrap_or(what);
         what.contains("}{")
-            || ["two mana", "three mana", "four mana"]
-                .iter()
-                .any(|several| what.starts_with(several))
+            || [
+                "two mana",
+                "three mana",
+                "four mana",
+                "X mana in any combination",
+            ]
+            .iter()
+            .any(|several| what.starts_with(several))
     })
 }
 

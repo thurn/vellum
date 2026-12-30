@@ -179,6 +179,13 @@ pub enum ChoiceEffect {
     /// was chosen for, so that "untap those permanents" follows as [`Objects::Those`].
     /// Scrambleverse.
     ControlAtRandom(Objects),
+    /// "The mana value of [one of these objects]", where there may be several: the ability's
+    /// controller chooses which as the instruction is reached (see CR 608.2d), and
+    /// [`super::Amount::ManaValue`] of [`Objects::Those`](super::Objects::Those) then reads it.
+    /// Only the mana value matters, so one object of each value is offered, and nobody is asked
+    /// where they all have the same. With none there is no object, and the value is 0. Stinging
+    /// Study.
+    ChooseForManaValue(Objects),
     /// "Choose an opponent at random": one opponent of the ability's controller, each as likely, whom
     /// every player learns. The instructions after it name that opponent as [`Players::Chosen`].
     /// With `not_attacked_last_combat` it is one "that this creature didn't attack during your last

@@ -87,6 +87,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::NoteUnnotedCreatureType
         | ChoiceEffect::Counters(
             CounterChoice::TimeTravel(_)
+            | CounterChoice::RepeatPlacedCounters(_)
             | CounterChoice::PutOrRemoveCounter { .. }
             | CounterChoice::PutEachKindAmong { .. }
             | CounterChoice::AdjustEachCounterKind { .. }
@@ -107,6 +108,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::ChooseOwnedFrom { .. }
         | ChoiceEffect::AttachToEach { .. }
         | ChoiceEffect::ControlAtRandom(_)
+        | ChoiceEffect::ChooseForManaValue(_)
         | ChoiceEffect::LeftRight(_)
         | ChoiceEffect::DistributeControlToOpponents(_)
         | ChoiceEffect::RotateNonlands(_)

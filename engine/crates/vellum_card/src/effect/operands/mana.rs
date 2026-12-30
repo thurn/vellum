@@ -34,7 +34,8 @@ pub(super) const fn held(gain: &ManaGain) -> Operands<'_> {
             amount: count,
             ..
         } => Operands::of_players(player).amount(count),
-        ManaGain::RestrictedCombination { player, amount, .. } => {
+        ManaGain::RestrictedCombination { player, amount, .. }
+        | ManaGain::KeptRestrictedCombination { player, amount, .. } => {
             Operands::of_players(player).amount(amount)
         }
         ManaGain::TwoColors(mana) => Operands::of_players(&mana.player),

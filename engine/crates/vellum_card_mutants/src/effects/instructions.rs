@@ -600,7 +600,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::PlacedCounter, name, Effect::MoveCounter { kind, from, to });
             }
         }
-        Effect::Mana(ManaGain::OfKind { .. } | ManaGain::Kept { .. } | ManaGain::KeptRestricted { .. } | ManaGain::OfOneColor { .. } | ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } | ManaGain::TwoColors(_) | ManaGain::InAnyCombinationOf(_) | ManaGain::KeptInColors(_)) => mana::neighbours(effect, &mut add),
+        Effect::Mana(ManaGain::OfKind { .. } | ManaGain::Kept { .. } | ManaGain::KeptRestricted { .. } | ManaGain::OfOneColor { .. } | ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } | ManaGain::KeptRestrictedCombination { .. } | ManaGain::TwoColors(_) | ManaGain::InAnyCombinationOf(_) | ManaGain::KeptInColors(_)) => mana::neighbours(effect, &mut add),
         Effect::Modify { .. } => modify::modify(effect, &mut add),
         Effect::ModifyByChoice(_) => modify::by_choice(effect, &mut add),
         Effect::ChangeText { .. } => modify::change_text(effect, &mut add),

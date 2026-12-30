@@ -12,6 +12,13 @@ pub(super) fn recovered(objects: Objects) -> Option<String> {
     })
 }
 
+/// "A commander you own on the battlefield or in the command zone", one of
+/// [`crate::COMMANDERS_IN_PLAY_OR_COMMAND_ZONE`]. `None` for any other cards.
+pub(super) fn one_in_play_or_command_zone(objects: Objects) -> Option<String> {
+    (objects == crate::COMMANDERS_IN_PLAY_OR_COMMAND_ZONE)
+        .then(|| "a commander you own on the battlefield or in the command zone".to_owned())
+}
+
 /// "Your commander from the command zone", offered as a spell to cast
 /// ([`crate::your_commander_in_command_zone`]). `None` for any other card.
 pub(super) fn offered(card: Objects) -> Option<String> {

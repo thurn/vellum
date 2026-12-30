@@ -35,7 +35,9 @@ impl Ctx {
                 terms,
             } => self.add_mana_of_one_color(player, amount, terms),
             ManaGain::TwoColors(mana) => self.add_two_colors(mana),
-            ManaGain::InAnyCombination { .. } | ManaGain::RestrictedCombination { .. } => {
+            ManaGain::InAnyCombination { .. }
+            | ManaGain::RestrictedCombination { .. }
+            | ManaGain::KeptRestrictedCombination { .. } => {
                 self.add_combination(Effect::Mana(gain))
             }
             ManaGain::InAnyCombinationOf(mana) => self.add_mana_in_colors_of(mana),

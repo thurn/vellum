@@ -549,6 +549,13 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 add(Kind::EffectObjects, name, random(objects));
             }
         }
+        // The mana value of another object.
+        ChoiceEffect::ChooseForManaValue(among) => {
+            let of = |objects| Effect::Choice(ChoiceEffect::ChooseForManaValue(objects));
+            for (name, objects) in objects_in(among, &of) {
+                add(Kind::EffectObjects, name, of(objects));
+            }
+        }
         ChoiceEffect::RotateNonlands(left) => {
             let changed = Effect::Choice(ChoiceEffect::RotateNonlands(!left));
             add(Kind::EffectPlayers, "the other direction".to_owned(), changed);

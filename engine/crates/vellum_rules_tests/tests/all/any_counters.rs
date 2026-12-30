@@ -8,13 +8,14 @@
 
 use vellum_card::effect::build::{
     add_counters_of_choice, destroy, double_each_kind_of_counter, gain_life, permanents,
-    remove_any_counters, remove_up_to_counters, sequence, target, with_saved_count, you,
+    remove_any_counters, remove_up_to_counters, repeat_placed_counters, sequence, target,
+    with_saved_count, you,
 };
 use vellum_card::filter::with_any_counter;
 use vellum_card::{
     Ability, Amount, CardDef, ChoiceEffect, Cost, CostPart, CounterChoice, Effect, Face, Filter,
-    LayerSpec, Modification, ObjectAbility, Objects, Players, Purpose, Subtype, TargetKind,
-    TargetSpec, Trigger, Types,
+    LayerSpec, Modification, ObjectAbility, Objects, Players, Purpose, Subject, Subtype,
+    TargetKind, TargetSpec, Trigger, Types,
 };
 
 use super::LAND;
@@ -194,6 +195,49 @@ static TAPPED_CONTROLLER_AURA: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "Whenever an opponent puts one or more counters on a creature they control, they put the same
+/// number and kind of counters on this creature."
+static COPYCAT: CardDef = vellum_card::definition::card(
+    "Test Copycat",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[Ability::triggered(
+            &const {
+                Trigger::counters_put(
+                    None,
+                    Subject::A(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Whose(&Players::ThatPlayer),
+                    ])),
+                )
+                .whose(Players::EachOpponent)
+                .batched()
+            },
+        )
+        .effect(&repeat_placed_counters(Objects::This))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Put two +1/+1 counters and a stun counter on target creature."
+static MIXED: CardDef = vellum_card::definition::card(
+    "Test Mixed",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().target(&TargetSpec::creature()).effect(
+            &Effect::AddCounterKinds {
+                objects: target(),
+                kinds: &[(CounterKind::PlusOne, 2), (CounterKind::Stun, 1)],
+            },
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -206,6 +250,8 @@ static CARDS: CardTable = CardTable::new(&[
     &DOUBLE_EACH,
     &CHOICE_SPELL,
     &TAPPED_CONTROLLER_AURA,
+    &COPYCAT,
+    &MIXED,
 ]);
 
 const DECK: &Decklist = &[
@@ -220,6 +266,8 @@ const DECK: &Decklist = &[
     (2, DOUBLE_EACH.name),
     (4, CHOICE_SPELL.name),
     (2, TAPPED_CONTROLLER_AURA.name),
+    (2, COPYCAT.name),
+    (2, MIXED.name),
 ];
 
 fn game() -> Game {
@@ -714,4 +762,57 @@ fn add_counters_of_choice_and_controller_of_checks() {
     assert!(TARGET_CONTROLLER_OF.check().is_err());
     assert!(CHOICE_SPELL.check().is_ok());
     assert!(TAPPED_CONTROLLER_AURA.check().is_ok());
+}
+
+/// Every kind of counter that one instruction put is in the same event, and the ability carries how
+/// many of each there were.
+#[test]
+fn placed_counters_are_repeated_by_kind_on_each_copy() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let one = g.give(g.them, COPYCAT.name, Zone::Battlefield);
+    let two = g.give(g.them, COPYCAT.name, Zone::Battlefield);
+    cast_at(&mut g, MIXED.name, bear);
+    resolve(&mut g);
+    // Two abilities of one player triggered at once, so that player orders them (see CR 603.3b).
+    assert_eq!(g.current().kind, DecisionKind::TriggerOrder);
+    g.choose(crate::facade::Choice(0));
+    resolve(&mut g);
+    for copycat in [one, two] {
+        assert_eq!(counters(&g, copycat, CounterKind::PlusOne), 2);
+        assert_eq!(counters(&g, copycat, CounterKind::Stun), 1);
+    }
+    assert_eq!(counters(&g, bear, CounterKind::PlusOne), 2);
+}
+
+/// "A creature they control": one of the ability's controller is no such creature, and neither is
+/// the creature with the ability.
+#[test]
+fn counters_put_on_another_players_creature_are_not_repeated() {
+    let mut g = game();
+    let theirs = g.give(g.them, BEAR.name, Zone::Battlefield);
+    let copycat = g.give(g.them, COPYCAT.name, Zone::Battlefield);
+    cast_at(&mut g, MIXED.name, theirs);
+    resolve(&mut g);
+    assert_eq!(counters(&g, theirs, CounterKind::PlusOne), 2);
+    assert_eq!(counters(&g, copycat, CounterKind::PlusOne), 0);
+}
+
+/// The one creature the repeated counters go on may be gone: nothing gets them.
+#[test]
+fn repeated_counters_need_the_creature_that_gets_them() {
+    let mut g = game();
+    let bear = g.give(g.me, BEAR.name, Zone::Battlefield);
+    let copycat = g.give(g.them, COPYCAT.name, Zone::Battlefield);
+    cast_at(&mut g, MIXED.name, bear);
+    // The spell resolves, which leaves the ability on the stack.
+    g.choose(crate::facade::Choice(0));
+    g.choose(crate::facade::Choice(0));
+    assert_eq!(g.s.stack().len(), 1);
+    let answer = g.give(g.me, ACT.name, Zone::Hand);
+    g.pick(cast(answer));
+    resolve(&mut g);
+    assert_eq!(g.s.object(copycat).zone(), Zone::Graveyard);
+    assert_eq!(counters(&g, copycat, CounterKind::PlusOne), 0);
+    assert_eq!(counters(&g, bear, CounterKind::PlusOne), 2);
 }

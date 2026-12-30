@@ -40,6 +40,10 @@ fn overfills_the_pool(def: &CardDef) -> bool {
                         | ManaGain::RestrictedCombination {
                             amount: Amount::Fixed(n),
                             ..
+                        }
+                        | ManaGain::KeptRestrictedCombination {
+                            amount: Amount::Fixed(n),
+                            ..
                         },
                     ) = effect
                     {

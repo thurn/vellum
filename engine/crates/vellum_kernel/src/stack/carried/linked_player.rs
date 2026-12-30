@@ -36,26 +36,23 @@ impl<L: Layout> State<L> {
         self.carried_objects.push(note)
     }
 
-    /// Has the group that `info` carries, the creatures that attack one player, name that player:
-    /// the group's handle takes the place of a trigger's player. Its ability reads the player with
-    /// [`State::carried_linked_player`]. Squall, Gunblade Duelist's "defending player".
+    /// Has the group that `info` carries name the player of its event, whose place the group's handle
+    /// takes: the player whom creatures attack (Squall, Gunblade Duelist's "defending player"), or
+    /// the one who put counters. Its ability reads the player with
+    /// [`State::carried_linked_player`].
     ///
     /// # Errors
     ///
     /// If the carried-objects store has no room.
     #[cold]
     #[inline(never)]
-    pub fn carry_attacked_player(
-        &mut self,
-        info: TriggerInfo<L>,
-        player: Seat,
-    ) -> Result<(), Full> {
+    pub fn carry_player(&mut self, info: TriggerInfo<L>, player: Seat) -> Result<(), Full> {
         debug_assert!(info.carries_group());
         self.carry_linked_player(info.subject, player)
     }
 
     /// The last linked player carried by an ability of a permanent that has left, or the player
-    /// attacked by the creatures an ability carries ([`State::carry_attacked_player`]).
+    /// of the event that made an ability with a group trigger ([`State::carry_player`]).
     pub fn carried_linked_player(&self, info: TriggerInfo<L>) -> Option<Seat> {
         if !info.carries_group() {
             return None;

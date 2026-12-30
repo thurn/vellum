@@ -49,7 +49,8 @@ pub(super) fn times<L: Layout>(trigger: &Trigger, count: L::Count) -> u8 {
 /// battlefield." The object is the permanent,
 /// the player its controller and the amount the counters put. `whose` tests who put them:
 /// `by`, or with `None` the permanent's controller (see [CR 122.6a]): "If the effect doesn’t
-/// specify a player, the object’s controller puts those counters on it."
+/// specify a player, the object’s controller puts those counters on it." A subject may ask that
+/// they put them on a permanent of their own ([`Trigger::is_on_putters_own`]).
 ///
 /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
 /// [CR 122.6a]: https://yawgatog.com/resources/magic-rules/#R1226a
@@ -63,11 +64,12 @@ pub(super) fn put<L: Layout>(
     words: impl FnOnce() -> Words,
 ) -> Option<TriggerInfo<L>> {
     let s = subject.state;
+    let putter = || by.unwrap_or_else(|| s.controller(object.slot));
     (wanted.is_none_or(|wanted| wanted == put)
         && s.is_current(object)
         && s.object(object.slot).on_battlefield()
-        && whose(by.unwrap_or_else(|| s.controller(object.slot)))
-        && subject.matches(object, words))
+        && whose(putter())
+        && subject.matches_put_by(object, words, putter))
     .then(|| TriggerInfo::new(Some(object), s.controller(object.slot), count))
 }
 
@@ -125,7 +127,11 @@ pub(super) fn carry_kind<L: Layout>(
 ) -> Result<(), Full> {
     if let &MatchedEvent::CountersPut { kind, count, .. } = e {
         if ability.puts_triggered_counters() {
+            let putter = pending.info.player();
             pending.info = s.carry_counter_kind_count(pending.info, kind, count)?;
+            if ability.trigger().is_some_and(Trigger::is_on_putters_own) {
+                s.carry_player(pending.info, putter)?;
+            }
         } else if ability.puts_triggered_counter_kinds() {
             pending.info = s.carry_counter_kind(pending.info, kind)?;
         }
@@ -223,8 +229,16 @@ pub(crate) fn match_batched_counters<L: Layout>(
                         },
                         None => info,
                     };
+                    // The packet's handle takes the place of the event's player, so the player
+                    // who put the counters is kept beside it.
+                    let putter =
+                        (all.is_none() && trigger.is_on_putters_own()).then(|| info.player());
                     all = Some(if names_counts {
-                        s.carry_counter_kind_count(sum, kind, count)?
+                        let carried = s.carry_counter_kind_count(sum, kind, count)?;
+                        if let Some(putter) = putter {
+                            s.carry_player(carried, putter)?;
+                        }
+                        carried
                     } else if names_kinds {
                         s.carry_counter_kind(sum, kind)?
                     } else {

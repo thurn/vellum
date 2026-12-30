@@ -46,6 +46,7 @@ mod before_moving;
 mod block_keywords;
 mod blocked_by;
 mod bring;
+mod by_mana_value;
 mod card;
 mod cast_extras;
 mod cast_face_down;

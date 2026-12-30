@@ -659,27 +659,30 @@ impl Ctx {
             self.x_is = Some(said);
             return true;
         }
-        let measured = !matches!(
-            amount,
-            Amount::Fixed(_)
-                | Amount::X
-                | Amount::TwoToTheX
-                | Amount::ThatMany
-                | Amount::CountersPaid
-                | Amount::TotalPowerPaid
-                | Amount::KeptOnTop
-                | Amount::NontokensExiledThisWay
-                | Amount::GreatestMovedManaValue
-                | Amount::DestroyedMatching(_)
-                | Amount::SacrificedMatching(_)
-                | Amount::PowerExiledMatching(_)
-                | Amount::Votes(_)
-                | Amount::DestroyedThisWay
-                | Amount::ManaValueDestroyed
-                | Amount::Carried
-                | Amount::Divided { .. }
-                | Amount::DividedEvenly { .. }
-        );
+        // "Put X +1/+1 counters on it, where X is the number of charge counters removed this way."
+        let removed = amount == Amount::CountersPaid && self.counters_removed().is_some();
+        let measured = removed
+            || !matches!(
+                amount,
+                Amount::Fixed(_)
+                    | Amount::X
+                    | Amount::TwoToTheX
+                    | Amount::ThatMany
+                    | Amount::CountersPaid
+                    | Amount::TotalPowerPaid
+                    | Amount::KeptOnTop
+                    | Amount::NontokensExiledThisWay
+                    | Amount::GreatestMovedManaValue
+                    | Amount::DestroyedMatching(_)
+                    | Amount::SacrificedMatching(_)
+                    | Amount::PowerExiledMatching(_)
+                    | Amount::Votes(_)
+                    | Amount::DestroyedThisWay
+                    | Amount::ManaValueDestroyed
+                    | Amount::Carried
+                    | Amount::Divided { .. }
+                    | Amount::DividedEvenly { .. }
+            );
         let says = (self.where_x && measured)
             || matches!(
                 amount,

@@ -355,9 +355,18 @@ impl Ability {
     }
 
     /// Whether the ability's effect puts the same number and kind of counters its event put
-    /// ([`Effect::PutTriggeredCounters`]), so that it carries each kind and its count.
+    /// ([`Effect::PutTriggeredCounters`], [`super::CounterChoice::RepeatPlacedCounters`]), so that
+    /// it carries each kind and its count.
     pub fn puts_triggered_counters(&self) -> bool {
-        self.runs_effect(&|effect| matches!(effect, Effect::PutTriggeredCounters(_)))
+        self.runs_effect(&|effect| {
+            matches!(
+                effect,
+                Effect::PutTriggeredCounters(_)
+                    | Effect::Choice(super::ChoiceEffect::Counters(
+                        super::CounterChoice::RepeatPlacedCounters(_)
+                    ))
+            )
+        })
     }
 
     /// Whether this ability updates the last noted life total or noted life loss of its source.

@@ -57,6 +57,14 @@ pub(super) fn neighbours(choice: CounterChoice, add: &mut impl FnMut(Kind, Strin
                 }
             }
         }
+        CounterChoice::RepeatPlacedCounters(on) => {
+            for (name, on) in objects(on) {
+                let changed = counters(CounterChoice::RepeatPlacedCounters(on));
+                if accepted(changed) {
+                    add(Kind::EffectObjects, name, changed);
+                }
+            }
+        }
         CounterChoice::AddEachCounterKind { to } => {
             if let vellum_card::Recipients::Permanents(on) = to {
                 for (name, on) in objects(on) {

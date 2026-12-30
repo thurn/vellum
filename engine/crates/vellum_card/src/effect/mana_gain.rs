@@ -36,6 +36,13 @@ pub enum ManaGain {
         amount: Amount,
         restriction: &'static crate::ManaRestriction,
     },
+    /// `RestrictedCombination` of mana that its player keeps as steps and phases end, until the
+    /// turn does (see CR 106.4, CR 514.2), the one time that restricted mana can be kept to.
+    KeptRestrictedCombination {
+        player: Players,
+        amount: Amount,
+        restriction: &'static crate::ManaRestriction,
+    },
     /// Adds [amount] mana of one color chosen on resolution (CR 608.2d), on [`super::OneColorTerms`].
     OfOneColor {
         player: Players,

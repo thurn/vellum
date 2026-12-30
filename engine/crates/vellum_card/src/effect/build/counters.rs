@@ -404,6 +404,21 @@ pub const fn add_mana_in_any_combination(player: Players, amount: Amount) -> Eff
     })
 }
 
+/// [`crate::ManaGain::KeptRestrictedCombination`]: "[player] adds [amount] mana in any
+/// combination of colors. Spend this mana only to [...]. Until end of turn, you don't lose this
+/// mana as steps and phases end." (Klauth, Unrivaled Ancient).
+pub const fn add_kept_restricted_mana_in_any_combination(
+    player: Players,
+    amount: Amount,
+    restriction: &'static crate::ManaRestriction,
+) -> Effect {
+    Effect::Mana(ManaGain::KeptRestrictedCombination {
+        player,
+        amount,
+        restriction,
+    })
+}
+
 /// [`crate::ManaGain::RestrictedCombination`]: "[player] adds [amount] mana in any
 /// combination of colors. Spend this mana only to [...]" (Sarkhan, Fireblood).
 pub const fn add_restricted_mana_in_any_combination(
@@ -666,6 +681,22 @@ pub const fn move_counters_among(from: Objects, to: Objects, kind: CounterKind) 
     Effect::Choice(crate::ChoiceEffect::Counters(
         crate::CounterChoice::MoveCountersAmong { from, to, kind },
     ))
+}
+
+/// [`crate::CounterChoice::RepeatPlacedCounters`]: "they put the same number and kind of counters
+/// on [objects]", in an ability that triggers on a player putting "one or more counters on a
+/// creature they control" ([`crate::Trigger::is_on_putters_own`]).
+pub const fn repeat_placed_counters(objects: Objects) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::Counters(
+        crate::CounterChoice::RepeatPlacedCounters(objects),
+    ))
+}
+
+/// [`crate::ChoiceEffect::ChooseForManaValue`]: the choice that "X is the mana value of [one of
+/// these objects]" asks for. Follow it with [`super::with_saved_count`] of the mana value of
+/// [`Objects::Those`], so that X stays the same through every instruction that reads it.
+pub const fn choose_for_mana_value(among: Objects) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::ChooseForManaValue(among))
 }
 
 /// [`crate::KeywordEffect::MoveCounters`], to be put in an [`Effect::Keyword`]: "Move X [kind] counters from [from] onto [to]" in a reflexive ability, where X is what was

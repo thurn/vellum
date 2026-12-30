@@ -46,6 +46,20 @@ impl Trigger {
         Trigger::of(TriggerEvent::CountersRemoved(kind), subject)
     }
 
+    /// Whether this is about counters that a player puts on "a creature they control": the subject's
+    /// filter names the player who puts them, as [`crate::Filter::Whose`] of
+    /// [`crate::Players::ThatPlayer`]. That player is then the one the event names for the effect.
+    /// Bold Plagiarist.
+    pub const fn is_on_putters_own(&self) -> bool {
+        if let TriggerEvent::CountersPut(_) = self.event
+            && let Subject::A(filter) | Subject::Another(filter) = &self.subject
+        {
+            filter.reads_carried_player()
+        } else {
+            false
+        }
+    }
+
     /// "Whenever a [kind] counter is put on [subject]", once for each counter, or with `None`
     /// "whenever a counter is put on" ([`TriggerEvent::CountersPut`]). Its
     /// [`Trigger::batched`] form is "whenever one or more [kind] counters are put on
