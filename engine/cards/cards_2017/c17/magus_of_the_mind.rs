@@ -11,23 +11,23 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MagusOfTheMind
-    .abilities(&[Ability::activated(Cost::of(
-        mana("{U}"),
-        &[CostPart::TAP, CostPart::SACRIFICE],
-    ))
-    .effect(&sequence(&[
-        shuffle(you()),
-        exile(top_of_library_amount(
-            &Players::You,
-            &Amount::Plus(1, &Amount::SpellsCast(Players::EachPlayer)),
-        )),
-        permit_cast(
-            you(),
-            those(),
-            Duration::EndOfTurn,
-            CastTerms::PLAIN.played().free(),
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{U}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
+            &sequence(&[
+                shuffle(you()),
+                exile(top_of_library_amount(
+                    &Players::You,
+                    &Amount::Plus(1, &Amount::SpellsCast(Players::EachPlayer)),
+                )),
+                permit_cast(
+                    you(),
+                    those(),
+                    Duration::EndOfTurn,
+                    CastTerms::PLAIN.played().free(),
+                ),
+            ]),
         ),
-    ]))])
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

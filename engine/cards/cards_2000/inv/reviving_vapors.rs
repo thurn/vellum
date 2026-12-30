@@ -35,8 +35,14 @@ pub mod scenarios {
         // The Sambar's mana value is 2. The two Islands revealed with it go to the graveyard.
         Scenario::new("Reviving Vapors keeps one revealed card and gains its mana value")
             .hand(P0, &[VAPORS])
-            .battlefield(P0, &[Card::Plains, Card::Plains, Card::Island, Card::Island])
-            .library(P0, &[Prop::Vanilla, Card::Island, Card::Island, Card::Swamp])
+            .battlefield(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Island, Card::Island],
+            )
+            .library(
+                P0,
+                &[Prop::Vanilla, Card::Island, Card::Island, Card::Swamp],
+            )
             .actions(&[
                 ME.casts(VAPORS),
                 Resolve,

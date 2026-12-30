@@ -20,13 +20,11 @@ const OTHER_OPPONENTS: Players = Players::Who(
 pub static CARD: CardDef = Printed::GrenzosRuffians
     .abilities(&[
         Ability::MELEE,
-        Ability::triggered(
-            &Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.whose(Players::EachOpponent),
-        )
-        .effect(&Effect::DealDamage {
-            to: Recipients::Players(OTHER_OPPONENTS),
-            amount: Amount::Carried,
-        }),
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.whose(Players::EachOpponent))
+            .effect(&Effect::DealDamage {
+                to: Recipients::Players(OTHER_OPPONENTS),
+                amount: Amount::Carried,
+            }),
     ])
     .card();
 
@@ -49,10 +47,7 @@ pub mod scenarios {
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(RUFFIANS),
-                Player(P0).answers(
-                    DecisionKind::AttackTarget,
-                    Pick::Player { player: P1 },
-                ),
+                Player(P0).answers(DecisionKind::AttackTarget, Pick::Player { player: P1 }),
                 advance_to(1, TurnStep::PostcombatMain),
                 Player(P1).life(17),
                 Player(P2).life(17),
