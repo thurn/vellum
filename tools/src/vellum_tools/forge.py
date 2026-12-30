@@ -377,7 +377,8 @@ def export(
                 cast(list[JsonObject], entry["actions"]),
             )
             refuse_random_choices(described, cast(JsonObject, entry["setup"]))
-            for player in cast(list[JsonObject], entry["setup"]["players"]):
+            placed = cast(JsonObject, entry["setup"])
+            for player in cast(list[JsonObject], placed["players"]):
                 for permanent in cast(list[JsonObject], player.get("battlefield", [])):
                     described.refuse_unmade_player_choice(cast(str, permanent["card"]))
             refuse_random_piles(described, entry)
