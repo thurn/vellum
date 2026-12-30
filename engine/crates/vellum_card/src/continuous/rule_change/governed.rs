@@ -450,8 +450,6 @@ pub enum Governed {
     PlayExiledWithThis,
     PlayExiledWithThisForLess(u8),
     PlayOneExiledWithThis,
-    /// "You may cast a creature spell from among cards exiled with this": one spell that the filter
-    /// accepts, ending the resolved permission once cast. [Rules](exile_docs#castoneexiledwiththis).
     CastOneExiledWithThis(Filter),
     PlayOwnedExiledWithThis,
     CastOncePerType(Objects),
