@@ -40,7 +40,7 @@ from vellum_tools import (
 )
 from vellum_tools.card_ingest import driver, marker
 from vellum_tools.card_ingest.report import Report
-from vellum_tools.card_ingest.steps import build, render
+from vellum_tools.card_ingest.steps import build, render, ui
 
 from .test_card_ingest import (
     BROKEN,
@@ -816,7 +816,15 @@ def test_another_phrasing_passes_unless_no_oracle_confirmed_the_card(
         out = done.stdout.replace(TEXT, "Draw a card when this creature enters.")
         return subprocess.CompletedProcess[str](args, done.returncode, out, "")
 
+    original_listed: Callable[[list[str]], list[str]] = ui.listed
+    ui_cards: list[str] = []
+
+    def listed(slugs: list[str]) -> list[str]:
+        ui_cards.extend(slugs)
+        return original_listed(slugs)
+
     monkeypatch.setattr(card_check, "command", reworded)
+    monkeypatch.setattr(ui, "listed", listed)
     monkeypatch.setattr(card_text, "ALLOWLIST", tree.path(KEPT).parent / "none.json")
     assert check(sources, KEPT, LONELY, mark=True) == 1
     printed = capsys.readouterr().out
@@ -827,3 +835,8 @@ def test_another_phrasing_passes_unless_no_oracle_confirmed_the_card(
         "neither oracle confirmed the card, so its entry must pin the exact text"
         in printed
     )
+    assert (ui_cards, printed.split("After fixing them: ")[-1].strip()) == (
+        [nearest.slug(KEPT)],
+        f"just set check --mark '{LONELY}'",
+    )
+    assert provisional.read(tree.path(LONELY)) == ()

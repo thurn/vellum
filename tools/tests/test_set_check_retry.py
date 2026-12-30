@@ -4,16 +4,17 @@ fake store and card tree of `test_set_check`.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from vellum_tools import card, draft, set_check
+from vellum_tools import card, card_store, draft, nearest, provisional, set_check
 from vellum_tools.card_ingest import marker
 from vellum_tools.card_ingest.report import Report
-from vellum_tools.card_ingest.steps import build
+from vellum_tools.card_ingest.steps import build, ui
 
-from .test_card_ingest import BROKEN, KEPT, OLD, WEAK, commands, sources
+from .test_card_ingest import BROKEN, FAILING, KEPT, OLD, WEAK, commands, sources
 from .test_set_check import LOSING, HandCommands, check, tree, written
 
 __all__ = ["commands", "sources", "tree"]  # fixtures
@@ -124,6 +125,57 @@ def test_a_batch_of_only_edited_drafts_runs_no_step_and_marks_nothing(
     both = f"'{KEPT}' '{OLD}'"
     assert f"just set check --fast {both}\n" in printed
     assert f"Then, once that passes: just set check --mark {both}" in printed
+
+
+def test_an_xmage_failure_skips_ui_until_the_corrected_retry(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # As in the set batch that needed an XMage exporter fix, this card passes
+    # Vellum play but XMage rejects a scenario. Its neighbor still owes debts.
+    path: Path = tree.path(FAILING)
+    before: str = path.read_text()
+    original_played: Callable[[str, str], list[card_store.Json]] = tree.played
+    original_listed: Callable[[list[str]], list[str]] = ui.listed
+    ui_batches: list[list[str]] = []
+
+    def played(name: str, engine: str) -> list[card_store.Json]:
+        if name == FAILING and path.read_text() != before:
+            return [{**s, "card": name} for s in original_played(KEPT, engine)]
+        return original_played(name, engine)
+
+    def listed(slugs: list[str]) -> list[str]:
+        ui_batches.append(slugs)
+        return original_listed(slugs)
+
+    monkeypatch.setattr(tree, "played", played)
+    monkeypatch.setattr(ui, "listed", listed)
+
+    assert check(sources, OLD, FAILING, mark=True) == 1
+    report = capsys.readouterr().out
+    assert f"pass  {OLD}" in report and f"FAIL  {FAILING}" in report
+    assert "oracle:xmage:failed" in report
+    assert f"Skipped UI after oracle or text failure: {FAILING}." in report
+    assert f"After fixing them: just set check --mark '{FAILING}'" in report
+    assert path.read_text() == before
+    assert provisional.read(tree.path(OLD)) == ("oracle-gap", "rulings", "ui")
+
+    assert check(sources, FAILING, mark=True) == 1
+    assert "oracle:xmage:failed" in capsys.readouterr().out
+    assert path.read_text() == before
+
+    path.write_text(before + "// Exporter correction\n")
+    assert check(sources, FAILING, mark=True) == 0
+    assert f"pass  {FAILING}" in capsys.readouterr().out
+    assert provisional.read(path) == ("ui",)
+    assert provisional.read(tree.path(OLD)) == ("oracle-gap", "rulings", "ui")
+    assert sum("oracle" in args for args in tree.ran) == 3
+    assert (tree.ran.count(build.COMMAND), ui_batches) == (
+        2,
+        [[nearest.slug(OLD)], [nearest.slug(FAILING)]],
+    )
 
 
 def test_retry_hint_suggests_fast_for_early_failures_and_keeps_mark_for_late_ones() -> (

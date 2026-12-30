@@ -5935,5 +5935,10 @@
     "label": "Test-only modules of the engine crates (the mutation coverage tests and the kernel's rule change fixtures) moved into `tests/` directories, so editing them no longer builds `vellum_scenario` or `vellum_cli` again or repeats the checks that run them. Of the 32,700 files in vellum_scenario's dependency file none of them appear; 20 of them were inputs of the build.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` skips the interface checks for cards rejected by the oracles or the text check that needs their result, so a fake mixed batch followed by a failing XMage retry and a corrected retry takes two client builds instead of three and checks two cards in the interface instead of four.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
