@@ -61,11 +61,9 @@ fn a_gate_held_open_ends_with_the_conflict_once_staging_moves_to_a_conflicting_c
     );
     assert!(reply.text.contains("a.txt"), "{}", reply.text);
     assert!(
-        reply
-            .text
-            .contains(
-                "git rebase origin/staging, resolve them, git rebase --continue, then ignite land"
-            ),
+        reply.text.contains(
+            "git rebase origin/staging, resolve them, git rebase --continue, then ignite land"
+        ),
         "{}",
         reply.text
     );
