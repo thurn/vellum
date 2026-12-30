@@ -75,11 +75,18 @@ def core_evidence(root: Path, ids: set[str], paths: set[str]) -> set[str]:
     return affected
 
 
-def registry_outputs(root: Path) -> set[str]:
-    stale = sync.changes(root / "modules")
+def registry_outputs(
+    root: Path, modules: list[manifest.Module] | None = None
+) -> set[str]:
+    """The generated registry's paths, or raise when one is stale.
+
+    A caller that has discovered the modules of this tree passes them as `modules`.
+    """
+    expected = sync.wanted(root / "modules", modules)
+    stale = sync.changes(root / "modules", expected)
     if stale:
         raise ValueError(f"stale generated registry: {', '.join(map(str, stale))}")
-    return {path.relative_to(root).as_posix() for path in sync.wanted(root / "modules")}
+    return {path.relative_to(root).as_posix() for path in expected}
 
 
 def require_base_tree(base_tree: Path | None, base: str) -> Path:

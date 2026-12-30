@@ -190,8 +190,9 @@ def listing(root: Path, stage: str) -> list[Listed]:
 def run(root: Path, check: str) -> Result:
     try:
         if check == "module:boundary":
-            policy.core_ids(root, manifest.discover(root / "modules"))
-            boundary.registry_outputs(root)
+            items = manifest.discover(root / "modules")
+            policy.core_ids(root, items)
+            boundary.registry_outputs(root, items)
         else:
             family, module_id, role, action = check.split(":")
             if family != "module" or action not in ("lint", "test"):

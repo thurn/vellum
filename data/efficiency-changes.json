@@ -5770,5 +5770,10 @@
     "label": "A build of the engine's tests no longer compiles eight libraries a second time as test programs that hold no tests (`vellum_card_shared`, `vellum_console`, `vellum_exhaust`, `vellum_messages`, `vellum_messages_build`, `vellum_module`, `vellum_module_testing` and `vellum_scenario_types`). A build of the whole engine side compiles 8 fewer units, 5 of which every change to the card vocabulary had rebuilt. The same tests run.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The module boundary check, which every landing replay runs, reads and validates the module manifests once instead of three times. On a card-only diff with one module, its run fell from 18 file reads, 9 directory walks and 9 TOML parses to 10, 5 and 3, with the same checks listed.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

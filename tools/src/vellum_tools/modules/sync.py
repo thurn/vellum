@@ -140,9 +140,15 @@ def registry(role: str, modules: list[manifest.Module]) -> dict[str, str]:
     return {"Cargo.toml": cargo, "src/lib.rs": source, "build.rs": build}
 
 
-def wanted(root: Path = ROOT) -> dict[Path, str]:
-    """Expected contents, suitable for use by a gate without writing files."""
-    modules = manifest.discover(root)
+def wanted(
+    root: Path = ROOT, modules: list[manifest.Module] | None = None
+) -> dict[Path, str]:
+    """Expected contents, suitable for use by a gate without writing files.
+
+    A caller that already has `manifest.discover(root)` passes it as `modules`.
+    """
+    if modules is None:
+        modules = manifest.discover(root)
     return {
         root / "registry" / role / path: content
         for role in manifest.ROLES
@@ -150,9 +156,13 @@ def wanted(root: Path = ROOT) -> dict[Path, str]:
     }
 
 
-def changes(root: Path = ROOT) -> dict[Path, str]:
-    """Generated paths whose bytes differ from the expected output."""
-    expected = wanted(root)
+def changes(
+    root: Path = ROOT, expected: dict[Path, str] | None = None
+) -> dict[Path, str]:
+    """Generated paths whose bytes differ from the expected output, which is
+    `wanted(root)` when the caller passes none."""
+    if expected is None:
+        expected = wanted(root)
     registry_root = root / "registry"
     if not registry_root.exists() and not registry_root.is_symlink():
         return expected
