@@ -50,21 +50,23 @@ pub mod scenarios {
     const KEENE: &str = Card::NineFingersKeene;
     const GATE: &str = Card::AzoriusGuildgate;
 
-    const fn hits(name: &'static str, gates: &'static [&'static str]) -> Scenario {
+    const fn hits(name: &'static str, board: &'static [&'static str]) -> Scenario {
         Scenario::new(name)
             .interaction(&[GATE])
-            .battlefield(P0, &[KEENE])
-            .permanents(P0, &[])
-            .battlefield(P0, gates)
+            .battlefield(P0, board)
             .library(P0, &[GATE, Card::Island, Card::Swamp])
     }
 
     pub const SCENARIOS: &[Scenario] = &[
-        hits("the ninth Gate sends the rest to hand", &[GATE; 8]).actions(&[
+        hits(
+            "the ninth Gate sends the rest to hand",
+            &[KEENE, GATE, GATE, GATE, GATE, GATE, GATE, GATE, GATE],
+        )
+        .actions(&[
             ME.attacks_with(KEENE),
             stack(1),
             Resolve,
-            ME.picks(GATE),
+            ME.yes(),
             ME.controls(GATE, 9),
             ME.has_cards(Zone::Hand, 2),
             ME.has_cards(Zone::Library, 0),
@@ -77,7 +79,7 @@ pub mod scenarios {
             ME.attacks_with(KEENE),
             stack(1),
             Resolve,
-            ME.picks(GATE),
+            ME.yes(),
             ME.controls(GATE, 8),
             ME.has_cards(Zone::Hand, 0),
             ME.has_cards(Zone::Library, 2),

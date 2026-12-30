@@ -60,7 +60,7 @@ pub mod scenarios {
                 ME.attacks_with(CUB),
                 stack(1),
                 Resolve,
-                ME.picks(Prop::Vanilla),
+                ME.yes(),
                 ME.controls(Prop::Vanilla, 1),
                 ME.tapped(Prop::Vanilla, 1),
                 ME.has_cards(Zone::Library, 1),
@@ -85,7 +85,7 @@ pub mod scenarios {
                 ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P2 }),
                 stack(1),
                 Resolve,
-                ME.picks(Prop::Vanilla),
+                ME.yes(),
                 ME.tapped(Prop::Vanilla, 1),
             ]),
     ];

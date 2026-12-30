@@ -53,7 +53,8 @@ pub mod scenarios {
                 .library(P0, &[Card::Island, Card::Swamp, Card::Plains])
                 .battlefield(P1, &[Prop::Vanilla; 2])
                 .actions(&[
-                    advance_to(2, TurnStep::DeclareAttackers),
+                    advance_to(2, TurnStep::PrecombatMain),
+                    THEM.passes(),
                     THEM.attacks_with(Prop::Vanilla),
                     THEM.attacks_with(Prop::Vanilla),
                     ME.casts(RESPITE),
