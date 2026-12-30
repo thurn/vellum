@@ -6,6 +6,7 @@
 //! a 1/1 Spirit in addition to its other types. Do this only once each turn. (The copy becomes a
 //! token.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::casts(

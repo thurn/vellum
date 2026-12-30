@@ -6,6 +6,7 @@
 //! value is 5 or greater, create a 4/4 blue and red Elemental creature token. If that spell's mana
 //! value is 10 or greater, Zaffai deals 10 damage to an opponent chosen at random.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

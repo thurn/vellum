@@ -6,6 +6,7 @@
 //! damage equal to that card's mana value to target creature or planeswalker.
 //! Storm (When you cast this spell, copy it for each spell cast before it this turn.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
