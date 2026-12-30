@@ -154,6 +154,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::AttachedTo(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::Greatest(..)
         | Filter::SameNameAsSpellCastThisTurn
         | Filter::GreatestOfController(..)

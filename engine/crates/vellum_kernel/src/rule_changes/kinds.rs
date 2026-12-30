@@ -184,6 +184,8 @@ impl RuleKind {
                 | RuleKind::CantAttackYou
                 | RuleKind::PlayerCantBeAttacked
                 | RuleKind::IgnoresDefenderAgainst
+                // It keeps a sick creature from the players it doesn't name.
+                | RuleKind::AttacksAsThoughHasty
         )
     }
 
@@ -218,6 +220,7 @@ impl RuleKind {
                 | RuleKind::BlockedBy
                 | RuleKind::IgnoresDefender
                 | RuleKind::IgnoresDefenderAgainst
+                | RuleKind::AttacksAsThoughHasty
                 | RuleKind::BlocksOnly
                 | RuleKind::BlocksIfAble
                 | RuleKind::BlocksAnyIfAble
@@ -254,7 +257,7 @@ impl RuleKind {
     /// The combat kinds asked of the creature they are about ([`RuleKind::is_combat`]): the
     /// kinds read by the combat requirements and restrictions walker. A ban on attacking
     /// uses its own rule set, shared by static and temporary prohibitions.
-    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 24] = [
+    pub const OF_A_CREATURE_IN_COMBAT: [RuleKind; 25] = [
         RuleKind::MustBlock,
         RuleKind::MustBeBlocked,
         RuleKind::RequireBlock,
@@ -263,6 +266,7 @@ impl RuleKind {
         RuleKind::BlockedBy,
         RuleKind::IgnoresDefender,
         RuleKind::IgnoresDefenderAgainst,
+        RuleKind::AttacksAsThoughHasty,
         RuleKind::BlocksOnly,
         RuleKind::MustAttack,
         RuleKind::AttacksPermanent,

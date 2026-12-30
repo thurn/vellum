@@ -47,6 +47,9 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::BlockAdditionalAmount(objects, _)
         | Governed::BlockThoughTapped(objects)
         | Governed::AttackDespiteDefender(objects)
+        | Governed::AttackAsThoughHasty {
+            creatures: objects, ..
+        }
         | Governed::TriggersAgain {
             sources: crate::TriggerSources::Object(objects),
             ..
@@ -96,6 +99,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::BlockAdditionalAmount(..)
         | Governed::BlockThoughTapped(_)
         | Governed::AttackDespiteDefender(_)
+        | Governed::AttackAsThoughHasty { .. }
         | Governed::AttackDespiteDefenderAgainst(_)
         | Governed::TakeStep(_)
         | Governed::TakePhase(_)

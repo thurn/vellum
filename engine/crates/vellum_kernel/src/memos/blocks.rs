@@ -13,7 +13,7 @@ use crate::object::{CombatRole, ObjectRef};
 use crate::pending::{ManaActionStart, Pending};
 use crate::reference::Permanent;
 use crate::stack::TriggerInfo;
-use crate::state::State;
+use crate::state::{AttackTarget, State};
 
 use super::{Kinds, Link, Memo};
 
@@ -216,6 +216,30 @@ impl<L: Layout> State<L> {
         other: ObjectRef<L>,
     ) -> bool {
         self.in_block(Link::to(this), side, Link::to(other))
+    }
+
+    /// Whether `this` attacks the same player, planeswalker or battle as the object `x` stands for
+    /// ([`crate::filter::object_as_x`]), both on the battlefield now. A creature removed from
+    /// combat attacks nothing, so it matches none (see CR 506.4).
+    pub fn attacks_same_as_x(&self, this: ObjectRef<L>, x: u32) -> bool {
+        Link::of_x(x).is_some_and(|other: Link<L>| {
+            let there = self.object(other.slot);
+            there.on_battlefield()
+                && other.is(self.object_ref(other.slot))
+                && self.attack_the_same(this.slot, other.slot)
+        })
+    }
+
+    /// Whether the permanents in `a` and `b` are attacking one player, planeswalker or battle.
+    pub fn attack_the_same(&self, a: L::Slot, b: L::Slot) -> bool {
+        match (
+            self.object(a).attack_target(),
+            self.object(b).attack_target(),
+        ) {
+            (Some(AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_)), _) => false,
+            (Some(a), Some(b)) => a == b,
+            _ => false,
+        }
     }
 
     /// [`State::in_combat_with`] of the object `x` stands for ([`crate::filter::object_as_x`]).

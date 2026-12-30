@@ -203,6 +203,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::CouldEnchant(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Chosen(_)
@@ -375,6 +376,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::CouldEnchant(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Chosen(_)
@@ -564,6 +566,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::CouldEnchant(_)
         | Filter::AttachedToPlayer(_)
         | Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::OneOf(_)
         | Filter::CreatedWithThis
         | Filter::Chosen(_)

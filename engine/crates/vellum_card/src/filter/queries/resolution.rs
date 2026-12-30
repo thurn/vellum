@@ -170,7 +170,8 @@ impl Filter {
             | Filter::CouldBeTargetedBy(objects)
             | Filter::OneOf(objects)
             | Filter::AttachedTo(objects)
-            | Filter::InCombatWith(_, objects) => objects.needs_a_resolution(),
+            | Filter::InCombatWith(_, objects)
+            | Filter::AttackingSameAs(objects) => objects.needs_a_resolution(),
             Filter::Stat { value, .. } => match value {
                 // Only the ability that triggered has a triggering creature.
                 StatValue::X | StatValue::XPlus(_) | StatValue::TriggeringPower => true,

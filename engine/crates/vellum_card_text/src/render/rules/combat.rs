@@ -119,6 +119,10 @@ impl Ctx {
                 )
             }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
+            Governed::AttackAsThoughHasty {
+                creatures,
+                defenders,
+            } => self.attack_as_though_hasty(creatures, defenders),
             Governed::AttackDespiteDefenderAgainst(players) => {
                 let this = self.objects(Objects::This);
                 let who = self.player(players);

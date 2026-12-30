@@ -507,7 +507,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::SameName.bit() | Capability::ReadsFormerAttachments.bit()
         }
         // The interpreter reads one with a resolution's objects. A target's has its source as X.
-        Node::Filter(Filter::InCombatWith(..)) => {
+        Node::Filter(Filter::InCombatWith(..) | Filter::AttackingSameAs(_)) => {
             Capability::SameName.bit()
                 | Capability::ManaValueAmount.bit()
                 | Capability::ReadsBlocks.bit()

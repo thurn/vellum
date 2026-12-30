@@ -6,12 +6,53 @@ use super::super::filters::Kind;
 use crate::Zone;
 use crate::effect::Objects;
 use crate::filter::Filter;
+use crate::{Players, Types};
 
 impl Ctx {
     /// A group of permanents without its "all": "creatures your opponents control".
     pub(super) fn group(&mut self, objects: Objects) -> String {
         let objects = self.objects(objects);
         (objects.strip_prefix("all ").map(str::to_owned)).unwrap_or(objects)
+    }
+
+    /// "Enchanted creature can attack as though it had haste." and "All creatures can attack
+    /// your opponents and planeswalkers your opponents control as though those creatures had
+    /// haste."
+    pub(in crate::render) fn attack_as_though_hasty(
+        &mut self,
+        objects: Objects,
+        defenders: Option<Players>,
+    ) -> String {
+        let all = matches!(
+            objects,
+            Objects::All {
+                filter: Filter::Types(Types::CREATURE),
+                ..
+            }
+        );
+        let subject = if all {
+            "all creatures".to_owned()
+        } else {
+            self.objects(objects)
+        };
+        let plural = all || self.is_plural(objects);
+        let Some(defenders) = defenders else {
+            let pronoun = if plural { "they" } else { "it" };
+            return format!("{subject} can attack as though {pronoun} had haste");
+        };
+        let who = if defenders == Players::EachOpponent {
+            "your opponents".to_owned()
+        } else {
+            self.player(defenders)
+        };
+        let those = if plural {
+            "those creatures"
+        } else {
+            "that creature"
+        };
+        format!(
+            "{subject} can attack {who} and planeswalkers {who} control as though {those} had haste"
+        )
     }
 
     /// "[Creature] can attack[when] as though it didn't have defender": `when` is `""` of a

@@ -28,6 +28,7 @@ impl Filter {
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
+            | Filter::AttackingSameAs(_)
             | Filter::AttackingPlayer(
                 crate::Players::ThatPlayer
                 | crate::Players::DefendingPlayer

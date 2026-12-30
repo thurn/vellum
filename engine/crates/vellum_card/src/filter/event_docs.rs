@@ -101,6 +101,15 @@
 //! [`Recipients::Both`] of permanents and players, with [`crate::Players::EachPlayer`] for "a
 //! creature or player" and never the enchanted player.
 //!
+//! # `AttackingSameAs`
+//!
+//! Is attacking the same player, planeswalker or battle as that object, as each is now
+//! ([CR 508.1b]): not merely the same defending player. An object that left combat or the
+//! battlefield matches nothing. Kitesail Skirmisher's "another target creature attacking the
+//! same player or planeswalker".
+//!
+//! [CR 508.1b]: https://yawgatog.com/resources/magic-rules/#R5081b
+//!
 //! # `InCombatWith`
 //!
 //! Is on this side of a block with one of these objects, as blockers were declared

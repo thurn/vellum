@@ -146,6 +146,12 @@ impl GameTable {
         self.rule_changes.restricting_attacks()
     }
 
+    /// The "can't attack you" changes that some card's resolved effect starts on "you".
+    #[inline]
+    pub fn rules_sheltering(&self) -> Rules {
+        self.rule_changes.sheltering()
+    }
+
     /// The rule changes that are about only the nth matching spell a player casts each turn
     /// ([`vellum_card::Governed::SpellCosts`], [`vellum_card::Governed::GrantFirstCastKeyword`]),
     /// whose matching spells are counted as they become cast ([`crate::State::count_matching`]).

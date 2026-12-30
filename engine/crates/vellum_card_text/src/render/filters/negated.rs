@@ -430,6 +430,7 @@ impl Ctx {
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
+            | Filter::AttackingSameAs(_)
             | Filter::ProtectedBy(_)
             | Filter::Transformed
             | Filter::Unpaired

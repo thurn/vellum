@@ -126,7 +126,7 @@ fn eligible_attackers<'a, L: Layout, const NEW_COMBAT: bool>(
             (derived.controller == active
                 && derived.types.contains(Types::CREATURE)
                 && !o.is_tapped()
-                && (!o.is_summoning_sick() || derived.keywords.contains(Keywords::HASTE))
+                && !combat_rules::sickness_stops(s, t, slot, derived.keywords)
                 && (NEW_COMBAT || !o.is_attacking())
                 && !(gated && kept_from_attacking::<L, NEW_COMBAT>(s, t, slot, restricted)))
             .then_some(slot)
@@ -240,7 +240,7 @@ pub fn attack_refusal<L: Layout>(
     if o.is_tapped() {
         return Some(crate::decision::Refusal::Tapped);
     }
-    if o.is_summoning_sick() && !derived.keywords.contains(Keywords::HASTE) {
+    if combat_rules::sickness_stops(s, t, slot, derived.keywords) {
         return Some(crate::decision::Refusal::SummoningSickness);
     }
     if t.can(Capability::CombatRequirements)

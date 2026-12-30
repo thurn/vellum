@@ -384,6 +384,19 @@ pub const fn partner_with_trigger(effect: &'static Effect) -> Ability {
         .effect(effect)
 }
 
+/// "[Creatures] can attack [defenders and their planeswalkers] as though they had haste", of
+/// Instill Energy (no `defenders`: everyone) and Frenzied Saddlebrute (each opponent).
+pub const fn attack_as_though_hasty(creatures: Objects, defenders: Option<Players>) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::AttackAsThoughHasty {
+            creatures,
+            defenders,
+        },
+        when: When::AsUsual,
+    }
+}
+
 /// "[Creatures] can attack as though it didn't have defender": the rule change of Drowsing
 /// Tyrannodon, Wall of One Thousand Cuts and High Alert. Its players are the creatures'
 /// controller, read for the rule's source ([`Players::You`]).

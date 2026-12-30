@@ -378,6 +378,7 @@ impl Evaluate for Filter {
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::InCombatWith(..)
+            | Filter::AttackingSameAs(_)
             | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::EnlistedThisCombat

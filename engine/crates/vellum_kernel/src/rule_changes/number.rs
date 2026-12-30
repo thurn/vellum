@@ -503,7 +503,13 @@ fn number_for(
                     } | Governed::AttackDespiteDefender(Objects::All {
                         zone: vellum_card::Zone::Battlefield,
                         ..
-                    }) | Governed::AssignsCombatDamage {
+                    }) | Governed::AttackAsThoughHasty {
+                        creatures: Objects::All {
+                            zone: vellum_card::Zone::Battlefield,
+                            ..
+                        },
+                        ..
+                    } | Governed::AssignsCombatDamage {
                         creatures: Objects::All {
                             zone: vellum_card::Zone::Battlefield,
                             ..
@@ -570,11 +576,18 @@ fn number_for(
                 || matches!(
                     (rule.what, rule.players),
                     (
+                        // "Creatures they control can't attack you", and "you can't be attacked
+                        // except by ...", started on the player protected.
                         Governed::AttackYou(Objects::All { .. }),
-                        vellum_card::Players::ThatPlayer
+                        vellum_card::Players::ThatPlayer | vellum_card::Players::You
                     )
                 )
             {
+                if matches!(rule.what, Governed::AttackYou(_))
+                    && matches!(rule.players, vellum_card::Players::You)
+                {
+                    rules.keep_shelter(id);
+                }
                 Ok(Replaces::NONE)
             } else {
                 Err(Unchecked::Rule)

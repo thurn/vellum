@@ -420,7 +420,7 @@ fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> R
 #[inline(never)]
 pub(super) fn has_to_attack<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let d = s.derived(slot);
-    (!s.object(slot).is_summoning_sick() || d.keywords.contains(crate::card::Keywords::HASTE))
+    !crate::continuous::combat_rules::sickness_stops(s, t, slot, d.keywords)
         && !crate::continuous::combat_rules::defender_stops(s, t, slot)
         && !crate::continuous::rule_change::cant_attack(s, t, slot)
         && must_attack_count(s, t, slot).is_ok_and(|count| count > 0)

@@ -292,6 +292,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     forced_and_unplayed::BY_CARD,
     foretold_and_exiled::BY_CARD,
     attack_permissions::BY_CARD,
+    attack_as_though_hasty::BY_CARD,
     casting_permits::BY_CARD,
     graveyard_mana::BY_CARD,
     graveyard_triggers::BY_CARD,

@@ -222,6 +222,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::AttachedTo(_)
             | Filter::AttachedToPlayer(_)
             | Filter::InCombatWith(..)
+            | Filter::AttackingSameAs(_)
             | Filter::OneOf(_)
             | Filter::CreatedWithThis
             | Filter::Chosen(_)

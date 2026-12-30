@@ -612,6 +612,9 @@ pub enum Filter {
     Historic,
     /// Is on this side of a block with one of these objects. [Rules](event_docs#incombatwith).
     InCombatWith(CombatSide, &'static crate::Objects),
+    /// "Attacking the same player, planeswalker or battle as that object".
+    /// [Rules](event_docs#attackingsameas).
+    AttackingSameAs(&'static crate::Objects),
     /// Has this exact number of colors ([CR 105.2a], [CR 105.2b]): Niv-Mizzet, Supreme's "that's
     /// exactly two colors" (`ColorCount(2)`). Read as [`Filter::Multicolored`] is.
     ///

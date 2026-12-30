@@ -272,6 +272,20 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::IgnoresDefender)
         }
+        Governed::AttackAsThoughHasty {
+            creatures,
+            defenders,
+        } => {
+            if let Objects::All { filter, .. } = creatures
+                && (filter.needs_a_resolution() || filter.reads_source_power())
+            {
+                return Err(Unchecked::Filter);
+            }
+            if defenders.is_some_and(|players| players != Players::EachOpponent) {
+                return Err(Unchecked::Players);
+            }
+            for_controller(rule, RuleKind::AttacksAsThoughHasty)
+        }
         Governed::AttackDespiteDefenderAgainst(players) => {
             if players != Players::DefendingPlayer && players.needs_a_resolution() {
                 return Err(Unchecked::Players);

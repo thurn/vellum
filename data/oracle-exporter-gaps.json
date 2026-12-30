@@ -330,6 +330,18 @@
     "gap": "XMage asks which creature token the second populate copies, though the two Saprolings are alike. Vellum asks nothing there, so the script has no answer to give. Forge plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Frenzied Saddlebrute",
+    "scenario": "a creature cast this turn attacks the Brute controller's opponent",
+    "gap": "XMage's scripted player declares only creatures without summoning sickness (TestPlayer.selectAttackers filters them out), so it cannot script an attack by a creature that attacks as though it had haste. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Frenzied Saddlebrute",
+    "scenario": "with three players a sick creature attacks past the Brute's controller",
+    "gap": "XMage's scripted player declares only creatures without summoning sickness (TestPlayer.selectAttackers filters them out), so it cannot script an attack by a creature that attacks as though it had haste. Forge plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Glistening Sphere",
     "scenario": "Glistening Sphere makes three of one color once corrupted",
@@ -400,6 +412,18 @@
     "card": "Initiates of the Ebon Hand",
     "scenario": "A payment uses the Initiates that has not been activated three times",
     "gap": "XMage's test player chooses which of two Initiates the automatic payment activates and takes the one already activated three times, where the scenario relies on the other one being activated."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Instill Energy",
+    "scenario": "a creature cast this turn attacks with the Aura on it",
+    "gap": "XMage's scripted player declares only creatures without summoning sickness (TestPlayer.selectAttackers filters them out), so it cannot script an attack by a creature that attacks as though it had haste. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Island Sanctuary",
+    "scenario": "after a skipped draw only the flyer can attack",
+    "gap": "Forge gives the other player priority in the upkeep where Vellum does not ask, and the harness passes over the scripted answer to the draw replacement there, so Forge draws the card. XMage plays the scenario."
   },
   {
     "oracle": "xmage",

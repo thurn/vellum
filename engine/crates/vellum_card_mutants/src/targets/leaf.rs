@@ -173,6 +173,7 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::NoAbilities
         | Filter::WithCounter(None)
         | Filter::Commander => vec![(format!("not {filter:?}"), Filter::Not(leak(filter)))],
+        Filter::AttackingSameAs(_) => vec![("attacking anyone".to_owned(), Filter::Attacking)],
         // The other side of the block, one side of two, or a block with anything.
         Filter::InCombatWith(side, objects) => {
             let sides: &[CombatSide] = match side {

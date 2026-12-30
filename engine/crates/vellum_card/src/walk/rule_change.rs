@@ -235,6 +235,7 @@ impl crate::RuleChange {
             | Governed::BlocksAsThoughShadow(objects)
             | Governed::BlockDespiteLandwalk(objects)
             | Governed::AttackDespiteDefender(objects)
+            | Governed::AttackAsThoughHasty { creatures: objects, .. }
             | Governed::GoadedMatching(objects)
             | Governed::MustAttack(objects)
             | Governed::BlocksAnyIfAble(objects)

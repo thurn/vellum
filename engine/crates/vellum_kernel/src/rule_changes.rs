@@ -61,6 +61,8 @@ pub(crate) struct RuleChanges {
     of_players: Rules,
     /// Every kind of attack prohibition, so declaring attackers can test one set.
     restricting_attacks: Rules,
+    /// The "can't attack you" changes that a resolved effect starts on the player it protects.
+    sheltering: Rules,
     /// Whether any card can change the number of land plays or where lands can be played from.
     pub(crate) changes_land_plays: bool,
     /// All kinds of activation prohibition, so listing activations can test one set.
@@ -96,6 +98,7 @@ impl Default for RuleChanges {
             of_every_spell: Rules::NONE,
             of_players: Rules::NONE,
             restricting_attacks: Rules::NONE,
+            sheltering: Rules::NONE,
             changes_land_plays: false,
             prohibiting_activation: Rules::NONE,
             counting_spells: Rules::NONE,
@@ -516,6 +519,16 @@ impl RuleChanges {
     #[inline]
     pub(crate) fn counting_spells(&self) -> Rules {
         self.counting_spells
+    }
+
+    #[inline]
+    pub(crate) fn sheltering(&self) -> Rules {
+        self.sheltering
+    }
+
+    /// Notes that a resolved effect starts `id` on the player it protects.
+    pub(crate) fn keep_shelter(&mut self, id: RuleId) {
+        self.sheltering = self.sheltering.with(id);
     }
 
     #[inline]

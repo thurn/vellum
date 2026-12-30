@@ -386,7 +386,8 @@ impl Scope<'_> {
             | Filter::EnchantableByAll(objects)
             | Filter::CouldEnchant(objects)
             | Filter::AttachedTo(objects)
-            | Filter::InCombatWith(_, objects) => self.objects(objects),
+            | Filter::InCombatWith(_, objects)
+            | Filter::AttackingSameAs(objects) => self.objects(objects),
             Filter::SharesColorWithActivationMana => Err(Malformed::NotYet(
                 "the mana spent on an activation outside a shield against a chosen source",
             )),

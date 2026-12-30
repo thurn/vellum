@@ -333,6 +333,12 @@ pub enum Governed {
     AttackDespiteDefender(Objects),
     /// Ignore defender only against those players. [Rules](combat_docs#attackdespitedefenderagainst).
     AttackDespiteDefenderAgainst(Players),
+    /// "These creatures can attack [those players and their planeswalkers] as though they had
+    /// haste". [Rules](combat_docs#attackasthoughhasty).
+    AttackAsThoughHasty {
+        creatures: Objects,
+        defenders: Option<Players>,
+    },
     /// "[Objects] attacks each combat if able". [Rules](combat_docs#mustattack).
     MustAttack(Objects),
     /// "[Objects] blocks this turn if able", whatever it blocks. [Rules](combat_docs#blocksanyifable).

@@ -53,6 +53,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::AttachedTo(_)
                 | Filter::AttachedToPlayer(_)
                 | Filter::InCombatWith(..)
+                | Filter::AttackingSameAs(_)
                 | Filter::OneOf(_)
                 | Filter::CreatedWithThis
                 | Filter::RingBearer(_)

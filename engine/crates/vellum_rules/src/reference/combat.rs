@@ -29,7 +29,7 @@ use crate::casting::color_for_life;
 use crate::combat;
 use crate::continuous::combat_rules::{
     attacks_for_free, combat_rules_for, combat_rules_on, defender_stops, partners_needed,
-    tax_per_counter_possible,
+    sickness_stops, tax_per_counter_possible,
 };
 use crate::continuous::rule_change::{self, SpendsToActivate};
 use crate::decision::{Candidates, Opt};
@@ -86,7 +86,7 @@ fn check_attack_decision<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(), V
         if o.is_attacking() {
             already.push(slot);
         } else if !o.is_tapped()
-            && (!o.is_summoning_sick() || d.keywords.contains(Keywords::HASTE))
+            && !sickness_stops(s, t, slot, d.keywords)
             && !defender_stops(s, t, slot)
             && (!restricted || !rule_change::cant_attack(s, t, slot))
         {
@@ -650,7 +650,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
                 (d.controller == active
                     && d.types.contains(Types::CREATURE)
                     && !o.is_tapped()
-                    && (!o.is_summoning_sick() || d.keywords.contains(Keywords::HASTE))
+                    && !sickness_stops(s, t, slot, d.keywords)
                     && !defender_stops(s, t, slot)
                     && !o.is_attacking()
                     && !(restricted && rule_change::cant_attack(s, t, slot)))

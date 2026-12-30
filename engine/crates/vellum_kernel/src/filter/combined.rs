@@ -380,7 +380,11 @@ pub(super) fn combined<L: Layout>(
         Filter::InCombatWith(side, Objects::This | Objects::AttachedTo) => {
             s.in_combat_with_x(s.object_ref(slot), side, x)
         }
+        Filter::AttackingSameAs(Objects::This | Objects::AttachedTo) => {
+            s.attacks_same_as_x(s.object_ref(slot), x)
+        }
         Filter::InCombatWith(..)
+        | Filter::AttackingSameAs(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
