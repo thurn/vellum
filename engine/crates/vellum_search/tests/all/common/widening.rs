@@ -217,6 +217,7 @@ fn filled(large: &State<Large>, t: &GameTable) -> &'static str {
         Err(Misfit::ListTooLong { list, .. }) => list,
         Err(Misfit::PoolTooSmall { .. }) => "the token and copy pool",
         Err(Misfit::Subgame) => "a subgame",
+        Err(Misfit::BeforeCast) => "a cast that may be undone",
         Err(Misfit::SpentOnX) => "mana spent on X or life paid",
         Err(_) => "another limit",
         Ok(()) => "a list, during one call",

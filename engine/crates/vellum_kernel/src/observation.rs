@@ -441,6 +441,7 @@ impl<'a, L: Layout> Observation<'a, L> {
         if !s.in_subgame() || !self.redeal_subgames(t, rng, show_hands, &mut s) {
             self.redeal(t, rng, show_hands, &mut s);
         }
+        s.redeal_before_cast();
         s
     }
 

@@ -333,6 +333,9 @@ pub struct State<L: Layout = Small> {
     /// ([`State::base_power`], [`State::base_toughness`]): stored with the layer results, and
     /// empty in a game with no card that reads them.
     pub(crate) base_pt: L::Queue<(L::Pt, L::Pt), BATTLEFIELD>,
+    /// The game as it was before the spell being cast was proposed, while the cast may still be
+    /// undone ([`crate::before_cast`]; ZST in `Small`).
+    pub(crate) before_cast: L::Outer,
 }
 
 // Large-only fields occupy no space in Small.

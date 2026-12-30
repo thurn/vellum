@@ -498,6 +498,7 @@ impl Layout for Large {
             command,
             ante,
             base_pt,
+            before_cast,
         } = state;
         State {
             objects: objects.clone(),
@@ -549,6 +550,7 @@ impl Layout for Large {
             command: command.clone(),
             ante: ante.clone(),
             base_pt: base_pt.clone(),
+            before_cast: before_cast.clone(),
         }
     }
 
@@ -663,6 +665,7 @@ impl State<Large> {
             command,
             ante,
             base_pt,
+            before_cast,
         );
         None
     }

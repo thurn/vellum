@@ -447,6 +447,7 @@ impl<L: Layout> State<L> {
             command: Default::default(),
             ante: Default::default(),
             base_pt: Default::default(),
+            before_cast: Default::default(),
         }
     }
 }

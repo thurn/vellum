@@ -54,6 +54,9 @@ pub enum Misfit {
     IndexTooWide { index: usize },
     /// An active subgame or its completed turns require Large.
     Subgame,
+    /// The game as it was before the spell being cast, which only Large keeps
+    /// ([`crate::State::keep_before_cast`]).
+    BeforeCast,
     /// A restarted game in which a card asks about starting decks requires Large, which records
     /// them ([`crate::State::record_starting_decks`]).
     StartingDecks,
@@ -92,6 +95,9 @@ impl fmt::Display for Misfit {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
             Misfit::Subgame => f.write_str("subgames require the Large layout"),
+            Misfit::BeforeCast => {
+                f.write_str("a cast that may be undone requires the Large layout")
+            }
             Misfit::StartingDecks => {
                 f.write_str("a restarted game's starting decks require the Large layout")
             }
@@ -310,6 +316,8 @@ impl<L: Layout> State<L> {
             // As the ante zone does ([`State::ante_fits`]).
             ante: _,
             base_pt,
+            // Asked as a game of its own, below.
+            before_cast,
         } = self;
         t.fits::<M>()?;
         self.command_fits::<M>()?;
@@ -327,6 +335,12 @@ impl<L: Layout> State<L> {
         }
         if let Some(outer) = self.suspended_game() {
             outer.fits::<M>(t)?;
+        }
+        if let Some(before) = before_cast.get() {
+            if !M::Outer::SUPPORTED {
+                return Err(Misfit::BeforeCast);
+            }
+            before.fits::<M>(t)?;
         }
         self.fits_slots::<M>()?;
         for slot in L::Slot::all() {

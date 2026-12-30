@@ -60,6 +60,11 @@ impl<L: Layout> State<L> {
             )?;
             outer.check_invariants(t)?;
         }
+        check(
+            !self.may_undo_cast() || self.pending() != &Pending::None,
+            "the game before a cast kept with no cast under way",
+            None,
+        )?;
         self.check_sideboard(t)?;
         self.check_objects(t)?;
         self.check_stacks()?;

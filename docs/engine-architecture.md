@@ -190,6 +190,14 @@ act on the innermost game. When it ends, the engine takes the main game back and
 gives the subgame's result to the resolution that started it. A restart (CR 728)
 replaces the state with a new game dealt from the same cards. Both are in §12.1.
 
+**A cast that is undone.** A spell with assist is cast before its caster knows
+whether the player who helps will pay enough. If they don't, the whole cast is
+reversed (CR 734.1). A card moved back to exile, a graveyard or a library would
+be a new object without the permission it was cast with, so `State<Large>` keeps
+a boxed copy of the game before such a cast (`vellum_kernel/src/before_cast.rs`)
+until the caster begins to pay, and an undone cast restores it. In `Small` the
+cast returns `Full`, which widens the game.
+
 **Why the engine does not call the AI.** A synchronous callback is the fastest
 structure for a rollout, and the loop above matches it; inside a rollout the
 policy even answers mid-resolution choices inline (§7.3). It fails everywhere
@@ -2366,7 +2374,8 @@ default, and it keeps the decision surface itself under test. Every card's
 scenarios, written, rules-library and generated, play in both state layouts in
 lockstep (`plays_alike_in_both_layouts`): at every decision the widened `Small`
 state must equal the `Large` one and the decisions must match. A scenario of a
-card that can start a subgame or record mana spent on X starts in `Large`.
+card that can start a subgame or record mana spent on X, or that has assist,
+starts in `Large`.
 
 A rules test that only drives decisions and reads the result is a scenario in
 disguise, and belongs in the rules library on a real card, where the oracles

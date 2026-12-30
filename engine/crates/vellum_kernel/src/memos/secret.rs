@@ -132,6 +132,24 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Makes each secret choice of this game, an earlier state of `now`, what it is there.
+    pub(crate) fn agree_on_secrets(&mut self, now: &Self) {
+        let secret = |memo: Memo<L>| {
+            matches!(
+                memo,
+                Memo::SecretChoice { .. } | Memo::SecretOpponent { .. }
+            )
+        };
+        for entry in self.memos.entries.as_mut_slice() {
+            if secret(entry.memo)
+                && let Some(is) = (now.memos.entries.as_slice().iter())
+                    .find(|is| is.slot == entry.slot && is.memo.same_variant(entry.memo))
+            {
+                entry.memo = is.memo;
+            }
+        }
+    }
+
     /// Replaces every secret choice that `viewer` did not make with one drawn from `rng` among
     /// the values its card offers, or among the chooser's opponents, so that a state dealt for them
     /// tells nothing of what was chosen ([`Observation::determinize`]), by what a permanent

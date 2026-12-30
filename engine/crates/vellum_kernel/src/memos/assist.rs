@@ -12,7 +12,7 @@ use crate::state::State;
 
 impl<L: Layout> State<L> {
     /// Notes that the cast of the card in `slot` was undone while its caster could pay with `mana`
-    /// mana.
+    /// mana, instead of what was noted of an earlier one.
     ///
     /// # Errors
     ///
@@ -20,6 +20,8 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn note_undone_assist(&mut self, slot: L::Slot, mana: u8) -> Result<(), Full> {
+        let done = (self.memos).end(|e| e.slot != slot || !matches!(e.memo, Memo::AssistUndone(_)));
+        self.settle_ended(done);
         self.remember(slot, Memo::AssistUndone(mana))
     }
 

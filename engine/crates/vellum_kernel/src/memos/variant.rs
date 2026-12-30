@@ -230,7 +230,6 @@ impl<L: Layout> Memo<L> {
                     | Memo::PaidCounters(..)
                     | Memo::TimesPaid(..)
                     | Memo::GiftTo(_)
-                    | Memo::AssistUndone(_)
                     | Memo::Chosen(ChosenValue::CreatureType(_) | ChosenValue::Player(_))
                     | Memo::CostAttackedPlayer(_)
                     | Memo::CostAttackedPlaneswalker(_)
@@ -242,9 +241,11 @@ impl<L: Layout> Memo<L> {
                     self,
                     Memo::CostAttackedPlayer(_)
                         | Memo::CostAttackedPlaneswalker(_)
-                        | Memo::AssistUndone(_)
                         | Memo::Chosen(_)
                 ))
+            // A card may be cast from any of these zones, and an undone cast puts it back there.
+            || (matches!(self, Memo::AssistUndone(_))
+                && !matches!(zone, Zone::Battlefield | Zone::Merged | Zone::Ante | Zone::Nowhere))
             || (matches!(zone, Zone::Hand | Zone::Graveyard)
                 && matches!(self, Memo::ReducedWith(_)))
             || (zone == Zone::Graveyard && matches!(self, Memo::WasAttachedTo(_)))

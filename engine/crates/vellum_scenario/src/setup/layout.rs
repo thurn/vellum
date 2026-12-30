@@ -14,7 +14,8 @@ use crate::{Failure, Scenario};
 /// spent on an ability's X, which only Large holds ([`Capability::SpentOnX`]), none reads
 /// the life paid to activate an ability, kept in the same record
 /// ([`Capability::ReadsActivationLife`]), none adds more
-/// restricted mana than Small's pool holds, and none changes a
+/// restricted mana than Small's pool holds, none has assist, whose undone casts need the state
+/// before them, which only Large keeps ([`State::keep_before_cast`]), and none changes a
 /// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]). A game in a
 /// session widens into Large as it runs out of room; a scenario starts there, so it can inspect
 /// decisions in a subgame, after an activation that records mana or after such a change.
@@ -68,6 +69,7 @@ fn play_with_layout<T, Table: Borrow<GameTable>, Context>(
     let seed = scenario.setup.seed;
     if !has_subgame_card(t)
         && !t.can_either(Capability::SpentOnX, Capability::ReadsActivationLife)
+        && !t.can(Capability::Assist)
         && !has_large_change(t)
         && !large::overfills_the_pool(t)
         && !large::keeps_names(t)

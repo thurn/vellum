@@ -1,5 +1,5 @@
 //! Assist with three other players: who is asked, one of them leaving meanwhile, and a commander
-//! whose cast is undone.
+//! whose cast is undone. Casts undone from other zones are in [`undone`].
 
 use crate::facade::card::ManaColor;
 use crate::facade::profile::Payment;
@@ -8,6 +8,8 @@ use vellum_card::{CastingOption, mana};
 
 use super::*;
 use crate::DUAL;
+
+mod undone;
 
 static HELP: CardDef = card(
     "Test Help",

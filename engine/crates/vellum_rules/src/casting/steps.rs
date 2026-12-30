@@ -419,6 +419,7 @@ fn pay_spell<L: Layout>(
     sink: &mut Sink<L>,
     c: Casting<L>,
 ) -> Result<(), Full> {
+    s.forget_before_cast();
     // A game whose cards have no delve, convoke or improvise pays a spell's mana alone.
     if t.can(Capability::PaysWithObjects) {
         return parts::pay_substitutes(s, t, sink, c);
