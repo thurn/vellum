@@ -111,6 +111,7 @@ was not found and fixed in the same session. Newest first.
   `a_token_split_off_keeps_what_the_stack_damaged_this_game` in
   `vellum_kernel::stacks`. It stops this bug and not its class, since which
   links each token of a stack shares is not something a type says.
+
 - A Licid whose Aura effect was paid to end became a creature that stayed
   attached, so Calming Licid's "Enchanted creature can't attack" still applied.
   The state-based action that unattaches a creature (CR 704.5p) runs only in a
