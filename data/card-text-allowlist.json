@@ -24736,13 +24736,5 @@
       "among",
       "card"
     ]
-  },
-  "Harsh Justice": {
-    "reason": "wording",
-    "note": "Only an attacking creature deals combat damage to a player, so naming any creature says the same.",
-    "missing": [
-      "attacking"
-    ],
-    "extra": []
   }
 }

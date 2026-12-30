@@ -7,6 +7,7 @@
 //! This turn, whenever an attacking creature deals combat damage to you, it deals that much damage
 //! to its controller.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
@@ -21,7 +22,10 @@ pub static CARD: CardDef = Printed::HarshJustice
         Ability::triggered(
             &const {
                 Trigger::deals_damage(
-                    Subject::A(Filter::Types(Types::CREATURE)),
+                    Subject::A(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Attacking,
+                    ])),
                     Dealing::Combat,
                     DealtTo::Player,
                 )
@@ -32,7 +36,7 @@ pub static CARD: CardDef = Printed::HarshJustice
         .effect(&Effect::DealDamageFrom {
             from: Objects::TriggeredOn,
             to: &Recipients::Players(controller_of(Objects::TriggeredOn)),
-            amount: Amount::ThatMany,
+            amount: Amount::Carried,
         }),
     ])
     .card();
