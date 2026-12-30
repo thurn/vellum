@@ -358,7 +358,8 @@ pub(super) fn mentions_block(filter: Filter) -> bool {
     found
 }
 
-/// Whether `filter` asks if a permanent entered this turn, or had a counter put on it this turn.
+/// Whether `filter` asks if a permanent entered this turn, was declared as an attacker this turn, or
+/// had a counter put on it this turn.
 pub(super) fn mentions_entered(filter: Filter) -> bool {
     let mut found = false;
     filter.walk(&mut |node| {
@@ -366,6 +367,7 @@ pub(super) fn mentions_entered(filter: Filter) -> bool {
             node,
             vellum_card::Node::Filter(
                 Filter::EnteredThisTurn
+                    | Filter::AttackedThisTurn
                     | Filter::PutCounterOnThisTurn
                     | Filter::PutPlusOneCounterOnThisTurn
             )

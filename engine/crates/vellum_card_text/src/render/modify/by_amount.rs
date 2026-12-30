@@ -251,8 +251,9 @@ impl Ctx {
                 return format!("+1/+1 for each {} counter on {others}", kind.name());
             }
             return format!(
-                "+1/+1 for each {} counter on {}",
+                "+1/+1 for each {} counter {} {}",
                 kind.name(),
+                self.among_or_on(),
                 self.objects(objects)
             );
         }

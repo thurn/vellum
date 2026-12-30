@@ -117,6 +117,7 @@ pub struct Wording {
     each: bool,
     a_counter: bool,
     number_of: bool,
+    among: bool,
     your_hand: bool,
     double_all: bool,
     puts_onto: bool,
@@ -163,6 +164,7 @@ impl Wording {
             each: false,
             a_counter: false,
             number_of: false,
+            among: false,
             your_hand: false,
             double_all: false,
             puts_onto: false,
@@ -456,6 +458,22 @@ impl Wording {
     /// Whether the card records [`Wording::says_a_counter`].
     pub const fn names_a_counter(&self) -> bool {
         self.a_counter
+    }
+
+    /// "For each quest counter among permanents you control", where another card says "on
+    /// permanents you control".
+    #[must_use]
+    pub const fn says_among(self) -> Wording {
+        Wording {
+            among: true,
+            ..self
+        }
+    }
+
+    /// Whether the card records [`Wording::says_among`].
+    #[must_use]
+    pub const fn names_among(&self) -> bool {
+        self.among
     }
 
     /// "Create a number of tokens equal to the number of +1/+1 counters on this creature",

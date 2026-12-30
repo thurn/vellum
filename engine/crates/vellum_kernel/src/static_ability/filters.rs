@@ -88,6 +88,8 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         // A permanent's entry marks the results stale, and so does the beginning of a turn while
         // a permanent's ability asks ([`Inputs::TURN`]).
         | Filter::EnteredThisTurn
+        // So do the declaration of an attacker ([`crate::State::track`]) and that beginning.
+        | Filter::AttackedThisTurn
         // So does a counter put on a permanent ([`crate::State::note_counter_put`]).
         | Filter::PutPlusOneCounterOnThisTurn
         | Filter::PutCounterOnThisTurn
@@ -107,8 +109,8 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         Filter::AttachedTo(_) if let Some(host) = attached_to_a(filter) => {
             read_when(host, settled)
         }
-        // The layers have no resolution X input and do not watch attack history. Reading power in earlier layers requires dependency ordering because
-        // layer 7 writes power.
+        // The layers have no resolution X input. Reading power in earlier layers requires dependency ordering
+        // because layer 7 writes power.
         | Filter::Stat { .. }
         | Filter::HasDisguise | Filter::HasMorph | Filter::HasTapAbility | Filter::RepresentedByCard
         // Read only of what an ability affects (`affected::read_beside_this`).
@@ -192,7 +194,6 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
         | Filter::BlockedThisTurn
-        | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep => false,
         Filter::Not(filter) | Filter::EquippedWith(filter) => read_when(*filter, settled),
         Filter::All(filters) | Filter::AnyOf(filters) => {

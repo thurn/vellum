@@ -27,7 +27,11 @@ pub(super) fn player_rule_condition(ability: &Ability) -> Option<&'static vellum
     let (AbilityKind::Static, Some(rule)) = (ability.kind(), ability.rule()) else {
         return None;
     };
+    // A permission's "as long as [this] attacked this turn" is read as plays are offered, by no layer.
     crate::rule_changes::RuleKind::of(rule)
-        .is_ok_and(crate::rule_changes::RuleKind::of_players)
+        .is_ok_and(|kind| {
+            kind.of_players()
+                && !(kind.permits_playing() && crate::static_ability::reads_as_asked(condition))
+        })
         .then_some(condition)
 }

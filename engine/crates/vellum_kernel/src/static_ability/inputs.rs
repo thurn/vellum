@@ -57,8 +57,9 @@ impl Inputs {
     pub const ANY_COUNTERS: Inputs = Inputs(64);
     /// Whose turn it is, which an "as long as" asks ([`vellum_card::Condition::TurnOf`]):
     /// "during your turn, this is a 3/4 Ninja creature", or whether the permanent entered this
-    /// turn ([`vellum_card::Condition::EnteredThisTurn`]), or which permanents a player put counters
-    /// on this turn ([`vellum_card::Filter::PutPlusOneCounterOnThisTurn`]).
+    /// turn ([`vellum_card::Condition::EnteredThisTurn`]), or which permanents were declared as
+    /// attackers ([`vellum_card::Filter::AttackedThisTurn`]) or a player put counters on this turn
+    /// ([`vellum_card::Filter::PutPlusOneCounterOnThisTurn`]).
     pub const TURN: Inputs = Inputs(128);
     /// How much unspent mana a player has, which an "as long as" compares
     /// ([`vellum_card::Amount::UnspentMana`]) or a power counts ([`Amount::UnspentManaOf`]).
