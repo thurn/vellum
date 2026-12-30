@@ -1,6 +1,7 @@
 //! Permissions to play or cast the cards that something exiled.
 
 use super::super::Ctx;
+use super::super::filters::Kind;
 use crate::continuous::Governed;
 use crate::continuous::RuleChange;
 
