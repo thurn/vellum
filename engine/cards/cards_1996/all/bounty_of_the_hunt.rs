@@ -66,6 +66,7 @@ pub mod scenarios {
                     ME.casts(Card::BountyOfTheHunt),
                     Resolve,
                     ME.counters(Prop::Vanilla, CounterKind::PlusOne, 3),
+                    ME.passes(),
                     ME.done_attacking(),
                     advance_to(2, TurnStep::Upkeep),
                     ME.counters(Prop::Vanilla, CounterKind::PlusOne, 0),
