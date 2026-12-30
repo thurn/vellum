@@ -689,7 +689,7 @@ pub fn change_rule_about<L: Layout>(
             | Governed::AttackYouOrYourPermanents(_)
             | Governed::BlocksOnly { .. }
             | Governed::MustBlockBy { .. }
-            | Governed::BeSacrificed(_)
+            | Governed::BeSacrificed(Objects::Those)
             | Governed::GoadedMatching(_)
     ) {
         // A seat's index is below the most players a game seats.

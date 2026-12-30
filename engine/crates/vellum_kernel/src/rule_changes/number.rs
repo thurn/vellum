@@ -548,8 +548,15 @@ fn number_for(
                 Err(Unchecked::Rule)
             }
         }
-        // "You can't sacrifice those creatures this turn.": an entry on each, with who can't.
-        (false, false) if matches!(rule.what, Governed::BeSacrificed(Objects::Those)) => {
+        // "You can't sacrifice those creatures this turn.": an entry on each, with who can't. Or "it
+        // can't be sacrificed this turn", of the ability's own source: an entry that stops whoever
+        // controls it.
+        (false, false)
+            if matches!(
+                rule.what,
+                Governed::BeSacrificed(Objects::This | Objects::Those)
+            ) =>
+        {
             Ok(Replaces::NONE)
         }
         // "Target creature can't block this turn.", "this creature can't block this combat.",

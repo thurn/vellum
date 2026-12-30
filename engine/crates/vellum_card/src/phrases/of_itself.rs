@@ -21,7 +21,9 @@ pub const KEEPS_DAMAGE: RuleChange = RuleChange {
 };
 
 /// "This token can't be sacrificed.": the rule change Zurgo, Thunder's Decree gives tokens
-/// ([`Governed::BeSacrificed`]), a static ability of the permanent itself.
+/// ([`Governed::BeSacrificed`]), a static ability of the permanent itself. As the rule change of a
+/// resolving effect ([`crate::phrases::change_rule`]), "It can't be sacrificed this turn.", which
+/// stops every player who controls the permanent. Slicer, Hired Muscle.
 pub const CANT_BE_SACRIFICED: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::BeSacrificed(Objects::This),

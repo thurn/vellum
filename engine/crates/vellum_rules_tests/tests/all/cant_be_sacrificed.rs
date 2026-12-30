@@ -7,9 +7,11 @@
 //! [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 
 use vellum_card::effect::build::{
-    gain_life, if_then, lose_life, may_pay_cost, sacrifice_chosen, sequence, this, you,
+    change_rule, gain_life, if_then, lose_life, may_pay_cost, modify, sacrifice_chosen, sequence,
+    target_player, this, you,
 };
 use vellum_card::prelude::{CANT_BE_SACRIFICED, you_cant_sacrifice};
+use vellum_card::{Duration, Modification, TargetSpec};
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
@@ -169,10 +171,37 @@ static GOLEM: CardDef = vellum_card::definition::card(
         ..Face::EMPTY
     }],
 );
+/// A creature with "{0}: This creature can't be sacrificed this turn.", "{0}: Target opponent gains
+/// control of this creature.", and "{0}: This creature loses all abilities until end of turn."
+static SLICK: CardDef = vellum_card::definition::card(
+    "Test Slick",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        abilities: &[
+            FREE.effect(&change_rule(&CANT_BE_SACRIFICED, Duration::EndOfTurn)),
+            FREE.target(&TargetSpec::opponent()).effect(&modify(
+                this(),
+                &[Modification::ControlBy(&target_player())],
+                Duration::Indefinite,
+            )),
+            FREE.effect(&modify(
+                this(),
+                &[Modification::LoseAllAbilities],
+                Duration::EndOfTurn,
+            )),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+const FREE: Ability = Ability::activated(Cost::mana(vellum_card::ManaCost::NONE));
 
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
         &LAND, &IDOL, &BEAR, &EATER, &EDICT, &RED, &MARTYR, &HERALD, &CHOOSER, &KEEPER, &GOLEM,
+        &SLICK,
     ]);
     let deck = &[
         (25, LAND.name),
@@ -186,6 +215,7 @@ fn game() -> Game {
         (1, MARTYR.name),
         (1, KEEPER.name),
         (2, GOLEM.name),
+        (1, SLICK.name),
     ];
     Game::with(
         &CARDS,
@@ -313,4 +343,39 @@ fn a_ban_on_others_ends_as_what_says_it_leaves() {
     assert_eq!(g.s.object(golem).zone(), Zone::Battlefield);
     g.pass_both();
     assert!(g.offers_cast(red));
+}
+
+/// A resolved "it can't be sacrificed this turn" stops the opponent who takes the creature as well as
+/// the player whose ability said it, and it grants no ability that the creature could lose.
+#[test]
+fn a_resolved_ban_stops_whoever_controls_the_creature() {
+    for banned in [false, true] {
+        let mut g = game();
+        let slick = g.give(g.me, SLICK.name, Zone::Battlefield);
+        let mine = g.give(g.me, EATER.name, Zone::Battlefield);
+        let theirs = g.give(g.them, EATER.name, Zone::Battlefield);
+        let eat = |slot| Opt::Activate {
+            slot,
+            ability: own(0),
+        };
+        if banned {
+            g.pick(eat(slick));
+            g.pass_both();
+        }
+        assert_eq!(index_of(&g.current(), eat(mine)).is_none(), banned);
+        g.pick(Opt::Activate {
+            slot: slick,
+            ability: own(1),
+        });
+        // In response, the creature loses its abilities.
+        g.pick(Opt::Activate {
+            slot: slick,
+            ability: own(2),
+        });
+        g.pass_both();
+        g.pass_both();
+        assert_eq!(g.s.controller(slick), g.them);
+        g.pick(Opt::Pass);
+        assert_eq!(index_of(&g.current(), eat(theirs)).is_none(), banned);
+    }
 }
