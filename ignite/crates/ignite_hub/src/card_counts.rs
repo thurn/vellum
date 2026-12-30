@@ -11,12 +11,15 @@ use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 
-use ignite_core::cards::{Cards, Fileless, Sets};
+use ignite_core::cards::{Cards, Sets};
 use ignite_core::ids::Commit;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Result};
 use ignite_git::file_counts::{self, Change};
+
+use crate::card_goal::CardGoal;
 
 /// How far back a history reaches, in days: the longest range the Cards page offers.
 pub const DAYS: f64 = 30.0;
@@ -68,6 +71,7 @@ pub struct CardFiles {
     remote: String,
     staging: String,
     cards: Cards,
+    goal: Option<Arc<CardGoal>>,
     kept: Mutex<Kept>,
 }
 
@@ -82,11 +86,20 @@ struct Kept {
 
 impl CardFiles {
     pub fn new(repo: PathBuf, remote: String, staging: String, cards: Cards) -> Self {
+        let goal = cards.goal.clone().map(|goal| {
+            Arc::new(CardGoal::new(
+                repo.clone(),
+                remote.clone(),
+                staging.clone(),
+                goal,
+            ))
+        });
         Self {
             repo,
             remote,
             staging,
             cards,
+            goal,
             kept: Mutex::default(),
         }
     }
@@ -99,6 +112,11 @@ impl CardFiles {
     /// How to find the complete sets, if `ignite.toml` says.
     pub fn sets(&self) -> Option<&Sets> {
         self.cards.sets.as_ref()
+    }
+
+    /// How many cards there are to implement, if `ignite.toml` says how to count them.
+    pub fn goal(&self) -> Option<&Arc<CardGoal>> {
+        self.goal.as_ref()
     }
 
     /// The history as of the last fetch of `staging`, read from git again only when the tip has
@@ -139,23 +157,28 @@ impl CardFiles {
         {
             return Ok(entries.clone());
         }
-        let entries = run(&self.repo, fileless, tip)?;
+        let entries = run::<Vec<Entry>>(&self.repo, "cards.fileless", &fileless.command, tip)?;
         kept.fileless = Some((tip.clone(), entries.clone()));
         Ok(entries)
     }
 }
 
-/// Runs the command of `fileless` for `tip` in `repo` and reads what it prints.
-fn run(repo: &Path, fileless: &Fileless, tip: &Commit) -> Result<Vec<Entry>> {
-    let args: Vec<String> = fileless
-        .command
+/// Runs `command`, which the table `table` of `ignite.toml` names, for `tip` in `repo` and reads
+/// the JSON it prints.
+pub(crate) fn run<T: DeserializeOwned>(
+    repo: &Path,
+    table: &str,
+    command: &[String],
+    tip: &Commit,
+) -> Result<T> {
+    let args: Vec<String> = command
         .iter()
         .map(|arg| arg.replace("{tip}", tip.as_str()))
         .collect();
     let name = args.join(" ");
     let (program, rest) = args
         .split_first()
-        .ok_or_else(|| Error::Invalid("the `cards.fileless` command is empty".to_owned()))?;
+        .ok_or_else(|| Error::Invalid(format!("the `{table}` command is empty")))?;
     let out = Command::new(program)
         .args(rest)
         .current_dir(repo)

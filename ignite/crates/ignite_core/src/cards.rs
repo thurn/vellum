@@ -13,6 +13,9 @@ pub struct Cards {
     /// The implemented cards that have no file; unset, there are none.
     #[serde(default)]
     pub fileless: Option<Fileless>,
+    /// How many cards there are to implement; unset, the page names no goal.
+    #[serde(default)]
+    pub goal: Option<Goal>,
     /// A sentence under the page's title that says what the count leaves out.
     #[serde(default)]
     pub note: String,
@@ -39,6 +42,21 @@ pub struct Bar {
     /// The heading over the sets that have met the bar.
     pub heading: String,
     /// A sentence that says what meeting the bar means.
+    #[serde(default)]
+    pub note: String,
+}
+
+/// How the Cards page learns how many cards there are to implement. The number changes when new
+/// cards are released, not when `staging` moves, so the hub asks again on a schedule.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Goal {
+    /// Run from the repository's root with `{tip}` replaced by the commit at `staging`'s tip.
+    /// It prints `{"count": <cards>, "outside": <cards>}`: the cards in the goal, and the
+    /// implemented cards that the page counts although the goal leaves them out.
+    pub command: Vec<String>,
+    /// The hours between two runs. A run that fails is tried again after an hour at most.
+    pub every_hours: u32,
+    /// A sentence that says which cards the goal counts.
     #[serde(default)]
     pub note: String,
 }

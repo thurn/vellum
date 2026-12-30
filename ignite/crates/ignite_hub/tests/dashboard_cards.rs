@@ -7,7 +7,7 @@ use std::process::Command;
 
 use rusqlite::Connection;
 
-use ignite_core::cards::{Bar, Cards, Fileless, Sets};
+use ignite_core::cards::{Bar, Cards, Fileless, Goal, Sets};
 use ignite_core::time::Timestamp;
 use ignite_hub::card_counts::CardFiles;
 use ignite_hub::dashboard::serve::{Site, serve_with};
@@ -61,6 +61,10 @@ impl Repo {
     }
 
     fn files_and(&self, fileless: Option<Fileless>) -> CardFiles {
+        self.files_with(fileless, None)
+    }
+
+    fn files_with(&self, fileless: Option<Fileless>, goal: Option<Goal>) -> CardFiles {
         CardFiles::new(
             self.0.clone(),
             "origin".to_owned(),
@@ -71,6 +75,7 @@ impl Repo {
                     ":(glob)old/*/*.rs".to_owned(),
                 ],
                 fileless,
+                goal,
                 note: "One file per card.".to_owned(),
                 sets: Some(Sets {
                     label: "sets".to_owned(),
@@ -286,4 +291,62 @@ fn a_set_is_listed_at_each_bar_whose_epic_is_closed() {
     assert!(playable.contains("Alpha (lea)<"), "{playable}");
     assert!(proven.contains("Alpha (lea)<"), "{proven}");
     assert!(!proven.contains("No sets yet."), "{proven}");
+}
+
+#[test]
+fn the_goal_is_counted_on_its_schedule_and_outlives_a_failed_run() {
+    let repo = Repo::new("goal");
+    repo.add("new/lea/a.rs");
+    repo.add("new/lea/b.rs");
+    fs::write(
+        repo.0.join("goal.json"),
+        r#"{"count": 1200, "outside": 1}"#,
+    )
+    .unwrap();
+    repo.land("2026-12-05T12:00:00Z");
+    // `git show` stands in for the repository's script.
+    let command = ["git", "show", "{tip}:goal.json"];
+    let files = repo.files_with(
+        None,
+        Some(Goal {
+            command: command.iter().map(|word| (*word).to_owned()).collect(),
+            every_hours: 24,
+            note: "Every printed card.".to_owned(),
+        }),
+    );
+    let conn = hub::open_in_memory().unwrap();
+    let show = || page(&conn, Some(&files), None);
+    let after = |hours: f64| {
+        let at = Timestamp::parse(NOW).unwrap().plus_seconds(hours * 3600.0);
+        files.goal().unwrap().refresh(at);
+        show()
+    };
+    assert!(show().contains("The goal is being counted."));
+
+    let first = after(0.0);
+    assert!(first.contains(">2</span><span class=\"c-eff-change\">of 1,200<"), "{first}");
+    assert!(first.contains(
+        "1,199 left to implement. 1 implemented card is outside the goal. \
+         Every printed card. Counted Sun Dec 6 4:00 AM."
+    ));
+
+    // New cards are released, and count once the next run is due.
+    fs::write(repo.0.join("goal.json"), r#"{"count": 1300}"#).unwrap();
+    repo.land("2026-12-06T11:00:00Z");
+    assert!(after(23.0).contains("of 1,200<"));
+    let next = after(24.0);
+    assert!(next.contains("of 1,300<"), "{next}");
+    assert!(next.contains("1,298 left to implement. Every"), "{next}");
+
+    // A failed run leaves the last number, says why, and is tried again within an hour.
+    fs::remove_file(repo.0.join("goal.json")).unwrap();
+    repo.land("2026-12-06T11:30:00Z");
+    let failed = after(48.0);
+    assert!(failed.contains("of 1,300<"), "{failed}");
+    assert!(failed.contains("The goal could not be counted"), "{failed}");
+    fs::write(repo.0.join("goal.json"), r#"{"count": 1400}"#).unwrap();
+    repo.land("2026-12-06T11:45:00Z");
+    let again = after(49.0);
+    assert!(again.contains("of 1,400<"), "{again}");
+    assert!(!again.contains("could not be counted"), "{again}");
 }

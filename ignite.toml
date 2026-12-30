@@ -321,6 +321,13 @@ inputs = [
   "tools/src/vellum_tools/fileless_history.py",
 ]
 
+# How many cards there are to implement. The script downloads Scryfall's card list when its copy is
+# a day old, so the number grows by itself as sets are released.
+[cards.goal]
+command = ["uv", "run", "--quiet", "--project", "tools", "python", "-m", "vellum_tools.card_goal", "{tip}"]
+every_hours = 24
+note = "The goal is every card that Scryfall lists as legal, restricted or banned in Commander or Vintage, except conspiracies and sticker sheets."
+
 # The sets that the Cards page lists as complete. The `set-epic` skill files two epics for a set,
 # such as `The Hobbit (hob), playable` and `The Hobbit (hob), proven`, and each closes when the set
 # meets that bar.

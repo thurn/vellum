@@ -14,6 +14,7 @@ pub mod artifacts;
 pub mod attachments;
 pub mod auth;
 pub mod card_counts;
+pub mod card_goal;
 pub mod dashboard;
 pub mod delegations;
 pub mod routes;

@@ -45,6 +45,7 @@ use crate::artifacts::ArtifactFiles;
 use crate::attachments::AttachmentFiles;
 use crate::auth;
 use crate::card_counts::CardFiles;
+use crate::card_goal::CardGoal;
 use crate::dashboard;
 use crate::routes::{self, Request, Response};
 use crate::rules;
@@ -207,12 +208,16 @@ impl HubServer {
     fn card_files(&self, repo: &Path) -> Option<CardFiles> {
         let repository = &self.config.repository;
         (!self.config.cards.files.is_empty()).then(|| {
-            CardFiles::new(
+            let files = CardFiles::new(
                 repo.to_owned(),
                 repository.remote.clone(),
                 repository.staging.clone(),
                 self.config.cards.clone(),
-            )
+            );
+            if let Some(goal) = files.goal() {
+                CardGoal::keep_current(goal, SystemClock);
+            }
+            files
         })
     }
 
