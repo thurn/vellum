@@ -71,6 +71,7 @@ pub mod scenarios {
                 advance_to(2, TurnStep::DeclareAttackers),
                 // The Bears now have to attack, for twice their power.
                 THEM.attacking(Card::GrizzlyBears, 1),
+                ME.answers(DecisionKind::Blocker, Pick::Done),
                 advance_to(2, TurnStep::PostcombatMain),
                 ME.life(16),
             ]),
