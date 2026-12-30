@@ -237,6 +237,43 @@ def test_a_play_crash_is_not_run_twice_on_the_same_cards(
     assert build.COMMAND in tree.ran
 
 
+def test_a_play_crash_reruns_only_halves_of_the_cards_without_a_verdict(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The binary prints the verdicts of the cards before the third, then dies on it.
+    first, second, broken, *later = sorted(
+        (KEPT, OLD, WEAK, LOSING, LONELY), key=tree.path
+    )
+    plays: list[list[str]] = []
+
+    def command(
+        args: list[str], cwd: Path = paths.ENGINE
+    ) -> subprocess.CompletedProcess[str]:
+        if args[:2] != [*build.COMMAND_RUN, "check"]:
+            return tree(args, cwd)
+        names = [args[i + 1] for i, a in enumerate(args) if a == "--card"]
+        plays.append(names)
+        done = names[: names.index(broken)] if broken in names else names
+        out = "".join(
+            json.dumps({"card": n, "failures": [], "unproven": []}) + "\n" for n in done
+        )
+        error = "thread 'main' panicked at play.rs:1:\nboom\n"
+        crashed = broken in names
+        return subprocess.CompletedProcess[str](
+            args, int(crashed), out, error if crashed else ""
+        )
+
+    monkeypatch.setattr(card_check, "command", command)
+    assert check(sources, first, second, broken, *later) == 1
+    assert plays == [[first, second, broken, *later], [broken], later]
+    printed = capsys.readouterr().out
+    assert f"FAIL  {broken}" in printed and "play:crashed" in printed
+    assert "boom" in printed and "4 of 5 cards pass" in printed
+
+
 def test_retry_hint_suggests_fast_for_early_failures_and_keeps_mark_for_late_ones() -> (
     None
 ):

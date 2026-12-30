@@ -5980,5 +5980,10 @@
     "label": "A cloud container short of disk leaves an output directory in place when its files are hard links into the shared `target`, because deleting it frees almost nothing, and counts only the bytes that a deletion really frees. In one container `client/target/debug` held 2.01 GB of files, of which 0.02 GB would come back. In a test, discarding such a directory used to make the next request for room trim every output directory again, and now it measures none.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "After a play run of `just set check` crashes, only halves of the cards without a verdict run again, not halves of the whole batch: a fake five-card batch that dies on its third card starts the scenario binary three times instead of four.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
