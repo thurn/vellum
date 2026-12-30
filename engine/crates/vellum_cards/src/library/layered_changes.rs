@@ -76,27 +76,28 @@ const HAMMERHEIM_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-const URBORG_SCENARIOS: &[Scenario] = &[Scenario::new(
-    "Urborg takes swampwalk, so the creature can be blocked",
-)
-.interaction(&[WRAITH])
-.battlefield(P0, &[WRAITH])
-.battlefield(P1, &[URBORG, SWAMP, BLOCKER])
-.library(P0, &[ISLAND])
-.library(P1, &[ISLAND])
-.actions(&[
-    advance_to(1, TurnStep::BeginningOfCombat),
-    ME.passes(),
-    THEM.passes(),
-    ME.attacks_with(WRAITH),
-    THEM.activates(URBORG, 1),
-    THEM.targets(WRAITH),
-    Resolve,
-    THEM.chooses_form(1),
-    THEM.chooses(DecisionKind::Blocker, BLOCKER),
-    advance_to(1, TurnStep::PostcombatMain),
-    THEM.life(20),
-])];
+const URBORG_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Urborg takes swampwalk, so the creature can be blocked")
+            .interaction(&[WRAITH])
+            .battlefield(P0, &[WRAITH])
+            .battlefield(P1, &[URBORG, SWAMP, BLOCKER])
+            .library(P0, &[ISLAND])
+            .library(P1, &[ISLAND])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                THEM.passes(),
+                ME.attacks_with(WRAITH),
+                THEM.activates(URBORG, 1),
+                THEM.targets(WRAITH),
+                Resolve,
+                THEM.chooses_form(1),
+                THEM.chooses(DecisionKind::Blocker, BLOCKER),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+            ]),
+    ];
 
 const SONG_SCENARIOS: &[Scenario] = &[
     Scenario::new("An enchanted Angel is only a colorless Forest land")
@@ -128,66 +129,69 @@ const SONG_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
-const CACOPHONY_SCENARIOS: &[Scenario] = &[
-    Scenario::new("Cast, it destroys the creatures and becomes a 6/6 until the turn ends")
-        .battlefield(P0, &[SWAMP; 7])
-        .battlefield(P1, &[BEARS])
-        .hand(P0, &[CACOPHONY])
-        .library(P0, &[ISLAND; 2])
-        .library(P1, &[ISLAND; 2])
-        .actions(&[
-            ME.casts(CACOPHONY),
-            Resolve,
-            ME.chooses(DecisionKind::TriggerOrder, CACOPHONY),
-            advance_to(1, TurnStep::BeginningOfCombat),
-            THEM.has(Zone::Graveyard, BEARS, 1),
-            ME.creature(CACOPHONY, true),
-            ME.pt(CACOPHONY, 6, 6),
-            advance_to(2, TurnStep::Upkeep),
-            ME.creature(CACOPHONY, false),
-        ]),
-];
-
-const FLAYER_SCENARIOS: &[Scenario] = &[Scenario::new(
-    "Casting it takes a creature as a 10/10 until the turn ends",
-)
-.battlefield(P0, &[WASTES; 10])
-.battlefield(P1, &[BEARS])
-.hand(P0, &[FLAYER])
-.library(P0, &[ISLAND; 2])
-.library(P1, &[ISLAND; 2])
-.actions(&[
-    ME.casts(FLAYER),
-    ME.controls(BEARS, 1),
-    ME.pt(BEARS, 10, 10),
-    ME.done_attacking(),
-    advance_to(2, TurnStep::Upkeep),
-    THEM.controls(BEARS, 1),
-    THEM.pt(BEARS, 2, 2),
-])];
-
-const RUKARUMEL_SCENARIOS: &[Scenario] = &[Scenario::new(
-    "Nontoken creatures gain the chosen type, opponents' don't",
-)
-.battlefield(
-    P0,
+const CACOPHONY_SCENARIOS: &[Scenario] =
     &[
-        PLAINS, ISLAND, SWAMP, MOUNTAIN, FOREST, WASTES, WASTES, WASTES, BEARS,
-    ],
-)
-.battlefield(P1, &[BLOCKER])
-.hand(P0, &[RUKARUMEL])
-.library(P0, &[ISLAND; 2])
-.library(P1, &[ISLAND; 2])
-.actions(&[
-    ME.casts(RUKARUMEL),
-    Resolve,
-    ME.chooses_named("Wizard"),
-    ME.has_subtype(BEARS, Subtype::Wizard, true),
-    ME.has_subtype(RUKARUMEL, Subtype::Human, true),
-    ME.has_subtype(RUKARUMEL, Subtype::Wizard, true),
-    THEM.has_subtype(BLOCKER, Subtype::Wizard, false),
-])];
+        Scenario::new("Cast, it destroys the creatures and becomes a 6/6 until the turn ends")
+            .battlefield(P0, &[SWAMP; 7])
+            .battlefield(P1, &[BEARS])
+            .hand(P0, &[CACOPHONY])
+            .library(P0, &[ISLAND; 2])
+            .library(P1, &[ISLAND; 2])
+            .actions(&[
+                ME.casts(CACOPHONY),
+                Resolve,
+                ME.chooses(DecisionKind::TriggerOrder, CACOPHONY),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                THEM.has(Zone::Graveyard, BEARS, 1),
+                ME.creature(CACOPHONY, true),
+                ME.pt(CACOPHONY, 6, 6),
+                advance_to(2, TurnStep::Upkeep),
+                ME.creature(CACOPHONY, false),
+            ]),
+    ];
+
+const FLAYER_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Casting it takes a creature as a 10/10 until the turn ends")
+            .battlefield(P0, &[WASTES; 10])
+            .battlefield(P1, &[BEARS])
+            .hand(P0, &[FLAYER])
+            .library(P0, &[ISLAND; 2])
+            .library(P1, &[ISLAND; 2])
+            .actions(&[
+                ME.casts(FLAYER),
+                ME.controls(BEARS, 1),
+                ME.pt(BEARS, 10, 10),
+                ME.done_attacking(),
+                advance_to(2, TurnStep::Upkeep),
+                THEM.controls(BEARS, 1),
+                THEM.pt(BEARS, 2, 2),
+            ]),
+    ];
+
+const RUKARUMEL_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Nontoken creatures gain the chosen type, opponents' don't")
+            .battlefield(
+                P0,
+                &[
+                    PLAINS, ISLAND, SWAMP, MOUNTAIN, FOREST, WASTES, WASTES, WASTES, BEARS,
+                ],
+            )
+            .battlefield(P1, &[BLOCKER])
+            .hand(P0, &[RUKARUMEL])
+            .library(P0, &[ISLAND; 2])
+            .library(P1, &[ISLAND; 2])
+            .actions(&[
+                ME.casts(RUKARUMEL),
+                Resolve,
+                ME.chooses_named("Wizard"),
+                ME.has_subtype(BEARS, Subtype::Wizard, true),
+                ME.has_subtype(RUKARUMEL, Subtype::Human, true),
+                ME.has_subtype(RUKARUMEL, Subtype::Wizard, true),
+                THEM.has_subtype(BLOCKER, Subtype::Wizard, false),
+            ]),
+    ];
 
 const SPARKSHAPER_SCENARIOS: &[Scenario] = &[Scenario::new(
     "A planeswalker becomes a Bird creature that still uses its loyalty abilities",
@@ -207,23 +211,24 @@ const SPARKSHAPER_SCENARIOS: &[Scenario] = &[Scenario::new(
     ME.can_activate(JACE, true),
 ])];
 
-const PUPPETEERS_SCENARIOS: &[Scenario] = &[Scenario::new(
-    "An attacking flier may become a 4/4 Dragon until the turn ends",
-)
-.battlefield(P0, &[PUPPETEERS, names::WIND_DRAKE])
-.library(P0, &[ISLAND; 2])
-.library(P1, &[ISLAND; 2])
-.actions(&[
-    advance_to(1, TurnStep::BeginningOfCombat),
-    ME.passes(),
-    ME.attacks_with(names::WIND_DRAKE),
-    ME.done_attacking(),
-    ME.yes(),
-    advance_to(1, TurnStep::PostcombatMain),
-    ME.has_subtype(names::WIND_DRAKE, Subtype::Dragon, true),
-    ME.pt(names::WIND_DRAKE, 4, 4),
-    ME.has_subtype(names::WIND_DRAKE, Subtype::Drake, true),
-])];
+const PUPPETEERS_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("An attacking flier may become a 4/4 Dragon until the turn ends")
+            .battlefield(P0, &[PUPPETEERS, names::WIND_DRAKE])
+            .library(P0, &[ISLAND; 2])
+            .library(P1, &[ISLAND; 2])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(names::WIND_DRAKE),
+                ME.done_attacking(),
+                ME.yes(),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.has_subtype(names::WIND_DRAKE, Subtype::Dragon, true),
+                ME.pt(names::WIND_DRAKE, 4, 4),
+                ME.has_subtype(names::WIND_DRAKE, Subtype::Drake, true),
+            ]),
+    ];
 
 const ARAGORN_SCENARIOS: &[Scenario] = &[Scenario::new(
     "An attacker is renowned by its first hit and its counters double on the next",

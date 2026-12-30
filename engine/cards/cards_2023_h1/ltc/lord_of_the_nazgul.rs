@@ -13,10 +13,7 @@
 use crate::prelude::*;
 
 static WRAITH: CardDef = Token::WraithToken.keywords(Keywords::MENACE).card();
-const WRAITHS: Objects = permanents(Filter::All(&[
-    Filter::Subtype(Subtype::Wraith),
-    yours(),
-]));
+const WRAITHS: Objects = permanents(Filter::All(&[Filter::Subtype(Subtype::Wraith), yours()]));
 const RING_BEARERS: Filter = Filter::RingBearer(&Players::EachPlayer);
 
 pub static CARD: CardDef = Printed::LordOfTheNazgul
@@ -38,7 +35,10 @@ pub static CARD: CardDef = Printed::LordOfTheNazgul
                     ),
                     &modify(
                         WRAITHS,
-                        &[Modification::SetBasePt(&Amount::Fixed(9), &Amount::Fixed(9))],
+                        &[Modification::SetBasePt(
+                            &Amount::Fixed(9),
+                            &Amount::Fixed(9),
+                        )],
                         Duration::EndOfTurn,
                     ),
                 ),
