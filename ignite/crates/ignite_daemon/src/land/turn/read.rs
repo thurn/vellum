@@ -127,18 +127,31 @@ impl Turns {
         }
     }
 
-    /// Notes that no later pass runs `checks`, which the gate had left to the replay and which are
-    /// now cleared. The time they took then says nothing about the next recheck: when nothing
-    /// else is owed, the next pass only pushes, and may keep the lease for that. On December 27,
-    /// 2026 passes were refused a turn for the 271 seconds of checks that had cost them the tip.
-    pub(in crate::land) fn settled<'a>(&mut self, checks: impl Iterator<Item = &'a CheckName>) {
+    /// Takes the checks of `cleared` out of `left`, which the gate had left to the replay, so
+    /// that no later pass runs them for that. The time they took then says nothing about the next
+    /// recheck: when nothing else is owed, the next pass only pushes, and may keep the lease for
+    /// that. On December 27, 2026 passes were refused a turn for the 271 seconds of checks that
+    /// had cost them the tip.
+    ///
+    /// A pass that ended early is not `ready`. While it leaves a check in `left`, what its
+    /// recheck was timed at stands, because that check may never have finished.
+    pub(in crate::land) fn settled(
+        &mut self,
+        left: &mut Vec<CheckName>,
+        cleared: &[CheckName],
+        ready: bool,
+    ) {
         let mut any = false;
-        for check in checks {
-            any = true;
-            self.owes.took.remove(check);
-            self.verdicts.remove(check);
-        }
-        if !any {
+        left.retain(|check| {
+            let settled = cleared.contains(check);
+            if settled {
+                any = true;
+                self.owes.took.remove(check);
+                self.verdicts.remove(check);
+            }
+            !settled
+        });
+        if !any || !(ready || left.is_empty()) {
             return;
         }
         let rest = self.owes.took.values().copied().reduce(f64::max);

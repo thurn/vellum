@@ -10,6 +10,7 @@ use super::super::env::{CheckVerdict, GateTree, WaitGuard};
 use super::super::kept_tree::{Kept, KeptTree};
 use super::super::stale::{self, Heeds, ReadPaths, Stale};
 use super::super::watch::Settled;
+use super::cleared::Ended;
 use super::held;
 use super::planned::Recheck;
 use super::recheck::not_run;
@@ -75,7 +76,7 @@ impl Landing {
         skip: &HashSet<CheckName>,
         options: &RunOptions,
         turns: &mut Turns,
-    ) -> Result<Result<Ran, String>, Stop> {
+    ) -> Result<Result<Ran, Ended>, Stop> {
         match self.verdicts_at_or_settled(
             ctx, holder, candidate, commit, recheck, skip, options, turns, None,
         )? {
@@ -99,7 +100,7 @@ impl Landing {
         options: &RunOptions,
         turns: &mut Turns,
         mut settled: Option<&mut dyn FnMut() -> bool>,
-    ) -> Result<Result<Option<Ran>, String>, Stop> {
+    ) -> Result<Result<Option<Ran>, Ended>, Stop> {
         let holder = format!("{holder}:replay");
         // A cloud container's one tree is warm from the gate, whether or not a pass kept it.
         if !self.trees.lends_only_tree() {
@@ -176,7 +177,8 @@ impl Landing {
             }
             let stale = Stale::before_checks(tip);
             let staging = &ctx.config.repository.staging;
-            return Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)));
+            let why = turns.went_stale(staging, &candidate.onto, &stale);
+            return Ok(Err(Ended::new(why, &[])));
         }
         let Some(ran) = ran else {
             // The next pass continues the build that the limit stopped. A tree freed here may go
@@ -186,7 +188,10 @@ impl Landing {
                 turns.kept.set(tree);
             }
             turns.remember_verdicts(&candidate.onto, &partial_verdicts, 0.0);
-            return Ok(Err(turns.over_limit("recheck")));
+            return Ok(Err(Ended::new(
+                turns.over_limit("recheck"),
+                &partial_verdicts,
+            )));
         };
         self.finish_verdicts(ctx, candidate, recheck, limit_s, turns, ran)
     }
@@ -200,13 +205,14 @@ impl Landing {
         limit_s: f64,
         turns: &mut Turns,
         ran: Option<(Result<Results, Stale>, KeptTree)>,
-    ) -> Result<Result<Option<Ran>, String>, Stop> {
+    ) -> Result<Result<Option<Ran>, Ended>, Stop> {
         match ran {
             None if turns.has_turn() => {
                 turns.end();
-                Ok(Err(format!(
+                let why = format!(
                     "this landing's turn ended because {NO_FREE_TREE} within {limit_s:.0} seconds"
-                )))
+                );
+                Ok(Err(Ended::new(why, &[])))
             }
             None => Err(not_run(
                 candidate,
@@ -230,7 +236,8 @@ impl Landing {
                 }
                 turns.kept.set(tree);
                 let staging = &ctx.config.repository.staging;
-                Ok(Err(turns.went_stale(staging, &candidate.onto, &stale)))
+                let why = turns.went_stale(staging, &candidate.onto, &stale);
+                Ok(Err(Ended::new(why, &stale.verdicts)))
             }
         }
     }

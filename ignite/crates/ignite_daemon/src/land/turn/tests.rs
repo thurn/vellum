@@ -145,9 +145,9 @@ fn settled_checks_say_nothing_about_the_next_recheck() {
     turns.over_limit("recheck");
     turns.owes.took.insert(check("unit:left"), 500.0);
     turns.owes.took.insert(check("unit:owed"), 300.0);
-    turns.settled([check("unit:left")].iter());
+    turns.settled(&mut vec![check("unit:left")], &[check("unit:left")], true);
     assert_eq!(turns.recheck_limit(), Limit::TooLong(300.0));
-    turns.settled([check("unit:owed")].iter());
+    turns.settled(&mut vec![check("unit:owed")], &[check("unit:owed")], true);
     assert_eq!(turns.recheck_limit(), Limit::Turn);
     assert_eq!(turns.lost_passes(), 1);
 }

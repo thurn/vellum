@@ -71,6 +71,7 @@ use crate::checks::{Excused, GateRun, RunOptions};
 use crate::server::{Context, error_reply};
 use crate::steps;
 
+mod cleared;
 mod held;
 pub(super) mod in_tree;
 mod lines;
@@ -618,16 +619,17 @@ impl Landing {
                         }
                     })? {
                     recheck::Checked::Ready(lines, passes, cleared) => {
-                        turns.settled(left_to_replay.iter().filter(|c| cleared.contains(c)));
-                        left_to_replay.retain(|check| !cleared.contains(check));
+                        turns.settled(&mut left_to_replay, &cleared, true);
                         (replay_lines, replay_passes) = (lines, passes);
                     }
-                    recheck::Checked::Moved(now) => {
+                    recheck::Checked::Moved(now, passed) => {
+                        turns.settled(&mut left_to_replay, &passed, false);
                         last_cause = turns.moved_in_comparison(&tip, &now);
                         continue;
                     }
-                    recheck::Checked::EndedEarly(why) => {
-                        last_cause = why;
+                    recheck::Checked::EndedEarly(ended) => {
+                        turns.settled(&mut left_to_replay, &ended.passed, false);
+                        last_cause = ended.why;
                         continue;
                     }
                 }
