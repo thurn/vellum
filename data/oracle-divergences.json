@@ -22962,5 +22962,26 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Monk Idealist",
+    "scenario": "generated 5: cast from hand with exclusive partners",
+    "reason": [
+      "XMage makes the enters trigger optional, but the card has no 'may', so ",
+      "returning the enchantment is mandatory."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/MonkIdealist.java#MonkIdealist",
+    "cr": [
+      "CR 603.5 (https://yawgatog.com/resources/magic-rules/#R6035): \"Some ",
+      "triggered abilities' effects are optional (they contain 'may,' as in ",
+      "'At the beginning of your upkeep, you may draw a card'). These ",
+      "abilities go on the stack when they trigger, regardless of whether ",
+      "their controller intends to exercise the ability's option or not. The ",
+      "choice is made when the ability resolves. Likewise, triggered ",
+      "abilities that have an effect 'unless' something is true or a player ",
+      "chooses to do something will go on the stack normally; the 'unless' ",
+      "part of the ability is dealt with when the ability resolves.\""
+    ]
   }
 ]

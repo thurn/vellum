@@ -24007,5 +24007,42 @@
     "extra": [
       "owner"
     ]
+  },
+  "Sindbad": {
+    "reason": "wording",
+    "note": "You drew and revealed the card, so \"the owner of that card discards it\" is you discarding it.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Wood Sage": {
+    "reason": "wording",
+    "note": "Returning the revealed cards with the chosen name to their owners' hands and putting the others into the graveyard is the same as putting the matching cards into your hand and the rest into your graveyard.",
+    "missing": [
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "not",
+      "owner",
+      "revealed",
+      "you"
+    ]
+  },
+  "Jolrael, Empress of Beasts": {
+    "reason": "wording",
+    "note": "\"In addition to their other types\" says the lands are still lands, \"base power and toughness 3/3\" is what becoming 3/3 creatures sets, and the lands a player controls are all of them.",
+    "missing": [
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }

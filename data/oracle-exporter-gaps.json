@@ -15963,5 +15963,47 @@
     "card": "Valiant Endeavor",
     "scenario": "generated 3: cast from hand with regeneration shields",
     "gap": "Vellum's payment taps the caster's Dryad Arbor for mana. The exporter does not tell XMage which lands paid, and XMage leaves that Dryad Arbor untapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vhati il-Dal",
+    "scenario": "generated 7: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "XMage asks Vhati il-Dal's power-or-toughness choice as a yes-or-no question, and the script queues it as a branch pick, which XMage never consumes: it answers yes and sets power. The Forge run reports no failure."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vhati il-Dal",
+    "scenario": "generated 10: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "XMage asks Vhati il-Dal's power-or-toughness choice as a yes-or-no question, and the script queues it as a branch pick, which XMage never consumes: it answers yes and sets power. The Forge run reports no failure."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vhati il-Dal",
+    "scenario": "generated 16: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks Vhati il-Dal's power-or-toughness choice as a yes-or-no question, and the script queues it as a branch pick, which XMage never consumes: it answers yes and sets power. The Forge run reports no failure."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vhati il-Dal",
+    "scenario": "generated 19: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks Vhati il-Dal's power-or-toughness choice as a yes-or-no question, and the script queues it as a branch pick, which XMage never consumes: it answers yes and sets power. The Forge run reports no failure."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lithophage",
+    "scenario": "generated 13: wait for a step on the battlefield",
+    "gap": "The script queues a skipped choice for the second player, and XMage asks that player nothing about Lithophage's sacrifice, so the answer is left over. The Forge run reports no failure."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bog Witch",
+    "scenario": "discarding a card turns one black mana into three",
+    "gap": "The oracle script cannot activate Bog Witch's mana ability, whose cost has mana and a discard."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bog Witch",
+    "scenario": "discarding a card turns one black mana into three",
+    "gap": "The oracle script cannot activate Bog Witch's mana ability, whose cost has mana and a discard."
   }
 ]
