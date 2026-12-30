@@ -47,6 +47,23 @@ impl ManaRestriction {
         rider: None,
     };
 
+    /// "Spend this mana only to cast monocolored spells of that color", where the mana is of the
+    /// color its source chose as it entered. "A monocolored object is exactly one of the five
+    /// colors" ([CR 105.2a]), so a multicolored spell that has the color is refused.
+    ///
+    /// [CR 105.2a]: https://yawgatog.com/resources/magic-rules/#R1052a
+    pub const fn chosen_monocolor() -> ManaRestriction {
+        ManaRestriction {
+            cast: Filter::All(&[
+                Filter::ColorCount(1),
+                Filter::Chosen(crate::ChosenKind::Color),
+            ]),
+            from: ZoneSet::ALL,
+            also: AlsoPays::Nothing,
+            rider: None,
+        }
+    }
+
     /// Whether the mana may be spent on anything and does nothing itself to what it is spent on:
     /// an ability of its source only asks which spells were cast with it
     /// ([`Rider::WheneverCast`]). The text of such a mana ability is "{T}: Add {U}" alone.

@@ -118,7 +118,8 @@ with_first_capabilities! {
     /// with a chosen name ([`vellum_card::Act::ActivatesMana`]), so each such activation is matched against the
     /// game's act triggers.
     WatchesManaActivations = 281,
-    /// An ability restricts which mana can pay for its {X} symbols.
+    /// An ability restricts which mana can pay for its {X} symbols, or for its whole cost
+    /// ([`vellum_card::Ability::spends_only_mana_of_chosen_color`]).
     SpendOnlyOnX = 282,
     /// A card asks how much damage it dealt this turn to anything
     /// ([`vellum_card::Amount::DamageBySourceThisTurn`]), so all damage dealt is added up for its

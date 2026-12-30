@@ -16,6 +16,8 @@ use crate::layout::Layout;
 use crate::state::{CastKind, CastStep, Casting, StackEntry, State};
 use crate::table::{Capability, GameTable};
 
+use super::restricted_x;
+
 /// The mana in the cost of activating `a`, the ability `entry` that `c` puts on the stack, X at
 /// its announced value, with the increases and before the reductions of generic mana (see
 /// CR 601.2f). The ability's own reduction on a condition, which takes symbols too, is taken
@@ -352,6 +354,7 @@ fn changed_mana<L: Layout>(
             && let Some((x, _)) = with
         {
             restrict_x(&mut cost, ability.cost(), x, 0)?;
+            restricted_x::ask_for_chosen_color(s, slot, ability, &mut cost)?;
         }
         return Ok(cost);
     }
@@ -391,6 +394,7 @@ fn changed_mana<L: Layout>(
         && let Some((x, _)) = with
     {
         restrict_x(&mut cost, ability.cost(), x, reduction)?;
+        restricted_x::ask_for_chosen_color(s, slot, ability, &mut cost)?;
     }
     Ok(cost)
 }

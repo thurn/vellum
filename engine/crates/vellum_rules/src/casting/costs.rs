@@ -52,7 +52,7 @@ pub(super) use options::{From, Only, option_sets, window_sets};
 pub(super) use payability::Payability;
 pub(super) use picks::{graveyard_start, remember_cost_pick};
 use reductions::optional_spell_cost;
-pub(super) use restricted_x::symbols_of_x;
+pub(super) use restricted_x::{lacks_chosen_color, symbols_of_x};
 pub(crate) use x_range::{spell_least_x, within_x_max, x_range_start};
 
 /// Whether the spell of `entry`, cast with no payment of its mana cost if `free`, announces
@@ -439,6 +439,11 @@ fn raised_by_symbol<L: Layout>(
             less_symbols_paid::<L>(&mut cost, c);
             if t.can(Capability::SpendOnlyOnX) && !c.pays_nothing() {
                 activations::restrict_x(&mut cost, a.cost(), entry.x.to_u64(), reduction)?;
+            }
+            if t.can(Capability::SpendOnlyOnX)
+                && let Some(source) = entry.source()
+            {
+                restricted_x::ask_for_chosen_color(s, source.slot, a, &mut cost)?;
             }
             cost
         }

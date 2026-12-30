@@ -478,6 +478,9 @@ pub(super) fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let Ok(cost) = super::super::costs::activation_mana_at(s, t, now.player, slot, a, x, 0) else {
         return false;
     };
+    if super::super::costs::lacks_chosen_color(s, t, slot, a, cost) {
+        return false;
+    }
     activation_pays(s, t, now, slot, ability, a, cost, x, 0, None)
         || (t.can(Capability::CostChoices) && some_choice_pays(s, t, now, slot, ability, a, x))
 }

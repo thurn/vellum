@@ -422,6 +422,10 @@ impl Ctx {
             if (self.wording).is_some_and(|wording| wording.names_and_spells()) {
                 spells = spells.replace(" or ", " and ");
             }
+            // The color of the mana, which the sentence before named.
+            if made.contains("of the chosen color") {
+                spells = spells.replace("of the chosen color", "of that color");
+            }
             return format!("Spend this mana only to cast {spells}.");
         }
         format!("Spend this mana only to cast {spell}{rider}.")
@@ -546,11 +550,15 @@ impl Ctx {
     }
 }
 
-/// Whether the text that adds the mana adds two or more: "Add {C}{C}" or "add three mana".
+/// Whether the text that adds the mana adds two or more: "Add {C}{C}", "add three mana" or "add four
+/// mana".
 fn adds_several(made: &str) -> bool {
     made.split_once("dd ").is_some_and(|(_, what)| {
         let what = what.split('.').next().unwrap_or(what);
-        what.contains("}{") || what.starts_with("two mana") || what.starts_with("three mana")
+        what.contains("}{")
+            || ["two mana", "three mana", "four mana"]
+                .iter()
+                .any(|several| what.starts_with(several))
     })
 }
 

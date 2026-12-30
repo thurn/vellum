@@ -55,6 +55,9 @@ impl Ctx {
             text.push(' ');
             text.push_str(&super::words::x_spending_restriction(color));
         }
+        if ability.spends_only_mana_of_chosen_color() {
+            text.push_str(" Spend only mana of the chosen color to activate this ability.");
+        }
         let refuses_zero = ability.least_x() > 0 && !removes_one_or_more(ability);
         text.push_str(match (ability.refuses_copies(), refuses_zero) {
             (true, true) => " This ability can't be copied and X can't be 0.",

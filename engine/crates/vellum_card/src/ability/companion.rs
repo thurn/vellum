@@ -213,6 +213,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity

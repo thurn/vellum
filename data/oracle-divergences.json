@@ -19222,5 +19222,62 @@
       "\"While a double-faced permanent has its front face up, it has only ",
       "the characteristics of its front face.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Throne of Eldraine",
+    "scenario": [
+      "Life pays for none of the {3} that only mana of the chosen black may ",
+      "pay for"
+    ],
+    "reason": [
+      "XMage replaces the generic {3} with {B}{B}{B}, so K'rrik, Son of ",
+      "Yawgmoth lets its controller pay life for mana that is still generic ",
+      "in the cost."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/t/ThroneOfEldraine.java",
+      "#ThroneOfEldraineAdjuster.prepareCost"
+    ],
+    "cr": [
+      "CR 107.4b (https://yawgatog.com/resources/magic-rules/#R1074b): ",
+      "\"Numerical symbols (such as {1}) and variable symbols (such as {X}) ",
+      "represent generic mana in costs. Generic mana in costs can be paid ",
+      "with any type of mana. For more information about {X}, see rule ",
+      "107.3.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Throne of Eldraine",
+    "scenario": [
+      "What raises the cost of the draw is paid with the chosen color too"
+    ],
+    "reason": [
+      "XMage asks for the chosen color for the printed {3} alone and adds the ",
+      "{2} of Suppression Field afterwards, so mana of another color pays for ",
+      "part of activating the ability."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/t/ThroneOfEldraine.java",
+      "#ThroneOfEldraineAdjuster.prepareCost"
+    ],
+    "cr": [
+      "CR 601.2f (https://yawgatog.com/resources/magic-rules/#R6012f): \"The ",
+      "player determines the total cost of the spell. Usually this is just ",
+      "the mana cost. Some spells have additional or alternative costs. Some ",
+      "effects may increase or reduce the cost to pay, or may provide other ",
+      "alternative costs. Costs may include paying mana, tapping permanents, ",
+      "sacrificing permanents, discarding cards, and so on. The total cost is ",
+      "the mana cost or alternative cost (as determined in rule 601.2b), plus ",
+      "all additional costs and cost increases, and minus all cost ",
+      "reductions. If multiple cost reductions apply, the player may apply ",
+      "them in any order. If the mana component of the total cost is reduced ",
+      "to nothing by cost reduction effects, it is considered to be {0}. It ",
+      "can't be reduced to less than {0}. Once the total cost is determined, ",
+      "any effects that directly affect the total cost are applied. Then the ",
+      "resulting total cost becomes 'locked in.' If effects would change the ",
+      "total cost after this time, they have no effect.\""
+    ]
   }
 ]

@@ -44,6 +44,9 @@ pub(in crate::ability) enum OfKind {
     /// produced may be spent to cast this spell ([`Ability::spend_only_mana_from`],
     /// [`Ability::spend_only_mana_from_basic_lands`]).
     SpendOnlyManaFrom(Types, Supertypes),
+    /// Activated abilities: only mana of the color chosen for the permanent may be spent to
+    /// activate it ([`Ability::spend_only_mana_of_chosen_color`]).
+    SpendOnlyChosenColor,
     /// Static abilities: permission to cast this card from the named zone.
     CastSelfFrom(Zone),
     /// Static abilities of a land card: "you may play this card from [zone]"

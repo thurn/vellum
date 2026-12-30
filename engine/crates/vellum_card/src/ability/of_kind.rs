@@ -60,6 +60,7 @@ impl OfKind {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -148,6 +149,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::Affinity
             | OfKind::Undaunted
             | OfKind::Toxic(_)
@@ -270,6 +272,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -365,6 +368,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -441,6 +445,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -569,6 +574,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -621,6 +627,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -678,6 +685,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -735,6 +743,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
+            | OfKind::SpendOnlyChosenColor
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
