@@ -14,8 +14,11 @@ use crate::tokens::{FOOD, TREASURE};
 
 pub static CARD: CardDef = Printed::NukaColaVendingMachine
     .abilities(&[
-        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
-            .effect(&create_tokens(you(), &FOOD, 1)),
+        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP])).effect(&create_tokens(
+            you(),
+            &FOOD,
+            1,
+        )),
         Ability::triggered(
             &const {
                 Trigger::sacrifices(
