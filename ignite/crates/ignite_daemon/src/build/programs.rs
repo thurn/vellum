@@ -24,6 +24,11 @@
 //! had its hash when its build ended is kept for this, which its file `verified` says: an edit
 //! during a build can put newer code under an older hash. Any other snapshot that
 //! nothing holds is deleted when a newer one is published or its last holder lets go.
+//!
+//! Deleting any output directory of a tree to make disk room forgets every build recorded there,
+//! but leaves the snapshots. A landing then takes the newest one again when its inputs match. On
+//! December 29, 2026, a landing spent 6 minutes after such cleanups on building the scenario
+//! runner again for the commit it had already built it for.
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -449,16 +454,24 @@ impl super::BuildManager {
     /// again when it was built from the same inputs. It waits for no build and holds its locks
     /// only while it writes a few small files, and an error or a busy tree only means that the
     /// product is built.
+    ///
+    /// The newest snapshot itself answers when the tree's builds were forgotten after it was
+    /// made, but only for a landing, tip or idle check. An agent's own request runs Cargo, whose
+    /// outputs its next edit compiles from and may just have been deleted.
     pub(super) fn restores_programs(&self, plan: &Plan) -> bool {
         if plan.product.programs.is_empty() || plan.measurement.is_some() {
             return false;
         }
         let all = directory(&plan.path).join(&plan.request.product);
-        // Most requests have no earlier snapshot at their inputs, and they take no lock.
-        if !matches!(earlier_at(&all, &plan.hash), Ok(Some(_))) {
+        let find = match crate::steps::class() {
+            Some(Class::Land | Class::Tip | Class::Idle) => verified_at,
+            _ => earlier_at,
+        };
+        // Most requests have no snapshot at their inputs, and they take no lock.
+        if !matches!(find(&all, &plan.hash), Ok(Some(_))) {
             return false;
         }
-        self.restore_earlier(plan, &all).unwrap_or_else(|error| {
+        self.restore_from(plan, &all, find).unwrap_or_else(|error| {
             eprintln!(
                 "ignite: cannot use the earlier programs of {} in {}: {error}",
                 plan.request.product, plan.request.tree
@@ -575,7 +588,13 @@ impl super::BuildManager {
         Ok(true)
     }
 
-    fn restore_earlier(&self, plan: &Plan, all: &Path) -> io::Result<bool> {
+    /// Records that the tree holds the snapshot that `find` names in `all`.
+    fn restore_from(
+        &self,
+        plan: &Plan,
+        all: &Path,
+        find: fn(&Path, &InputHash) -> io::Result<Option<String>>,
+    ) -> io::Result<bool> {
         // A cleanup holds this lock alone while it deletes the tree's snapshots.
         let cleanup = crate::trees::command_lock(&plan.path)?;
         if cleanup.try_lock_shared().is_err() {
@@ -592,19 +611,21 @@ impl super::BuildManager {
         if state.flights.keys().any(|(other, _)| other == request) {
             return Ok(false);
         }
-        let Some(name) = earlier_at(all, &plan.hash)? else {
+        let Some(name) = find(all, &plan.hash)? else {
             return Ok(false);
         };
         // A daemon that stops between these steps must not find the replaced snapshot's hash
         // recorded for this one.
         state.held.remove(request);
         self.store_change(request, &plan.hash, &super::store::Change::NotHeld);
-        // Taken off the list first, so that it does not count against the others kept.
-        let mut names = earlier(all)?;
-        names.retain(|other| *other != name);
-        keep_earlier(all, &names)?;
-        set_aside(all)?;
-        fs::write(all.join(LATEST), name)?;
+        if named(all, LATEST)?.as_ref() != Some(&name) {
+            // Taken off the list first, so that it does not count against the others kept.
+            let mut names = earlier(all)?;
+            names.retain(|other| *other != name);
+            keep_earlier(all, &names)?;
+            set_aside(all)?;
+            fs::write(all.join(LATEST), name)?;
+        }
         state.failed.remove(request);
         state.hold(request.clone(), plan.hash.clone());
         self.store_change(request, &plan.hash, &super::store::Change::Held);

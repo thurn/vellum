@@ -5775,5 +5775,10 @@
     "label": "A build of the engine's tests no longer compiles eight libraries a second time as test programs that hold no tests (`vellum_card_shared`, `vellum_console`, `vellum_exhaust`, `vellum_messages`, `vellum_messages_build`, `vellum_module`, `vellum_module_testing` and `vellum_scenario_types`). A build of the whole engine side compiles 8 fewer units, 5 of which every change to the card vocabulary had rebuilt. The same tests run.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing no longer builds the scenario runner or another copied program again for the same inputs after a disk cleanup deleted build outputs in its tree. The cleanup made Ignite forget every build of the tree, though the copied programs were still there. In a fixture of two landing passes with the same program inputs, the second pass runs no build instead of one, and a changed card or rule still builds. On December 29, 2026, one landing spent 371 seconds on such a repeat after two cleanups.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

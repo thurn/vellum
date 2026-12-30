@@ -1590,7 +1590,10 @@ Rules for trees:
   inputs uses that copy instead of a build, so a landing that compares its
   change with its base and then checks the unchanged change again builds each
   side once, and builds of other inputs in between do not cost it that copy. A
-  copy whose inputs changed during its build is never used this way. A tree's
+  copy whose inputs changed during its build is never used this way. Deleting
+  output directories for disk room makes Ignite forget the tree's builds but can
+  leave the copies, and then a landing, tip or idle check with the newest copy's
+  inputs uses it too. A tree's
   size and its cleanups include the copies, and blocks shared with the outputs
   count once. A product with `program_scope = "machine"` also shares its copies
   between trees, so its programs must need no path of the checkout that built

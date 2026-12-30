@@ -148,3 +148,48 @@ fn a_landing_reclaims_an_idle_target_before_waiting_on_an_unrelated_check() {
     assert!(short.holds(PACK[0]));
     assert!(!short.holds(PACK[1]));
 }
+
+/// Deleting one product's outputs forgets every build of the tree, though the copied programs
+/// are still there. An agent's request still runs Cargo, and so does a landing's for programs
+/// whose inputs changed during their build.
+#[test]
+fn a_landing_keeps_its_programs_when_a_cleanup_forgets_the_trees_builds() {
+    use crate::build::programs;
+    use crate::build::tests::programs_tests::{tool_contents_for_check, write_tool};
+    use crate::steps::{Kind, Steps, Work};
+
+    let steps = Steps::new(Arc::new(ignite_core::time::SystemClock));
+    for (class, verified, kept) in [
+        (Class::Land, true, true),
+        (Class::Agent, true, false),
+        (Class::Land, false, false),
+    ] {
+        let work = Work {
+            class: Some(class),
+            ..Work::default()
+        };
+        let activity = steps.begin(Kind::Verb("land".to_owned()), work);
+        let _entered = activity.enter();
+        let f = fixture(&format!("discard-keeps-programs-{class:?}-{verified}"), false);
+        let build = |live: &str| {
+            write_tool(&f.dir, live);
+            let before = f.launched_builds();
+            f.manager.ensure(&tree(), "programs", &[]);
+            (f.launched_builds() - before, tool_contents_for_check(&f.dir))
+        };
+        assert_eq!(build("first"), (1, "first".into()));
+        if !verified {
+            let all = programs::directory(&f.dir).join("programs");
+            let name = fs::read_to_string(all.join("latest")).unwrap();
+            fs::remove_file(all.join(name).join("verified")).unwrap();
+        }
+        f.manager.forget(&tree());
+        let expected = if kept { (0, "first") } else { (1, "again") };
+        let (builds, ran) = build("again");
+        assert_eq!((builds, ran.as_str()), expected, "{class:?} {verified}");
+
+        f.manager.forget(&tree());
+        f.set_program_input('4');
+        assert_eq!(build("edited"), (1, "edited".into()), "{class:?}");
+    }
+}

@@ -376,3 +376,35 @@ fn programs_with_other_features_are_built_apart_and_once() {
     assert_eq!(runs(&world, "player"), CARDS_V1);
     assert_eq!(runs(&world, "dump"), format!("{CARDS_V1}window"));
 }
+
+/// Between two passes of a landing, `staging` gains a file that no program reads and a cleanup
+/// for disk room forgets the tree's builds. The second pass used to link both programs again.
+#[test]
+fn a_second_pass_after_a_cleanup_links_only_programs_whose_inputs_changed() {
+    use crate::steps::{Kind, Steps, Work};
+
+    let steps = Steps::new(std::sync::Arc::new(ignite_core::time::SystemClock));
+    let work = Work {
+        class: Some(Class::Land),
+        ..Work::default()
+    };
+    let activity = steps.begin(Kind::Verb("land".to_owned()), work);
+    let _entered = activity.enter();
+    let gates = Gates::new(&manifest());
+    let tree = TreeId::new("tree-01").unwrap();
+    let land = |path: &str, dir: &str, text: &str, version| {
+        change_file(&gates.world, path, dir, text, version);
+        gates.builds.forget(&tree);
+    };
+    let first = gates.run(CARDS_V1);
+    fs::create_dir_all(gates.world.dir.join("docs")).unwrap();
+    land("docs/notes.md", "docs", "Unrelated.", 'b');
+    assert_eq!([first, gates.run(CARDS_V1)], [1, 0]);
+
+    // A card and then a rule that landed meanwhile are in the program the checks run.
+    land("game/cards/src/lib.rs", "game/cards", CARDS_CODE, 'c');
+    assert_eq!(gates.run(CARDS_CODE), 1);
+    let rule = "pub fn core() { let _ = 2; }\n";
+    land("game/core/src/lib.rs", "game/core", rule, 'd');
+    assert_eq!(gates.run(CARDS_CODE), 1);
+}
