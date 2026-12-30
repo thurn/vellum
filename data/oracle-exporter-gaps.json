@@ -680,6 +680,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Stitcher Geralf",
+    "scenario": "Stitcher Geralf exiles two creature cards of the two mills",
+    "gap": "XMage takes Stitcher Geralf's two creature cards as one target choice. The exporter writes Vellum's two separate picks, so XMage exiles only the first. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stitcher Geralf",
+    "scenario": "Stitcher Geralf mills all three players",
+    "gap": "XMage takes Stitcher Geralf's two creature cards as one target choice. The exporter writes Vellum's two separate picks, so XMage exiles only the first. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Stitcher Geralf",
+    "scenario": "Stitcher Geralf with empty libraries makes a 0/0 that dies",
+    "gap": "XMage asks for a target choice with no card to choose, where Vellum asks nothing, so the exporter writes no answer. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Taigam, Sidisi's Hand",
     "scenario": "generated 140: pay exact targeted cost for ability 2 on the battlefield",
     "gap": "The exporter does not answer XMage's choice for Taigam's upkeep look at the top three cards in the form XMage's test player expects. Forge plays the scenario."

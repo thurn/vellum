@@ -239,6 +239,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     your_cards_exiled::BY_CARD,
     delved_keywords::BY_CARD,
     exiled_by_type::BY_CARD,
+    revealed_groups::BY_CARD,
     destroyed_reveals::BY_CARD,
     left_this_way::BY_CARD,
     processing::BY_CARD,

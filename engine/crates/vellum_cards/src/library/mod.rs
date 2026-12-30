@@ -424,6 +424,7 @@ mod returned_transformed;
 mod reveal_all_matching;
 mod reveal_or_pay;
 mod revealed_copies;
+mod revealed_groups;
 mod revealed_names;
 mod revealed_power;
 pub mod ring_triggers;
