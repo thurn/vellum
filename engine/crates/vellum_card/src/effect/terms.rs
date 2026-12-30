@@ -313,7 +313,8 @@ pub struct CastTerms {
     /// "You may play one of those cards": the most spells cast and lands played under the permissions
     /// one instruction gives, over all its cards ([`CastTerms::once`], [`CastTerms::up_to`]).
     pub max_casts: Option<u8>,
-    /// "If you do, it has affinity for artifacts" ([`CastTerms::with_affinity`]).
+    /// "If you do, it has affinity for artifacts" ([`CastTerms::with_affinity`]), or "that spell has
+    /// undaunted" ([`CastTerms::with_undaunted`]).
     pub affinity: Option<Lowers>,
     /// "If able": the player can't decline ([`crate::effect::build::cast_if_able_free`]).
     pub mandatory: bool,

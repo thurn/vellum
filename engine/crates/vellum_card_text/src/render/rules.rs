@@ -535,7 +535,14 @@ impl Ctx {
             }
             // "You may cast creature spells from the top of your library."
             Governed::CastFromLibraryTop { spells, pay_life } => {
-                return self.cast_from_library_top(rule.players, spells, pay_life);
+                let text = self.cast_from_library_top(rule.players, spells, pay_life);
+                return if rule.when == When::AsInstant {
+                    format!(
+                        "{text}. If {who} cast a spell this way, {who} may cast it as though it had flash"
+                    )
+                } else {
+                    text
+                };
             }
             what @ (Governed::CastFromLibraryTopOnceEachTurn { .. }
             | Governed::PlayFromLibraryTopOnceEachTurn { .. }

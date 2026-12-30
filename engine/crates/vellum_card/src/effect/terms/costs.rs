@@ -203,8 +203,40 @@ impl CastTerms {
         }
     }
 
+    /// These terms, with "that spell has undaunted" ([CR 702.125a]): "Undaunted means “This spell
+    /// costs {1} less to cast for each opponent you have.”" The spell has it beside any undaunted
+    /// or affinity of its own. It is counted once, as the total cost is determined (see CR 601.2f),
+    /// so a player who leaves the game later changes nothing. It is kept where an affinity that a
+    /// permission gives is, so terms never say both. Durnan of the Yawning Portal.
+    ///
+    /// [CR 702.125a]: https://yawgatog.com/resources/magic-rules/#R702125a
+    #[must_use]
+    pub const fn with_undaunted(self) -> CastTerms {
+        CastTerms {
+            affinity: Some(Lowers(&crate::continuous::UNDAUNTED)),
+            ..self
+        }
+    }
+
+    /// Whether the spell cast under these terms has undaunted ([`CastTerms::with_undaunted`]).
+    #[must_use]
+    pub const fn gives_undaunted(&self) -> bool {
+        match self.given_affinity() {
+            Some(rule) => matches!(
+                rule.what,
+                crate::Governed::SpellCosts {
+                    change: crate::SpellCost::LessBy(crate::Amount::PlayerCount(
+                        crate::Players::EachOpponent
+                    )),
+                    ..
+                }
+            ),
+            None => false,
+        }
+    }
+
     /// The affinity that the spell cast under these terms has, if they give it one
-    /// ([`CastTerms::with_affinity`]).
+    /// ([`CastTerms::with_affinity`]), or its undaunted ([`CastTerms::with_undaunted`]).
     #[must_use]
     pub const fn given_affinity(&self) -> Option<&'static RuleChange> {
         if let Some(Lowers(rule)) = self.affinity {

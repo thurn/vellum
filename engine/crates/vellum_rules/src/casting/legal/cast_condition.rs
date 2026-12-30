@@ -5,11 +5,13 @@
 use vellum_card::Supertypes;
 
 use super::super::timing::{
-    flash_cost_fits, instant_speed, others_give_instant_speed, sorcery_timing,
+    flash_cost_fits, instant_speed, only_library_gives_flash, others_give_instant_speed,
+    sorcery_timing,
 };
 use super::granted::cost_as_instant;
+use super::library_top::face_costs_life;
 use super::ways::free_as_instant;
-use crate::state::RuleKind;
+use crate::state::{RuleKind, Zone};
 use crate::table::Capabilities;
 
 use super::{
@@ -164,8 +166,19 @@ fn pays_for_flash_if_needed<L: Layout>(
             || costs.is_free() && free_as_instant(s, t, player, slot, face)
             || t.can(Capability::KeyedCostRule) && cost_as_instant(s, t, player, slot, face, costs)
     };
+    // "If you cast a spell this way": not one cast from there for life, or for a cost beside its others,
+    // which is the way of another permission.
+    let another_permission = || {
+        t.can(Capability::LibraryTop)
+            && s.object(slot).zone() == Zone::Library
+            && (costs.added_way().is_some()
+                || costs.is_free() && face_costs_life(s, t, player, slot, face))
+    };
     !t.can(Capability::FlashConditions)
         || flash_cost_fits(s, t, player, slot, face, costs, otherwise)
+            && !(another_permission()
+                && !otherwise()
+                && only_library_gives_flash(s, t, player, slot, face))
 }
 
 /// The cards with a face the player may cast at this time, before checking costs.

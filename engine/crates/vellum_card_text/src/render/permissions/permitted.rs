@@ -240,6 +240,9 @@ impl Ctx {
         };
         let mut clauses = vec![format!("{before}{cast}")];
         clauses.extend(self.costs_more(terms));
+        if terms.gives_undaunted() {
+            clauses.push("that spell has undaunted".to_owned());
+        }
         clauses.extend(super::super::cast_extras::entering_tapped(terms, several));
         if terms.any_mana {
             super::super::top_cards::spend_any_mana(&mut clauses, several);

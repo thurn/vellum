@@ -363,6 +363,11 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
     }
 }
 
+/// Undaunted ([`crate::Ability::undaunted`]): "This spell costs {1} less to cast for each opponent
+/// you have."
+pub static UNDAUNTED: RuleChange =
+    RuleChange::costs_less_for_each(&Amount::PlayerCount(Players::EachOpponent));
+
 /// Affinity for artifacts ([`crate::Ability::affinity`]): "This spell costs {1} less to cast
 /// for each artifact you control."
 pub static AFFINITY_FOR_ARTIFACTS: RuleChange =

@@ -83,6 +83,15 @@ was not found and fixed in the same session. Newest first.
   and `each_token_of_a_stack_causes_its_own_ability_once` in
   `vellum_rules_tests`.
 
+- Elsha of the Infinite lets a noncreature spell be cast from the top of the
+  library as though it had flash. While the card was being written, a sorcery
+  could also be cast in an opponent's turn for life, by the permission of
+  Bolas's Citadel, which says nothing of flash. The timing check asked whether
+  any permission gives flash, not whether the one used does. The check of each
+  way to cast now refuses a way that Elsha's permission doesn't offer. Guard:
+  Elsha's scenario with Bolas's Citadel in
+  `engine/crates/vellum_cards/src/library/restricted_plays.rs`.
+
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the

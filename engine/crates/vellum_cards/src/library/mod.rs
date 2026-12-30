@@ -443,6 +443,7 @@ pub mod replicate_tapping;
 pub mod resolution_effects;
 pub mod resolving_choices;
 pub mod restricted_damage;
+mod restricted_plays;
 pub mod results_passed_on;
 pub mod retarget;
 mod returned_and_turned_up;

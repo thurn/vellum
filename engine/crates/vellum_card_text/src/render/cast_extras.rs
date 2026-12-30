@@ -162,6 +162,24 @@ impl Ctx {
         Some(format!("each exiled card you own with {counter} on it"))
     }
 
+    /// "Once during each of your turns, you may play a land or cast a permanent spell from among cards in
+    /// your graveyard that were put there from your library this turn"
+    /// ([`Ability::play_one_from_graveyard_each_turn_among`]).
+    pub(super) fn play_one_among_graveyard(&mut self, among: &crate::EachTurnAmong) -> String {
+        let spell = self.noun(among.spells, Kind::Spell).indefinite(Kind::Spell);
+        let kind = Kind::Card(Some(Zone::Graveyard));
+        let cards = self.noun(among.cards, kind).plural(kind);
+        // The graveyard is yours, so the library is too.
+        let there = super::zone_moves::put_there(among.cards, true)
+            .map_or_else(String::new, |there| {
+                format!(" {}", there.replace("their library", "your library"))
+            });
+        format!(
+            "once during each of your turns, you may play a land or cast {spell} from among {cards} in \
+             your graveyard{there}"
+        )
+    }
+
     /// "You may cast an artifact spell from among them this turn. If you do, it has affinity for
     /// artifacts" ([`CastTerms::with_affinity`]).
     fn one_with_affinity(

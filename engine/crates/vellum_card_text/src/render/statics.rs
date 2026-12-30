@@ -116,6 +116,8 @@ impl Ctx {
             )
         } else if let Some(among) = ability.plays_among_graveyards() {
             (None, self.play_among_graveyards(among))
+        } else if let Some(among) = ability.plays_one_among_graveyard() {
+            (None, self.play_one_among_graveyard(among))
         } else if let Some(terms) = ability.graveyard_cast_terms() {
             (None, self.cast_from_graveyard_each_turn_paying(terms))
         } else if let Some(spells) = ability.graveyard_cast() {

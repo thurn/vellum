@@ -253,7 +253,8 @@ pub(crate) fn others_give_instant_speed<L: Layout>(
 /// graveyard, you may cast this spell as though it had flash." or "Colossal Rattlewurm has
 /// flash as long as you control a Desert.", see CR 113.6b), read in whatever zone it is cast
 /// from, or for the permanent that exiled the card and says so of it
-/// ([`super::exiled::permission`]). Out of line: only a game with such a card comes here.
+/// ([`super::exiled::permission`]), or for a permission to cast it from the top of a library that
+/// says so ([`super::legal::library_as_instant`]). Out of line: only a game with such a card comes here.
 #[cold]
 #[inline(never)]
 fn flash_of_its_own<L: Layout>(
@@ -263,12 +264,10 @@ fn flash_of_its_own<L: Layout>(
     face: &Face,
     player: Seat,
 ) -> bool {
-    // The target is chosen later, among those that give it flash ([`needs_flash_target`]).
-    face.flash_if_targeting().is_some()
-        || face
-            .flash_if
-            .is_some_and(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
+    flash_if_holds(s, t, player, slot, face)
         || flash_of_its_abilities(s, t, slot, face, player)
+        || (t.can(Capability::LibraryTop)
+            && super::legal::library_as_instant(s, t, player, slot, face))
 }
 
 /// [`flash_of_its_own`] but for [`Face::flash_if`].
@@ -308,6 +307,39 @@ fn adds_flash_to_itself<L: Layout>(
                 .as_ref()
                 .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
     })
+}
+
+/// Whether nothing but a permission to cast it from the top of the library as though it had flash
+/// ([`super::legal::library_as_instant`]) lets `player` cast the card in `slot` as `face` now, so that
+/// no other permission to cast it from there does.
+#[cold]
+#[inline(never)]
+pub(super) fn only_library_gives_flash<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    !in_time_without_a_permission(s, t, player, slot, face, 0)
+        && !flash_if_holds(s, t, player, slot, face)
+        && !pays_for_flash(s, t, slot, face, player)
+        && super::legal::library_as_instant(s, t, player, slot, face)
+}
+
+/// Whether what the face itself says of flash ([`Face::flash_if`]) holds, or may by its target.
+fn flash_if_holds<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    // The target is chosen later, among those that give it flash ([`needs_flash_target`]).
+    face.flash_if_targeting().is_some()
+        || face
+            .flash_if
+            .is_some_and(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
 }
 
 /// The largest X that may be announced for the spell in `slot`, on the stack and cast as
@@ -359,11 +391,28 @@ pub(super) fn needs_flash_target<L: Layout>(
         && !in_time_without_its_condition(s, t, player, slot, face, itself)
 }
 
-/// Whether `player` may cast the card in `slot` as `face` now without [`Face::flash_if`], with
-/// `itself` 1 once the spell is on the stack and 0 before.
+/// [`in_time_without_a_permission`], or for a permission to cast it from the top of the library as
+/// though it had flash.
 #[cold]
 #[inline(never)]
 fn in_time_without_its_condition<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    itself: usize,
+) -> bool {
+    in_time_without_a_permission(s, t, player, slot, face, itself)
+        || (t.can(Capability::LibraryTop)
+            && super::legal::library_as_instant(s, t, player, slot, face))
+}
+
+/// Whether `player` may cast the card in `slot` as `face` now without [`Face::flash_if`] or the
+/// permission to cast it from where it is, with `itself` 1 once the spell is on the stack and 0 before.
+#[cold]
+#[inline(never)]
+fn in_time_without_a_permission<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,

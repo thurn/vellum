@@ -158,6 +158,13 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         )),
         Capability::LibraryTop,
     );
+    // "If you cast a spell this way, you may cast it as though it had flash."
+    // The choices made once the spell is on the stack ask whether it was cast so.
+    if matches!(rule.what, Governed::CastFromLibraryTop { .. })
+        && matches!(rule.when, vellum_card::When::AsInstant)
+    {
+        found |= Capability::FlashConditions.bit() | Capability::RemembersCastZone.bit();
+    }
     found |= Capabilities::when(
         rule.what.graveyard_casts().is_some(),
         Capability::CastsFromGraveyard,

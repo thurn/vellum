@@ -228,6 +228,18 @@
     "gap": "The harness's script reports 'Forge did not play' Kaervek's Spite: Forge never puts the spell on the stack with its additional cost of sacrificing every permanent (Sac<All/Permanent>), as it does not for Soulblast. XMage plays this scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Kagha, Shadow Archdruid",
+    "scenario": "A creature cast under Raul leaves Kagha's one play for a land",
+    "gap": "XMage asks which of the two permissions the spell is cast under. Vellum uses the one for a spell alone without asking, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kagha, Shadow Archdruid",
+    "scenario": "A creature cast under Raul leaves Kagha's one play for a land",
+    "gap": "Forge's harness casts the spell under the first permission Forge lists, Kagha's, and can't name the other, so no permission is left for the land."
+  },
+  {
     "oracle": "forge",
     "card": "Ice Cauldron",
     "scenario": "The mana put in the Cauldron pays part of the exiled card's cost later",

@@ -114,7 +114,15 @@ pub(super) fn of_play(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             },
             When::AsUsual,
         ) => of_spells(lands, for_players(RuleKind::PlayLandsFrom)),
-        (Governed::CastFromLibraryTop { spells, .. }, When::AsUsual) => {
+        // "As though it had flash" is of a spell cast for its own costs under this permission.
+        (Governed::CastFromLibraryTop { spells, .. }, When::AsUsual)
+        | (
+            Governed::CastFromLibraryTop {
+                spells,
+                pay_life: false,
+            },
+            When::AsInstant,
+        ) => {
             if !of_library_casts_or_the_chosen_type(spells) {
                 return Err(Unchecked::Filter);
             }

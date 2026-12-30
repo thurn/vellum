@@ -257,6 +257,8 @@ pub(super) fn each_turn_saying(
 ) -> Vec<(&'static str, Kind, String, Ability)> {
     let play_or_cast = if ability.plays_among_graveyards().is_some() {
         Ability::play_from_graveyards_each_turn_among
+    } else if ability.plays_one_among_graveyard().is_some() {
+        Ability::play_one_from_graveyard_each_turn_among
     } else {
         Ability::cast_from_graveyard_each_turn_among
     };
@@ -306,6 +308,21 @@ pub(super) fn each_turn_saying(
             "a spell alone, from your graveyard".to_owned(),
             Ability::cast_from_graveyard_each_turn_among(among),
         ));
+    }
+    if let Some(among) = ability.plays_one_among_graveyard() {
+        let spell = Ability::cast_from_graveyard_each_turn_among(among);
+        let both = Ability::play_from_graveyards_each_turn_among(among);
+        for (name, ability) in [
+            ("a spell alone", spell),
+            ("a land and a spell, from any graveyard", both),
+        ] {
+            out.push((
+                "graveyard cast",
+                Kind::RuleGoverned,
+                name.to_owned(),
+                ability,
+            ));
+        }
     }
     out.push((
         "graveyard cast",

@@ -42,6 +42,10 @@
 //! Menagerie (creature spells) and Mystic Forge (artifact and colorless nonland spells)
 //! say it.
 //!
+//! Made with [`When::AsInstant`], "If you cast a spell this way, you may cast it as though it had
+//! flash.": the flash is of a spell cast under this permission alone, so a spell that only another
+//! permission accepts keeps its own timing. Never with `pay_life`. Elsha of the Infinite.
+//!
 //! With `pay_life`, "If you cast a spell this way, pay life equal to its mana value rather
 //! than pay its mana cost.": an alternative cost ([CR 118.9]), which the permission asks
 //! for, so the spell is cast from there for no other. X is 0 (see CR 107.3b). The cast is

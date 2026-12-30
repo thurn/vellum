@@ -364,7 +364,12 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
     }
     if terms.affinity.is_some() {
         let affinity = None;
-        out.push(("with no affinity", CastTerms { affinity, ..terms }));
+        let name = if terms.gives_undaunted() {
+            "without undaunted"
+        } else {
+            "with no affinity"
+        };
+        out.push((name, CastTerms { affinity, ..terms }));
     }
     if terms.spell.is_some() {
         let spell = None;

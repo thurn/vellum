@@ -46,6 +46,9 @@ pub(super) fn rules_in(rule: &RuleChange, is_static: bool) -> Vec<(Kind, String,
     // A cost or player rule is read independently of the timing field.
     let when = match rule.when {
         When::OnlyAsSorcery => Some(When::AsInstant),
+        When::AsInstant if matches!(rule.what, Governed::CastFromLibraryTop { .. }) => {
+            Some(When::AsUsual)
+        }
         When::AsInstant => Some(When::OnlyAsSorcery),
         When::Never => Some(When::AsUsual),
         When::AsUsual => None,

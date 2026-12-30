@@ -71,7 +71,7 @@ pub use shared::{
     next_spell_of_type_free_rule, payment_keyword,
 };
 pub(crate) use shared::{next_spell_costs_less_rule, next_spell_has_rule};
-pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
+pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost, UNDAUNTED};
 pub use when::When;
 
 /// What a [`RuleChange`] governs the timing of.

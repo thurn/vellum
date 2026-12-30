@@ -66,6 +66,7 @@ mod each_type;
 pub(super) use each_type::{asks, choose, decision};
 pub(super) mod keyed;
 mod marked;
+mod one_among;
 pub(super) use marked::to_cast_under;
 use marked::{Under, use_marking};
 pub(super) mod outside;
@@ -118,7 +119,7 @@ pub(super) fn permitter<L: Layout>(
     if s.turn().active() != player {
         return None;
     }
-    let (mut for_more, mut among, mut limited) = (None, None, None);
+    let (mut for_more, mut among, mut one_among, mut limited) = (None, None, None, None);
     for &slot in s.battlefield() {
         if s.controller(slot) != player || s.cast_from_graveyard_this_turn(slot) {
             continue;
@@ -142,6 +143,10 @@ pub(super) fn permitter<L: Layout>(
                 }
                 limited = limited.or(Some(slot));
             }
+            // It could let them play a land instead, so one for a spell alone is used before it.
+            Some((_, ability)) if ability.plays_one_among_graveyard().is_some() => {
+                one_among = one_among.or(Some(slot));
+            }
             Some((_, ability))
                 if matches!(ability.graveyard_cast_says(), EachTurnSays::Among(_)) =>
             {
@@ -151,6 +156,7 @@ pub(super) fn permitter<L: Layout>(
             None => {}
         }
     }
+    let among = among.or(one_among);
     if among.is_none() && limited.is_some() {
         limited
     } else {

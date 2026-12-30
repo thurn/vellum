@@ -23036,5 +23036,16 @@
     "extra": [
       "blocked"
     ]
+  },
+  "Izzet Chemister": {
+    "reason": "wording",
+    "note": "Every card exiled with Izzet Chemister is an instant or sorcery card, so \"cast any number of cards exiled with this creature\" is any number of spells from among them, and any number includes none, so the player may cast them.",
+    "missing": [],
+    "extra": [
+      "among",
+      "may",
+      "spell",
+      "you"
+    ]
   }
 }

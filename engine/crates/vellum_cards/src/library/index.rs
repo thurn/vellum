@@ -177,6 +177,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     damage::BY_CARD,
     damage_and_life::BY_CARD,
     restricted_damage::BY_CARD,
+    restricted_plays::BY_CARD,
     damage_at_once::BY_CARD,
     damage_life_floors::BY_CARD,
     deck_colors::BY_CARD,

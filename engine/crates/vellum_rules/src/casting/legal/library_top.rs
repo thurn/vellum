@@ -9,7 +9,7 @@
 
 use vellum_card::{
     Castings, ChosenKind, CounterKind, Filter, Governed, Keywords, Modification, Stat, StatValue,
-    Types, Words,
+    Types, When, Words,
 };
 use vellum_kernel::effects::Resolved;
 use vellum_kernel::reference::Spell;
@@ -144,6 +144,47 @@ pub(super) fn asked_x<L: Layout>(
     } else {
         0
     }
+}
+
+/// Whether a permission to cast `face` of the card in `slot` from the top of `player`'s library lets
+/// them cast it as though it had flash, as "If you cast a spell this way, you may cast it as though
+/// it had flash." says ([CR 601.3b]): "If an effect allows a player to cast a spell with certain
+/// qualities as though it had flash, that player may consider any choices to be made during that
+/// spell's proposal that may cause that spell's qualities to change." The flash belongs to that permission,
+/// so a spell only another one accepts keeps its own timing.
+///
+/// [CR 601.3b]: https://yawgatog.com/resources/magic-rules/#R6013b
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn library_as_instant<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    // Once its cast has begun, the spell remembers that it came from there.
+    let from_top = if s.object(slot).zone() == Zone::Stack {
+        s.cast_from(slot) == Some(Zone::Library) && in_own_library(s, player, slot)
+    } else {
+        s.library_cards_from_top(player).next() == Some(slot)
+    };
+    if !from_top {
+        return false;
+    }
+    let last = if face.cost.x > 0 { u8::MAX } else { 0 };
+    let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
+    in_force
+        .iter()
+        .filter(|&id| t.rule(id).when == When::AsInstant)
+        .filter_map(|id| Some((id, permission(t, id)?.0)))
+        .any(|(id, spells)| {
+            let makers = OfMakers {
+                linked: all_linked_types(s, t, player, id, spells, true),
+                chosen_type: has_a_chosen_type(s, t, player, id, spells, (slot, face)),
+            };
+            (0..=last).any(|x| accepts(s, t, slot, spells, face, x.into(), makers))
+        })
 }
 
 /// Whether the card in `slot`, in a library or cast from one, is of `player`'s own library, which the

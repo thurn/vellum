@@ -21807,5 +21807,59 @@
       "a card; this rule only applies to an 'if' that immediately follows a ",
       "trigger condition.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elsha of the Infinite",
+    "scenario": [
+      "Elsha's flash lets Timely Ward enchant a creature that is no commander"
+    ],
+    "reason": [
+      "XMage refuses Timely Ward at any time but its controller's main phase ",
+      "unless it targets a commander, even where Elsha of the Infinite is ",
+      "what lets it be cast as though it had flash. The Ward's own condition ",
+      "limits only the flash that the Ward itself gives. Forge plays the ",
+      "scenario."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/common/",
+      "CastAsThoughItHadFlashIfConditionAbility.java",
+      "#CantFlashUnlessConditionEffect.applies"
+    ],
+    "cr": [
+      "CR 601.3b (https://yawgatog.com/resources/magic-rules/#R6013b): \"If ",
+      "an effect allows a player to cast a spell with certain qualities as ",
+      "though it had flash, that player may consider any choices to be made ",
+      "during that spell's proposal that may cause that spell's qualities to ",
+      "change. If any such choices could cause that effect to apply, that ",
+      "player may begin to cast that spell as though it had flash.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Elsha of the Infinite",
+    "scenario": [
+      "Elsha gives no flash to a sorcery that Bolas's Citadel lets you cast ",
+      "for life"
+    ],
+    "reason": [
+      "XMage gives every noncreature card on top of the library flash, ",
+      "whichever permission it is cast by, so it offers the cast for life ",
+      "that Bolas's Citadel allows. Elsha of the Infinite gives flash only to ",
+      "a spell cast by its own permission, which asks for the mana cost. ",
+      "Forge plays the scenario."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "CastAsThoughItHadFlashAllEffect.java#applies"
+    ],
+    "cr": [
+      "CR 601.3b (https://yawgatog.com/resources/magic-rules/#R6013b): \"If ",
+      "an effect allows a player to cast a spell with certain qualities as ",
+      "though it had flash, that player may consider any choices to be made ",
+      "during that spell's proposal that may cause that spell's qualities to ",
+      "change. If any such choices could cause that effect to apply, that ",
+      "player may begin to cast that spell as though it had flash.\""
+    ]
   }
 ]

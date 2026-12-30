@@ -582,12 +582,9 @@ impl Ability {
     ///
     /// [CR 702.125a]: https://yawgatog.com/resources/magic-rules/#R702125a
     pub const fn undaunted() -> Ability {
-        static UNDAUNTED: RuleChange = RuleChange::costs_less_for_each(&Amount::PlayerCount(
-            crate::effect::Players::EachOpponent,
-        ));
         Ability {
             of_kind: OfKind::Undaunted,
-            ..Ability::rule_change(&UNDAUNTED).on_the_stack()
+            ..Ability::rule_change(&crate::continuous::UNDAUNTED).on_the_stack()
         }
     }
 

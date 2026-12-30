@@ -1,5 +1,6 @@
 //! The permission to play a land and cast a spell from among some cards of every graveyard in each of
-//! your turns ([`Ability::play_from_graveyards_each_turn_among`]).
+//! your turns ([`Ability::play_from_graveyards_each_turn_among`]), and the one to do either from your
+//! own graveyard ([`Ability::play_one_from_graveyard_each_turn_among`]).
 
 use vellum_card::EachTurnAmong;
 
@@ -46,8 +47,25 @@ static BEAST: CardDef = vellum_card::card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DIGGER, &BEAST]);
-const DECK: &Decklist = &[(20, LAND.name), (4, DIGGER.name), (8, BEAST.name)];
+/// "Once during each of your turns, you may play a land or cast a permanent spell from among cards in
+/// your graveyard that were put there from your library this turn."
+static SCAVENGER: CardDef = vellum_card::card(
+    "Test Scavenger",
+    &[Face::EMPTY
+        .cost(ManaCost::generic(6))
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::play_one_from_graveyard_each_turn_among(
+            &FROM_LIBRARIES,
+        )])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &DIGGER, &SCAVENGER, &BEAST]);
+const DECK: &Decklist = &[
+    (20, LAND.name),
+    (4, DIGGER.name),
+    (4, SCAVENGER.name),
+    (8, BEAST.name),
+];
 
 fn game() -> Game {
     let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
@@ -241,4 +259,53 @@ fn a_shared_graveyard_gives_one_land_and_one_spell_a_turn() {
         .expect("P1 should still be offered the milled spell from the shared graveyard");
     apply(&mut s, &t, &mut x, &mut Replay, Choice(ix as u16));
     assert_eq!(s.object(beast).zone(), Zone::Stack);
+}
+
+#[test]
+fn a_land_or_a_spell_of_your_own_graveyard_is_the_one_use_of_the_turn() {
+    for land_first in [true, false] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        g.give(me, SCAVENGER.name, Zone::Battlefield);
+        let land = buried(&mut g, me, LAND.name, Zone::Library);
+        let beast = buried(&mut g, me, BEAST.name, Zone::Library);
+        let theirs = buried(&mut g, them, LAND.name, Zone::Library);
+        assert!(g.offers_cast(beast) && plays_land(&mut g, land));
+        assert!(!plays_land(&mut g, theirs), "only your own graveyard");
+        if land_first {
+            g.pick(Opt::PlayLand(land));
+            assert!(!g.offers_cast(beast));
+        } else {
+            g.pick(cast(beast));
+            g.pass_both();
+            assert!(!plays_land(&mut g, land));
+        }
+        // Another permanent with the ability is another use.
+        g.give(me, SCAVENGER.name, Zone::Battlefield);
+        if land_first {
+            assert!(g.offers_cast(beast));
+        } else {
+            assert!(plays_land(&mut g, land));
+        }
+    }
+}
+
+#[test]
+fn a_land_uses_the_permission_that_leaves_the_spell() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, SCAVENGER.name, Zone::Battlefield);
+    g.give(me, DIGGER.name, Zone::Battlefield);
+    let land = buried(&mut g, me, LAND.name, Zone::Library);
+    let first = buried(&mut g, me, BEAST.name, Zone::Library);
+    g.pick(Opt::PlayLand(land));
+    // The digger's spell and the scavenger's one play are both left.
+    g.pick(cast(first));
+    g.pass_both();
+    let second = buried(&mut g, me, BEAST.name, Zone::Library);
+    assert!(g.offers_cast(second));
+    g.pick(cast(second));
+    g.pass_both();
+    let third = buried(&mut g, me, BEAST.name, Zone::Library);
+    assert!(!g.offers_cast(third));
 }
