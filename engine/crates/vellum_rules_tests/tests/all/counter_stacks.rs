@@ -6,8 +6,8 @@ use vellum_card::effect::build::{
     permanents, phase_out, sequence, target, that_card, you,
 };
 use vellum_card::{
-    Ability, CardDef, CounterKind, Duration, Effect, Face, Filter, Keywords, ManaCost,
-    Modification, Players, Subject, TargetSpec, Trigger, TriggerEvent, Types,
+    Ability, CardDef, Cost, CostPart, CounterKind, Duration, Effect, Face, Filter, Keywords,
+    ManaCost, Modification, Players, Subject, TargetSpec, Trigger, TriggerEvent, Types,
 };
 
 use crate::facade::{
@@ -456,7 +456,9 @@ static THRESHOLD_WATCHER: CardDef = counter_watcher!("Test Threshold Watcher", T
 /// "Whenever you put one or more counters on a creature without a +1/+1 counter".
 static ANYWHERE: Trigger = Trigger::of(
     TriggerEvent::CountersPutAnywhere,
-    Subject::A(Filter::Not(&Filter::WithCounter(Some(CounterKind::PlusOne)))),
+    Subject::A(Filter::Not(&Filter::WithCounter(Some(
+        CounterKind::PlusOne,
+    )))),
 )
 .batched()
 .whose(Players::You);
