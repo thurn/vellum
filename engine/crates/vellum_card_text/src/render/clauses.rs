@@ -69,6 +69,8 @@ impl Ctx {
             .or_else(|| chosen_color_life(effects))
             .or_else(|| self.optional_cost(effects))
             .or_else(|| self.exile_from_hand_or_battlefield(effects))
+            .or_else(|| self.exile_a_card_to_copy(effects))
+            .or_else(|| self.chosen_before_either_branch(effects))
             .or_else(|| Self::choose_exiled_to_play(effects))
             .or_else(|| self.exile_until_then_bottom(effects))
             .or_else(|| self.counters_named_x(effects))

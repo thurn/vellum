@@ -450,12 +450,22 @@ pub(super) fn instruction<L: Layout>(
         }
         // Nothing is left to become a copy: "you may have Lazav become a copy of that card" once
         // Lazav has left the battlefield (see CR 608.2d).
-        Effect::BecomeCopy { objects, .. } => {
+        Effect::BecomeCopy { objects, of, .. } => {
             let copies = run.permanents(objects).slots();
-            if copies.is_empty() {
+            // Nor when no target was chosen to copy.
+            if copies.is_empty()
+                || matches!(of, Objects::Target(_)) && run.scene().objects(of).is_empty()
+            {
                 return run.carry_out_or_nothing(None);
             }
             (MAY, copies)
+        }
+        // Nor about a token copy of a target when none was chosen (see CR 608.2d).
+        Effect::CreateCopies {
+            of: of @ Objects::Target(_),
+            ..
+        } if run.scene().objects(of).is_empty() => {
+            return run.carry_out_or_nothing(None);
         }
         // Nor about a card to put into a library when there is none: "you may put that card on the
         // bottom of your library" after an empty library revealed no card (see CR 608.2d). Nor
