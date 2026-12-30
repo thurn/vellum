@@ -163,6 +163,8 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::DiscardOrSacrifice { .. }
         | ChoiceEffect::SacrificeFromHitThenReveal
         | ChoiceEffect::KeepSharingWithChosen
+        | ChoiceEffect::UnlessSacrifices { .. }
+        | ChoiceEffect::ControllersMayHaveYouDraw { .. }
         | ChoiceEffect::CastCounteredInExile
         | ChoiceEffect::CopyLandsOfChosenType { .. } => {}
         ChoiceEffect::Counters(choice) => counters::neighbours(choice, add),

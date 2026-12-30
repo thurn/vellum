@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Decoy Gambit, while being written, let a creature's controller choose that its
+  caster draws a card when the draw could not happen (Narset's limit), so the
+  creature stayed and nothing was drawn (CR 121.3a). No type ties a choice that
+  offers a draw to the draw being possible. Guard: the Decoy Gambit scenario
+  "only one opponent can give a card while you may draw one each turn".
+
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
   battlefield. A search that found one card revealed none. The destination that

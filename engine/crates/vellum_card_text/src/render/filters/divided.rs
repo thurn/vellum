@@ -45,7 +45,11 @@ impl Ctx {
         }
         // Its own power needs no X: "deals damage equal to its power divided as you choose".
         let damage = match total {
-            DividedTotal::Of(&crate::Amount::Power(crate::Objects::This)) => {
+            // Targets counted by the same amount are "up to X", and the total is X.
+            DividedTotal::Of(&crate::Amount::Power(crate::Objects::This))
+                if (self.targets.get(spec.index()))
+                    .is_none_or(|spec| spec.up_to_amount.is_none()) =>
+            {
                 "damage equal to its power".to_owned()
             }
             DividedTotal::Of(&crate::Amount::ManaValue(crate::Objects::Paid(
@@ -452,7 +456,9 @@ impl Ctx {
             let count = number(total);
             return format!("{count} {other}{target_word}{}", noun.plural(kind));
         }
-        let count = if spec.exactly_x {
+        let count = if spec.up_to_amount.is_some() {
+            "up to X".to_owned()
+        } else if spec.exactly_x {
             "X".to_owned()
         } else if let Some(limit) = limit {
             format!("up to {limit}")

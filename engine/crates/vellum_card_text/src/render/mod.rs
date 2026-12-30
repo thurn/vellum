@@ -55,6 +55,7 @@ mod choice_piles;
 mod choices;
 mod choosable;
 mod chosen_groups;
+mod chosen_in_turn;
 mod chosen_later;
 mod joint;
 mod permanent_state;

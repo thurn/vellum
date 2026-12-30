@@ -45,6 +45,7 @@ mod look_offer;
 mod misc;
 mod most_life;
 mod multi_player;
+mod unless;
 mod named_hand;
 mod no_stronger;
 mod own;
@@ -353,6 +354,15 @@ pub(super) fn instruction<L: Layout>(
         }
         ChoiceEffect::DiscardOrSacrifice { players, with_you } => {
             multi_player::discard_or_sacrifice(run, players, with_you)
+        }
+        ChoiceEffect::UnlessSacrifices {
+            player,
+            count,
+            filter,
+            otherwise,
+        } => unless::sacrifices(run, player, count, filter, otherwise),
+        ChoiceEffect::ControllersMayHaveYouDraw { objects, otherwise } => {
+            unless::controllers_may_have_you_draw(run, objects, otherwise)
         }
         ChoiceEffect::SacrificeFromHitThenReveal => {
             combat_and_winnow::sacrifice_from_hit_then_reveal(run)

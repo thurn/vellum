@@ -24,7 +24,10 @@ impl Scope<'_> {
             DividedTotal::Fixed(n) => n > 0 && target.shares_fixed(n),
             DividedTotal::X => target.up_to_x,
             DividedTotal::Of(_) | DividedTotal::UpTo(_) => {
-                target.optional && !target.up_to_x && target.count > 1
+                // "Up to X targets, where X is [amount]" counts them as they are chosen.
+                target.optional
+                    && !target.up_to_x
+                    && (target.count > 1 || target.up_to_amount.is_some())
             }
         };
         let kind_ok = if allow_players {

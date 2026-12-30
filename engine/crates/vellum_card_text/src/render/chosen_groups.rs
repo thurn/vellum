@@ -226,6 +226,32 @@ impl Ctx {
                  with the chosen creature they control"
                     .to_owned()
             }
+            ChoiceEffect::UnlessSacrifices {
+                count,
+                filter,
+                otherwise,
+                ..
+            } => {
+                // The instruction first: it names the player that "they" then stands for.
+                let otherwise = self.effect(otherwise).join(". ");
+                let many = if count == Amount::Carried {
+                    "that many".to_owned()
+                } else {
+                    self.amount(count)
+                };
+                let nouns = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                format!("{otherwise} unless they sacrifice {many} {nouns} of their choice")
+            }
+            // It says "creatures" for targets chosen one for each opponent, which is all a card
+            // with this asks about.
+            ChoiceEffect::ControllersMayHaveYouDraw { otherwise, .. } => {
+                let otherwise = self.effect(otherwise).join(". ");
+                let otherwise = otherwise.replace("return it ", "return that creature ");
+                format!(
+                    "for each opponent, choose up to one target creature that player controls, \
+                     then {otherwise} unless its controller has you draw a card"
+                )
+            }
             _ => unreachable!("only the keeps, the exchange and the copies come here"),
         }
     }

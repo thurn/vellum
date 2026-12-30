@@ -70,7 +70,9 @@ impl Ctx {
             | ChoiceEffect::DiscardOrSacrifice { .. }
             | ChoiceEffect::PayItsManaCostOrSacrifice { .. }
             | ChoiceEffect::SacrificeFromHitThenReveal
-            | ChoiceEffect::KeepSharingWithChosen) => self.kept_or_copied(c),
+            | ChoiceEffect::KeepSharingWithChosen
+            | ChoiceEffect::UnlessSacrifices { .. }
+            | ChoiceEffect::ControllersMayHaveYouDraw { .. }) => self.kept_or_copied(c),
             ChoiceEffect::ChooseColors => "choose one or more colors".to_owned(),
             &ChoiceEffect::ChoosePermanentColorForMana(players) => {
                 let who = self.player(players);
