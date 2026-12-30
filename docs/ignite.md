@@ -2178,12 +2178,11 @@ Rules for cores:
 - A shared resource goes first to a waiting check of a tip round. A scheduled
   platform sweep has no such precedence, although it runs on the tip reserve: it
   and the commands of landings and agents take the resource in the order they
-  asked for it.
-  A round's check or a sweep that could not start even with the resource free,
-  because it waits for memory or for another resource, does not keep it from the
-  others. Nor does a sweep that has no core. It is first in line again once it
-  could start. A round's check that lacks only a core does keep the resource,
-  because it gets the next free core.
+  asked for it. A round's check or a sweep that could not start even with the
+  resource free, because it waits for memory or for another resource, does not
+  keep it from the others. Nor does a sweep that has no core. It is first in
+  line again once it could start. A round's check that lacks only a core does
+  keep the resource, because it gets the next free core.
 
 - A command that uses well below its grant lends the idle cores to waiting
   requests. After 30 seconds of measurement a grant counts as using its measured
