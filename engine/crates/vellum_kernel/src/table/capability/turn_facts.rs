@@ -265,13 +265,6 @@ pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, 
                 }
             }
             super::rule_facts::push_spell_cap_filters(face, &mut filters);
-            for rule in face.abilities.iter().filter_map(Ability::rule) {
-                if let vellum_card::Governed::GrantFirstCastAbility { spells, .. } = rule.what
-                    && !filters.contains(&spells)
-                {
-                    filters.push(spells);
-                }
-            }
         }
         def.walk(&mut |node| {
             if let Some(filter) = casts_counted_by(node)

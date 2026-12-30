@@ -236,6 +236,7 @@ impl Ctx {
                 | TriggerEvent::CastsFrom(_)
                 | TriggerEvent::CastUsingTeamwork
                 | TriggerEvent::CastsOrCopies
+                | TriggerEvent::Copies
                 | TriggerEvent::PlayerAttacks(_)
                 | TriggerEvent::DealsDamage { .. },
             )

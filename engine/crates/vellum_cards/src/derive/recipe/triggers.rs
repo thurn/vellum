@@ -139,6 +139,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
             }
             recipes
         }
+        TriggerEvent::Copies => on(event, Recipe::CopySpell),
         // A Lightning Bolt cast by an opponent targets the player, as each crime does.
         TriggerEvent::CommitsCrime
         | TriggerEvent::YouBecomeTargetOfSpellOrAbility

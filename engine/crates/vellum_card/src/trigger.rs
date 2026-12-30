@@ -620,6 +620,9 @@ pub enum TriggerEvent {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     CastsOrCopies,
+    /// "Whenever [whose] copy [subject]", a spell: the copies of [`TriggerEvent::CastsOrCopies`]
+    /// alone. A copy of a card that is cast is no copy of a spell (see CR 707.12). The Twelfth Doctor.
+    Copies,
     /// "Whenever [whose] gain life": a player gains life, once for each life-gain event
     /// ([CR 119.9]): "Some triggered abilities are written, 'Whenever [a player] gains life,
     /// . . . .' Such abilities are treated as though they are written, 'Whenever a source

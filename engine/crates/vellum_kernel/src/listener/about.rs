@@ -106,6 +106,7 @@ pub(super) fn watched(
         | ClassifiedTrigger::OpponentsHitTogether
         // The spell cast or copied, and its caster or copier.
         | ClassifiedTrigger::CastOrCopy
+        | ClassifiedTrigger::Copy
         // The permanents untapped, and the player who untapped them.
         | ClassifiedTrigger::UntappedInStep
         // The cards put into exile together, and whose library or graveyard they left.

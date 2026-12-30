@@ -275,6 +275,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
                 ClassifiedTrigger::Step(_)
                     | ClassifiedTrigger::Cast(_)
                     | ClassifiedTrigger::CastOrCopy
+                    | ClassifiedTrigger::Copy
                     | ClassifiedTrigger::Draw(_)
                     | ClassifiedTrigger::DealtDamage {
                         to: DamageTaker::Player | DamageTaker::PlayerBySource,

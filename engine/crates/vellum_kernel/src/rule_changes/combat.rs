@@ -567,6 +567,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::GrantPayment { .. }
         | Governed::GrantCastAbility { .. }
         | Governed::GrantFirstCastAbility { .. }
+        | Governed::GrantFirstCastKeyword { .. }
         | Governed::LifeForMana(_)
         | Governed::PayLifeForMana { .. }
         | Governed::LifeForLess { .. }

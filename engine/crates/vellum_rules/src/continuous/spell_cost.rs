@@ -37,7 +37,7 @@ use casters::is_for_caster;
 pub(crate) use changes::Less;
 use changes::{CostChanges, chosen};
 use chosen::{accepts_with_maker, reads_maker};
-pub(crate) use nth::{count_matching_casts, would_be_the_nth};
+pub(crate) use nth::{count_matching_casts, is_the_first, would_be_the_nth};
 use own::own_changes;
 use raises::targeted;
 pub(crate) use raises::{Raise, TargetPrices, lowers_per_target, targets_only_raise};

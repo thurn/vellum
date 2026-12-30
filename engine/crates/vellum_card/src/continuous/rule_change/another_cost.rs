@@ -186,7 +186,7 @@ impl Governed {
             Some(crate::AddedKeyword::Offspring(cost))
         } else if let Governed::GrantConspire(_) = *self {
             Some(crate::AddedKeyword::Conspire)
-        } else if let Governed::GrantCasualty { minimum, .. } = *self {
+        } else if let Some((_, minimum)) = self.given_casualty() {
             Some(crate::AddedKeyword::Casualty(minimum))
         } else {
             None

@@ -4,7 +4,7 @@ use super::player_words::{life_words, player_words};
 use super::shared::payment_keyword;
 use super::spell_cost::cost_words;
 use super::spell_words::{alternative_cost_words, keyword_words, spells};
-use super::{Governed, RuleChange, SpellCost, When};
+use super::{FirstKeyword, Governed, RuleChange, SpellCost, When};
 
 mod combat;
 mod payments;
@@ -289,6 +289,22 @@ impl RuleChange {
             (Governed::GrantFirstCastAbility { spells: filter, .. }, _) => {
                 format!(
                     "casting your first {} each turn with a triggered ability",
+                    spells(filter)
+                )
+            }
+            (
+                Governed::GrantFirstCastKeyword {
+                    spells: filter,
+                    keyword,
+                },
+                _,
+            ) => {
+                let keyword = match keyword {
+                    FirstKeyword::Payment(keyword) => payment_keyword(keyword),
+                    FirstKeyword::Casualty(_) => "casualty",
+                };
+                format!(
+                    "casting your first {} each turn with {keyword}",
                     spells(filter)
                 )
             }

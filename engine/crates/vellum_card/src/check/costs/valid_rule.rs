@@ -40,7 +40,7 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
         // its caster pays for conspire or replicate, or extra mana for counters.
         matches!(rule.when, crate::When::AsUsual) && matches!(rule.players, crate::Players::You)
     } else if let Some(rule) = rule
-        && let crate::Governed::GrantCasualty { minimum, .. } = rule.what
+        && let Some((_, minimum)) = rule.what.given_casualty()
     {
         // Its caster sacrifices the creature. The parts say which numbers a cost is written for.
         matches!(rule.when, crate::When::AsUsual)
@@ -75,11 +75,13 @@ pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bo
         // Evidence 0 would be a free cast in other words.
         matches!(rule.when, crate::When::AsUsual) && evidence > 0
     } else if let Some(rule) = rule
-        && let crate::Governed::GrantPayment { keyword, .. } = rule.what
+        && let Some((_, keyword)) = rule.what.given_payment()
     {
         use crate::Keywords;
         // One keyword that pays with objects as a spell is cast.
+        // "The first spell you cast": its filter and its count are of one player's spells.
         matches!(rule.when, crate::When::AsUsual)
+            && (rule.what.first_cast_of().is_none() || matches!(rule.players, crate::Players::You))
             && matches!(
                 keyword,
                 Keywords::DELVE | Keywords::CONVOKE | Keywords::IMPROVISE

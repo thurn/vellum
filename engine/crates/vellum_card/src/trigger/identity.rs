@@ -259,6 +259,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::UnlocksDoor
             | TriggerEvent::FullyUnlocksRoom
             | TriggerEvent::CastsOrCopies
+            | TriggerEvent::Copies
             | TriggerEvent::Cycles
             | TriggerEvent::TappedForMana
             | TriggerEvent::ManaAbilityResolves => {
@@ -435,6 +436,7 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::UnlocksDoor
             | TriggerEvent::FullyUnlocksRoom
             | TriggerEvent::CastsOrCopies
+            | TriggerEvent::Copies
             | TriggerEvent::Cycles
             | TriggerEvent::TappedForMana
             | TriggerEvent::ManaAbilityResolves

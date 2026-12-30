@@ -208,7 +208,10 @@ fn reads_spell(face: &Face, filter: Filter) -> bool {
             }) || ability.trigger().is_some_and(|t| {
                 matches!(
                     t.event,
-                    TriggerEvent::Casts | TriggerEvent::CastsFrom(_) | TriggerEvent::CastsOrCopies
+                    TriggerEvent::Casts
+                        | TriggerEvent::CastsFrom(_)
+                        | TriggerEvent::CastsOrCopies
+                        | TriggerEvent::Copies
                 ) && matches!(t.subject, Subject::A(f) | Subject::Another(f) if f == filter)
             }) || ability.rule().is_some_and(|rule| match rule.what {
                 Governed::CastSpells(spells)
@@ -219,7 +222,9 @@ fn reads_spell(face: &Face, filter: Filter) -> bool {
                 | Governed::CastFreeOnceEachTurn { spells, .. }
                 | Governed::LifeForManaValueOnce { spells, .. }
                 | Governed::CollectEvidenceInstead { spells, .. }
-                | Governed::GrantPayment { spells, .. } => spells == filter,
+                | Governed::GrantPayment { spells, .. }
+                | Governed::GrantFirstCastAbility { spells, .. }
+                | Governed::GrantFirstCastKeyword { spells, .. } => spells == filter,
                 _ => false,
             })
         })

@@ -3,8 +3,8 @@
 
 use vellum_card::Governed as G;
 use vellum_card::{
-    CostKeyword, Filter, Governed, Keywords, ManaColor, ManaCost, Players, RuleChange, Zone,
-    ZoneSet,
+    CostKeyword, Filter, FirstKeyword, Governed, Keywords, ManaColor, ManaCost, Players,
+    RuleChange, Zone, ZoneSet,
 };
 
 use super::super::{Neighbours, costs};
@@ -340,5 +340,38 @@ pub(super) fn granted_casualty_neighbours(spells: Filter, minimum: u8) -> Neighb
                 )
             }),
     );
+    out
+}
+
+/// Other first spells given the keyword, the neighbours of the keyword itself, and the keyword given
+/// to every matching spell rather than to the first of each turn.
+pub(super) fn first_cast_keyword_neighbours(
+    spells: Filter,
+    keyword: FirstKeyword,
+) -> Neighbours<Governed> {
+    let (every, of_every) = match keyword {
+        FirstKeyword::Payment(keyword) => (
+            G::GrantPayment { spells, keyword },
+            granted_payment_neighbours(spells, keyword),
+        ),
+        FirstKeyword::Casualty(minimum) => (
+            G::GrantCasualty { spells, minimum },
+            granted_casualty_neighbours(spells, minimum),
+        ),
+    };
+    let mut out: Neighbours<Governed> = (of_every.into_iter())
+        .map(|(name, what)| {
+            let first = if let Some((spells, keyword)) = what.given_payment() {
+                (spells, FirstKeyword::Payment(keyword))
+            } else if let Some((spells, minimum)) = what.given_casualty() {
+                (spells, FirstKeyword::Casualty(minimum))
+            } else {
+                unreachable!("a neighbour that gives the same kind of keyword");
+            };
+            let (spells, keyword) = first;
+            (name, G::GrantFirstCastKeyword { spells, keyword })
+        })
+        .collect();
+    out.push(("every matching spell".to_owned(), every));
     out
 }

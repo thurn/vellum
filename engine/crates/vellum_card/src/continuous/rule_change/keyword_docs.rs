@@ -46,6 +46,15 @@
 //! [CR 702.153a]: https://yawgatog.com/resources/magic-rules/#R702153a
 //! [CR 702.153b]: https://yawgatog.com/resources/magic-rules/#R702153b
 //!
+//! # `GrantFirstCastKeyword`
+//!
+//! The first spell a filter accepts that you cast each turn has a keyword
+//! ([`FirstKeyword`](super::FirstKeyword)): one that pays with objects, as
+//! [`Governed::GrantPayment`] gives, or casualty, as [`Governed::GrantCasualty`] gives. A spell
+//! cast earlier in the turn counts, also when it was countered or was cast before the permanent
+//! that says this arrived. A copy that was not cast doesn't. Only a payment keyword may be given by
+//! the zone the spell is cast from. For "you". Peri Brown, Ashad, the Lone Cyberman.
+//!
 //! # `GrantReplicateCost`
 //!
 //! Each spell that you cast and a filter accepts has replicate with this cost ([CR 702.56a]):

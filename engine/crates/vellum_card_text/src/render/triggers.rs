@@ -422,6 +422,7 @@ impl Ctx {
                 &player_verb("cast"),
             ),
             TriggerEvent::CastsOrCopies => self.cast_or_copy_text(trigger, &who, third),
+            TriggerEvent::Copies => self.cast_trigger_text(trigger, &player_verb("copy"), None),
             TriggerEvent::ReturnedByThis => self.returned_by_this_text(trigger),
             TriggerEvent::YouBecomeTargetOfSpellOrAbility
             | TriggerEvent::YouBecomeTargetOfSpell => self.you_become_target(trigger),
@@ -653,6 +654,7 @@ impl Ctx {
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastUsingTeamwork
             | TriggerEvent::CastsOrCopies
+            | TriggerEvent::Copies
             | TriggerEvent::PlaysFrom { kind: PlayKind::Spell, .. }
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellOf(_)

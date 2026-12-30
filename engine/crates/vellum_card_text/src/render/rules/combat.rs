@@ -333,6 +333,7 @@ impl Ctx {
             | Governed::GrantPayment { .. }
             | Governed::GrantCastAbility { .. }
             | Governed::GrantFirstCastAbility { .. }
+            | Governed::GrantFirstCastKeyword { .. }
             | Governed::LifeForMana(_)
             | Governed::PayLifeForMana { .. }
             | Governed::LifeForLess { .. }

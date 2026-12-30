@@ -37,8 +37,24 @@ pub(crate) fn would_be_the_nth<L: Layout>(
     s.matching_cast(t, id, player).to_u64() + 1 == u64::from(nth)
 }
 
+/// Whether a spell of `player` that the filter of `id` accepts is the one it is about: always, but
+/// for a rule that gives something to only the first such spell each turn
+/// ([`Governed::first_cast_of`]). `is_cast` says whether the spell has become cast, and so is among
+/// those counted, or is still being cast or only offered.
+#[inline]
+pub(crate) fn is_the_first<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    id: RuleId,
+    player: Seat,
+    is_cast: bool,
+) -> bool {
+    t.rule(id).what.first_cast_of().is_none()
+        || s.matching_cast(t, id, player).to_u64() == u64::from(is_cast)
+}
+
 /// Counts `spell`, with `face`, that `player` just cast with the options `costs` and `x` for each rule change that is about
-/// the nth such spell of a turn ([`would_be_the_nth`]), whether or not a permanent that says it
+/// the nth such spell of a turn ([`would_be_the_nth`], [`is_the_first`]), whether or not a permanent that says it
 /// is on the battlefield yet: "the first ... spell you cast during each of your turns" is the
 /// first of the turn, not the first since the permanent arrived. The count is of the rule change, so
 /// a spell counts if it is one by the words of any permanent that says it now. Out of line: only a game with
@@ -56,10 +72,12 @@ pub(crate) fn count_matching_casts<L: Layout>(
 ) -> Result<(), Full> {
     let spelled = Spelled::of(s, t, player, spell, face, costs);
     for id in t.rules_counting_spells().iter() {
-        let (Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. }) =
-            t.rule(id).what
+        let (Governed::SpellCosts { spells, .. }
+        | Governed::AlternativeCost { spells, .. }
+        | Governed::GrantFirstCastAbility { spells, .. }
+        | Governed::GrantFirstCastKeyword { spells, .. }) = t.rule(id).what
         else {
-            unreachable!("a rule change about what a spell costs");
+            unreachable!("a rule change about the nth matching spell");
         };
         if any_accepts(s, t, player, Rules::NONE.with(id), &|_, words| {
             accepts_through(spells, face, spelled.as_ref(), x, words)

@@ -157,6 +157,7 @@ impl Ctx {
                         | TriggerEvent::CastsFrom(_)
                         | TriggerEvent::CastUsingTeamwork
                         | TriggerEvent::CastsOrCopies
+                        | TriggerEvent::Copies
                 )
             });
         // A power carried into the ability is named by what it is: "damage equal to its power".

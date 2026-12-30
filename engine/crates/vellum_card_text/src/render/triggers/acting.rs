@@ -19,6 +19,7 @@ pub(super) const fn says_this_turn(event: TriggerEvent) -> bool {
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastUsingTeamwork
             | TriggerEvent::CastsOrCopies
+            | TriggerEvent::Copies
             | TriggerEvent::PlayerAttacks(_)
             | TriggerEvent::GainsLife
             | TriggerEvent::GainsLifeFromSpell(_)
