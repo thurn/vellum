@@ -7,6 +7,7 @@
 //! damage dealt or the result is 12, double the number of +1/+1 counters on that creature.
 //! Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, Subject, TriggerEvent};
