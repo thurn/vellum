@@ -685,6 +685,7 @@ def queue_answer(
                 exporter.resolver = None
             exporter.payments.resolve_at = (p.turn, p.step, len(exporter.lines))
             exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
+            exporter.passed = (who, p.stack)
     elif kind == "Target" and card is not None:
         if p.target_ref is not None:
             name = permanent_target(p.target_ref, exporter.player)

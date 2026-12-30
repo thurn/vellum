@@ -17,7 +17,9 @@ priority in queue order, with the answers to questions in per-player queues (`ad
   as many spells and abilities as Vellum's did (`waitStack`), or it could target another ability
   above it. `Resolve`, and passing priority over a non-empty stack, let one object resolve
   (`resolveTop`). An assertion of the other player then waits for the stack that is left, or it
-  would run at the priority they had before the object resolved. A command after the other player put something on an empty stack
+  would run at the priority they had before the object resolved; after an ability it first waits
+  for the stack to hold that ability, since the counts that are left can already hold before the
+  ability is activated. A command after the other player put something on an empty stack
   first passes priority (`passPriority`), or it would run before that.
 - Answers, including forced ones, are queued in order. The trace identifies entry copy
   choices directly. Card facts translate other questions that XMage asks differently.
@@ -160,6 +162,9 @@ class Exporter:
         # Who passed for the last object to resolve, and its spell name if it was a spell.
         self.resolver: str | None = None
         self.resolved_spell: str | None = None
+        # Where the last `Resolve` was made, and the player and stack of the last explicit pass.
+        self.resolved_at: Position | None = None
+        self.passed: tuple[str, list[Json]] | None = None
         # The (player, stack) last waited on before an assertion in the current Assert run.
         self.assert_stack: tuple[str, list[Json]] | None = None
         # Text of the last activated ability, for resolution-time skip checks.
@@ -257,6 +262,7 @@ class Exporter:
             self.resolver = None
             self.resolved_spell = None
             self.assert_stack = None
+            self.passed = None
         missed_passes = self.passes.before(who, self.waiting, bool(p.stack))
         for _ in missed_passes:
             self.emit(f"passPriority({self.at(p)}, {who});")
@@ -519,6 +525,7 @@ class Exporter:
             self.passes.resolved(self.waiting, self.index)
             self.resolver = who
             self.resolved_spell = p.spell_on_top()
+            self.resolved_at = p
             meld_partner(self, p)
             xmage_division.resolving(self, who, p)
             moved_counters.resolving(self, p)
