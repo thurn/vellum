@@ -148,7 +148,7 @@ impl Landing {
                             excused: Excused::new(),
                             unfiled,
                         },
-                        None => return Ok(Err(Checked::Moved(tip))),
+                        None => return Ok(Err(Checked::Moved(tip, Vec::new()))),
                     }
                 }
             }
@@ -208,7 +208,7 @@ impl Landing {
         let filed =
             match file_regressions(ctx, &candidate.onto, &failing, std::iter::empty(), doubted)? {
                 Ok(filed) => filed,
-                Err(tip) => return Ok(Err(Checked::Moved(tip))),
+                Err(tip) => return Ok(Err(Checked::Moved(tip, Vec::new()))),
             };
         let mut known = Vec::new();
         let mut lines = Vec::new();
@@ -271,7 +271,7 @@ impl Landing {
                 names(check.uncompared),
                 short(&candidate.onto)
             ));
-            return Ok(Some(Err(Checked::Moved(tip))));
+            return Ok(Some(Err(Checked::Moved(tip, Vec::new()))));
         }
         steps::step(format!(
             "reusing staging failure at {} for {} without comparing at {}",
@@ -329,7 +329,7 @@ impl Landing {
                 Ok(super::super::comparison::RunOutcome::Ran(ran.verdicts))
             }
             Ok(Ok(None)) => Ok(super::super::comparison::RunOutcome::Settled),
-            Ok(Err(why)) => Err(Ok(Checked::EndedEarly(why))),
+            Ok(Err(ended)) => Err(Ok(Checked::EndedEarly(ended))),
             Err(stop) => Err(Err(stop)),
         }
     }

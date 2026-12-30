@@ -19,6 +19,8 @@ use super::super::publish::is_cloud;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
 use super::super::watch;
+pub(super) use super::cleared::Checked;
+use super::cleared::{self, all_cleared, cleared_checks, is_cleared};
 use super::held;
 use super::lines::{already_fails, does_not_compile};
 use super::on_staging::{MovedTipCheck, OnStaging};
@@ -30,16 +32,6 @@ use crate::checks::{CheckRun, Excused, FleetQuestion, RunOptions, UnfiledRegress
 use crate::server::{Context, error_reply};
 use crate::steps;
 
-pub(super) enum Checked {
-    /// The replay may be pushed: the reply's lines, the exact passes of the held checks, and the
-    /// checks that passed on the replay.
-    Ready(Vec<(String, String)>, Vec<ResultKey>, Vec<CheckName>),
-    Moved(Commit),
-    /// The pass ended before its recheck did, for this reason: the landing's turn was over (see
-    /// [`super::turn`]), or `staging` moved (see `super::stale`).
-    EndedEarly(String),
-}
-
 #[derive(Default)]
 pub(super) struct ReplayRegressions {
     pub excused: Excused,
@@ -49,7 +41,7 @@ pub(super) struct ReplayRegressions {
 impl Landing {
     /// Runs `recheck` on the replayed commit, and keeps its tree for the next pass when every
     /// check passed. It is what `reused`, the verdicts of earlier passes, leaves of `full`.
-    /// `Ok(Err)` says why the pass ended first.
+    /// `Ok(Err)` is a pass that ended first.
     #[allow(clippy::too_many_arguments)]
     fn replay_verdicts(
         &self,
@@ -63,7 +55,7 @@ impl Landing {
         turns: &mut Turns,
         replay_s: &mut f64,
         more: bool,
-    ) -> Result<Result<(Vec<CheckVerdict>, CheckRun), String>, Stop> {
+    ) -> Result<Result<(Vec<CheckVerdict>, CheckRun), Ended>, Stop> {
         let head = &candidate.head;
         let skip: HashSet<CheckName> = reused.keys().chain(recheck.known.iter()).cloned().collect();
         let ran = self.verdicts_at(ctx, holder, candidate, head, recheck, &skip, options, turns)?;
@@ -168,7 +160,7 @@ impl Landing {
             &mut replay_s,
             true,
         )?;
-        let Checked::Ready(mut lines, mut passes, mut cleared) = first else {
+        let Checked::Ready(mut lines, mut passes, cleared) = first else {
             return Ok(first);
         };
         let rest = Recheck {
@@ -176,7 +168,7 @@ impl Landing {
             repairs: &rest_repairs,
             ..*recheck
         };
-        match self.check_replay_part(
+        let mut second = self.check_replay_part(
             ctx,
             holder,
             candidate,
@@ -186,15 +178,15 @@ impl Landing {
             turns,
             &mut replay_s,
             false,
-        )? {
-            Checked::Ready(rest_lines, rest_passes, rest_cleared) => {
-                lines.extend(rest_lines);
-                passes.extend(rest_passes);
-                cleared.extend(rest_cleared);
-                Ok(Checked::Ready(lines, passes, cleared))
-            }
-            ended => Ok(ended),
+        )?;
+        if let Checked::Ready(rest_lines, rest_passes, _) = &mut second {
+            lines.append(rest_lines);
+            *rest_lines = lines;
+            passes.append(rest_passes);
+            *rest_passes = passes;
         }
+        second.cleared_mut().extend(cleared);
+        Ok(second)
     }
 
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
@@ -310,8 +302,11 @@ impl Landing {
             more,
         )? {
             Ok(replay) => replay,
-            Err(why) => return Ok(Checked::EndedEarly(why)),
+            Err(ended) => return Ok(Checked::EndedEarly(ended)),
         };
+        // A later pass owes none of these, however this one ends.
+        let mut ran_and_passed = cleared::passed(&replay);
+        ran_and_passed.retain(|check| !reused.contains_key(check));
         let recheck = &full_recheck;
         // What such a check does on `staging` decides nothing, so it is not compared.
         let unproven = held::unproven(&owed, &held);
@@ -365,7 +360,10 @@ impl Landing {
         {
             match moved {
                 Ok(compared) => Ok(compared),
-                Err(ended) => return Ok(ended),
+                Err(mut ended) => {
+                    ended.cleared_mut().extend(ran_and_passed);
+                    return Ok(ended);
+                }
             }
         } else {
             steps::step(format!("comparing with staging {}", short(&candidate.onto)));
@@ -412,7 +410,7 @@ impl Landing {
                 Ok(compared) => compared,
                 Err((settled, _)) => {
                     let tip = self.confirmed(ctx, recheck.source, settled)?;
-                    return Ok(Checked::Moved(tip));
+                    return Ok(Checked::Moved(tip, ran_and_passed));
                 }
             }
         };
@@ -479,7 +477,7 @@ impl Landing {
             if let Some(tree) = compared_in.take().filter(|_| turns.keeps_tree()) {
                 turns.kept.set(tree);
             }
-            Ok(Checked::Moved(tip))
+            Ok(Checked::Moved(tip, ran_and_passed.clone()))
         };
         let moved = tip != candidate.onto;
         if moved && settled.is_empty() {
@@ -736,35 +734,6 @@ fn refused_for_fleet(
     refusal
 }
 
-/// Whether `check` passed, was flaky, or was left to the replay from an older base and no longer
-/// exists on the replay commit (absent from `verdicts`, which only omits checks whose family
-/// listed cleanly without them).
-fn is_cleared(check: &CheckName, left: &[CheckName], verdicts: &[CheckVerdict]) -> bool {
-    match verdict(verdicts, check) {
-        Some(Outcome::Pass | Outcome::Flaky) => true,
-        None => left.contains(check),
-        Some(Outcome::Fail | Outcome::Incomplete) => false,
-    }
-}
-
-/// Whether every one of `checks` passed, was flaky, or was retired from `left` in `verdicts`.
-fn all_cleared(checks: &[CheckName], left: &[CheckName], verdicts: &[CheckVerdict]) -> bool {
-    checks.iter().all(|check| is_cleared(check, left, verdicts))
-}
-
-/// The checks among `checks` that passed, were flaky, or were retired from `left` in `verdicts`.
-fn cleared_checks(
-    checks: &[CheckName],
-    left: &[CheckName],
-    verdicts: &[CheckVerdict],
-) -> Vec<CheckName> {
-    checks
-        .iter()
-        .filter(|check| is_cleared(check, left, verdicts))
-        .cloned()
-        .collect()
-}
-
 /// The refusal of a landing whose recheck could not run because of `error`.
 #[allow(clippy::unnecessary_box_returns)]
 pub(super) fn not_run(candidate: &Rebased, recheck: &Recheck<'_>, error: &str) -> Stop {
@@ -780,7 +749,7 @@ pub(super) fn not_run(candidate: &Rebased, recheck: &Recheck<'_>, error: &str) -
 
 /// The outcome of `check` among `verdicts`. A check left incomplete by a failed build counts as
 /// failed: for a build family that is the code not compiling, the failure the replay looks for.
-fn verdict(verdicts: &[CheckVerdict], check: &CheckName) -> Option<Outcome> {
+pub(super) fn verdict(verdicts: &[CheckVerdict], check: &CheckName) -> Option<Outcome> {
     verdicts.iter().find(|v| v.check == *check).map(|v| {
         if v.build_failed {
             Outcome::Fail
