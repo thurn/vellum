@@ -51,6 +51,7 @@ from .xmage_optional import (
     graveyard_to_library_pick,
     may_discard,
     optional_object_cost,
+    decline_offered_cast,
     offered_card,
     optional_answer,
     pays_without_asking,
@@ -725,7 +726,7 @@ def queue_answer(
         if decline(exporter, who, source, kind, purpose) == "setChoice":
             exporter.lines.extend(skipped_zones(exporter, who, resolving, p))
     elif kind == "CastOffer" and what == "Pass":
-        exporter.emit(f"setChoice({who}, false);")
+        decline_offered_cast(exporter, who, p, source)
     elif kind == "CastOffer" and what == "Card" and card is not None:
         exporter.emit(offered_card(exporter, who, p, source, card))
         exporter.emit(f"setChoice({who}, true);")
