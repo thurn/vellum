@@ -250,3 +250,20 @@ fn the_deck_limits_the_color_chosen_for_a_commander() {
         Colors::WHITE
     );
 }
+
+/// Faceless One's owner chooses its color when it leads alone and when it is Wilson's Background,
+/// and a deck with red cards outside the pair's other colors offers only red (CR 903.4b).
+#[test]
+fn the_deck_limits_the_color_chosen_for_a_background() {
+    use vellum_card::Colors;
+    use vellum_card_names::names::{FACELESS_ONE, MOUNTAIN, WILSON_REFINED_GRIZZLY};
+    let alone: &[&str] = &[FACELESS_ONE];
+    for leaders in [alone, &[WILSON_REFINED_GRIZZLY, FACELESS_ONE]] {
+        let mut game = pod("commander-urza", 1, 7);
+        game.decks[0] = vec![(98, MOUNTAIN.to_owned())];
+        game.sideboards[0] = leaders.iter().map(|&n| (1, n.to_owned())).collect();
+        let (table, _) = ReplayFile::dealt(&game).setup(&CARDS).unwrap();
+        let choices = table.commander_color_choices(Seat::P0);
+        assert_eq!(choices, Colors::RED, "{leaders:?}");
+    }
+}
