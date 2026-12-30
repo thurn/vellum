@@ -6,6 +6,7 @@
 //! At the beginning of each end step, if you gained life this turn, distribute up to that many
 //! +1/+1 counters among any number of other target creatures.
 // End of the generated card header.
+// Provisional (oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{DividedTotal, SpecIx};

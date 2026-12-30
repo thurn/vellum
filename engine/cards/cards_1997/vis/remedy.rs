@@ -5,6 +5,7 @@
 //! Prevent the next 5 damage that would be dealt this turn to any number of targets, divided as you
 //! choose.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{DividedTotal, SpecIx};
