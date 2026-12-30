@@ -1,8 +1,11 @@
 //! "For each player, choose target permanent that player controls": the grouping of
 //! [`TargetSpec::for_each_player`] with one target required of each player's, and of
-//! [`TargetSpec::for_each_opponent`] with one required of each opponent who has one.
+//! [`TargetSpec::for_each_opponent`] with one required of each opponent who has one. "For each
+//! graveyard with a card in it, exile target card from that graveyard" is the same grouping of
+//! graveyards.
 
 use super::{PerPlayer, TargetSpec};
+use crate::filter::Filter;
 
 impl TargetSpec {
     /// Choose exactly one legal permanent controlled by each player: "for each player, choose
@@ -52,9 +55,33 @@ impl TargetSpec {
         }
     }
 
-    /// Whether it requires one target of each player's ([`TargetSpec::one_for_each_player`]) or
-    /// of each opponent's ([`TargetSpec::one_for_each_opponent`]), where the optional form takes
-    /// one of each at most.
+    /// One target per graveyard with a matching card: "for each graveyard with an instant or
+    /// sorcery card in it, exile target instant or sorcery card from that graveyard". A graveyard
+    /// with no legal target is passed over, and the ability is put on the stack with the targets
+    /// the others have ([CR 601.2c]): "The player announces their choice of an appropriate object
+    /// or player for each target the spell requires." Players who share one graveyard give it one
+    /// target. Mysterious Stranger.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    #[must_use]
+    pub const fn one_per_graveyard(filter: Filter) -> TargetSpec {
+        TargetSpec {
+            per: PerPlayer::Graveyard,
+            ..TargetSpec::graveyard_card(filter)
+        }
+    }
+
+    /// Whether it requires one target of each group that has a legal one, and passes over the
+    /// others: of each opponent's ([`TargetSpec::one_for_each_opponent`]) or of each graveyard's
+    /// ([`TargetSpec::one_per_graveyard`]). [`TargetSpec::one_for_each_player`] requires one of
+    /// every player's.
+    pub const fn one_each_that_has(&self) -> bool {
+        self.one_each() && matches!(self.per, PerPlayer::Opponent | PerPlayer::Graveyard)
+    }
+
+    /// Whether it requires one target of each player's ([`TargetSpec::one_for_each_player`]), of
+    /// each opponent's ([`TargetSpec::one_for_each_opponent`]) or of each graveyard's
+    /// ([`TargetSpec::one_per_graveyard`]), where the optional form takes one of each at most.
     pub const fn one_each(&self) -> bool {
         self.count == 1 && !self.optional && !matches!(self.per, PerPlayer::No)
     }

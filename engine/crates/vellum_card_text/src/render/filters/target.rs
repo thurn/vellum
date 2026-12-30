@@ -129,7 +129,11 @@ impl Ctx {
             // A card "for each opponent" comes from that opponent's graveyard.
             let theirs = spec.whose_carried || spec.per != PerPlayer::No;
             if theirs && spec.kind == TargetKind::GraveyardCard {
-                noun.suffix("from that player's graveyard".to_owned());
+                let whose = match spec.per {
+                    PerPlayer::Graveyard => "that graveyard",
+                    _ => "that player's graveyard",
+                };
+                noun.suffix(format!("from {whose}"));
             } else if spec.whose_carried {
                 // The player a trigger on one creature's attack or block carries is the defending
                 // player (see CR 508.5). A trigger that says which player it attacks, "attacks

@@ -168,10 +168,11 @@ fn choices_left<L: Layout>(
             let options = target_options(s, t, &ahead);
             // One target of each player's: the player who left takes one of those still needed
             // with them, however many permanents the others control.
-            // "For each opponent" requires nothing of one who has nothing to target. One already
+            // "For each opponent" requires nothing of one who has nothing to target, and "for each
+            // graveyard" nothing of one with no legal card. One already
             // being chosen counted those who had something, so a player who left may have taken
             // one of them.
-            if spec.one_each() && spec.per == vellum_card::PerPlayer::Opponent {
+            if spec.one_each_that_has() {
                 if matches!(ahead.step, CastStep::Target { .. })
                     && restricted::most(s, spec, options) < u64::from(needed)
                 {

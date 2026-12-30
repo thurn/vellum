@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "Choose a creature at random" chose a Dragon half the time beside 100
+  identical Saproling tokens, where it should choose it once in 101 times. A
+  large game keeps identical tokens in one slot, and `chance::pick_at_random`
+  drew among the slots. It now counts each token of a stack, as targets chosen
+  at random already did. Review found it while The Nipton Lottery was written.
+  Guard: the test `a_random_pick_counts_each_token_of_a_stack` in
+  `vellum_kernel`.
+
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom
   it was free to attack, and mana for three, no token was offered. The

@@ -195,6 +195,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     chosen_on_return::BY_CARD,
     exiled_and_cast::BY_CARD,
     random_returns::BY_CARD,
+    one_per_graveyard::BY_CARD,
     exile_for_life::BY_CARD,
     linked_exile_faces::BY_CARD,
     uncycled_cards::BY_CARD,

@@ -279,8 +279,8 @@ pub(super) fn at_random_instruction<L: Layout>(
 /// [`vellum_card::Effect::ChooseRandomUpTo`] picks `count` different objects of `among`
 /// uniformly at random, one after another without replacement, or all of them if there are
 /// fewer (see [CR 609.3]): "it does only as much as possible." The count is found once (see
-/// [CR 608.2h]). A stack of tokens stays a candidate until its last token is chosen, though,
-/// as for [`vellum_card::Effect::ChooseAtRandom`], a whole stack weighs as much as one object.
+/// [CR 608.2h]). Each token of a stack is an object of its own, so the stack stays a candidate,
+/// for the tokens left in it, until its last token is chosen.
 /// The outcome is the objects chosen, for the next instruction to act on together.
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h

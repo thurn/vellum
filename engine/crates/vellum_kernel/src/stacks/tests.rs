@@ -721,3 +721,18 @@ fn one_token_of_a_stack_exploits_a_creature() {
         ]
     );
 }
+
+/// "Choose a creature at random": each token of a stack is a creature, so a creature beside a
+/// million tokens in one slot is all but never the one chosen.
+#[test]
+fn a_random_pick_counts_each_token_of_a_stack() {
+    let (t, mut s) = dealt_large();
+    let what = Copiable::of_card(LargeCardIx::FIRST);
+    let alone = make_battlefield_stack(&t, &mut s, Seat::P0, 1, what);
+    let stack = make_battlefield_stack(&t, &mut s, Seat::P1, 1_000_000, what);
+    let both: Bitboard<LargeSlot> = [alone, stack].into_iter().collect();
+    for _ in 0..50 {
+        let picked = crate::chance::pick_at_random(&mut s, &t, &mut Sink::off(), both);
+        assert_eq!(picked.unwrap(), stack);
+    }
+}
