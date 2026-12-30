@@ -58,6 +58,11 @@ fn a_card_counters_its_target_exactly_where_its_text_says_so() {
             let lower = text.to_lowercase();
             let says = lower.contains("counter target")
                 || counters_up_to_a_number(&lower)
+                || lower.split_once("choose target ").is_some_and(|(_, rest)| {
+                    rest.split_once('.').is_some_and(|(target, effect)| {
+                        target.ends_with(" spell") && effect.contains("counter the spell")
+                    })
+                })
                 || (lower.contains("target spell")
                     && (lower.contains("counter that spell")
                         || lower.contains("counter the chosen spell")));

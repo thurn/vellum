@@ -190,6 +190,12 @@ was not found and fixed in the same session. Newest first.
   Humility. No type keeps a new entry replacement from reading printed
   abilities, and no scenario turns a Spawn face down.
 
+- Existing events such as cycling hashed to different numbers after
+  `DiceAssigned` was inserted between two variants of `Event`. The new event now
+  comes last. The kernel's `layout_contract` test checks the numbers used to
+  hash the older events and caught the change.
+  [`dbbb76eac3`](https://github.com/thurn/vellum/commit/dbbb76eac3792b416bacd0ee31bb47471598b9fd)
+
 - A creature wearing Trailblazer's Boots or Vectis Gloves kept its landwalk
   after Hammerheim took all landwalk abilities from it, because the Equipment
   said the landwalk as its own rule about the creature instead of granting the
@@ -295,9 +301,7 @@ was not found and fixed in the same session. Newest first.
   noncreature spells also paid for the creature spell of a card with an
   Adventure when a second permission allowed that spell. It now asks about the
   face. Guard: `an_adventure_is_cast_with_any_color_but_its_creature_is_not` in
-  `vellum_rules_tests`. for one that was never chosen. It now also looks for the
-  target's last known copy before it skips the question (see CR 608.2h). Guard:
-  the copy scenario of Absorb Identity, which the two prompt checks also play.
+  `vellum_rules_tests`.
 
 - In the `Large` layout, several copies of a spell with the same targets made
   ward trigger once, so all but one of them went unpaid for. The copies shared

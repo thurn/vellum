@@ -48,3 +48,14 @@ fn a_creature_type_is_not_the_card_with_its_name() {
     assert_eq!(of(&TYPE), Vec::<String>::new());
     assert_eq!(of(&CARD).len(), 1);
 }
+
+/// Choosing Desert as a land type needs no other card. Playing the land still does.
+#[test]
+fn a_land_type_is_not_the_card_with_its_name() {
+    const TYPE: Scenario =
+        Scenario::new("chooses the type").actions(&[ME.chooses_named(names::DESERT)]);
+    const CARD: Scenario = Scenario::new("controls the card").battlefield(P0, &[names::DESERT]);
+    let of = |scenario| scenario_names::problems(names::MARCH_FROM_VELIS_VEL, [scenario]);
+    assert_eq!(of(&TYPE), Vec::<String>::new());
+    assert_eq!(of(&CARD).len(), 1);
+}

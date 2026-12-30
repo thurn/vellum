@@ -28,3 +28,4 @@ vellum_words.workspace = true
 client_workspace_hack.workspace = true
 vellum_card_store = { path = "../../../engine/crates/vellum_card_store" }
 vellum_protocol = { workspace = true, features = ["testing"] }
+vellum_words = { workspace = true, features = ["pseudo"] }
