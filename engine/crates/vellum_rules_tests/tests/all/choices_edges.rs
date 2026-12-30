@@ -591,6 +591,17 @@ fn the_controller_chooses_friend_or_foe_for_each_player() {
     for (about, answer) in SEATS.into_iter().zip([1, 0, 1]) {
         g.chooses(Seat::P0, Some(about), answer);
     }
+    // Each answer is told of the player it is about, not of the one who gave it.
+    let told: Vec<(Seat, &str)> = (g.x.events.drain())
+        .filter_map(|event| match event {
+            crate::facade::replacement::event::Event::Voted { player, option } => {
+                Some((player, option))
+            }
+            _ => None,
+        })
+        .collect();
+    let said = [(Seat::P0, "foe"), (Seat::P1, "friend"), (Seat::P2, "foe")];
+    assert_eq!(told, said);
     assert_eq!(g.life_after(), [18, 23, 18]);
 }
 
