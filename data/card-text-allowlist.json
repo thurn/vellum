@@ -208,6 +208,18 @@
       "1"
     ]
   },
+  "Ravenloft Adventurer": {
+    "reason": "wording",
+    "note": "\"Exile that card with a hit counter on it instead\" is \"instead exile it and put a hit counter on it\", and life equal to the number of those cards is 1 life for each of them.",
+    "missing": [
+      "1",
+      "own"
+    ],
+    "extra": [
+      "among"
+    ],
+    "order": "exile, lose 1, exile -> exile, lose, exile"
+  },
   "Rite of the Moth": {
     "reason": "wording",
     "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",

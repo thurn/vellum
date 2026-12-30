@@ -260,6 +260,19 @@ fn a_room_ability_triggers_once_more_for_each_effect_of_its_owner() {
 }
 
 #[test]
+fn a_permanent_that_changes_control_doubles_only_its_new_controllers_rooms() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let hama = g.give(me, HAMA.name, Zone::Battlefield);
+    g.s.board().set_controller(hama, them);
+    let (mine, theirs) = (life(&g, me), life(&g, them));
+    resolve(&mut g, me, &VENTURE, &QUIET);
+    assert_eq!(life(&g, me), mine + 1);
+    resolve(&mut g, them, &VENTURE, &QUIET);
+    assert_eq!(life(&g, them), theirs + 2);
+}
+
+#[test]
 fn a_limit_stops_an_opponents_second_venture_of_the_turn() {
     let mut g = game();
     let (me, them) = (g.me, g.them);

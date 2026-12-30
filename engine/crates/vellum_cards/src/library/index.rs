@@ -211,6 +211,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     doubled_x_and_exploits::BY_CARD,
     dungeons::BY_CARD,
     completed_dungeons::BY_CARD,
+    initiative_rooms::BY_CARD,
     checks_and_targeting::BY_CARD,
     either_payment::BY_CARD,
     energy::BY_CARD,

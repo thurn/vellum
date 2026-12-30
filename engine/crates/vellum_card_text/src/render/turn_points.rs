@@ -323,6 +323,11 @@ impl Ctx {
         if !ability.condition_at_trigger_only() {
             return None;
         }
+        // "Whenever you attack the player who has the initiative".
+        if let Condition::AttackingDesignation(designation) = condition {
+            let whom = super::conditions::holder_of(designation);
+            return Some(format!("{lead} {whom}"));
+        }
         // "Whenever a Mutant you control dies during your turn".
         if condition == Condition::TurnOf(Players::You) {
             return Some(format!("{lead} during your turn"));

@@ -48,6 +48,7 @@ impl Condition {
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
             | Condition::ChoseOtherRingBearer
+            | Condition::AttackingDesignation(_)
             | Condition::IsExtraTurn
             | Condition::MostCommonColor(_)
             | Condition::FirstOfTurn(_)

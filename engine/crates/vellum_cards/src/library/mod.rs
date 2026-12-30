@@ -285,6 +285,7 @@ mod hidden_zone_choices;
 mod historic_plays;
 mod hone_counters;
 mod index;
+mod initiative_rooms;
 mod instruction_results;
 pub mod instructions;
 pub mod interactions;
