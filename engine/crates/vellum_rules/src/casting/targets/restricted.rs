@@ -16,7 +16,7 @@
 //! [`TargetSpec::shares_card_type_with`]: vellum_card::TargetSpec::shares_card_type_with
 //! [`TargetSpec::at_most_target`]: vellum_card::TargetSpec::at_most_target
 
-use vellum_card::{PerPlayer, Players, SpecIx, Stat, TargetSpec, Types};
+use vellum_card::{CounterKind, PerPlayer, Players, SpecIx, Stat, TargetSpec, Types};
 use vellum_kernel::Number as _;
 
 use crate::PlayerSet;
@@ -548,6 +548,9 @@ pub(super) fn narrow<L: Layout>(
             set.objects = set
                 .objects
                 .filter(|slot| s.controller_or_owner(slot) == Some(own));
+        } else {
+            // A first choice, or a copy whose controller is the player the target was chosen for.
+            only_poisoned(s, spec, entry.controller(), set);
         }
         for (_, target) in others() {
             let theirs: Option<Seat> = target
@@ -576,7 +579,7 @@ pub(in crate::casting) fn fixed<L: Layout>(
         return spec.most(x, 0);
     }
     let players = match spec.per {
-        PerPlayer::Opponent => s.opponents_of(you),
+        PerPlayer::Opponent | PerPlayer::PoisonedOpponents(_) => s.opponents_of(you),
         PerPlayer::All | PerPlayer::No => s.players(),
     };
     u8::try_from(players.count()).unwrap_or(u8::MAX)
@@ -689,6 +692,34 @@ pub(super) fn opponents<L: Layout>(
     })
 }
 
+/// Leaves in `set`, for "each opponent who has three or more poison counters as you cast this
+/// spell", what belongs to an opponent of `you` with that many as the targets are chosen (see
+/// CR 601.2c). A target already chosen remembers its player, who is all that is checked again on
+/// resolution (see CR 608.2b) and as the target is changed.
+#[cold]
+#[inline(never)]
+pub(super) fn only_poisoned<L: Layout>(
+    s: &State<L>,
+    spec: &TargetSpec,
+    you: Seat,
+    set: &mut TargetSet<L>,
+) {
+    let PerPlayer::PoisonedOpponents(least) = spec.per else {
+        return;
+    };
+    let poisoned =
+        |player: Seat| s.player_counters_of(player, CounterKind::Poison) >= L::Count::from(least);
+    set.objects = set
+        .objects
+        .filter(|slot| match s.controller_or_owner(slot) {
+            Some(player) => poisoned(player),
+            None => s
+                .opponents_of(you)
+                .in_seat_order()
+                .any(|opponent| poisoned(opponent) && s.holds(opponent, slot)),
+        });
+}
+
 /// How many of `objects` `owner` owns.
 fn owned_by<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>, owner: Option<Seat>) -> u32 {
     objects
@@ -722,7 +753,7 @@ pub(in crate::casting) fn most<L: Layout>(
     // A shared-deck game has one shared graveyard with no per-card owner: "for each opponent"
     // takes at most one card from it, and "for each player" takes at most one per player.
     if spec.per != PerPlayer::No && s.shares_zones() {
-        if spec.per == PerPlayer::Opponent {
+        if spec.per.is_of_opponents() {
             return u64::from(!set.objects.is_empty());
         }
         if set

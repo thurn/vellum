@@ -25,6 +25,7 @@ use vellum_kernel::state::{CastStep, Pending};
 
 mod attack_costs;
 mod per_opponent;
+mod poisoned;
 mod returning;
 mod stopping;
 mod untap_type;

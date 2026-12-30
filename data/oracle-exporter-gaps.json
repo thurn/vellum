@@ -14477,5 +14477,11 @@
     "card": "Welcome to . . .",
     "scenario": "an artifact of one opponent of two becomes a Wall",
     "gap": "XMage asks for the target of each opponent in turn (ForEachPlayerTargetsAdjuster), and the exporter writes only the targets chosen. The opponent for whom none is chosen has no TARGET_SKIP, so XMage stops with a missing TARGET definition. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Geth's Summons",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Neither of the spell's two optional targets has a legal card, and Vellum answers both counts with 0 without asking. The exporter queues a target_skip for each empty optional target, while XMage asks for fewer targets, because it makes none for an opponent with fewer than three poison counters. The skip is left over (expected 0, was 1)."
   }
 ]

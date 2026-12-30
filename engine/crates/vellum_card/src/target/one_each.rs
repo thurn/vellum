@@ -37,6 +37,21 @@ impl TargetSpec {
         }
     }
 
+    /// "For each opponent who has three or more poison counters as you cast this spell, ... up to
+    /// one target ... from that player's graveyard": [`TargetSpec::for_each_opponent`], of the
+    /// opponents with at least `poison` poison counters as the targets are chosen ([CR 601.2c]).
+    /// The number is not part of what keeps a target legal, so an opponent who loses counters
+    /// before the spell resolves still gives up the card chosen for them. Geth's Summons.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    #[must_use]
+    pub const fn for_each_poisoned_opponent(self, poison: u8) -> TargetSpec {
+        TargetSpec {
+            per: PerPlayer::PoisonedOpponents(poison),
+            ..self.for_each_opponent()
+        }
+    }
+
     /// Whether it requires one target of each player's ([`TargetSpec::one_for_each_player`]) or
     /// of each opponent's ([`TargetSpec::one_for_each_opponent`]), where the optional form takes
     /// one of each at most.

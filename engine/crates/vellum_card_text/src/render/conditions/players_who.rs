@@ -14,6 +14,23 @@ use crate::render::words::number;
 /// What is said of the life total of a player it is less than half of the starting one of.
 const BELOW_HALF: &str = "life total is less than half their starting life total";
 
+/// "Three or more poison counters", of a condition that asks for that many of each player.
+fn counters_held(condition: Condition) -> Option<String> {
+    let Condition::Compare(
+        Amount::PlayerCounters(Players::You, kind),
+        Comparison::AtLeast,
+        Amount::Fixed(least @ 2..),
+    ) = condition
+    else {
+        return None;
+    };
+    Some(format!(
+        "{} or more {} counters",
+        number(least),
+        kind.name()
+    ))
+}
+
 impl Ctx {
     /// Game Over's "a player's life total is less than or equal to half their starting life
     /// total": at least one player passes the test, each against their own starting total.
@@ -212,6 +229,10 @@ impl Ctx {
                 format!("{one} who doesn't have max speed"),
                 format!("{many} who don't have max speed"),
             );
+        }
+        if let Some(held) = counters_held(condition) {
+            let who = |one_or_many, has| format!("{one_or_many} who {has} {held}");
+            return (who(one, "has"), who(many, "have"));
         }
         let said = self.condition(condition);
         // "Opponent who was dealt combat damage", "opponents who were".

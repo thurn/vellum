@@ -196,7 +196,7 @@ fn domain_of_kind<L: Layout>(
     if spec.chosen_by_opponent == Some(OpponentsChoice::TheyControl) {
         within = carried::controlled_by_opponents(s, within, Some(you));
     }
-    if spec.per == vellum_card::PerPlayer::Opponent {
+    if spec.per.is_of_opponents() {
         within = restricted::opponents(s, within, you);
     }
     if spec.other_than_that

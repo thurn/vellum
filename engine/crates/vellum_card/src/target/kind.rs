@@ -220,4 +220,17 @@ pub enum PerPlayer {
     Opponent,
     /// "For each player".
     All,
+    /// "For each opponent who has three or more poison counters as you cast this spell": one
+    /// target group per opponent with at least this many poison counters as targets are chosen.
+    /// The count is not read again: each target remembers its player, and stays legal while it
+    /// is that player's, however many counters they have as the spell resolves
+    /// ([`crate::TargetSpec::for_each_poisoned_opponent`]).
+    PoisonedOpponents(u8),
+}
+
+impl PerPlayer {
+    /// Whether it names opponents alone, all of them or some.
+    pub const fn is_of_opponents(self) -> bool {
+        matches!(self, PerPlayer::Opponent | PerPlayer::PoisonedOpponents(_))
+    }
 }
