@@ -715,13 +715,13 @@ impl Ctx {
                  costs by more than {{{most}}}",
                 self.less_by(*amount, "cast")
             ),
-            // A spell's own reduction by life gained is said "for each 1 life". A reduction of
-            // other spells says "where X is" (Ezzaroot Channeler).
+            // A spell's own reduction by life gained is said "for each 1 life", unless its ability
+            // says "where X is", as reductions of other spells do (Ezzaroot Channeler).
             SpellCost::LessBy(&Amount::Tally(
                 Players::You,
                 crate::Tally::LifeGained,
                 crate::Span::ThisTurn,
-            )) => {
+            )) if !self.where_x => {
                 "this spell costs {1} less to cast for each 1 life you gained this turn".to_owned()
             }
             SpellCost::LessBy(amount)

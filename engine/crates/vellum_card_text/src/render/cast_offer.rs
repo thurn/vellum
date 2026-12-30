@@ -78,7 +78,10 @@ impl Ctx {
                 }
                 // Tetsuo, Imperial Champion: "with mana value less than or equal to the greatest
                 // mana value among Equipment attached to Tetsuo".
-                Some(Amount::Plus(1, &most @ Amount::Greatest(..)))
+                Some(Amount::Plus(
+                    1,
+                    &most @ (Amount::Greatest(..) | Amount::Count(..) | Amount::X),
+                ))
                     if cast.contains(" without paying its mana cost") =>
                 {
                     let most = c.amount(most);
@@ -91,6 +94,20 @@ impl Ctx {
                 // hand": no more than the spell the trigger saw.
                 Some(Amount::Plus(1, &Amount::ManaValue(Objects::TriggeredOn)))
                     if cast.contains(" spell from ") =>
+                {
+                    let said = " spell with equal or lesser mana value from ";
+                    cast.replacen(" spell from ", said, 1)
+                }
+                // "A spell with equal or lesser mana value from your hand": no more than the
+                // targeted spell.
+                Some(Amount::Plus(1, &Amount::ManaValue(Objects::Target(_))))
+                    if matches!(
+                        card,
+                        Objects::InZoneOf {
+                            zone: Zone::Hand,
+                            ..
+                        }
+                    ) && cast.contains(" spell from ") =>
                 {
                     let said = " spell with equal or lesser mana value from ";
                     cast.replacen(" spell from ", said, 1)
@@ -405,6 +422,13 @@ impl Ctx {
         if card == Objects::ExceptThose(&Objects::ExiledWithThis) {
             return format!("a spell from among {}", self.objects(card));
         }
+        // "An instant or sorcery spell from among cards exiled this way".
+        if card == Objects::ExiledThisWay
+            && let Some(kind) = kind
+        {
+            let spell = self.spell_of(vec![kind]);
+            return format!("{spell} from among cards exiled this way");
+        }
         if card == Objects::ExiledWithThis {
             if self.linked_this_way {
                 return "a spell from among cards exiled this way".to_owned();
@@ -426,6 +450,10 @@ impl Ctx {
                 Some(kind) => self.spell_of(vec![kind, filter]),
                 None => self.noun(filter, Kind::Spell).indefinite(Kind::Spell),
             };
+            // One spell out of anyone's graveyard: "from a graveyard".
+            if zone == Zone::Graveyard && *players == Players::EachPlayer {
+                return format!("{spell} from a graveyard");
+            }
             let owner = self.possessive(*players);
             return format!("{spell} from {owner} {}", zone_name(zone));
         }
@@ -456,6 +484,10 @@ impl Ctx {
             };
         }
         let named = super::commanders::offered(card).unwrap_or_else(|| self.objects(card));
+        // "At the beginning of your end step, ... you may cast this card from your graveyard."
+        if card == Objects::This && self.in_graveyard && !self.said_buried {
+            return format!("{named} from your graveyard");
+        }
         if self.targets_a_graveyard_card(card) {
             return from_graveyard(named);
         }

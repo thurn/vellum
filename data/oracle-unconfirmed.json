@@ -4162,5 +4162,24 @@
       "until it's countered, it resolves, a rule causes it to be removed from ",
       "the stack, or an effect moves it elsewhere.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fevered Suspicion",
+    "scenario": "generated 5: cast from hand",
+    "kind": "unproven",
+    "reason": [
+      "After the rebound cast, XMage does not leave Fevered Suspicion in its ",
+      "owner's graveyard; Forge plays the scenario as Vellum does."
+    ],
+    "cr": [
+      "CR 702.88a (https://yawgatog.com/resources/magic-rules/#R70288a): ",
+      "\"Rebound appears on some instants and sorceries. It represents a ",
+      "static ability that functions while the spell is on the stack and may ",
+      "create a delayed triggered ability. 'Rebound' means 'If this spell was ",
+      "cast from your hand, instead of putting it into your graveyard as it ",
+      "resolves, exile it and, at the beginning of your next upkeep, you may ",
+      "cast this card from exile without paying its mana cost.'\""
+    ]
   }
 ]
