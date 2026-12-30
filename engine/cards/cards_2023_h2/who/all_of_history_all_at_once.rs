@@ -23,35 +23,34 @@ pub mod scenarios {
     const ROCK: &str = Prop::Artifact;
 
     pub const SCENARIOS: &[Scenario] =
-        &[Scenario::new("The storm copy and the spell each time travel")
-            .battlefield(
-                P0,
-                &[
-                    Card::Plains,
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                    Card::Island,
-                ],
-            )
-            .permanents(
-                P0,
-                &[Permanent::new(BEARER).counters(CounterKind::Time, 2)],
-            )
-            .hand(P0, &[ROCK, HISTORY])
-            .actions(&[
-                ME.casts(ROCK),
-                Resolve,
-                ME.casts(HISTORY),
-                Resolve,
-                stack(2),
-                Resolve,
-                ME.picks_up_to(BEARER),
-                ME.answers(DecisionKind::YesNo, Pick::Yes),
-                ME.counters(BEARER, CounterKind::Time, 3),
-                Resolve,
-                ME.picks_up_to(BEARER),
-                ME.answers(DecisionKind::YesNo, Pick::Yes),
-                ME.counters(BEARER, CounterKind::Time, 4),
-            ])];
+        &[
+            Scenario::new("The storm copy and the spell each time travel")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Plains,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .permanents(P0, &[Permanent::new(BEARER).counters(CounterKind::Time, 2)])
+                .hand(P0, &[ROCK, HISTORY])
+                .actions(&[
+                    ME.casts(ROCK),
+                    Resolve,
+                    ME.casts(HISTORY),
+                    Resolve,
+                    stack(2),
+                    Resolve,
+                    ME.picks_up_to(BEARER),
+                    ME.answers(DecisionKind::YesNo, Pick::Yes),
+                    ME.counters(BEARER, CounterKind::Time, 3),
+                    Resolve,
+                    ME.picks_up_to(BEARER),
+                    ME.answers(DecisionKind::YesNo, Pick::Yes),
+                    ME.counters(BEARER, CounterKind::Time, 4),
+                ]),
+        ];
 }

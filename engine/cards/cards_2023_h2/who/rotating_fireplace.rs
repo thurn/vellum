@@ -39,12 +39,11 @@ pub mod scenarios {
 
     const FIREPLACE: &str = Card::RotatingFireplace;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[Scenario::new("With no time counter it taps for no mana")
-            .battlefield(P0, &[FIREPLACE])
-            .actions(&[
-                ME.activates(FIREPLACE, 2),
-                ME.tapped(FIREPLACE, 1),
-                ME.mana(ManaColor::Colorless, 0),
-            ])];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("With no time counter it taps for no mana")
+        .battlefield(P0, &[FIREPLACE])
+        .actions(&[
+            ME.activates(FIREPLACE, 2),
+            ME.tapped(FIREPLACE, 1),
+            ME.mana(ManaColor::Colorless, 0),
+        ])];
 }

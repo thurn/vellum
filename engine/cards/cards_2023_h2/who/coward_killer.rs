@@ -29,9 +29,8 @@ pub static CARD: CardDef = card_with_shape(
     Card::CowardKiller,
     PrintedShape::Coward,
     &[
-        Printed::Coward.abilities(&[Ability::spell()
-            .target(&TargetSpec::creature())
-            .effect(&sequence(&[
+        Printed::Coward.abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(
+            &sequence(&[
                 change_rule(
                     &RuleChange {
                         players: Players::You,
@@ -46,12 +45,13 @@ pub static CARD: CardDef = card_with_shape(
                     Duration::EndOfTurn,
                 ),
                 time_travel(),
-            ]))]),
-        Printed::Killer.abilities(&[Ability::spell()
-            .target(&TargetSpec::creature())
-            .effect(&Effect::DealDamage {
+            ]),
+        )]),
+        Printed::Killer.abilities(&[Ability::spell().target(&TargetSpec::creature()).effect(
+            &Effect::DealDamage {
                 to: Recipients::Permanents(KIN),
                 amount: Amount::Fixed(3),
-            })]),
+            },
+        )]),
     ],
 );

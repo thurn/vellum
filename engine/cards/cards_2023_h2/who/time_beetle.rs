@@ -13,6 +13,8 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TimeBeetle
     .keywords(Keywords::SKULK)
-    .abilities(&[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&time_travel())])
+    .abilities(&[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&time_travel()),
+    ])
     .flavor_words(&[FlavorWord::new(0, "Parallel Universe")])
     .card();
