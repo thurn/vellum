@@ -7,7 +7,9 @@ of a commit's count is stored so that a later run prints it ([`reusing`]).
 
 from __future__ import annotations
 
+import os
 import shlex
+from pathlib import Path
 
 from . import vm_host
 from .progress import MARK
@@ -141,6 +143,17 @@ exec 9>>"{VM_LOCK}"
 def stored_count(key: str) -> str:
     """The file in the VM with the output of the count `key` names."""
     return f"{VM_COUNTS}/{shlex.quote(key)}"
+
+
+def read_local_count(key: str) -> str | None:
+    """Read native verifier output without starting a guest command."""
+    if vm_host.NATIVE and (home := os.environ.get("HOME")):
+        folder = Path(VM_COUNTS.replace("$HOME", home))
+        try:
+            return (folder / key).read_text(encoding="utf-8") or None
+        except (OSError, UnicodeError):
+            return None
+    return None
 
 
 def reusing(script: str, key: str) -> str:

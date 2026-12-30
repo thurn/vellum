@@ -25,7 +25,7 @@ from pathlib import Path
 from . import bench, calibration, champion_counts, paths, system, vm_host
 from .deps import CANNOT_RUN
 from .progress import MARK
-from .vm_lock import COUNT_DAYS, progress
+from .vm_lock import COUNT_DAYS, progress, read_local_count
 
 # The instruction-count gate. Its bar, and when to move it, are in
 # GATE_FILE's comments.
@@ -533,7 +533,7 @@ def measure(
 
         # The native guest's cached output is available before we archive the checkout.
         # Keep the guest's own reuse check for counts published while a run is queued.
-        stored = bench.read_stored(key) if base or vm_host.NATIVE else None
+        stored = bench.read_stored(key) if base else read_local_count(key)
         if stored and champion_total(stored):
             if not base and measured_commit(paths.REPO) != commit:
                 return 0, stored, False
