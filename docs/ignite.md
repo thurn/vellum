@@ -4478,7 +4478,9 @@ about every two minutes.
 - A landing on the exact tip times each pass from its rebase until its checks
   have passed. When its last pass over the same families took over 4 minutes, it
   takes no turn, and a cloud session's pass comment says so. A pass that also
-  judged other families, as the first one does, does not rule a turn out.
+  judged other families, as the first one does, does not rule a turn out. After
+  a pass that had no check to run, the next one may be a turn whatever an
+  earlier pass took, because all the results before it still hold.
 - When a turn reaches its limit of 4 minutes, the commands of its checks are
   stopped, the lease is given back, and the landing goes on as before. It takes
   no other turn until a complete recheck has been timed at 4 minutes or less.
