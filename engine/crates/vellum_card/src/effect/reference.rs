@@ -149,6 +149,13 @@ pub enum Objects {
     ///
     /// [CR 400.7j]: https://yawgatog.com/resources/magic-rules/#R4007j
     DiscardedBy(&'static Players),
+    /// "The moved group indexed by the player who chose it": "the creature they exiled", "the
+    /// nonland card they exiled". The cards the exile instructions of this resolution exiled for
+    /// those players that are still in exile: for the player an [`crate::Effect::ForEachPlayer`]
+    /// was being done for, and otherwise for the player who controlled each permanent as it
+    /// left, who chose it. Their power is what it last was on the battlefield (CR 608.2h).
+    /// Olórin's Searing Light, Guff Rewrites History.
+    MovedForPlayer(&'static Players),
     /// "That card", "it": the one object an [`crate::Effect::ForEachObject`] is being done for,
     /// as [`Players::ThatPlayer`] is the player of an [`crate::Effect::ForEachPlayer`]. Nothing
     /// outside one.

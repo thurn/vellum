@@ -311,6 +311,7 @@ pub(super) fn affects<L: Layout>(
         | Objects::Milled
         | Objects::Discarded
         | Objects::DiscardedBy(_)
+        | Objects::MovedForPlayer(_)
         | Objects::ExiledThisWay
         | Objects::ExiledForThisCost
         | Objects::PutIntoGraveyardThisWay

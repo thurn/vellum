@@ -571,6 +571,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         )
         | Node::Players(Players::DidntDiscard(_) | Players::DidntDiscardCount { .. })
         | Node::Amount(Amount::DiscardedThisWayBy(_)) => Capability::ReadsKeptObjects.bit(),
+        // Its cards' power is what each last was on the battlefield (see CR 608.2h).
+        Node::Objects(Objects::MovedForPlayer(_)) => {
+            Capability::ReadsKeptObjects.bit()
+                | Capability::ReadsMovedForPlayer.bit()
+                | Capability::ReadsDestroyed.bit()
+        }
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Objects(Objects::Creator) => Capability::NamesCreator.bit(),
         Node::Objects(Objects::AssimilatedWithThis) => Capability::NamesAssimilated.bit(),

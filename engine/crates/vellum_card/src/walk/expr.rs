@@ -278,6 +278,7 @@ impl Objects {
             Objects::DrawnThisTurn(players)
             | Objects::RevealedBy(players)
             | Objects::DiscardedBy(players)
+            | Objects::MovedForPlayer(players)
             | Objects::CardsIn { players, .. } => {
                 players.walk(visit);
             }

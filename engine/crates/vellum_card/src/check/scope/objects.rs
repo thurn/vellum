@@ -200,7 +200,8 @@ impl Scope<'_> {
             | Objects::DrawnThisTurn(players)
             | Objects::AllButLibraryBottom { players, .. }
             | Objects::RevealedBy(players)
-            | Objects::DiscardedBy(players) => self.players(players),
+            | Objects::DiscardedBy(players)
+            | Objects::MovedForPlayer(players) => self.players(players),
             Objects::LibraryTop { players, count } | Objects::LibraryBottom { players, count } => {
                 both(self.players(players), self.amount(count))
             }

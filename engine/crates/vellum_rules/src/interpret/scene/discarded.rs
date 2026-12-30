@@ -23,6 +23,23 @@ impl<L: Layout> Scene<'_, L> {
             .filter(|slot| matches!(self.s.object(slot).zone(), Zone::Graveyard | Zone::Exile))
     }
 
+    /// The cards exiled for any of `who` that are still in exile
+    /// ([`vellum_card::Objects::MovedForPlayer`]).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn moved_for(&self, who: PlayerSet) -> Bitboard<L::Slot> {
+        let mut cards = Bitboard::EMPTY;
+        for &(player, card) in &self.registers.moved_for {
+            if who.contains(player)
+                && self.s.is_current(card)
+                && self.s.object(card.slot).zone() == Zone::Exile
+            {
+                cards.insert(card.slot);
+            }
+        }
+        cards
+    }
+
     /// The cards that `who` discarded into a public zone. One that has moved on since is a new
     /// object (see CR 400.7).
     #[cold]

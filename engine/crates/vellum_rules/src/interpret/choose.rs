@@ -217,6 +217,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::Milled
         | Objects::Discarded
         | Objects::DiscardedBy(_)
+        | Objects::MovedForPlayer(_)
         | Objects::ExiledThisWay
         | Objects::ExiledForThisCost
         | Objects::PutIntoGraveyardThisWay
