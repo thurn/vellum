@@ -6,6 +6,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::memos::Memo;
 use vellum_kernel::trackers::AskedAsCast;
 
+use crate::PlayerSet;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -235,10 +236,12 @@ pub(crate) fn cast_before<L: Layout>(s: &State<L>, t: &GameTable) -> Result<L::C
     L::Count::try_from_i64((total - 1).max(0)).ok_or(Full::here())
 }
 
-/// The number of instant and sorcery spells `player` cast this turn before `spell`, which has just
+/// The number of instant and sorcery spells `players` cast this turn before `spell`, which has just
 /// become cast and was counted with them if it is one of theirs, for "copy it for each other
 /// instant and sorcery spell you've cast before it this turn"
-/// ([`vellum_card::Amount::YourInstantsAndSorceriesCastBefore`]). A copy is never counted (see
+/// ([`vellum_card::Amount::YourInstantsAndSorceriesCastBefore`]) and "the number of instant and
+/// sorcery spells cast before that spell this turn"
+/// ([`vellum_card::Amount::InstantsAndSorceriesCastBefore`]). A copy is never counted (see
 /// [CR 707.10]): "a copy of a spell isn’t cast". Out of line: only a game with a card that counts
 /// them comes here.
 ///
@@ -249,26 +252,24 @@ pub(crate) fn cast_before<L: Layout>(s: &State<L>, t: &GameTable) -> Result<L::C
     clippy::disallowed_methods,
     reason = "reads the face the spell was cast as, which is what was counted"
 )]
-pub(crate) fn own_instants_and_sorceries_before<L: Layout>(
+pub(crate) fn instants_and_sorceries_before<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    player: Seat,
+    players: PlayerSet,
     spell: crate::state::ObjectRef<L>,
 ) -> Result<L::Count, Full> {
-    let cast = s
-        .counted(
-            t,
-            Count::InstantsAndSorceriesCast,
-            vellum_card::Span::ThisTurn,
-            player,
-        )
-        .to_i64();
+    let cast: i64 = (players.in_seat_order())
+        .map(|player| {
+            let span = vellum_card::Span::ThisTurn;
+            (s.counted(t, Count::InstantsAndSorceriesCast, span, player)).to_i64()
+        })
+        .sum();
     let its = s
         .stack()
         .iter()
         .find(|entry| (entry.spell()).is_some_and(|on_stack| s.object_ref(on_stack.slot) == spell));
     let counted = its.is_some_and(|entry| {
-        entry.controller() == player
+        players.contains(entry.controller())
             && t.def(entry.card())
                 .face(entry.face())
                 .is_instant_or_sorcery()

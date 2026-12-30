@@ -91,7 +91,10 @@ impl Ctx {
     /// is announced: "where X is the number of creature cards in your graveyard as you cast this
     /// spell".
     pub(in crate::render) fn announce_x(&mut self, amount: crate::Amount) {
+        // The greatest damage "this turn" says its own time.
+        let says_when = matches!(amount, crate::Amount::GreatestDamageThisTurn);
         let when = match self.ability.map(|ability| ability.kind()) {
+            _ if says_when => "",
             Some(crate::AbilityKind::Spell) => " as you cast this spell",
             Some(crate::AbilityKind::Activated) => " as you activate this ability",
             _ => "",

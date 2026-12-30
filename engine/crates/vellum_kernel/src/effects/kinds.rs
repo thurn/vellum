@@ -36,6 +36,7 @@ impl Kinds {
     pub(super) const ONE_TIME: u32 = 1 << 20;
     pub(super) const SPELL_CAST: u32 = 1 << 21;
     pub(super) const SPELL_RESOLVED: u32 = 1 << 22;
+    pub(super) const NEXT_LOSS: u32 = 1 << 23;
 }
 
 impl<L: Layout> Payload<L> {
@@ -77,6 +78,7 @@ impl<L: Layout> Payload<L> {
             | Payload::TurnFact(_) => Kinds::DAMAGE_SOURCE,
             Payload::CardAbility(_) | Payload::CardJumpStart => Kinds::CARD_ABILITY,
             Payload::NextDraw(_) => Kinds::NEXT_DRAW,
+            Payload::NextLoss(_) => Kinds::NEXT_LOSS,
             Payload::EntryChoice(_) => Kinds::ENTRY_CHOICE,
             Payload::OneTime(_) => Kinds::ONE_TIME,
             Payload::SpellCast(_) => Kinds::SPELL_CAST,

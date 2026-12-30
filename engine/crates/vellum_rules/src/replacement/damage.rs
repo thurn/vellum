@@ -46,7 +46,8 @@ pub(crate) use per_source::{
     most_prevented as most_prevented_of_source, prevents as prevents_of_source,
 };
 pub(crate) use prevented::{Prevented, Removal, puts_counters};
-pub(super) use shields::{shown, shown_of};
+pub(super) use shields::shown;
+pub(crate) use shields::shown_of;
 
 /// Damage proposed before it is dealt: the proposal that prevention and replacement effects
 /// of damage rewrite ([`damage`]).

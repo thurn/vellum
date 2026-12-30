@@ -8,12 +8,13 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::decision::{Decision, DecisionKind, Opt};
 use vellum_kernel::event::Event;
 
-use super::vote::{self, Vote};
+use super::vote;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::game::Game;
 use crate::ids::Seat;
+use crate::interpret::catalog::{player_decision_among, player_value};
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::resolution::Resolution;
@@ -36,13 +37,25 @@ pub(super) fn player_vote<L: Layout>(
     you: &'static Effect,
 ) -> Result<Outcome<L>, Stop> {
     let everyone = run.state().players();
-    let votes = vote::votes(run)?;
-    let mut cast: Vec<(Seat, Seat)> = Vec::with_capacity(votes.len());
-    for Vote { voter, again } in votes {
+    let ballots = vote::secret_votes(run)?;
+    let mut cast: Vec<(Seat, Seat)> = Vec::with_capacity(ballots.len());
+    for one in ballots {
+        let voter = one.voter;
         let among = (ChosenKind::Player, everyone.without(voter));
+        let Some((asked, again)) = one.asks(run)? else {
+            continue;
+        };
         let (game, resolution) = run.resolving();
         let chosen = if again {
-            player_or_decline(game, resolution, voter, among)?
+            player_or_decline(game, resolution, asked, among)?
+        } else if asked != voter {
+            player_for(
+                game,
+                resolution,
+                asked,
+                among,
+                one.prompt(Purpose::ChoosePlayer),
+            )?
         } else {
             choices::player(game, resolution, voter, among, Bitboard::EMPTY)?
         };
@@ -115,6 +128,23 @@ fn player_or_decline<L: Layout>(
     } else {
         None
     })
+}
+
+/// Asks `chooser` for the vote of another player, for one of the players `among` names.
+fn player_for<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    chooser: Seat,
+    among: (ChosenKind, PlayerSet),
+    prompt: Prompt,
+) -> Result<Option<ChosenValue<L>>, Stop> {
+    let asked = player_decision_among(game.state, chooser, among, Bitboard::EMPTY)?;
+    let Some(mut d) = asked else {
+        return Ok(None);
+    };
+    d.prompt = prompt;
+    let answer = resolution.answer(game, &d)?;
+    Ok(Some(player_value(d.candidates.option(answer))))
 }
 
 /// Has each opponent secretly choose one of the two words `options`, in turn order from the active
@@ -218,11 +248,13 @@ pub(super) fn creature_vote<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outco
         return nobody_named(run);
     }
     let mut chosen: Vec<(Seat, L::Slot)> = Vec::new();
-    for Vote { voter, .. } in vote::votes(run)? {
+    for one in vote::secret_votes(run)? {
+        let voter = one.voter;
+        let asked = one.chooser.unwrap_or(voter);
         let (game, resolution) = run.resolving();
         let list = choices::pick_or_end_options(game, candidates)?;
-        let prompt = Prompt::new(Purpose::Choose).most(1);
-        let d = Decision::options(voter, DecisionKind::ChooseUpTo, list, prompt);
+        let prompt = one.prompt(Purpose::Choose);
+        let d = Decision::options(asked, DecisionKind::ChooseUpTo, list, prompt);
         let answer =
             resolution.described_by(creatures, |resolution| resolution.answer(game, &d))?;
         if let Some(Opt::Object(slot)) = d.candidates.option(answer) {

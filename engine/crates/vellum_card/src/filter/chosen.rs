@@ -544,6 +544,7 @@ impl Filter {
                     | ChosenKind::Opponent
                     | ChosenKind::TwoPlayers
                     | ChosenKind::Word
+                    | ChosenKind::WordOfEach
                     | ChosenKind::Number { .. }
             ),
             Filter::ChosenNumberIs(stats) => stats.is_empty(),

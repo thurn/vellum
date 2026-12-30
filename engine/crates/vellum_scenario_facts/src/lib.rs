@@ -738,6 +738,13 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             };
             walk(instead, &inner, out);
         }
+        // "The next time you would lose the game this turn, instead", then what is done.
+        Effect::Keyword(vellum_card::KeywordEffect::NextTime(
+            vellum_card::NextTime::LoseGame { instead },
+        )) => {
+            out.push(instruction("ReplaceNextLoss", shape));
+            walk(instead, shape, out);
+        }
         // "For each of those cards", then what is done for each.
         Effect::ForEachObject { objects, effect } => {
             out.push(Instruction {

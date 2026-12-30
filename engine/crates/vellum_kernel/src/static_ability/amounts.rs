@@ -258,6 +258,8 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
+        | Amount::InstantsAndSorceriesCastBefore
+        | Amount::GreatestDamageThisTurn
         | Amount::ModesChosen
         | Amount::TriggeringX
         | Amount::TriggeringTargets

@@ -683,9 +683,30 @@ fn attacks_whom_it_names<L: Layout>(
         attacks_most_life(s, attacker)
     } else if matches!(whose, Players::Who(..)) {
         attacks_a_player_who(s, t, attacker, whose, of)
+    } else if *whose == Players::Enchanted {
+        attacks_enchanted_player(s, attacker, of)
     } else {
         attacks_one_of(s, attacker, whose, of.controller.seat())
     }
+}
+
+/// Whether `attacker` is attacking the player that the source of `of`, an Aura, is attached to as
+/// attackers are declared (see [CR 303.4b]): "The object or player an Aura is attached to is called
+/// enchanted." Attacking a planeswalker or battle never matches (see CR 508.3a).
+///
+/// [CR 303.4b]: https://yawgatog.com/resources/magic-rules/#R3034b
+#[cold]
+#[inline(never)]
+fn attacks_enchanted_player<L: Layout>(
+    s: &State<L>,
+    attacker: L::Slot,
+    of: &AbilityRef<L, TriggeredAbility>,
+) -> bool {
+    let enchanted = (of.source).and_then(|aura| s.object(aura.slot).enchanted_player());
+    matches!(
+        s.object(attacker).attack_target(),
+        Some(AttackTarget::Player(target)) if enchanted == Some(target)
+    )
 }
 
 /// Whether `attacker` is attacking a player that `whose`, a [`Players::Who`], describes as attackers

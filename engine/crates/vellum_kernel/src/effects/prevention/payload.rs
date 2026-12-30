@@ -64,6 +64,7 @@ impl<L: Layout> Payload<L> {
             | Payload::SpellCast(_)
             | Payload::SpellResolved(_)
             | Payload::NextDraw(_)
+            | Payload::NextLoss(_)
             | Payload::EntryChoice(_)
             | Payload::OneTime(_)
             | Payload::RuleWords(..) => AS_PRINTED,
@@ -114,6 +115,7 @@ impl<L: Layout> Relayout for Payload<L> {
                 number(x),
             ),
             Payload::NextDraw(next) => Payload::NextDraw(next.relayout()),
+            Payload::NextLoss(next) => Payload::NextLoss(next.relayout()),
             Payload::OneTime(next) => Payload::OneTime(next),
             Payload::EntersWith(kind, count) => Payload::EntersWith(kind, number(count)),
             Payload::EntersWithBy(restriction) => Payload::EntersWithBy(restriction),

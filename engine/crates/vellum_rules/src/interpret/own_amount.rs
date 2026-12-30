@@ -171,6 +171,8 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
         | Amount::YourInstantsAndSorceriesCastBefore
+        | Amount::InstantsAndSorceriesCastBefore
+        | Amount::GreatestDamageThisTurn
         | Amount::ModesChosen
         | Amount::TriggeringX
         | Amount::TriggeringTargets

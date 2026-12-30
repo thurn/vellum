@@ -47,6 +47,7 @@ pub const fn cant_gain_life(players: Players, duration: Duration) -> Effect {
         | Players::RightOfController
         | Players::OneOfChosen
         | Players::OtherChosen
+        | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
         | Players::YouAndAttacked

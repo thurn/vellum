@@ -94,6 +94,13 @@ pub enum ChosenKind {
     ///
     /// [CR 614.12c]: https://yawgatog.com/resources/magic-rules/#R61412c
     Anchor,
+    /// One of the words the entering face lists ([`crate::Face::anchors`]) for each player, as
+    /// Archangel of Strife's "As this creature enters, each player chooses war or peace." The
+    /// players choose in turn order from the active player, and each sees what those before them
+    /// chose (see CR 101.4). The permanent remembers who chose which word, which
+    /// [`crate::Players::WhoChose`] reads. The words mark no ability. Only a permanent that is not a
+    /// land asks for them as it enters.
+    WordOfEach,
     /// A whole number from `min` through `max` inclusive, chosen as a spell or ability resolves
     /// ([CR 608.2d]) or as a permanent enters ([CR 614.12a]).
     ///
@@ -135,7 +142,7 @@ impl ChosenKind {
             ChosenKind::NonbasicLandType => Purpose::NonbasicLandType,
             ChosenKind::CardType => Purpose::CardType,
             ChosenKind::Parity => Purpose::Parity,
-            ChosenKind::Anchor => Purpose::Anchor,
+            ChosenKind::Anchor | ChosenKind::WordOfEach => Purpose::Anchor,
             ChosenKind::Number { .. } => Purpose::ChooseNumber,
         }
     }
@@ -230,6 +237,7 @@ impl ChosenKind {
             | Purpose::MaySearch
             | Purpose::MayDraw
             | Purpose::MayShuffle
+            | Purpose::MayVoteAgain
             | Purpose::MayExchangeLife
             | Purpose::MayDamage
             | Purpose::MayPrevent

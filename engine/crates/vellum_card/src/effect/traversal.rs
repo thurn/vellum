@@ -90,6 +90,9 @@ impl Effect {
             Effect::Keyword(crate::KeywordEffect::CumulativeUpkeepAction(upkeep)) => {
                 Branches::Within(upkeep.each)
             }
+            Effect::Keyword(crate::KeywordEffect::NextTime(crate::NextTime::LoseGame {
+                instead,
+            })) => Branches::Within(instead),
             Effect::RollDie(crate::Roll {
                 zero_or_less,
                 results,

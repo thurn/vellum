@@ -85,6 +85,7 @@ mod prevention;
 mod redistribution;
 mod split;
 mod throw;
+mod vote_of;
 pub mod wording;
 mod yes_no;
 

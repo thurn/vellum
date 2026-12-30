@@ -124,8 +124,33 @@ static ECHO: CardDef = card(
             .effect(&copy_spell(target()))])],
 );
 
+/// "You choose how each player votes this turn."
+static PUPPETEER: CardDef = card(
+    "Test Puppeteer",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::INSTANT)
+        .abilities(&[Ability::spell().effect(&Effect::ChangeRule {
+            rule: &RuleChange {
+                players: Players::You,
+                what: Governed::ChooseVotes,
+                when: When::AsUsual,
+            },
+            duration: Duration::EndOfTurn,
+        })])],
+);
+
+/// "Each player votes for first, second, or third."
+static MOOT: CardDef = card(
+    "Test Moot",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[Ability::spell().effect(&TALLY)])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &COUNCIL, &PARTING, &PAUSING, &SPEAKER, &BALLOT, &WITNESS, &ECHO,
+    &LAND, &COUNCIL, &PARTING, &PAUSING, &SPEAKER, &BALLOT, &WITNESS, &ECHO, &PUPPETEER, &MOOT,
 ]);
 const DECK: &[(u8, &str)] = &[
     (13, LAND.name),
@@ -136,6 +161,8 @@ const DECK: &[(u8, &str)] = &[
     (3, COUNCIL.name),
     (2, PARTING.name),
     (2, PAUSING.name),
+    (4, PUPPETEER.name),
+    (2, MOOT.name),
 ];
 
 fn game() -> Game {
@@ -380,4 +407,107 @@ fn a_copy_compares_the_votes_with_those_of_its_own_controller() {
     // The opponent's vote gave the caster 1 life and the copy gave them 10. The original gave the
     // opponent 10.
     assert_eq!(gained(&mut g, before), [11, 10]);
+}
+
+/// `player` casts `spell`, and both players pass.
+fn resolves(g: &mut Game, player: Seat, spell: &CardDef) {
+    let slot = g.give(player, spell.name, Zone::Hand);
+    g.pick(cast(slot));
+    g.pass_both();
+}
+
+/// Answers the open vote, which `chooser` is asked for `voter`, with `answer`. It can't be declined.
+fn votes_for(g: &mut Game, chooser: Seat, voter: Seat, answer: u8) {
+    let d = g.current();
+    assert_eq!((d.prompt.purpose, d.player), (Purpose::Vote, chooser));
+    let of_another = (chooser != voter).then_some(voter.get());
+    assert_eq!(d.prompt.votes_for(), of_another);
+    assert_eq!(d.len(), OPTIONS.len(), "{d:?}");
+    g.pick(Opt::Number(answer));
+}
+
+/// Whether `voter` votes an additional time.
+fn takes_another(g: &mut Game, voter: Seat, yes: bool) {
+    let d = g.current();
+    assert_eq!((d.prompt.purpose, d.player), (Purpose::MayVoteAgain, voter));
+    g.pick(if yes { Opt::Yes } else { Opt::No });
+}
+
+/// One player is asked for every vote, and the player whose vote it is stays the voter. A player with
+/// an additional vote decides whether to take it.
+#[test]
+fn one_player_chooses_every_vote_but_not_whether_another_is_taken() {
+    for taken in [true, false] {
+        let mut g = game();
+        g.x = crate::facade::Scratch::recording();
+        let (me, them) = (g.me, g.them);
+        g.main(me);
+        g.give(them, SPEAKER.name, Zone::Battlefield);
+        resolves(&mut g, me, &PUPPETEER);
+        let before = g.s.player(me).life();
+        resolves(&mut g, me, &MOOT);
+        votes_for(&mut g, me, me, 0);
+        votes_for(&mut g, me, them, 1);
+        takes_another(&mut g, them, taken);
+        if taken {
+            votes_for(&mut g, me, them, 1);
+        }
+        let gained = if taken { 21 } else { 11 };
+        assert_eq!(g.s.player(me).life(), before + gained);
+        let voters: Vec<Seat> = (g.x.events.drain())
+            .filter_map(|event| match event {
+                crate::facade::replacement::event::Event::Voted { player, .. } => Some(player),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(voters[..2], [me, them]);
+        assert_eq!(voters.len(), if taken { 3 } else { 2 });
+    }
+}
+
+/// Of two such effects the one that began last is obeyed, and neither outlasts the turn.
+#[test]
+fn the_latest_effect_says_who_chooses_and_the_turn_ends_it() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+    resolves(&mut g, me, &PUPPETEER);
+    assert_eq!(g.s.chooser_of_votes(&g.t), Some(me));
+    let answer = g.give(them, PUPPETEER.name, Zone::Hand);
+    g.choose(Choice(0));
+    g.pick(cast(answer));
+    g.pass_both();
+    assert_eq!(g.s.chooser_of_votes(&g.t), Some(them));
+    g.main(me);
+    resolves(&mut g, me, &MOOT);
+    votes_for(&mut g, them, me, 2);
+    votes_for(&mut g, them, them, 2);
+    assert_eq!(g.current().prompt.purpose, Purpose::Priority);
+    assert_eq!(upkeep(&mut g, &[]).0, []);
+    assert_eq!(g.s.chooser_of_votes(&g.t), None);
+}
+
+/// In a secret vote each player first says whether they take their additional votes, which everyone
+/// may know. The votes after that are the chooser's secret.
+#[test]
+fn votes_one_player_chooses_in_secret_are_hidden_from_the_voters() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    g.main(me);
+    g.give(me, SPEAKER.name, Zone::Battlefield);
+    g.give(them, SPEAKER.name, Zone::Battlefield);
+    resolves(&mut g, me, &PUPPETEER);
+    ballot(&mut g, me);
+    let any = || (0..3).collect::<std::collections::BTreeSet<_>>();
+    let only = |answer: usize| std::iter::once(answer).collect();
+    takes_another(&mut g, me, false);
+    assert_eq!(dealt(&g, them), [only(1)]);
+    takes_another(&mut g, them, true);
+    votes_for(&mut g, me, me, 2);
+    votes_for(&mut g, me, them, 1);
+    // No, yes, then the two votes.
+    assert_eq!(dealt(&g, them), [only(1), only(0), any(), any()]);
+    assert_eq!(dealt(&g, me), [only(1), only(0), only(2), only(1)]);
+    votes_for(&mut g, me, them, 0);
+    assert_eq!(g.current().prompt.purpose, Purpose::Priority);
 }

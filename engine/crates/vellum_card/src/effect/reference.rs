@@ -690,6 +690,12 @@ pub enum Players {
     /// "The other chosen player": of the two the source chose as it entered, the one who is not
     /// [`Players::ThatPlayer`]. Nobody once they have left the game. Sower of Discord.
     OtherChosen,
+    /// "Players who chose [word]": those who chose the word at this place in
+    /// [`crate::Face::anchors`] as the source entered ([`crate::ChosenKind::WordOfEach`]). Only the
+    /// filter of the permanents that a static ability of the source affects names them. Nobody for a
+    /// source that entered without the choice, such as one that became a copy of a card with it (see
+    /// CR 607.2d). Archangel of Strife.
+    WhoChose(u8),
     /// "The player to your right": the player still in the game whose turn comes last in turn order
     /// counted from you (see CR 101.4). With two players it is the other one. Hithlain Rope.
     RightOfController,

@@ -12,6 +12,7 @@ use crate::layout::Layout;
 use crate::state::{Count, Memo, ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::{Types, Words, Zone};
+use vellum_kernel::event::Dealers;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::Met;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -126,6 +127,28 @@ pub(super) fn note_dealt<L: Layout>(
         return Ok(());
     }
     s.note_damage_by(source, each)
+}
+
+/// Notes the most that one source just dealt one permanent or player
+/// ([`vellum_card::Amount::GreatestDamageThisTurn`]), of `amount` that `dealers` dealt together. Each
+/// token of a stack is a source of its own (see [CR 120.1]): "An object that deals damage is the
+/// source of that damage." `on_stack` is the most that one token of a stack was dealt, where the
+/// damage went to one. Only damage left after prevention reaches this point (see CR 615.6).
+///
+/// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+#[cold]
+#[inline(never)]
+pub(super) fn note_greatest<L: Layout>(
+    game: &mut Game<'_, L>,
+    amount: L::Count,
+    dealers: Dealers<L>,
+    on_stack: Option<u64>,
+) -> Result<(), Full> {
+    // The last token of a stack may have dealt less than the others.
+    let each = dealers.each(amount.to_u64()).min(amount.to_u64());
+    let most = on_stack.map_or(each, |on_one| each.min(on_one));
+    let most = L::Count::try_from_u64(most).ok_or(Full::here())?;
+    game.state.note_greatest_damage(game.table, most)
 }
 
 /// Adds `amount` to the damage the permanent in `slot` took this turn from sources controlled by

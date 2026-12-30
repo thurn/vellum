@@ -4,7 +4,6 @@
 
 use vellum_card::{Amount, Keywords, Objects, Recipients, Types};
 
-use vellum_kernel::reference::Permanent;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -15,15 +14,14 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
-use crate::game::radiation::LifeLossCause;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::replacement;
 use crate::replacement::Prevented;
 use crate::replacement::event::{Dealers, Recipient};
-use crate::state::{AttackTarget, CounterKind, ObjectRef, State};
+use crate::state::{AttackTarget, ObjectRef, State};
 use crate::table::{Capability, GameTable};
-use crate::{continuous::rule_change, replacement};
 
 mod as_counters;
 mod by_color;
@@ -37,6 +35,7 @@ pub(crate) mod held_poison;
 mod in_combat;
 mod life_floor;
 pub(crate) mod loyalty_lost;
+mod on_stack;
 mod one_gain;
 mod one_loyalty;
 pub(crate) mod or_planeswalker;
@@ -46,6 +45,7 @@ mod records;
 mod shared_shield;
 pub(crate) mod shields;
 pub(crate) mod split;
+mod to_player;
 
 use as_counters::deals_counters;
 pub(crate) use as_counters::{
@@ -55,9 +55,11 @@ use divided::divided;
 pub(crate) use gathered::{Gathered, deal_replaced};
 pub(crate) use in_combat::dealt_in_combat;
 use life_floor::LifeLoss;
+use on_stack::{CountersOn, mark_stacked_blocker_damage, most_on_one_token};
 pub(super) use one_gain::counts_life_gains;
 pub(crate) use one_gain::{OneGain, dealt_in_all};
-use records::{note_dealt_damage, note_permanent};
+use records::note_permanent;
+use to_player::{deal_to_player, toxic, toxic_total};
 
 /// Deals `amount` damage from `source` to a player or a permanent, combat damage with
 /// `combat` ([CR 120.3](https://yawgatog.com/resources/magic-rules/#R1203)). A permanent that
@@ -313,6 +315,8 @@ fn apply<L: Layout, const GAIN: bool>(
     let mut lost_life = None;
     // A planeswalker's loyalty before noncombat damage, in a game with a trigger on losing it.
     let mut loyalty = None;
+    // What one token of a stack was dealt, where the damage went to several of them.
+    let mut on_stack = None;
     let mut battle = false; // whether a permanent dealt damage may be a battle
     // What was dealt the damage: some tokens of a stack are split from it to be dealt it all.
     let mut taker = to;
@@ -342,6 +346,10 @@ fn apply<L: Layout, const GAIN: bool>(
             let leaves_one = game.table.can(Capability::LeavesOneLoyalty)
                 && one_loyalty::is_left(game.state, game.table, permanent.slot(), amount);
             let e = if stacked {
+                on_stack = game
+                    .table
+                    .can(Capability::GreatestDamage)
+                    .then(|| most_on_one_token(game, permanent, amount, keywords));
                 let (e, tokens, counters) =
                     mark_stacked_blocker_damage(game, source, permanent, amount, combat, keywords)?;
                 taker = Recipient::Permanent(game.state.object_ref(tokens.slot()));
@@ -406,6 +414,9 @@ fn apply<L: Layout, const GAIN: bool>(
     if game.table.can(Capability::DamageBySource) {
         records::note_dealt(game.state, source, amount)?;
     }
+    if game.table.can(Capability::GreatestDamage) {
+        records::note_greatest(game, amount, dealers, on_stack)?;
+    }
     game.settle(e)?;
     if let Some(had) = loyalty {
         loyalty_lost::announce(game.state, game.table, &[had])?;
@@ -446,116 +457,6 @@ fn apply<L: Layout, const GAIN: bool>(
     Ok((amount, taker, lifelink))
 }
 
-/// Deals `amount` damage to `player` ([CR 120.3a]): "Damage dealt to a player by a source without
-/// infect causes that player to lose that much life." Returns the event and, in a game with a
-/// trigger on it, the player and the life lost to noncombat damage, to be matched once the damage
-/// has settled ([`life::lost`]). A replacement of losing life changes the life lost and not the
-/// damage. A player whose life total can't change is still dealt the damage, and loses no life
-/// (see [CR 119.8]): "If an effect says that a player can't lose life, that player can't make an
-/// exchange such that the player's life total would become lower".
-///
-/// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
-/// [CR 120.3a]: https://yawgatog.com/resources/magic-rules/#R1203a
-#[inline]
-fn deal_to_player<L: Layout>(
-    game: &mut Game<'_, L>,
-    source: ObjectRef<L>,
-    player: Seat,
-    amount: L::Count,
-    combat: bool,
-    base: LifeLoss<L>,
-) -> Result<(vellum_kernel::event::Event<L>, LifeLost<L>), Full> {
-    // Refresh before reading player rules, in case an earlier instruction in the same resolution
-    // dirtied layers, and read before noting damage, which may make the layer results stale.
-    if !base.amount.is_zero()
-        && !game
-            .table
-            .rules_of(crate::state::RuleKind::Player)
-            .is_empty()
-    {
-        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-    }
-    let loses_life =
-        !base.amount.is_zero() && rule_change::life_can_change(game.state, game.table, player);
-    if game.table.can_either(
-        // [`Capability::DamageToPlayersBySource`] comes with it.
-        Capability::DealtDamageThisTurn,
-        Capability::CombatDamageDealt,
-    ) {
-        note_dealt_damage(game, source, player, amount, combat)?;
-    }
-    let life = if loses_life {
-        base.at_most(replacement::life_lost(
-            game,
-            player,
-            base.amount,
-            base.most.is_some(),
-            LifeLossCause::Ordinary,
-        )?)?
-    } else {
-        L::Count::ZERO
-    };
-    let lost = loses_life
-        && game
-            .table
-            .can_either(Capability::LifeLost, Capability::Speed)
-        && life::lost_to_damage(game.state, game.table, player, life, combat)?;
-    let e = (game.state).damage_player(source, player, amount, combat, life)?;
-    Ok((e, lost.then_some((player, life))))
-}
-
-/// A player who lost life to noncombat damage and how much, for the triggers on losing life.
-type LifeLost<L> = Option<(Seat, <L as Layout>::Count)>;
-
-/// Gives `player`, just dealt combat damage by `source`, poison counters for its toxic
-/// ([CR 702.164c]): "Combat damage dealt to a player by a creature with toxic causes that
-/// creature’s controller to give the player a number of poison counters equal to that
-/// creature’s total toxic value, in addition to the damage’s other results." Its total is the
-/// sum of its toxic abilities' N ([CR 702.164b]): "A creature’s total toxic value is the sum of
-/// all N values of toxic abilities that creature has." How much damage it dealt does not
-/// matter once it dealt some. A source that is no longer a creature on the battlefield has no
-/// toxic to read.
-///
-/// [CR 702.164b]: https://yawgatog.com/resources/magic-rules/#R702164b
-/// [CR 702.164c]: https://yawgatog.com/resources/magic-rules/#R702164c
-#[cold]
-#[inline(never)]
-fn toxic<L: Layout>(
-    game: &mut Game<'_, L>,
-    source: ObjectRef<L>,
-    player: Seat,
-    amount: L::Count,
-) -> Result<(), Full> {
-    let each = toxic_total(game.state(), game.table(), source);
-    if each == 0 {
-        return Ok(());
-    }
-    let total = each.saturating_mul(tokens_dealing::<L>(tokens_of(game.state(), source), amount));
-    // The creature's controller gives the player the counters.
-    let by = game.state().controller(source.slot);
-    let count = L::Count::try_from_u64(total).ok_or(Full::here())?;
-    crate::zones::counters::give_player_counters(game, player, by, CounterKind::Poison, count)?;
-    Ok(())
-}
-
-/// The total toxic value of `source`, 0 unless it is a creature on the battlefield: that
-/// of one token for a stack of them ([`tokens_dealing`]).
-fn toxic_total<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>) -> u64 {
-    if !s.is_current(source)
-        || !s.object(source.slot).on_battlefield()
-        || !s.derived(source.slot).types.contains(Types::CREATURE)
-    {
-        return 0;
-    }
-    s.abilities(t, source.slot)
-        .filter_map(|(_, ability)| {
-            let n = ability.toxic_value()?;
-            crate::coverage::hit(ability);
-            Some(u64::from(n))
-        })
-        .sum()
-}
-
 /// How many creatures `source` is: 1, or the number of tokens in a stack.
 pub(crate) fn tokens_of<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> u64 {
     if L::Multiplicity::SUPPORTED && s.is_current(source) {
@@ -569,89 +470,6 @@ pub(crate) fn tokens_of<L: Layout>(s: &State<L>, source: ObjectRef<L>) -> u64 {
 /// damage left after some of it was prevented.
 fn tokens_dealing<L: Layout>(tokens: u64, amount: L::Count) -> u64 {
     tokens.min(amount.to_u64())
-}
-
-/// A stack of tokens dealt damage by a source with infect or wither, and how many -1/-1
-/// counters each token gets in place of marked damage.
-type CountersOn<L> = Option<(Permanent<L>, <L as Layout>::Count)>;
-
-/// The event of damage dealt to a stack of tokens, the tokens that were dealt it, and the
-/// counters they get in place of it.
-type MarkedOnStack<L> = (vellum_kernel::event::Event<L>, Permanent<L>, CountersOn<L>);
-
-/// Marks `amount` combat damage on a stacked creature (`multiplicity > 1`) by killing
-/// `min(M, D / T)` tokens (or `min(M, D)` with deathtouch): peels the killed tokens into a doomed
-/// stack with lethal damage marked while leaving the `M - killed` survivors undamaged. If `D` is
-/// nonzero but less than one token's toughness, peels 1 token to carry the nonlethal damage.
-/// From a source with infect or wither (`keywords`, see [`deals_counters`]) no damage is
-/// marked: the last value names the stack that gets -1/-1 counters instead and how many each
-/// token gets, which [`as_counters::damage_counters`] puts on it. The second value is the
-/// stack of the tokens that were dealt the damage.
-#[cold]
-#[inline(never)]
-fn mark_stacked_blocker_damage<L: Layout>(
-    game: &mut Game<'_, L>,
-    source: ObjectRef<L>,
-    to: Permanent<L>,
-    amount: L::Count,
-    combat: bool,
-    keywords: Keywords,
-) -> Result<MarkedOnStack<L>, Full> {
-    let slot = to.slot();
-    let mult = game.state.multiplicity(slot);
-    let deathtouch = keywords.contains(Keywords::DEATHTOUCH);
-    let lethal_per_token = stacks::lethal_per_token(game.state(), game.table, slot, deathtouch);
-    let total = amount.to_u64();
-    let killed = mult.min(total / lethal_per_token);
-    let (target, marked) = if killed == mult {
-        (
-            to,
-            L::Count::try_from_u64(lethal_per_token).expect("lethal damage fits Large::Count"),
-        )
-    } else if killed > 0 {
-        let doomed_slot = game.state.split_token_stack(game.sink, slot, killed)?;
-        let doomed = game
-            .state
-            .permanent_at(doomed_slot)
-            .expect("peeled doomed stack");
-        (
-            doomed,
-            L::Count::try_from_u64(lethal_per_token).expect("lethal damage fits Large::Count"),
-        )
-    } else {
-        let damaged_slot = game.state.split_token_stack(game.sink, slot, 1)?;
-        let damaged = game
-            .state
-            .permanent_at(damaged_slot)
-            .expect("peeled damaged token");
-        (damaged, amount)
-    };
-    if game.table.can(Capability::ReadsDamageTaken) {
-        (game.state).remember_damage_taken(target.slot(), marked)?;
-    }
-    if game.table.can(Capability::DamageTakenFrom) {
-        records::note_damage_taken_from(game.state, source, target.slot(), marked)?;
-    }
-    records::note_damager(game, source, target.slot())?;
-    let mut counters = None;
-    let mut event = if deals_counters(keywords) {
-        counters = Some((target, marked));
-        game.state
-            .damage_as_counters(source, target, marked, combat, deathtouch)?
-    } else if deathtouch {
-        game.state
-            .mark_deathtouch_damage(source, target, marked, combat)?
-    } else {
-        game.state.mark_damage(source, target, marked, combat)?
-    };
-    if let vellum_kernel::event::Event::Damage {
-        amount: ref mut event_amount,
-        ..
-    } = event
-    {
-        *event_amount = amount;
-    }
-    Ok((event, target, counters))
 }
 
 /// The source's keywords and the player who gains life from its lifelink. Read both from

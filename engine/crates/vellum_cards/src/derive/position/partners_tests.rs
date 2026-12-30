@@ -102,6 +102,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::RightOfController
             | Players::OneOfChosen
             | Players::OtherChosen
+            | Players::WhoChose(_)
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
             | Players::YouAndAttacked

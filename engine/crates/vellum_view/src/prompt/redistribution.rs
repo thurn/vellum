@@ -12,6 +12,9 @@ use crate::protocol::{Side, side};
 /// "Choose whose life total you get." The count is one more than the seat of the player who gets
 /// it, and zero for every other choice of a player, which keeps its words.
 pub(super) fn word<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &Decision<L>) {
+    if d.prompt.votes_for().is_some() {
+        return;
+    }
     let Some(seat) = d.prompt.count.checked_sub(1) else {
         return;
     };

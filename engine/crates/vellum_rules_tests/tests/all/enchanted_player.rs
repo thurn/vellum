@@ -9,6 +9,8 @@ use vellum_card::prelude::{
     you,
 };
 
+use vellum_card::{Subject, TriggerEvent};
+
 use super::LAND;
 use super::cast::{Game, cast};
 use crate::facade::ids::{Seat, Slot};
@@ -58,6 +60,20 @@ static HEARS_DRAWS: CardDef = card(
     ])],
 );
 
+/// "Whenever a creature attacks enchanted player, you gain 1 life."
+static HEARS_ATTACKS: CardDef = card(
+    "Test Attacked Curse",
+    &[CURSE.abilities(&[
+        Ability::spell().target(&TargetSpec::player()),
+        Ability::triggered(&const { ATTACKS_ENCHANTED }).effect(&gain_life(you(), 1)),
+    ])],
+);
+const ATTACKS_ENCHANTED: Trigger = Trigger::of(
+    TriggerEvent::Attacks,
+    Subject::A(Filter::Types(Types::CREATURE)),
+)
+.attacking(Players::Enchanted);
+
 static BEAR: CardDef = card(
     "Test Free Bear",
     &[Face::EMPTY
@@ -74,13 +90,22 @@ static SPARK: CardDef = card(
         .abilities(&[Ability::spell()])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DOUBLES, &CAPS, &HEARS_DRAWS, &BEAR, &SPARK]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND,
+    &DOUBLES,
+    &CAPS,
+    &HEARS_DRAWS,
+    &HEARS_ATTACKS,
+    &BEAR,
+    &SPARK,
+]);
 
 const DECK: &Decklist = &[
     (20, LAND.name),
     (3, DOUBLES.name),
     (2, CAPS.name),
     (2, HEARS_DRAWS.name),
+    (3, HEARS_ATTACKS.name),
     (4, BEAR.name),
     (4, SPARK.name),
 ];
@@ -198,4 +223,38 @@ fn an_aura_hears_each_card_the_enchanted_player_draws() {
     draw(&mut g, them);
     draw(&mut g, them);
     assert_eq!(g.s.triggers().len(), 2);
+}
+
+/// Each creature that attacks the enchanted player triggers each such Aura once, and an Aura on the
+/// attacking player hears nothing (see CR 508.3a).
+#[test]
+fn an_aura_hears_each_creature_that_attacks_the_enchanted_player() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    enchant(&mut g, &HEARS_ATTACKS, them);
+    enchant(&mut g, &HEARS_ATTACKS, them);
+    enchant(&mut g, &HEARS_ATTACKS, me);
+    for _ in 0..2 {
+        g.give(me, BEAR.name, Zone::Battlefield);
+    }
+    let before = g.s.player(me).life();
+    g.at(me, crate::facade::state::TurnStep::BeginningOfCombat);
+    for _ in 0..40 {
+        let d = g.decide();
+        if g.s.turn().step() == crate::facade::state::TurnStep::PostcombatMain {
+            break;
+        }
+        let attack = d
+            .candidates
+            .options()
+            .find(|o| matches!(o, Opt::Attack { .. }));
+        match attack {
+            Some(attack) => g.pick(attack),
+            None => g.choose(crate::facade::Choice(0)),
+        }
+        if g.s.player(me).life() == before + 4 && g.s.stack().is_empty() {
+            break;
+        }
+    }
+    assert_eq!(g.s.player(me).life(), before + 4);
 }

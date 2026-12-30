@@ -179,6 +179,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::MayVoteAgain
+        | Governed::ChooseVotes
         | Governed::EchoCostZero
         | Governed::LandDuringCascade
         | Governed::Ignored

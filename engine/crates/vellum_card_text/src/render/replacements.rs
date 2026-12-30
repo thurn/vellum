@@ -262,9 +262,9 @@ impl Ctx {
                 ),
             ],
             (Replaced::ThisTransforms, rewrite) => self.as_transforms(&this, rewrite, ability),
-            (_, Rewrite::Choose(ChosenKind::Anchor, _)) => {
+            (_, Rewrite::Choose(kind @ (ChosenKind::Anchor | ChosenKind::WordOfEach), _)) => {
                 let words = self.face.map_or(&[][..], |face| face.anchors);
-                vec![super::chosen::anchors(&this, words)]
+                vec![super::chosen::of_words(&this, kind, words)]
             }
             (_, Rewrite::Choose(ChosenKind::Color, None)) if self.chooses_color_word() => {
                 vec![format!("as {this} enters, choose a color word")]

@@ -122,6 +122,7 @@ impl Ctx {
                 | Players::RightOfController
                 | Players::OneOfChosen
                 | Players::OtherChosen
+                | Players::WhoChose(_)
                 | Players::YouAndChosen
                 | Players::YouAndThatPlayer
                 | Players::YouAndAttacked

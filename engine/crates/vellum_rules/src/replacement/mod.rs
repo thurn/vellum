@@ -80,7 +80,7 @@ pub(crate) mod protection;
 pub(crate) use searched::library_searched;
 pub mod turns;
 
-pub(crate) use damage::ability_of;
+pub(crate) use damage::{ability_of, shown_of};
 pub use draws::dredges;
 pub(crate) use draws::{
     CycledDraw, DrawReplacement, DrawnInstead, ability_card, counts_would_draw, draw, draw_count,

@@ -117,6 +117,8 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::YourInstantsAndSorceriesCastBefore
+            | Amount::InstantsAndSorceriesCastBefore
+            | Amount::GreatestDamageThisTurn
             | Amount::ModesChosen
             | Amount::TriggeringX
             | Amount::TriggeringTargets

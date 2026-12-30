@@ -171,7 +171,8 @@ fn of_a_permitted_spell(ability: &Ability, rule: &RuleChange) -> bool {
 /// ([`Governed::MoreSpellsThisTurn`]), the opponent whose cards a player may play
 /// ([`Governed::PlayFromHandOf`]), the cards its source exiled, played for less mana
 /// ([`Governed::PlayExiledWithThisForLess`]), the player who chooses which creatures attack or how they block
-/// ([`Governed::ChooseAttackers`], [`Governed::ChooseBlocks`]), the player whose creatures can't
+/// ([`Governed::ChooseAttackers`], [`Governed::ChooseBlocks`]), how the players vote
+/// ([`Governed::ChooseVotes`]), the player whose creatures can't
 /// attack some planeswalkers ([`Governed::CantAttackMatchingPlaneswalkers`]), the player whom others can't
 /// attack ([`Governed::AttackPlayer`]), the permanents a player can't sacrifice, a lower cost for the next spell a player casts
 /// ([`SpellCost::is_of_the_next_spell`]), or hexproof ignored for the permanents a filter accepts
@@ -189,6 +190,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::IgnoreOpponentHexproofFor(_)
             | Governed::ChooseBlocks(_)
             | Governed::ChooseAttackers(_)
+            | Governed::ChooseVotes
             | Governed::CantAttackMatchingPlaneswalkers { .. }
             | Governed::AttackPlayer(_)
             | Governed::BeSacrificed(Objects::Those)

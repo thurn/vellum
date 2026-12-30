@@ -98,6 +98,14 @@ impl Ctx {
                 "the number of other instant and sorcery spells you've cast before it this turn"
                     .to_owned()
             }
+            Amount::InstantsAndSorceriesCastBefore => {
+                "the number of instant and sorcery spells cast before that spell this turn"
+                    .to_owned()
+            }
+            Amount::GreatestDamageThisTurn => {
+                "the greatest amount of damage dealt by a source to a permanent or player this turn"
+                    .to_owned()
+            }
             Amount::ModesChosen => "the number of times you chose a mode for that spell".to_owned(),
             Amount::PermanentAndSpellColorsThisTurn => {
                 "the number of colors among permanents you control and spells you've cast this turn"

@@ -342,6 +342,13 @@ impl Ctx {
                     format!("{} next untap step", c.possessive(player))
                 })]
             }
+            // "The next time you would lose the game this turn, instead draw seven cards".
+            KeywordEffect::NextTime(NextTime::LoseGame { instead }) => {
+                let mut clauses = self.effect(instead);
+                let first = "the next time you would lose the game this turn, instead ";
+                super::clauses::prefix(&mut clauses, first);
+                clauses
+            }
             KeywordEffect::NextTime(NextTime::SkipDrawStep(player)) => {
                 vec![self.clause(player, ("skip", "skips"), |c| {
                     format!("{} next draw step", c.possessive(player))

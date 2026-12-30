@@ -40,6 +40,7 @@ mod counted_once;
 mod countered;
 mod cycles;
 mod greatest_cast;
+mod greatest_damage;
 mod history;
 mod kinds;
 mod paid_from;

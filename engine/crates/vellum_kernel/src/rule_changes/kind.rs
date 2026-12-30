@@ -820,6 +820,9 @@ pub enum RuleKind {
     /// Once another creature is declared as an attacker, the creature this is about attacks if able
     /// (see CR 508.1d). Only a static ability of the creature, or of what is attached to it, makes it.
     AttacksIfOthersAttack,
+    /// The player this applies to chooses the result of every vote (see CR 701.38a). Only a resolving
+    /// effect starts it. Asked as the players vote ([`crate::State::chooser_of_votes`]).
+    ChoosesVotes,
 }
 
 impl RuleKind {
@@ -827,5 +830,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AttacksIfOthersAttack as usize + 1;
+    pub(super) const COUNT: usize = Self::ChoosesVotes as usize + 1;
 }

@@ -117,7 +117,9 @@ impl KeywordEffect {
                 | NextTime::KeepTapped(..)
                 | NextTime::KeepAllTapped(..)
                 | NextTime::TapAndSkipUntapOf { .. }
-                | NextTime::SkipUntapOf { .. },
+                | NextTime::SkipUntapOf { .. }
+                // "The next time" is the subject.
+                | NextTime::LoseGame { .. },
             ) => None,
         }
     }

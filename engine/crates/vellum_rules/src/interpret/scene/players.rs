@@ -331,6 +331,10 @@ impl<L: Layout> Scene<'_, L> {
             Players::OneOfChosen => self.two_chosen(),
             // The trigger's player is the one of the two who was dealt damage.
             Players::OtherChosen => self.two_chosen().without(self.that_player()),
+            // Kept by the permanent, so nobody once it has left.
+            Players::WhoChose(place) => (self.source()).map_or(PlayerSet::NOBODY, |by| {
+                self.s.who_chose(self.t, by.slot, place)
+            }),
             Players::RightOfController => self.right_of_you(),
             // See CR 702.105a: "the player with the most life or tied for most life".
             Players::MostLife => self.with_life(i64::max),

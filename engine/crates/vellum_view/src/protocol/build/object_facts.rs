@@ -74,6 +74,14 @@ pub(in crate::protocol) fn chosen_name<L: Layout>(
                 .collect();
             labels.join(", ")
         }
+        // "war: You, Opponent".
+        ChosenValue::WordOf { word, players } => {
+            let labels: Vec<&str> = (players.in_seat_order())
+                .map(|seat| side(obs, seat).label())
+                .collect();
+            let word = ChosenValue::<L>::Anchor(word).name(t);
+            format!("{word}: {}", labels.join(", "))
+        }
         _ => value.name(t),
     }
 }

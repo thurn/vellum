@@ -168,7 +168,9 @@ impl KeywordEffect {
             | KeywordEffect::DelayForCountersPut(_)
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::Haunt
-            | KeywordEffect::NextSpellLifeCost => Operands::NONE,
+            | KeywordEffect::NextSpellLifeCost
+            // Its instructions hold their own.
+            | KeywordEffect::NextTime(NextTime::LoseGame { .. }) => Operands::NONE,
             KeywordEffect::FightPairedTokens { against, .. } => Operands::of_objects(against),
             KeywordEffect::ExileAndGrantCombatCast { cards, host } => Operands {
                 objects: Some(cards),

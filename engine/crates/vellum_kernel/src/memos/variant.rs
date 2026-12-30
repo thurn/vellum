@@ -266,7 +266,10 @@ impl<L: Layout> Memo<L> {
             // One permanent may choose values of different kinds as it enters. Two players may each
             // choose a card name for it, and a trigger that resolves twice gives it two.
             (Memo::Chosen(a), Memo::Chosen(b)) => {
-                a.kind() == b.kind() && (a.kind() != ChosenKind::CardName || a == b)
+                // Each player chose a word, and a memo holds those who chose one.
+                a.kind() == b.kind()
+                    && (!matches!(a.kind(), ChosenKind::CardName | ChosenKind::WordOfEach)
+                        || a.number() == b.number())
             }
             (Memo::ColorSpent(a, _), Memo::ColorSpent(b, _)) => a == b,
             (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _)) => a == b,

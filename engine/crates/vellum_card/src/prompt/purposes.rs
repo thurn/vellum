@@ -853,4 +853,7 @@ purposes! {
     /// ([`crate::ChoiceEffect::TimeTravel`]). Each pick leaves the list, and
     /// [`Purpose::PutOrRemoveCounter`] follows for each once the picks end.
     TimeTravel = "time-travel" => Pick,
+    /// Whether to vote an additional time, where another player chooses how each player votes
+    /// ([`crate::Governed::ChooseVotes`]) and so is asked for the vote itself.
+    MayVoteAgain = "may-vote-again" => YesNo,
 }

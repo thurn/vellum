@@ -7,6 +7,7 @@ use crate::chosen::ChosenValue;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::object::ObjectRef;
+use crate::player_set::PlayerSet;
 use crate::table::{Capability, GameTable};
 use vellum_card::{ChosenKind, Colors, Filter};
 
@@ -149,6 +150,32 @@ impl<L: Layout> State<L> {
     /// ([`State::chosen_by`]).
     pub fn player_chosen_by(&self, object: ObjectRef<L>) -> Option<Seat> {
         self.still_playing(self.chosen_by(object, ChosenKind::Player))
+    }
+
+    /// The players who chose the word at `place` in the list of words of the face the permanent in
+    /// `slot` has now ([`vellum_card::Players::WhoChose`]), as it entered
+    /// ([`ChosenKind::WordOfEach`]). Nobody for a permanent that entered without the choice, and for
+    /// one that has become a copy of another card since, whose words are not those chosen (see
+    /// [CR 607.2d]): "The second ability refers only to a choice made as a result of the first
+    /// ability."
+    ///
+    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    pub fn who_chose(&self, t: &GameTable, slot: L::Slot, place: u8) -> PlayerSet {
+        let face = self.definition(slot).face(t);
+        let Some(named) = t.anchors_of(face).nth(usize::from(place)) else {
+            return PlayerSet::NOBODY;
+        };
+        self.all_chosen(slot)
+            .find_map(|value| {
+                if let ChosenValue::WordOf { word, players } = value
+                    && word == named
+                {
+                    Some(players)
+                } else {
+                    None
+                }
+            })
+            .unwrap_or(PlayerSet::NOBODY)
     }
 
     /// The two players `object` chose as it entered ([`ChosenKind::TwoPlayers`]), also once it has

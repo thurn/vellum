@@ -613,7 +613,7 @@ pub(in crate::replacement) fn shown<L: Layout>(
 
 /// [`shown`], with a card that `player` owns before any other, if one is named: two players' effects
 /// of the same card are then shown as two cards.
-pub(in crate::replacement) fn shown_of<L: Layout>(
+pub(crate) fn shown_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     card: L::Card,

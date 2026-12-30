@@ -289,6 +289,7 @@ impl Governed {
             | Governed::BlockSameSector
             | Governed::CycleCards
             | Governed::MayVoteAgain
+            | Governed::ChooseVotes
             | Governed::EchoCostZero
             | Governed::LandDuringCascade
             | Governed::Ignored

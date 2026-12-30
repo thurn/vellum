@@ -1,5 +1,6 @@
 //! Devour, exploit and fabricate, with test-only cards: the choices each asks as its creature
-//! enters or its enters trigger resolves, and what those choices make happen.
+//! enters or its enters trigger resolves, and what those choices make happen. And a word that each
+//! player chooses as a permanent enters ([`ChosenKind::WordOfEach`]).
 //!
 //! Implements: none. Exercises CR 702.82 (devour), CR 702.110 (exploit) and CR 702.123
 //! (fabricate).
@@ -471,4 +472,120 @@ fn devour_asks_in_a_game_with_no_other_question() {
     cast(&mut g, DEVOURER.name);
     sacrifice(&mut g, 1);
     assert_eq!(plus_ones(&g, permanent(&g, DEVOURER.name)), 2);
+}
+
+mod word_of_each {
+    use super::*;
+    use crate::facade::ids::Seat;
+    use crate::facade::state::Zone;
+
+    const fn anthem(place: u8) -> Objects {
+        const WAR: Filter = Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::WhoChose(0)),
+        ]);
+        const PEACE: Filter = Filter::All(&[
+            Filter::Types(Types::CREATURE),
+            Filter::Whose(&Players::WhoChose(1)),
+        ]);
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter: if place == 0 { WAR } else { PEACE },
+        }
+    }
+
+    /// "Flash. As this enters, each player chooses war or peace. Creatures controlled by players who
+    /// chose war get +3/+0. Creatures controlled by players who chose peace get +0/+3."
+    static STRIFE: CardDef = card(
+        "Test Strife",
+        &[Face {
+            types: Types::ENCHANTMENT,
+            keywords: Keywords::FLASH,
+            has_mana_cost: true,
+            anchors: &["war", "peace"],
+            abilities: &[
+                Ability::replacing(&Replacement::choose_as_enters(ChosenKind::WordOfEach)),
+                Ability::static_ability(&LayerSpec {
+                    affected: anthem(0),
+                    condition: None,
+                    modifications: &[Modification::ModifyPt(3, 0)],
+                }),
+                Ability::static_ability(&LayerSpec {
+                    affected: anthem(1),
+                    condition: None,
+                    modifications: &[Modification::ModifyPt(0, 3)],
+                }),
+            ],
+            ..Face::EMPTY
+        }],
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &STRIFE]);
+    const DECK: &Decklist = &[(30, LAND.name), (10, BEAR.name), (4, STRIFE.name)];
+
+    /// `caster` casts a Strife in the turn of `g.me`, and it asks its first question.
+    fn enters(g: &mut Game, caster: Seat) -> Slot {
+        let strife = g.give(caster, STRIFE.name, Zone::Hand);
+        g.main(g.me);
+        if caster != g.me {
+            g.choose(crate::facade::Choice(0));
+        }
+        g.pick(crate::cast::cast(strife));
+        g.pass_both();
+        strife
+    }
+
+    /// The game's number for the word at `place`.
+    fn choose(g: &mut Game, player: Seat, place: u8) {
+        let d = g.current();
+        assert_eq!((d.prompt.purpose, d.player), (Purpose::Anchor, player));
+        assert_eq!(d.len(), 2, "{d:?}");
+        g.pick(Opt::Number(place));
+    }
+
+    fn pt(g: &mut Game, slot: Slot) -> (i8, i8) {
+        g.current();
+        let d = g.s.derived(slot);
+        (d.power, d.toughness)
+    }
+
+    /// See CR 101.4: the active player chooses first, whoever controls the permanent. The bonus
+    /// follows the player who controls a creature now, two permanents keep their own choices, and it
+    /// ends as the permanent leaves.
+    #[test]
+    fn each_player_chooses_from_the_active_player_on() {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let (me, them) = (g.me, g.them);
+        let mine = g.give(me, BEAR.name, Zone::Battlefield);
+        let theirs = g.give(them, BEAR.name, Zone::Battlefield);
+        let first = enters(&mut g, them);
+        choose(&mut g, me, 0);
+        choose(&mut g, them, 1);
+        assert_eq!(pt(&mut g, mine), (5, 2));
+        assert_eq!(pt(&mut g, theirs), (2, 5));
+        enters(&mut g, me);
+        choose(&mut g, me, 1);
+        choose(&mut g, them, 1);
+        assert_eq!(pt(&mut g, mine), (5, 5));
+        assert_eq!(pt(&mut g, theirs), (2, 8));
+        g.s.board().set_controller(theirs, me);
+        assert_eq!(pt(&mut g, theirs), (5, 5));
+        g.s.move_object(
+            &mut crate::facade::replacement::event::Sink::off(),
+            first,
+            Zone::Graveyard,
+            crate::facade::zone::Place::Top,
+        )
+        .unwrap();
+        assert_eq!(pt(&mut g, mine), (2, 5));
+    }
+
+    /// One put onto the battlefield without the choice, as a permanent that became a copy, gives
+    /// nobody a bonus (see CR 607.2d).
+    #[test]
+    fn a_permanent_that_never_asked_gives_no_bonus() {
+        let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+        let mine = g.give(g.me, BEAR.name, Zone::Battlefield);
+        g.give(g.me, STRIFE.name, Zone::Battlefield);
+        assert_eq!(pt(&mut g, mine), (2, 2));
+    }
 }

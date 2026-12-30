@@ -278,6 +278,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
                     | ClassifiedTrigger::CastOrCopy
                     | ClassifiedTrigger::Copy
                     | ClassifiedTrigger::Draw(_)
+                    // "When enchanted player loses the game": matched before that player leaves, while
+                    // the Aura is still attached to them.
+                    | ClassifiedTrigger::PlayerLost
+                    // "Whenever a creature attacks enchanted player": the player attacked, as below.
+                    | ClassifiedTrigger::Attack(AttackTrigger::Attacks)
                     | ClassifiedTrigger::DealtDamage {
                         to: DamageTaker::Player | DamageTaker::PlayerBySource,
                         ..
@@ -440,6 +445,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::RightOfController
         | Players::OneOfChosen
         | Players::OtherChosen
+        | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
         | Players::YouAndAttacked

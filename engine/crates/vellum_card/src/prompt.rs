@@ -365,6 +365,33 @@ impl Prompt {
         self
     }
 
+    /// This prompt for one choice that is the vote of the player in `seat`, asked of another player who
+    /// chooses how each player votes ([`crate::Governed::ChooseVotes`]). The count is one more than
+    /// the seat, since no object of that player's is part of the question.
+    #[must_use]
+    pub const fn vote_of(self, seat: u8) -> Prompt {
+        self.count(seat as u16 + 1).most(1)
+    }
+
+    /// The seat of the player whose vote this asks another player for ([`Prompt::vote_of`]), if it
+    /// asks that. Any other choice of one value, object or player has no count, or says where the
+    /// object goes, as [`Prompt::exile_one_of_own`] does.
+    pub const fn votes_for(&self) -> Option<u8> {
+        if matches!(
+            self.purpose,
+            Purpose::Vote | Purpose::Choose | Purpose::ChoosePlayer
+        ) && matches!(self.part, Part::Pick)
+            && matches!(self.places, [Place::None, Place::None])
+            && self.most == 1
+            && self.count > 0
+        {
+            #[allow(clippy::cast_possible_truncation, reason = "one more than a seat")]
+            Some(self.count as u8 - 1)
+        } else {
+            None
+        }
+    }
+
     /// This prompt about `count` as a whole ([`Prompt::count`]).
     #[must_use]
     pub const fn count(mut self, count: u16) -> Prompt {

@@ -687,6 +687,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlockSameSector
         | Governed::CycleCards
         | Governed::MayVoteAgain
+        | Governed::ChooseVotes
         | Governed::EchoCostZero
         | Governed::LandDuringCascade
         | Governed::Ignored

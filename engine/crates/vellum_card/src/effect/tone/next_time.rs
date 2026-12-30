@@ -40,7 +40,8 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
         | NextTime::KeepTapped(..)
         | NextTime::KeepAllTapped(..)
         | NextTime::TapAndSkipUntapOf { .. }
-        | NextTime::SkipUntapOf { .. } => ToneAcc::None,
+        | NextTime::SkipUntapOf { .. }
+        | NextTime::LoseGame { .. } => ToneAcc::None,
     }
 }
 

@@ -161,6 +161,7 @@ pub fn is_for(players: &Players, player: Seat, you: Seat) -> bool {
         | Players::RightOfController
         | Players::OneOfChosen
         | Players::OtherChosen
+        | Players::WhoChose(_)
         | Players::YouAndChosen
         | Players::YouAndThatPlayer
         | Players::YouAndAttacked
@@ -288,6 +289,32 @@ pub(super) fn enchanted_in_statics(def: &CardDef) -> usize {
                 found += usize::from(matches!(
                     node,
                     Node::Filter(Filter::Whose(Players::Enchanted))
+                ));
+            });
+        }
+    }
+    found
+}
+
+/// How many filters of `def` name "players who chose [word]" ([`Players::WhoChose`]) in the set of
+/// permanents that a static ability of a face affects, which the layers read. Nothing else reads
+/// them.
+pub(super) fn who_chose_in_statics(def: &CardDef) -> usize {
+    let mut found = 0;
+    for ability in def.faces.iter().flat_map(|face| face.abilities) {
+        if let Some(LayerSpec {
+            affected:
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                },
+            ..
+        }) = ability.layer()
+        {
+            filter.walk(&mut |node| {
+                found += usize::from(matches!(
+                    node,
+                    Node::Filter(Filter::Whose(Players::WhoChose(_)))
                 ));
             });
         }
