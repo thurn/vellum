@@ -63,6 +63,7 @@ was not found and fixed in the same session. Newest first.
   passes the X announced for the spell. Guard: the scenario "X counts toward the
   mana value, and the spell cast from exile does not cascade", which the oracles
   play too.
+
 - With `Celestial Dawn` and no white mana, a player was offered an ability that
   costs {R} because they had red mana, though that mana may only be spent as
   though it were colorless. `ActivationPayment::payable_with_funds` accepts a
@@ -13530,8 +13531,9 @@ was not found and fixed in the same session. Newest first.
   controller's turn" in
   `engine/crates/vellum_cards/src/library/attack_in_life.rs`.
 
-- An attacker whose planeswalker or battle had left combat could not be
-  blocked: `can_block` returned false for `AttackTarget::Removed` and
+- An attacker whose planeswalker or battle had left combat could not be blocked:
+  `can_block` returned false for `AttackTarget::Removed` and
+
 - An attacker whose planeswalker or battle had left combat could not be blocked:
   `can_block` returned false for `AttackTarget::Removed` and
   `AttackTarget::RemovedPlaneswalker`, although CR 506.4c says it "may be
