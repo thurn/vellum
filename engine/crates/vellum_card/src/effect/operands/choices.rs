@@ -167,6 +167,7 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             ..Operands::of_players(players).amount(count)
         },
         ChoiceEffect::FlipUntilAllHeads { with, .. } => Operands::of_players(with),
+        ChoiceEffect::BidLifeBetween { bidders, .. } => Operands::of_players(bidders),
         ChoiceEffect::Vote { .. }
         | ChoiceEffect::SecretVote { .. }
         | ChoiceEffect::SecretPlayerVote { .. }

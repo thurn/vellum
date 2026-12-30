@@ -578,6 +578,42 @@
   },
   {
     "oracle": "xmage",
+    "card": "Mages' Contest",
+    "scenario": "Mages' Contest counters the spell when its controller stops bidding",
+    "gap": "XMage's Mages' Contest asks the other bidder with its own yes-or-no and amount questions, which the exporter does not answer for a life bid."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mages' Contest",
+    "scenario": "Mages' Contest leaves the spell of a player who outbids",
+    "gap": "XMage's Mages' Contest asks the other bidder with its own yes-or-no and amount questions, which the exporter does not answer for a life bid."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mages' Contest",
+    "scenario": "generated 10: respond to Leonin Scimitar spell from hand",
+    "gap": "XMage's Mages' Contest asks the other bidder with its own yes-or-no and amount questions, which the exporter does not answer for a life bid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mages' Contest",
+    "scenario": "Mages' Contest counters the spell when its controller stops bidding",
+    "gap": "The Forge harness has no answer to the bid-life choice, so Forge is never told the other player's bid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mages' Contest",
+    "scenario": "Mages' Contest leaves the spell of a player who outbids",
+    "gap": "The Forge harness has no answer to the bid-life choice, so Forge is never told the other player's bid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mages' Contest",
+    "scenario": "generated 10: respond to Leonin Scimitar spell from hand",
+    "gap": "The Forge harness has no answer to the bid-life choice, so Forge is never told the other player's bid."
+  },
+  {
+    "oracle": "xmage",
     "card": "Magus of the Balance",
     "scenario": "Magus of the Balance leaves each player as many lands, cards and creatures",
     "gap": "XMage's Balance asks each player which lands, creatures and cards to keep even where they are all alike. Vellum asks nothing there, so the script has no answer that matches the question. Forge plays the scenario."

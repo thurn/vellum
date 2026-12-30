@@ -101,14 +101,21 @@ impl Ctx {
             Players::EachPlayer => "any player".to_owned(),
             other => self.player(other),
         };
-        let cost = self.cost_text(&cost).to_lowercase();
+        let cost = if matches!(cost.parts(), [crate::CostPart::ItsManaCost]) {
+            "pay that spell's mana cost".to_owned()
+        } else {
+            self.cost_text(&cost).to_lowercase()
+        };
         let paid = self.effect(paid).join(", and ");
         let unpaid = self.effect(unpaid).join(", and ");
-        vec![
+        let mut clauses = vec![
             format!("{who} may {cost}"),
             format!("if a player does, {paid}"),
-            format!("otherwise, {unpaid}"),
-        ]
+        ];
+        if !unpaid.is_empty() {
+            clauses.push(format!("otherwise, {unpaid}"));
+        }
+        clauses
     }
 
     /// An [`Effect::FirstWilling`]: "any opponent may [accept]. If a player does, [rest]. Otherwise, [decline]".

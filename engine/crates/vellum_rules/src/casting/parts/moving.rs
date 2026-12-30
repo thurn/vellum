@@ -771,7 +771,7 @@ pub(crate) fn pay_with_all<L: Layout>(
             assert_eq!(cards.slots(), objects, "every exile pick is a card in hand");
             crate::zones::exile_cards_for_cost(&mut game, player, cards)
         }
-        (CostAction::ExileAny, Zone::Graveyard) => {
+        (CostAction::ExileAny | CostAction::ExileFromOneGraveyard, Zone::Graveyard) => {
             let cards = game.state().in_zone(Zone::Graveyard) & objects;
             assert_eq!(cards, objects, "every exile pick is a graveyard card");
             crate::zones::move_all_by(&mut game, player, objects, Zone::Exile, Reason::Exile)

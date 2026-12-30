@@ -154,6 +154,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::FlipUntilAllHeads { .. }
         | ChoiceEffect::DraftExiled { .. }
         | ChoiceEffect::BidLife
+        | ChoiceEffect::BidLifeBetween { .. }
         | ChoiceEffect::RedistributeLifeTotals
         | ChoiceEffect::AlternateExileFromHand { .. }
         | ChoiceEffect::RevealForDestroyed { .. }

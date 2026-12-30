@@ -249,7 +249,7 @@ fn eligible<L: Layout, const CAST_OR_ACTIVATE: bool>(
             super::process::exiled_with(s, t, itself)
                 .filter(|slot| chosen.filter.matches_x(s, t, slot, player, &words, x))
         }
-        Zone::Graveyard if action == CostAction::ExileAny => {
+        Zone::Graveyard if action.takes_from_any_graveyard() => {
             let mut cards = s.in_zone(Zone::Graveyard);
             cards.remove(itself);
             cards.filter(|slot| {
@@ -385,6 +385,7 @@ pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPa
         | CostAction::Discard
         | CostAction::Exile
         | CostAction::ExileAny
+        | CostAction::ExileFromOneGraveyard
         | CostAction::Reveal
         | CostAction::RevealChoice
         | CostAction::RevealChosenOpponent
@@ -458,7 +459,8 @@ pub(in crate::casting) fn payable_through<L: Layout>(
     match chosen.measure {
         // The cards of a cost that processes are the opponents', counted below.
         Measure::Count(n)
-            if !matches!(chosen.zone, Zone::Battlefield | Zone::Exile | Zone::Stack) =>
+            if !matches!(chosen.zone, Zone::Battlefield | Zone::Exile | Zone::Stack)
+                && !action.takes_from_any_graveyard() =>
         {
             let x = this_colors(s, t, itself, chosen);
             let mut cards = s.zone(ZoneKey::Of(player, chosen.zone));
@@ -474,6 +476,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         }
         // X is bounded by `x_options` against the counters available on the battlefield.
         Measure::ExactlyX if super::among::removes(action).is_some() => true,
+        Measure::Count(n) if action == CostAction::ExileFromOneGraveyard => {
+            let able = candidates_through(s, t, player, itself, action, chosen, words);
+            super::one_graveyard::payable(s, able, n)
+        }
         Measure::Count(n) | Measure::AtLeast(n) => {
             s.count_objects(candidates_through(
                 s, t, player, itself, action, chosen, words,
@@ -731,7 +737,9 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::ManaSymbols(..)
             | Measure::TotalManaValueX,
         )
-        | (CostAction::ExileAny, Measure::Count(_)) => Purpose::ExileCost,
+        | (CostAction::ExileAny | CostAction::ExileFromOneGraveyard, Measure::Count(_)) => {
+            Purpose::ExileCost
+        }
         (
             CostAction::ReturnToHand | CostAction::BeamUp { .. },
             Measure::Count(_) | Measure::ExactlyX,
@@ -776,7 +784,10 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         | (CostAction::Reveal, Measure::SharedColor(_) | Measure::ExactlyX) => Purpose::Choose,
         (
             CostAction::Discard | CostAction::PutOnTop,
-            Measure::Count(_) | Measure::ExactlyX | Measure::SameName(_),
+            Measure::Count(_)
+            | Measure::ExactlyX
+            | Measure::DifferentNames(_)
+            | Measure::SameName(_),
         ) => Purpose::Discard,
         _ => unreachable!("the card table refuses a cost the engine cannot pay"),
     }

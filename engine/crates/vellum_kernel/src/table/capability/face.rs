@@ -462,6 +462,8 @@ impl Capability {
             {
                 found |= Capability::SelfCostReduction.bit();
             }
+            found |=
+                Capabilities::when(a.taxes_spells_that_target_it(), Capability::TaxesFromStack);
             let eminence = crate::elsewhere::cheapens_from_command_zone(a);
             found |= Capabilities::when(eminence, Capability::Eminence);
             if a.rule()

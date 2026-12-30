@@ -506,6 +506,7 @@ impl Ctx {
                 | CostAction::RemoveCountersFromOne
                 | CostAction::PutXCounters(_)
                 | CostAction::ExileAny
+                | CostAction::ExileFromOneGraveyard
                 | CostAction::BeamUp { .. },
             ) => {
                 return None;

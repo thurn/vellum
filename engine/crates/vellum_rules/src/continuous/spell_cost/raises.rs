@@ -229,6 +229,14 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 }
             }
         }
+        for (slot, _, rule) in super::stack::rules(s, t, spell) {
+            let (spells, change) = super::stack::costs(rule);
+            let words = s.words_of(slot);
+            let maker = (slot, s.controller(slot), &words);
+            if may_apply(spells, maker, change, &rule.players) {
+                add(spells, maker, change)?;
+            }
+        }
         Ok(Self {
             s,
             t,

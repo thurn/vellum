@@ -10,8 +10,9 @@ use crate::casting::payment::{self, UNLESS_LIFE};
 use crate::interpret::Outcome;
 use crate::layout::Layout;
 
-/// Each of `players` in turn order (see CR 101.4) is asked to pay the life of `cost`, about the
-/// cards `paid` moves, until one does. One who can't pay is not asked (see CR 118.3). The first
+/// Each of `players` in turn order (see CR 101.4) is asked to pay `cost`, about the cards `paid`
+/// moves or the spell it counters, until one does. The cost is life, or the mana cost of the spell
+/// ([`CostPart::ItsManaCost`]). One who can't pay is not asked (see CR 118.3). The first
 /// who pays is [`Players::ThatPlayer`] while `paid` is carried out, and if none does, `unpaid` is.
 /// With no card to move there is nothing to pay for, and nobody is asked.
 #[cold]
@@ -25,19 +26,25 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let before = run.registers.outcome;
     let outer = run.registers.that_player;
-    let [CostPart::Life(life)] = *cost.parts() else {
-        unreachable!("the load check refuses any other cost")
-    };
     let about = if let Effect::PutIntoGraveyard(objects) = *paid {
         run.elsewhere_than(objects, Zone::Graveyard)
+    } else if let Effect::Counter(objects) = *paid {
+        run.scene().objects(objects)
     } else {
         unreachable!("the load check refuses any other payment's effect")
     };
     if !about.is_empty() {
         for player in run.in_turn_order(players) {
-            let (game, resolution) = run.resolving();
-            let life = L::Life::from(life);
-            if payment::may_pay_life(game, resolution, player, life, UNLESS_LIFE, about)? {
+            let did_pay = match *cost.parts() {
+                [CostPart::Life(life)] => {
+                    let (game, resolution) = run.resolving();
+                    let life = L::Life::from(life);
+                    payment::may_pay_life(game, resolution, player, life, UNLESS_LIFE, about)?
+                }
+                [CostPart::ItsManaCost] => payment::may_pay_spell_cost(run, player, about)?,
+                _ => unreachable!("the load check refuses any other cost"),
+            };
+            if did_pay {
                 run.registers.that_player = Some(player);
                 run.registers.outcome = before;
                 run.carry_out(paid)?;

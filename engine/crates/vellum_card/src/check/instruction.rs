@@ -546,10 +546,13 @@ impl Scope<'_> {
             Effect::RollDie(roll) => die_table(roll),
             Effect::MayPay { cost, .. } => self.offered_cost(cost),
             Effect::FirstToPay { cost, paid, .. } => {
-                if matches!(cost.parts(), [crate::CostPart::Life(_)])
-                    && cost.mana.is_same_as(&crate::ManaCost::generic(0))
-                    && matches!(**paid, Effect::PutIntoGraveyard(_))
-                {
+                let life = matches!(cost.parts(), [crate::CostPart::Life(_)])
+                    && matches!(**paid, Effect::PutIntoGraveyard(_));
+                let its_cost = matches!(
+                    (cost.parts(), **paid),
+                    ([crate::CostPart::ItsManaCost], Effect::Counter(_))
+                );
+                if (life || its_cost) && cost.mana.is_same_as(&crate::ManaCost::generic(0)) {
                     Ok(())
                 } else {
                     Err(Malformed::Choose)

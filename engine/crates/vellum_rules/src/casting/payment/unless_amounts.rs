@@ -12,7 +12,9 @@ use super::super::own_mana_cost;
 use super::optional::{
     may_pay_counters, may_pay_counters_for, may_pay_mana_and_life, may_remove_counters,
 };
-use super::{UNLESS, may_pay, may_pay_for, may_pay_life, unless_about, unless_life_about};
+use super::{
+    UNLESS, has_left, may_pay, may_pay_for, may_pay_life, unless_about, unless_life_about,
+};
 use crate::bitboard::Bitboard;
 use crate::card::{ManaCost, Prompt, Purpose, Stop};
 use crate::continuous::rule_change;
@@ -36,6 +38,38 @@ fn asks_for_x(cost: &Cost) -> bool {
                     | Amount::Plus(_, Amount::Count(_) | Amount::Party(Players::You))
             ))
         })
+}
+
+/// Offers `player` the mana cost of the one spell in `about`, with the value announced for its
+/// {X} (see [CR 202.3e]): "X is treated as 0 while the object is not on the stack, and X is
+/// treated as the number chosen for it while the object is on the stack." Returns whether they
+/// paid. A spell with no mana cost can't be paid
+/// for (see [CR 118.6]).
+///
+/// [CR 118.6]: https://yawgatog.com/resources/magic-rules/#R1186
+/// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+#[cold]
+#[inline(never)]
+pub(crate) fn may_pay_spell_cost<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    about: Bitboard<L::Slot>,
+) -> Result<bool, Stop> {
+    let table = run.game().table;
+    let s = run.state();
+    let Some(slot) = about.min(|slot| slot) else {
+        return Ok(false);
+    };
+    let x = (s.stack().iter())
+        .find(|entry| entry.spell().is_some_and(|spell| spell.slot == slot))
+        .map_or(0, |entry| entry.x.to_u64());
+    let Some(cost) = own_mana_cost::of_spell(s, table, slot, x) else {
+        return Ok(false);
+    };
+    if has_left(s, player) {
+        return Ok(false);
+    }
+    unless_mana_or_life(run, player, cost, about)
 }
 
 /// Offers `player` the mana cost of the object with the resolving ability ("unless you pay its mana

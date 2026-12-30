@@ -499,6 +499,14 @@ pub enum ChoiceEffect {
     /// instructions read the high bidder as the chosen player ([`Players::Chosen`]) and the
     /// high bid as "that much" ([`Amount::ThatMany`]). Pain's Reward.
     BidLife,
+    /// "You and target spell's controller bid life. You start the bidding with a bid of 1. In
+    /// turn order, each player may top the high bid. The bidding ends if the high bid stands":
+    /// the ability's controller bids `opening`, which is no choice, and then the other player of
+    /// `bidders` and the controller alternate, each topping the last bid or stopping. With no
+    /// other bidder, as where the targeted spell is the controller's own, the controller's bid
+    /// stands. The high bidder and the high bid are read as after [`ChoiceEffect::BidLife`].
+    /// Mages' Contest.
+    BidLifeBetween { bidders: Players, opening: u8 },
     /// "Starting with you, each player votes for [one] or [other]", and what is done (`Effect::vote`).
     Vote {
         options: &'static [&'static str],

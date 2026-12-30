@@ -459,6 +459,7 @@ pub(super) fn instruction<L: Layout>(
             count,
         }) => each_of::put_chosen_counter_kind(run, *objects, kinds, *count),
         ChoiceEffect::BidLife => bid::life(run),
+        ChoiceEffect::BidLifeBetween { bidders, opening } => bid::between(run, bidders, opening),
         ChoiceEffect::Vote { options, then } => vote::instruction(run, options, then, false),
         ChoiceEffect::ForEachVote { option, then } => vote::for_each(run, option, then),
         ChoiceEffect::SecretVote { options, then } => vote::instruction(run, options, then, true),

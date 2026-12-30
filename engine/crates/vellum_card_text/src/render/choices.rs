@@ -489,6 +489,14 @@ impl Ctx {
                 )
             }
             ChoiceEffect::BidLife => bidding(),
+            &ChoiceEffect::BidLifeBetween { bidders, opening } => {
+                let bidders = self.player(bidders);
+                format!(
+                    "{bidders} bid life. you start the bidding with a bid of {opening}. in turn \
+                     order, each player may top the high bid. the bidding ends if the high bid \
+                     stands"
+                )
+            }
             &ChoiceEffect::Vote { options, then } => self.votes(options, then),
             &ChoiceEffect::ForEachVote { option, then } => self.for_each_vote(option, then),
             &ChoiceEffect::SecretVote { options, then } => self.secret_votes(options, then),

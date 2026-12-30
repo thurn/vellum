@@ -83,6 +83,12 @@ was not found and fixed in the same session. Newest first.
   creatures it damaged died. The path for a creature that leaves the battlefield
   removed the ability even when it had a stated duration (CR 603.7b). Guard: the
   Ghired's Belligerence scenario in which two damaged creatures die at once.
+- A cost that takes cards from any graveyard, as Thelon of Havenwood's "Exile a
+  Fungus card from a graveyard", was offered only while its payer's own
+  graveyard held the cards. The legality check counted the payer's zone for
+  every count of cards off the battlefield, before asking which cards the cost
+  takes. No type ties a cost's action to whose zone it reads. Guard:
+  `a_single_graveyard_must_hold_every_card_of_the_cost` in `vellum_rules_tests`.
 
 - An activated ability that took its X from the exiled card and then used that
   card ("copies of the exiled card") charged {1} whatever the card's mana value

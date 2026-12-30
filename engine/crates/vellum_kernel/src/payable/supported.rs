@@ -21,8 +21,8 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
         part if cast_parts::only_spells_pay(&part) => context == CostContext::Spell,
         CostPart::Chosen(
             CostAction::Discard,
-            Chosen { zone: Zone::Hand, measure: Measure::ExactlyX, .. },
-        ) => context == CostContext::Activation || *part == CostPart::discard_x(),
+            Chosen { zone: Zone::Hand, measure: Measure::ExactlyX, other, .. },
+        ) => context == CostContext::Activation || !other,
         CostPart::Life(_)
         // "Pay X life", with the X announced for the ability, or for the spell whose additional
         // cost it is (see CR 107.3a). No casting option asks for it ([`super::check`]).
@@ -114,7 +114,7 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::DiscardHand
         // "Exile a Fungus card from a graveyard" (any player's graveyard).
         | CostPart::Chosen(
-            CostAction::ExileAny,
+            CostAction::ExileAny | CostAction::ExileFromOneGraveyard,
             Chosen {
                 zone: Zone::Graveyard,
                 measure: Measure::Count(1..),
@@ -194,7 +194,8 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
             CostAction::Discard,
             Chosen {
                 zone: Zone::Hand,
-                measure: Measure::SameName(2),
+                // Or "three cards with different names".
+                measure: Measure::SameName(2) | Measure::DifferentNames(2..),
                 ..
             },
         )

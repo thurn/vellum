@@ -20,6 +20,21 @@ impl CostPart {
         )
     }
 
+    /// "Discard `n` cards with different names" ([`Measure::DifferentNames`]), for `n` of 2 or
+    /// more, discarded together as the cost is paid. Ormos, Archive Keeper.
+    pub const fn discard_different_names(filter: Filter, n: u8) -> CostPart {
+        assert!(n >= 2, "one card differs in name from no other");
+        CostPart::Chosen(
+            CostAction::Discard,
+            Chosen {
+                zone: Zone::Hand,
+                filter,
+                other: false,
+                measure: Measure::DifferentNames(n),
+            },
+        )
+    }
+
     /// "Discard two [filter]s with the same name" ([`Measure::SameName`]), both discarded
     /// together as the cost is paid. Sphinx of the Chimes.
     pub const fn discard_same_name(filter: Filter, n: u8) -> CostPart {

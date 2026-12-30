@@ -41,7 +41,7 @@ impl Ctx {
             CostAction::ReturnToHand | CostAction::BeamUp { .. } => "return",
             CostAction::Bottom | CostAction::PutOnTop => "put",
             CostAction::Discard => "discard",
-            CostAction::Exile | CostAction::ExileAny => "exile",
+            CostAction::Exile | CostAction::ExileAny | CostAction::ExileFromOneGraveyard => "exile",
             CostAction::Reveal | CostAction::RevealChoice | CostAction::RevealChosenOpponent => {
                 "reveal"
             }
@@ -76,6 +76,9 @@ impl Ctx {
         };
         let from = match chosen.zone {
             Zone::Graveyard if action == CostAction::ExileAny => " from a graveyard".to_owned(),
+            Zone::Graveyard if action == CostAction::ExileFromOneGraveyard => {
+                " from a single graveyard".to_owned()
+            }
             Zone::Library | Zone::Graveyard | Zone::Exile => {
                 format!(" from your {}", zone_name(chosen.zone))
             }
