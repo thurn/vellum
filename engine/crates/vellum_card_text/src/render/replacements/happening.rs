@@ -137,6 +137,13 @@ impl Ctx {
                      and ignore the lowest roll"
                 )
             }
+            (Replaced::RollDie(players), Rewrite::ExtraPlanarDie) => {
+                let (who, _) = self.who_would(players);
+                format!(
+                    "if {who} would roll one or more planar dice, instead roll that many planar \
+                     dice plus one and ignore one"
+                )
+            }
             (Replaced::Tokens { players, .. }, Rewrite::PlusToken(token)) => {
                 let under = if players == Players::You {
                     "your".to_owned()

@@ -14,7 +14,7 @@ impl Scope<'_> {
         if spec.index() >= targets.len() {
             return Err(Malformed::Target);
         }
-        if let DividedTotal::Of(amount) = total
+        if let DividedTotal::Of(amount) | DividedTotal::UpTo(amount) = total
             && let Err(malformed) = self.amount(amount)
         {
             return Err(malformed);
@@ -23,7 +23,9 @@ impl Scope<'_> {
         let total_ok = match total {
             DividedTotal::Fixed(n) => n > 0 && target.shares_fixed(n),
             DividedTotal::X => target.up_to_x,
-            DividedTotal::Of(_) => target.optional && !target.up_to_x && target.count > 1,
+            DividedTotal::Of(_) | DividedTotal::UpTo(_) => {
+                target.optional && !target.up_to_x && target.count > 1
+            }
         };
         let kind_ok = if allow_players {
             matches!(
@@ -65,7 +67,7 @@ impl Scope<'_> {
         match total {
             _ if !own => Err(Malformed::Target),
             DividedTotal::Fixed(_) | DividedTotal::X => Ok(()),
-            DividedTotal::Of(amount) => self.amount(amount),
+            DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => self.amount(amount),
         }
     }
 }

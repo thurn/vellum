@@ -62,6 +62,7 @@ impl KeywordEffect {
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(Objects::Carried)
+            | KeywordEffect::RollPlanarDie
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::GoadNamedHere

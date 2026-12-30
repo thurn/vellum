@@ -649,6 +649,10 @@ pub enum Rewrite {
     Also,
     /// Roll an additional die and ignore the lowest roll ([`Replacement::roll_die_advantage`]).
     ExtraDieIgnoreLowest,
+    /// "Roll one extra planar die and ignore one result" ([`Replacement::extra_planar_die`]). It
+    /// rewrites planar dice alone, which no supported format rolls (see CR 901.3), never
+    /// ordinary dice.
+    ExtraPlanarDie,
     /// Face the choice one more time ([`Replacement::faces_villainous_choice_again`]).
     AdditionalVillainousChoice,
     /// "As this permanent transforms into [name], attach it to a player" ([CR 701.27i]):

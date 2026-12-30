@@ -322,4 +322,13 @@ impl Replacement {
             rewrite: Rewrite::ExtraDieIgnoreLowest,
         }
     }
+
+    /// "If [players] would roll one or more planar dice, instead roll that many planar dice
+    /// plus one and ignore one." (Ichor Elixir). It never applies to ordinary dice.
+    pub const fn extra_planar_die(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::RollDie(players),
+            rewrite: Rewrite::ExtraPlanarDie,
+        }
+    }
 }

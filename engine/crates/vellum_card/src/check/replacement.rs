@@ -230,6 +230,7 @@ impl Scope<'_> {
                 | Rewrite::FlipTwoIgnoreOne
                 | Rewrite::AdditionalVillainousChoice
                 | Rewrite::ExtraDieIgnoreLowest
+                | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
                 | Rewrite::ExploreTwice

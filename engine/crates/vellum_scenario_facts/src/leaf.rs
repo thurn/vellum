@@ -134,12 +134,17 @@ pub(super) fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
         Effect::MayPay { cost, .. } => out.cost = costs::cost_facts(&cost),
         Effect::DealDamage { amount, .. }
         | Effect::DealDamageExcess { amount, .. }
-        | Effect::AddCounters { count: amount, .. } => {
+        | Effect::AddCounters { count: amount, .. }
+        | Effect::PreventDamage {
+            prevention: vellum_card::Prevention::NextAmount(&amount),
+            ..
+        } => {
             if let Amount::Divided { total, .. } = amount {
                 out.divided = Some(match total {
                     vellum_card::DividedTotal::Fixed(total) => Value::from(total),
                     vellum_card::DividedTotal::X => Value::from("X"),
-                    vellum_card::DividedTotal::Of(total) => announced_amount(total),
+                    vellum_card::DividedTotal::Of(total)
+                    | vellum_card::DividedTotal::UpTo(total) => announced_amount(total),
                 });
             }
         }

@@ -56,7 +56,7 @@ impl Ctx {
             ),
             DividedTotal::Fixed(n) => format!("{n} damage"),
             DividedTotal::X => "X damage".to_owned(),
-            DividedTotal::Of(amount) => {
+            DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => {
                 self.announce_x(*amount);
                 "X damage".to_owned()
             }
@@ -82,7 +82,7 @@ impl Ctx {
         }
         let total = match total {
             DividedTotal::Fixed(n) => n,
-            DividedTotal::X | DividedTotal::Of(_) => u8::MAX,
+            DividedTotal::X | DividedTotal::Of(_) | DividedTotal::UpTo(_) => u8::MAX,
         };
         self.divided_recipients_spec(spec, total, true)
     }
@@ -117,12 +117,30 @@ impl Ctx {
                 self.announce_x(*amount);
                 crate::Amount::X
             }
+            // "Up to that many" after "if you gained life this turn".
+            DividedTotal::UpTo(amount) => {
+                if !matches!(
+                    amount,
+                    crate::Amount::Tally(_, crate::Tally::LifeGained, crate::Span::ThisTurn)
+                ) {
+                    self.announce_x(*amount);
+                }
+                crate::Amount::X
+            }
         };
-        let counters = self.count_of(
-            amount,
-            &format!("{name} counter"),
-            &format!("{name} counters"),
-        );
+        let counters = match total {
+            DividedTotal::UpTo(crate::Amount::Tally(
+                _,
+                crate::Tally::LifeGained,
+                crate::Span::ThisTurn,
+            )) => format!("up to that many {name} counters"),
+            DividedTotal::UpTo(_) => format!("up to X {name} counters"),
+            DividedTotal::Fixed(_) | DividedTotal::X | DividedTotal::Of(_) => self.count_of(
+                amount,
+                &format!("{name} counter"),
+                &format!("{name} counters"),
+            ),
+        };
         let recipients = self.divided_recipients(spec, total);
         let rest = format!("{counters} among {recipients}");
         vec![

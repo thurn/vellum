@@ -146,6 +146,9 @@ pub(crate) fn decision<L: Layout>(
             remaining,
             most,
         } => return divide::decision(s, t, top(s), c.player, place, remaining, most),
+        CastStep::DivideTotal { place, most } => {
+            return divide::total_decision(top(s), c.player, place, most);
+        }
         CastStep::Plan | CastStep::PlanAfterMana { .. }
             if super::super::outlets::beside_plans(s, t, c.player) =>
         {
@@ -362,6 +365,9 @@ pub(crate) fn perform<L: Layout>(
         CastStep::Divide {
             place, remaining, ..
         } => return divide::announce(s, t, sink, c, place, remaining, option),
+        CastStep::DivideTotal { place, .. } => {
+            return divide::total_chosen(s, t, sink, c, place, option);
+        }
         CastStep::Plan | CastStep::PlanAfterMana { .. }
             if !matches!(option, Some(Opt::Plan(_))) =>
         {

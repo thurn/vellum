@@ -471,11 +471,13 @@ impl Amount {
             | Amount::OfEach(amount)
             | Amount::AsCast(amount)
             | Amount::Divided {
-                total: crate::effect::DividedTotal::Of(amount),
+                total:
+                    crate::effect::DividedTotal::Of(amount) | crate::effect::DividedTotal::UpTo(amount),
                 ..
             }
             | Amount::DividedEvenly {
-                total: crate::effect::DividedTotal::Of(amount),
+                total:
+                    crate::effect::DividedTotal::Of(amount) | crate::effect::DividedTotal::UpTo(amount),
                 ..
             } => amount.walk(visit),
             Amount::Life(players)

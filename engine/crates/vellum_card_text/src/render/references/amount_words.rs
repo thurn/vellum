@@ -34,7 +34,7 @@ impl Ctx {
                 ..
             } => "X".to_owned(),
             Amount::Divided {
-                total: crate::DividedTotal::Of(amount),
+                total: crate::DividedTotal::Of(amount) | crate::DividedTotal::UpTo(amount),
                 ..
             }
             | Amount::OfEach(amount)

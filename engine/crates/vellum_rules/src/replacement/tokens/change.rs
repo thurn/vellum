@@ -115,6 +115,7 @@ impl Change {
             | Rewrite::FlipTwoIgnoreOne
             | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
             // Read with the subtypes or types it replaces ([`super::counted`]).

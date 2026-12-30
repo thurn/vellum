@@ -121,6 +121,7 @@ pub(super) fn settle_optional_payment<L: Layout>(
         | CastStep::Outlet { .. }
         | CastStep::Modes(_)
         | CastStep::Divide { .. }
+        | CastStep::DivideTotal { .. }
         | CastStep::Splice
         | CastStep::GraveyardType
         | CastStep::TargetType
@@ -185,6 +186,7 @@ pub(super) fn advance<L: Layout>(
             | CastStep::GrantedReplicateLife
             | CastStep::Modes(_)
             | CastStep::Divide { .. }
+            | CastStep::DivideTotal { .. }
             | CastStep::Plan
             | CastStep::PlanAfterMana { .. }
             | CastStep::Manual { .. }

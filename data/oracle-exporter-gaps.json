@@ -15131,5 +15131,23 @@
     "scenario": "generated 112: attack a player with less life",
     "failure": "Missing TARGET def for turn 1, step DECLARE_ATTACKERS, PlayerA",
     "gap": "XMage asks for a card target as the attack trigger looks at the top cards even when none of them can be taken. Vellum skips that forced answer, so the exporter has none to queue. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lathiel, the Bounteous Dawn",
+    "scenario": "Lathiel distributes fewer counters than the life gained",
+    "gap": "Forge never asks how many counters to distribute \"up to\", and the harness has no answer for Vellum's choice of that total."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lathiel, the Bounteous Dawn",
+    "scenario": "Lathiel splits a chosen total between two creatures",
+    "gap": "Vellum's choice of the total to distribute \"up to\" comes between the targets and their shares, where the Forge harness looks for the first share, so it finds none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lathiel, the Bounteous Dawn",
+    "scenario": "Lathiel distributes fewer counters than the life gained",
+    "gap": "XMage makes the player distribute all of the life gained where the card says \"up to that many\", so it asks for another target. Forge does not play the scenario, so no second oracle confirms it."
   }
 ]

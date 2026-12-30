@@ -82,11 +82,13 @@ impl Ctx {
             Amount::X
             | Amount::TriggeringX
             | Amount::Divided {
-                total: crate::DividedTotal::X | crate::DividedTotal::Of(_),
+                total:
+                    crate::DividedTotal::X | crate::DividedTotal::Of(_) | crate::DividedTotal::UpTo(_),
                 ..
             }
             | Amount::DividedEvenly {
-                total: crate::DividedTotal::X | crate::DividedTotal::Of(_),
+                total:
+                    crate::DividedTotal::X | crate::DividedTotal::Of(_) | crate::DividedTotal::UpTo(_),
                 ..
             } => format!("X {plural}"),
             // "A number of Treasure tokens equal to the other result".

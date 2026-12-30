@@ -71,6 +71,12 @@ pub enum CastStep<L: Layout = Small> {
         remaining: L::Count,
         most: L::Count,
     },
+    /// Choosing the total to divide among the targets from `place`, of at most `most`, before
+    /// its shares ("distribute up to that many", see CR 601.2d).
+    DivideTotal {
+        place: crate::state::TargetPlace,
+        most: L::Count,
+    },
     /// Choosing how many times to pay a spell's replicate cost as an additional cost
     /// (see CR 702.56a and see CR 601.2b), in a game whose cards have replicate.
     Replicate { most: L::Count },

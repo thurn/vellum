@@ -286,6 +286,10 @@ impl<L: Layout> Relayout for Pending<L> {
                         remaining: number(remaining),
                         most: number(most),
                     },
+                    CastStep::DivideTotal { place, most } => CastStep::DivideTotal {
+                        place,
+                        most: number(most),
+                    },
                     CastStep::Target { left } => CastStep::Target { left },
                     CastStep::Plan => CastStep::Plan,
                     CastStep::Splice => CastStep::Splice,

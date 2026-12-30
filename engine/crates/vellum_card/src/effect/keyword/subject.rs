@@ -73,6 +73,7 @@ impl KeywordEffect {
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
             | KeywordEffect::CombatOnly(_)
+            | KeywordEffect::RollPlanarDie
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::GoadNamedHere

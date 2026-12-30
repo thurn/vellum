@@ -600,6 +600,19 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::Anchor => {
                 anchor::choose(obs, d, pick)
             }
+            // The total to distribute "up to": the first option is the fewest.
+            DecisionKind::Mode
+                if matches!(
+                    obs.shown().pending(),
+                    vellum_engine::state::Pending::Casting(cast)
+                        if matches!(cast.step, vellum_engine::state::CastStep::DivideTotal { .. })
+                ) =>
+            {
+                pick.choose(d, |c| match c.option() {
+                    Some(Opt::Number(n)) => i32::try_from(n.quantity_i64()).ok(),
+                    _ => None,
+                })
+            }
             DecisionKind::Mode if d.prompt.purpose == Purpose::ChooseNumber => {
                 choose_number_for_damage(t, obs, d, pick)
             }

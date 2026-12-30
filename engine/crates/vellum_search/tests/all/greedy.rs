@@ -588,3 +588,29 @@ fn life_to_counter_a_spell_is_paid_only_while_more_than_five_would_be_left() {
     assert_eq!(pays(EXTORTION, 11), Some(Opt::No));
     assert_eq!(pays(EXTORTION, 12), Some(Opt::Yes));
 }
+
+/// "Distribute up to that many +1/+1 counters": the policy distributes all it may, not the one
+/// counter per target that the first option is.
+#[test]
+fn a_rollout_distributes_the_largest_total_it_may() {
+    use names::{GRIZZLY_BEARS, LATHIEL_THE_BOUNTEOUS_DAWN as LATHIEL};
+    use vellum_engine::state::TurnStep;
+    use vellum_scenario::prelude::{ME, advance_to};
+
+    const END_STEP: Scenario = Scenario::new("Lathiel after attacking")
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[LATHIEL, GRIZZLY_BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(LATHIEL),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.passes(),
+            ME.target_count(1),
+        ]);
+    assert_eq!(
+        answer_for(&END_STEP, Purpose::ChooseNumber).1,
+        Some(Opt::Number(2))
+    );
+}

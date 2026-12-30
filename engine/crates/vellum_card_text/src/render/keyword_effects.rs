@@ -150,6 +150,7 @@ impl Ctx {
                     "only the chosen {creatures} can attack during that combat phase"
                 )]
             }
+            KeywordEffect::RollPlanarDie => vec!["roll the planar die".to_owned()],
             KeywordEffect::ReturnConverted(cards) => self.returned(cards, " converted", None),
             KeywordEffect::BecomeSaddled(objects) => {
                 vec![self.becomes_state(objects, "saddled until end of turn")]

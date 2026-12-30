@@ -188,6 +188,9 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Convert(objects) => crate::actions::transform::instruction(run, objects),
         // The definition check takes only the permanents the ability carries.
         KeywordEffect::PhaseIn(_) => Ok(crate::objects::phasing::phase_in_instruction(run)?),
+        // No supported format has a planar die (see CR 901.3), and an effect does only as much
+        // as it can (see CR 609.3).
+        KeywordEffect::RollPlanarDie => Ok(Outcome::NOTHING),
         // "If a spell or ability puts a double-faced card onto the battlefield 'transformed' or
         // 'converted,' it enters the battlefield with its back face up." (see CR 712.11a)
         KeywordEffect::ReturnConverted(cards) => Ok(crate::actions::transform::return_instruction(

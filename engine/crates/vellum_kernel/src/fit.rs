@@ -618,6 +618,14 @@ impl<L: Layout> State<L> {
                     <M::Queue<Opt<M>, OPTIONS> as Queue<_>>::CAPACITY,
                 );
             }
+            CastStep::DivideTotal { most, .. } => {
+                fits_number::<M::Count>("maximum divided total", most.to_i64())?;
+                return room(
+                    "divided total options",
+                    most.to_usize(),
+                    <M::Queue<Opt<M>, OPTIONS> as Queue<_>>::CAPACITY,
+                );
+            }
             CastStep::Divide {
                 remaining, most, ..
             } => {

@@ -353,7 +353,10 @@ impl<L: Layout> Runner<L> {
             target_ref: None,
             paying_objects: matches!(&shown_pending, Pending::Casting(cast) if matches!(cast.step, CastStep::Objects(_))),
             dividing_before_payment: matches!(shown_pending, Pending::Casting(cast)
-                if matches!(cast.step, CastStep::Divide { .. }) && !cast.triggered()),
+                if matches!(
+                    cast.step,
+                    CastStep::Divide { .. } | CastStep::DivideTotal { .. }
+                ) && !cast.triggered()),
             graveyard_cards: self.graveyard_counts(),
             stack,
             enter_as_copy: self.enter_as_copy,

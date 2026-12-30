@@ -825,4 +825,8 @@ pub enum KeywordEffect {
     ///
     /// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
     CombatOnly(Objects),
+    /// "Roll the planar die when playing Planechase". No supported format has a planar die, so
+    /// it has no effect: no result, no choice and no trigger (see CR 901.3 and CR 609.3).
+    /// Fractured Powerstone.
+    RollPlanarDie,
 }

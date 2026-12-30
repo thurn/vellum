@@ -51,7 +51,7 @@ impl Amount {
             | Amount::PlayersLost => false,
             Amount::Divided { total, .. } | Amount::DividedEvenly { total, .. } => match total {
                 DividedTotal::Fixed(_) | DividedTotal::X => false,
-                DividedTotal::Of(amount) => amount.names_paid(),
+                DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => amount.names_paid(),
             },
             Amount::BushidoPoints(objects)
             | Amount::Count(objects)

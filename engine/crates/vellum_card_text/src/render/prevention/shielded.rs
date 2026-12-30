@@ -55,7 +55,7 @@ impl Ctx {
         let amount = match total {
             crate::effect::DividedTotal::Fixed(n) => format!("{n}"),
             crate::effect::DividedTotal::X => "X".to_owned(),
-            crate::effect::DividedTotal::Of(of) => {
+            crate::effect::DividedTotal::Of(of) | crate::effect::DividedTotal::UpTo(of) => {
                 self.announce_x(*of);
                 "X".to_owned()
             }

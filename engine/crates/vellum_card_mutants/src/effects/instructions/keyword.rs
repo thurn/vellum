@@ -89,7 +89,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         | KeywordEffect::MayPlaneswalk(_)
         | KeywordEffect::ChaosEnsues
         // Its instructions have neighbours of their own.
-        | KeywordEffect::NextTime(NextTime::LoseGame { .. }) => {}
+        | KeywordEffect::NextTime(NextTime::LoseGame { .. })
+        // It already does nothing.
+        | KeywordEffect::RollPlanarDie => {}
         KeywordEffect::Behold { filter } => behold(*filter, add),
         KeywordEffect::Champion { filter } => champion(*filter, add),
         KeywordEffect::WishUnrevealed { filter, to } => {

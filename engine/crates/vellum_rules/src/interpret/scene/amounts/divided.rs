@@ -21,7 +21,7 @@ impl<L: Layout> Scene<'_, L> {
         let total = match total {
             DividedTotal::Fixed(n) => i64::from(n),
             DividedTotal::X => self.x.to_i64(),
-            DividedTotal::Of(amount) => self.value(*amount)?,
+            DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => self.value(*amount)?,
         };
         let legal = self.targets(spec).count();
         Ok(i64::try_from(legal)

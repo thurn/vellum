@@ -22,7 +22,8 @@ fn is_multi_share_divided(instruction: &Effect) -> bool {
             amount: vellum_card::Amount::Divided {
                 total: vellum_card::DividedTotal::Fixed(3..)
                     | vellum_card::DividedTotal::X
-                    | vellum_card::DividedTotal::Of(_),
+                    | vellum_card::DividedTotal::Of(_)
+                    | vellum_card::DividedTotal::UpTo(_),
                 ..
             },
             ..
@@ -30,7 +31,8 @@ fn is_multi_share_divided(instruction: &Effect) -> bool {
             count: vellum_card::Amount::Divided {
                 total: vellum_card::DividedTotal::Fixed(3..)
                     | vellum_card::DividedTotal::X
-                    | vellum_card::DividedTotal::Of(_),
+                    | vellum_card::DividedTotal::Of(_)
+                    | vellum_card::DividedTotal::UpTo(_),
                 ..
             },
             ..
@@ -38,7 +40,8 @@ fn is_multi_share_divided(instruction: &Effect) -> bool {
             prevention: vellum_card::Prevention::NextAmount(vellum_card::Amount::Divided {
                 total: vellum_card::DividedTotal::Fixed(3..)
                     | vellum_card::DividedTotal::X
-                    | vellum_card::DividedTotal::Of(_),
+                    | vellum_card::DividedTotal::Of(_)
+                    | vellum_card::DividedTotal::UpTo(_),
                 ..
             }),
             ..
