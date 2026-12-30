@@ -35,3 +35,16 @@ fn a_dungeons_room_is_not_the_card_with_its_name() {
     assert_eq!(of(&ROOM), Vec::<String>::new());
     assert_eq!(of(&LAND).len(), 1);
 }
+
+/// Shapeshifter is a card and a creature type: choosing the type names no card, and putting the
+/// card on the battlefield does.
+#[test]
+fn a_creature_type_is_not_the_card_with_its_name() {
+    const TYPE: Scenario =
+        Scenario::new("chooses the type").actions(&[ME.chooses_named(names::SHAPESHIFTER)]);
+    const CARD: Scenario =
+        Scenario::new("controls the card").battlefield(P0, &[names::SHAPESHIFTER]);
+    let of = |scenario| scenario_names::problems(names::METALLIC_MIMIC, [scenario]);
+    assert_eq!(of(&TYPE), Vec::<String>::new());
+    assert_eq!(of(&CARD).len(), 1);
+}
