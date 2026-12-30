@@ -171,6 +171,15 @@ impl GameTable {
         self.replaces_any
     }
 
+    /// The kinds of event of [`GameTable::replaces_any`] whose every replacement is a static ability
+    /// that works only on the battlefield: while no permanent there has one ([`State::replacing`]),
+    /// nothing replaces such an event. Only the kinds that a game with one rare card has to be ready
+    /// to ask about are looked for: damage, and moves whose replacement a player chooses.
+    #[inline]
+    pub fn replaces_only_in_play(&self) -> Replaces {
+        self.replaces_only_in_play
+    }
+
     /// Whether a card of the game has an activated ability that may do nothing.
     #[inline]
     pub fn needy(&self) -> bool {

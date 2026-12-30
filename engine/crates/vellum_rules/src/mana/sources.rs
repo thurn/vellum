@@ -439,7 +439,6 @@ impl<L: Layout> Sources<L> {
             };
             let (plain, makes_restricted) = match found {
                 Production::Sequence => {
-                    let changes = scan.changes.as_ref().map(|c| c.matching(s, t, slot));
                     out.memory |= super::rich::collect_extra(
                         s,
                         t,
@@ -448,7 +447,7 @@ impl<L: Layout> Sources<L> {
                         d,
                         paying,
                         scan.firsts,
-                        changes,
+                        scan.changes.as_ref(),
                         &mut out.extras,
                         &mut rich_activations,
                     )?;

@@ -193,6 +193,9 @@ pub struct GameTable {
     replaces: Vec<Replaces>,
     /// Every kind any card of the game replaces, and whether any changes a rule for players.
     replaces_any: Replaces,
+    /// Those of `replaces_any` that only an ability of a permanent on the battlefield replaces
+    /// ([`GameTable::replaces_only_in_play`]).
+    replaces_only_in_play: Replaces,
     /// Every triggered ability of the game's cards under the kind of event it listens to:
     /// each card's in turn, in the order its faces list them.
     listeners: Vec<Listener>,
@@ -481,6 +484,8 @@ impl GameTable {
         let listens_any = here.all;
         let listens_anywhere = listens_any | listens_away | delayed;
         let mut replaces_any = replaces.iter().fold(Replaces::NONE, |a, &b| a | b);
+        let only_in_play = replacement::only_in_play(&defs, &replaces);
+        let of_cards = replaces_any;
         // A spell that goes to the bottom of a library rather than to a graveyard, and an effect
         // that exiles what would go there: its controller chooses which applies (see CR 616.1).
         if replaces_any.replaces(ReplacementKind::Move) && capability::bottoms_spells(&defs) {
@@ -492,6 +497,14 @@ impl GameTable {
             replaces_any = replaces_any | ReplacementKind::MoveChoice;
         }
         replaces_any |= capability::ordered_replacements(&defs, capabilities);
+        // What an effect or a rule change replaces, it replaces with no permanent's ability.
+        let replaces_only_in_play = if replaces_any == of_cards
+            && capability::ordered_replacements(&defs, capabilities) == Replaces::NONE
+        {
+            only_in_play
+        } else {
+            Replaces::NONE
+        };
         let needy = defs.iter().any(|d| {
             d.faces
                 .iter()
@@ -597,6 +610,7 @@ impl GameTable {
             listens_any: listens_any | listens_granted,
             replaces,
             replaces_any,
+            replaces_only_in_play,
             listeners: here.listeners,
             listeners_from: here.from,
             away_listeners: away.listeners,

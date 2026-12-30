@@ -8,6 +8,8 @@ use super::run_asks::{miracle_may_ask, miracle_may_ask_in_step};
 use super::{entering, event};
 use crate::card::Ability;
 use crate::layout::{Layout, Queue as _};
+use vellum_kernel::event::Replaces;
+
 use crate::replacement::event::{ReplacementKind, Sink};
 use crate::state::{StackEntry, State};
 use crate::table::{Capability, GameTable};
@@ -56,7 +58,28 @@ fn commanders_may_ask<L: Layout>(t: &GameTable) -> bool {
 /// game without any of these pays one AND.
 #[inline]
 fn may_ask_in_any_run(t: &GameTable) -> bool {
-    let replaces = t.replaces_any();
+    asks_about(t.replaces_any())
+}
+
+/// [`may_ask_in_any_run`] for one run, from the state `s` it starts in. Some replacements work only
+/// from the battlefield ([`GameTable::replaces_only_in_play`]), as Glacial Chasm's of damage does.
+/// Such a card in a library makes no run wait: its kinds count only while a permanent has them or
+/// while the run may put a permanent onto the battlefield, as `enters` says, or one may return or
+/// phase in. The choice needs two effects that apply to one event, so a permanent that comes by such
+/// an ability during its run in another way, as by becoming a copy, would also have to meet another
+/// replacement before that run ends. That choice takes its first candidate ([`answer`]).
+#[inline]
+fn may_ask_in_run<L: Layout>(s: &State<L>, t: &GameTable, enters: impl FnOnce() -> bool) -> bool {
+    may_ask_in_any_run(t)
+        && (asks_about(t.replaces_any().without(t.replaces_only_in_play()))
+            || s.replacing().is_none_or(asks_about)
+            || !(s.exiled_until_any() | s.phased_out()).is_empty()
+            || enters())
+}
+
+/// Whether a player may choose how one of the events that `replaces` replaces is replaced.
+#[inline]
+fn asks_about(replaces: Replaces) -> bool {
     replaces.replaces_any([
         ReplacementKind::DrawInstructions,
         ReplacementKind::Damage,
@@ -102,7 +125,7 @@ pub(crate) fn turn_start_may_ask(t: &GameTable) -> bool {
 /// only such cards have miracle or dredge runs on the state itself, as in a game with none.
 #[inline]
 pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L>) -> bool {
-    may_ask_in_any_run(t)
+    may_ask_in_run(s, t, || false)
         || commanders_may_ask::<L>(t)
         || (t.can(Capability::Miracle) && miracle_may_ask_in_step(s, t, sink))
         || (t.can(Capability::Dredge) && dredge_may_ask_in_step(s, t, sink))
@@ -157,7 +180,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
     entry: &StackEntry<L>,
     ability: Option<&Ability>,
 ) -> bool {
-    may_ask_in_any_run(t)
+    may_ask_in_run(s, t, || ability.is_none_or(Ability::may_enter_permanent))
         || commanders_may_ask::<L>(t)
         || (t.can(Capability::Miracle) && miracle_may_ask(s, t, entry, ability))
         || (t.can(Capability::Dredge) && dredge_may_ask(ability))

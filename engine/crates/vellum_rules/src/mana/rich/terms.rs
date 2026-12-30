@@ -18,7 +18,7 @@ use crate::table::{
 };
 
 use super::super::announced;
-use super::super::changes::{self, MatchingChanges, Product};
+use super::super::changes::{self, ChangeScan, MatchingChanges, Product};
 use super::super::firsts::{FirstPrices, FirstUse};
 use super::super::limits::ExhaustUse;
 use super::super::remembered::{self, Paying};
@@ -58,10 +58,10 @@ fn pays_beside_tap(a: &Ability) -> bool {
 
 /// Collects the rich activations of a permanent the plain source scan could not represent.
 /// Reuses the activation buffer when another source in its class already owns the same list.
-/// Returns whether any activation makes restricted mana.
-#[cold]
-#[inline(never)]
-#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+/// Returns whether any activation makes restricted mana. `scan` finds the mana changes in force
+/// once for every source of the payment.
+#[inline]
+#[allow(clippy::too_many_arguments)]
 pub(in crate::mana) fn collect_extra<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -70,12 +70,13 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     d: &Derived<L>,
     paying: Paying<L>,
     firsts: FirstPrices,
-    changes: Option<Result<MatchingChanges<L::Slot>, Full>>,
+    scan: Option<&ChangeScan<L>>,
     extras: &mut Vec<Extra<L>>,
     activations: &mut Vec<RichActivation<L::Mana>>,
 ) -> Result<bool, Full> {
     let can_tap = can_tap(s, t, player, slot, d);
-    // Most tapped permanents have no mana ability without {T}, and none of theirs is read.
+    // Most tapped permanents have no mana ability without {T}, and none of theirs is read: over
+    // half of the permanents a payment asks about leave here, before the call.
     // A {Q} mana ability has a mana price, so PricedMana covers it here. Check
     // whether its source can untap only when we find that cost (see CR 107.6).
     if !can_tap
@@ -86,12 +87,47 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     {
         return Ok(false);
     }
-    let changes = match changes {
-        _ if !can_tap => MatchingChanges::default(),
-        Some(changes) => changes?,
-        None if s.has_mana_changes() => changes::matching(s, t, (s.controller(slot), slot))?,
-        None => MatchingChanges::default(),
+    let changes = if !can_tap {
+        MatchingChanges::default()
+    } else if let Some(scan) = scan {
+        scan.matching(s, t, slot)?
+    } else if s.has_mana_changes() {
+        changes::matching(s, t, (s.controller(slot), slot))?
+    } else {
+        MatchingChanges::default()
     };
+    collect_usable(
+        s,
+        t,
+        player,
+        slot,
+        d,
+        paying,
+        firsts,
+        can_tap,
+        &changes,
+        extras,
+        activations,
+    )
+}
+
+/// [`collect_extra`] for a permanent that may activate a mana ability now.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
+fn collect_usable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    d: &Derived<L>,
+    paying: Paying<L>,
+    firsts: FirstPrices,
+    can_tap: bool,
+    changes: &MatchingChanges<L::Slot>,
+    extras: &mut Vec<Extra<L>>,
+    activations: &mut Vec<RichActivation<L::Mana>>,
+) -> Result<bool, Full> {
     activations.clear();
     // The life a static ability adds to the cost of each (see CR 601.2f), which the player must
     // have (see CR 119.4).
@@ -103,66 +139,69 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     } else {
         0
     };
-    let intrinsic_products = if intrinsic != 0 && changes.can_replace() {
-        changes.products((1, intrinsic))
-    } else {
-        Vec::new()
-    };
-    let plain_product = Product {
-        mana: None,
-        multiplier: changes.multiplier,
-        recolored: 0,
-    };
-    for k in (0..KINDS).filter(|k| intrinsic & (1 << k) != 0) {
-        let act = RichActivation {
-            ability: None,
-            original_kind: 1 << k,
-            replacement: None,
-            price: ManaCost::NONE,
-            terms: [EvaluatedTerm::default(); 8],
-            own_term_count: 0,
-            term_count: 0,
-            type_produced: L::Mana::ZERO,
-            consumed: false,
-            untaps: false,
-            restricted: false,
-            reserved: [0; KINDS],
-            colored: false,
-            rider: false,
-            conditional: false,
-            limited: false,
-            exerts: false,
-            exhaust: ExhaustUse::None,
-            first: FirstUse::None,
-            removes: None,
-            puts: None,
-            counted: false,
-            counts_others: false,
-            number: 0,
-            spare: 0,
-            fewer: false,
-            x: 0,
-            toll: Toll::NONE.and_life(life_added),
-            damage: 0,
-        };
-        let prices = firsts.prices(s, t, slot, false, &|begins| {
-            let a = &vellum_card::INTRINSIC_MANA[k];
-            crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, 0, begins)
-        });
-        let (products, base) = if changes.can_replace() {
-            (intrinsic_products.as_slice(), Some((1, 1 << k)))
+    // Few permanents reach this with a land's own mana, and the loop over the kinds is a cost.
+    if intrinsic != 0 {
+        let intrinsic_products = if intrinsic != 0 && changes.can_replace() {
+            changes.products((1, intrinsic))
         } else {
-            (std::slice::from_ref(&plain_product), None)
+            Vec::new()
         };
-        for (price, first) in prices.into_iter().flatten() {
+        let plain_product = Product {
+            mana: None,
+            multiplier: changes.multiplier,
+            recolored: 0,
+        };
+        for k in (0..KINDS).filter(|k| intrinsic & (1 << k) != 0) {
             let act = RichActivation {
-                price,
-                first,
-                ..act
+                ability: None,
+                original_kind: 1 << k,
+                replacement: None,
+                price: ManaCost::NONE,
+                terms: [EvaluatedTerm::default(); 8],
+                own_term_count: 0,
+                term_count: 0,
+                type_produced: L::Mana::ZERO,
+                consumed: false,
+                untaps: false,
+                restricted: false,
+                reserved: [0; KINDS],
+                colored: false,
+                rider: false,
+                conditional: false,
+                limited: false,
+                exerts: false,
+                exhaust: ExhaustUse::None,
+                first: FirstUse::None,
+                removes: None,
+                puts: None,
+                counted: false,
+                counts_others: false,
+                number: 0,
+                spare: 0,
+                fewer: false,
+                x: 0,
+                toll: Toll::NONE.and_life(life_added),
+                damage: 0,
             };
-            for &product in products {
-                let own = [(1 << k, 1, false)];
-                record_activation(act, &own, &changes, base, product, activations)?;
+            let prices = firsts.prices(s, t, slot, false, &|begins| {
+                let a = &vellum_card::INTRINSIC_MANA[k];
+                crate::continuous::ability_cost::reduced_mana_at(s, t, player, slot, a, 0, begins)
+            });
+            let (products, base) = if changes.can_replace() {
+                (intrinsic_products.as_slice(), Some((1, 1 << k)))
+            } else {
+                (std::slice::from_ref(&plain_product), None)
+            };
+            for (price, first) in prices.into_iter().flatten() {
+                let act = RichActivation {
+                    price,
+                    first,
+                    ..act
+                };
+                for &product in products {
+                    let own = [(1 << k, 1, false)];
+                    record_activation(act, &own, changes, base, product, activations)?;
+                }
             }
         }
     }
@@ -244,7 +283,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
                 slot,
                 obj_ability,
                 a,
-                &changes,
+                changes,
                 restricted,
                 rider,
                 firsts,
@@ -277,7 +316,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
                         slot,
                         obj_ability,
                         a,
-                        &changes,
+                        changes,
                         restricted,
                         rider,
                         firsts,
@@ -297,14 +336,14 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         };
         let before = activations.len();
         for number in numbers {
-            for x in announced::in_payment(a, &changes) {
+            for x in announced::in_payment(a, changes) {
                 eval_activation(
                     s,
                     t,
                     slot,
                     obj_ability,
                     a,
-                    &changes,
+                    changes,
                     restricted,
                     rider,
                     firsts,

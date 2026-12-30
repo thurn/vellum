@@ -67,6 +67,34 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
     Ok(mask | started)
 }
 
+/// Of the kinds `replaces` that the static abilities of each of `defs` replace, damage and moves
+/// whose replacement a player chooses, if each card that replaces one does so only from the
+/// battlefield ([`GameTable::replaces_only_in_play`](crate::GameTable::replaces_only_in_play)).
+///
+/// A replacement of a card's own move is read wherever the card is. The one kind of chosen move that
+/// is always of other objects is that of a card that exiles them and refers to them later
+/// ([`linked::exiled`]), so a card counts where that is its one replacement.
+pub(crate) fn only_in_play(defs: &[&CardDef], replaces: &[Replaces]) -> Replaces {
+    let mut only = Replaces::kind(ReplacementKind::Damage) | ReplacementKind::MoveChoice;
+    for (def, &kinds) in defs.iter().zip(replaces) {
+        let of_card = || {
+            (def.faces.iter())
+                .flat_map(|face| face.abilities)
+                .filter(|ability| ability.replacement().is_some())
+        };
+        let in_play = || of_card().all(|ability| ability.zones() == ZoneSet::BATTLEFIELD);
+        if kinds.replaces(ReplacementKind::Damage) && !in_play() {
+            only = only.without(Replaces::kind(ReplacementKind::Damage));
+        }
+        if kinds.replaces(ReplacementKind::MoveChoice)
+            && !(kinds.replaces(ReplacementKind::ExileLink) && of_card().count() == 1 && in_play())
+        {
+            only = only.without(Replaces::kind(ReplacementKind::MoveChoice));
+        }
+    }
+    only
+}
+
 /// The kinds of event that `abilities`, each of a face of `def` or granted by one, replace, or
 /// the first the engine cannot apply ([`check`]).
 #[allow(
