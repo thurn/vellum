@@ -5,8 +5,8 @@ use vellum_card::{CardGrant, Effect, Players, Regeneration};
 
 use super::super::continuous::{bans_the_same_attackers, rules};
 use super::super::operands::{
-    alternative, amounts, chooser, objects, objects_in, objects_of, player_count,
-    players, preparation, recipients, zones,
+    alternative, amounts, chooser, objects, objects_in, objects_of, player_count, players,
+    preparation, recipients, zones,
 };
 use super::super::{Kind, LINKED, Neighbours, leak, leak_slice};
 
