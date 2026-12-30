@@ -454,6 +454,20 @@ impl Ctx {
         }
     }
 
+    /// What a later sentence calls the one card put onto the battlefield: "that creature", or
+    /// "it" where the card records that word ("It gains indestructible").
+    fn card_put(&mut self, filter: Filter) -> String {
+        let says_it = self.wording.is_some_and(|wording| {
+            let it = |&(_, word): &(u8, crate::Reference)| word == crate::Reference::It;
+            wording.references().iter().any(it)
+        });
+        if says_it {
+            "it".to_owned()
+        } else {
+            self.noun(filter, Kind::Card(None)).that_permanent()
+        }
+    }
+
     /// "Each player may put an artifact card from their hand onto the battlefield": each
     /// player's hidden pick of a card of their zone (CR 101.4a), and then the cards picked put
     /// onto the battlefield under their owners' control, said as one instruction. One
@@ -549,7 +563,7 @@ impl Ctx {
         // One player's pick is named again by its kind, as Oracle text says "that creature".
         self.put_from_your_hand = *whose == Players::You && players.is_none();
         if players.is_none() && !several {
-            self.put_from_hand = Some(self.noun(filter, Kind::Card(None)).that_permanent());
+            self.put_from_hand = Some(self.card_put(filter));
         }
         let mut text = Self::opponent_wording(player, clause);
         if let Some(filter) = conditional {
