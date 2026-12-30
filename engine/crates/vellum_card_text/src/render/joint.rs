@@ -5,7 +5,9 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words;
 use crate::effect::{Effect, JointChoice, Objects, Players};
+use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::index::AbilityIx;
 use crate::prompt::Place;
 
 impl Ctx {
@@ -95,10 +97,32 @@ impl Ctx {
             JointChoice::KeepColorByController => "each player chooses a color. Then exile each \
                  permanent unless it's colorless or it's only the color its controller chose"
                 .to_owned(),
+            JointChoice::TapOneForEach {
+                players,
+                among,
+                then,
+            } => self.tapped_for_each_text(players, among, then),
             JointChoice::ShuffleSearchers => {
                 "then each player who searched a library this way shuffles".to_owned()
             }
         }
+    }
+
+    /// "For each opponent, tap up to one untapped creature you control. When you do, ..."
+    /// ([`JointChoice::TapOneForEach`]).
+    fn tapped_for_each_text(&mut self, players: Players, among: Filter, then: AbilityIx) -> String {
+        let who = if players == Players::EachOpponent {
+            "opponent"
+        } else {
+            "player"
+        };
+        let kind = Kind::Permanent;
+        let tapped = self.noun(among, kind).singular(kind);
+        self.tapped_for_each = true;
+        let reflexive = self.reflexive(None, then).join(". ");
+        self.tapped_for_each = false;
+        let reflexive = words::capitalized(&reflexive);
+        format!("for each {who}, tap up to one untapped {tapped}. {reflexive}")
     }
 }
 

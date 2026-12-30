@@ -490,6 +490,10 @@ impl Scope<'_> {
             Effect::GrantTrigger { ability, player } => {
                 super::trigger::granted(self.face, *ability, player.is_some())
             }
+            Effect::Choice(crate::ChoiceEffect::Joint(crate::JointChoice::TapOneForEach {
+                then,
+                ..
+            })) if !super::is_reflexive(self.face.abilities, *then) => Err(Malformed::Delayed),
             // A reflexive ability is one of the face's own, written with `Trigger::REFLEXIVE`.
             Effect::Reflexive {
                 condition,

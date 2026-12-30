@@ -339,6 +339,9 @@ struct Ctx {
     revealed_card: bool,
     /// Whose library the cards in the last look came from, when the look named a library.
     looked_library: Option<Players>,
+    /// Whether the reflexive ability being written is that of "tap up to one untapped creature",
+    /// which calls what it carries "the tapped creature" ([`crate::JointChoice::TapOneForEach`]).
+    tapped_for_each: bool,
     /// Whether the text has amassed, so "those" whose power is read is "the amassed Army's".
     amassed: bool,
     /// Whether the instruction before was a search that exiled the one card it found, so
@@ -671,6 +674,7 @@ impl Ctx {
             looked_library: None,
             nested: 0,
             endless: false,
+            tapped_for_each: false,
             amassed: false,
             exiled_one: false,
             linked_this_way: false,

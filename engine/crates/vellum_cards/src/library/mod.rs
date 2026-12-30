@@ -19,6 +19,7 @@ mod attach_and_instruct;
 mod attached_auras;
 pub mod attached_bans;
 mod attached_combat_rules;
+mod attack_causes;
 mod attack_directions;
 mod attack_history;
 mod attack_in_life;

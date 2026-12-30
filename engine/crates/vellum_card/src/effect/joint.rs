@@ -8,6 +8,8 @@
 //! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 
 use super::{ChoiceEffect, Effect, Objects, Players};
+use crate::filter::Filter;
+use crate::index::AbilityIx;
 use crate::prompt::Prompt;
 
 /// What [`super::ChoiceEffect::Joint`] holds.
@@ -58,6 +60,22 @@ pub enum JointChoice {
         max: u8,
         drawn: u8,
         short: u8,
+    },
+    /// "For each opponent, tap up to one untapped creature you control. When you do, [reflexive
+    /// ability]": for each of `players` in turn order, the controller picks up to one untapped
+    /// permanent that `among` accepts and that they did not pick for a player before. These are no
+    /// targets. Then all of them become tapped at once, and the reflexive ability at `then` of the
+    /// same face triggers once for each that did ([CR 603.12a]): "if the trigger event or events
+    /// occur multiple times during the resolution of the spell or ability that created it, the
+    /// reflexive triggered ability will trigger once for each of those times." In each of those
+    /// abilities [`Players::ThatPlayer`] is the player the permanent was picked for, and
+    /// [`Objects::Carried`] is that permanent. Nihiloor.
+    ///
+    /// [CR 603.12a]: https://yawgatog.com/resources/magic-rules/#R60312a
+    TapOneForEach {
+        players: Players,
+        among: Filter,
+        then: AbilityIx,
     },
 }
 

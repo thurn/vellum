@@ -246,6 +246,14 @@ pub enum LayerChange<L: Layout = Small> {
     /// [`LayerChange::AddEveryNonbasicLandType`] do, in one effect. Last, for the same reason as
     /// [`LayerChange::SetSubtype`].
     AddEveryLandType,
+    /// [`LayerChange::Grant`] of an ability about one player, whom its trigger calls "the player who
+    /// cast [this spell]" ([`vellum_card::Trigger::is_about_the_caster`]): `player`, settled as the
+    /// effect began. Last, for the same reason as [`LayerChange::SetSubtype`].
+    GrantAbout {
+        grant: GrantIx,
+        player: Seat,
+        words: Words,
+    },
 }
 
 /// The one ability that a [`LayerChange::LendCard`] lends.
@@ -507,6 +515,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::ProtectChosen { .. }
             | LayerChange::Protect { .. }
             | LayerChange::Grant(..)
+            | LayerChange::GrantAbout { .. }
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantJumpStart
@@ -577,6 +586,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::ProtectChosen { .. }
                     | LayerChange::Protect { .. }
                     | LayerChange::Grant(..)
+                    | LayerChange::GrantAbout { .. }
                     | LayerChange::GrantEscape
                     | LayerChange::GrantRetrace
                     | LayerChange::GrantJumpStart
@@ -660,6 +670,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::ProtectChosen { .. }
             | LayerChange::Protect { .. }
             | LayerChange::Grant(..)
+            | LayerChange::GrantAbout { .. }
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantJumpStart

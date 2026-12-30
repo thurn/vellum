@@ -485,6 +485,8 @@ pub(super) fn triggers_again(
             }
             TriggerCause::Any
         }
+        // Of any player's creature, which an opponent's attack tells apart.
+        TriggerCause::ControlledCreatureAttacking => TriggerCause::CreatureAttacking,
         TriggerCause::CreatureDying
         | TriggerCause::CreatureAttacking
         | TriggerCause::YouGainLife

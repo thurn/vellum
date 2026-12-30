@@ -52,15 +52,15 @@ pub(super) fn compared<L: Layout>(
         // its entry carries as its X.
         Some(x)
     } else if let Amount::Power(Objects::Carried) = amount {
-        // "The amassed Army's power", as it last existed once it has left (see CR 608.2h).
-        // No power is below zero.
+        // "The amassed Army's power", as it last existed once it has left (see CR 608.2h). One
+        // below zero goes through as its two's complement, which the filter reads back as signed.
         let that = triggered_on?;
         let power = if s.is_current(that) {
             s.power(t, that.slot).to_i64()
         } else {
             s.last_known(that)?.derived.power.to_i64()
         };
-        u64::try_from(power).ok()
+        Some(power.cast_unsigned())
     } else if let Amount::Toughness(Objects::This) = amount {
         // "Less than this creature's toughness", as it last existed once it has left (see CR
         // 608.2h). Nothing is below a negative toughness.

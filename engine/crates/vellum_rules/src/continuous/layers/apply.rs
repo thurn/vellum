@@ -79,7 +79,7 @@ pub(super) fn apply_to_members<L: Layout>(
     if members.is_empty() {
         return Ok(());
     }
-    if let LayerChange::Grant(index, _) = change {
+    if let LayerChange::Grant(index, _) | LayerChange::GrantAbout { grant: index, .. } = change {
         let row = GrantRow {
             card: source,
             grant: index,
@@ -236,6 +236,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::SetLandTypes(_)
         | LayerChange::AddKeywords(_)
         | LayerChange::Grant(..)
+        | LayerChange::GrantAbout { .. }
         | LayerChange::SetColors(_)
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
@@ -469,6 +470,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::SetLandTypes(_)
         | LayerChange::AddKeywords(_)
         | LayerChange::Grant(..)
+        | LayerChange::GrantAbout { .. }
         | LayerChange::SetColors(_)
         | LayerChange::AddColors(_)
         | LayerChange::LoseAllAbilities
@@ -765,6 +767,7 @@ fn modify<L: Layout>(
         // A name is read of the effect as it is asked for (see CR 612.8).
         | LayerChange::SetName(_) => {}
         LayerChange::Grant(..)
+        | LayerChange::GrantAbout { .. }
         | LayerChange::LoseProtectionFrom(_)
         | LayerChange::Lend { .. }
         | LayerChange::LendCard { .. }

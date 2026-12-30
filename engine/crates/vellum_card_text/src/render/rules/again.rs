@@ -136,6 +136,9 @@ impl Ctx {
             }
             TriggerCause::CreatureDying => "a creature dying".to_owned(),
             TriggerCause::CreatureAttacking => "a creature attacking".to_owned(),
+            TriggerCause::ControlledCreatureAttacking => {
+                "a creature you control attacking".to_owned()
+            }
             TriggerCause::YouGainLife => "you gaining life".to_owned(),
             TriggerCause::CardDrawn => "a player drawing a card".to_owned(),
             TriggerCause::CastOrCopySpell(filter) => {

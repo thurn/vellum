@@ -164,10 +164,17 @@ impl Ctx {
         if let Some(text) = self.attacks_you_text(trigger, duration) {
             return text;
         }
+        if let Some(text) = self.you_attack_with_text(trigger) {
+            return text;
+        }
         let (word, subject) = match trigger.subject {
             Subject::This => (
-                // A delayed ability triggers only once unless it says how long it lasts.
-                if happens_again(trigger.event) && !(trigger.delayed && trigger.until.is_none()) {
+                // A delayed ability triggers only once unless it says how long it lasts, and Hellish
+                // Rebuke's sacrifices the permanent.
+                if happens_again(trigger.event)
+                    && !(trigger.delayed && trigger.until.is_none())
+                    && !trigger.is_about_the_caster()
+                {
                     "whenever"
                 } else {
                     "when"

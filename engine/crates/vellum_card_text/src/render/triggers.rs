@@ -15,6 +15,7 @@ mod steps_player;
 mod targeted;
 mod verbs;
 pub(super) use antecedent::{destroys_damaged_host, names_itself_again};
+pub(super) use attackers::attacks_with_anothers;
 pub(super) use drawn::drawn_card;
 use parts::LATER_SPELL_ON_YOUR_TURN;
 pub(super) use steps_player::names_the_steps_player;

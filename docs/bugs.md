@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A target limited both by a player that a trigger carries ("that player
+  controls") and by an amount ("with power less than or equal to the tapped
+  creature's power") compared the power with the player's seat number, so a
+  creature with 2 power tapped for Nihiloor took one with 3. Both reach a filter
+  as X, and `compared_with` in `casting/targets/compared.rs` passes only the
+  player. Guard: the definition check refuses such a filter and names
+  `TargetSpec::that_player_controls`, which keeps the player apart.
+
+- A target compared with the power of a creature that an ability carries was
+  never legal when that power was negative, though a creature with as little
+  power is no stronger. The power now reaches the filter with its sign, as a
+  life total does. Guard: the scenario "A creature with negative power tapped
+  for Nihiloor takes one no stronger" in
+  `engine/crates/vellum_cards/src/library/attack_causes.rs`.
+
 - "Choose a creature at random" chose a Dragon half the time beside 100
   identical Saproling tokens, where it should choose it once in 101 times. A
   large game keeps identical tokens in one slot, and `chance::pick_at_random`

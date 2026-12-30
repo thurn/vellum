@@ -337,6 +337,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "When this permanent deals damage to the player who cast [this spell]": the matcher of
+        // granted abilities compares the player with the one the grant keeps.
+        Players::ThatPlayer if trigger.is_about_the_caster() && zones == ZoneSet::BATTLEFIELD => {
+            Ok(())
+        }
         // "At the beginning of that player's next end step": the delayed-trigger store compares the
         // active player with the one the ability carries, or with the owner of the one object it does.
         Players::ThatPlayer | Players::OwnerOf(vellum_card::Objects::Carried)

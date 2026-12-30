@@ -156,7 +156,9 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
         }
     }
     for (e, on, change) in s.layer_effects() {
-        let LayerChange::Grant(grant, words) = change else {
+        let (LayerChange::Grant(grant, words) | LayerChange::GrantAbout { grant, words, .. }) =
+            change
+        else {
             continue;
         };
         let affects = match on {

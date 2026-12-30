@@ -185,6 +185,13 @@ impl Trigger {
     /// "Whenever this deals damage to a player", combat damage or not.
     pub const DEALS_DAMAGE_TO_A_PLAYER: Trigger =
         Trigger::deals_damage(Subject::This, Dealing::Any, DealtTo::Player);
+    /// "When this permanent deals damage to the player who cast [this spell]", of an ability that an
+    /// instant or sorcery grants ([`crate::Face::grants`]). The effect keeps that player as it
+    /// begins, so the ability is about them whoever controlled the spell as it resolved, and a copy
+    /// that was not cast grants one that never triggers. Each spell that grants it grants an ability
+    /// of its own. The trigger names the player as [`Players::ThatPlayer`]. Hellish Rebuke.
+    pub const DEALS_DAMAGE_TO_THE_CASTER: Trigger =
+        Trigger::DEALS_DAMAGE_TO_A_PLAYER.whose(Players::ThatPlayer);
     /// "Whenever this deals damage to an opponent."
     pub const DEALS_DAMAGE_TO_AN_OPPONENT: Trigger =
         Trigger::DEALS_DAMAGE_TO_A_PLAYER.whose(Players::EachOpponent);
@@ -197,6 +204,21 @@ impl Trigger {
     /// "Whenever this creature deals combat damage to a player or battle."
     pub const DEALS_COMBAT_DAMAGE_TO_A_PLAYER_OR_BATTLE: Trigger =
         Trigger::deals_damage(Subject::This, Dealing::Combat, DealtTo::PlayerOrBattle);
+
+    /// Whether it is about the player who cast the spell that grants its ability
+    /// ([`Trigger::DEALS_DAMAGE_TO_THE_CASTER`]).
+    pub const fn is_about_the_caster(&self) -> bool {
+        !self.delayed
+            && matches!(self.whose, Players::ThatPlayer)
+            && matches!(
+                self.event,
+                TriggerEvent::DealsDamage {
+                    to: DealtTo::Player,
+                    at_least: None,
+                    ..
+                }
+            )
+    }
 
     /// "Whenever [subject] deals [dealing] damage [to]" ([`TriggerEvent::DealsDamage`]), for
     /// any player: chain [`Trigger::whose`] to say which players a [`DealtTo::Player`],

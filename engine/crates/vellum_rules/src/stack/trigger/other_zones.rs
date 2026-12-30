@@ -16,13 +16,13 @@ use crate::game::{designations, radiation};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
-use crate::replacement::event::{EventKind, Listens, MatchedEvent, Reason};
+use crate::replacement::event::{EventKind, Listens, MatchedEvent, Reason, Recipient};
 use crate::state::{
     AbilityController, AbilityMask, AbilityRef, CounterKind, GrantRow, GrantSource, ObjectRef,
     State, TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
-use vellum_card::{Modification, PlayerDesignation};
+use vellum_card::{Modification, PlayerDesignation, Players};
 use vellum_kernel::listener;
 use vellum_kernel::memos::ObjectMarks;
 
@@ -163,18 +163,43 @@ pub(super) fn match_granted<L: Layout>(
             } else {
                 None
             };
+            // "Deals damage to the player who cast [this spell]": the row says who that is, so once
+            // the damage is known to be theirs the trigger asks for no player.
+            let theirs;
+            let trigger = if l.trigger.is_about_the_caster() {
+                if !e.is_some_and(|e| deals_damage_to_the_caster(s, row, e)) {
+                    continue;
+                }
+                theirs = l.trigger.whose(Players::EachPlayer);
+                &theirs
+            } else {
+                l.trigger
+            };
             for _ in 0..instances(s, t, slot, row) {
                 let words = Some(s.grant_words(row));
                 match (granter, e) {
                     (Some(_), Some(e)) => {
-                        super::fire_granted(s, t, l.trigger, of, e, words, granter)?;
+                        super::fire_granted(s, t, trigger, of, e, words, granter)?;
                     }
-                    _ => visit(s, l.trigger, of, words)?,
+                    _ => visit(s, trigger, of, words)?,
                 }
             }
         }
     }
     match_lent(s, t, k, visit)
+}
+
+/// Whether `e` is damage dealt to the player that the ability `row` grants is about, the one who
+/// cast the spell that granted it ([`State::grant_player`]). A copy that was not cast has none.
+#[cold]
+#[inline(never)]
+fn deals_damage_to_the_caster<L: Layout>(
+    s: &State<L>,
+    row: GrantRow<L>,
+    e: &MatchedEvent<L>,
+) -> bool {
+    matches!(*e, MatchedEvent::Damage { to: Recipient::Player(player), .. }
+        if s.grant_player(row) == Some(player))
 }
 
 /// How many instances of the ability `row` grants the permanent in `slot` has: one, or, of the

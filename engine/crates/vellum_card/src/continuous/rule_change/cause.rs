@@ -100,6 +100,17 @@ pub enum TriggerCause {
     ///
     /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
     DamageToYourCreature,
+    /// "If a creature you control attacking causes a triggered ability ... to trigger": as
+    /// [`TriggerCause::CreatureAttacking`], but only creatures declared as attackers by the
+    /// controller of the permanent that says this. An opponent's attack that makes one of your
+    /// abilities trigger, such as "whenever a creature attacks you", is not one. The creatures are
+    /// that player's as they are declared, whoever owns them ([CR 508.1a]): "The chosen creatures
+    /// must be untapped, they can't also be battles, and each one must either have haste or have
+    /// been controlled by the active player continuously since the turn began." Wulfgar of
+    /// Icewind Dale.
+    ///
+    /// [CR 508.1a]: https://yawgatog.com/resources/magic-rules/#R5081a
+    ControlledCreatureAttacking,
 }
 
 /// Whose triggered abilities trigger an additional time ([`super::Governed::TriggersAgain`]),
@@ -207,7 +218,8 @@ impl TriggerCause {
             | TriggerCause::YouGainLife
             | TriggerCause::CardDrawn
             | TriggerCause::YourCreatureHitsPlayer
-            | TriggerCause::DamageToYourCreature => None,
+            | TriggerCause::DamageToYourCreature
+            | TriggerCause::ControlledCreatureAttacking => None,
         }
     }
 }

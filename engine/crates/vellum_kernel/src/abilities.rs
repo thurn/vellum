@@ -379,10 +379,42 @@ impl<L: Layout> State<L> {
             GrantSource::Permanent(grantor) => self.words_of(grantor),
             GrantSource::Counter => vellum_card::Words::NONE,
             GrantSource::Effect(index) => match self.layer_effects().nth(index.into()) {
-                Some((_, _, crate::effects::LayerChange::Grant(_, words))) => words,
+                Some((
+                    _,
+                    _,
+                    crate::effects::LayerChange::Grant(_, words)
+                    | crate::effects::LayerChange::GrantAbout { words, .. },
+                )) => words,
                 _ => vellum_card::Words::NONE,
             },
         }
+    }
+
+    /// The player that an ability granted by `row` is about, "the player who cast [this spell]"
+    /// ([`crate::effects::LayerChange::GrantAbout`]). None where the spell was not cast.
+    #[cold]
+    pub fn grant_player(&self, row: GrantRow<L>) -> Option<crate::ids::Seat> {
+        let GrantSource::Effect(index) = row.source else {
+            return None;
+        };
+        match self.layer_effects().nth(index.into()) {
+            Some((_, _, crate::effects::LayerChange::GrantAbout { player, .. })) => Some(player),
+            _ => None,
+        }
+    }
+
+    /// The player who cast the spell in `slot`, whoever controls it now ([CR 112.2]): "A spell's
+    /// controller is, by default, the player who put it on the stack." None for a copy that was not
+    /// cast ([CR 707.10]): "a copy of a spell isn't cast". A game asks only with
+    /// [`crate::Capability::RemembersCast`], which has a cast copy of a card remember it.
+    ///
+    /// [CR 112.2]: https://yawgatog.com/resources/magic-rules/#R1122
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    #[cold]
+    pub fn caster_of(&self, slot: L::Slot) -> Option<crate::ids::Seat> {
+        let spell = self.object(slot);
+        (spell.zone() == vellum_card::Zone::Stack && (!spell.is_token() || self.was_cast(slot)))
+            .then(|| self.spell_taken_from(slot).unwrap_or(spell.base_controller))
     }
 }
 

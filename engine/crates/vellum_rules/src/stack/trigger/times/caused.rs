@@ -31,8 +31,8 @@ pub(in super::super) enum Caused<L: Layout> {
     },
     /// These objects went from the battlefield to a graveyard at once, where they are now.
     Died(Bitboard<L::Slot>),
-    /// Creatures were declared as attackers.
-    Attacking,
+    /// This player declared creatures they control as attackers (see CR 508.1a).
+    Attacking(Seat),
     /// This player gained life.
     GainedLife(Seat),
     /// A player drew a card, or several one after another.
@@ -61,9 +61,9 @@ impl<L: Layout> Caused<L> {
             Caused::Entering(Bitboard::single(object.slot))
         } else if let MatchedEvent::PutIntoGraveyard { object, from, .. } = *e {
             Caused::arrived(object.slot, from)
-        } else if let MatchedEvent::Attack { .. } = *e {
+        } else if let MatchedEvent::Attack { player, .. } = *e {
             // Only a declaration is this event (see CR 508.4), and only creatures are declared.
-            Caused::Attacking
+            Caused::Attacking(player)
         } else if let MatchedEvent::LifeGained { player, .. } = *e {
             Caused::GainedLife(player)
         } else if let MatchedEvent::Draw { .. } = *e {
@@ -223,7 +223,7 @@ impl<L: Layout> Caused<L> {
                     .is_some_and(|row| row.derived.types.contains(Types::CREATURE))
             }),
             Caused::Entering(_)
-            | Caused::Attacking
+            | Caused::Attacking(_)
             | Caused::GainedLife(_)
             | Caused::Drew
             | Caused::Spell { .. }
@@ -255,7 +255,7 @@ impl<L: Layout> Caused<L> {
                     crate::departed::departed_matches(s, t, *filter, source, you, &words)
                 })
             }),
-            Caused::Attacking
+            Caused::Attacking(_)
             | Caused::GainedLife(_)
             | Caused::Drew
             | Caused::Spell { .. }
@@ -287,7 +287,7 @@ impl<L: Layout> Caused<L> {
     ) -> bool {
         match (cause, self) {
             (TriggerCause::Any, _)
-            | (TriggerCause::CreatureAttacking, Caused::Attacking)
+            | (TriggerCause::CreatureAttacking, Caused::Attacking(_))
             | (TriggerCause::CardDrawn, Caused::Drew) => true,
             (TriggerCause::PermanentEntering(filter), Caused::Entering(entered)) => {
                 entered.any(|slot| filter.matches(s, t, slot, you, &s.words_of(maker)))
@@ -296,7 +296,10 @@ impl<L: Layout> Caused<L> {
                 caused.moves_a(s, t, filter, maker, you)
             }
             (TriggerCause::CreatureDying, caused) => caused.is_a_creature_dying(s),
-            (TriggerCause::YouGainLife, Caused::GainedLife(player)) => player == you,
+            (TriggerCause::YouGainLife, Caused::GainedLife(player))
+            | (TriggerCause::ControlledCreatureAttacking, Caused::Attacking(player)) => {
+                player == you
+            }
             (TriggerCause::CastOrCopySpell(filter), Caused::Spell { spell, by }) => {
                 by == you && filter.matches(s, t, spell, you, &s.words_of(maker))
             }
@@ -315,7 +318,8 @@ impl<L: Layout> Caused<L> {
                 | TriggerCause::CardDrawn
                 | TriggerCause::CastOrCopySpell(_)
                 | TriggerCause::YourCreatureHitsPlayer
-                | TriggerCause::DamageToYourCreature,
+                | TriggerCause::DamageToYourCreature
+                | TriggerCause::ControlledCreatureAttacking,
                 _,
             ) => false,
         }
