@@ -328,7 +328,7 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
         for amount in ([power, toughness].into_iter().flatten())
             .flat_map(|amount| split(amount).chain(whole(amount)))
         {
-            if reads_own_power(modification, amount) {
+            if reads_own_power(modification, amount) || while_attacking::owned_by_defender(amount) {
                 return Err(Unapplied::Amount);
             }
             // An X/X token's own X, which it remembers from the effect that created it

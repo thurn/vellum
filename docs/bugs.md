@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A static bonus counting what the defending player owns, such as "+X/+0, where
+  X is the number of lands defending player owns", passed the card checks once
+  bonuses could count for that player, and would have stopped the game as its
+  creature attacked: the layers read only who controls a permanent for that
+  player. No card says it. The card table now refuses it. Guard:
+  `a_bonus_counting_what_the_defending_player_owns_is_refused` in
+  `vellum_kernel`.
+
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the
   battlefield. A search that found one card revealed none. The destination that
@@ -18,6 +26,7 @@ was not found and fixed in the same session. Newest first.
   The single-card choice already asked. No type tells "an opponent" from "each
   opponent", because `Players::EachOpponent` says both. Guard: the Guided
   Passage scenario `AN_OPPONENT_CHOOSES_EACH_KIND` in the rules library.
+
 - Goblin Welder, while being written, returned nothing when the artifact's
   controller couldn't be made to sacrifice it, and first sacrificed it despite
   such a rule. A new instruction that sacrifices has to ask what
@@ -28,6 +37,7 @@ was not found and fixed in the same session. Newest first.
   effect had moved the creature onto a planeswalker: filtering the choices to
   players removed the one that keeps what it attacks. No guard: the case needs a
   second reselection in response to the first, which no scenario builds yet.
+
 - Lava Coil stopped a debug build when it resolved beside Hero of Bretagard. The
   note of whose effect exiles a dying creature was kept as a memo that only a
   card in exile may have. The note now has a memo of its own for permanents.

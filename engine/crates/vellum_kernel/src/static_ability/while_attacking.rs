@@ -38,12 +38,12 @@ pub fn while_attacking(amount: &Amount) -> Option<(&'static Amount, &'static Amo
         )
     };
     let whose = |filter| matches!(filter, Filter::Whose(Players::DefendingPlayer));
-    let owned = |filter| matches!(filter, Filter::Owned(Players::DefendingPlayer));
     // No layer reads what the defending player owns.
     (counts(then)
         && counts(otherwise)
-        && !asks(then, owned)
-        && !asks(otherwise, |filter| whose(filter) || owned(filter)))
+        && !owned_by_defender(then)
+        && !asks(otherwise, whose)
+        && !owned_by_defender(otherwise))
     .then_some((then, otherwise))
 }
 
@@ -63,6 +63,13 @@ pub(super) fn read(amount: &Amount, settled: Settled) -> Option<Result<(), Unapp
                 }
             }),
     )
+}
+
+/// Whether `amount` counts what "defending player" owns, which no layer reads.
+pub(super) fn owned_by_defender(amount: &Amount) -> bool {
+    asks(amount, |filter| {
+        matches!(filter, Filter::Owned(Players::DefendingPlayer))
+    })
 }
 
 /// Whether `amount` has a filter that `is` accepts.
