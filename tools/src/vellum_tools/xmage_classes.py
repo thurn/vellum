@@ -140,20 +140,11 @@ def search_put_in_play_skips_may(card: str) -> bool:
     text = path.read_text(errors="replace")
     if "chooseUse(" in text or optional_trigger(card):
         return False
-    match = re.search(r"new\s+SearchLibraryPutInPlayEffect\(([^;]*?)\)", text)
+    match = re.search(r"new\s+SearchLibraryPutInPlayEffect\(", text)
     if match is None:
         return False
-    args = match.group(1)
-    depth = 0
-    commas = 0
-    for ch in args:
-        if ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth -= 1
-        elif ch == "," and depth == 0:
-            commas += 1
-    return commas < 3 or not bool(re.search(r",\s*true\s*$", args))
+    args = call_arguments(text, match.end())
+    return len(args) < 4 or args[-1] != "true"
 
 
 def pays_one_or_more(card: str) -> bool:

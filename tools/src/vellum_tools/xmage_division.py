@@ -166,24 +166,32 @@ def queue_amounts(
         raise Unsupported("the announced division does not match the total")
 
 
-def trigger_counter_division(cards: Cards, source: str) -> tuple[int, bool] | None:
-    """The announced counter total and whether XMage takes it before a plain target."""
+def trigger_division(cards: Cards, source: str) -> tuple[int, bool] | None:
+    """The announced total and whether XMage takes its division before a plain target."""
     for ability in cards.abilities(source):
         if ability["kind"] != "Triggered":
             continue
         instructions = cast(list[Json], ability.get("instructions", []))
         for effect in instructions:
             total = effect.get("divided")
-            if effect["kind"] != "AddCounters" or not isinstance(total, int):
+            if not isinstance(total, int):
                 continue
             if (
                 effect.get("objects") == "Target 0"
                 and len(cast(list[Json], ability.get("targets", []))) == 1
-                and xmage_classes.uses(source, "new TargetPermanentAmount(")
+                and any(
+                    xmage_classes.uses(source, constructor)
+                    for constructor in (
+                        "new TargetPermanentAmount(",
+                        "new TargetCreatureOrPlaneswalkerAmount(",
+                        "new TargetAnyTargetAmount(",
+                    )
+                )
             ):
                 return total, False
             if (
-                effect.get("objects") == "Target 1"
+                effect["kind"] == "AddCounters"
+                and effect.get("objects") == "Target 1"
                 and any(
                     e["kind"] == "Destroy" and e.get("objects") == "Target 0"
                     for e in instructions
@@ -195,7 +203,7 @@ def trigger_counter_division(cards: Cards, source: str) -> tuple[int, bool] | No
     return None
 
 
-def announce_trigger_counters(
+def announce_trigger(
     exporter: Exporter, action: Json, position: Position, source: str | None
 ) -> bool:
     """Queue a trigger's targets with their shares before any plain target XMage asks last."""
@@ -206,7 +214,7 @@ def announce_trigger_counters(
     ):
         return False
     source = source or cast(str, position.stack[-1]["name"])
-    division = trigger_counter_division(exporter.cards, source)
+    division = trigger_division(exporter.cards, source)
     if division is None:
         return False
     total, has_destroy_target = division

@@ -124,6 +124,7 @@ def _cast_object_costs(exporter: Exporter, action: Json, p: Position) -> None:
 
     exiled = 0
     sacrificed = 0
+    announced_x = False
     seat = action["player"]
     for i in range(exporter.index + 1, len(exporter.trace)):
         position = exporter.trace[i]
@@ -140,13 +141,15 @@ def _cast_object_costs(exporter: Exporter, action: Json, p: Position) -> None:
                     exporter.cost_choices.add(id(answer))
                 elif pick["pick"] == "Done":
                     exporter.taken.add(id(answer))
+            if answer["kind"] == "X":
+                announced_x = True
             if sacrifice and purpose == "sacrifice" and pick["pick"] == "Card":
                 sacrificed += 1
                 exporter.cost_choices.add(id(answer))
         if position.kind == "Priority":
             break
     who = exporter.player(seat)
-    if sacrifice_x:
+    if sacrifice_x and not announced_x:
         if sacrificed == 0:
             exporter.emit(f'setOptionalChoice({who}, {exporter.at(p)}, "X=0");')
         else:
