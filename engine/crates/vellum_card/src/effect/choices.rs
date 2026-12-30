@@ -11,6 +11,19 @@ use crate::mana::ManaCost;
 use crate::prompt::Prompt;
 use crate::{Types, Zone, ZoneSet};
 
+/// The permanent types ([CR 110.4]), as [`ChoiceEffect::ReturnByPermanentType`] asks about
+/// them one after another.
+///
+/// [CR 110.4]: https://yawgatog.com/resources/magic-rules/#R1104
+pub static PERMANENT_TYPE_FILTERS: [Filter; 6] = [
+    Filter::Types(Types::ARTIFACT),
+    Filter::Types(Types::BATTLE),
+    Filter::Types(Types::CREATURE),
+    Filter::Types(Types::ENCHANTMENT),
+    Filter::Types(Types::LAND),
+    Filter::Types(Types::PLANESWALKER),
+];
+
 /// A choice made as an instruction is reached ([CR 608.2d]): "If an effect of a spell or ability
 /// offers any choices other than choices already made as part of casting the spell, activating
 /// the ability, or otherwise putting the spell or ability on the stack, the player announces

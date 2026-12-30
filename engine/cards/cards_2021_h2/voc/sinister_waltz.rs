@@ -39,6 +39,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         // Neither chosen card can enter, and only the third goes to the library.
         Scenario::new("Sinister Waltz bottoms only the card it did not choose")
+            .interaction(&[Card::GrafdiggersCage])
             .battlefield(
                 P0,
                 &[
@@ -54,9 +55,6 @@ pub mod scenarios {
             .hand(P0, &[WALTZ])
             .actions(&[
                 ME.casts(WALTZ),
-                ME.targets(BEARS),
-                ME.targets(BEARS),
-                ME.targets(BEARS),
                 Resolve,
                 ME.has(Zone::Graveyard, BEARS, 2),
                 ME.has(Zone::Library, BEARS, 1),

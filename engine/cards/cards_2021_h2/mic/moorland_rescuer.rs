@@ -38,6 +38,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         // Its own card is not offered, and the 3/3 is past the total once the 2/2 is chosen.
         Scenario::new("Moorland Rescuer returns other creatures within its power")
+            .interaction(&[Card::AshnodsAltar])
             .battlefield(P0, &[RESCUER, Card::AshnodsAltar])
             .graveyard(P0, &[BEARS, COURSER])
             .actions(&[

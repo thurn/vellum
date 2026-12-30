@@ -625,6 +625,11 @@ impl Effect {
                 filter.walk(visit);
             }
         }
+        if let &Effect::Choice(crate::ChoiceEffect::ReturnByPermanentType { .. }) = self {
+            for filter in &crate::PERMANENT_TYPE_FILTERS {
+                filter.walk(visit);
+            }
+        }
         for (to, amount) in operands.parts {
             let to = to.operands();
             if let Some(players) = to.players {

@@ -126,7 +126,7 @@ pub use effect::{
     TwoColorMana, UpkeepAction, UpkeepLimit, ZoneMoves,
 };
 pub use effect::{
-    ByType, CastBudget, Choose, ChooseTotal, LeftRight, NumberRank, PutTo, RevealCapped,
+    ByType, CastBudget, Choose, ChooseTotal, LeftRight, NumberRank, PERMANENT_TYPE_FILTERS, PutTo, RevealCapped,
     RevealSelection, Revealed, fraction,
 };
 pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};

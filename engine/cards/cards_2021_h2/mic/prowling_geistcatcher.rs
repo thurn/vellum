@@ -59,7 +59,9 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Prowling Geistcatcher exiles a sacrificed card and counts a token")
-            .battlefield(P0, &[CATCHER, ALTAR, BEARS, Card::Plains, Card::Plains])
+            .interaction(&[Card::AshnodsAltar, Card::RaiseTheAlarm])
+            .battlefield(P0, &[CATCHER, ALTAR, BEARS])
+            .permanents(P0, &[Permanent::token("Soldier Token")])
             .hand(P0, &[Card::RaiseTheAlarm])
             .actions(&[
                 ME.activates(ALTAR, 0),
@@ -67,10 +69,8 @@ pub mod scenarios {
                 Resolve,
                 ME.has(Zone::Exile, BEARS, 1),
                 ME.counters(CATCHER, CounterKind::PlusOne, 0),
-                ME.casts(Card::RaiseTheAlarm),
-                Resolve,
                 ME.activates(ALTAR, 0),
-                ME.picks("Soldier"),
+                ME.picks("Soldier Token"),
                 Resolve,
                 ME.counters(CATCHER, CounterKind::PlusOne, 1),
             ]),

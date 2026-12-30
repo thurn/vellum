@@ -5,7 +5,7 @@
 //! Implements: none. The rules on these choices and on moving cards belong to other modules.
 
 use vellum_card::prompt::Place;
-use vellum_card::{Amount, Filter, Objects, Players, Prompt, Purpose, Stat, Types};
+use vellum_card::{Amount, Filter, Objects, Players, Prompt, Purpose, Stat};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -14,16 +14,6 @@ use crate::layout::Layout;
 use vellum_kernel::layout::Queue as _;
 use crate::state::{Zone, ZoneKey};
 use crate::decision::{OPTIONS, Opt};
-
-/// The permanent types (see CR 110.4).
-const PERMANENT_TYPES: [Types; 6] = [
-    Types::ARTIFACT,
-    Types::BATTLE,
-    Types::CREATURE,
-    Types::ENCHANTMENT,
-    Types::LAND,
-    Types::PLANESWALKER,
-];
 
 fn prompt() -> Prompt {
     Prompt::new(Purpose::Choose)
@@ -43,9 +33,8 @@ pub(super) fn by_permanent_type<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut chosen = Bitboard::EMPTY;
-    for ty in PERMANENT_TYPES {
+    for filter in vellum_card::PERMANENT_TYPE_FILTERS {
         let graveyard = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
-        let filter = Filter::Types(ty);
         let candidates = run
             .scene()
             .passing(run.state().only_cards(graveyard), filter);
