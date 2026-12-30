@@ -1,5 +1,6 @@
 //! Disk space for check commands that write to a cloud checkout's build directories.
 
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 use super::*;
@@ -27,11 +28,13 @@ struct Volume {
     caches: PathBuf,
     targets: Vec<(PathBuf, u64)>,
     lowest: Mutex<u64>,
+    readings: AtomicUsize,
     on_pause: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 impl DiskRoom for Volume {
     fn available(&self, _: &Path) -> Option<u64> {
+        self.readings.fetch_add(1, Ordering::Relaxed);
         let caches = fs::read_dir(&self.caches).map_or(0, Iterator::count) as u64;
         let targets: u64 = self
             .targets
@@ -163,6 +166,7 @@ impl Container {
             caches,
             targets: Vec::new(),
             lowest: Mutex::new(empty),
+            readings: AtomicUsize::new(0),
             on_pause: Mutex::default(),
         });
         Container {
@@ -394,6 +398,28 @@ fn no_check_starts_on_a_full_disk_with_nothing_to_clean() {
     let message = gate.run.failures[0].message.as_deref().unwrap();
     assert!(message.contains("disk space ran out: 1.0 GB"), "{message}");
     assert!(message.contains("copies/base ("), "{message}");
+}
+
+/// Configured outputs that are absent free nothing, so the volume is not read again for each
+/// of them, and the check is refused as before.
+#[test]
+fn absent_outputs_add_no_readings_to_a_low_space_refusal() {
+    let readings = |outputs: &[&str]| {
+        let mut container = Container::new(&family("alpha", false), &["alpha:a"], GB, Vec::new());
+        let outputs: BTreeSet<String> = outputs.iter().map(|&name| name.to_owned()).collect();
+        container.reclaimable = outputs.clone();
+        container
+            .checkout
+            .trees
+            .config()
+            .compiled_outputs
+            .set(outputs);
+        let gate = container.land();
+        assert_eq!(outcome(&gate.run, "alpha:a"), Outcome::Incomplete);
+        assert_eq!(container.runs_of("alpha:a"), 0);
+        container.volume.readings.load(Ordering::Relaxed)
+    };
+    assert_eq!(readings(&["one", "two", "three"]), readings(&[]));
 }
 
 #[cfg(unix)]

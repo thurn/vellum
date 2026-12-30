@@ -110,7 +110,8 @@ impl Trees {
         let is_dir = |dir: &Path| fs::symlink_metadata(dir).is_ok_and(|meta| meta.is_dir());
         let mut discardable = directories(path, candidates);
         discardable.retain(|dir| is_dir(dir));
-        let trim = !self.nothing_to_trim(tree, free, &dirs);
+        let mut changed = None;
+        let trim = !self.nothing_to_trim(tree, free, &dirs, &mut changed);
         if !trim && (discardable.is_empty() || !may_discard()) {
             return Ok(RoomReclaim::Cleaned(0));
         }
@@ -121,7 +122,7 @@ impl Trees {
             }
         };
         // A different family can finish the trim between the first check and taking the lock.
-        let trim = trim && !self.nothing_to_trim(tree, free, &dirs);
+        let trim = trim && !self.nothing_to_trim(tree, free, &dirs, &mut changed);
         if !trim && (discardable.is_empty() || !may_discard()) {
             return Ok(RoomReclaim::Cleaned(0));
         }
@@ -192,7 +193,16 @@ impl Trees {
     /// [`TRIM_AGAIN_BYTES`] has been written, going by the volume's `free` bytes, or nothing has
     /// changed in `dirs`. Free space falls and rises again as commands write and delete files
     /// elsewhere, which leaves a second trim nothing to find.
-    fn nothing_to_trim(&self, tree: &TreeId, free: u64, dirs: &[PathBuf]) -> bool {
+    ///
+    /// `changed` carries the recorded targets that an earlier call of the same cleanup found
+    /// changed, so that `dirs` are walked again only if another trim has recorded new ones.
+    fn nothing_to_trim(
+        &self,
+        tree: &TreeId,
+        free: u64,
+        dirs: &[PathBuf],
+        changed: &mut Option<Arc<Targets>>,
+    ) -> bool {
         let targets = {
             let locked = self.lock();
             let Some(last) = locked.build_space.trimmed_at.get(tree) else {
@@ -203,7 +213,20 @@ impl Trees {
             }
             last.targets.clone()
         };
-        targets.is_some_and(|last| Targets::read(dirs).as_ref() == Some(&*last))
+        let Some(last) = targets else {
+            return false;
+        };
+        if changed
+            .as_ref()
+            .is_some_and(|seen| Arc::ptr_eq(seen, &last))
+        {
+            return false;
+        }
+        if Targets::read(dirs).as_ref() == Some(&*last) {
+            return true;
+        }
+        *changed = Some(last);
+        false
     }
 
     /// Remembers the free space and the targets after a trim that left nothing to delete, or

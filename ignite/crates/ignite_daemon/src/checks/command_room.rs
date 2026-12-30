@@ -15,6 +15,7 @@
 //! If space still drops under [`STOP_BYTES`], it ends the commands while it can still write and
 //! saves the verdicts it has.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -263,12 +264,7 @@ impl CommandRoom {
             };
             let free = free.unwrap_or_default();
             if free < START_BYTES {
-                self.reclaim_idle(&trees, tree, &path, family, required_outputs);
-                if self
-                    .probe
-                    .available(&path)
-                    .is_some_and(|after| after > free)
-                {
+                if self.reclaim_idle(&trees, tree, &path, family, required_outputs, free) > free {
                     continue;
                 }
             }
@@ -331,6 +327,9 @@ impl CommandRoom {
 
     /// Tries the configured rebuildable caches while the disk is critically short. Output
     /// locks protect running work, and an arriving check may name outputs it has yet to lock.
+    ///
+    /// `free` is the caller's reading of the volume. It is read again only while outside caches
+    /// are measured and after a deletion, and the latest reading is returned.
     fn reclaim_idle(
         &self,
         trees: &Trees,
@@ -338,14 +337,25 @@ impl CommandRoom {
         path: &Path,
         family: &str,
         required_outputs: &[&str],
-    ) {
-        let short = || {
-            self.probe
-                .available(path)
-                .is_some_and(|free| free < START_BYTES)
+        free: u64,
+    ) -> u64 {
+        let latest = Cell::new(free);
+        let read = || {
+            if let Some(free) = self.probe.available(path) {
+                latest.set(free);
+            }
         };
-        if let Err(error) = trees.reclaim_outside_cache(tree, Some(family), &short) {
-            eprintln!("ignite: could not reclaim outside caches in {tree}: {error}");
+        let short = || {
+            read();
+            latest.get() < START_BYTES
+        };
+        match trees.reclaim_outside_cache(tree, Some(family), &short) {
+            Ok(cleanup) if cleanup.reclaimed == 0 => {}
+            Ok(_) => read(),
+            Err(error) => {
+                eprintln!("ignite: could not reclaim outside caches in {tree}: {error}");
+                read();
+            }
         }
         let compiled = trees.config().compiled_outputs.get();
         for output in self.reclaimable.iter().filter(|output| {
@@ -354,13 +364,20 @@ impl CommandRoom {
                     .iter()
                     .any(|required| outputs_overlap(output, required))
         }) {
-            if !short() {
+            if latest.get() >= START_BYTES {
                 break;
             }
-            if let Err(error) = trees.discard_output(tree, output) {
-                eprintln!("ignite: could not discard {output} in {tree}: {error}");
+            // An output that is absent or in use leaves the last reading as it was.
+            match trees.discard_output(tree, output) {
+                Ok(0) => {}
+                Ok(_) => read(),
+                Err(error) => {
+                    eprintln!("ignite: could not discard {output} in {tree}: {error}");
+                    read();
+                }
             }
         }
+        latest.get()
     }
 
     /// Whether the running commands must end, or were ended, for lack of space.
@@ -382,7 +399,8 @@ impl CommandRoom {
             // Retry on the way down to the stop floor. A busy target from the earlier attempt
             // may have become idle, or the check may have filled the disk between polls.
             state.tried_reclaim = true;
-            self.reclaim_idle(&trees, tree, path, family, &[]);
+            self.reclaim_idle(&trees, tree, path, family, &[], free);
+            // Ending a check is final, so this reads the volume once more.
             free = self.probe.available(path).unwrap_or(free);
             state.full = (free < STOP_BYTES).then_some(free);
         }
