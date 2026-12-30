@@ -3,9 +3,9 @@
 //! whose it is, and which of a player's turns is their last.
 
 use vellum_card::effect::build::{
-    cards_in, counter, create_attacking_tokens, create_tokens, each_opponent, extra_turn,
-    for_each_player, gain_life, put_onto_battlefield, return_to_battlefield, target_player,
-    that_player, you,
+    carried_object, cards_in, counter, create_attacking_tokens, create_tokens, delay_with_player,
+    destroy, each_opponent, extra_turn, for_each_player, gain_life, put_onto_battlefield,
+    return_to_battlefield, target_player, that_player, you,
 };
 use vellum_card::{
     Ability, Amount, CardDef, Comparison, Condition, Cost, Effect, Face, FaceIx, Filter, Governed,
@@ -82,6 +82,39 @@ static TO_ITS_OWNER: PutOnto = PutOnto {
     ..vellum_card::effect::build::onto_battlefield(Objects::Target(SpecIx::new(0)))
 };
 
+static A_CREATURE: [TargetSpec; 1] = [TargetSpec::creature()];
+static KILLED: Effect = destroy(Objects::Target(SpecIx::new(0)));
+static AN_OPPONENT: [TargetSpec; 1] = [TargetSpec::opponent()];
+/// "That player puts this card from its owner's graveyard onto the battlefield under their
+/// control."
+static THEY_RETURN: Effect = for_each_player(
+    Players::ThatPlayer,
+    &put_onto_battlefield(&vellum_card::effect::build::onto_battlefield_under(
+        carried_object(),
+        Players::ThatPlayer,
+    )),
+);
+/// "When this creature dies, choose target opponent. That player puts this card from its owner's
+/// graveyard onto the battlefield under their control at the beginning of the next end step."
+static MOURNER: CardDef = vellum_card::card(
+    "Test Mourner",
+    &[Face::EMPTY
+        .types(Types::CREATURE)
+        .cost(ManaCost::generic(0))
+        .power_toughness(2, 2)
+        .abilities(&[
+            Ability::triggered(&Trigger::DIES)
+                .target(&AN_OPPONENT[0])
+                .effect(&delay_with_player(
+                    1,
+                    Objects::TriggeredOnIn(Zone::Graveyard),
+                    target_player(),
+                )),
+            Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer).next())
+                .effect(&THEY_RETURN),
+        ])],
+);
+
 static A_PLAYER: [TargetSpec; 1] = [TargetSpec::player()];
 /// "Target player puts all creature cards from their library onto the battlefield."
 static FROM_LIBRARY: PutOnto = vellum_card::effect::build::onto_battlefield_under(
@@ -109,7 +142,7 @@ static ALL_RETURNED: Effect = return_to_battlefield(DEAD_CREATURES);
 static EACH_RETURNS: Effect = Effect::OwnersPut(&ALL_RETURNED);
 
 /// One free ability of each kind the tests need.
-static TOOLS: [Ability; 7] = [
+static TOOLS: [Ability; 8] = [
     Ability::activated(Cost::NONE).effect(&A_BEAR),
     Ability::activated(Cost::NONE).effect(&AGAIN),
     Ability::activated(Cost::NONE)
@@ -123,6 +156,9 @@ static TOOLS: [Ability; 7] = [
         .effect(&FOUND),
     Ability::activated(Cost::NONE).effect(&EACH_RETURNS),
     Ability::activated(Cost::NONE).effect(&ALL_RETURNED),
+    Ability::activated(Cost::NONE)
+        .targeting(&A_CREATURE)
+        .effect(&KILLED),
 ];
 static TOOLBOX: CardDef = CardDef {
     name: "Test Toolbox",
@@ -141,6 +177,7 @@ const RETURN: u8 = 3;
 const FIND: u8 = 4;
 const EACH_RETURN: u8 = 5;
 const ALL_RETURN: u8 = 6;
+const KILL: u8 = 7;
 
 const BEAR_AT_THEM: Effect = create_attacking_tokens(you(), &BEAR, 1, that_player());
 const BEAR_AT_EACH: Effect = for_each_player(each_opponent(), &BEAR_AT_THEM);
@@ -160,7 +197,7 @@ static TRUMPETER: CardDef = CardDef {
 };
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &GROVE, &BEAR, &WALKER, &INSTANT, &TOOLBOX, &TRUMPETER,
+    &LAND, &GROVE, &BEAR, &WALKER, &INSTANT, &TOOLBOX, &TRUMPETER, &MOURNER,
 ]);
 const DECK: &Decklist = &[
     (40, "Test Land"),
@@ -170,6 +207,7 @@ const DECK: &Decklist = &[
     (8, "Test Free Instant"),
     (1, "Test Toolbox"),
     (1, "Test Trumpeter"),
+    (1, "Test Mourner"),
 ];
 
 struct Table {
@@ -410,6 +448,23 @@ fn a_permanent_counts_for_the_player_who_put_it_there() {
     assert_eq!(g.attackable(Seat::P0), [P1]);
     assert_eq!(g.s.object(bear).zone(), Zone::Battlefield);
     assert_eq!(g.s.controller(bear), Seat::P2);
+}
+
+/// The player told to put a card onto the battlefield is the one who puts it there, though the
+/// ability that says so is another player's: P0's creature dies, and P1 returns it in P1's turn.
+#[test]
+fn a_returned_card_counts_for_the_opponent_told_to_put_it_there() {
+    let mut g = Table::at(Seat::P1);
+    let toolbox = g.put(Seat::P0, "Test Toolbox", Zone::Battlefield);
+    let mourner = g.put(Seat::P0, "Test Mourner", Zone::Battlefield);
+    g.activate_in(Seat::P1, Seat::P0, toolbox, KILL);
+    let d = g.decide();
+    assert_eq!(d.kind, DecisionKind::Target);
+    g.pick(&d, Opt::Object(mourner));
+    let d = g.play_until(|_, d| d.kind == DecisionKind::Target);
+    g.pick(&d, Opt::Player(Seat::P1));
+    assert_eq!(g.attackable(Seat::P2), [P1]);
+    assert_eq!(g.s.controller(mourner), Seat::P1);
 }
 
 /// A card that goes from a player's library to the battlefield under their control was put there by

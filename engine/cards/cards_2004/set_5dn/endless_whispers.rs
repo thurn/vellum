@@ -37,3 +37,46 @@ pub static CARD: CardDef = Printed::EndlessWhispers
             target_player(),
         ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const WHISPERS: &str = Card::EndlessWhispers;
+    const BEARS: &str = Card::GrizzlyBears;
+    const GIANT: &str = Card::HillGiant;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The Bears die in the opponent's turn and return at that turn's end step. The script
+        // would stop at the attack if the Bears counted for anyone but the opponent.
+        Scenario::new("The targeted opponent is the one who puts the card onto the battlefield")
+            .interaction(&[Card::Arboria, Card::Shock])
+            .battlefield(P0, &[WHISPERS, Card::Arboria, Card::Mountain, BEARS, GIANT])
+            .hand(P0, &[Card::Shock])
+            .library(P0, &[Card::Mountain, Card::Mountain])
+            .library(P1, &[Card::Mountain, Card::Mountain])
+            .actions(&[
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.passes(),
+                ME.casts(Card::Shock),
+                ME.targets(BEARS),
+                Resolve,
+                advance_to(3, TurnStep::BeginningOfCombat),
+                THEM.controls(BEARS, 1),
+                ME.passes(),
+                ME.attacks_with(GIANT),
+                advance_to(3, TurnStep::End),
+                THEM.life(17),
+            ]),
+        Scenario::new("A creature returned to hand did not die")
+            .interaction(&[Card::Unsummon])
+            .battlefield(P0, &[WHISPERS, Card::Island, BEARS])
+            .hand(P0, &[Card::Unsummon])
+            .actions(&[
+                ME.casts(Card::Unsummon),
+                Resolve,
+                ME.has(Zone::Hand, BEARS, 1),
+                stack(0),
+            ]),
+    ];
+}
