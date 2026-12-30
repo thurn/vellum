@@ -146,7 +146,7 @@ def test_the_pack_builder_counts_each_tip_once(
     module = clone / "tools/src/vellum_tools/count_publish.py"
     module.parent.mkdir(parents=True)
     module.touch()
-    codes = [2, 1, 0]
+    codes: list[int] = [2, 1, 0]
     ran: list[int] = []
 
     def run_waiting(*args: Any) -> int:
