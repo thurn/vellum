@@ -24234,5 +24234,39 @@
       "greater",
       "most"
     ]
+  },
+  "Cinder Cloud": {
+    "reason": "wording",
+    "note": "The renderer words \"if a white creature dies this way\" as two conditions: the creature was white, and it is now in a graveyard.",
+    "missing": [
+      "die"
+    ],
+    "extra": [
+      "card",
+      "was"
+    ]
+  },
+  "Reap": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"as you cast this spell\": the number is counted as the targets are chosen.",
+    "missing": [
+      "cast",
+      "you"
+    ],
+    "extra": []
+  },
+  "Fumble": {
+    "reason": "wording",
+    "note": "The renderer words \"attach them to another creature\" as choosing, when any were attached, a creature other than the returned one that they could enchant, then attaching them to it.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "1",
+      "could",
+      "enchant",
+      "least",
+      "other"
+    ]
   }
 }
