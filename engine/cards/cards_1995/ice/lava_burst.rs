@@ -38,7 +38,6 @@ pub mod scenarios {
                 THEM.activates(Card::SamiteHealer, 0),
                 THEM.targets(Card::GrizzlyBears),
                 Resolve,
-                Resolve,
                 THEM.has(Zone::Graveyard, Card::GrizzlyBears, 1),
             ]),
     ];

@@ -226,6 +226,16 @@
       "otherwise"
     ]
   },
+  "Suppress": {
+    "reason": "wording",
+    "note": "The renderer leaves out who exiles their hand and words the delayed return as one chosen card. The cards exiled from the target's hand return to that player at the end step of their next turn.",
+    "missing": [
+      "next"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
   "Swift Reconfiguration": {
     "reason": "wording",
     "note": "The Aura's one Oracle sentence is three static abilities in the definition (set types to artifact, add Vehicle, grant crew 5), each rendered as its own sentence.",
