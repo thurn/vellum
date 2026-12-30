@@ -162,7 +162,9 @@ static CARDS: CardTable = CardTable::new(&[
     &BURST,
 ]);
 const DECK: &Decklist = &[
-    (29, LAND.name),
+    (27, LAND.name),
+    (1, THICKET.name),
+    (1, BURST.name),
     (3, PLAIN.name),
     (1, MIRROR.name),
     (1, BEACON.name),
