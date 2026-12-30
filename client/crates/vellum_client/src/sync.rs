@@ -103,7 +103,7 @@ impl SyncSession {
         let mut live = Live::showing(
             None,
             Inbox::new(replies.clone(), || true),
-            Default::default(),
+            crate::session::ModeFactory::default(),
             shown,
         )
         .on_calling_thread(BUDGET);

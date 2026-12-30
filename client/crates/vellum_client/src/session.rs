@@ -325,7 +325,7 @@ impl Live {
             views.bind(&mut update);
             view_cards.give(update);
         };
-        let (stops, moves, started) = (inbox.clone(), inbox.clone(), cards.clone());
+        let (stops, decisions, started) = (inbox.clone(), inbox.clone(), cards.clone());
         let quit_marker = dirs.as_ref().map(Dirs::quit_marker);
         let data_dir = dirs.as_ref().map(|d| d.data.clone());
         let stopped_dir = data_dir.clone();
@@ -351,7 +351,7 @@ impl Live {
         })
         // The app measures the AI's decision times per game (`field::Measures`).
         .with_moves(move |session, m| {
-            moves.send(Input::AiMove {
+            decisions.send(Input::AiMove {
                 session,
                 think_ms: m.ms,
                 wall_ms: m.wall_ms,
