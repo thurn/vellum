@@ -169,10 +169,12 @@ impl Ability {
         self.condition_at_trigger_only()
             || self.condition.is_some_and(|condition| {
                 condition.settled_by_event()
-                    || condition.asks_what_was_attached()
-                        && (self.trigger()).is_some_and(|trigger| {
-                            trigger.events().all(crate::Trigger::is_departure)
-                        })
+                    || (self.trigger()).is_some_and(|trigger| {
+                        let own = (trigger.events())
+                            .all(|event| matches!(event.subject, crate::Subject::This));
+                        condition.asks_what_was_attached(own)
+                            && trigger.events().all(crate::Trigger::is_departure)
+                    })
             })
     }
 
