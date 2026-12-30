@@ -313,8 +313,13 @@ def flush_look_take(exporter: Exporter, stopped: bool = False) -> None:
                 return
     if cards:
         queue_take(exporter, who, cards, command)
-    ran_out = fell_short_of_count(exporter.cards, last_source or "", len(cards))
-    if not cards or ((stopped or ran_out) and command == "setChoice"):
+    if not cards or (
+        command == "setChoice"
+        and (
+            stopped
+            or fell_short_of_count(exporter.cards, last_source or "", len(cards))
+        )
+    ):
         skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
         exporter.emit(f"{command}({who}, TestPlayer.{skip});")
 
