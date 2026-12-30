@@ -66,6 +66,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("only time counters you put on your permanents make a Soldier")
             .interaction(&[BOMB])
+            .at(1, P0, TurnStep::PostcombatMain)
             .battlefield(P0, &[KATE, BOMB])
             .battlefield(P1, &[BOMB])
             .library(P0, &[Prop::Vanilla; 4])
@@ -78,6 +79,7 @@ pub mod scenarios {
             ]),
         Scenario::new("four time counters put at once make one Soldier")
             .interaction(&[OVERLORD])
+            .at(1, P0, TurnStep::PostcombatMain)
             .hand(P0, &[OVERLORD])
             .battlefield(
                 P0,
@@ -90,9 +92,7 @@ pub mod scenarios {
                     face: FaceIx::FRONT,
                     costs: Castings::only(0),
                 },
-                Resolve,
-                Resolve,
-                Resolve,
+                advance_to(1, TurnStep::End),
                 ME.controls(Token::SoldierToken.name, 1),
             ]),
         // A ruling: the last ability counts only time counters on permanents you control.

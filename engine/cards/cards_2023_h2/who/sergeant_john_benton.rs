@@ -15,11 +15,11 @@ pub static CARD: CardDef = Printed::SergeantJohnBenton
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
             Effect::Draw {
                 player: you(),
-                count: Amount::ThatMany,
+                count: Amount::Carried,
             },
             Effect::Draw {
                 player: that_player(),
-                count: Amount::ThatMany,
+                count: Amount::Carried,
             },
         ])),
     ])
