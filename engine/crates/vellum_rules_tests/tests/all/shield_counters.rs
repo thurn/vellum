@@ -357,6 +357,29 @@ fn a_destruction_that_forbids_regeneration_still_removes_a_counter() {
     assert_eq!(shields(&g, shielded), 0);
 }
 
+/// Where a card uses shield counters, "creatures destroyed this way can't be regenerated" still
+/// stops a creature's regeneration shield, and not that of a permanent that is no creature.
+#[test]
+fn a_ban_for_creatures_reads_what_each_permanent_is() {
+    let mut g = game();
+    let bear = g.give(g.them, BEAR.name, Zone::Battlefield);
+    let land = g.give(g.them, LAND.name, Zone::Battlefield);
+    settle(&mut g);
+    for slot in [bear, land] {
+        let permanent = g.s.permanent_at(slot).unwrap();
+        with_game(&g.t, &mut g.s, &mut g.x, slot, |game, resolution| {
+            let shield = Continuous::Regeneration(permanent, None);
+            continuous::start(game, resolution, shield, Duration::EndOfTurn).unwrap();
+        });
+    }
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    let both = (game.state()).permanents_in([bear, land].into_iter().collect());
+    destroy_all(&mut game, both, Regeneration::ForbiddenToCreatures).unwrap();
+    assert_eq!(g.s.object(bear).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(land).zone(), Zone::Battlefield);
+    assert!(g.s.object(land).is_tapped());
+}
+
 /// Another effect that prevents all the damage there is spares the counter, and one that would
 /// leave some damage does not (see CR 616.1).
 #[test]

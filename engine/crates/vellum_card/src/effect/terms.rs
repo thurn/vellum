@@ -677,4 +677,8 @@ pub enum Regeneration {
     Allowed,
     /// "[It] can't be regenerated": no regeneration shield applies.
     Forbidden,
+    /// "Creatures destroyed this way can't be regenerated", where the instruction may destroy
+    /// permanents that aren't creatures: a shield still applies to one of those, such as a land
+    /// that has stopped being a creature since it got the shield. Catastrophe.
+    ForbiddenToCreatures,
 }

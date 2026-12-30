@@ -189,7 +189,7 @@ fn replacements<L: Layout>(
     if has_shield_counter(s, t, slot, cause) {
         options.push(Opt::Object(slot))?;
     }
-    if cause.regeneration == Regeneration::Allowed && can_be_regenerated(s, t, permanent) {
+    if can_be_regenerated(s, t, permanent, cause.regeneration) {
         let mut plain = destroyed::regenerates_itself(s, t, slot);
         for then in s.regeneration_shields(permanent) {
             match then.map(|then| regeneration_shields::shown(s, permanent, &then)) {

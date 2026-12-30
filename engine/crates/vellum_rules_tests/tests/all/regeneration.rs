@@ -169,6 +169,50 @@ fn a_shield_does_not_apply_to_a_destruction_that_forbids_regeneration() {
     assert!(!s.object(bear).is_tapped());
 }
 
+/// "Creatures destroyed this way can't be regenerated" (Catastrophe) leaves the shield of a
+/// permanent that is no creature: a land with one regenerates, unless it is a creature as it would
+/// be destroyed.
+#[test]
+fn a_ban_for_creatures_leaves_the_shield_of_a_land() {
+    for animated in [false, true] {
+        let (t, mut s, mut x, p, bear) = shielded_bear();
+        let land = put(&t, &mut s, &mut x, p, LAND.name);
+        let permanent = s.permanent(s.object_ref(land)).unwrap();
+        with_game(&t, &mut s, &mut x, land, |game, resolution| {
+            let shield = Continuous::Regeneration(permanent, None);
+            continuous::start(game, resolution, shield, Duration::EndOfTurn).unwrap();
+            if animated {
+                for change in [
+                    LayerChange::AddTypes(Types::CREATURE),
+                    LayerChange::SetBasePt(3, 3),
+                ] {
+                    let change = Continuous::Layer(permanent, change);
+                    continuous::start(game, resolution, change, Duration::EndOfTurn).unwrap();
+                }
+            }
+        });
+        crate::facade::continuous::layers::refresh(
+            &mut s,
+            &t,
+            &mut crate::facade::replacement::event::Sink::off(),
+        )
+        .unwrap();
+        with_game(&t, &mut s, &mut x, bear, |game, _| {
+            let both = Bitboard::single(bear) | Bitboard::single(land);
+            let both = game.state().permanents_in(both);
+            destroy_all(game, both, Regeneration::ForbiddenToCreatures).unwrap();
+        });
+        assert_eq!(s.object(bear).zone(), Zone::Graveyard);
+        let after = if animated {
+            Zone::Graveyard
+        } else {
+            Zone::Battlefield
+        };
+        assert_eq!(s.object(land).zone(), after);
+        assert_eq!(s.object(land).is_tapped(), !animated);
+    }
+}
+
 #[test]
 fn a_shield_ends_with_the_turn() {
     let (t, mut s, _, _, bear) = shielded_bear();

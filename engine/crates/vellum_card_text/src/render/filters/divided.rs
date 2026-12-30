@@ -474,8 +474,10 @@ impl Ctx {
             "X".to_owned()
         } else if let Some(limit) = limit {
             format!("up to {limit}")
-        } else if total == 3 && spec.required() == 1 && spec.count == total {
+        } else if total >= 3 && spec.required() == 1 && spec.count == 3 && !spec.up_to_x {
             "one, two, or three".to_owned()
+        } else if total > 2 && spec.required() == 1 && spec.count == 2 && !spec.up_to_x {
+            "one or two".to_owned()
         } else if spec.required() == 0 || total > 2 {
             "any number of".to_owned()
         } else {

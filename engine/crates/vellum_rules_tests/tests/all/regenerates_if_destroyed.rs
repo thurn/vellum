@@ -211,6 +211,21 @@ fn what_the_ability_does_not_replace() {
     assert_eq!(g.s.object(troll).zone(), Zone::Graveyard);
 }
 
+/// "Creatures destroyed this way can't be regenerated" stops it while it is a creature, and not
+/// once it has stopped being one.
+#[test]
+fn a_ban_for_creatures_reads_what_the_permanent_is() {
+    let (mut g, troll) = game();
+    destroy(&mut g, &[troll], Regeneration::ForbiddenToCreatures);
+    assert_eq!(g.s.object(troll).zone(), Zone::Graveyard);
+
+    let (mut g, troll) = game();
+    change(&mut g, troll, LayerChange::AddTypes(Types::ARTIFACT));
+    change(&mut g, troll, LayerChange::RemoveTypes(Types::CREATURE));
+    destroy(&mut g, &[troll], Regeneration::ForbiddenToCreatures);
+    assert!(regenerated(&g, troll));
+}
+
 /// A regeneration shield would do the same, so nothing is asked and the shield is kept.
 #[test]
 fn a_regeneration_shield_is_kept() {

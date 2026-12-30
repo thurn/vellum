@@ -1,6 +1,6 @@
 //! Destroying permanents and putting cards into graveyards.
 
-use super::super::words::with_article;
+use super::super::words::{list, with_article};
 use super::super::zones::owners;
 use super::Ctx;
 use crate::characteristics::Types;
@@ -8,6 +8,9 @@ use crate::effect::{Amount, Effect, Objects, Players, Regeneration};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::trigger::Trigger;
+
+/// What [`Regeneration::ForbiddenToCreatures`] says after the destruction.
+const CREATURES_NOT_REGENERATED: &str = "creatures destroyed this way can't be regenerated";
 
 impl Ctx {
     /// "Whenever a spell or ability an opponent controls causes you to discard cards, return those
@@ -36,6 +39,9 @@ impl Ctx {
         match regeneration {
             Regeneration::Allowed => vec![destroy],
             Regeneration::Forbidden => vec![destroy, self.not_regenerated(objects)],
+            Regeneration::ForbiddenToCreatures => {
+                vec![destroy, CREATURES_NOT_REGENERATED.to_owned()]
+            }
         }
     }
 
@@ -109,6 +115,26 @@ impl Ctx {
 }
 
 impl Ctx {
+    /// "Destroy all lands or all creatures. Creatures destroyed this way can't be regenerated.":
+    /// the verb and what forbids regeneration are said once for all of the choices.
+    pub(in crate::render) fn destroys_either(&mut self, options: &[Effect]) -> Option<Vec<String>> {
+        let mut groups = Vec::new();
+        for option in options {
+            let &Effect::Destroy {
+                objects,
+                regeneration: Regeneration::ForbiddenToCreatures,
+            } = option
+            else {
+                return None;
+            };
+            groups.push(self.objects(objects));
+        }
+        Some(vec![
+            format!("destroy {}", list(&groups, "or")),
+            CREATURES_NOT_REGENERATED.to_owned(),
+        ])
+    }
+
     /// "Choose any number of target creatures with equal toughness. Destroy the chosen
     /// creatures.": targets that are compared with each other are named before the verb.
     pub(in crate::render) fn destroy_compared(&mut self, objects: Objects) -> Option<Vec<String>> {

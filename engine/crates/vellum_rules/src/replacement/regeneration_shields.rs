@@ -9,7 +9,6 @@
 //!
 //! Implements: none. Finds these shields and carries out what follows (see CR 701.19a).
 
-use vellum_card::Regeneration;
 use vellum_kernel::Number as _;
 use vellum_kernel::reference::Permanent;
 
@@ -56,7 +55,7 @@ pub(super) fn named<L: Layout>(
     let Opt::Object(by) = option else {
         return None;
     };
-    if cause.regeneration == Regeneration::Forbidden || !can_be_regenerated(s, t, permanent) {
+    if !can_be_regenerated(s, t, permanent, cause.regeneration) {
         return None;
     }
     (s.regeneration_shields(permanent).flatten()).find(|then| shown(s, permanent, then) == by)

@@ -134,7 +134,37 @@ static BURIED: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable = CardTable::new(&[&WOODS, &DEVOTED, &FOREST, &SHRINE, &BEAR, &BURIED]);
+/// "The number of experience counters you have".
+static EXPERIENCE: Amount = Amount::PlayerCounters(Players::You, CounterKind::Experience);
+
+/// "This creature's power and toughness are each equal to the number of experience counters you
+/// have.", the ability of the Spirits that Daxos the Returned creates.
+static EXPERIENCED: CardDef = CardDef {
+    name: "Test Experienced",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(0),
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: Objects::This,
+            condition: None,
+            modifications: &[pt_are(&EXPERIENCE, &EXPERIENCE)],
+        })],
+        ..Face::EMPTY.cost(mana("{W}{B}"))
+    }],
+    tokens: &[],
+};
+
+static CARDS: CardTable = CardTable::new(&[
+    &WOODS,
+    &DEVOTED,
+    &FOREST,
+    &SHRINE,
+    &BEAR,
+    &BURIED,
+    &EXPERIENCED,
+]);
 
 fn game() -> (GameTable, State) {
     let deck: &[(u8, &str)] = &[
@@ -144,6 +174,7 @@ fn game() -> (GameTable, State) {
         (4, "Test Shrine"),
         (2, "Test Bear"),
         (2, "Test Buried"),
+        (3, "Test Experienced"),
     ];
     let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [deck, deck]).unwrap();
     let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
@@ -267,6 +298,43 @@ fn a_copy_copies_the_definition() {
     refresh(&t, &mut s);
     assert_eq!(pt(&s, woods), (1, 1));
     assert_eq!(pt(&s, bear), (1, 2));
+}
+
+/// Its size follows the counters of the player who controls it, and in a hand or a graveyard those of
+/// its owner. With no counter it is 0/0 and dies.
+#[test]
+fn its_size_follows_the_counters_its_controller_has() {
+    let (t, mut s) = game();
+    s.add_player_counters(Seat::P0, CounterKind::Experience, 2)
+        .unwrap();
+    s.add_player_counters(Seat::P1, CounterKind::Experience, 5)
+        .unwrap();
+    let spirit = put(&t, &mut s, Seat::P0, "Test Experienced", Zone::Battlefield);
+    assert_eq!(pt(&s, spirit), (2, 2));
+    s.add_player_counters(Seat::P0, CounterKind::Experience, 1)
+        .unwrap();
+    s.add_player_counters(Seat::P0, CounterKind::Energy, 4)
+        .unwrap();
+    refresh(&t, &mut s);
+    assert_eq!(pt(&s, spirit), (3, 3));
+    let on = s.permanent(s.object_ref(spirit)).unwrap();
+    let mut events = crate::facade::Scratch::new();
+    super::events::with_game(&t, &mut s, &mut events, spirit, |game, resolution| {
+        let stolen = Continuous::Layer(on, LayerChange::Control(Seat::P1));
+        crate::facade::continuous::start(game, resolution, stolen, Duration::EndOfTurn).unwrap();
+    });
+    refresh(&t, &mut s);
+    assert_eq!(pt(&s, spirit), (5, 5));
+    for zone in [Zone::Graveyard, Zone::Hand] {
+        let other = put(&t, &mut s, Seat::P0, "Test Experienced", zone);
+        assert_eq!((s.power(&t, other), s.toughness(&t, other)), (3, 3));
+    }
+
+    let (t, mut s) = game();
+    let spirit = put(&t, &mut s, Seat::P0, "Test Experienced", Zone::Battlefield);
+    assert_eq!(pt(&s, spirit), (0, 0));
+    state_based_actions(&t, &mut s);
+    assert_eq!(s.object(spirit).zone(), Zone::Graveyard);
 }
 
 /// Off the battlefield the ability still works ([CR 604.3]): "Characteristic-defining

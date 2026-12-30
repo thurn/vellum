@@ -249,6 +249,50 @@ fn an_enter_trigger_offers_every_positive_split_of_four() {
     }
 }
 
+/// "4 damage divided as you choose among one, two, or three target creatures" (Forked Lightning):
+/// the text allows fewer targets than there is damage, and at least one, and the whole total is
+/// divided among those chosen.
+#[test]
+fn a_text_may_allow_fewer_targets_than_the_total() {
+    static FORKED: CardDef = card(
+        "Test Forked Divider",
+        &Face {
+            abilities: &[Ability::spell()
+                .target(&TargetSpec::creature().range(1, 3))
+                .effect(&deal_divided(4))],
+            ..INSTANT
+        },
+    );
+    static CARDS: CardTable = CardTable::new(&[&LAND, &FORKED, &FIRST, &SECOND, &THIRD, &FOURTH]);
+    const DECK: &Decklist = &[
+        (30, LAND.name),
+        (1, FORKED.name),
+        (1, FIRST.name),
+        (1, SECOND.name),
+        (1, THIRD.name),
+        (1, FOURTH.name),
+    ];
+    for shares in [&[4][..], &[3, 1], &[2, 1, 1], &[1, 1, 2]] {
+        let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+        let targets = [&FIRST, &SECOND, &THIRD, &FOURTH]
+            .map(|card| game.give(game.them, card.name, Zone::Battlefield));
+        let spell = game.give(game.me, FORKED.name, Zone::Hand);
+        game.pick(cast(spell));
+        let decision = game.decide();
+        assert_eq!(decision.kind, DecisionKind::TargetCount);
+        assert_eq!(numbers(&decision), [1, 2, 3]);
+        game.pick(Opt::Number(u8::try_from(shares.len()).unwrap()));
+        for &target in &targets[..shares.len()] {
+            game.pick_object(target);
+        }
+        choose_shares(&mut game, shares);
+        game.pass_both();
+        let actual = targets.map(|slot| game.s.object(slot).damage());
+        assert_eq!(&actual[..shares.len()], shares);
+        assert!(actual[shares.len()..].iter().all(|&damage| damage == 0));
+    }
+}
+
 #[test]
 fn an_illegal_damage_target_loses_its_share() {
     for all_illegal in [false, true] {

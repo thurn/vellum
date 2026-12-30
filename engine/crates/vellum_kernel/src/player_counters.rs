@@ -112,6 +112,29 @@ impl<L: Layout> State<L> {
             .map_or(L::Count::ZERO, |at| rows.rows.as_slice()[at].count)
     }
 
+    /// How many counters of this kind `you`, or all of the opponents of `you` together, have
+    /// (CR 122.1), as a characteristic-defining ability reads it off the battlefield
+    /// ([`Amount::PlayerCounters`](vellum_card::Amount::PlayerCounters)).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn counters_defined(
+        &self,
+        you: Seat,
+        players: vellum_card::Players,
+        kind: CounterKind,
+    ) -> usize {
+        let count = |player| {
+            usize::try_from(self.player_counters_of(player, kind).to_i64()).unwrap_or(usize::MAX)
+        };
+        if players == vellum_card::Players::EachOpponent {
+            (self.opponents_of(you).in_seat_order())
+                .map(count)
+                .fold(0, usize::saturating_add)
+        } else {
+            count(you)
+        }
+    }
+
     /// Whether any player has a counter (CR 122.1): one length test, so a reader can skip
     /// its search in a game where nobody has one.
     #[inline]

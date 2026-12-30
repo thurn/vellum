@@ -19,7 +19,7 @@ use crate::replacement::umbra_armor::{self, Cause};
 use crate::state::{AbilityRef, CounterKind, RuleKind, State, TriggeredAbility};
 use crate::table::{Capability, GameTable};
 use vellum_card::prompt::Purpose;
-use vellum_card::{Prompt, Regeneration};
+use vellum_card::{Prompt, Regeneration, Types};
 use vellum_kernel::Number as _;
 use vellum_kernel::reference::{Permanent, Permanents};
 
@@ -57,7 +57,7 @@ pub(crate) fn destruction<L: Layout>(
     if regeneration == Regeneration::Forbidden || !s.has_regeneration_shields() {
         return Ok(permanents.slots());
     }
-    Ok(permanents.slots() & !regenerate_any(s, t, sink, permanents)?)
+    Ok(permanents.slots() & !regenerate_any(s, t, sink, permanents, regeneration)?)
 }
 
 /// [`destruction`] by an effect in a game with a card that uses shield counters: each of
@@ -84,9 +84,10 @@ fn with_shield_counters<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Full> {
     let countered =
         (permanents.slots()).filter(|slot| !s.counters_of(slot, CounterKind::Shield).is_zero());
-    let regenerates = regeneration == Regeneration::Allowed && s.has_regeneration_shields();
+    let regenerates = regeneration != Regeneration::Forbidden && s.has_regeneration_shields();
     let shielded = if regenerates {
-        (permanents.slots()).filter(|slot| s.permanent_at(slot).is_some_and(|p| applies(s, t, p)))
+        (permanents.slots())
+            .filter(|slot| (s.permanent_at(slot)).is_some_and(|p| applies(s, t, p, regeneration)))
     } else {
         Bitboard::EMPTY
     };
@@ -142,21 +143,40 @@ pub(super) fn removes_counter<L: Layout>(
     Ok(d.candidates.option(c) == Some(Opt::Object(slot)))
 }
 
-/// Whether a regeneration shield on `permanent` would replace its destruction: one is on it, and
-/// no effect says it can't be regenerated (see [CR 701.19c]), "such effects cause regeneration
+/// Whether a regeneration shield on `permanent` would replace its destruction, which lets those it
+/// destroys regenerate as `regeneration` says: one is on it, and no effect says it can't be
+/// regenerated (see [CR 701.19c]), "such effects cause regeneration
 /// shields to not be applied". The unused shield stays until the turn ends.
 ///
 /// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
-pub(super) fn applies<L: Layout>(s: &State<L>, t: &GameTable, permanent: Permanent<L>) -> bool {
-    s.is_shielded(permanent) && can_be_regenerated(s, t, permanent)
+fn applies<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    permanent: Permanent<L>,
+    regeneration: Regeneration,
+) -> bool {
+    s.is_shielded(permanent) && can_be_regenerated(s, t, permanent, regeneration)
 }
 
-/// Whether no effect says that `permanent` can't be regenerated.
+/// Whether neither the destruction, as `regeneration` says, nor any other effect says that
+/// `permanent` can't be regenerated. "Creatures destroyed this way" are those that are creatures
+/// as they would be destroyed.
 pub(super) fn can_be_regenerated<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     permanent: Permanent<L>,
+    regeneration: Regeneration,
 ) -> bool {
+    let allowed = match regeneration {
+        Regeneration::Allowed => true,
+        Regeneration::Forbidden => false,
+        Regeneration::ForbiddenToCreatures => {
+            !(s.derived(permanent.slot()).types).contains(Types::CREATURE)
+        }
+    };
+    if !allowed {
+        return false;
+    }
     let bans = t.rules_of(RuleKind::CantBeRegenerated);
     bans.is_empty() || s.effect_rules_on(permanent.into()).common(bans).is_empty()
 }
@@ -170,9 +190,10 @@ fn regenerate_any<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     permanents: Permanents<L>,
+    regeneration: Regeneration,
 ) -> Result<Bitboard<L::Slot>, Full> {
-    let shielded =
-        (permanents.slots()).filter(|slot| s.permanent_at(slot).is_some_and(|p| applies(s, t, p)));
+    let shielded = (permanents.slots())
+        .filter(|slot| (s.permanent_at(slot)).is_some_and(|p| applies(s, t, p, regeneration)));
     // In battlefield order, never slot order: the taps' events are seen in this order.
     let mut left = s.permanents_in(shielded);
     event::as_one_event(s, t, sink, |s, sink| {
