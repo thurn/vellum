@@ -31,5 +31,35 @@ pub static CARD: CardDef = Printed::TheoreticalDuplication
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("an opponent's creature that enters this turn is copied, even if it leaves")
+            .interaction(&[Card::Murder])
+            .hand(P0, &[Card::TheoreticalDuplication, Card::Murder])
+            .hand(P1, &[Card::GrizzlyBears])
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .battlefield(P1, &[Card::Forest, Card::Forest])
+            .actions(&[
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.casts(Card::GrizzlyBears),
+                ME.casts(Card::TheoreticalDuplication),
+                Resolve,
+                Resolve,
+                ME.casts(Card::Murder),
+                ME.targets(Card::GrizzlyBears),
+                Resolve,
+                Resolve,
+                THEM.controls(Card::GrizzlyBears, 0),
+                ME.controls(Card::GrizzlyBears, 1),
+            ]),
+    ];
 }

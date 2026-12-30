@@ -66,5 +66,30 @@ pub static CARD: CardDef = Printed::AniktheaHandOfErebos
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("an enchantment returns as a 3/3 black Zombie creature that keeps its text")
+            .hand(P0, &[Card::AniktheaHandOfErebos])
+            .graveyard(P0, &[Card::GloriousAnthem])
+            .battlefield(
+                P0,
+                &[
+                    Card::Plains,
+                    Card::Swamp,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::AniktheaHandOfErebos),
+                Resolve,
+                ME.targets(Card::GloriousAnthem),
+                Resolve,
+                ME.has(Zone::Exile, Card::GloriousAnthem, 1),
+                ME.token_pt(Card::GloriousAnthem, 4, 4),
+                ME.creature(Card::GloriousAnthem, true),
+                ME.has_subtype(Card::GloriousAnthem, Subtype::Zombie, true),
+                ME.pt(Card::AniktheaHandOfErebos, 5, 5),
+            ]),
+    ];
 }

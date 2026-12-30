@@ -44,5 +44,60 @@ pub static CARD: CardDef = Printed::CourtOfVantress
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("the monarch makes a token copy of an artifact")
+            .hand(P0, &[Card::CourtOfVantress])
+            .battlefield(
+                P0,
+                &[
+                    Card::SolRing,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::CourtOfVantress),
+                Resolve,
+                Resolve,
+                advance_to(3, TurnStep::Upkeep),
+                ME.targets(Card::SolRing),
+                Resolve,
+                ME.yes(),
+                ME.controls(Card::SolRing, 2),
+                ME.controls(Card::CourtOfVantress, 1),
+            ]),
+        Scenario::new("without the crown the Court becomes a copy and copies again")
+            .battlefield(P0, &[Card::CourtOfVantress])
+            .battlefield(P1, &[Card::SolRing, Card::GloriousAnthem])
+            .actions(&[
+                advance_to(3, TurnStep::Upkeep),
+                ME.targets(Card::SolRing),
+                Resolve,
+                ME.yes(),
+                ME.controls(Card::SolRing, 1),
+                ME.controls(Card::CourtOfVantress, 0),
+                advance_to(5, TurnStep::Upkeep),
+                ME.targets(Card::GloriousAnthem),
+                Resolve,
+                ME.yes(),
+                ME.controls(Card::GloriousAnthem, 1),
+                ME.controls(Card::SolRing, 0),
+            ]),
+        Scenario::new("a target destroyed in response copies nothing")
+            .interaction(&[Card::Disenchant])
+            .hand(P0, &[Card::Disenchant])
+            .battlefield(P0, &[Card::CourtOfVantress, Card::Plains, Card::Plains])
+            .battlefield(P1, &[Card::SolRing])
+            .actions(&[
+                advance_to(3, TurnStep::Upkeep),
+                ME.targets(Card::SolRing),
+                ME.casts(Card::Disenchant),
+                ME.targets(Card::SolRing),
+                Resolve,
+                Resolve,
+                ME.controls(Card::CourtOfVantress, 1),
+            ]),
+    ];
 }

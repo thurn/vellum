@@ -65,5 +65,87 @@ pub static CARD: CardDef = Printed::BrenardGingerSculptor
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("a dead creature comes back as a 3/3 Food Golem copy that feeds its owner")
+            .interaction(&[Card::Murder])
+            .hand(P0, &[Card::Murder])
+            .battlefield(
+                P0,
+                &[
+                    Card::BrenardGingerSculptor,
+                    Card::GrizzlyBears,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::Murder),
+                ME.targets(Card::GrizzlyBears),
+                Resolve,
+                Resolve,
+                ME.yes(),
+                ME.has(Zone::Exile, Card::GrizzlyBears, 1),
+                ME.token_pt(Card::GrizzlyBears, 3, 3),
+                ME.has_subtype(Card::GrizzlyBears, Subtype::Food, true),
+                ME.activates_granted(Card::GrizzlyBears, 0),
+                Resolve,
+                ME.life(23),
+                ME.controls(Card::GrizzlyBears, 0),
+            ]),
+        Scenario::new("a copy of the Food Golem token is a Food Golem too")
+            .interaction(&[Card::Murder, Card::Clone])
+            .hand(P0, &[Card::Murder, Card::Clone])
+            .battlefield(
+                P0,
+                &[
+                    Card::BrenardGingerSculptor,
+                    Card::GrizzlyBears,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::Murder),
+                ME.targets(Card::GrizzlyBears),
+                Resolve,
+                Resolve,
+                ME.yes(),
+                ME.casts(Card::Clone),
+                Resolve,
+                ME.yes(),
+                ME.chooses_card_to_copy(Card::GrizzlyBears),
+                ME.controls(Card::GrizzlyBears, 2),
+                ME.pt(Card::GrizzlyBears, 3, 3),
+                ME.has_subtype(Card::GrizzlyBears, Subtype::Golem, true),
+            ]),
+        Scenario::new("declining leaves the card in the graveyard with no token")
+            .hand(P0, &[Card::Murder])
+            .battlefield(
+                P0,
+                &[
+                    Card::BrenardGingerSculptor,
+                    Card::GrizzlyBears,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::Murder),
+                ME.targets(Card::GrizzlyBears),
+                Resolve,
+                Resolve,
+                ME.no(),
+                ME.has(Zone::Graveyard, Card::GrizzlyBears, 1),
+                ME.controls(Card::GrizzlyBears, 0),
+            ]),
+    ];
 }
