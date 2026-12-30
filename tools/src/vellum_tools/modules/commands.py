@@ -329,6 +329,19 @@ def test_together(
     return frozenset(passed)
 
 
+def lint_role(root: Path, module_id: str, role: str, runner: Runner) -> str:
+    crate = root / "modules" / module_id / role
+    package = manifest.package_name(module_id, role)
+    lint = runner(*lint_command(root, package, root / "modules"))
+    if lint.returncode:
+        raise ValueError(f"{package}: Clippy failed\n{lint.stderr or lint.stdout}")
+    if not lint_reported(lint.stdout, crate):
+        raise ValueError(
+            f"{package}: Clippy reported no successful build for the crate"
+        )
+    return package
+
+
 def check(
     root: Path,
     module_id: str,
@@ -357,16 +370,7 @@ def check(
     roles = prepare(setup, module_id, role_only)
 
     for role in roles:
-        crate = root / "modules" / module_id / role
-        package = manifest.package_name(module_id, role)
-        lint = runner(*lint_command(root, package, root / "modules"))
-        if lint.returncode:
-            raise ValueError(f"{package}: Clippy failed\n{lint.stderr or lint.stdout}")
-        if not lint_reported(lint.stdout, crate):
-            raise ValueError(
-                f"{package}: Clippy reported no successful build for the crate"
-            )
-
+        package = lint_role(root, module_id, role, runner)
         if not run_tests:
             continue
         test_role(root, package, runner)

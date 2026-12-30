@@ -305,6 +305,11 @@ def run_checks(root: Path, checks: list[str]) -> list[Result]:
     results = [
         run(root, check, linted, run_tests=False, setup=setup) for check in checks
     ]
+    # Individual Clippy retries have also finished. Cargo tests use the root target.
+    if done := os.environ.get("IGNITE_OUTPUTS_DONE"):
+        with Path(done).open("a", encoding="utf-8", newline="\n") as output:
+            output.write("engine/target/clippy\n")
+
     pending: dict[int, tuple[str, str]] = {}
     for index, result in enumerate(results):
         if result.outcome == "pass" and result.check.endswith(":test"):

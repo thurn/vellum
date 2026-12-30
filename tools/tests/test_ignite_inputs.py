@@ -214,13 +214,13 @@ def test_every_family_declares_the_modules_its_adapter_loads() -> None:
 
 
 def test_module_selection_names_the_python_that_checks_a_module() -> None:
-    """An edit to a tool outside `TOOLS` selects no module crate. The exception imports
-    card code for work that neither lints nor tests a module."""
+    """An edit to a tool outside `TOOLS` selects no module crate."""
     from vellum_tools.ignite import modules
 
     files = python.project_files(REPO / "tools")
     package = "tools/src/vellum_tools/modules/"
-    unread = {f"{package}sync.py"}
+    # Scaffolding and the separate inactive-module source check do not lint or test roles.
+    unread = {f"{package}sync.py", f"{package}idle.py"}
     names = {p.relative_to(REPO).as_posix(): m for m, p in files.items()}
     checking = {p for p in names if p in modules.TOOLS or p.startswith(package)}
     assert set(modules.TOOLS) <= checking
