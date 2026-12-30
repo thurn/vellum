@@ -51,6 +51,12 @@ was not found and fixed in the same session. Newest first.
   `Asking::recorded_secret`, which marks it for the redraw. Guard:
   `a_paused_entry_hides_the_earlier_players_secret_opponent` in
   `vellum_rules_tests`.
+- `Purpose::RepeatedCost` and `Purpose::ChooseAttachment` were added in the
+  middle of the prompt purposes, which renumbered every later one and so changed
+  the hash of each game state with such a question pending. They are now last,
+  after the two purposes for assist, which had not been added to the test's list.
+  Introduced in a36d7ac513 and 7763c0285b. Guard: the existing test
+  `purposes_keep_their_numbers`, which failed on the release train.
 
 - The player chosen to pick the second target "that opponent chooses" was read
   from the first target's controller without asking whether they were still in
