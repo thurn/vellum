@@ -33,7 +33,10 @@ impl Ctx {
             }
             Governed::CastOneExiledWithThis(spells) => {
                 let spell = self.noun(spells, Kind::Spell).indefinite(Kind::Spell);
-                format!("{who} may cast {spell} from among cards exiled with {}", self.this)
+                format!(
+                    "{who} may cast {spell} from among cards exiled with {}",
+                    self.this
+                )
             }
             Governed::PlayOwnedExiledWithThis => {
                 format!("{who} may play cards {who} own exiled with {}", self.this)

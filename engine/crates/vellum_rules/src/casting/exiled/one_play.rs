@@ -125,7 +125,8 @@ fn consume_one_play<L: Layout>(
             let allows = terms.spells.is_none_or(|spells| {
                 face.is_some_and(|face| crate::continuous::rule_change::accepts(spells, face, 0))
             });
-            (allows && s.linked(LinkKind::ExiledWith, source).contains(slot)).then_some((id, source))
+            (allows && s.linked(LinkKind::ExiledWith, source).contains(slot))
+                .then_some((id, source))
         });
     let Some((id, source)) = used else {
         return false;
