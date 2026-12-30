@@ -7464,17 +7464,26 @@ public final class VellumForgeHarness {
                 @Override
                 public PaymentDecision visit(CostDiscard discard) {
                     // The AI picks the card while paying the cost, without asking the controller.
-                    // Replay Vellum's choice when it asked which card to discard.
-                    if (!Integer.valueOf(1).equals(discard.getAbilityAmount(sa))) {
-                        return super.visit(discard);
-                    }
+                    // Replay Vellum's choices when it asked which cards to discard, one pick at a
+                    // time. It asks nothing for the last cards when all that are left must go.
+                    Integer amount = discard.getAbilityAmount(sa);
                     JsonObject chosen = run.takeFor(player, "discard");
                     if (chosen == null) {
                         return super.visit(discard);
                     }
                     CardCollection candidates = CardLists.getValidCards(player.getCardsIn(ZoneType.Hand),
                             discard.getType().split(";"), player, sa.getHostCard(), sa);
-                    return PaymentDecision.card((Card) run.resolvePick(chosen, List.copyOf(candidates)));
+                    CardCollection discarded = new CardCollection();
+                    for (int left = amount; chosen != null;
+                            chosen = --left > 0 ? run.takeFollowingFor(player, "discard") : null) {
+                        Card card = (Card) run.resolvePick(chosen, List.copyOf(candidates));
+                        candidates.remove(card);
+                        discarded.add(card);
+                    }
+                    if (discarded.size() + candidates.size() == amount) {
+                        discarded.addAll(candidates);
+                    }
+                    return discarded.size() == amount ? PaymentDecision.card(discarded) : super.visit(discard);
                 }
 
                 @Override
