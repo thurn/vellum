@@ -401,25 +401,40 @@ impl<L: Layout> State<L> {
             };
             return self.delayed.push(DelayedTrigger { of, info, turn });
         };
-        debug_assert!(self.last_known(departed).is_some());
-        let entrant = x.checked_add(L::Count::ONE).ok_or(Full::here())?;
-        let group = self.free_group()?;
-        self.carried_objects.push(CarriedObject {
-            group,
-            entrant,
-            what: Cargo::Object(departed),
-            ..CarriedObject::default()
-        })?;
         let info = TriggerInfo {
-            subject: group,
             amount,
             ..TriggerInfo::default()
         };
+        let info = self.carry_departed(info, &[(departed, x)])?;
         let result = self.delayed.push(DelayedTrigger { of, info, turn });
         if result.is_err() {
             self.forget_unnamed_carried_objects();
         }
         result
+    }
+
+    /// `info` naming `departed`, permanents that have left the battlefield, each with the X it
+    /// remembered, as a group of their own. The ability reads them as they last existed there
+    /// ([`State::departed_entrants`], see CR 608.2h), so each has its last-known row by now.
+    #[cold]
+    #[inline(never)]
+    pub fn carry_departed(
+        &mut self,
+        mut info: TriggerInfo<L>,
+        departed: &[(ObjectRef<L>, L::Count)],
+    ) -> Result<TriggerInfo<L>, Full> {
+        let group = self.free_group()?;
+        for &(object, x) in departed {
+            debug_assert!(self.last_known(object).is_some());
+            self.carried_objects.push(CarriedObject {
+                group,
+                entrant: x.checked_add(L::Count::ONE).ok_or(Full::here())?,
+                what: Cargo::Object(object),
+                ..CarriedObject::default()
+            })?;
+        }
+        info.subject = group;
+        Ok(info)
     }
 
     /// Creates one delayed ability that waits for damage dealt to `player`, the player its

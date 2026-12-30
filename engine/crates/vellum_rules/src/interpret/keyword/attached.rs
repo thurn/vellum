@@ -30,7 +30,7 @@ pub(super) fn instruction<L: Layout>(
     token: &'static CardDef,
     to: Objects,
 ) -> Result<Outcome<L>, Stop> {
-    let hosts = hosts(run, to)?;
+    let hosts = tokens::split_hosts(run, to)?;
     if hosts.is_empty() {
         return Ok(Outcome::NOTHING);
     }
@@ -62,21 +62,4 @@ pub(super) fn instruction<L: Layout>(
         }
     }
     Ok(Outcome::acted_on(run.state(), created))
-}
-
-/// The permanents that `to` names, each token of a stack split off into a slot of its own, since
-/// each gets a token attached to it. "It" names one object, even one in a stack of those that
-/// entered with it.
-fn hosts<L: Layout>(run: &mut Run<'_, '_, L>, to: Objects) -> Result<Vec<L::Slot>, Stop> {
-    let named = run.permanents(to).slots().sorted(|slot| slot);
-    let one = to == Objects::TriggeredOn;
-    let game = run.game();
-    let mut hosts = Vec::new();
-    for slot in named {
-        while !one && game.state.multiplicity(slot) > 1 {
-            hosts.push(tokens::stack::split_one(game.state, game.sink, slot)?);
-        }
-        hosts.push(tokens::stack::split_one(game.state, game.sink, slot)?);
-    }
-    Ok(hosts)
 }

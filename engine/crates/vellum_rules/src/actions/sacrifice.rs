@@ -22,7 +22,6 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
 use crate::replacement::event::Reason;
 use crate::state::Zone;
-use crate::table::Capability;
 use crate::zones;
 
 /// Sacrifices a permanent ([CR 701.21a](https://yawgatog.com/resources/magic-rules/#R70121a)):
@@ -85,8 +84,7 @@ pub(crate) fn carry_out<L: Layout>(
     }
     let permanents = run.state().permanents_in(slots);
     run.remember(slots)?;
-    let read = run.game().table.can(Capability::ReadsPaid);
-    let sacrificed = read.then(|| run.scene().sacrificing(slots));
+    let sacrificed = run.sacrificing(slots)?;
     let found = run.with_piles(slots);
     sacrifice_all_by(run, permanents)?;
     let outcome = run.left_the_battlefield(found);

@@ -563,8 +563,17 @@ pub(crate) fn reflexive<L: Layout>(
             .filter(|&spell| run.state().departed_spell(spell).is_some()),
         _ => None,
     };
-    let (game, resolution) = run.resolving();
-    let of = source(resolution, ability);
+    let of = source(run.resolution(), ability);
+    // "A token that's a copy of that Aura", of what a payment sacrificed: the ability copies it as
+    // it last existed on the battlefield, not the card it became (see CR 608.2h).
+    let sacrificed = if object == Some(&Objects::Sacrificed)
+        && trigger::ability(run.game().table, &of).copies_carried()
+    {
+        run.sacrificed_departed().to_vec()
+    } else {
+        Vec::new()
+    };
+    let (game, _) = run.resolving();
     if condition.is_some() || trigger::ability(game.table, &of).condition().is_some() {
         // The conditions read the layers, which the instructions before (an exile out of a
         // graveyard that a permanent reads, say) may have made stale, so they are brought up
@@ -604,7 +613,11 @@ pub(crate) fn reflexive<L: Layout>(
     };
     let game = run.game();
     let info = if occurrences > 0 {
-        let mut info = game.state.carry(info, carried)?;
+        let mut info = if sacrificed.is_empty() {
+            game.state.carry(info, carried)?
+        } else {
+            game.state.carry_departed(info, &sacrificed)?
+        };
         info.object = info.object.or(departed);
         info
     } else {

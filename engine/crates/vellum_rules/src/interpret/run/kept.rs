@@ -5,13 +5,50 @@
 use super::Run;
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
+use crate::continuous::layers;
+use crate::fixed::Full;
 use crate::interpret::scene::Sacrificed;
 use crate::layout::Layout;
+use crate::state::ObjectRef;
+use crate::table::Capability;
 
 impl<L: Layout> Run<'_, '_, L> {
     /// Keeps what an instruction sacrificed for the rest of the effect.
     pub(crate) fn keep_sacrificed(&mut self, sacrificed: Sacrificed<L>) {
         self.registers.sacrificed = Some(Box::new(sacrificed));
+    }
+
+    /// What the effect may still ask of the permanents in `slots`, which it is about to have
+    /// sacrificed, by an instruction or to pay a cost ([`vellum_card::Objects::Sacrificed`]):
+    /// "you may pay {2} and sacrifice an Aura ... When you sacrifice an Aura this way, ... a token
+    /// that's a copy of that Aura". Their last-known information is recorded too, so that a
+    /// reflexive ability can copy them (see CR 608.2h). `None` in a game with no card that asks.
+    /// [`Run::keep_sacrificed`] keeps it once they are sacrificed.
+    pub(crate) fn sacrificing(
+        &mut self,
+        slots: Bitboard<L::Slot>,
+    ) -> Result<Option<Sacrificed<L>>, Full> {
+        if !self.game().table.can(Capability::ReadsPaid) {
+            return Ok(None);
+        }
+        let game = self.game();
+        // Paying the mana may have tapped or removed what a layer reads.
+        layers::refresh(game.state, game.table, game.sink)?;
+        let mut permanents = game.state.permanents_in(slots);
+        let mut departed = Vec::new();
+        while let Some(permanent) = game.state.next_permanent(&mut permanents) {
+            departed.push((permanent.into(), game.state.x_of(permanent.slot())));
+            game.state.record_last_known(permanent)?;
+        }
+        let mut sacrificed = self.scene().sacrificing(slots);
+        sacrificed.departed = departed;
+        Ok(Some(sacrificed))
+    }
+
+    /// The permanents last sacrificed, each with the X it had, for a reflexive ability
+    /// to carry ([`Run::sacrificing`]).
+    pub(crate) fn sacrificed_departed(&self) -> &[(ObjectRef<L>, L::Count)] {
+        (self.registers.sacrificed.as_ref()).map_or(&[], |kept| kept.departed.as_slice())
     }
 
     /// Keeps the total power and toughness of a group just chosen, for the rest of the effect

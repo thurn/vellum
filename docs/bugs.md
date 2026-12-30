@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- "You may pay {2} and sacrifice an Aura attached to Three Dog" never offered
+  the payment. `controlled_by` in `casting/payment/optional/sacrificing.rs`
+  matched the cost's filter without the resolving ability, so a filter that
+  names the ability's source ("attached to this creature") accepted nothing. It
+  now asks `Scene::passing`, which knows the source. A sacrifice paid that way
+  was also not kept for `Objects::Sacrificed`. Instructions and payments now
+  keep it through one helper, `Run::sacrificing`. Guard: the scenarios in
+  `engine/cards/cards_2024_h1/pip/three_dog_galaxy_news_dj.rs`, which both
+  oracles play too.
+
 - An attacker that enlisted a creature got +0/+0 if that creature left the
   battlefield before enlist's "+X/+0" ability resolved. A trigger carries the
   tapped creature as the object it is about (`TriggerInfo::object`), but

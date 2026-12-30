@@ -4,11 +4,9 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::with_article;
-use crate::ability::AbilityKind;
-use crate::definition::FaceIx;
 use crate::effect::{Amount, CastTerms, KeywordEffect, NextTime, Objects, Players};
 use crate::trigger::{Act, TriggerEvent};
-use crate::{CardDef, Duration, Filter, Subtype, TargetKind, Types, Zone};
+use crate::{Duration, Filter, TargetKind, Types, Zone};
 
 mod cards;
 
@@ -640,49 +638,6 @@ impl Ctx {
             "X times, where X is the total number of creatures those players control".to_owned()
         });
         Some(format!("choose any number of target players. {clause}"))
-    }
-
-    /// "Create a Monster Role token attached to it. (If you control another Role on it, put
-    /// that one into the graveyard. Enchanted creature gets +1/+1 and has trample.)": a Role
-    /// is named by its name and subtype, and its reminder is the Role rule (see CR 303.7a)
-    /// and the token's own abilities other than enchant creature. On several objects it is "for
-    /// each creature your opponents control, create a Cursed Role token attached to it".
-    fn create_attached(&mut self, player: Players, token: &'static CardDef, to: Objects) -> String {
-        let role = token
-            .faces
-            .first()
-            .is_some_and(|face| face.subtypes.read(&self.words).contains(Subtype::Role));
-        let named = if role {
-            format!("{} Role token", token.name)
-        } else {
-            token.name.to_owned()
-        };
-        let article = super::words::with_article(&named);
-        let (each, host) = if self.is_plural(to) {
-            let (each, one) = self.for_each_named(to);
-            (format!("for each {each}, "), one.to_owned())
-        } else {
-            (String::new(), self.objects(to))
-        };
-        let clause = self.clause(player, ("create", "creates"), |_| {
-            format!("{article} attached to {host}")
-        });
-        let clause = format!("{each}{clause}");
-        if !role {
-            return clause;
-        }
-        let abilities: Vec<String> = token
-            .faces
-            .first()
-            .into_iter()
-            .flat_map(|face| face.abilities)
-            .filter(|ability| ability.kind() != AbilityKind::Spell)
-            .map(|ability| super::card::render_ability_of(token, FaceIx::FRONT, ability))
-            .collect();
-        format!(
-            "{clause}. (If you control another Role on it, put that one into the graveyard. {})",
-            abilities.join(" ")
-        )
     }
 
     /// "Bolster 2. (Choose a creature with the least toughness among creatures you control and

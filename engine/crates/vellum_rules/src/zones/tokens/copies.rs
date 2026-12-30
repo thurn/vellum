@@ -131,6 +131,10 @@ pub(crate) fn create_copies_instruction<L: Layout>(
     // The permanent they would be attached to has left. An Aura token has nothing to be attached
     // to, so it isn't created (see CR 303.4i). An Equipment enters unattached.
     let without_host = host_left(run, arrival);
+    // One copy for each of a group that has nobody in it, whatever the copy is.
+    if without_host && arrival.one_for_each_host() {
+        return Ok(Outcome::NOTHING);
+    }
     let aura = table.subtypes().has(vellum_card::Subtype::Aura);
     let group_pt = run.group_pt();
     let mut copy = |what: Copiable<L>,

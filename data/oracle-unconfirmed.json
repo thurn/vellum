@@ -3332,5 +3332,26 @@
       "shown by the loyalty symbol in the ability's cost. This cost may be ",
       "modified by other effects.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Harold and Bob, First Numens",
+    "scenario": [
+      "The Forest that Harold and Bob enchants adds three mana for two rad ",
+      "counters"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "XMage offers only {G} from the Forest that the returned Harold and Bob ",
+      "enchants, so the three mana of its granted ability can't pay for ",
+      "Divination. Which part of XMage loses the granted ability is not ",
+      "certain. Forge plays the scenario as Vellum does."
+    ],
+    "cr": [
+      "CR 613.1f (https://yawgatog.com/resources/magic-rules/#R6131f): ",
+      "\"Layer 6: Ability-adding effects, keyword counters, ability-removing ",
+      "effects, and effects that say an object can't have an ability are ",
+      "applied.\""
+    ]
   }
 ]

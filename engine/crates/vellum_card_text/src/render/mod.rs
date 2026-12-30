@@ -478,6 +478,9 @@ struct Ctx {
     sacrificed: Option<String>,
     /// Whether that was the object the ability is on: "the number of counters on this creature".
     sacrificed_this: bool,
+    /// What the reflexive ability being written carries, where a payment before it sacrificed that:
+    /// "Aura" in "a copy of that Aura".
+    carried_sacrificed: Option<String>,
     /// The ability being written, so that a copy exception giving that same ability says
     /// "it has this ability" ([`crate::CopyChange::Has`]).
     ability: Option<crate::Ability>,
@@ -712,6 +715,7 @@ impl Ctx {
             discard_not_yours: false,
             hand_discarder: None,
             sacrificed_this: false,
+            carried_sacrificed: None,
             ability: None,
             meld: None,
             crafted: false,
