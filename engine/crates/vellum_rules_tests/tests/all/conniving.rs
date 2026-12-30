@@ -1,14 +1,15 @@
 //! "If a creature you control would connive, instead you draw a card, then that creature
 //! connives." ([`Replacement::draws_before_conniving`], CR 701.50), with test-only cards.
 
-use vellum_card::Replacement;
 use vellum_card::prelude::*;
+use vellum_card::{Purpose, Replacement};
 
 use super::LAND;
 use super::cast::Game;
 use crate::facade::card::{AbilityIx, ObjectAbility};
 use crate::facade::ids::{Seat, Slot};
-use crate::facade::{CardTable, Choice, Decklist, Opt, Profile};
+use crate::facade::state::CounterKind;
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 const YOURS: Filter = Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
 
@@ -65,9 +66,48 @@ static WATCHER: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SCHEMER, &LEADER, &WATCHER]);
+const EVERY_CREATURE: Objects = Objects::All {
+    zone: vellum_card::Zone::Battlefield,
+    filter: Filter::Types(Types::CREATURE),
+};
+
+/// "{0}: Each creature connives."
+static RALLY: CardDef = card(
+    "Test Rally",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[
+            Ability::activated(Cost::of_parts(&[])).effect(&Effect::Keyword(
+                &const {
+                    KeywordEffect::Connive {
+                        objects: EVERY_CREATURE,
+                        count: Amount::Fixed(1),
+                    }
+                },
+            )),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A 2/2 with no abilities, so that it is told apart from a Test Schemer.
+static RIVAL: CardDef = card(
+    "Test Rival",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &SCHEMER, &LEADER, &WATCHER, &RALLY, &RIVAL]);
 const DECK: &Decklist = &[
-    (50, "Test Land"),
+    (42, "Test Land"),
+    (4, "Test Rally"),
+    (4, "Test Rival"),
     (4, "Test Schemer"),
     (4, "Test Leader"),
     (4, "Test Watcher"),
@@ -200,4 +240,70 @@ fn conniving_zero_triggers_nothing() {
 #[test]
 fn a_creature_that_has_left_triggers_too() {
     assert_eq!(life_gained(1, 1, 3), (1, 0));
+}
+
+/// The next question after any priority, which must ask `player` for an object for `purpose`.
+fn asked(g: &mut Game, player: Seat, purpose: Purpose) -> Vec<Slot> {
+    while g.decide().kind == DecisionKind::Priority {
+        g.choose(Choice(0));
+    }
+    let d = g.decide();
+    assert_eq!(
+        (d.kind, d.player, d.prompt.purpose),
+        (DecisionKind::ChooseObject, player, purpose)
+    );
+    (0..d.len())
+        .filter_map(|i| d.candidates.object(Choice::at(i)))
+        .collect()
+}
+
+/// `player` is asked to discard from their own hand, and discards a card named `name`.
+fn discards(g: &mut Game, player: Seat, name: &str) {
+    let offered = asked(g, player, Purpose::Discard);
+    assert!(
+        offered
+            .iter()
+            .all(|&slot| g.s.object(slot).owner() == Some(player))
+    );
+    let slot = *offered
+        .iter()
+        .find(|&&slot| g.s.definition_name(&g.t, slot) == name)
+        .expect("such a card in hand");
+    g.pick_object(slot);
+}
+
+/// Each player in turn order picks which of their creatures connives next (see CR 701.50c), and
+/// that one draws, discards and gets its counter before the next pick. Their last is not asked for.
+#[test]
+fn each_controller_picks_which_creature_connives_next() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let rally = g.give(me, RALLY.name, Zone::Battlefield);
+    let [mine, theirs] = [me, them].map(|player| {
+        let first = g.give(player, SCHEMER.name, Zone::Battlefield);
+        let later = g.give(player, RIVAL.name, Zone::Battlefield);
+        for name in [SCHEMER.name, SCHEMER.name, LAND.name] {
+            g.give(player, name, Zone::Hand);
+        }
+        g.on_top(player, LAND.name);
+        g.on_top(player, LAND.name);
+        [first, later]
+    });
+    g.pick(Opt::Activate {
+        slot: rally,
+        ability: ObjectAbility::Own(AbilityIx::new(0)),
+    });
+    for (player, [first, later]) in [(me, mine), (them, theirs)] {
+        let offered = asked(&mut g, player, Purpose::Choose);
+        assert_eq!(offered.len(), 2);
+        assert!(offered.contains(&first));
+        g.pick_object(later);
+        discards(&mut g, player, SCHEMER.name);
+        discards(&mut g, player, LAND.name);
+    }
+    assert!(g.s.stack().is_empty());
+    for [first, later] in [mine, theirs] {
+        assert_eq!(g.s.counters_of(later, CounterKind::PlusOne), 1);
+        assert_eq!(g.s.counters_of(first, CounterKind::PlusOne), 0);
+    }
 }

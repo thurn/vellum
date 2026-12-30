@@ -2,7 +2,7 @@
 //! permanent of its own, so it triggers them for itself.
 
 use vellum_card::effect::build::{fight, this, transform};
-use vellum_card::{KeywordEffect, Recipients};
+use vellum_card::{Amount, KeywordEffect, Objects, Purpose, Recipients};
 
 use super::*;
 
@@ -214,6 +214,27 @@ static QUAKER: CardDef = CardDef {
     )
 };
 
+/// "Whenever an artifact enters, each creature connives."
+static CALLER: CardDef = CardDef {
+    tokens: &[&RELIC_TOKEN, &SOLDIER_TOKEN, &GIANT_TOKEN],
+    ..ench_card!(
+        "Test Caller",
+        &[
+            Ability::triggered(&ARTIFACT_ENTERS).effect(&Effect::Keyword(
+                &const {
+                    KeywordEffect::Connive {
+                        objects: Objects::All {
+                            zone: Zone::Battlefield,
+                            filter: Filter::Types(Types::CREATURE),
+                        },
+                        count: Amount::Fixed(1),
+                    }
+                }
+            ))
+        ],
+    )
+};
+
 static PERMANENTS: CardTable = CardTable::new(&[
     &QUAKER,
     &LAND,
@@ -225,6 +246,7 @@ static PERMANENTS: CardTable = CardTable::new(&[
     &RENOWN_WATCHER,
     &FIGHT_WATCHER,
     &HATCHERY,
+    &CALLER,
 ]);
 
 const DECK: &Decklist = &[
@@ -238,6 +260,7 @@ const DECK: &Decklist = &[
     (2, "Test Renown Watcher"),
     (2, "Test Fight Watcher"),
     (2, "Test Hatchery"),
+    (2, "Test Caller"),
 ];
 
 /// Three tokens in one slot that transform are three creatures that transformed, and each gets the
@@ -389,4 +412,40 @@ fn each_unpaired_token_dealt_damage_triggers_for_itself_alone() {
     let _ = decide(&t, &mut s);
     resolve_stack(&t, &mut s);
     assert_eq!(s.player(p0).life(), 23);
+}
+
+/// Three alike tokens in one slot and one other creature connive four times, whichever their
+/// controller picks first.
+#[test]
+fn each_token_that_connives_connives_alone() {
+    for stack_first in [true, false] {
+        let (t, mut s) = large_game_of(&PERMANENTS, DECK);
+        let p0 = Seat::P0;
+        create_tokens_via_rules(&t, &mut s, p0, &SOLDIER_TOKEN, 3);
+        create_tokens_via_rules(&t, &mut s, p0, &GIANT_TOKEN, 1);
+        put_card(&t, &mut s, p0, &CALLER, Zone::Battlefield);
+        create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 1);
+        let _ = decide(&t, &mut s);
+        let library = s.library(p0).len();
+        let mut x = Scratch::new();
+        while !s.stack().is_empty() || !s.triggers().is_empty() {
+            let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+                panic!("the game ended while resolving the stack");
+            };
+            let choice = (d.prompt.purpose == Purpose::Choose).then(|| {
+                (0..d.len()).map(Choice::at).find(|&c| {
+                    let slot = d.candidates.object(c).expect("a creature");
+                    (s.multiplicity(slot) > 1) == stack_first
+                })
+            });
+            apply(
+                &mut s,
+                &t,
+                &mut x,
+                &mut Replay,
+                choice.flatten().unwrap_or(Choice(0)),
+            );
+        }
+        assert_eq!(library - s.library(p0).len(), 4, "{stack_first}");
+    }
 }

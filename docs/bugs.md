@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Creatures told to connive at once connived in the order they entered, so their
+  controller could not choose which got the first nonland discard's counter (CR
+  701.50c). No type can require an instruction over several permanents to ask
+  for an order. Guard: `each_controller_picks_which_creature_connives_next` in
+  `vellum_rules_tests`.
+
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and
