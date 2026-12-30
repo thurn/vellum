@@ -594,7 +594,7 @@ fn pay_parts<L: Layout>(
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn activate_outlet_whole<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -633,12 +633,11 @@ fn activate_outlet_whole<L: Layout>(
     let has_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
     let changed = if has_changes {
         let changes = super::changes::of_cost(s, t, (controller, slot), tapped)?;
-        let product = match product {
-            Some(product) => product,
-            None => {
-                let kinds = kinds_taking(s, t, printed, taken);
-                changes.choose(s, t, sink, (controller, slot), (amount, kinds))?
-            }
+        let product = if let Some(product) = product {
+            product
+        } else {
+            let kinds = kinds_taking(s, t, printed, taken);
+            changes.choose(s, t, sink, (controller, slot), (amount, kinds))?
         };
         Some((changes, product))
     } else {
