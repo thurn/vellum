@@ -607,6 +607,10 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
         )
 
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    listed = tmp_path / "data" / "client" / "corpus.txt"
+    listed.parent.mkdir(parents=True)
+    listed.write_text("", encoding="utf-8")
+    monkeypatch.setattr(corpus.paths, "REPO", tmp_path)
     for crate, card in (("cards_a", "spell"), ("cards_b", "other")):
         path = tmp_path / crate / "set" / f"{card}.rs"
         path.parent.mkdir(parents=True)
@@ -645,6 +649,7 @@ def test_coverage_checks_only_the_touched_crates_and_skips_the_replay(
     assert result["outcome"] == "fail"
     assert "spell/respond" in result["message"]
     assert "just client corpus --update" in result["message"]
+    assert "The corpus has no recording of: spell." in result["message"]
     # The check asks for signatures only, and a crate nobody touched is never recorded.
     assert calls[-1][-1] == "--signatures"
     assert len(calls) == 2
@@ -660,6 +665,10 @@ def test_coverage_reports_each_crate_again_after_shared_input_edit(
     monkeypatch.setenv("IGNITE_RESULTS", str(results))
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
     monkeypatch.setenv("VELLUM_CLIENT_DATA", str(tmp_path))
+    listed = tmp_path / "data" / "client" / "corpus.txt"
+    listed.parent.mkdir(parents=True)
+    listed.write_text("beta/cast\n", encoding="utf-8")
+    monkeypatch.setattr(corpus.paths, "REPO", tmp_path)
     inspector = tmp_path / exe(Path("client"))
     inspector.write_bytes(b"inspector")
     profile = tmp_path / "profiles" / "phone.json"
@@ -765,12 +774,16 @@ def test_coverage_reports_each_crate_again_after_shared_input_edit(
     ]
 
 
-def test_coverage_batches_multiple_crates_and_attributes_missing_and_faults(
+def test_coverage_reports_a_failed_crate_before_recording_the_next(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     results = tmp_path / "results.jsonl"
     monkeypatch.setenv("IGNITE_RESULTS", str(results))
     monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    listed = tmp_path / "data" / "client" / "corpus.txt"
+    listed.parent.mkdir(parents=True)
+    listed.write_text("delta-charm/cast\n", encoding="utf-8")
+    monkeypatch.setattr(corpus.paths, "REPO", tmp_path)
     cards = {
         "cards_a": ["Alpha Bolt"],
         "cards_b": ["Beta Ritual"],
@@ -780,76 +793,62 @@ def test_coverage_batches_multiple_crates_and_attributes_missing_and_faults(
     monkeypatch.setattr(
         corpus, "cards_by_crate", lambda _crates: corpus.Cards(cards, {}, set())
     )
-    baseline_pack: Path = tmp_path / "baseline.bin"
-    baseline_pack.write_bytes(encode([("opening", 0, "[]")]))
-    batch_pack: Path = tmp_path / "batch.bin"
-    batch_pack.write_bytes(encode([("alpha-bolt/cast", 0, "[]")]))
-    record_calls: list[tuple[str, ...]] = []
-    inspect_calls: list[tuple[str, ...]] = []
+    # Each card records one cast. Alpha's cannot be decoded, Delta's signature is new.
+    recorded: list[tuple[str, ...]] = []
+    compared: list[str] = []
+    reported_before: list[int] = []
 
     def record(_binary: Path, *selection: str) -> Path:
-        record_calls.append(selection)
-        return batch_pack if selection else baseline_pack
+        recorded.append(selection[1:])
+        reported_before.append(
+            len(results.read_text().splitlines()) if results.exists() else 0
+        )
+        names = [f"{corpus.slug(name)}/cast" for name in selection[1:]] or ["opening"]
+        path = tmp_path / f"{len(selection)}-{names[0].replace('/', '-')}.bin"
+        path.write_bytes(encode([(name, 0, "[]") for name in names]))
+        return path
 
     def inspect(
-        _binary: Path, _selected: Path, operation: str, baseline: str, *args: str
+        _binary: Path, selected: Path, operation: str, baseline: str, *_args: str
     ) -> subprocess.CompletedProcess[str]:
-        inspect_calls.append((operation, *args))
         if operation == "--snapshot":
             Path(baseline).write_text("snapshot")
             return subprocess.CompletedProcess[str]([], 0, "", "")
-        return subprocess.CompletedProcess[str](
-            [],
-            1,
-            json.dumps(
-                {
-                    "missing": ["delta-charm/cast"],
-                    "faults": ["alpha-bolt/cast seat 0: decode error"],
-                    "tests": 0,
-                }
-            ),
-            "",
-        )
+        names = [entry.name for entry in pack.read(selected.read_bytes())]
+        compared.extend(names)
+        verdicts = {
+            "missing": [n for n in names if n != "beta-ritual/cast"],
+            "faults": [f"{n} seat 0: decode error" for n in names if "alpha" in n],
+            "tests": 0,
+        }
+        return subprocess.CompletedProcess[str]([], 1, json.dumps(verdicts), "")
 
     monkeypatch.setattr(pack, "record", record)
     monkeypatch.setattr(corpus, "inspect", inspect)
     checks = [f"client-corpus-coverage:{crate}" for crate in cards]
     assert client_corpus.coverage_main(["run", *checks], tmp_path) == 1
-    # All four crates share one `record --cards` and one `client --against --signatures` call.
-    assert record_calls == [
-        (),
-        ("--cards", "Alpha Bolt", "Beta Ritual", "Delta Charm"),
-    ]
-    assert inspect_calls == [("--snapshot",), ("--against", "--signatures")]
+    # One shared pack used to record and compare all three cards before any verdict. Now
+    # the first failure is reported with one card done.
+    assert recorded == [(), ("Alpha Bolt",), ("Beta Ritual",), ("Delta Charm",)]
+    assert reported_before == [0, 0, 1, 3]
     reported = [json.loads(line) for line in results.read_text().splitlines()]
     assert [entry["check"] for entry in reported] == checks
     assert [entry["outcome"] for entry in reported] == ["fail", "pass", "pass", "fail"]
     assert "alpha-bolt/cast seat 0: decode error" in reported[0]["message"]
+    assert "The corpus has no recording of: alpha-bolt." in reported[0]["message"]
     assert "delta-charm/cast" in reported[3]["message"]
+    assert "no recording of" not in reported[3]["message"]
 
-    assert client_corpus.coverage_main(["run", *checks], tmp_path) == 1
-    # Two identical runs used to measure the selected signatures twice, even with a warm
-    # baseline snapshot. The second run reuses the first comparison and reports every crate.
-    assert inspect_calls == [("--snapshot",), ("--against", "--signatures")]
-    assert [
-        json.loads(line) for line in results.read_text().splitlines()
-    ] == reported * 2
-
-
-def test_coverage_batches_splits_when_cmdline_exceeds_limit() -> None:
-    cards = {
-        "cards_a": ["Card One", "Card Two"],
-        "cards_b": ["Card Three"],
-        "cards_c": ["Card Four"],
-    }
-    batches = corpus._coverage_batches(
-        ["cards_a", "cards_b", "cards_c"], cards, max_cmdline=20
-    )
-    assert batches == [["cards_a"], ["cards_b"], ["cards_c"]]
-    merged = corpus._coverage_batches(
-        ["cards_a", "cards_b", "cards_c"], cards, max_cmdline=35
-    )
-    assert merged == [["cards_a", "cards_b"], ["cards_c"]]
+    # A rerun of the failed crates alone, as the gate does to confirm them, selects the
+    # same packs. It used to select a new two-card pack and compare both cards again.
+    compared.clear()
+    failed = [checks[0], checks[3]]
+    assert client_corpus.coverage_main(["run", *failed], tmp_path) == 1
+    assert compared == []
+    assert [json.loads(line) for line in results.read_text().splitlines()][4:] == [
+        reported[0],
+        reported[3],
+    ]
 
 
 def test_coverage_reuses_snapshot_published_while_waiting(
