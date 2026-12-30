@@ -532,6 +532,8 @@ pub enum Governed {
     CycleCards,
     EchoCostZero,
     MayVoteAgain,
+    /// "While voting, you get an additional vote." ([rules](keyword_docs#votesagain)).
+    VotesAgain,
     ChooseVotes,
     LandDuringCascade,
     CountedAsNamedBySpell {

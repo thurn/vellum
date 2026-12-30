@@ -6,7 +6,7 @@
 use vellum_card::{Castings, CounterKind, FaceIx};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, P2, Pick, Scenario};
-use vellum_scenario_types::{Permanent, Player, Resolve, advance_to};
+use vellum_scenario_types::{Assertion, Permanent, Player, Resolve, advance_to};
 
 use crate::names;
 use crate::tokens::TREASURE_TOKEN;
@@ -29,6 +29,7 @@ const PRESENT: u8 = 1;
 const SILENCE: u8 = 0;
 const SNITCH: u8 = 1;
 const VALEYARD: &str = names::THE_VALEYARD;
+const REPRESENTATIVE: &str = names::BRAGOS_REPRESENTATIVE;
 const TRUTH_SPELL: &str = names::TRUTH_OR_CONSEQUENCES;
 const TRUTH: u8 = 0;
 const CONSEQUENCES: u8 = 1;
@@ -328,6 +329,42 @@ const VOTES_AGAIN: &[Scenario] = &[
             Player(P0).has_cards(Zone::Hand, 1),
             Player(P0).life(20),
             Player(P1).life(14),
+        ]),
+    Scenario::new("Brago's Representative's extra vote comes before The Valeyard's optional one")
+        .interaction(&[TEMPEST, names::LIGHTNING_BOLT, REPRESENTATIVE])
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                VALEYARD,
+                REPRESENTATIVE,
+            ],
+        )
+        .hand(P0, &[TEMPEST])
+        .library(P0, &[BEARS, names::LIGHTNING_BOLT, names::FOREST])
+        .actions(&[
+            Player(P0).casts(TEMPEST),
+            Resolve,
+            Player(P0).chooses_number(PAST),
+            Action::assert(Assertion::Decision {
+                player: P0,
+                kind: DecisionKind::Mode,
+                candidates: 2,
+            }),
+            Player(P0).chooses_number(PAST),
+            Action::assert(Assertion::Decision {
+                player: P0,
+                kind: DecisionKind::Mode,
+                candidates: 3,
+            }),
+            Player(P0).answers(DecisionKind::Mode, Pick::Done),
+            Player(P1).chooses_number(PRESENT),
+            Player(P0).has(Zone::Graveyard, BEARS, 1),
+            Player(P0).has(Zone::Graveyard, names::LIGHTNING_BOLT, 1),
+            Player(P0).has(Zone::Exile, names::FOREST, 1),
+            Player(P1).life(17),
         ]),
 ];
 

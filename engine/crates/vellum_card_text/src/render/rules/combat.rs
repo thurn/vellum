@@ -434,6 +434,7 @@ impl Ctx {
             | Governed::BlockSameSector
             | Governed::CycleCards
             | Governed::MayVoteAgain
+            | Governed::VotesAgain
             | Governed::ChooseVotes
             | Governed::EchoCostZero
             | Governed::LandDuringCascade

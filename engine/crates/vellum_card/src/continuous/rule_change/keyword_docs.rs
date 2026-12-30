@@ -120,6 +120,15 @@
 //! [CR 701.38c]: https://yawgatog.com/resources/magic-rules/#R70138c
 //! [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
 //!
+//! # `VotesAgain`
+//!
+//! `MayVoteAgain`, except that the extra vote is not optional: while voting, the players this is
+//! for vote one more time for each permanent that says so, and can't decline it
+//! ([CR 701.38d]). The votes add up, with each other and with the optional ones, and a player casts
+//! them directly after their first vote, before any they may decline. Brago's Representative.
+//!
+//! [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
+//!
 //! # `ChooseVotes`
 //!
 //! "You choose how each player votes this turn." ().

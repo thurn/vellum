@@ -272,7 +272,7 @@ pub(super) fn carry_out_with<L: Layout>(
 /// One vote that a player casts.
 pub(super) struct Vote {
     pub(super) voter: Seat,
-    /// Whether it is an additional vote, which the player may decline.
+    /// Whether it is an additional vote that the player may decline.
     again: bool,
     /// The other player who chooses its result, if one does
     /// ([`vellum_card::Governed::ChooseVotes`]).
@@ -339,7 +339,8 @@ pub(super) fn secret_votes<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Vec<Vo
 /// The votes the players cast, in order: the controller's first, and all of one player's before the
 /// next player's ([CR 701.38d]): "If an effect gives a player multiple votes, those votes all
 /// happen at the same time the player would otherwise have voted." How many each has is settled
-/// before the first. A player who declines one of several additional votes is still asked about the
+/// before the first. Those a player must cast come directly after their first, and those they may
+/// decline after that. A player who declines one of several additional votes is still asked about the
 /// others, so how many answers a paused vote has tells nobody how a secret one went.
 ///
 /// [CR 701.38d]: https://yawgatog.com/resources/magic-rules/#R70138d
@@ -353,10 +354,10 @@ pub(super) fn votes<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Vec<Vote>, St
     let chooser = game.state.chooser_of_votes(game.table);
     let mut voter = first;
     loop {
-        let extra = game.state.extra_votes(game.table, voter);
-        ballots.extend((0..=extra).map(|n| Vote {
+        let (must, may) = game.state.extra_votes(game.table, voter);
+        ballots.extend((0..=must + may).map(|n| Vote {
             voter,
-            again: n > 0,
+            again: n > must,
             chooser: chooser.filter(|&chooser| chooser != voter),
         }));
         voter = game.state.next_player(voter);
