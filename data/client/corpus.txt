@@ -7204,6 +7204,7 @@ pentad-prism/cast-with-colorless-mana-only-enters-with-no-counters
 pentad-prism/cast-with-one-color-enters-with-one-charge-counter
 pentad-prism/cast-with-two-colors-enters-with-two-charge-counters
 pentad-prism/pays-for-a-spell-with-its-counters-and-stays-at-none
+pentad-prism/s-counters-leave-a-land-untapped-for-the-next-spell
 pentad-prism/sunburst-gives-pentad-prism-one-counter-for-blue-and-colorless-mana
 people-of-the-woods/a-defined-toughness-that-falls-below-the-damage-marked-kills-the-creature
 people-of-the-woods/dies-when-a-forest-is-destroyed-after-combat-damage
@@ -7311,6 +7312,7 @@ polluted-delta/a-tapped-polluted-delta-cannot-be-activated-pass
 polluted-delta/blood-moon-turns-polluted-delta-into-a-mountain-pass
 polluted-delta/pithing-needle-prevents-polluted-deltas-search
 polluted-delta/pithing-needle-prevents-polluted-deltas-search-pass
+ponder/has-finished-ordering-when-it-offers-to-shuffle
 ponder/keeps-the-reordered-library
 ponder/notion-thief-replaces-ponders-draw
 ponder/notion-thief-replaces-ponders-draw-0
