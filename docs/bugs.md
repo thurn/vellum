@@ -150,15 +150,17 @@ was not found and fixed in the same session. Newest first.
 - Dragonfire Blade offered to equip a Bird when the player could afford it
   only if the discount counted the colors of every Bird in its token stack.
   A proposed target now contributes the characteristics of one token (see CR
+- Dragonfire Blade offered to equip a Bird when the player could afford it only
+  if the discount counted the colors of every Bird in its token stack. A
+  proposed target now contributes the characteristics of one token (see CR
   115.1). Guard: `an_equip_discount_reads_one_token_from_a_stack` in
   `vellum_search`.
 
 - Kappa Cannoneer offered to tap Mana Crypt for improvise when the resulting
-  payment needed to tap the same artifact both for improvise and for Urza,
-  Lord High Artificer's mana ability. The outlet search now counts only
-  untapped substitutes that its mana abilities have left available (see CR
-  118.3). Guard: `improvise_does_not_count_a_future_outlet_tap_twice` in
-  `vellum_search`.
+  payment needed to tap the same artifact both for improvise and for Urza, Lord
+  High Artificer's mana ability. The outlet search now counts only untapped
+  substitutes that its mana abilities have left available (see CR 118.3). Guard:
+  `improvise_does_not_count_a_future_outlet_tap_twice` in `vellum_search`.
 
 - A mana ability that removes "one or more" counters, activated at priority,
   offered removing none: the prompt for the number asked with a minimum of 0
