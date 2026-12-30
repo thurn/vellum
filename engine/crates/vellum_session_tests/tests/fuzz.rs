@@ -51,7 +51,7 @@ struct Fuzz {
     seed: u64,
     deck: Deck,
     /// Whether both players share one library and graveyard dealt from the first deck
-    /// (`Format::SHARED_DECK`).
+    /// (`Format::shared_deck()`).
     shared: bool,
     choices: Vec<u16>,
 }
@@ -171,7 +171,7 @@ impl Fuzz {
             ]
         };
         let format = if self.shared {
-            Format::SHARED_DECK
+            Format::shared_deck()
         } else {
             Format::CONSTRUCTED
         };

@@ -51,8 +51,7 @@ pub enum RoomCommand {
 /// Recorded rooms can still identify their mode by a legacy format name.
 pub(super) fn mode(room: &RoomView, menu: &ModeMenu) -> Option<FormatPick> {
     let id = room.requested_mode_id().ok()?;
-    // An existing room or recording may outlive a change to the new-game policy.
-    menu.find(id).or_else(|| FormatPick::find(id))
+    menu.find(id)
 }
 
 /// Handles the room's messages. Returns whether the screen changed.

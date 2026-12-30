@@ -39,7 +39,7 @@
 //! mutators take whether the layers read the counters as an argument, which
 //! [`State::layers_read_counters`] answers from the same set. A zone is named by a
 //! [`state::ZoneKey`], whose rustdoc says how a command zone would join it. In the shared-deck
-//! format ([`format::Format::SHARED_DECK`]) the players share one library and one graveyard,
+//! format ([`format::Format::shared_deck()`]) the players share one library and one graveyard,
 //! and `ZoneKey` gets no variant for them: each player's bitboard of a shared zone holds the
 //! same cards, so `ZoneKey::Of(player, Zone::Library)` names the shared library for either
 //! player. [`State::shares_zones`] says whether a game's zones are shared,

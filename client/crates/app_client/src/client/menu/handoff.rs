@@ -6,7 +6,7 @@ use super::{Action, Client, ElementId, Layer, Menu, MenuAction, Page, Position, 
 use app_screens::screens::{
     amethyst::Topic as AmethystTopic,
     settings,
-    start::{self, FormatPick, Message},
+    start::{self, Message},
 };
 use serde_json::{Map, Value, json};
 use vellum_protocol::MatchLength;
@@ -199,7 +199,7 @@ impl Client {
                     || !modes.more.is_empty()
             })
             .or_else(|| {
-                key.and_then(|id| modes.find(id).or_else(|| FormatPick::find(id)))
+                key.and_then(|id| modes.find(id))
                     .map(|mode| (Page::Format(mode), mode.id()))
             })
             .map_or_else(

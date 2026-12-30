@@ -48,7 +48,7 @@ fn new_game(seed: u64) -> Game {
 /// [`new_game`], as a shared-deck game of [`FORGETFUL_FISH`]: one library and one graveyard.
 fn new_shared_game(seed: u64) -> Game {
     let start = StartGame {
-        format: vellum_session::Format::SHARED_DECK,
+        format: vellum_session::Format::shared_deck(),
         seed,
         decks: vec![owned(FORGETFUL_FISH), Vec::new()],
         humans: vec![Seat::P0],

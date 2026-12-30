@@ -132,7 +132,7 @@ pub struct RoomView {
     pub mode: Option<SelectedMode>,
     #[serde(default, skip_serializing_if = "MatchOptions::is_default")]
     pub options: MatchOptions,
-    /// The format: `"constructed"`, `"commander"` ([`crate::COMMANDER_FORMAT`]) or `"dandan"`.
+    /// Historical name for rooms saved before mode IDs.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub format: String,
     /// The link that invites a player to the room (`vellum_link::Invite::link`), which the
@@ -151,8 +151,12 @@ impl RoomView {
         let format = (!self.format.is_empty()).then_some(self.format.as_str());
         let mode = SelectedMode::resolve(self.mode.as_ref(), format, None, decks)?;
         for deck in self.seats.iter().filter_map(|seat| seat.deck.as_deref()) {
-            // A Commander room can deal a random deck, unlike a solo Commander request.
-            if deck != RANDOM_DECK || mode.id != crate::COMMANDER_FORMAT {
+            // A room can choose a random deck from any non-shared catalog.
+            if deck != RANDOM_DECK
+                || !decks
+                    .iter()
+                    .any(|choice| choice.mode_id == mode.id && !choice.shared)
+            {
                 mode.check_deck(decks, deck)?;
             }
         }

@@ -299,6 +299,17 @@ fn room_mode_normalizes_both_generations_and_checks_deck_keys() {
     assert!(encoded["welcome"]["room"].get("format").is_none());
     assert_eq!(serde_json::from_value::<Message>(encoded).unwrap(), message);
     assert_eq!(current.normalized_mode(&DECKS), Ok(mode));
+    current.seats[0].deck = Some(vellum_protocol::RANDOM_DECK.into());
+    assert!(matches!(
+        current.normalized_mode(&DECKS),
+        Err(ModeError::UnknownDeck(_))
+    ));
+    let mut pod = current.clone();
+    pod.mode.as_mut().unwrap().id = vellum_protocol::COMMANDER_FORMAT.to_owned();
+    assert_eq!(
+        pod.normalized_mode(&DECKS).unwrap().id,
+        vellum_protocol::COMMANDER_FORMAT
+    );
     current.seats[0].deck = Some("commander-reki".into());
     assert_eq!(
         current.normalized_mode(&DECKS),

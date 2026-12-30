@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use vellum_module::{Mode, Modes};
 use vellum_module_client::ClientRegistration;
 use vellum_protocol::match_play::MatchId;
-use vellum_protocol::{CONSTRUCTED_MODE, DANDAN_MODE, DECKS, StartRequest};
+use vellum_protocol::{CONSTRUCTED_MODE, DECKS, StartRequest};
 use vellum_session::{SessionError, SessionId};
 
 use super::Live;
@@ -59,13 +59,10 @@ impl ModeFactory {
         // One historical request selects the shared library by its deck key alone.
         match request.requested_mode_id() {
             Ok(Some(id)) => self.by_id(id),
-            Ok(None)
-                if DECKS
-                    .iter()
-                    .any(|deck| deck.shared && deck.key == request.deck) =>
-            {
-                self.by_id(DANDAN_MODE)
-            }
+            Ok(None) => DECKS
+                .iter()
+                .find(|deck| deck.shared && deck.key == request.deck)
+                .map_or_else(Selection::default, |deck| self.by_id(deck.mode_id)),
             _ => Selection::default(),
         }
     }

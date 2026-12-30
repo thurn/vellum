@@ -311,7 +311,7 @@ impl Room {
         RoomView {
             mode: Some(selection(&self.format)),
             options: self.options,
-            format: self.format.clone(),
+            format: String::new(),
             invite: String::new(),
             seats,
             you,

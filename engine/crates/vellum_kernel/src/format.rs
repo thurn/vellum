@@ -49,8 +49,8 @@ impl Hash for Format {
         // so that a mode rebuilding the same rules keeps the same hash.
         match *self {
             Self::CONSTRUCTED => 0_u8.hash(h),
-            Self::SHARED_DECK => 1_u8.hash(h),
-            Self::COMMANDER => 2_u8.hash(h),
+            format if format == Self::shared_deck() => 1_u8.hash(h),
+            format if format == Self::commander() => 2_u8.hash(h),
             Self(rules) => {
                 3_u8.hash(h);
                 rules.hash(h);
@@ -209,8 +209,6 @@ impl Format {
     }
 
     pub const CONSTRUCTED: Self = Self::constructed();
-    pub const SHARED_DECK: Self = Self::shared_deck();
-    pub const COMMANDER: Self = Self::commander();
 
     /// Per-player libraries with sideboards and a sixty-card minimum.
     pub const fn constructed() -> Self {

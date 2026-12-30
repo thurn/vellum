@@ -260,13 +260,10 @@ pub struct StartRequest {
     /// Stable mode and setup data. Older requests infer their mode from the legacy fields.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mode: Option<SelectedMode>,
-    /// The format by [`DeckChoice::format`]'s name, `"commander"` for a Commander game. None
-    /// is the format `deck` implies: constructed, or the shared-deck format for a shared deck.
+    /// Historical format name for older requests. New callers select a mode by ID.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub format: Option<String>,
-    /// How many AI opponents the human plays against: none is one. A Commander game seats the
-    /// human and up to five opponents, which take the other decks of that format in the order
-    /// [`DECKS`] lists them, starting over when there are more opponents than decks.
+    /// The number of AI opponents, defaulting to one. The mode assigns their decks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub opponents: Option<u8>,
     /// Whether the game is played for ante: each player puts a random card of their deck into

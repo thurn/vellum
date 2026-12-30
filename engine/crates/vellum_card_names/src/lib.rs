@@ -28,11 +28,11 @@ pub mod decks {
         /// shared-deck game.
         pub list: &'static [(u8, &'static str)],
         /// Whether both players share the list as one library and one graveyard
-        /// (`Format::SHARED_DECK`), rather than each playing a copy of it.
+        /// (`Format::shared_deck()`), rather than each playing a copy of it.
         pub shared: bool,
         /// The sideboard each player starts with.
         pub sideboard: &'static [(u8, &'static str)],
-        /// The commander that leads the deck in a Commander game (`Format::COMMANDER`), or the
+        /// The commander that leads the deck in a Commander game (`Format::commander()`), or the
         /// two that a partner ability pairs, which are no cards of `list`; empty for a deck of
         /// another format.
         pub commanders: &'static [&'static str],

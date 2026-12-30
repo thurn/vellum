@@ -16,7 +16,7 @@ use vellum_session::protocol::{GameEvent, LossReason, Side, Status, ZoneName};
 use vellum_session::replay::Entry;
 use vellum_session::{
     CandidateIndex, DecisionId, Format, Game, GameUpdate, PlayerView, ReplayFile, SessionError,
-    Sessions, StartGame, StopsSetting, start_commander,
+    Sessions, StartGame, StopsSetting,
 };
 
 /// The views each human seat was sent, from the sessions' callback (the first seat's) and
@@ -243,11 +243,7 @@ fn two_human_seats_each_answer_their_own_decisions() {
 /// game goes on without it, and seat 0 decides again.
 #[test]
 fn two_human_seats_at_a_commander_table_of_four() {
-    let key = (vellum_protocol::DECKS.iter())
-        .find(|choice| choice.format == Some(vellum_protocol::COMMANDER_FORMAT))
-        .expect("a Commander deck")
-        .key;
-    let mut start = start_commander(key, 3, "greedy", 5).unwrap();
+    let mut start = crate::commander_start::pod("commander-adeline", 3, 5);
     start.humans = vec![Seat::P0, Seat::P2];
     start.agents = StartGame::others(start.seats(), &start.humans, "greedy");
     let (sessions, mut seats) = Seats::start(&start);

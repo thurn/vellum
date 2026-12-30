@@ -39,7 +39,7 @@ fn assert_position<L: Layout>(format: Format) {
 
 #[test]
 fn module_position_fixture_uses_the_tables_format_in_both_layouts() {
-    for format in [Format::CONSTRUCTED, Format::SHARED_DECK] {
+    for format in [Format::CONSTRUCTED, Format::shared_deck()] {
         assert_position::<Small>(format);
         assert_position::<Large>(format);
     }
@@ -49,9 +49,14 @@ fn module_position_fixture_uses_the_tables_format_in_both_layouts() {
 fn module_position_fixture_propagates_a_layout_misfit() {
     let empty: &Decklist = &[];
     let commander: &Decklist = &[(1, TEST_CARD.name)];
-    let table =
-        GameTable::with_commanders(Format::COMMANDER, &CARDS, &[empty; 3], &[commander; 3], &[])
-            .unwrap();
+    let table = GameTable::with_commanders(
+        Format::commander(),
+        &CARDS,
+        &[empty; 3],
+        &[commander; 3],
+        &[],
+    )
+    .unwrap();
     assert!(matches!(position::<Small>(&table), Err(Misfit::Commanders)));
     assert_eq!(position::<Large>(&table).unwrap().players().count(), 3);
 }

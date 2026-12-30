@@ -1851,19 +1851,12 @@ combos is built (§20, "Known-combo shortcuts").
 (`vellum_kernel/src/format.rs`, **P10**): the seats and teams, starting life and
 opening hand, the mulligan, who skips the first draw, the turn's steps, land
 plays, the hand limit, which zones each player has, the roles of a player's
-decklists (library, sideboard) and the losses. It has three values:
-`Format::CONSTRUCTED`, constructed with two to six players,
-`Format::SHARED_DECK`, in which both players draw from one library and share one
-graveyard, and `Format::COMMANDER`, described below. A `Format` is one private
-byte. A getter whose answer is the same for both values (`seats`, `teams`,
-`starting_life`, `opening_hand`, `maximum_hand`, `lands_each_turn`,
-`starting_player`, `first_draw`, `turn`, `losses`) returns a constant and never
-reads the byte, so the WU mirror's count did not move when it held one. The
-getters that differ are read at setup, at a mulligan or when each player draws:
-`zones()` (`ZoneRule::PerPlayer` or `SharedLibraryAndGraveyard`),
-`simultaneous_draws()` (`Together`, or `OneAtATimeFromActivePlayer` for cards
-dealt from one library), `mulligan()` (`London`, or `LondonWithFreeRedraw`) and
-`decks()` (`[Library, Sideboard]`, or `[SharedLibrary]` with no sideboard). What
+decklists and the losses. Constructed is built in. A mode supplies a checked
+`FormatRules` value through `Format::new`. It specifies the seat range, starting
+life, zones, mulligan, deck roles and size limits, and commander damage limit.
+The opening hand size, hand limit, turn steps and land plays remain constants.
+`zones()` distinguishes per-player zones from a shared library and graveyard.
+`decks()` says which lists to expect, including commanders and companions. What
 a rollout needs of the format is copied into the state at the deal: whether the
 zones are shared is `Zones::mask` (§4.3), and no hot path reads the format. The
 rules read the starting life, opening hand, mulligan, first draw, hand limit,
@@ -1932,7 +1925,7 @@ below say how the engine carries it.
   that, so the zone rule is a byte of the state. A rule that only a shared game
   needs sits behind the mask or in a `#[cold]` function.
 
-**Commander** (`Format::COMMANDER`, CR 903) seats two to six players, each with
+**Commander** (CR 903) seats two to six players, each with
 a 100-card deck led by a commander, at 40 life. The format's `seats()` is a
 `SeatRange` (2 to 6 for constructed and Commander, exactly 2 for the shared
 deck), and `GameTable::for_seats` builds a table of that many seats; a table
@@ -2012,11 +2005,11 @@ hooks and side piles take the place of new kernel code where they can
 
 | Mode             | Values of `Format`                     | Still to build                                                                                                             |
 | ---------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Commander        | `Format::COMMANDER`                    | Nothing: built, as described above                                                                                         |
+| Commander        | `modules/commander`                    | Nothing: built, as described above                                                                                         |
 | Two-Headed Giant | Teams of two (`Teams` needs a variant) | Life shared by a team (life is per player); a shared turn; team blocks                                                     |
 | Planechase       | None                                   | A planar `DeckRole` variant; the planar die as a special action; plane and phenomenon cards as objects in the command zone |
 | Archenemy        | None                                   | `Teams` and `DeckRole` variants for one against many and a scheme deck; scheme cards                                       |
-| DanDân           | `Format::SHARED_DECK`                  | Nothing: built, as described above                                                                                         |
+| DanDân           | `modules/dandan`                       | Nothing: built, as described above                                                                                         |
 
 A subgame and a restart each take one starting player and carry no seat count,
 and the sideboard is per seat, keyed by `DeckRole::Sideboard`.
@@ -3175,11 +3168,10 @@ The human plays under the smart stops of §15 by default. A setting switches to
 the exact profile, which offers every priority. Milestone 1 offers a game
 against any one agent.
 
-**The deck choice.** A `StartRequest` names a deck by key
-(`vellum_protocol::DECKS`, which the New Game screen lists): one of the keys of
-`decks::TEST_DECKS`, or `forgetful-fish`; a request that names none plays a
-random one. Both players play it. `forgetful-fish` starts a game of
-`Format::SHARED_DECK` with `decks[0]` the 80-card shared list and `decks[1]` and
+**The deck choice.** A `StartRequest` names a mode and a deck by key.
+Constructed accepts a random deck and defaults to a mirror match. Other modes
+supply their deck lists and seat assignments. In Dandân, `decks[0]` holds the
+80-card shared list and the session leaves `decks[1]` and
 both sideboards empty; a fair deal, which compares two opening hands, is not
 offered for it. In a shared game `PlayerView::shared` holds the two shared piles
 (`library` and `graveyard`, bottom first) and both players' own `library` and

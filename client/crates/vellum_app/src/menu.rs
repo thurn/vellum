@@ -65,40 +65,22 @@ pub(super) fn installed() -> Result<&'static ModeMenu, &'static str> {
     static MENU: LazyLock<Result<ModeMenu, String>> = LazyLock::new(|| {
         let policy = Policy::read(POLICY).map_err(|error| format!("data/modules.json: {error}"))?;
         let mut available = vec![FormatPick::CONSTRUCTED];
-        available.extend(
-            policy
-                .legacy_built_in
+        static KEYS: LazyLock<Vec<Vec<&'static str>>> = LazyLock::new(|| {
+            MODES
                 .iter()
-                .filter_map(|id| FormatPick::find(id)),
-        );
-        if let Some(deck) = MODES
-            .iter()
-            .find(|mode| mode.id.as_str() == FormatPick::DANDAN.id())
-            .and_then(|mode| mode.decks.first())
-        {
-            available.push(FormatPick::dandan(deck.key));
-        }
-        if let Some(commander) = commander() {
-            available.push(commander);
+                .map(|mode| mode.decks.iter().map(|deck| deck.key).collect())
+                .collect()
+        });
+        for (mode, keys) in MODES.iter().zip(KEYS.iter()) {
+            if let Some(pick) = FormatPick::find(mode.id.as_str())
+                .and_then(|pick| pick.installed(keys, mode.format.seats().max))
+            {
+                available.push(pick);
+            }
         }
         Ok(policy.menu(&available))
     });
     MENU.as_ref().map_err(String::as_str)
-}
-
-fn commander() -> Option<FormatPick> {
-    static DECKS: LazyLock<Vec<&'static str>> = LazyLock::new(|| {
-        MODES
-            .iter()
-            .find(|mode| mode.id.as_str() == FormatPick::COMMANDER.id())
-            .into_iter()
-            .flat_map(|mode| mode.decks.iter().map(|deck| deck.key))
-            .collect()
-    });
-    let mode = MODES
-        .iter()
-        .find(|mode| mode.id.as_str() == FormatPick::COMMANDER.id())?;
-    (!DECKS.is_empty()).then(|| FormatPick::commander(&DECKS, mode.format.seats().max))
 }
 
 #[cfg(test)]

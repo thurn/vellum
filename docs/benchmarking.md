@@ -137,7 +137,7 @@ looks better.
 **The corpus** is in `engine/crates/vellum_bench/corpus/`: `lucca/<a>--<b>.json`
 for each of the 36 pairings of `lucca::DECKS` (the eight Legacy decks, the two
 deck keys in `lucca::PAIRINGS` order, mirrors included), and `dandan.json` for
-Dandân (`forgetful-fish` in `Format::SHARED_DECK`). Each file is
+Dandân (`forgetful-fish` in `Format::shared_deck()`). Each file is
 `{"fixture": "lucca-champion-decisions/v1", "decks": [...], "positions": [...]}`,
 and a position is a `Checkpoint` taken as a turn began, with its seed, turn and
 kind. The `lucca-corpus` example plays one game per pairing between two

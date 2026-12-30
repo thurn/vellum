@@ -145,12 +145,7 @@ impl Client {
         if let Some(seed) = given.get("seed").and_then(Value::as_str) {
             seed.clone_into(&mut form.seed);
         }
-        let commander = self
-            .features
-            .mode_menu
-            .find(start::FormatPick::COMMANDER.id())
-            .unwrap_or(start::FormatPick::COMMANDER);
-        self.update_start(&start::Message::Restore(form, commander));
+        self.update_start(&start::Message::Restore(form, self.features.mode_menu));
     }
 
     /// The element keyboard focus is on, if any: a focus target, or else the flat layer's

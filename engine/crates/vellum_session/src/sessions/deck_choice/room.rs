@@ -4,7 +4,7 @@ use super::{check_seats, decks, for_ante, invalid, owned, unknown_deck};
 use crate::{Format, SessionError, StartGame};
 use vellum_engine::CardTable;
 use vellum_module::{DeckRole, Mode, Play, SeatChoice, SplitMix64};
-use vellum_protocol::{COMMANDER_FORMAT, CONSTRUCTED_MODE, DANDAN_MODE, RANDOM_DECK};
+use vellum_protocol::{CONSTRUCTED_MODE, RANDOM_DECK};
 use vellum_protocol::{DECKS, SelectedMode};
 
 #[derive(Clone, Debug)]
@@ -24,8 +24,7 @@ impl PartialEq for RoomMode {
 impl Eq for RoomMode {}
 
 impl RoomMode {
-    /// Constructed is built in. Older clients also have named lists for the two
-    /// shipped modes until the app supplies their descriptors.
+    /// A room without an installed descriptor can only play Constructed.
     pub fn resolve(selected: &SelectedMode, rules: Option<&'static Mode>) -> Option<Self> {
         if let Some(mode) = rules {
             return (mode.id.as_str() == selected.id).then(|| Self {
@@ -35,15 +34,13 @@ impl RoomMode {
                 rules,
             });
         }
-        if selected.module.is_some() || !selected.options.is_empty() {
+        if selected.id != CONSTRUCTED_MODE
+            || selected.module.is_some()
+            || !selected.options.is_empty()
+        {
             return None;
         }
-        let (id, format) = match selected.id.as_str() {
-            CONSTRUCTED_MODE => (CONSTRUCTED_MODE, Format::CONSTRUCTED),
-            DANDAN_MODE => (DANDAN_MODE, Format::SHARED_DECK),
-            COMMANDER_FORMAT => (COMMANDER_FORMAT, Format::COMMANDER),
-            _ => return None,
-        };
+        let id = CONSTRUCTED_MODE;
         let keys = DECKS
             .iter()
             .filter(|deck| deck.mode_id == id)
@@ -51,7 +48,7 @@ impl RoomMode {
             .collect();
         Some(Self {
             id,
-            format,
+            format: Format::CONSTRUCTED,
             keys,
             rules,
         })
@@ -115,12 +112,13 @@ impl RoomMode {
         let start = if let Some(mode) = self.rules {
             StartGame::resolve_mode(cards, mode, selected, Play::Room, &picks, seed, agent)?
         } else {
-            self.named_start(&picks, seed, agent)?.checked(cards)?
+            self.constructed_start(&picks, seed, agent)?
+                .checked(cards)?
         };
         for_ante(start, ante)
     }
 
-    fn named_start(
+    fn constructed_start(
         &self,
         picks: &[SeatChoice<'_>],
         seed: u64,
@@ -133,32 +131,11 @@ impl RoomMode {
             .collect();
         let mut start = StartGame::table(self.format, seed, picks.len(), humans, agent);
         let host = picks[0].deck.ok_or_else(|| invalid("missing host deck"))?;
-        // Only AI seats advance the rotation. Solo Commander skips the host on
-        // every lap, while a room cycles through the entire menu.
-        let mut spare = self
-            .keys
-            .iter()
-            .copied()
-            .cycle()
-            .skip_while(|key| *key != host)
-            .skip(1);
-        let count = if self.shared() { 1 } else { picks.len() };
-        for (index, pick) in picks[..count].iter().enumerate() {
-            let key = match pick.deck {
-                Some(key) => key,
-                None if self.id == COMMANDER_FORMAT => spare.next().unwrap_or(host),
-                None => host,
-            };
+        for (index, pick) in picks.iter().enumerate() {
+            let key = pick.deck.unwrap_or(host);
             let deck = decks::named(key).ok_or_else(|| unknown_deck(key, false))?;
             start.decks[index] = owned(deck.list);
-            start.sideboards[index] = if deck.commanders.is_empty() {
-                owned(deck.sideboard)
-            } else {
-                deck.commanders
-                    .iter()
-                    .map(|&name| (1, name.to_owned()))
-                    .collect()
-            };
+            start.sideboards[index] = owned(deck.sideboard);
         }
         Ok(start)
     }

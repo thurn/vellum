@@ -102,7 +102,7 @@ impl GameTable {
         Self::from_lists(format, cards, lists, &[])
     }
 
-    /// A table for a Commander game ([`Format::COMMANDER`]) of as many seats as `decks` has
+    /// A table for a Commander game ([`Format::commander()`]) of as many seats as `decks` has
     /// decks, seat `i` playing the library `decks[i]` led by the commander `commanders[i]`, a
     /// list of one card, or of two that a partner ability pairs (see CR 702.124a). A commander
     /// is no card of its seat's library: it starts outside the game ([`GameTable::commander`]).

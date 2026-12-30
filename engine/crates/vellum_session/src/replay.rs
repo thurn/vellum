@@ -176,12 +176,16 @@ mod format_name {
     use serde::{Deserialize, Deserializer, Serializer};
     use vellum_engine::Format;
 
-    /// Each format a session plays, by the name a file gives it.
+    /// Frozen names for the rules recorded in existing replay files.
     const NAMES: [(&str, Format); 3] = [
         ("constructed", Format::CONSTRUCTED),
-        (vellum_protocol::DANDAN_MODE, Format::SHARED_DECK),
-        ("commander", Format::COMMANDER),
+        (vellum_protocol::DANDAN_MODE, Format::shared_deck()),
+        (vellum_protocol::COMMANDER_FORMAT, Format::commander()),
     ];
+
+    pub(super) fn known(id: &str) -> bool {
+        NAMES.iter().any(|&(name, _)| name == id)
+    }
 
     pub(super) fn id(format: Format) -> Option<&'static str> {
         NAMES
@@ -339,7 +343,11 @@ impl Entry {
         let find_card =
             |owner: Seat, card: &str, verb: &str| -> Result<LargeCardIx, SessionError> {
                 // In a shared-deck game, both players draw from the single deck stored at seat 0.
-                let deck_owner = if t.format() == Format::SHARED_DECK {
+                let deck_owner = if t
+                    .format()
+                    .decks()
+                    .contains(&vellum_module::DeckRole::SharedLibrary)
+                {
                     Seat::P0
                 } else {
                     owner

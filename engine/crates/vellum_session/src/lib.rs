@@ -39,8 +39,8 @@ pub use session::{Progress, THREAD as SESSION_THREAD};
 pub use sessions::{
     AbandonOutcome, InspectSnapshot, InspectState, OpenDecisionSummary, PauseError, PauseGuard,
     Resumed, Rewound, RoomMode, SaveGeneration, SaveInfo, SessionStatus, Sessions, SnapshotPhase,
-    ThreadState, check_resume, inspect_replay_file, list_saves, newest_save, start_commander,
-    start_game, start_match,
+    ThreadState, check_resume, inspect_replay_file, list_saves, newest_save, start_game,
+    start_match,
 };
 pub use vellum_engine::{Format, Seat};
 use vellum_engine::{GameTable, Small, State};
@@ -58,7 +58,7 @@ use vellum_search::GameAgent;
 pub struct StartGame {
     /// The game's seed; each agent's is derived from it.
     pub seed: u64,
-    /// The rules the game starts with. In a shared-deck game ([`Format::SHARED_DECK`]) `decks[0]`
+    /// The rules the game starts with. In a shared-deck game, `decks[0]`
     /// is the shared list, and `decks[1]` and both sideboards are empty.
     pub format: Format,
     /// Each seat's decklist, seat `i` playing `decks[i]`: (count, card name). The game seats

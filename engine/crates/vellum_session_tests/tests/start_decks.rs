@@ -39,7 +39,7 @@ fn no_opponent_deck_plays_the_mirror() {
 #[test]
 fn a_shared_deck_ignores_the_opponent_deck() {
     let start = start_match("forgetful-fish", Some(RANDOM_DECK), "greedy", 1).unwrap();
-    assert_eq!(start.format, Format::SHARED_DECK);
+    assert_eq!(start.format, Format::shared_deck());
     assert_eq!(start.decks, [list("forgetful-fish"), Vec::new()]);
 }
 

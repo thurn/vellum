@@ -10,6 +10,7 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use vellum_cards::CARDS;
+use vellum_module::{Deck, DeckList, DeckRole, Format, Mode};
 use vellum_session::prompt::ButtonKind;
 use vellum_session::protocol::{ObjectView, SHARED_PILE_SIDE, Side, ZoneName};
 use vellum_session::script::{Act, Fact};
@@ -17,6 +18,18 @@ use vellum_session::{
     CandidateIndex, Game, GameUpdate, PlayerView, ReplayFile, SessionId, Sessions, StartRequest,
     Status,
 };
+
+const SHARED: Mode = Mode::new(
+    vellum_protocol::DANDAN_MODE,
+    Format::shared_deck(),
+    &[Deck {
+        key: "forgetful-fish",
+        lists: &[DeckList {
+            role: DeckRole::SharedLibrary,
+            cards: vellum_card_names::decks::FORGETFUL_FISH,
+        }],
+    }],
+);
 
 /// A kind of move on the shared piles a script showed, from either seat.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -133,7 +146,7 @@ fn play(seed: u32, moves: &mut Seen) -> (PlayerView, ReplayFile) {
         work: None,
         ante: false,
     };
-    let session = sessions.start(&request).unwrap();
+    let session = sessions.start_mode(&request, &SHARED).unwrap();
     let mut answers = 0u32;
     let last = loop {
         let update = next(&updates);
@@ -174,7 +187,7 @@ fn a_requested_shared_game_plays_to_its_end_and_replays() {
     for seed in 1..=3 {
         let (last, replay) = play(seed, &mut seen);
         assert!(
-            replay.format == vellum_session::Format::SHARED_DECK,
+            replay.format == vellum_session::Format::shared_deck(),
             "seed {seed}: the replay records the format"
         );
         let dir =
@@ -414,22 +427,10 @@ fn free_mulligan_button_and_revealed_hand_showcase() {
 
 #[test]
 fn mode_assigns_the_shared_library_once_and_fits_small() {
-    use vellum_card_names::decks::FORGETFUL_FISH;
-    use vellum_module::{Deck, DeckList, DeckRole, Format, Mode, Play, Seat, SeatChoice};
+    use vellum_module::{Seat, SeatChoice};
     use vellum_protocol::{DANDAN_MODE, SelectedMode};
-    use vellum_session::{StartGame, perturb::Dealt, start_game};
+    use vellum_session::{RoomMode, perturb::Dealt, start_game};
 
-    let mode = Mode::new(
-        DANDAN_MODE,
-        Format::SHARED_DECK,
-        &[Deck {
-            key: "forgetful-fish",
-            lists: &[DeckList {
-                role: DeckRole::SharedLibrary,
-                cards: FORGETFUL_FISH,
-            }],
-        }],
-    );
     let selected = SelectedMode {
         id: DANDAN_MODE.into(),
         options: std::collections::BTreeMap::new(),
@@ -447,8 +448,12 @@ fn mode_assigns_the_shared_library_once_and_fits_small() {
             deck: None,
         },
     ];
-    let start =
-        StartGame::resolve_mode(&CARDS, &mode, &selected, Play::Room, &seats, 7, "greedy").unwrap();
+    assert!(RoomMode::resolve(&selected, None).is_none());
+    let room = RoomMode::resolve(&selected, Some(&SHARED)).unwrap();
+    assert!(!room.offers(vellum_protocol::RANDOM_DECK));
+    let start = room
+        .start(&CARDS, &selected, &seats, 7, "greedy", false)
+        .unwrap();
     assert_eq!(start, start_game("forgetful-fish", "greedy", 7).unwrap());
     assert!(matches!(
         ReplayFile::dealt(&start).setup(&CARDS).unwrap().1,

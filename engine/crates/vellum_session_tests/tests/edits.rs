@@ -549,7 +549,7 @@ fn start_shared_deck_game(seed: u64) -> Game {
     ];
     let start = StartGame {
         seed,
-        format: Format::SHARED_DECK,
+        format: Format::shared_deck(),
         decks: vec![deck, Vec::new()],
         humans: vec![Seat::P0],
         agents: StartGame::others(2, &[Seat::P0], "random"),
