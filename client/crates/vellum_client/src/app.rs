@@ -79,7 +79,7 @@ impl AppModes {
             .filter_map(|entry| entry.words)
             .collect();
         if !sources.is_empty() {
-            client.set_module_words(sources);
+            client.set_words(client.words().with_modules(&sources));
         }
     }
 }
