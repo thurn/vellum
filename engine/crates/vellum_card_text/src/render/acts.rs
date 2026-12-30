@@ -268,7 +268,7 @@ pub(super) fn act_object(acts: Acts, subject: Subject) -> &'static str {
         (false, false) if aimed && acts.has(Act::ActivatesAbility) => "that ability",
         // "Copy that ability", of an ability of the creature this is attached to.
         (false, false)
-            if subject == Subject::AttachedTo && acts.has(Act::ActivatesAbility) =>
+            if matches!(subject, Subject::AttachedTo) && acts.has(Act::ActivatesAbility) =>
         {
             "that ability"
         }
