@@ -1,13 +1,16 @@
 //! The build products a check's command holds while it runs.
 
+use std::cell::Cell;
 use std::fs::File;
 use std::io;
 use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
+use ignite_core::traits::Yields;
+
 use super::OpenTree;
 use super::products::Access;
-use crate::build::{OutputLocks, Use, hold_outputs_saying, holders, programs};
+use crate::build::{OutputLocks, Use, hold_outputs_saying, holders, programs, repair, try_outputs};
 use crate::server::Context;
 
 pub(crate) struct Products {
@@ -58,6 +61,125 @@ pub(super) fn tests_started(hold: &Mutex<Hold>) {
     }
 }
 
+/// The shared crates that [`tests_started`] lets builds add to now.
+fn lent_crates(hold: &Mutex<Hold>) -> Option<Vec<String>> {
+    let hold = hold.lock().unwrap_or_else(PoisonError::into_inner);
+    match &hold.held.as_ref()?.how {
+        Use::Kept(crates) | Use::KeptReplace(crates) => Some(crates.clone()),
+        _ => None,
+    }
+}
+
+/// Undoes [`tests_started`] with `again`, the locks of the crates.
+fn crates_back(hold: &Mutex<Hold>, again: OutputLocks) {
+    let mut hold = hold.lock().unwrap_or_else(PoisonError::into_inner);
+    let hold = &mut *hold;
+    let (Some(uses), Some(outputs)) = (&mut hold.held, &mut hold.outputs) else {
+        return;
+    };
+    uses.how = match &uses.how {
+        Use::Kept(crates) => Use::Cargo(crates.clone()),
+        Use::KeptReplace(crates) => Use::ReplaceBut(crates.clone()),
+        _ => return,
+    };
+    outputs.join(again);
+    if let Some(record) = &mut hold.record {
+        record.update(&uses.directories, &uses.how);
+    }
+}
+
+/// Undoes [`tests_started`], after the builds that add to the crates have ended.
+fn hold_crates_again(
+    hold: &Mutex<Hold>,
+    tree: &Path,
+    family: &str,
+    stopped: &dyn Fn() -> bool,
+) -> io::Result<()> {
+    if let Some(crates) = lent_crates(hold) {
+        let how = Use::Read;
+        let again = hold_outputs_saying(tree, Some(&crates), &how, family, &|| None, stopped)?;
+        crates_back(hold, again);
+    }
+    Ok(())
+}
+
+/// Lets builds of other products add to the crates a Cargo command shares while it waits for
+/// cores. Its Cargo has not started, so it uses nothing there yet. On December 29, 2026 the
+/// client's build waited 332 s for an engine test command that had itself waited 311 s for
+/// cores. The command keeps its product's own directories and keeps the crates from deletion.
+pub(crate) struct Queued<'a> {
+    pub(super) hold: &'a Mutex<Hold>,
+    tree: &'a Path,
+    family: &'a str,
+    stop: Option<super::execute::Stop<'a>>,
+    /// The crates are lent, so the command has not started.
+    lent: Cell<bool>,
+    /// A build that ran meanwhile ended partway and left damaged crates.
+    damaged: Cell<bool>,
+}
+
+impl Queued<'_> {
+    /// Whether the command never started, because it could not have its crates back or was
+    /// stopped first. It then left nothing unfinished in its directories.
+    pub(crate) fn never_started(&self) -> bool {
+        self.lent.get()
+    }
+
+    /// Whether the command has to be prepared again, once damaged crates have been cleared.
+    pub(crate) fn damaged(&self) -> bool {
+        self.damaged.get()
+    }
+
+    /// Whether the crates are held again and fit for Cargo.
+    fn ready(&self) -> bool {
+        let suspect = (self.hold.lock().unwrap_or_else(PoisonError::into_inner))
+            .held
+            .as_ref()
+            .is_some_and(|held| {
+                let mut directories = held.directories.iter();
+                directories.any(|dir| repair::is_suspect(&self.tree.join(dir)))
+            });
+        self.damaged.set(suspect);
+        self.lent.set(suspect);
+        !suspect
+    }
+}
+
+impl Yields for Queued<'_> {
+    fn give_up(&self) {
+        if holds_crates(self.hold) {
+            tests_started(self.hold);
+            self.lent.set(true);
+        }
+    }
+
+    fn take_back(&self) -> bool {
+        if !self.lent.get() {
+            return true;
+        }
+        if let Some(crates) = lent_crates(self.hold) {
+            // An error is met again, and reported, by `wait_for_turn`.
+            let Ok(Some(again)) = try_outputs(self.tree, Some(&crates), &Use::Read) else {
+                return false;
+            };
+            crates_back(self.hold, again);
+        }
+        self.ready()
+    }
+
+    fn wait_for_turn(&self) -> bool {
+        let gone = crate::steps::leave::canceller();
+        let stopped = || super::execute::stopped(self.stop) || gone();
+        match hold_crates_again(self.hold, self.tree, self.family, &stopped) {
+            Ok(()) => self.ready(),
+            Err(error) => {
+                eprintln!("ignite: {} cannot run Cargo: {error}", self.family);
+                false
+            }
+        }
+    }
+}
+
 /// The output directories a command holds.
 struct HeldOutputs {
     directories: Vec<String>,
@@ -75,9 +197,10 @@ pub(super) struct Repairs<'a> {
 }
 
 impl Repairs<'_> {
-    /// The hold of the command about to run, for [`tests_started`].
-    pub(super) fn hold(&self) -> Option<&Mutex<Hold>> {
-        self.products.as_deref().map(|products| &products.hold)
+    /// The hold of the command about to run, for its wait for cores and [`tests_started`].
+    pub(super) fn queued<'b>(&'b self, tree: &'b OpenTree, family: &'b str) -> Option<Queued<'b>> {
+        let products = self.products.as_deref()?;
+        Some(products.queued(&tree.path, family, self.stop))
     }
 
     /// Before Cargo runs once more for the same products: waits for a build that adds to their
@@ -120,6 +243,27 @@ impl Products {
         tests_started(&self.hold);
     }
 
+    fn queued<'a>(
+        &'a self,
+        tree: &'a Path,
+        family: &'a str,
+        stop: Option<super::execute::Stop<'a>>,
+    ) -> Queued<'a> {
+        Queued {
+            hold: &self.hold,
+            tree,
+            family,
+            stop,
+            lent: Cell::new(false),
+            damaged: Cell::new(false),
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn queued_for_test<'a>(&'a self, tree: &'a Path, family: &'a str) -> Queued<'a> {
+        self.queued(tree, family, None)
+    }
+
     /// Undoes [`tests_started`], after the builds that add to the crates have ended.
     pub(crate) fn hold_crates_again(
         &mut self,
@@ -127,23 +271,7 @@ impl Products {
         family: &str,
         stopped: &dyn Fn() -> bool,
     ) -> io::Result<()> {
-        let hold = self.hold();
-        let (Some(uses), Some(outputs)) = (&mut hold.held, &mut hold.outputs) else {
-            return Ok(());
-        };
-        let (crates, next) = match &uses.how {
-            Use::Kept(crates) => (crates.clone(), Use::Cargo(crates.clone())),
-            Use::KeptReplace(crates) => (crates.clone(), Use::ReplaceBut(crates.clone())),
-            _ => return Ok(()),
-        };
-        let how = Use::Read;
-        let again = hold_outputs_saying(tree, Some(&crates), &how, family, &|| None, stopped)?;
-        outputs.join(again);
-        uses.how = next;
-        if let Some(record) = &mut hold.record {
-            record.update(&uses.directories, &uses.how);
-        }
-        Ok(())
+        hold_crates_again(&self.hold, tree, family, stopped)
     }
 
     /// Makes a Cargo command that shares a directory of compiled crates hold it alone, so that

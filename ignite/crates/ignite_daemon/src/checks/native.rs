@@ -9,7 +9,7 @@ use ignite_core::protocol::{
     hub::{CachedResult, CheckState, ExplorationFind, IncompleteReason, RunStage, output_tail},
 };
 use ignite_core::tipround::native;
-use ignite_core::traits::{CommandSpec, Error, Launcher, Reserve, Result, RunResult};
+use ignite_core::traits::{CommandSpec, Error, Launcher, Reserve, Result, RunResult, Yields};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -605,6 +605,14 @@ impl Launcher for Meter {
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
         self.charge(self.launcher.run_until(spec, cancelled))
     }
+    fn run_until_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
+        self.charge(self.launcher.run_until_yielding(spec, held, cancelled))
+    }
 }
 
 /// A late platform check gets up to `cores` of the cores kept for tip rounds, one while a round
@@ -635,6 +643,15 @@ impl Launcher for Reserved {
     }
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
         self.launcher.run_until(&self.spec(spec), cancelled)
+    }
+    fn run_until_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
+        self.launcher
+            .run_until_yielding(&self.spec(spec), held, cancelled)
     }
 }
 

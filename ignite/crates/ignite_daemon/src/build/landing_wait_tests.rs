@@ -1,6 +1,8 @@
 //! Landings can build while a speculative build uses independent outputs.
 
+use super::holder_tests::{ensure, landing, sharing_units, until_said};
 use super::*;
+use crate::build::{Use, try_outputs};
 
 struct Room;
 
@@ -470,5 +472,119 @@ fn a_program_builds_when_the_only_bundle_predates_an_edit() {
         ));
         assert_eq!(f.launched_builds(), 2);
         assert_eq!(programs_tests::tool_contents_for_check(&path), "repaired");
+    }
+}
+
+/// Whether `how` could use `directory` of the fixture's tree now.
+fn free(f: &Fixture, directory: &str, how: &Use) -> bool {
+    let directories = names(&[directory]);
+    let tried = try_outputs(&f.dir, Some(&directories), how).unwrap();
+    tried.is_some()
+}
+
+/// The Cargo command of a check, for [`TestLauncher::wait_for_cores`].
+fn cargo_test(f: &Fixture) -> CommandSpec {
+    CommandSpec {
+        args: names(&["cargo", "test"]),
+        cwd: f.dir.clone(),
+        env: Vec::new(),
+        class: ignite_core::protocol::Class::Land,
+        cores: 8,
+        resources: Vec::new(),
+        grows: false,
+        tree: None,
+        ticket: None,
+        hang_limit_s: None,
+        reserve: None,
+    }
+}
+
+/// On December 29, 2026 the engine tests of one session waited 311 s for cores while they held
+/// the crates they share with the client. The client's build waited 332 s for them. Its product
+/// writes nothing else that the tests use, and their Cargo had not started.
+#[test]
+fn a_check_queued_for_cores_lends_the_shared_crates_to_another_products_build() {
+    let (f, clock, steps) = sharing_units("queued-check");
+    let (engine, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+    let adds = Use::AddTo(names(&["units"]));
+    thread::scope(|scope| {
+        let (f, engine) = (&f, &engine);
+        let (ran, started) = std::sync::mpsc::channel();
+        let (finish, finished) = std::sync::mpsc::channel::<()>();
+        let check = scope.spawn(move || {
+            let _entered = engine.enter();
+            let rust = crate::checks::cargo_runner(&f.dir, "rust", "app/out", true);
+            let queued = rust.queued_for_test(&f.dir, "rust");
+            let started = (f.launcher).wait_for_cores(&cargo_test(f), &queued);
+            ran.send((started.is_ok(), queued.never_started())).unwrap();
+            finished.recv().unwrap();
+        });
+        f.launcher.wait_for(|s| s.queued == 1);
+        f.launcher.with(|s| s.cores_busy = false);
+        let build = ensure(f, &client, "fixed");
+        f.launcher.wait_for(|s| s.active == 1);
+        assert_eq!(client.waited_for("outputs-in-use"), None);
+        // The programs the check is about to run stay as they are, and no crate is deleted.
+        assert!(!free(f, "app/out", &Use::Replace));
+        assert!(!free(f, "units", &Use::Replace));
+
+        // The cores come while the build still writes the crates, and go back.
+        f.launcher.with(|s| s.granted = 1);
+        f.launcher.wait_for(|s| s.returned == 1);
+        until_said(engine, "land L-2 (the build of fixed");
+        clock.advance(16.0);
+        assert!(started.try_recv().is_err());
+        f.launcher.release_one();
+        assert!(matches!(build.join().unwrap(), BuildResult::Built { .. }));
+        assert_eq!(started.recv().unwrap(), (true, false));
+
+        // Now its Cargo runs, and keeps builds out as before.
+        assert!(!free(f, "units", &adds));
+        finish.send(()).unwrap();
+        check.join().unwrap();
+    });
+    assert!(free(&f, "units", &adds));
+}
+
+/// The build that used the lent crates may end partway, or the check may be stopped while it
+/// waits for them. Its command must not start on what is there then.
+#[test]
+fn a_check_does_not_start_on_damaged_crates_or_after_a_stop() {
+    for stops in [false, true] {
+        let (f, _, steps) = sharing_units(if stops { "lent-stop" } else { "lent-damage" });
+        fs::create_dir_all(f.dir.join("units")).unwrap();
+        let (engine, client) = (landing(&steps, "L-1"), landing(&steps, "L-2"));
+        thread::scope(|scope| {
+            let (f, engine) = (&f, &engine);
+            let check = scope.spawn(move || {
+                let _entered = engine.enter();
+                let rust = crate::checks::cargo_runner(&f.dir, "rust", "app/out", true);
+                let queued = rust.queued_for_test(&f.dir, "rust");
+                let started = (f.launcher).wait_for_cores(&cargo_test(f), &queued);
+                assert!(!free(f, "app/out", &Use::Replace));
+                (started.is_ok(), queued.never_started(), queued.damaged())
+            });
+            f.launcher.wait_for(|s| s.queued == 1);
+            f.launcher.with(|s| {
+                s.cores_busy = false;
+                s.failing = Some((None, false));
+            });
+            let build = ensure(f, &client, "fixed");
+            f.launcher.wait_for(|s| s.active == 1);
+            f.launcher.with(|s| s.granted = 1);
+            f.launcher.wait_for(|s| s.returned == 1);
+            if stops {
+                engine.request_stop().unwrap();
+                assert_eq!(check.join().unwrap(), (false, true, false));
+                f.launcher.release_one();
+            } else {
+                f.launcher.release_one();
+                assert_eq!(check.join().unwrap(), (false, true, true));
+            }
+            let failed = build.join().unwrap();
+            assert!(matches!(failed, BuildResult::Failed { .. }), "{failed:?}");
+        });
+        assert!(free(&f, "app/out", &Use::Replace));
+        assert!(free(&f, "units", &Use::Replace));
     }
 }

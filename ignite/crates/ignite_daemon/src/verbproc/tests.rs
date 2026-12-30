@@ -63,7 +63,7 @@ impl Scratch {
 
     /// Writes the result of the command the fake daemon starts for `handle`'s `counter`th
     /// request, as its supervisor would once the command ended with `exit`.
-    fn finish_run(&self, handle: &Handle, counter: u64, exit: i32) {
+    pub(super) fn finish_run(&self, handle: &Handle, counter: u64, exit: i32) {
         let dir = self.runs().join(format!("{handle}-{counter}"));
         fs::create_dir_all(&dir).unwrap();
         let result = ResultFile {

@@ -51,6 +51,7 @@
 mod activity;
 mod builds;
 mod cores;
+mod handoff;
 mod landing;
 mod runs;
 #[cfg(test)]
@@ -67,7 +68,7 @@ use rusqlite::Connection;
 use ignite_core::ids::{Commit, Handle, TreeId};
 use ignite_core::protocol::host::{Hello, MAX_BLOCK_S, RequestId, RunReply};
 use ignite_core::time::Timestamp;
-use ignite_core::traits::{Builds, Clock, CommandSpec, Result};
+use ignite_core::traits::{Builds, Clock, CommandSpec, Result, Yields};
 
 use crate::handles::Handles;
 use crate::server::Registry;
@@ -82,12 +83,14 @@ pub use runs::SupervisedStarter;
 pub trait RunStarter: Send + Sync {
     /// Waits for the command's grant, queued as first asked for at `since`, starts it and
     /// returns its run directory once its supervisor runs; `None` when `cancelled` turned true
-    /// first. The grant is held until the command finishes.
+    /// first. The grant is held until the command finishes. The command waits for the grant
+    /// without `held`.
     fn begin(
         &self,
         spec: &CommandSpec,
         since: Timestamp,
         cancelled: &dyn Fn() -> bool,
+        held: Option<&dyn Yields>,
     ) -> std::io::Result<Option<PathBuf>>;
     /// The run directory a `host-run` call with this request ID started, by this daemon or an
     /// earlier one, finished or not.
@@ -253,6 +256,10 @@ struct Pending<T> {
 
 struct PendingState<T> {
     outcome: Option<T>,
+    /// What the verb process has to do before there can be an outcome (see [`handoff`]).
+    notice: Option<T>,
+    /// The verb process does not want its command started with these cores.
+    withdrawn: bool,
     /// When the verb process last asked about it.
     asked: std::time::Instant,
     /// When the outcome was set.
@@ -401,6 +408,8 @@ impl<T: Clone> Pending<T> {
         Arc::new(Pending {
             state: Mutex::new(PendingState {
                 outcome: None,
+                notice: None,
+                withdrawn: false,
                 asked: now,
                 settled: None,
             }),
@@ -409,15 +418,15 @@ impl<T: Clone> Pending<T> {
         })
     }
 
-    /// Waits at most `block` for the outcome, recording that the verb process asked.
+    /// Waits at most `block` for the outcome or a notice, recording that the verb process asked.
     fn wait(&self, block: Duration) -> Option<T> {
         let mut state = crate::handles::lock(&self.state);
         state.asked = std::time::Instant::now();
         let (state, _) = self
             .changed
-            .wait_timeout_while(state, block, |s| s.outcome.is_none())
+            .wait_timeout_while(state, block, |s| s.outcome.is_none() && s.notice.is_none())
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        state.outcome.clone()
+        state.outcome.clone().or_else(|| state.notice.clone())
     }
 
     fn settle(&self, outcome: T) {

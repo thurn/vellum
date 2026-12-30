@@ -179,6 +179,7 @@ impl RunStarter for Commands {
         spec: &CommandSpec,
         _since: Timestamp,
         _cancelled: &dyn Fn() -> bool,
+        _held: Option<&dyn ignite_core::traits::Yields>,
     ) -> io::Result<Option<PathBuf>> {
         let mut begun = lock(&self.begun);
         let dir = self.runs.join(format!("run-{}", begun.len() + 1));

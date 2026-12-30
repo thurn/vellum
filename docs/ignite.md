@@ -1570,7 +1570,13 @@ Rules for trees:
   a build that repairs damaged crates, or clears what a stopped build left,
   waits for it. Before the command runs Cargo again, for a failed test or a
   second batch, it waits for the builds that have started meanwhile. So the
-  client's build does not wait for engine tests that are only running. A command
+  client's build does not wait for engine tests that are only running. The
+  command also lets those builds in while it is queued for cores, because its
+  Cargo has not started. When its cores come, it takes the crates back before it
+  starts. If a build is adding to them, it returns the cores, waits for the build
+  and asks again from its first place in the queue. A verb process holds these
+  locks while the daemon holds the queue, so `host-run` has two answers for this:
+  `lend` and `granted` (`host/handoff.rs`). A listing keeps its crates. A command
   that finds a product out of date once it has the locks takes every directory
   alone, and so does one that has to clear a damaged build there. A shell's
   Cargo command could write anywhere, so it holds the whole tree. One lock for

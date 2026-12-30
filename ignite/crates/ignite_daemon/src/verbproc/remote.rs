@@ -12,12 +12,12 @@ use ignite_core::protocol::Class;
 use ignite_core::protocol::Usage;
 use ignite_core::protocol::host::{
     BorrowCores, Build, BuildReply, BuildWho, Command, ExpressBuild, ExpressBuildStage,
-    HostCall as _, LeaseLanding, LeaseLandingReply, ReleaseLanding, RequestIds, ReturnCores, Run,
-    RunReply, Selected,
+    HostCall as _, LeaseLanding, LeaseLandingReply, Outputs, ReleaseLanding, RequestIds,
+    ReturnCores, Run, RunReply, Selected,
 };
 use ignite_core::traits::{
     BuildFor, BuildResult, Builds, Clock, CommandSpec, Error, Launcher, PendingGuard, Result,
-    RunResult,
+    RunResult, Yields,
 };
 
 use super::link::Link;
@@ -114,40 +114,77 @@ impl RemoteLauncher {
             hung: false,
         }
     }
-}
 
-impl Launcher for RemoteLauncher {
-    fn cores_wanted(&self) -> bool {
-        self.0.link.cores_wanted()
-    }
-
-    fn run(&self, spec: &CommandSpec) -> RunResult {
-        self.run_until(spec, &|| false)
-    }
-
-    fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
+    /// Runs `spec`'s command, waiting for its cores without `held` (see `crate::host::handoff`).
+    fn run_with(
+        &self,
+        spec: &CommandSpec,
+        held: Option<&dyn Yields>,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
         let remote = &self.0;
-        let call = Run {
+        let mut call = Run {
             handle: remote.link.handle().clone(),
             request_id: remote.ids.next(),
             first_asked_at: remote.clock.now(),
             spec: Command::from(spec),
+            outputs: held.map(|_| Outputs::Held),
         };
         let counter = call.request_id.counter().to_string();
         let mut wait = ShownWait::default();
         let run = loop {
             if steps::stop_requested() || cancelled() {
+                if call.outputs == Some(Outputs::Lent) {
+                    // Its cores may come at any moment and would wait for this process.
+                    call.outputs = Some(Outputs::Busy);
+                    let _ = remote.link.run(&call);
+                }
                 return self.failed(&counter, "the command was not started: it was cancelled");
             }
-            match remote.link.run(&call) {
-                Ok(RunReply::Started { run }) => break run,
-                Ok(RunReply::Waiting { what }) => wait.show(what),
-                Ok(RunReply::Refused { reason }) => {
+            match (remote.link.run(&call), held) {
+                (Ok(RunReply::Started { run }), _) => {
+                    // A daemon rolled back to a release that lends nothing starts it unasked.
+                    if let (Some(Outputs::Lent), Some(held)) = (call.outputs, held)
+                        && !held.take_back()
+                    {
+                        held.wait_for_turn();
+                    }
+                    break run;
+                }
+                (Ok(RunReply::Lend { what }), Some(held)) => {
+                    held.give_up();
+                    call.outputs = Some(Outputs::Lent);
+                    wait.show(what);
+                }
+                (Ok(RunReply::Granted), Some(held)) => {
+                    if held.take_back() {
+                        call.outputs = Some(Outputs::Held);
+                        continue;
+                    }
+                    call.outputs = Some(Outputs::Busy);
+                    if let Err(error) = remote.link.run(&call) {
+                        return self.failed(&counter, &format!("cannot reach the daemon: {error}"));
+                    }
+                    wait = ShownWait::default();
+                    if !held.wait_for_turn() {
+                        return self.failed(
+                            &counter,
+                            "the command was not started: its build outputs were not free",
+                        );
+                    }
+                    call.outputs = Some(Outputs::Held);
+                }
+                (Ok(RunReply::Waiting { what } | RunReply::Lend { what }), _) => wait.show(what),
+                (Ok(RunReply::Granted), None) => {
+                    return self
+                        .failed(&counter, "the daemon asked for outputs it was not offered");
+                }
+                (Ok(RunReply::Refused { reason }), _) => {
                     // The daemon may have stopped this verb before the mirror thread polled.
                     let _ = remote.link.poll();
                     return self.failed(&counter, &format!("the daemon refused it: {reason}"));
                 }
-                Err(error) => {
+                (Err(error), _) => {
                     return self.failed(&counter, &format!("cannot reach the daemon: {error}"));
                 }
             }
@@ -161,6 +198,29 @@ impl Launcher for RemoteLauncher {
             let _ = remote.link.poll();
         }
         result
+    }
+}
+
+impl Launcher for RemoteLauncher {
+    fn cores_wanted(&self) -> bool {
+        self.0.link.cores_wanted()
+    }
+
+    fn run(&self, spec: &CommandSpec) -> RunResult {
+        self.run_until(spec, &|| false)
+    }
+
+    fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
+        self.run_with(spec, None, cancelled)
+    }
+
+    fn run_until_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
+        self.run_with(spec, Some(held), cancelled)
     }
 }
 

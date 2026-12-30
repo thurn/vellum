@@ -111,6 +111,18 @@ pub trait Launcher: Send + Sync {
         self.run(spec)
     }
 
+    /// [`Launcher::run_until`], giving up `held` while the command waits for cores, as
+    /// [`Launcher::run_yielding`] does.
+    fn run_until_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
+        let _ = held;
+        self.run_until(spec, cancelled)
+    }
+
     /// Whether a command waits for cores on this machine now, so that optional work should give
     /// its own back. A launcher that cannot tell says yes.
     fn cores_wanted(&self) -> bool {

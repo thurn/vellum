@@ -26,7 +26,7 @@ use ignite_core::ids::TreeId;
 use ignite_core::manifest::Family;
 use ignite_core::traits::{CommandSpec, Error, Result, RunResult};
 
-use super::holds::{self, Hold};
+use super::holds::{self, Queued};
 use super::{CheckRun, Checks, OpenTree};
 use crate::build::{DiskRoom, NativeRoom, outputs_overlap};
 use crate::server::Context;
@@ -439,22 +439,24 @@ impl Checks {
     }
 
     /// Runs a family's `run` command, ending it when the disk is nearly full. Once a test
-    /// process has ended, Cargo has too, and builds may add to the crates of `hold`.
+    /// process has ended, Cargo has too, and builds may add to the crates of `queued`. They may
+    /// do so too while the command waits for cores.
     pub(super) fn run_watched(
         &self,
         ctx: &Context,
         spec: &CommandSpec,
         family: &str,
-        hold: Option<&Mutex<Hold>>,
+        queued: Option<&Queued<'_>>,
     ) -> RunResult {
         let room = self.command_room.get();
-        let narrows = hold
-            .filter(|hold| holds::holds_crates(hold))
+        let queued = queued.filter(|queued| holds::holds_crates(queued.hold));
+        let narrows = queued
+            .map(|queued| queued.hold)
             .zip(super::units::env_units_file(&spec.env));
-        if room.is_none() && narrows.is_none() {
+        if room.is_none() && queued.is_none() {
             return ctx.launcher.run(spec);
         }
-        ctx.launcher.run_until(spec, &|| {
+        let cancelled = || {
             if let Some((hold, units)) = &narrows
                 && holds::holds_crates(hold)
                 && super::units::ran_a_test(units)
@@ -462,7 +464,11 @@ impl Checks {
                 holds::tests_started(hold);
             }
             room.is_some_and(|room| room.must_stop(spec.tree.as_ref(), family))
-        })
+        };
+        match queued {
+            Some(queued) => (ctx.launcher).run_until_yielding(spec, queued, &cancelled),
+            None => ctx.launcher.run_until(spec, &cancelled),
+        }
     }
 
     /// Whether `output` is of a command that did not end well while the disk was full. What it

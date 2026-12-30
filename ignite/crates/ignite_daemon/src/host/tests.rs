@@ -23,7 +23,7 @@ use ignite_core::protocol::host::{
     RequestId, Run, RunReply, Selected, StepUpdate, decode_reply, encode_request,
 };
 use ignite_core::time::Timestamp;
-use ignite_core::traits::{BuildResult, CommandSpec, Result};
+use ignite_core::traits::{BuildResult, CommandSpec, Result, Yields};
 use ignite_os::hostcpu::HostCpu;
 use ignite_store::local::{handle_stops, handles as handle_store, rows};
 
@@ -104,10 +104,22 @@ impl RunStarter for Starter {
         spec: &CommandSpec,
         since: Timestamp,
         cancelled: &dyn Fn() -> bool,
+        held: Option<&dyn Yields>,
     ) -> io::Result<Option<PathBuf>> {
         if let Some(scheduler) = &self.scheduler {
-            let Some(grant) = scheduler.acquire_since(&grant_request(spec), since, cancelled)
-            else {
+            let grant = |cancelled: &dyn Fn() -> bool| {
+                scheduler.acquire_since(&grant_request(spec), since, cancelled)
+            };
+            let granted = held.and_then(|_| grant(&|| true)).or_else(|| {
+                held.inspect(|held| held.give_up());
+                let granted = grant(cancelled)?;
+                if held.is_none_or(Yields::take_back) {
+                    return Some(granted);
+                }
+                scheduler.release(&granted);
+                None
+            });
+            let Some(grant) = granted else {
                 return Ok(None);
             };
             lock(&self.grants).push(grant);
@@ -344,6 +356,7 @@ fn run_call(handle: &Handle, counter: u64, asked: Timestamp) -> Run {
             hang_limit_s: None,
             reserve: None,
         },
+        outputs: None,
     }
 }
 
@@ -796,5 +809,7 @@ fn a_verb_adopted_after_a_restart_ages_from_its_handle_and_says_its_step_is_not_
 
 #[path = "builds_tests.rs"]
 mod builds;
+#[path = "handoff_tests.rs"]
+mod handoff;
 #[path = "waits_tests.rs"]
 mod waits;

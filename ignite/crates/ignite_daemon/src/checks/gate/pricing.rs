@@ -15,7 +15,7 @@ use ignite_core::protocol::Usage;
 use ignite_core::protocol::hub::CheckState;
 use ignite_core::score::BILLIONS_PER_CPU_SECOND;
 use ignite_core::traits::{
-    BuildFor, BuildResult, Builds, CommandSpec, Launcher, PendingGuard, RunResult,
+    BuildFor, BuildResult, Builds, CommandSpec, Launcher, PendingGuard, RunResult, Yields,
 };
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -247,6 +247,16 @@ impl Launcher for Meter {
     }
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
         let result = self.launcher.run_until(spec, cancelled);
+        self.charge(&result.usage);
+        result
+    }
+    fn run_until_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
+        let result = self.launcher.run_until_yielding(spec, held, cancelled);
         self.charge(&result.usage);
         result
     }

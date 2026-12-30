@@ -38,6 +38,7 @@ impl RunStarter for Finisher {
         spec: &CommandSpec,
         _since: Timestamp,
         _cancelled: &dyn Fn() -> bool,
+        _held: Option<&dyn ignite_core::traits::Yields>,
     ) -> io::Result<Option<PathBuf>> {
         let mut started = lock(&self.started);
         let dir = self.runs.join(format!("run-{}", started.len() + 1));
@@ -335,3 +336,6 @@ fn the_daemon_hears_that_a_wait_ended_before_the_next_poll() {
     drop(hub);
     assert!(super::tests::until(|| waits() == Some(Vec::new())));
 }
+
+#[path = "lending_tests.rs"]
+mod lending;

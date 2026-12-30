@@ -311,6 +311,12 @@ pub struct Run {
     /// When the verb process first sent this call; the queue for cores orders by it.
     pub first_asked_at: Timestamp,
     pub spec: Command,
+    /// Set when the verb process holds build outputs that it can lend to other commands while
+    /// this one waits for cores. The daemon answers only such a call with [`RunReply::Lend`] or
+    /// [`RunReply::Granted`]. A daemon that does not know the field answers neither, so the
+    /// verb process then keeps its outputs throughout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outputs: Option<Outputs>,
 }
 
 /// The answer to `host-run`.
@@ -323,6 +329,15 @@ pub enum RunReply {
         #[serde(rename = "for")]
         what: String,
     },
+    /// No cores yet: lend the outputs, then send the call again with [`Outputs::Lent`].
+    Lend {
+        /// As for `Waiting`.
+        #[serde(rename = "for")]
+        what: String,
+    },
+    /// The cores are held for the command: take the outputs back, then send the call again with
+    /// [`Outputs::Held`] to start it, or with [`Outputs::Busy`].
+    Granted,
     /// The command was started, by this call or by an earlier attempt with the same request ID.
     /// It may have finished already.
     Started { run: PathBuf },
@@ -340,10 +355,12 @@ impl HostCall for Run {
 }
 
 mod build;
+mod outputs;
 pub use build::{
     Ack, Build, BuildReply, BuildWho, ExpressBuild, ExpressBuildStage, LeaseLanding,
     LeaseLandingReply, LeaveBuild, ReleaseLanding,
 };
+pub use outputs::Outputs;
 
 /// `host-borrow-cores`: claims the express reserve for a verb process without waiting.
 /// The daemon grants up to `cores` extra, and keeps the claim until returned or the handle ends.

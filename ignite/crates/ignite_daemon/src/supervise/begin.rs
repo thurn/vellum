@@ -89,6 +89,15 @@ impl Launcher for SupervisedLauncher {
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
         self.run_with(spec, Some(cancelled), None, None)
     }
+
+    fn run_until_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
+        self.run_with(spec, Some(cancelled), None, Some(held))
+    }
 }
 
 /// Runs each command under a supervisor at once, without asking the scheduler for cores. For a
@@ -267,7 +276,8 @@ impl SupervisedLauncher {
 
     /// Starts `spec`'s command and returns its run directory once its supervisor holds the
     /// run's lock, without waiting for the command. The command waits for its grant first,
-    /// queued as if first asked for at `since`; `None` when `cancelled` turned true meanwhile.
+    /// queued as if first asked for at `since` and without `held`; `None` when `cancelled`
+    /// turned true meanwhile, or when `held` says that the command is not to run.
     ///
     /// The grant stays held until the command has finished: a thread of this daemon waits for
     /// the supervisor and then gives the grant back. If the daemon restarts first, the next one
@@ -278,8 +288,9 @@ impl SupervisedLauncher {
         spec: &CommandSpec,
         since: Timestamp,
         cancelled: &dyn Fn() -> bool,
+        held: Option<&dyn Yields>,
     ) -> io::Result<Option<PathBuf>> {
-        match self.launch(spec, Some(since), cancelled, None) {
+        match self.launch(spec, Some(since), cancelled, held) {
             Launch::Started(started, held) => {
                 let dir = started.run().dir().to_path_buf();
                 let launcher = Arc::clone(self);

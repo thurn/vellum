@@ -36,7 +36,9 @@ use ignite_core::ids::{Commit, TreeId};
 use ignite_core::protocol::Usage;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::{FamilySpan, SpanPhase, TipRound, merge_spans};
-use ignite_core::traits::{BuildFor, BuildResult, Builds, Clock, CommandSpec, Launcher, RunResult};
+use ignite_core::traits::{
+    BuildFor, BuildResult, Builds, Clock, CommandSpec, Launcher, RunResult, Yields,
+};
 
 use crate::checks::adapters::{FAMILY_ENV, NEXTEST_JSON_ENV, RESULTS_ENV};
 use crate::server::Context;
@@ -434,6 +436,17 @@ impl Launcher for MeteredLauncher {
 
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
         self.counted(spec, || self.inner.run_until(spec, cancelled))
+    }
+
+    fn run_until_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
+        self.counted(spec, || {
+            self.inner.run_until_yielding(spec, held, cancelled)
+        })
     }
 }
 

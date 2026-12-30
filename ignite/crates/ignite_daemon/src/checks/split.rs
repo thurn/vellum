@@ -31,6 +31,7 @@ use ignite_core::traits::RunResult;
 
 use super::execute::{build_failure, interrupted};
 use super::flaky::FirstTry;
+use super::holds::Queued;
 use super::{CheckRun, Checks, Final, Keyed, OpenTree, Reported, RunOptions, adapters};
 use crate::build::repair;
 use crate::server::Context;
@@ -205,7 +206,7 @@ impl Checks {
     ) -> Option<(Vec<Reported>, RunResult, Option<RecordId>, bool)> {
         if family.adapter != Adapter::Nextest {
             let (reported, output, record) =
-                self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
+                self.run_family_once(ctx, tree, name, family, checks, options, None);
             let targets = self.target_dirs(tree, family);
             if !repairs.done
                 && !reported.iter().any(Reported::build_failed)
@@ -214,25 +215,35 @@ impl Checks {
                 repairs.done = true;
                 run.spend(name, &output.usage);
                 let (reported, output, record) =
-                    self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
+                    self.run_family_once(ctx, tree, name, family, checks, options, None);
                 return Some((reported, output, record, false));
             }
             return Some((reported, output, record, false));
         }
-        if !repairs.ready_for_cargo(tree, name) {
-            return None;
-        }
         let targets = self.target_dirs(tree, family);
-        if targets.iter().any(|target| repair::is_suspect(target)) {
-            if !repairs.may_clear(ctx, tree, name) {
+        let (reported, output, record) = loop {
+            if !repairs.ready_for_cargo(tree, name) {
                 return None;
             }
-            for target in &targets {
-                repair::clear_if_suspect(target);
+            if targets.iter().any(|target| repair::is_suspect(target)) {
+                if !repairs.may_clear(ctx, tree, name) {
+                    return None;
+                }
+                for target in &targets {
+                    repair::clear_if_suspect(target);
+                }
             }
-        }
-        let (reported, output, record) =
-            self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
+            let queued = repairs.queued(tree, name);
+            let queued = queued.as_ref();
+            let ran = self.run_family_once(ctx, tree, name, family, checks, options, queued);
+            if queued.is_some_and(Queued::damaged) {
+                continue;
+            }
+            if queued.is_some_and(Queued::never_started) {
+                return None;
+            }
+            break ran;
+        };
         if repair::mark_if_ended(&output, &targets) {
             return Some((reported, output, record, false));
         }
@@ -257,8 +268,9 @@ impl Checks {
             tree.id,
             failure.crates.join(", ")
         );
+        // It holds the outputs alone since the repair, so it has no crates to lend.
         let (reported, output, record) =
-            self.run_family_once(ctx, tree, name, family, checks, options, repairs.hold());
+            self.run_family_once(ctx, tree, name, family, checks, options, None);
         let ended = repair::mark_if_ended(&output, &targets);
         let unbuilt = !ended && build_failure(&reported, &output).is_some();
         Some((reported, output, record, unbuilt))

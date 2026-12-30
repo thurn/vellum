@@ -19,10 +19,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use ignite_core::ids::Handle;
-use ignite_core::protocol::host::{REQUEST_VARIABLE, RequestId, Run, RunReply};
+use ignite_core::protocol::host::{Outputs, REQUEST_VARIABLE, RequestId, Run, RunReply};
 use ignite_core::time::Timestamp;
-use ignite_core::traits::{CommandSpec, Error, Result};
+use ignite_core::traits::{CommandSpec, Error, Result, Yields};
 
+use super::handoff::Handoff;
 use super::{Host, Pending, RunStarter};
 use crate::adopt::{HANDLE_VARIABLE, TREE_COMMIT_VARIABLE};
 use crate::handles::lock;
@@ -40,10 +41,23 @@ impl Host {
                 call.request_id, call.handle
             )));
         }
+        if call.outputs == Some(Outputs::Busy) {
+            // The verb process waits for its outputs now, for as long as that takes. Its next
+            // call queues the command again at the moment it was first asked for.
+            if let Some(pending) = lock(&self.runs).remove(&call.request_id) {
+                pending.answer(Outputs::Busy);
+            }
+            return Ok(RunReply::Waiting {
+                what: "build outputs".to_owned(),
+            });
+        }
         let pending = match self.pending_run(ctx, call) {
             Ok(pending) => pending,
             Err(answer) => return Ok(answer),
         };
+        if let Some(outputs) = call.outputs {
+            pending.answer(outputs);
+        }
         Ok(pending
             .wait(self.timing.block)
             .unwrap_or_else(|| RunReply::Waiting {
@@ -107,6 +121,7 @@ impl Host {
         let id = call.request_id.clone();
         tag(&mut spec, &id);
         let since = call.first_asked_at;
+        let outputs = call.outputs;
         let host = Arc::clone(self);
         let thread = format!("ignite-host-run-{id}");
         let spawned = std::thread::Builder::new().name(thread).spawn(move || {
@@ -116,7 +131,20 @@ impl Host {
             let cancelled = || {
                 activity.stop_requested() || activity.is_finished() || pending.abandoned(abandon)
             };
-            let reply = match host.starter.begin(&spec, since, &cancelled) {
+            let handoff = Handoff {
+                pending: &pending,
+                cancelled: &cancelled,
+                what: host.starter.waiting_for(&spec),
+            };
+            let held = outputs.is_some().then_some(&handoff as &dyn Yields);
+            // An earlier daemon had them lent, and free cores would start the command at once.
+            let ready = outputs != Some(Outputs::Lent) || handoff.take_back();
+            let begun = if ready {
+                host.starter.begin(&spec, since, &cancelled, held)
+            } else {
+                Ok(None)
+            };
+            let reply = match begun {
                 Ok(Some(run)) => RunReply::Started { run },
                 Ok(None) if activity.stop_requested() || activity.is_finished() => {
                     RunReply::Refused {
@@ -124,8 +152,12 @@ impl Host {
                     }
                 }
                 Ok(None) => {
-                    // Nobody asked for it for a long while; a later call queues it again.
-                    lock(&host.runs).remove(&id);
+                    // Nobody asked for it for a long while, or its outputs are in use. A later
+                    // call queues it again, and may have done so already.
+                    let mut runs = lock(&host.runs);
+                    if runs.get(&id).is_some_and(|now| Arc::ptr_eq(now, &pending)) {
+                        runs.remove(&id);
+                    }
                     return;
                 }
                 Err(error) => RunReply::Refused {
@@ -189,8 +221,9 @@ impl RunStarter for SupervisedStarter {
         spec: &CommandSpec,
         since: Timestamp,
         cancelled: &dyn Fn() -> bool,
+        held: Option<&dyn Yields>,
     ) -> std::io::Result<Option<PathBuf>> {
-        let started = self.launcher.begin(spec, since, cancelled)?;
+        let started = self.launcher.begin(spec, since, cancelled, held)?;
         if let (Some(run), Some(id)) = (&started, request_variable(spec))
             && let Some(index) = lock(&self.index).as_mut()
         {

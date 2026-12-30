@@ -7,7 +7,7 @@ use crate::checks::rule_sample::Forced;
 use crate::checks::{Failure, Final};
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::hub::{FlakyReport, NewResult, VerdictKey};
-use ignite_core::traits::{CommandSpec, Launcher, RunResult};
+use ignite_core::traits::{CommandSpec, Launcher, RunResult, Yields};
 use ignite_store::local::gate_memory;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, PoisonError};
@@ -412,6 +412,15 @@ impl Launcher for PeerCommands {
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
         self.launcher
             .run_until(spec, &|| cancelled() || (self.ended)())
+    }
+    fn run_until_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
+        self.launcher
+            .run_until_yielding(spec, held, &|| cancelled() || (self.ended)())
     }
     fn cores_wanted(&self) -> bool {
         self.launcher.cores_wanted()

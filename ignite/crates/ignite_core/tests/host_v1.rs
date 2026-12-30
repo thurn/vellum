@@ -167,6 +167,7 @@ fn hello_and_run_files() -> Vec<String> {
             request_id: RequestId::new(handle(), 17),
             first_asked_at: asked_at(),
             spec: command(),
+            outputs: None,
         },
         &[
             (

@@ -5,7 +5,6 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 
 use ignite_core::ids::{CheckName, Commit, RecordId};
 use ignite_core::manifest::{Adapter, Family};
@@ -16,7 +15,7 @@ use ignite_core::protocol::{Class, Outcome, Usage};
 use ignite_core::traits::{CommandSpec, Error, Reserve, RunResult};
 
 use super::flaky::{self, FirstTry};
-use super::holds::Hold;
+use super::holds::Queued;
 use super::keying::moved_inputs;
 use super::units::CompileSpan;
 use crate::build::repair;
@@ -573,7 +572,7 @@ impl Checks {
         family: &Family,
         checks: &[Keyed],
         options: &RunOptions,
-        hold: Option<&Mutex<Hold>>,
+        queued: Option<&Queued<'_>>,
     ) -> (Vec<Reported>, RunResult, Option<RecordId>) {
         let _running = crate::steps::during(format!("running {} checks of {name}", checks.len()));
         let journal = self.journal(ctx, name, checks);
@@ -630,8 +629,9 @@ impl Checks {
                     env.push((super::run_reads::READS_ENV.to_owned(), path_text(dir)));
                 }
                 let cwd = self.nextest_dir(tree, family);
-                let (result, record, _, tests) = self
-                    .launch_recorded(ctx, tree, name, family, RUN, args, &cwd, env, options, hold);
+                let (result, record, _, tests) = self.launch_recorded(
+                    ctx, tree, name, family, RUN, args, &cwd, env, options, queued,
+                );
                 let mut reported = nextest_reported(&result, checks);
                 // Each test ran in a process of its own, so its check is charged what that
                 // process cost rather than an equal share of the whole command.
@@ -674,7 +674,7 @@ impl Checks {
     }
 
     /// [`Checks::launch`], with the ID the hub gave the command's record, if it took it, and
-    /// when the command's first compile started and its last one ended. `hold` is narrowed once
+    /// when the command's first compile started and its last one ended. `queued` is narrowed once
     /// the command's tests start.
     #[allow(clippy::too_many_arguments)]
     fn launch_recorded(
@@ -688,7 +688,7 @@ impl Checks {
         cwd: &Path,
         mut env: Vec<(String, String)>,
         options: &RunOptions,
-        hold: Option<&Mutex<Hold>>,
+        queued: Option<&Queued<'_>>,
     ) -> (
         RunResult,
         Option<RecordId>,
@@ -728,7 +728,7 @@ impl Checks {
             },
         };
         let result = if command == RUN {
-            self.run_watched(ctx, &spec, name, hold)
+            self.run_watched(ctx, &spec, name, queued)
         } else {
             ctx.launcher.run(&spec)
         };

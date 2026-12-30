@@ -5875,5 +5875,10 @@
     "label": "`vellum_pad`, `vellum_module_client` and `vellum_module_client_testing` turn off the test and bench builds of their libraries, which hold no test, so Clippy checks each library once instead of twice. In Cargo's unit graph, a Clippy request for those three falls from 731 units to 728. A request for `vellum_pad` alone falls from 691 units to 1, because no test target is left to need its development dependency on the crate that names every shared dependency.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A check's Cargo command lets builds of other products add to the compiled crates they share while it waits for cores. From 8:44 to 10:30 PM Pacific on December 29, 2026, one session waited 332 s and 190 s for outputs that its engine tests held through core waits of 311 s and 188 s: 8.3 of the 50 minutes in such waits of 20 s or more.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

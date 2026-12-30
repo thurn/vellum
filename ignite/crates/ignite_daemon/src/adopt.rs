@@ -429,6 +429,17 @@ impl Launcher for AdoptingLauncher {
             self.inner.run_until(spec, cancelled)
         })
     }
+
+    fn run_until_yielding(
+        &self,
+        spec: &CommandSpec,
+        held: &dyn Yields,
+        cancelled: &(dyn Fn() -> bool + Sync),
+    ) -> RunResult {
+        self.run_with(spec, Some(cancelled), &|spec| {
+            self.inner.run_until_yielding(spec, held, cancelled)
+        })
+    }
 }
 
 #[cfg(test)]

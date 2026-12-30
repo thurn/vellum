@@ -197,7 +197,7 @@ fn a_repaired_build_makes_the_sibling_it_took_in_again() {
 
 /// A fixture whose `tests` and `fixed` share only the directory `units`, and whose builds wait
 /// for cores.
-fn sharing_units(name: &str) -> (Fixture, Arc<FakeClock>, Steps) {
+pub(super) fn sharing_units(name: &str) -> (Fixture, Arc<FakeClock>, Steps) {
     let f = fixture(name, true);
     let mut manifest = (*f.manager.settings.manifest.get()).clone();
     for (product, own) in [("tests", "app/out"), ("fixed", "lib/out")] {
@@ -210,7 +210,7 @@ fn sharing_units(name: &str) -> (Fixture, Arc<FakeClock>, Steps) {
     (f, clock, steps)
 }
 
-fn landing(steps: &Steps, handle: &str) -> Arc<crate::steps::Activity> {
+pub(super) fn landing(steps: &Steps, handle: &str) -> Arc<crate::steps::Activity> {
     let work = Work {
         session: Some(SessionId::new("s-1").unwrap()),
         ..Work::default()
@@ -220,7 +220,7 @@ fn landing(steps: &Steps, handle: &str) -> Arc<crate::steps::Activity> {
     activity
 }
 
-fn ensure(
+pub(super) fn ensure(
     f: &Fixture,
     work: &Arc<crate::steps::Activity>,
     product: &'static str,
@@ -232,7 +232,7 @@ fn ensure(
     })
 }
 
-fn until_said(work: &crate::steps::Activity, part: &str) {
+pub(super) fn until_said(work: &crate::steps::Activity, part: &str) {
     while !work.waits().iter().any(|wait| wait.contains(part)) {
         thread::yield_now();
     }

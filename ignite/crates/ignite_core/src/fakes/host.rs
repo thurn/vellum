@@ -48,6 +48,8 @@ struct State {
     /// How many times each new `host-run` answers `waiting` before its command starts.
     run_waits: u32,
     waits_left: HashMap<RequestId, u32>,
+    /// The next answers to `host-run`, before any other.
+    scripted_runs: VecDeque<RunReply>,
     started: BTreeMap<RequestId, (Run, PathBuf)>,
     scripted_builds: HashMap<(TreeId, String), BuildReply>,
     builds: BTreeMap<RequestId, (Build, BuildReply)>,
@@ -82,6 +84,7 @@ impl Default for FakeHost {
                 runs_folder: PathBuf::from("runs"),
                 run_waits: 0,
                 waits_left: HashMap::new(),
+                scripted_runs: VecDeque::new(),
                 started: BTreeMap::new(),
                 scripted_builds: HashMap::new(),
                 builds: BTreeMap::new(),
@@ -127,6 +130,11 @@ impl FakeHost {
     /// a daemon restarted into a new build would.
     pub fn set_daemon_started(&self, started: &str) {
         lock(&self.state).daemon_started = Some(started.to_owned());
+    }
+
+    /// Answers the next `host-run` calls with `replies`, whatever they ask for.
+    pub fn script_runs(&self, replies: impl IntoIterator<Item = RunReply>) {
+        lock(&self.state).scripted_runs.extend(replies);
     }
 
     /// While down, every call fails as unreachable and changes nothing.
@@ -277,6 +285,9 @@ impl HostClient for FakeHost {
 
     fn run(&self, call: &Run) -> Result<RunReply> {
         let mut state = self.attempt(call)?;
+        if let Some(reply) = state.scripted_runs.pop_front() {
+            return Ok(reply);
+        }
         if let Some((_, run)) = state.started.get(&call.request_id) {
             return Ok(RunReply::Started { run: run.clone() });
         }
@@ -485,6 +496,7 @@ mod tests {
                 hang_limit_s: None,
                 reserve: None,
             },
+            outputs: None,
         }
     }
 

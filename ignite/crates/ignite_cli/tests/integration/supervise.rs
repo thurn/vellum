@@ -642,7 +642,7 @@ mod stop_grace {
                 .with_stop_grace(1.0),
         );
         let run = launcher
-            .begin(&spec, SystemClock.now(), &|| false)
+            .begin(&spec, SystemClock.now(), &|| false, None)
             .unwrap()
             .unwrap();
         assert!(
