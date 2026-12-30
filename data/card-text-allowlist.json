@@ -25015,5 +25015,32 @@
     "extra": [
       "many"
     ]
+  },
+  "Addle": {
+    "reason": "wording",
+    "note": "The caster picks a card of the chosen color from the revealed hand and its owner, the target player, discards it, as the card says.",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "chosen",
+      "owner"
+    ]
+  },
+  "Do or Die": {
+    "reason": "wording",
+    "note": "\"It\" is the pile the target player chose, so every creature in that pile is destroyed and none of them can be regenerated.",
+    "missing": [
+      "choice"
+    ],
+    "extra": []
+  },
+  "Scouting Trek": {
+    "reason": "wording",
+    "note": "The searcher puts the revealed cards on top after shuffling and orders them, which \"put them on top\" leaves unsaid.",
+    "missing": [],
+    "extra": [
+      "order"
+    ]
   }
 }

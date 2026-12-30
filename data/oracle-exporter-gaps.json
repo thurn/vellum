@@ -16840,5 +16840,17 @@
     "card": "Bounty of the Hunt",
     "scenario": "Bounty of the Hunt divides its counters between two creatures",
     "gap": "The exporter finds a division only in a spell's own instructions, not inside an instruction done for each target, so it queues no amount for XMage's TargetCreaturePermanentAmount. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Surprise Deployment",
+    "scenario": "generated 2: cast at the beginning of combat from hand",
+    "gap": "XMage asks a yes-or-no question before it asks for the card to put onto the battlefield, and the exporter answers only the second, so XMage does not play the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Surprise Deployment",
+    "scenario": "generated 5: choose from hand with only P1 holding permanent cards from hand",
+    "gap": "Forge offers no cast of Surprise Deployment when its caster's hand holds no creature card to put onto the battlefield, so the script cannot cast it."
   }
 ]

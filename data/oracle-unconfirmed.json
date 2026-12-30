@@ -4267,5 +4267,26 @@
       "once each turn.' This ability triggers only if its source's controller ",
       "has not yet taken the indicated action that turn.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tsabo's Decree",
+    "scenario": "generated 5: cast from hand with regeneration shields",
+    "kind": "unproven",
+    "reason": [
+      "XMage leaves one card out of the caster's graveyard after they choose ",
+      "Dryad and target themself, apparently the Dryad Arbor that has a ",
+      "regeneration shield. Forge destroys it, as the card says; the cause in ",
+      "XMage was not traced."
+    ],
+    "cr": [
+      "CR 701.19c (https://yawgatog.com/resources/magic-rules/#R70119c): ",
+      "\"Neither activating an ability that creates a regeneration shield nor ",
+      "casting a spell that creates a regeneration shield is the same as ",
+      "regenerating a permanent. Effects that say that a permanent can't be ",
+      "regenerated don't preclude such abilities from being activated or such ",
+      "spells from being cast; rather, they cause regeneration shields to not ",
+      "be applied.\""
+    ]
   }
 ]
