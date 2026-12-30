@@ -54,7 +54,7 @@ use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber as _};
 use crate::object::{Derived, ObjectRef};
-use crate::player_set::PlayerSet;
+use crate::player_set::{DamagedAndBearer, PlayerSet};
 use crate::query::Copiable;
 use crate::reference::Permanent;
 use crate::state::State;
@@ -93,8 +93,10 @@ pub struct LastKnown<L: Layout = Small> {
     /// [`LastKnown::was_suspected`] and [`LastKnown::was_cast_from`].
     pub standing: Standing,
     /// The players to whom it dealt combat damage the turn it left
-    /// ([`State::combat_damaged`]), in a game with a card that asks.
-    pub combat_damaged: PlayerSet,
+    /// ([`State::combat_damaged`]), in a game with a card that asks. Beside them, whether it was
+    /// its controller's Ring-bearer (see CR 701.54e), which protection from Ring-bearers reads
+    /// of one that has left (see CR 608.2h).
+    pub(crate) damaged_and_bearer: DamagedAndBearer,
     /// The players it had attacked that turn ([`State::players_attacked`]), in a game with a card
     /// that asks.
     pub(crate) combat_history: crate::player_set::CombatHistory,
@@ -215,8 +217,9 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if self.standing != Standing::default() {
             self.standing.hash(h);
         }
-        if !self.combat_damaged.is_empty() {
-            self.combat_damaged.hash(h);
+        let damaged = self.damaged_and_bearer.players();
+        if !damaged.is_empty() {
+            damaged.hash(h);
         }
         if self.combat_history != crate::player_set::CombatHistory::default() {
             self.combat_history.hash(h);
@@ -257,6 +260,9 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
         if self.helped.times_mutated() != 0 {
             1u8.hash(h);
             self.helped.times_mutated().hash(h);
+        }
+        if self.was_ring_bearer() {
+            2u8.hash(h);
         }
     }
 }
@@ -299,6 +305,12 @@ impl<L: Layout> LastKnown<L> {
         self.flags.contains(KnownFlags::ENTERED_THIS_TURN)
     }
 
+    /// Whether it was its controller's Ring-bearer as it left.
+    #[inline]
+    pub fn was_ring_bearer(&self) -> bool {
+        self.damaged_and_bearer.ring_bearer()
+    }
+
     /// Whether two rows say the same of the objects they are about, whichever those are:
     /// two triggers of one ability on two such objects are alike in what they read.
     #[inline]
@@ -311,7 +323,7 @@ impl<L: Layout> LastKnown<L> {
             && self.crewer_kinds == other.crewer_kinds
             && self.damage_taken == other.damage_taken
             && self.standing == other.standing
-            && self.combat_damaged == other.combat_damaged
+            && self.damaged_and_bearer == other.damaged_and_bearer
             && self.combat_history == other.combat_history
             && self.modes_chosen == other.modes_chosen
             && self.chosen == other.chosen
@@ -450,7 +462,10 @@ impl<L: Layout> State<L> {
             crewer_kinds: self.crewer_kinds(slot),
             damage_taken: self.damage_taken(slot),
             standing: self.standing(slot),
-            combat_damaged: self.combat_damaged(slot),
+            damaged_and_bearer: DamagedAndBearer::new(
+                self.combat_damaged(slot),
+                self.ring_bearer(self.controller(slot)) == Some(slot),
+            ),
             combat_history: self.combat_history(slot),
             modes_chosen: 0,
             chosen: choice::KnownChoices::of(self.all_chosen(slot)),

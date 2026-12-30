@@ -39,6 +39,22 @@ fn landwalk(lands: Filter) -> Option<&'static str> {
     .find_map(|(named, quality)| (lands == named).then_some(quality))
 }
 
+/// The words of `ability`, if all it says is that its creature has a landwalk with no keyword:
+/// "nonbasic landwalk", "desertwalk" (see CR 702.14a). An ability that gives one is worded as
+/// giving a keyword is.
+pub(super) fn landwalk_given(ability: &Ability, words: &Words) -> Option<String> {
+    let Some(Governed::BlockedBy {
+        attackers: Objects::This,
+        by: BlockedBy::DefendingPlayerControls(lands),
+        ..
+    }) = ability.rule().map(|rule| rule.what)
+    else {
+        return None;
+    };
+    typed_landwalk(*lands, words)
+        .or_else(|| landwalk(*lands).map(|quality| format!("{quality} landwalk")))
+}
+
 /// The land type of the landwalk that `lands` make up, for a type that no keyword names: Desert, of
 /// "desertwalk" (see CR 702.14a).
 fn typed_landwalk(lands: Filter, words: &Words) -> Option<String> {

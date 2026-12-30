@@ -14,6 +14,10 @@ impl Ctx {
         let Some(ability) = self.face.and_then(|face| face.grants.get(ix.index())) else {
             return "[granted ability]".to_owned();
         };
+        // "Equipped creature has nonbasic landwalk."
+        if let Some(walk) = crate::render::blocked_by::landwalk_given(ability, &self.words) {
+            return walk;
+        }
         // "Whenever this creature deals combat damage to a player or planeswalker, draw a card":
         // the granted trigger is about the creature that has it, not the card that grants it.
         if ability.trigger().is_some_and(|trigger| {

@@ -30,6 +30,13 @@ const SHOCK: &str = names::SHOCK;
 /// "The Ring tempts you. Draw a card."
 const ESCAPE: &str = names::BIRTHDAY_ESCAPE;
 const PINGER: &str = names::PRODIGAL_SORCERER;
+const BOOTS: &str = names::TRAILBLAZERS_BOOTS;
+const GLOVES: &str = names::VECTIS_GLOVES;
+/// An artifact land.
+const SEAT: &str = names::SEAT_OF_THE_SYNOD;
+/// A 3/3 that deals 3 damage to each creature and each player as it dies.
+const PHOENIX: &str = names::MAGMA_PHOENIX;
+const BOLT: &str = names::LIGHTNING_BOLT;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const BLOCKER: &str = props::VANILLA.card;
 const SWAMP: &str = names::SWAMP;
@@ -40,6 +47,61 @@ const PLAINS: &str = names::PLAINS;
 const MOUNTAIN: &str = names::MOUNTAIN;
 
 const HAMMERHEIM_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Nonbasic landwalk an Equipment gives is lost")
+        .interaction(&[BOOTS])
+        .battlefield(P0, &[BEARS, BOOTS, FOREST, FOREST])
+        .battlefield(P1, &[HAMMERHEIM, WASTES, BLOCKER])
+        .library(P0, &[ISLAND])
+        .library(P1, &[ISLAND])
+        .actions(&[
+            ME.activates(BOOTS, 1),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            THEM.passes(),
+            ME.attacks_with(BEARS),
+            THEM.activates(HAMMERHEIM, 1),
+            THEM.targets(BEARS),
+            THEM.chooses(DecisionKind::Blocker, BLOCKER),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(20),
+        ]),
+    Scenario::new("Artifact landwalk an Equipment gives is lost")
+        .interaction(&[GLOVES, SEAT])
+        .battlefield(P0, &[BEARS, GLOVES, FOREST, FOREST])
+        .battlefield(P1, &[HAMMERHEIM, SEAT, BLOCKER])
+        .library(P0, &[ISLAND])
+        .library(P1, &[ISLAND])
+        .actions(&[
+            ME.activates(GLOVES, 1),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            THEM.passes(),
+            ME.attacks_with(BEARS),
+            THEM.activates(HAMMERHEIM, 1),
+            THEM.targets(BEARS),
+            THEM.chooses(DecisionKind::Blocker, BLOCKER),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(20),
+        ]),
+    Scenario::new("An Equipment attached afterwards gives its landwalk again")
+        .interaction(&[BOOTS])
+        .battlefield(P0, &[BEARS, BOOTS, FOREST, FOREST])
+        .battlefield(P1, &[HAMMERHEIM, BLOCKER])
+        .library(P0, &[ISLAND])
+        .library(P1, &[ISLAND])
+        .actions(&[
+            ME.passes(),
+            THEM.activates(HAMMERHEIM, 1),
+            THEM.targets(BEARS),
+            ME.activates(BOOTS, 1),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(18),
+        ]),
     Scenario::new("A swampwalker that lost its landwalk is blocked by a Swamp's controller")
         .interaction(&[WRAITH])
         .battlefield(P0, &[WRAITH])
@@ -252,6 +314,24 @@ const ARAGORN_SCENARIOS: &[Scenario] = &[Scenario::new(
 ])];
 
 const NAZGUL_SCENARIOS: &[Scenario] = &[
+    Scenario::new("A Ring-bearer that has died is still a Ring-bearer to a Wraith")
+        .interaction(&[ESCAPE, BOLT, PHOENIX])
+        .battlefield(P0, &[PHOENIX, ISLAND, MOUNTAIN])
+        .battlefield(P1, &[NAZGUL, WRAITH])
+        .hand(P0, &[ESCAPE, BOLT])
+        .library(P0, &[ISLAND; 2])
+        .actions(&[
+            ME.casts(ESCAPE),
+            Resolve,
+            ME.ring_bearer(Some(PHOENIX)),
+            ME.casts(BOLT),
+            ME.targets(PHOENIX),
+            Resolve,
+            Resolve,
+            ME.life(17),
+            THEM.controls(WRAITH, 1),
+            THEM.controls(NAZGUL, 1),
+        ]),
     Scenario::new("A Ring-bearer's ability can't target a Wraith")
         .interaction(&[ESCAPE, PINGER])
         .battlefield(P0, &[PINGER, ISLAND])
