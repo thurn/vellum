@@ -83,35 +83,49 @@ pub mod scenarios {
                 THEM.life(20),
                 THEM.has(Zone::Graveyard, REPRESENTATIVE, 1),
             ]),
-        Scenario::new("Two Brago's Representatives give their controller three votes of four players")
-            .interaction(&[PLEA])
-            .seats(4)
-            .battlefield(
-                P0,
-                &[PLAINS, PLAINS, PLAINS, ISLAND, ISLAND, ISLAND, ISLAND, REPRESENTATIVE],
-            )
-            .hand(P0, &[REPRESENTATIVE, PLEA])
-            .library(P0, &[ISLAND; 3])
-            .actions(&[
-                ME.casts(REPRESENTATIVE),
-                Resolve,
-                ME.casts(PLEA),
-                Resolve,
-                P0_MUST_VOTE,
-                ME.chooses_number(KNOWLEDGE),
-                P0_MUST_VOTE,
-                ME.chooses_number(KNOWLEDGE),
-                P0_MUST_VOTE,
-                ME.chooses_number(KNOWLEDGE),
-                THEM.chooses_number(TIME),
-                Player(P2).chooses_number(TIME),
-                Player(P3).chooses_number(TIME),
-                // Three votes each is a tie, so the caster draws.
-                ME.has(Zone::Hand, ISLAND, 3),
-            ]),
+        Scenario::new(
+            "Two Brago's Representatives give their controller three votes of four players",
+        )
+        .interaction(&[PLEA])
+        .seats(4)
+        .battlefield(
+            P0,
+            &[
+                PLAINS,
+                PLAINS,
+                PLAINS,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                REPRESENTATIVE,
+            ],
+        )
+        .hand(P0, &[REPRESENTATIVE, PLEA])
+        .library(P0, &[ISLAND; 3])
+        .actions(&[
+            ME.casts(REPRESENTATIVE),
+            Resolve,
+            ME.casts(PLEA),
+            Resolve,
+            P0_MUST_VOTE,
+            ME.chooses_number(KNOWLEDGE),
+            P0_MUST_VOTE,
+            ME.chooses_number(KNOWLEDGE),
+            P0_MUST_VOTE,
+            ME.chooses_number(KNOWLEDGE),
+            THEM.chooses_number(TIME),
+            Player(P2).chooses_number(TIME),
+            Player(P3).chooses_number(TIME),
+            // Three votes each is a tie, so the caster draws.
+            ME.has(Zone::Hand, ISLAND, 3),
+        ]),
         Scenario::new("A stolen Brago's Representative gives its new controller the extra vote")
             .interaction(&[PLEA, Card::ActOfTreason])
-            .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+            .battlefield(
+                P0,
+                &[ISLAND, ISLAND, ISLAND, ISLAND, MOUNTAIN, MOUNTAIN, MOUNTAIN],
+            )
             .battlefield(P1, &[REPRESENTATIVE])
             .hand(P0, &[Card::ActOfTreason, PLEA])
             .library(P0, &[ISLAND; 3])
