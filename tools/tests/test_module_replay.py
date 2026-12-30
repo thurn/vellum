@@ -188,3 +188,43 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
     after = modules.run(tmp_path, role)
     assert after.outcome == "fail", after.message
     assert "Clippy failed" in after.message
+
+
+def test_the_boundary_reads_each_manifest_once_and_sees_a_changed_module(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "Cargo.toml").write_text("[workspace]\n")
+    api = tmp_path / "engine/crates/vellum_module"
+    api.mkdir(parents=True)
+    (api / "Cargo.toml").write_text("")
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data/modules.json").write_text(
+        '{"legacy_built_in":[],"core":[],"main_menu":[],"on_by_default":[],'
+        '"switched_off":[]}'
+    )
+    directory = tmp_path / "modules"
+    directory.mkdir()
+    sync.scaffold(directory, "demo", ("rules",))
+    sync.scaffold(directory, "other", ("rules",))
+    sync.write(sync.changes(directory))
+
+    real: Callable[..., str] = Path.read_text
+    reads: list[str] = []
+
+    def recording(path: Path, *args: str, **options: str) -> str:
+        if path.name == "module.toml":
+            reads.append(path.parent.name)
+        return real(path, *args, **options)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_text", recording)
+        first = modules.run(tmp_path, "module:boundary")
+    assert first.outcome == "pass", first.message
+    assert reads == ["demo", "other"]
+
+    # The next invocation reads the tree again: a new mode makes the registry stale.
+    declared = directory / "demo/module.toml"
+    declared.write_text(declared.read_text().replace("kind = []", 'kind = ["mode"]'))
+    second = modules.run(tmp_path, "module:boundary")
+    assert second.outcome == "fail", second.message
+    assert "stale generated registry" in second.message

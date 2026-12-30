@@ -5810,5 +5810,10 @@
     "label": "`just set check` no longer builds, renders or plays a batch in which every card was edited without being read, which the files alone show. In a fixture of two such cards, a run makes no card command instead of a build, a render and a play, with the same failures and retry commands. Mixed batches run as before.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The module boundary check, which every landing replay runs, reads and validates the module manifests once instead of three times. On a card-only diff with one module, its run fell from 18 file reads, 9 directory walks and 9 TOML parses to 10, 5 and 3, with the same checks listed.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
