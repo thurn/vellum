@@ -477,6 +477,8 @@ impl Ctx {
         let mut what =
             self.moved_card(onto.objects)
                 .replacen(" in all graveyards", " from all graveyards", 1);
+        // "Return all cards exiled with it to the battlefield".
+        what = what.replacen("the cards exiled with", "all cards exiled with", 1);
         let from_graveyard = matches!(onto.objects, Objects::Target(spec) if
             self.targets.get(spec.index()).is_some_and(|target|
                 target.kind == crate::TargetKind::GraveyardCard));

@@ -75,7 +75,9 @@ impl Ctx {
                 let said = self.layered_of(layer);
                 return vec![said.replacen(" has ", " escapes with ", 1)];
             }
-            let text = self.creature_with_base_pt(layer);
+            let text = self
+                .creature_with_base_pt(layer)
+                .or_else(|| self.attached_animated(layer));
             let mut text = text.unwrap_or_else(|| self.layered_of(layer));
             // "Equipped creature gets +1/+1. It gets an additional +1/+1 as long as equipped
             // creature is a Human."

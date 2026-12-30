@@ -9,6 +9,7 @@ use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Condition, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::render::Attached;
 use crate::target::TargetKind;
 use crate::trigger::{Subject, TriggerEvent};
 use crate::{Reference, ReferenceNoun};
@@ -735,6 +736,9 @@ impl Ctx {
         // "If it isn't a creature or Vehicle", of a permanent the ability targets.
         let kind = if objects == Objects::This && !self.in_graveyard
             || self.target_permanent(objects).is_some()
+            // "Enchanted artifact isn't a creature", unless the Aura enchants a card.
+            || objects == Objects::AttachedTo
+                && !matches!(self.attached, Attached::Aura { card: true, .. })
         {
             Kind::Permanent
         } else {

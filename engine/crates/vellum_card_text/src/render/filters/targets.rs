@@ -55,7 +55,13 @@ impl Ctx {
                 }
                 // "Whenever you cast a spell that targets one or more creatures, those creatures
                 // gain flying": the ability names all of them, or says how many there are.
-                if self.names_every_target_of_the_cast() {
+                // "Spells your opponents cast that target one or more commanders you control",
+                // where the card says it in those words.
+                if self.names_every_target_of_the_cast()
+                    || self
+                        .wording
+                        .is_some_and(|wording| wording.names_one_or_more())
+                {
                     return format!("one or more {}", noun.plural(Kind::Permanent));
                 }
                 noun.indefinite(Kind::Permanent)

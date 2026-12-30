@@ -458,6 +458,12 @@ impl Ctx {
         let transformed = !how.is_empty();
         if !transformed
             && under.is_none()
+            && let Some(said) = self.returns_all_from_your_graveyard(objects)
+        {
+            return vec![said];
+        }
+        if !transformed
+            && under.is_none()
             && let Some(said) = self.returns_what_was_put_there(objects, "to the battlefield")
         {
             return vec![said];

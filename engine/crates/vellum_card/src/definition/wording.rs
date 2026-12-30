@@ -461,7 +461,8 @@ impl Wording {
     }
 
     /// "If one or more cards left your graveyard this turn", where another card says "if a
-    /// card left your graveyard this turn".
+    /// card left your graveyard this turn". Also "spells that target one or more commanders you
+    /// control", where another says "that target a creature you control".
     #[must_use]
     pub const fn says_one_or_more(self) -> Wording {
         Wording {

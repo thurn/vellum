@@ -216,8 +216,30 @@ impl Ctx {
         }
         let who = self.modified_objects(layer.affected);
         let who = who.strip_prefix("each ").map_or(who.clone(), str::to_owned);
+        self.plural = self.is_plural(layer.affected);
         self.plural
             .then(|| format!("{who} are {power}/{toughness} creatures that are still lands"))
+    }
+
+    /// "As long as enchanted artifact isn't a creature, it's an artifact creature with power
+    /// and toughness each equal to its mana value": "artifact creature" keeps the other types
+    /// ([CR 205.1b](https://yawgatog.com/resources/magic-rules/#R2051b): "these effects also
+    /// allow the object to retain all of its prior card types and subtypes"). The caller says
+    /// the condition.
+    pub(super) fn attached_animated(&mut self, layer: &LayerSpec) -> Option<String> {
+        let (Objects::AttachedTo, Some(_)) = (layer.affected, layer.condition) else {
+            return None;
+        };
+        let [Modification::AddTypes(_), Modification::SetBasePt(_, _)] = layer.modifications else {
+            return None;
+        };
+        let (power, toughness) = artifact_creature_base(layer.modifications)?;
+        let stats = self.base_pt(power, toughness).replacen(
+            "base power and base toughness",
+            "power and toughness",
+            1,
+        );
+        Some(format!("it's an artifact creature with {stats}"))
     }
 
     /// "It's a 0/0 creature in addition to its other types and it has annihilator 2": a

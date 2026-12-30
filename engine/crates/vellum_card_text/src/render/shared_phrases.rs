@@ -70,6 +70,29 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "Return all artifact and enchantment cards from your graveyard to the battlefield": every
+    /// card of your graveyard that the filter accepts, said as those of all graveyards are.
+    pub(super) fn returns_all_from_your_graveyard(&mut self, objects: Objects) -> Option<String> {
+        let Objects::InZoneOf {
+            zone: Zone::Graveyard,
+            players: Players::You,
+            filter,
+        } = objects
+        else {
+            return None;
+        };
+        let said = self.objects(Objects::All {
+            zone: Zone::Graveyard,
+            filter,
+        });
+        let cards = said
+            .strip_suffix(" in all graveyards")
+            .filter(|cards| cards.starts_with("all "))?;
+        Some(format!(
+            "return {cards} from your graveyard to the battlefield"
+        ))
+    }
+
     /// "Each player returns all creature cards from their graveyard to their hand": cards of
     /// every graveyard go back to their owners (CR 400.3: "If an object would go to any
     /// library, graveyard, or hand other than its owner's, it goes to its owner's

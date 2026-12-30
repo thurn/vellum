@@ -208,6 +208,24 @@ class Phrases(unittest.TestCase):
             " result .",
         )
 
+    def test_the_owners_of_several_returned_cards(self) -> None:
+        self.assert_same_words(
+            "return those cards to the battlefield under their owner's control .",
+            "return those cards to the battlefield under their owners' control .",
+        )
+
+    def test_all_before_the_creatures_that_get_a_change(self) -> None:
+        self.assert_same_words(
+            "when ~ dies , non-elf creatures get -3/-3 until end of turn .",
+            "when ~ dies , all non-elf creatures get -3/-3 until end of turn .",
+        )
+
+    def test_there_are_no_creatures(self) -> None:
+        self.assert_same_words(
+            "if no creatures are on the battlefield , sacrifice ~ .",
+            "if there are no creatures on the battlefield , sacrifice ~ .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
