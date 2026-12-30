@@ -51,7 +51,6 @@ pub mod scenarios {
     .actions(&[
         THEM.attacks_with(Prop::GreenCreature),
         ME.casts(Card::HarshJustice),
-        Resolve,
         advance_to(2, TurnStep::EndOfCombat),
         ME.life(18),
         THEM.life(18),
