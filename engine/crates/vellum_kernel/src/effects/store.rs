@@ -616,6 +616,8 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
             | Payload::OneTime(_)
             | Payload::DamageSource(_)
             | Payload::DamageToPlayer(..)
+            // What a source dealt while the player controlled it.
+            | Payload::DamageBy(..)
             | Payload::TurnFact(
                 super::damage_sources::TurnFact::DamageTakenFrom(..)
                     | super::damage_sources::TurnFact::Enlisted(_)

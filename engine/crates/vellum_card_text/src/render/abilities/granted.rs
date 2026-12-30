@@ -104,7 +104,8 @@ impl Ctx {
     }
 
     /// Two granted abilities whose text is one sentence, the second marked as in the paragraph of
-    /// the first: "You can't lose the game and your opponents can't win the game."
+    /// the first: "You can't lose the game and your opponents can't win the game.", or "When this
+    /// creature enters and at the beginning of your upkeep, ..." of two triggers of one effect.
     pub(in crate::render) fn granted_together(
         &mut self,
         first: GrantIx,
@@ -123,6 +124,31 @@ impl Ctx {
         let shares = given(*second).is_some_and(Ability::shares_paragraph);
         if !shares {
             return None;
+        }
+        // "When this creature enters and at the beginning of your upkeep, [effect]" says the effect
+        // that two granted triggers share once.
+        if let Some((one, other)) = given(first).zip(given(*second))
+            && one.trigger().is_some()
+            && other.trigger().is_some()
+        {
+            let saved = (
+                self.targets,
+                std::mem::take(&mut self.mentioned),
+                self.trigger,
+                self.ability,
+                self.may,
+            );
+            let text = crate::render::card::merged(self, one, other);
+            (
+                self.targets,
+                self.mentioned,
+                self.trigger,
+                self.ability,
+                self.may,
+            ) = saved;
+            if let Some(text) = text {
+                return Some(format!("\"{text}\""));
+            }
         }
         let (first, second) = (self.granted(first), self.granted(*second));
         let first = first.strip_suffix(".\"")?;

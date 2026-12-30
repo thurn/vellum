@@ -45,8 +45,8 @@ pub(crate) use when_copied::{changes_ability_costs, exempts_legend_rule};
 pub use when_copied::{enters_with_fixed_counters, kept_with_grants};
 mod when_granted;
 pub use when_granted::{
-    changes_player_rules, read_when_granted, replaces_for_itself, replaces_own_damage,
-    replaces_own_death, replaces_own_leaving,
+    changes_player_rules, read_when_granted, replaces_another_event, replaces_for_itself,
+    replaces_own_damage, replaces_own_death, replaces_own_leaving,
 };
 
 /// One triggered ability of a card of the game, under the kind of event it listens to.

@@ -216,6 +216,9 @@ pub enum Continuous<L: Layout = Small> {
     DamageToPlayer(Seat, ObjectRef<L>, L::Count, L::Count),
     /// Changes nothing: notes how much damage the object dealt this turn ([`State::note_damage_by`]).
     DamageBy(ObjectRef<L>, L::Count),
+    /// [`Continuous::DamageBy`] of only what it dealt while the player controlled it
+    /// ([`State::note_controlled_damage`]).
+    ControlledDamageBy(Seat, ObjectRef<L>, L::Count),
     TurnFact(Affects<L>, damage_sources::TurnFact<L>),
     /// Names a spell cast this turn ([`State::note_spell_names`]) or first resolved this game.
     SpellCast(Seat, Copiable<L>),
@@ -374,7 +377,8 @@ pub enum Payload<L: Layout = Small> {
     /// The object has dealt the affected player this much damage this turn, and how many of its
     /// tokens did as creatures ([`Continuous::DamageToPlayer`]). It may have left since.
     DamageToPlayer(ObjectRef<L>, L::Count, L::Count),
-    /// Damage this object dealt this turn ([`Continuous::DamageBy`]).
+    /// Damage this object dealt this turn ([`Continuous::DamageBy`]), or where a player is affected,
+    /// while they controlled it ([`Continuous::ControlledDamageBy`]).
     DamageBy(ObjectRef<L>, L::Count),
     TurnFact(damage_sources::TurnFact<L>),
     SpellCast(Copiable<L>),

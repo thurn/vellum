@@ -3,13 +3,14 @@
 //! Implements: none. Says what the rules find among the abilities a permanent has.
 
 use vellum_card::{
-    Ability, AbilityKind, Designation, Filter, Governed, Objects, Players, Recipients, Replaced,
-    Rewrite, When, Zone,
+    Ability, AbilityKind, Amount, Designation, Filter, Governed, Objects, Players, Recipients,
+    Replaced, Rewrite, When, Zone,
 };
 
 use super::granted_kind;
 #[cfg(doc)]
 use super::of;
+use crate::event::ReplacementKind;
 use crate::rule_changes::RuleKind;
 
 /// Whether the engine reads `ability` when another object grants it to a permanent
@@ -25,11 +26,12 @@ use crate::rule_changes::RuleKind;
 /// card table records of each face's own abilities, so a granted one would silently do
 /// nothing: another triggered ability is matched only from the listeners of the faces' own
 /// abilities ([`of`]), and a replacement effect or a rule change only through the faces'
-/// replacement and rule masks. Eight of those are read of the permanent instead: the choice of
+/// replacement and rule masks. Nine of those are read of the permanent instead: the choice of
 /// an additional counter as it enters, a fixed number of counters it enters with
 /// ([`super::enters_with_fixed_counters`]), a counter removed instead of untapping, a replacement of
 /// damage by or to the permanent ([`replaces_own_damage`]), one of its being put into a graveyard
-/// ([`replaces_own_death`]), one of its leaving the battlefield ([`replaces_own_leaving`]), a rule about itself that the rules
+/// ([`replaces_own_death`]), one of its leaving the battlefield ([`replaces_own_leaving`]), one of its
+/// controller's draws or of how others enter ([`replaces_another_event`]), a rule about itself that the rules
 /// read of the permanent, and a rule about players ([`changes_player_rules`]).
 ///
 /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
@@ -96,6 +98,7 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         // its controller's untap step.
         AbilityKind::Replacement => {
             replaces_for_itself(ability)
+                || replaces_another_event(ability).is_some()
                 || super::enters_with_fixed_counters(ability)
                 || ability.removes_to_untap().is_some()
                 || ability.replacement().is_some_and(|r| {
@@ -115,6 +118,29 @@ pub fn read_when_granted(ability: &Ability) -> bool {
 /// leaving the battlefield ([`replaces_own_leaving`]).
 pub fn replaces_for_itself(ability: &Ability) -> bool {
     replaces_own_damage(ability) || replaces_own_death(ability) || replaces_own_leaving(ability)
+}
+
+/// The kind of event that `ability`, under no condition of its own, replaces for the player who
+/// controls the permanent with it, if the rules find such a replacement among the abilities that
+/// another object grants the permanent: a card they would draw ("The first time you would draw a card
+/// each turn, instead ..."), or how other permanents enter ("Other creatures you control enter with an
+/// additional +1/+1 counter on them."). "You" is the controller of the permanent that has the ability
+/// (see CR 109.5), and "other" is of that permanent.
+pub fn replaces_another_event(ability: &Ability) -> Option<ReplacementKind> {
+    if ability.kind() != AbilityKind::Replacement || ability.condition().is_some() {
+        return None;
+    }
+    let replacement = ability.replacement()?;
+    match (replacement.replaces, replacement.rewrite) {
+        (Replaced::Draw(..), Rewrite::Instead) => Some(ReplacementKind::Draw),
+        (
+            Replaced::Enters {
+                not_cast: false, ..
+            },
+            Rewrite::EntersWithCounters(_, Amount::Fixed(1..)),
+        ) => Some(ReplacementKind::Counters),
+        _ => None,
+    }
 }
 
 /// Whether `ability`, under no condition of its own, exiles the permanent with it rather than let it

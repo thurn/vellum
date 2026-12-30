@@ -239,20 +239,8 @@ fn recompute<L: Layout>(
     if protection {
         replacing |= Replaces::PROTECTION;
     }
-    if t.can(Capability::GrantsDamageReplacement)
-        && granted::replaces(&s, t, vellum_kernel::listener::replaces_own_damage)
-    {
-        replacing |= Replaces::kind(ReplacementKind::Damage);
-    }
-    if t.can(Capability::MayDieOntoLibrary)
-        && granted::replaces(&s, t, vellum_kernel::listener::replaces_own_death)
-    {
-        replacing |= Replaces::kind(ReplacementKind::Move) | ReplacementKind::MoveChoice;
-    }
-    if t.can(Capability::GrantsLeavingExiled)
-        && granted::replaces(&s, t, vellum_kernel::listener::replaces_own_leaving)
-    {
-        replacing |= Replaces::kind(ReplacementKind::Move);
+    if t.can_any(granted::GRANTS_REPLACEMENTS) {
+        replacing |= granted::replacing(&s, t);
     }
     if t.can(Capability::EmblemLimitsDamage) && emblems::limit_damage(&s, t) {
         replacing |= Replaces::kind(ReplacementKind::Damage);

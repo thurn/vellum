@@ -23,7 +23,11 @@ use crate::{
 /// effect, "Whenever this permanent enters or attacks, create two ...", or "enters tapped" and
 /// "enters with counters", "This creature enters tapped with a stun counter on it."
 /// ([CR 603.2](https://yawgatog.com/resources/magic-rules/#R6032)).
-pub(super) fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> {
+pub(in crate::render) fn merged(
+    ctx: &mut Ctx,
+    before: &Ability,
+    ability: &Ability,
+) -> Option<String> {
     // The wording recorded for the first of the two is that of the whole paragraph.
     let recorded = ctx.face.and_then(|face| face.wording_of(before));
     let wording = std::mem::replace(&mut ctx.wording, recorded);

@@ -147,6 +147,25 @@ pub(super) fn note_dealt<L: Layout>(
     s.note_damage_by(source, each)
 }
 
+/// Adds `amount` to the damage `source` has dealt this turn while the player who controls it now did,
+/// to a player or a permanent ([`vellum_card::Condition::OneSourceDealtAtLeast`]). Each token of a
+/// stack is a source of its own. A source that has left was controlled by whoever last controlled it
+/// (see CR 608.2h). Only damage left after prevention reaches this point (see CR 615.6).
+#[cold]
+#[inline(never)]
+pub(super) fn note_dealt_for_controller<L: Layout>(
+    s: &mut State<L>,
+    source: ObjectRef<L>,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let each = each_source_dealt(s, source, amount)?;
+    if each.is_zero() {
+        return Ok(());
+    }
+    let controller = super::as_counters::source_controller(s, source);
+    s.note_controlled_damage(controller, source, each)
+}
+
 /// Notes the most that one source just dealt one permanent or player
 /// ([`vellum_card::Amount::GreatestDamageThisTurn`]), of `amount` that `dealers` dealt together. Each
 /// token of a stack is a source of its own (see [CR 120.1]): "An object that deals damage is the

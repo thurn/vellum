@@ -206,6 +206,15 @@ pub(super) fn granted_of_leaving(grants: &[vellum_card::Ability]) -> Capabilitie
     )
 }
 
+/// What a game needs for the replacements of a player's draws or of how other permanents enter that
+/// `grants` give ([`crate::listener::replaces_another_event`]).
+pub(super) fn granted_of_other_events(grants: &[vellum_card::Ability]) -> Capabilities {
+    Capabilities::when(
+        (grants.iter()).any(|a| crate::listener::replaces_another_event(a).is_some()),
+        Capability::GrantsOtherReplacement,
+    )
+}
+
 /// What a game needs for a card that gives spells sunburst: any permanent spell may gain it after
 /// it is paid for, so each remembers the colors of mana spent on it (see CR 702.44a).
 pub(super) fn granted_sunburst(grants: &[vellum_card::Ability]) -> Capabilities {
@@ -219,7 +228,7 @@ pub(super) fn granted_sunburst(grants: &[vellum_card::Ability]) -> Capabilities 
 fn draw_counts(draws: Draws) -> Capabilities {
     match draws {
         Draws::ExceptFirstInDrawStep | Draws::FirstInDrawStep => Capability::DrewInDrawStep.bit(),
-        Draws::FirstExceptDrawStepFirst => {
+        Draws::FirstExceptDrawStepFirst | Draws::FirstEachTurn => {
             Capability::DrewInDrawStep.bit() | Capability::FirstDrawsEachTurn.bit()
         }
         Draws::Nth(_) | Draws::FirstTo(_) => Capability::CardsDrawn.bit(),

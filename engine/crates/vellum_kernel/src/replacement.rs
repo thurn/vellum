@@ -49,9 +49,12 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
     // The kinds the granted ones replace are no kinds of the card's own faces: the layers find
     // which permanents have them ([`crate::table::Capability::GrantsDamageReplacement`],
     // [`crate::table::Capability::MayDieOntoLibrary`],
-    // [`crate::table::Capability::GrantsLeavingExiled`]).
-    let mut granted = (def.faces.iter().flat_map(|face| face.grants))
-        .filter(|ability| crate::listener::replaces_for_itself(ability));
+    // [`crate::table::Capability::GrantsLeavingExiled`],
+    // [`crate::table::Capability::GrantsOtherReplacement`]).
+    let mut granted = (def.faces.iter().flat_map(|face| face.grants)).filter(|ability| {
+        crate::listener::replaces_for_itself(ability)
+            || crate::listener::replaces_another_event(ability).is_some()
+    });
     kinds(def, &mut granted)?;
     let mask = kinds(def, &mut def.faces.iter().flat_map(|face| face.abilities))?;
     let mut started = Replaces::NONE;

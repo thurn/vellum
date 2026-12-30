@@ -80,6 +80,9 @@ impl Ctx {
         if draws == Draws::FirstExceptDrawStepFirst {
             return self.replaced_first_extra_draw(ability, players, &condition);
         }
+        if draws == Draws::FirstEachTurn {
+            return self.replaced_first_draw(ability, players, &condition);
+        }
         let card = match draws {
             Draws::Each => "a card".to_owned(),
             Draws::ExceptFirstInDrawStep => {
@@ -108,6 +111,7 @@ impl Ctx {
             }
             Draws::FirstTo(_)
             | Draws::FromCyclingOtherNonland
+            | Draws::FirstEachTurn
             | Draws::FirstExceptDrawStepFirst => super::triggers::drawn_card(draws, players),
         };
         let who = self.would_draw(players);
@@ -152,6 +156,26 @@ impl Ctx {
         vec![format!(
             "if {who} would draw {card}{condition}, {skip} that draw instead"
         )]
+    }
+
+    /// "The first time [player] would draw a card each turn, instead [the body]"
+    /// ([`Draws::FirstEachTurn`]).
+    fn replaced_first_draw(
+        &mut self,
+        ability: &Ability,
+        players: Players,
+        condition: &str,
+    ) -> Vec<String> {
+        let who = self.would_draw(players);
+        let mut instead = self.body(ability.body());
+        if instead.is_empty() {
+            instead.push("skip that draw".to_owned());
+        }
+        instead[0] = format!(
+            "the first time {who} would draw a card each turn{condition}, instead {}",
+            instead[0]
+        );
+        instead
     }
 
     /// "The first time [player] would draw a card each turn except the first card they draw during

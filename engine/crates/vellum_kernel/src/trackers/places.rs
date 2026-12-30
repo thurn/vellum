@@ -309,7 +309,10 @@ impl Tallies {
             tallies.read(&[(Count::CoinsFlipped, Span::ThisTurn)]);
         }
         if can(Capability::FirstDrawsEachTurn) {
-            tallies.read(&[(Count::WouldDraw, Span::ThisTurn)]);
+            tallies.read(&[
+                (Count::WouldDraw, Span::ThisTurn),
+                (Count::WouldDrawInStep, Span::ThisTurn),
+            ]);
         }
         for rule in matching.iter() {
             let free = tallies

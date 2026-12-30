@@ -169,9 +169,18 @@ impl Protection {
     pub const TARGET_PLAYER: Protection =
         Protection::From(&Filter::Whose(&Players::Target(crate::SpecIx::new(0))));
 
-    /// The targeted player that this is protection from, as "that player" of a resolving effect.
+    /// "Protection from that player", the one whom an instruction carried out for each player is about
+    /// ([`crate::Effect::ForEachPlayer`]): "For each opponent who does, you gain protection from that
+    /// player". The effect keeps which player it is, as [`Protection::TARGET_PLAYER`] does.
+    pub const THAT_PLAYER: Protection = Protection::From(&Filter::Whose(&Players::ThatPlayer));
+
+    /// The one player that this is protection from, as "that player" of a resolving effect: whom it
+    /// targeted, or whom [`Protection::THAT_PLAYER`] names.
     pub const fn targeted_player(&self) -> Option<&'static Players> {
-        if let Protection::From(Filter::Whose(players @ Players::Target(_))) = *self {
+        if let Protection::From(Filter::Whose(
+            players @ (Players::Target(_) | Players::ThatPlayer),
+        )) = *self
+        {
             Some(players)
         } else {
             None

@@ -350,6 +350,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Draws(
             vellum_card::Draws::ExceptFirstInDrawStep
             | vellum_card::Draws::FirstExceptDrawStepFirst
+            | vellum_card::Draws::FirstEachTurn
             | vellum_card::Draws::FirstInDrawStep
             | vellum_card::Draws::Nth(_)
             | vellum_card::Draws::FromCyclingOtherNonland,

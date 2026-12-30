@@ -70,6 +70,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::SpellCast(player, _)
             | Continuous::SpellResolved(player, _)
             | Continuous::DamageSource(player, _)
+            | Continuous::ControlledDamageBy(player, ..)
             | Continuous::CastOncePerType(player, _) => Affects::Player(player),
             Continuous::Mana(_) | Continuous::DamageBy(..) | Continuous::Lingering(_) => {
                 Affects::Game
@@ -117,7 +118,9 @@ impl<L: Layout> Continuous<L> {
             Continuous::DamageToPlayer(_, source, n, creatures) => {
                 Payload::DamageToPlayer(source, n, creatures)
             }
-            Continuous::DamageBy(source, n) => Payload::DamageBy(source, n),
+            Continuous::DamageBy(source, n) | Continuous::ControlledDamageBy(_, source, n) => {
+                Payload::DamageBy(source, n)
+            }
             Continuous::TurnFact(_, fact) => Payload::TurnFact(fact),
             Continuous::SpellCast(_, values) => Payload::SpellCast(values),
             Continuous::SpellResolved(_, values) => Payload::SpellResolved(values),

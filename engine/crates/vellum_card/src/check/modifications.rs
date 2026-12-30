@@ -30,8 +30,15 @@ impl Scope<'_> {
             }
             return self.mana_change(change);
         }
+        // A rule that an instruction starts may be inside one carried out for each player, who is "that
+        // player" in it. The check of that instruction has asked whether it is ([`Scope::effect`]).
+        let started = Scope {
+            for_a_player: self.for_a_player
+                || !matches!(self.ability.kind(), crate::AbilityKind::Static),
+            ..self
+        };
         match self.ability.rule() {
-            Some(rule) => self.rule(rule),
+            Some(rule) => started.rule(rule),
             None => Ok(()),
         }
     }

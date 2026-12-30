@@ -415,14 +415,68 @@ impl Ctx {
         )])
     }
 
+    /// "Each player may put two +1/+1 counters on a creature they control. For each opponent who
+    /// does, you gain protection from that player until your next turn": every player's choice, then
+    /// the counters at once, then your protection from each opponent whose creature got some.
+    fn each_may_put_counters_for_protection(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::ForEachPlayer {
+                players,
+                starting_with_you: false,
+                effect:
+                    &Effect::Choose {
+                        player: Players::ThatPlayer,
+                        among:
+                            Objects::InZoneOf {
+                                zone: Zone::Battlefield,
+                                players: &Players::ThatPlayer,
+                                filter: chosen,
+                            },
+                        optional: true,
+                        hidden: false,
+                        ..
+                    },
+            },
+            Effect::AddCounters {
+                objects: Objects::Those,
+                kind,
+                count: Amount::Fixed(count),
+            },
+            Effect::ForEachPlayer {
+                players: Players::EachOpponent,
+                starting_with_you: false,
+                effect:
+                    &Effect::If {
+                        condition:
+                            Condition::AnyWasControlledBy(Objects::GotCounters, &Players::ThatPlayer),
+                        then: gained @ &Effect::ChangeRule { .. },
+                        otherwise: None,
+                    },
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let who = self.player(players);
+        let on = Kind::Permanent;
+        let chosen = self.noun(chosen, on).indefinite(on);
+        let counters = words::number(count);
+        let gained = self.effect(gained).join(". ");
+        Some(vec![format!(
+            "{who} may put {counters} {} counters on {chosen} they control. For each opponent who \
+             does, {gained}",
+            kind.name()
+        )])
+    }
+
     /// Three steps that each finish for every player before the next starts
     /// ([`Effect::ForEachPlayer`] of an exile, then of a sacrifice, and a put of what was
     /// exiled), written as one sentence with the players as its subject.
     pub(super) fn each_player_steps(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        if let Some(clauses) = self.each_exiles_to_play(effects) {
-            return Some(clauses);
-        }
-        if let Some(clauses) = self.each_may_put_counters_for_peace(effects) {
+        if let Some(clauses) = (self.each_exiles_to_play(effects))
+            .or_else(|| self.each_may_put_counters_for_peace(effects))
+            .or_else(|| self.each_may_put_counters_for_protection(effects))
+        {
             return Some(clauses);
         }
         let [

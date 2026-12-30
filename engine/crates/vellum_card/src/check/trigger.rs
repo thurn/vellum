@@ -34,7 +34,9 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if matches!(
         trigger.event,
         TriggerEvent::Draws(
-            crate::Draws::FromCyclingOtherNonland | crate::Draws::FirstExceptDrawStepFirst
+            crate::Draws::FromCyclingOtherNonland
+                | crate::Draws::FirstExceptDrawStepFirst
+                | crate::Draws::FirstEachTurn
         )
     ) {
         return Err(Malformed::NotYet(

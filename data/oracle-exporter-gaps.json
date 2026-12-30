@@ -15645,5 +15645,11 @@
     "card": "Audacious Swap",
     "scenario": "generated 16: cast with options 1 from hand with a stolen creature",
     "gap": "Each engine shuffles the library in its own order, and the opponent's holds different cards, so which card is exiled from its top after the permanent is shuffled in differs from Vellum's. The exporter has no way to script the order a shuffle gives. The card's hand-written scenarios use libraries of one card name."
+  },
+  {
+    "oracle": "forge",
+    "card": "Master Chef",
+    "scenario": "a commander that enters beside another creature gives the other no counter",
+    "gap": "The scenario starts with the commander in its owner's graveyard. Vellum asks at once whether it goes to the command zone (CR 903.9a), and Forge, whose harness puts the card there as it sets the game up, never asks, so the scripted answer is left over."
   }
 ]

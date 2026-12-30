@@ -578,6 +578,11 @@ kinds! {
         /// The lands the player tapped for mana this turn (see CR 106.12), each tap once
         /// (`vellum_card`'s `Tally::LandsTappedForMana`). Kept only in a game with a card that asks.
         LandsTappedForMana = "lands tapped for mana this turn" => None,
+        /// The times the player would have drawn the first card of their draw step this turn, whether or
+        /// not anything replaced the draw: the draws that [`Count::WouldDraw`] leaves out. The two
+        /// together tell "the first time you would draw a card each turn". Kept only in a game with
+        /// [`Capability::FirstDrawsEachTurn`].
+        WouldDrawInStep = "times they would have drawn the first card of their draw step" => None,
     }
 }
 

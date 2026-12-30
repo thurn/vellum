@@ -88,9 +88,17 @@ impl<L: Layout> DrawReplacement<L> {
     }
 
     /// The card whose ability it is, that card's face and the ability's index on it
-    /// ([`ability_card`]).
-    pub fn card(&self, s: &State<L>, t: &GameTable) -> (L::Card, FaceIx, AbilityIx) {
-        ability_card(s, t, self.permanent.slot(), self.index)
+    /// ([`ability_card`]). One that another object grants the permanent is printed among the grants of
+    /// that object's card.
+    pub fn card(&self, s: &State<L>, t: &GameTable) -> (L::Card, FaceIx, FaceAbility) {
+        let slot = self.permanent.slot();
+        if let ObjectAbility::Granted(k) = self.index {
+            let grant = (s.granted_ability(slot, k)).expect("the ability that replaces the draw");
+            let (face, index) = grant.printed(t);
+            return (grant.card, face, FaceAbility::Grant(index));
+        }
+        let (card, face, index) = ability_card(s, t, slot, self.index);
+        (card, face, FaceAbility::Own(index))
     }
 
     /// Who caused what happens instead, should it end the game: the permanent, and the card
@@ -101,7 +109,7 @@ impl<L: Layout> DrawReplacement<L> {
             source: Some(self.permanent.into()),
             card,
             face,
-            ability: Some(FaceAbility::Own(index)),
+            ability: Some(index),
         }
     }
 }
@@ -251,7 +259,7 @@ pub(crate) fn ability_card<L: Layout>(
         return (card, face, index);
     }
     let ObjectAbility::Own(index) = index else {
-        unreachable!("the card table refuses a granted replacement effect");
+        unreachable!("no other granted replacement effect names its card");
     };
     let (card, face) = s.definition(slot).record(t);
     (card, face, index)
@@ -487,14 +495,19 @@ fn replaces_this_draw<L: Layout>(
     draws: Draws,
     cycled: Option<CycledDraw<L>>,
 ) -> bool {
+    let never_would_draw = |count| {
+        vellum_kernel::Number::is_zero(s.counted(t, count, vellum_card::Span::ThisTurn, player))
+    };
     match draws {
         Draws::Each => true,
         Draws::ExceptFirstInDrawStep => !is_first_of_draw_step(s, t, player),
         Draws::FirstInDrawStep => is_first_of_draw_step(s, t, player),
         // A draw that has been replaced would have happened, so the count holds it.
         Draws::FirstExceptDrawStepFirst => {
-            let would_draw = s.counted(t, Count::WouldDraw, vellum_card::Span::ThisTurn, player);
-            !is_first_of_draw_step(s, t, player) && vellum_kernel::Number::is_zero(would_draw)
+            !is_first_of_draw_step(s, t, player) && never_would_draw(Count::WouldDraw)
+        }
+        Draws::FirstEachTurn => {
+            never_would_draw(Count::WouldDraw) && never_would_draw(Count::WouldDrawInStep)
         }
         Draws::Nth(n) | Draws::FirstTo(n) => {
             let next = vellum_kernel::Number::to_i64(s.counted(
@@ -528,19 +541,23 @@ fn is_first_of_draw_step<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -
         ))
 }
 
-/// Whether [`Count::WouldDraw`] counts the draw that `player` would make now: every draw but the
-/// first of their draw step, in a game with a card that replaces only the first of those each turn
-/// ([`Draws::FirstExceptDrawStepFirst`]). It is counted once it has happened, or once what replaced
-/// it has, so another replacement of that first draw still applies to the
-/// draws that take its place (see [CR 616.1f]): "Once the chosen effect has been applied, this process
-/// is repeated (taking into account only replacement or prevention effects that would now be
-/// applicable) until there are no more left to apply."
+/// Which count holds the draw that `player` would make now, in a game with a card that replaces
+/// only the first of each turn ([`Draws::FirstEachTurn`], [`Draws::FirstExceptDrawStepFirst`]):
+/// [`Count::WouldDrawInStep`] the first of their draw step, and [`Count::WouldDraw`] every other. It
+/// is counted once it has happened, or once what replaced it has, so another replacement of that first
+/// draw still applies to the draws that take its place (see [CR 616.1f]): "Once the chosen effect has
+/// been applied, this process is repeated (taking into account only replacement or prevention effects
+/// that would now be applicable) until there are no more left to apply."
 ///
 /// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
 #[cold]
 #[inline(never)]
-pub(crate) fn counts_would_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    !is_first_of_draw_step(s, t, player)
+pub(crate) fn would_draw_count<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Count {
+    if is_first_of_draw_step(s, t, player) {
+        Count::WouldDrawInStep
+    } else {
+        Count::WouldDraw
+    }
 }
 
 /// N of the dredge of the graveyard card in `slot`, if it has dredge, and the ability that says

@@ -155,6 +155,15 @@
 //! source that you controlled and that had, as it dealt it, a creature type that this card has
 //! now. A game notes the types that the cards with prowl print.
 //!
+//! # `OneSourceDealtAtLeast`
+//!
+//! "If a source you controlled dealt 5 or more damage this turn" (Dragon Cultist): the damage of each
+//! source is added up over the turn, to players and permanents alike, in combat or not, and one
+//! source must have dealt that much by itself. Two sources that dealt 3 each don't count. What
+//! matters is who controlled the source as it dealt the damage, so the damage it dealt under
+//! another player's control is that player's, and it counts still once the source has left or
+//! changed controllers ([CR 608.2i]). Kept only in a game with a card that asks.
+//!
 //! # `DealtExcessDamage`
 //!
 //! "If a creature or planeswalker an opponent controlled was dealt excess damage this turn"

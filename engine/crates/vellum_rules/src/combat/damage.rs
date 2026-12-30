@@ -429,6 +429,9 @@ fn apply<L: Layout, const GAIN: bool>(
     if game.table.can(Capability::DamageBySource) {
         records::note_dealt(game.state, source, amount)?;
     }
+    if game.table.can(Capability::DamageByControlledSource) {
+        records::note_dealt_for_controller(game.state, source, amount)?;
+    }
     if game.table.can(Capability::GreatestDamage) {
         records::note_greatest(game, amount, dealers, on_stack)?;
     }

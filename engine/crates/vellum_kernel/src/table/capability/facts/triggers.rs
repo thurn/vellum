@@ -17,7 +17,10 @@ pub(super) fn draw_facts(trigger: &Trigger) -> Capabilities {
                 return Capability::DrewInDrawStep.bit();
             }
             Draws::Nth(_) | Draws::FirstTo(_) => return Capability::CardsDrawn.bit(),
-            Draws::Each | Draws::FirstExceptDrawStepFirst | Draws::FromCyclingOtherNonland => {}
+            Draws::Each
+            | Draws::FirstExceptDrawStepFirst
+            | Draws::FirstEachTurn
+            | Draws::FromCyclingOtherNonland => {}
         }
     }
     Capabilities::NONE

@@ -413,6 +413,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Condition(Condition::DealtCombatDamageToCreatureThisTurn(_)) => {
             Capability::CombatDamagedCreature.bit()
         }
+        Node::Condition(Condition::OneSourceDealtAtLeast(_)) => {
+            Capability::DamageByControlledSource.bit()
+        }
         Node::Condition(Condition::DamagedAnotherCreatureThisTurn(_)) => {
             Capability::DamagedAnotherCreature.bit()
         }

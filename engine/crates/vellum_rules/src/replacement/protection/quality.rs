@@ -284,10 +284,12 @@ impl<L: Layout> Qualities<L> {
     }
 }
 
-/// Whether `players`, read by `reader`, names `player`: "your opponents" or "the chosen player".
+/// Whether `players`, read by `reader`, names `player`: "your opponents", "the chosen player" or
+/// "that player".
 fn names<L: Layout>(s: &State<L>, players: &Players, player: Seat, reader: &Reader<L>) -> bool {
-    // A resolving effect settled the player it targeted, as a choice, when it began.
-    if let Players::Chosen | Players::Target(_) = players {
+    // A resolving effect settled the player it targeted or was carried out for, as a choice, when it
+    // began.
+    if let Players::Chosen | Players::Target(_) | Players::ThatPlayer = players {
         matches!(reader.chosen(s, ChosenKind::Player), Some(ChosenValue::Player(chosen)) if chosen == player)
     } else {
         crate::filter::is_for(players, player, reader.you)

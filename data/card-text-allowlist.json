@@ -23298,5 +23298,22 @@
       "if-done",
       "least"
     ]
+  },
+  "Scion of Halaster": {
+    "reason": "wording",
+    "note": "The renderer leaves out that the card not put into the graveyard goes back on top of the library, which the dig's rest (LibraryRest::Top) does.",
+    "missing": [
+      "back",
+      "other"
+    ],
+    "extra": []
+  },
+  "Tavern Brawler": {
+    "reason": "wording",
+    "note": "\"Cards exiled this way\" is the one card that the ability exiles, which the Oracle text calls \"that card\".",
+    "missing": [],
+    "extra": [
+      "exiled"
+    ]
   }
 }
