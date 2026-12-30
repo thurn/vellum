@@ -6160,5 +6160,10 @@
     "label": "The walk of expressions, `Governed` and `Rewrite` were split: the variants' documentation moved to per-subject modules, so their files stand well under the 860-line limit at which `source:file-length` refuses a landing.",
     "metric": "ignite.cycle-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose gate fails a Clippy check runs the family's fix command, commits what it changed and gates again, where the worker edited the file and landed again. In the 24 hours to 2:30 PM Pacific on December 30, 2026, Clippy refused the landings of 146 tickets.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]
