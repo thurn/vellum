@@ -78,6 +78,7 @@ mod chapter_and_origin_triggers;
 pub mod checks_and_targeting;
 pub mod choices;
 mod choosers;
+mod combat_history_filters;
 pub mod chosen;
 mod chosen_and_lone_attackers;
 mod chosen_as_attached;
