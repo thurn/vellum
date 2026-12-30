@@ -228,6 +228,10 @@ impl StartGame {
                     DeckRole::Commander | DeckRole::Companion | DeckRole::Sideboard => {
                         start.sideboards[index].extend(list.cards);
                     }
+                    // `check_lists` refuses a role the format does not list.
+                    DeckRole::Attractions | DeckRole::StickerSheets => {
+                        return Err(invalid(format!("unexpected {:?} list", list.role)));
+                    }
                 }
             }
         }

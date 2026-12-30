@@ -22,6 +22,15 @@ const SET_STORE_CARDS: &[&[&CardDef]] = &[];
 // `shortcuts`, a module per file of `src/shortcuts/`, and `SHORTCUTS`, the table of them.
 include!(concat!(env!("OUT_DIR"), "/shortcuts.rs"));
 
+// `sheets`, a module per file of `src/sheets/`, and `SHEETS`, the table of them by number.
+include!(concat!(env!("OUT_DIR"), "/sheets.rs"));
+
+/// The rules text of a sticker sheet, or `None` while no file of `src/sheets/` writes it: a
+/// sheet with none cannot be played.
+pub fn sheet(id: vellum_card::SheetId) -> Option<&'static vellum_card::SheetEntry> {
+    SHEETS[usize::from(id.number() - 1)]
+}
+
 /// Every card Vellum implements: those written in files, which [`CardTable::cards`] lists and
 /// tests and sweeps walk, and those complete from the card store, which have no file and which
 /// [`CardTable::get`] finds by name (`vellum_card_build`'s `complete`).

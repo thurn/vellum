@@ -54,6 +54,7 @@ pub mod player_designation;
 pub mod prompt;
 mod sector;
 pub mod shortcut;
+pub mod supplement;
 pub mod target;
 pub mod throw;
 pub mod trigger;
@@ -153,6 +154,7 @@ pub use shortcut::{
     Finish, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome,
     ShortcutPick, ShortcutStep,
 };
+pub use supplement::{AttractionPrint, SheetEntry, SheetId, StickerDef, StickerFace, Supplement};
 pub use target::{
     Abilities, CarriedChoice, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec,
     TargetTone, TypesOfThat,

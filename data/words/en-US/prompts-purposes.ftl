@@ -762,3 +762,12 @@ prompt-choose-pile =
 prompt-source-title = { $card }
 prompt-damage-source = Choose a source of damage.
 prompt-restricted-source = Choose { $what }.
+
+# Composed: Arena has no sticker sheets or rerolls of chosen dice.
+prompt-choose-sheets = Choose up to three sticker sheets.
+prompt-reroll-dice = Choose dice to reroll.
+prompt-sticker-object = Choose an object to sticker.
+prompt-choose-sticker = Choose a sticker.
+prompt-name-position = Choose a name.
+prompt-keep-stickers = Choose which card keeps the stickers.
+prompt-choose-letter = Choose a letter.

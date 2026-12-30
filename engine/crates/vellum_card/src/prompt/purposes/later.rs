@@ -228,6 +228,25 @@ macro_rules! with_later_purposes {
             ///
             /// [CR 205.3i]: https://yawgatog.com/resources/magic-rules/#R2053i
             LandType = "land-type" => Catalog,
+            /// The sticker sheets a limited player plays a game with, up to three of those they
+            /// opened (see CR 123.2). One pick at a time, the end offered first.
+            ChooseSheets = "choose-sheets" => Pick,
+            /// Which of the dice just rolled to pay to reroll. One pick at a time, the end
+            /// offered first.
+            RerollDice = "reroll-dice" => Pick,
+            /// The object to put a sticker on (see CR 123.3).
+            StickerObject = "sticker-object" => Pick,
+            /// Which sticker of the player's sheets goes on the object the question is about.
+            /// Each option is one unused slot.
+            ChooseSticker = "choose-sticker" => Mode,
+            /// Where a name sticker's word goes in the name of the object the question is about
+            /// (see CR 123.6a). Each option is one full resulting name.
+            NamePosition = "name-position" => Mode,
+            /// Which of the cards an object becomes keeps its stickers, as their owner chooses
+            /// when it leaves as more than one card.
+            KeepStickers = "keep-stickers" => Pick,
+            /// A letter of the alphabet, A to Z.
+            ChooseLetter = "choose-letter" => Mode,
         }
     };
 }

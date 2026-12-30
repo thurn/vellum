@@ -137,7 +137,16 @@ pub enum DeckRole {
     /// Each seat's companion, if it has one: a list of at most one card with a companion
     /// ability, which starts outside the game in the sideboard's place (see CR 702.139a).
     Companion,
+    /// Each seat's Attraction deck, if it has one (see CR 717.2). It is optional in every format
+    /// and no part of the deck, so [`Format::decks`] never lists it: a game takes it as
+    /// [`Supplement::attractions`].
+    Attractions,
+    /// Each seat's sticker sheets, if it has any (see CR 123.2). Optional and apart from the
+    /// deck as [`DeckRole::Attractions`] is: a game takes them as [`Supplement::sheets`].
+    StickerSheets,
 }
+
+pub use vellum_card::{AttractionPrint, SheetId, Supplement};
 
 /// The format's state-based loss conditions.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

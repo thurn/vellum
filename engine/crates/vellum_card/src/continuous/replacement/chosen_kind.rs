@@ -238,6 +238,13 @@ impl ChosenKind {
             | Purpose::SearchDifferentPowers
             | Purpose::KeepByPower
             | Purpose::SacrificeByPower
+            | Purpose::ChooseSheets
+            | Purpose::RerollDice
+            | Purpose::StickerObject
+            | Purpose::ChooseSticker
+            | Purpose::NamePosition
+            | Purpose::KeepStickers
+            | Purpose::ChooseLetter
             | Purpose::KeepUpTo
             | Purpose::KeepExactly
             | Purpose::EmpowerJace

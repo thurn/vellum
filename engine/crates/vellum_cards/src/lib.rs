@@ -37,7 +37,7 @@ pub use vellum_card_names::names;
 
 mod registry;
 
-pub use registry::{CARDS, SHORTCUTS, parts, shortcuts};
+pub use registry::{CARDS, SHEETS, SHORTCUTS, parts, sheet, sheets, shortcuts};
 #[cfg(feature = "scenarios")]
 pub use registry::{scenarios, written_scenarios_for};
 pub use vellum_engine::coverage::parts_of;

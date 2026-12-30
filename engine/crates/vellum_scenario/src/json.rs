@@ -6,6 +6,7 @@
 //! with the type's fields and the dump's attributes. The compiler holds a mirror to its type:
 //! it reads every field it lists by name, and matches an enum's variants exhaustively.
 
+use serde::ser::SerializeMap as _;
 use serde::{Serialize, Serializer};
 use vellum_card::PlayerDesignation;
 use vellum_engine::card::{
@@ -70,6 +71,19 @@ fn list<T: Mirrored, S: Serializer>(values: &&'static [T], s: S) -> Result<S::Ok
 
 fn slice_is_empty<T>(slice: &&[T]) -> bool {
     slice.is_empty()
+}
+
+/// A player's supplements as their identifiers' numbers, each list in order.
+fn supplement<S: Serializer>(
+    value: &vellum_card::Supplement<'static>,
+    s: S,
+) -> Result<S::Ok, S::Error> {
+    let mut map = s.serialize_map(Some(2))?;
+    let prints: Vec<u16> = value.attractions.iter().map(|print| print.0).collect();
+    let sheets: Vec<u8> = value.sheets.iter().map(|sheet| sheet.number()).collect();
+    map.serialize_entry("attractions", &prints)?;
+    map.serialize_entry("sheets", &sheets)?;
+    map.end()
 }
 
 /// A player's permanents, plain and otherwise, in battlefield order.
@@ -260,6 +274,11 @@ struct PlayerSetupDef {
     sideboard: &'static [&'static str],
     #[serde(skip_serializing_if = "Option::is_none")]
     companion: Option<&'static str>,
+    #[serde(
+        skip_serializing_if = "vellum_card::Supplement::is_empty",
+        serialize_with = "supplement"
+    )]
+    supplement: vellum_card::Supplement<'static>,
     #[serde(serialize_with = "marks::names")]
     library: &'static [&'static str],
     /// In a Commander game, the player's one or two commanders, wherever they start.

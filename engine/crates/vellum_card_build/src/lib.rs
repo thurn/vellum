@@ -29,6 +29,7 @@ mod generate;
 pub mod names;
 pub mod printed;
 mod relocate;
+pub mod sheets;
 pub mod shortcuts;
 pub mod store;
 pub mod tokens;

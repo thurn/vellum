@@ -6425,6 +6425,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Sticker and reroll prompts",
+      "rule": "The choices that stickers and paid rerolls ask use the shapes and buttons Vellum already has, under \"Choose up to three sticker sheets.\", \"Choose dice to reroll.\", \"Choose an object to sticker.\", \"Choose a sticker.\", \"Choose a name.\", \"Choose which card keeps the stickers.\" and \"Choose a letter.\". Choosing sheets and declining a sticker end with \"Done\"."
+    },
+    {
+      "kind": "not-seen",
       "name": "Strive",
       "rule": "A strive spell’s payment prompt shows the total cost including each target beyond the first. The target prompt offers only as many targets as the player can pay for."
     },
