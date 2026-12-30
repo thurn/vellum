@@ -20,6 +20,7 @@ was not found and fixed in the same session. Newest first.
   once its first declare blockers step begins. `TurnPoint::InPhaseBefore` now
   says it of the current phase. Guard: the scenario "Melee is cast in a second
   combat and lasts for one", for the same words.
+
 - Two identical tokens that can't attack alone could not attack together, nor
   block together, while the engine held them as one stack. The search for a
   legal declaration listed the stack as a single creature, so it found no
