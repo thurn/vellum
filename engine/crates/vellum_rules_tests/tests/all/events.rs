@@ -498,16 +498,20 @@ static NOURISHER: CardDef = CardDef {
         types: Types::CREATURE,
         power: Some(1),
         toughness: Some(1),
-        abilities: &[Ability::triggered(
-            &const {
-                Trigger::of(
-                    TriggerEvent::Enters,
-                    Subject::Another(OTHER_BASE_1_1),
+        abilities:
+            &[
+                Ability::triggered(
+                    &const {
+                        Trigger::of(TriggerEvent::Enters, Subject::Another(OTHER_BASE_1_1))
+                            .batched()
+                    },
                 )
-                .batched()
-            },
-        )
-        .effect(&add_counters(this(), vellum_card::CounterKind::PlusOne, 1))],
+                .effect(&add_counters(
+                    this(),
+                    vellum_card::CounterKind::PlusOne,
+                    1,
+                )),
+            ],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
