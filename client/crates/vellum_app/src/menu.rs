@@ -63,14 +63,14 @@ impl Policy {
 
 pub(super) fn installed() -> Result<&'static ModeMenu, &'static str> {
     static MENU: LazyLock<Result<ModeMenu, String>> = LazyLock::new(|| {
-        let policy = Policy::read(POLICY).map_err(|error| format!("data/modules.json: {error}"))?;
-        let mut available = vec![FormatPick::CONSTRUCTED];
         static KEYS: LazyLock<Vec<Vec<&'static str>>> = LazyLock::new(|| {
             MODES
                 .iter()
                 .map(|mode| mode.decks.iter().map(|deck| deck.key).collect())
                 .collect()
         });
+        let policy = Policy::read(POLICY).map_err(|error| format!("data/modules.json: {error}"))?;
+        let mut available = vec![FormatPick::CONSTRUCTED];
         for (mode, keys) in MODES.iter().zip(KEYS.iter()) {
             if let Some(pick) = FormatPick::find(mode.id.as_str())
                 .and_then(|pick| pick.installed(keys, mode.format.seats().max))
