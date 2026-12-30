@@ -612,6 +612,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::TargetWithSpellsOrActivated
+        | Governed::TapOthersLandsForMana
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Each special action's own module declares its rule.
 
-use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::{cancel_delayed, companion, ignoring, plot_top};
 use crate::ids::Seat;
@@ -47,7 +47,7 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
     if d.kind != DecisionKind::Priority || !(floats || quiet) {
         return false;
     }
-    match &d.candidates {
+    let idle = match &d.candidates {
         Candidates::Options(list) => list.iter().all(|o| match *o {
             Opt::Pass => true,
             Opt::Mana { .. } | Opt::PayLifeForMana { .. } => floats,
@@ -96,6 +96,25 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             | Opt::Companion => false,
         }),
         Candidates::Objects(_) | Candidates::Catalog(_) | Candidates::NumberRange(_) => false,
+    };
+    idle && !lands_of_others_help(s, t, d)
+}
+
+/// Whether tapping a land that the player of `d` doesn't control, which it offers, may let them cast
+/// a spell that they lack the mana for. No cast that priority offers counts that mana, so without
+/// this the priority would pass as one with nothing to do.
+#[inline]
+fn lands_of_others_help<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> bool {
+    mana::may_borrow(t) && {
+        let offers = (0..d.len()).any(|i| {
+            let i = u16::try_from(i).expect("an option's index");
+            matches!(
+                d.candidates.option(Choice(i)),
+                Some(Opt::Mana { slot, .. } | Opt::Activate { slot, .. })
+                    if mana::may_tap_for_mana(s, t, d.player, slot)
+            )
+        });
+        offers && casting::lacks_only_mana(s, t, d.player)
     }
 }
 

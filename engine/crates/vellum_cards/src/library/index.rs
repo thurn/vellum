@@ -284,6 +284,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     granted_prevention::BY_CARD,
     granted_cascade::BY_CARD,
     opposing_lands::BY_CARD,
+    others_lands::BY_CARD,
     granted_storm::BY_CARD,
     empower_jace::BY_CARD,
     sectors::BY_CARD,

@@ -267,6 +267,9 @@ pub enum Governed {
     /// "You may spend mana as though it were mana of any color to activate abilities of
     /// [permanents]" ([rules](mana_docs#spendasanycolor)).
     SpendAsAnyColor(Filter),
+    /// "You may tap lands you don't control for mana. Spend this mana only to cast spells."
+    /// [Rules](mana_docs#tapotherslandsformana).
+    TapOthersLandsForMana,
     /// Mana of any type can be spent. [Rules](permission_docs#spendanytypetoactivate).
     SpendAnyTypeToActivate(Objects),
     /// "You may spend blue mana as though it were mana of any color to pay the activation costs of

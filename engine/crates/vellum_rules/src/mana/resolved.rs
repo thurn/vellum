@@ -80,7 +80,7 @@ fn begin_cold<L: Layout>(
     changed: bool,
 ) -> Option<Box<Resolving<L>>> {
     let then = if changed {
-        changes::thens(s, t, slot)
+        changes::thens(s, t, (player, slot))
     } else {
         Vec::new()
     };
@@ -90,7 +90,7 @@ fn begin_cold<L: Layout>(
     Some(Box::new(Resolving {
         player,
         then,
-        additions: changes::additions(s, t, slot, tapped),
+        additions: changes::additions(s, t, (player, slot), tapped),
         before: unspent(s, player),
         made: None,
     }))
@@ -254,13 +254,13 @@ impl<L: Layout> Resolving<L> {
 pub(super) fn additions_of_kinds<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    source: ObjectRef<L>,
+    (source, player): (ObjectRef<L>, Seat),
     kinds: u8,
 ) -> Result<(), Full> {
     if !s.is_current(source) {
         return Ok(());
     }
-    for one in changes::additions(s, t, source.slot, true) {
+    for one in changes::additions(s, t, (player, source.slot), true) {
         if (one.produced).is_some_and(|color| kinds & (1 << color.index()) != 0) {
             crate::stack::trigger::mana_ability_resolved(s, t, one.source, one.amount)?;
         }

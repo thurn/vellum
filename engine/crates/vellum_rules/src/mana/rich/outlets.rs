@@ -35,8 +35,8 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{
-    Capability, FaceFacts, GameTable, OutletMana, evidence_taken, outlet_mana, outlet_part,
-    outlet_takes,
+    Capability, FaceFacts, GameTable, OutletMana, evidence_taken, follows_the_paid, outlet_mana,
+    outlet_part, outlet_takes,
 };
 
 use super::super::changes;
@@ -167,7 +167,9 @@ pub(crate) fn outlets<L: Layout>(
             let taps_self = a.cost().does(CostAction::Tap);
             // One with a mana price, of its own or that a static ability gives it, is activated at
             // priority alone, where the price is paid first.
+            // So is one that makes what the permanent it sacrifices could.
             if outlet_has_price(s, t, player, slot, a)
+                || follows_the_paid(a)
                 || (taps_self && !can_tap(s, t, player, slot, d))
                 || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
                 || used_up(s, t, slot, ability, a)

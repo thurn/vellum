@@ -235,11 +235,15 @@ pub(super) fn modify_neighbours(
         | Duration::WhileAttachedToIt(_)
         | Duration::UntilAnotherExiledWithThis
         | Duration::UntilThisCardCastFromExile
-        | Duration::UntilTurnedFaceDown => &[Duration::Indefinite],
+        | Duration::UntilTurnedFaceDown
+        // Lasting for good shows once a player has cast such a spell.
+        | Duration::UntilPlayerCasts(_) => &[Duration::Indefinite],
         // Lasting the turn shows in the end step.
         Duration::UntilNextEndStep
         // Ending with this turn shows in the next one, and lasting for good in the one after.
         | Duration::EndOfNextTurn
+        // Ending with the turn alone shows once the card has left the top of the library.
+        | Duration::WhileTopOfLibrary
         // Ending with the turn shows in the next turn, and lasting for good after the untap step.
         | Duration::UntilTheirNextUntapStep(_) => &[Duration::EndOfTurn, Duration::Indefinite],
         Duration::UntilYourNextTurn

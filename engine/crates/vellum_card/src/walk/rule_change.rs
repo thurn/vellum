@@ -386,6 +386,7 @@ impl crate::RuleChange {
             | Governed::CounterAny
             | Governed::TargetGraveyardCards
             | Governed::TargetWithSpellsOrActivated
+            | Governed::TapOthersLandsForMana
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
             | Governed::ControlSearchAndExileFound

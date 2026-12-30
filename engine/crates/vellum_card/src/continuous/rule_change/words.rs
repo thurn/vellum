@@ -540,6 +540,9 @@ impl RuleChange {
                 "unable to target players and permanents with spells or activated abilities"
                     .to_owned()
             }
+            (Governed::TapOthersLandsForMana, _) => {
+                "able to tap lands other players control for mana to cast spells".to_owned()
+            }
             (Governed::TargetGraveyardCards, _) => {
                 "unable to target cards in graveyards".to_owned()
             }

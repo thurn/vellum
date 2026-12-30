@@ -48,6 +48,9 @@ fn started<L: Layout>(
     if duration == vellum_card::Duration::ThatCombat {
         return that_combat::started(run, rule);
     }
+    if duration == vellum_card::Duration::WhileTopOfLibrary {
+        return about_top_card(run, rule);
+    }
     let duration = if let vellum_card::Duration::UntilTheirNextTurn(players) = duration {
         // The player is found once, as the effect begins (see CR 611.2a).
         let Some(player) = run.one(*players) else {
@@ -237,6 +240,35 @@ fn beside_target<L: Layout>(
         start(game, resolution, change, duration)?;
     }
     Outcome::of(Bitboard::EMPTY, 1)
+}
+
+/// "Until end of turn, for as long as that card remains on top of your library, play with the top
+/// card of your library revealed" (see [CR 611.2b]): "If the “for as long as” duration never starts, the
+/// effect does nothing." The rule change on the player keeps which card it follows
+/// ([`crate::state::State::end_off_top`]): the one the instruction before revealed. An empty library
+/// revealed none, so nothing starts. It acts on no object, so "that card" of the sentence after it is
+/// still the card revealed.
+///
+/// [CR 611.2b]: https://yawgatog.com/resources/magic-rules/#R6112b
+#[cold]
+#[inline(never)]
+fn about_top_card<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    rule: &'static RuleChange,
+) -> Result<Outcome<L>, Full> {
+    let before = run.outcome();
+    let revealed = (run.scene()).objects(Objects::Those).sole();
+    let Some(card) = revealed.map(|slot| run.state().object_ref(slot)) else {
+        return Ok(before);
+    };
+    let id = (run.game().table.rule_id(rule)).expect("a rule change its ability names");
+    let players = players_of(run, rule);
+    let (game, resolution) = run.resolving();
+    for player in game.state.players_in_turn_order(players) {
+        let change = Continuous::PlayerRuleWith(player, id, card);
+        start(game, resolution, change, Duration::WhileTopOfLibrary)?;
+    }
+    Ok(before)
 }
 
 /// "Until end of turn, you may play cards exiled with [this]": the effect names the object whose

@@ -722,6 +722,10 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::WhileAttachedToIt(attachment) => {
             format!(" {}", super::while_attached::kept_by(*attachment, this))
         }
+        crate::continuous::Duration::UntilPlayerCasts(_)
+        | crate::continuous::Duration::WhileTopOfLibrary => {
+            format!(" {}", super::while_it_has::waiting_words(duration))
+        }
         crate::continuous::Duration::Indefinite => String::new(),
     }
 }

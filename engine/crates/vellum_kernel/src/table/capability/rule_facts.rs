@@ -299,6 +299,11 @@ fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
             | Capability::PricedMana.bit()
             | Capability::LifeOrUnlimitedMana.bit();
     }
+    // The mana that lands of other players make remembers that it only casts spells. Their
+    // controllers choose the type of what an Aura adds as the activation runs.
+    if matches!(rule.what, Governed::TapOthersLandsForMana) {
+        found |= Capability::RemembersMana.bit() | Capability::ManaReplacementOrder.bit();
+    }
     // Life paid for mana is planned as a mana ability that takes only life is.
     if matches!(rule.what, Governed::PayLifeForMana { .. }) {
         found |= Capability::PricedMana.bit() | Capability::LifeOrUnlimitedMana.bit();

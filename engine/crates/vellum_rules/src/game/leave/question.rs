@@ -73,16 +73,18 @@ impl<L: Layout> Before<L> {
             Pending::ManaType(choice) => Some(choice.player),
             // A cost to attack is settled as [`Pending::PayingToAttack`] is, which names no player.
             Pending::ColorForLife(ref paying) => {
-                (paying.attacking().is_none()).then(|| special::payer(s, paying))
+                (paying.attacking().is_none()).then(|| special::payer(s, t, paying))
             }
             Pending::DeclareBlockers { .. }
             | Pending::PayingToBlock { .. }
             | Pending::PayingPartsToBlock { .. }
             | Pending::AgreeToBlock { .. } => combat::blocking_player(s),
-            Pending::TurningFaceUp { slot, .. }
-            | Pending::ManaColor { slot, .. }
-            | Pending::Outlet { slot, .. } => Some(s.controller(slot)),
-            Pending::ManaPrice { slot, .. } => Some(crate::mana::payer(s, slot)),
+            Pending::TurningFaceUp { slot, .. } | Pending::ManaColor { slot, .. } => {
+                Some(s.controller(slot))
+            }
+            Pending::Outlet { slot, .. } | Pending::ManaPrice { slot, .. } => {
+                Some(crate::mana::payer(s, t, slot))
+            }
             Pending::None
             | Pending::PlayOrDraw { .. }
             | Pending::Mulligans

@@ -113,7 +113,9 @@ impl Effect {
             Effect::OnStack(instruction) => stack::on_stack(instruction),
             Effect::ChangeMana { change, .. } => match change {
                 crate::ManaChange::Adds {
-                    tapped: crate::Tapped::A(filter) | crate::Tapped::Your(filter),
+                    tapped: crate::Tapped::A(filter)
+                        | crate::Tapped::Your(filter)
+                        | crate::Tapped::ForItsController(filter),
                     ..
                 }
                 | crate::ManaChange::Multiplies { tapped: filter, .. }
@@ -284,7 +286,9 @@ impl Effect {
                 } else {
                     None
                 },
-                filter: if let crate::Duration::WhileAffectedMatches(filter) = duration {
+                filter: if let crate::Duration::WhileAffectedMatches(filter)
+                | crate::Duration::UntilPlayerCasts(filter) = duration
+                {
                     Some(filter)
                 } else {
                     None

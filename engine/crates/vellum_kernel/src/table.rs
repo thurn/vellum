@@ -503,7 +503,7 @@ impl GameTable {
             })
             .collect();
         let (names, additional_face_names) = names::card_names(&defs);
-        let restrictions = mana_memory::number(&defs);
+        let restrictions = mana_memory::number(&defs, &rule_changes);
         let mana_marks = mana_memory::marks::ManaMarks::of(&defs);
         capabilities |= listeners::block_declaration_rules(capabilities, listens_anywhere);
         capabilities |= capability::before_state_actions(capabilities, listens_anywhere);

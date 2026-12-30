@@ -117,6 +117,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
         | Governed::TargetWithSpellsOrActivated
+        | Governed::TapOthersLandsForMana
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound

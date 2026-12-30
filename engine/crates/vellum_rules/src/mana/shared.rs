@@ -6,8 +6,8 @@
 //! whenever they have priority, whenever they are casting a spell or activating an ability that
 //! requires a mana payment, or whenever a rule or effect asks for a mana payment".
 //!
-//! Whether another player may activate one is asked of [`lets_activate`] alone, so an effect that
-//! lets players use the mana abilities of permanents they don't control is added there. Nothing here
+//! Whether another player may activate one is asked of [`lets_activate`] alone. An effect that lets a
+//! player tap the lands of others for mana is `mana::borrowed`'s. Nothing here
 //! is read in a game whose cards have no such ability ([`possible`]). The activation steps declare the
 //! rule of who may activate an ability (see CR 602.2).
 //!
@@ -39,14 +39,19 @@ fn lets_activate(a: &Ability) -> bool {
 }
 
 /// The player who activates `a`, a mana ability of the permanent in `slot`, on its own at priority:
-/// the player with priority for one that others may activate, and the permanent's controller for any
-/// other (see CR 602.2).
+/// the player with priority for one that others may activate or of a land they may tap though they
+/// don't control it ([`super::borrowed`]), and the permanent's controller for any other (see CR 602.2).
 #[inline]
-pub(super) fn activator<L: Layout>(s: &State<L>, slot: L::Slot, a: &Ability) -> Seat {
+pub(super) fn activator<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &Ability,
+) -> Seat {
     if a.is_for_others() {
         s.turn().priority()
     } else {
-        s.controller(slot)
+        super::borrowed::activator(s, t, slot)
     }
 }
 
@@ -67,7 +72,7 @@ pub(super) fn abilities<'a, L: Layout>(
 }
 
 /// [`super::priority::standalone_options`], and the mana abilities of other players' permanents that
-/// `player` may activate.
+/// `player` may activate, on their own or by a rule about lands ([`super::borrowed`]).
 pub fn standalone_options<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -77,6 +82,9 @@ pub fn standalone_options<L: Layout>(
     super::priority::standalone_options(s, t, player, out);
     if possible(t) {
         options(s, t, player, out);
+    }
+    if super::borrowed::applies(s, t, player) {
+        super::borrowed::options(s, t, player, out);
     }
 }
 

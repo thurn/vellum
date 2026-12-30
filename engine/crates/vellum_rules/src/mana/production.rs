@@ -54,14 +54,14 @@ pub(super) fn activate_product<L: Layout>(
 ) -> Result<(), Full> {
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let slot = permanent.slot();
-    let player = super::shared::activator(s, slot, printed);
+    let player = super::shared::activator(s, t, slot, printed);
     let source = permanent.into();
     let terms = printed.product();
     let (card, face) = s.definition(slot).record(t);
     // Effects that change what a source makes apply when it is tapped for mana.
     let tapped = printed.cost().does(CostAction::Tap);
     let changes = if t.can(Capability::ManaChanges) && s.has_mana_changes() {
-        changes::of_cost(s, t, slot, tapped)?
+        changes::of_cost(s, t, (player, slot), tapped)?
     } else {
         MatchingChanges::default()
     };
@@ -100,11 +100,7 @@ pub(super) fn activate_product<L: Layout>(
     let words = s.ability_words(t, slot, ability);
     // Read before a sacrifice moves the source. Replacing or multiplying the ability's mana
     // leaves the restriction on it (see CR 106.6).
-    let restricted = if printed.spend().is_some() {
-        remembered::made_by(s, t, slot, printed, &words)?
-    } else {
-        None
-    };
+    let restricted = super::borrowed::restricted(s, t, (player, slot), printed, &words)?;
     let marks = remembered::marks_of(s, t, source);
     let linked_colors = if terms.iter().any(|term| {
         matches!(
@@ -134,14 +130,14 @@ pub(super) fn activate_product<L: Layout>(
         event::move_one(s, t, sink, slot, Zone::Hand, event::Reason::Effect)?;
     }
     crate::coverage::hit(printed);
-    if printed.is_effect_mana() {
+    let activation = || {
         let index = match ability {
             ObjectAbility::Own(i) | ObjectAbility::Merged(_, i) => i,
             ObjectAbility::Granted(_) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
                 AbilityIx::new(0)
             }
         };
-        let activation = PendingTrigger {
+        PendingTrigger {
             of: AbilityRef {
                 source: Some(source),
                 controller: player.into(),
@@ -150,9 +146,22 @@ pub(super) fn activate_product<L: Layout>(
                 face,
             },
             ..PendingTrigger::default()
+        }
+    };
+    if printed.mana_unless().is_some()
+        && crate::interpret::mana_is_stopped(s, t, sink, activation(), printed, Some(words))?
+    {
+        // Someone paid to stop the mana, so nothing triggers on it (see CR 106.12a).
+        return match watched {
+            Some(watched) => watched.finish_with_total(s, t, sink, source, 0, 0),
+            None => Ok(()),
         };
+    }
+    if printed.is_effect_mana() {
         if let crate::card::Behavior::Data(effect) = printed.body() {
-            crate::interpret::run_effect_mana(s, t, sink, activation, printed, words, effect)?;
+            let before = s.player(player).mana();
+            crate::interpret::run_effect_mana(s, t, sink, activation(), printed, words, effect)?;
+            super::borrowed::restrict_since(s, (source, player), before, restricted)?;
         }
         return Ok(());
     }
@@ -231,24 +240,8 @@ pub(super) fn activate_product<L: Layout>(
         (&[][..], produced)
     };
     if !printed.after_mana().is_empty() {
-        let index = match ability {
-            ObjectAbility::Own(i) | ObjectAbility::Merged(_, i) => i,
-            ObjectAbility::Granted(_) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
-                AbilityIx::new(0)
-            }
-        };
-        let activation = PendingTrigger {
-            of: AbilityRef {
-                source: Some(source),
-                controller: player.into(),
-                ability: TriggeredAbility::own(index),
-                card,
-                face,
-            },
-            ..PendingTrigger::default()
-        };
         let made = (produced.is_power_of_two()).then(|| ManaColor::ALL[lowest_kind(produced)]);
-        crate::interpret::after_mana(s, t, sink, activation, printed, made, Some(words))?;
+        crate::interpret::after_mana(s, t, sink, activation(), printed, made, Some(words))?;
     }
     continue_product(
         s,
@@ -431,20 +424,20 @@ pub(super) fn pay_cost_toll<L: Layout>(
     paid
 }
 
-/// Pays the life that a static ability adds to the cost of the mana ability being activated of
-/// `permanent`, whose own cost takes none ([`mana_life_added`]).
+/// Pays the life that a static ability adds to the cost of the mana ability that `player` is
+/// activating of `permanent`, whose own cost takes none ([`mana_life_added`]).
 #[inline]
 pub(super) fn pay_life_added<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    player: Seat,
     permanent: Permanent<L>,
 ) -> Result<(), Full> {
     let life = mana_life_added(s, t, permanent.slot());
     if life == 0 {
         return Ok(());
     }
-    let player = s.controller(permanent.slot());
     pay_cost_toll(s, t, sink, player, Toll::NONE.and_life(life.into()))
 }
 
@@ -495,6 +488,8 @@ fn continue_product<L: Layout>(
             Kinds::ColorsOfExiledWithThis => production.exiled_colors,
             Kinds::ColorsOfThis => super::colors_of_source(s, t, source),
             Kinds::DeckColors => s.deck_colors_of(t, source).0,
+            // An outlet's, which finds them before it takes the permanent (`super::outlet`).
+            Kinds::PaidCouldProduce => 0,
             Kinds::IfExiledWithThis(color) => production.exiled_colors & (1 << color.index()),
             Kinds::IfControlsColor(color) => {
                 changes::colors_you_control(s, t, player, &words) & (1 << color.index())
@@ -582,8 +577,9 @@ fn finish_product<L: Layout>(
             crate::stack::trigger::tapped_for_mana(s, t, source, player, kinds)?;
         }
         if resolved::heard(t) {
-            resolved::additions_of_kinds(s, t, source, kinds)?;
+            resolved::additions_of_kinds(s, t, (source, player), kinds)?;
         }
+        super::borrowed::add_for_controller(s, t, sink, (source, player), kinds)?;
     }
     let mut extra = production.fixed.map(vellum_kernel::UnsignedNumber::to_u64);
     // "Whenever you tap a land for {C}": once, if the ability made any of that type.
@@ -702,17 +698,7 @@ pub(crate) fn choose_mana_type<L: Layout>(
     mut choice: ManaType<L>,
     opt: Option<Opt<L>>,
 ) -> Result<(), Full> {
-    let color = match opt {
-        Some(Opt::Mana { color, .. }) => color,
-        other => {
-            let ChosenValue::Color(colors) =
-                crate::interpret::catalog::value(ChosenKind::Color, other)
-            else {
-                unreachable!("a mana type among the offered types");
-            };
-            ManaColor::ALL[lowest_kind(colors.0)]
-        }
-    };
+    let color = super::types::answered(opt);
     let mut made = choice.per_choice;
     if let Some(production) = choice.production
         && made.is_zero()

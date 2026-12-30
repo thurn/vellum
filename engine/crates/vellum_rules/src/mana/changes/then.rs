@@ -10,6 +10,7 @@ use vellum_kernel::Number as _;
 
 use super::{ActiveChange, active};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility};
@@ -45,8 +46,8 @@ impl<L: Layout> ActiveChange<L> {
     }
 }
 
-/// The abilities with an instruction after their mana that trigger as the permanent in `slot` is
-/// tapped for mana, read before its cost is paid.
+/// The abilities with an instruction after their mana that trigger as `player` taps the permanent in
+/// `slot` for mana, read before its cost is paid.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -56,9 +57,8 @@ impl<L: Layout> ActiveChange<L> {
 pub(in crate::mana) fn thens<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    slot: L::Slot,
+    (player, slot): (Seat, L::Slot),
 ) -> Vec<Then<L>> {
-    let player = s.controller(slot);
     let object = s.object_ref(slot);
     active(s, t, None)
         .filter_map(|change| {

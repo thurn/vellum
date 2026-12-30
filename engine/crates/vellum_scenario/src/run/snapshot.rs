@@ -441,12 +441,15 @@ impl<L: Layout> Runner<L> {
             .and_then(|action| mana_activation(&self.t, &self.s, &action))
     }
 
-    /// Whether `step`, found for the action before, is a priority that would offer the payment of
-    /// life for mana that comes next to a player who makes mana at priority.
-    pub(super) fn hides_life_for_mana(&self, step: &Step<L>) -> bool {
-        let Some(action @ Action::PayLifeForMana { .. }) = self.upcoming else {
+    /// Whether `step`, found for the action before, is a priority that would offer the mana ability
+    /// or the payment of life for mana that comes next to a player who makes mana at priority.
+    pub(super) fn hides_mana(&self, step: &Step<L>) -> bool {
+        let Some(action) = self.upcoming else {
             return false;
         };
+        if self.activates_mana().is_none() {
+            return false;
+        }
         matches!(step, Step::Decide(d) if d.kind == DecisionKind::Priority
             && answer(&self.t, &self.s, d, &action).is_none())
     }

@@ -431,6 +431,8 @@ impl<L: Layout> State<L> {
                             | Duration::ControllersNextCombat
                             | Duration::AddedCombat
                             | Duration::EndOfNextTurn
+                            | Duration::UntilPlayerCasts
+                            | Duration::WhileTopOfLibrary
                             | Duration::ControllersNextTurn
                             | Duration::WhileStaticApplies
                             | Duration::WhileMatches

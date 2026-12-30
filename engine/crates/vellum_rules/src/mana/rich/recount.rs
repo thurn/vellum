@@ -214,8 +214,8 @@ fn recount<L: Layout>(
     let mut added = [0; 2];
     if act.counts_others {
         let member = (extra.members).min(|m| m).expect("an extra has a member");
-        let was = matching(board, t, member)?;
-        let now = matching(s, t, slot)?;
+        let was = matching(board, t, (board.controller(member), member))?;
+        let now = matching(s, t, (s.controller(slot), slot))?;
         let made = &mut step.made;
         if !add_again::<L>([&was, &now], made, pool, &mut kept)? {
             return Ok(false);

@@ -21,7 +21,7 @@ pub use devotion::devotion_symbols;
 pub use hybrid::Hybrid;
 pub use monocolored::Monocolored;
 pub use payment::{HybridCounts, SymbolCount};
-pub use restriction::{ActionSet, AlsoPays, ManaRestriction, Rider};
+pub use restriction::{ActionSet, AlsoPays, CASTS_SPELLS_ONLY, ManaRestriction, Rider};
 
 use crate::effect::Amount;
 use crate::filter::Filter;
@@ -175,6 +175,8 @@ pub enum Kinds {
     /// Any color that a permanent matching the filter could produce: [`Kinds::CouldProduce`]
     /// without {C}, which is no color (see CR 105.1). Exotic Orchard.
     ColorsCouldProduce(&'static Filter),
+    /// Any type the sacrificed permanent could produce ([rules](Term::paid_could_produce)).
+    PaidCouldProduce,
     /// The colors of the cards exiled with the source by a linked ability.
     ColorsOfExiledWithThis,
     /// This color if a card exiled with the source by a linked ability has it, and otherwise no

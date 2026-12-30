@@ -369,7 +369,7 @@ pub(in crate::mana) fn manual_pay_extra<
             }
             choices.push((act, product, payable, plan));
         }
-        let changes = super::super::changes::matching(s, t, slot)?;
+        let changes = super::super::changes::matching(s, t, (s.controller(slot), slot))?;
         let product = changes.choose_from(s, sink, player, base, &allowed)?;
         if product
             .mana

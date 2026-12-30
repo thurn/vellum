@@ -133,8 +133,8 @@ pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
 pub use iterate::OneAtATime;
 pub use mana::Rider;
 pub use mana::{
-    ActionSet, AlsoPays, Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost, ManaRestriction,
-    ManaSet, Monocolored, Term, mana,
+    ActionSet, AlsoPays, CASTS_SPELLS_ONLY, Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost,
+    ManaRestriction, ManaSet, Monocolored, Term, mana,
 };
 pub use phrases::{
     Army, COMMANDERS_IN_COMMAND_ZONE_OR_GRAVEYARD, COMMANDERS_IN_PLAY_OR_COMMAND_ZONE,

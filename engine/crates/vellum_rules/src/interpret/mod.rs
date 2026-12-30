@@ -331,6 +331,7 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 | vellum_card::Kinds::ColorsOfExiledWithThis
                 | vellum_card::Kinds::ColorsOfThis
                 | vellum_card::Kinds::DeckColors
+                | vellum_card::Kinds::PaidCouldProduce
                 | vellum_card::Kinds::CommanderIdentity
                 | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
                 | vellum_card::Kinds::ColorsAmong(_)

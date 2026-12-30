@@ -114,6 +114,17 @@ impl Term {
         }
     }
 
+    /// "One mana of any type the sacrificed land could produce" ([`Kinds::PaidCouldProduce`]), the
+    /// whole product of an activated ability whose cost sacrifices one permanent. Squandered
+    /// Resources.
+    pub const fn paid_could_produce() -> Term {
+        Term {
+            kinds: Kinds::PaidCouldProduce,
+            amount: Amount::Fixed(1),
+            uniform: false,
+        }
+    }
+
     /// `amount` mana, each of a different color, as "Add two mana of different colors." says
     /// ([`Kinds::DifferentColors`]).
     ///

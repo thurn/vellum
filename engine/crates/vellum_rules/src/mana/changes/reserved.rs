@@ -83,7 +83,8 @@ pub(in crate::mana) fn reserved_for<L: Layout>(
     if !paying.reads_restrictions(t) {
         return Ok(Vec::new());
     }
-    Ok(super::apply(s, t, slot, || active(s, t, Some(paying)))?.reserved)
+    let tapped = (s.controller(slot), slot);
+    Ok(super::apply(s, t, tapped, || active(s, t, Some(paying)))?.reserved)
 }
 
 impl<S: crate::ids::SlotId> Reserved<S> {

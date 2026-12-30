@@ -1,13 +1,21 @@
 //! "Until this card is cast from exile" ([`Duration::UntilCastFromExile`]): the ability's own card,
 //! exiled as its cost was paid, holds the effect while it stays in exile.
 //!
+//! "Until a player casts a creature spell" ([`Duration::UntilPlayerCasts`]): any player's spell of the
+//! type named ends the effect as it becomes cast ([`ended_by_cast`]).
+//!
 //! Implements: none. Finds what a duration follows (see CR 611.2a).
 
 use vellum_card::Objects;
 
+use crate::fixed::Full;
 use crate::interpret::Run;
 use crate::layout::Layout;
-use crate::state::{Duration, Zone};
+use crate::replacement::event::Sink;
+use crate::state::{Duration, State, Zone};
+use crate::table::{Capability, GameTable};
+
+use super::layers;
 
 /// The duration an effect of `duration` begins with, and for one until the card of the resolving
 /// ability is cast from exile that card with the timestamp the effect's own is not before
@@ -34,4 +42,38 @@ fn held_by<L: Layout>(run: &Run<'_, '_, L>) -> (Duration, Option<(L::Slot, u16)>
         let since = run.state().next_timestamp();
         (Duration::UntilCastFromExile, Some((card, since)))
     })
+}
+
+/// Ends what lasts "until a player casts a creature spell", or a spell of another card type, as the
+/// spell on top of the stack becomes cast (see [CR 601.2i]): "Once the steps described in 601.2a–h are
+/// completed, effects that modify the characteristics of the spell as it's cast are applied, then
+/// the spell becomes cast. Any abilities that trigger when a spell is cast or put onto the stack
+/// trigger at this time." The types are those of the spell and not of its card, so a creature card
+/// cast as an Aura for its bestow cost ends nothing. What gets its abilities back here has them as
+/// the cast triggers abilities. One test in a game with no such effect.
+///
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+#[inline]
+pub(crate) fn ended_by_cast<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    if t.can(Capability::UntilPlayerCasts) && s.awaits_a_cast() {
+        end_awaited(s, t, sink)?;
+    }
+    Ok(())
+}
+
+#[cold]
+#[inline(never)]
+fn end_awaited<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<(), Full> {
+    let Some(spell) = s.stack().last().and_then(crate::state::StackEntry::spell) else {
+        return Ok(());
+    };
+    let types = s.types(t, spell.slot);
+    if s.end_until_player_casts(t, types) {
+        layers::refresh(s, t, sink)?;
+    }
+    Ok(())
 }

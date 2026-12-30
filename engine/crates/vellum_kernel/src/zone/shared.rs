@@ -41,6 +41,7 @@ pub(super) fn enter_shared<L: Layout>(
     if to == Zone::Library {
         place_in_shared_library(&mut s.zones.library, slot, place)?;
         s.flags.derived_dirty |= s.layers_read_libraries();
+        s.end_off_top();
     } else {
         s.zones.graveyard.push_shared(slot)?;
         s.entered_graveyard(slot);

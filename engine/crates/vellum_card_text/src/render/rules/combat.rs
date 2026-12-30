@@ -473,6 +473,7 @@ impl Ctx {
             | Governed::CastTopWithCounter { .. }
             | Governed::GraveyardKeyed { .. }
             | Governed::PlotFromLibraryTop
+            | Governed::TapOthersLandsForMana
             | Governed::PlayOtherGraveyardsAsYours
             | Governed::PlayFromHandOf { .. }
             | Governed::PlayOpponentLibraryTop { .. }

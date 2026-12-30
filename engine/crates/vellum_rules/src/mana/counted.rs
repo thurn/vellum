@@ -43,10 +43,17 @@ pub(super) fn source_pays<L: Layout>(
     slot: L::Slot,
     a: &Ability,
 ) -> bool {
-    counted_removal(a).is_none_or(|kind| {
-        s.counters_of(slot, kind).to_u64() >= least_removed(a).into()
+    counted_removal(a).is_none_or(|_| {
+        has_counters(s, slot, a)
             && (!a.cost().does(CostAction::Tap) || can_tap(s, t, player, slot, s.derived(slot)))
     })
+}
+
+/// Whether the permanent in `slot` has the fewest counters that `a` may remove, for a cost that leaves
+/// the number to the player.
+pub(super) fn has_counters<L: Layout>(s: &State<L>, slot: L::Slot, a: &Ability) -> bool {
+    counted_removal(a)
+        .is_none_or(|kind| s.counters_of(slot, kind).to_u64() >= least_removed(a).into())
 }
 
 /// Asks `player` how many of the counters of `kind` on the permanent in `slot` to remove, at

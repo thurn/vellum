@@ -279,6 +279,8 @@ mod tests {
             Duration::UntilTurnedFaceDown,
             Duration::AddedCombat,
             Duration::EndOfNextTurn,
+            Duration::UntilPlayerCasts,
+            Duration::WhileTopOfLibrary,
         ];
         for bound in SeatBound::ALL {
             all.push(Duration::Seated(bound));

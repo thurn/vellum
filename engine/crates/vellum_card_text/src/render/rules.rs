@@ -359,6 +359,19 @@ impl Ctx {
                 return format!("{who} may play lands and cast spells from {whose} hand");
             }
             Governed::PlayOtherGraveyardsAsYours => return self.other_graveyards(rule, false),
+            // Piracy's "you may tap lands you don't control for mana. Spend this mana only to
+            // cast spells."
+            Governed::TapOthersLandsForMana => {
+                let they = if rule.players == Players::You {
+                    "you"
+                } else {
+                    "they"
+                };
+                return format!(
+                    "{who} may tap lands {they} don't control for mana. Spend this mana only to \
+                     cast spells"
+                );
+            }
             Governed::LookAtExiledWithThis => {
                 return format!("{who} may look at cards exiled with {}", self.this);
             }

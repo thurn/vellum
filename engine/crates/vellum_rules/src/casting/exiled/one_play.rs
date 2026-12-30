@@ -14,7 +14,8 @@ use crate::table::{Capability, GameTable};
 
 use super::{any_number, lands_after_spell, permitted, printed};
 
-/// Handles exile-cast cleanup and [`once_per_type`] consumption when a spell commits.
+/// Handles exile-cast cleanup and [`once_per_type`] consumption when a spell commits, and ends what
+/// lasts until a player casts a spell like it ([`crate::continuous::ended_by_cast`]).
 #[inline]
 pub(in crate::casting) fn commit_spell<L: Layout>(
     s: &mut State<L>,
@@ -25,6 +26,7 @@ pub(in crate::casting) fn commit_spell<L: Layout>(
 ) -> Result<(), Full> {
     super::end_until_cast(s, t, sink, from)?;
     crate::stack::trigger::forget_departed_permitters(s, t);
+    crate::continuous::ended_by_cast(s, t, sink)?;
     if from == Zone::Exile {
         super::once_per_type::commit(s, t, player);
     }

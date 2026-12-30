@@ -89,7 +89,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     let changes = match changes {
         _ if !can_tap => MatchingChanges::default(),
         Some(changes) => changes?,
-        None if s.has_mana_changes() => changes::matching(s, t, slot)?,
+        None if s.has_mana_changes() => changes::matching(s, t, (s.controller(slot), slot))?,
         None => MatchingChanges::default(),
     };
     activations.clear();
@@ -460,6 +460,7 @@ fn eval_activation<L: Layout>(
             | vellum_card::Kinds::ColorsOfExiledWithThis
             | vellum_card::Kinds::ColorsOfThis
             | vellum_card::Kinds::DeckColors
+            | vellum_card::Kinds::PaidCouldProduce
             | vellum_card::Kinds::IfExiledWithThis(_)
             | vellum_card::Kinds::IfControlsColor(_)
             | vellum_card::Kinds::CommanderIdentity
@@ -539,7 +540,7 @@ fn eval_activation<L: Layout>(
         changes
     } else {
         untapped = if s.has_mana_changes() {
-            changes::of_cost(s, t, slot, false)?
+            changes::of_cost(s, t, (s.controller(slot), slot), false)?
         } else {
             MatchingChanges::default()
         };
@@ -592,7 +593,7 @@ pub(super) fn total_now<L: Layout>(
         return Ok(0);
     };
     let changes = if s.has_mana_changes() {
-        changes::matching(s, t, slot)?
+        changes::matching(s, t, (s.controller(slot), slot))?
     } else {
         MatchingChanges::default()
     };

@@ -107,7 +107,7 @@ impl Ctx {
                     let made = produced_mana(produced);
                     format!("whenever {what} is tapped for {made}, its controller adds {mana}")
                 }
-                Tapped::A(filter) | Tapped::Your(filter) => {
+                Tapped::A(filter) | Tapped::Your(filter) | Tapped::ForItsController(filter) => {
                     let noun = self.noun(filter, Kind::Permanent);
                     let what = noun.indefinite(Kind::Permanent);
                     let mana = match added {
@@ -134,8 +134,7 @@ impl Ctx {
                     }
                     if matches!(tapped, Tapped::Your(_)) {
                         format!("whenever you tap {what} for {made}, add {mana}")
-                    } else if filter.is_named_as_exiled() {
-                        // As Extraplanar Lens says it.
+                    } else if change.adds_for_its_controller() {
                         format!("whenever {what} is tapped for {made}, its controller adds {mana}")
                     } else {
                         format!("whenever a player taps {what} for {made}, that player adds {mana}")

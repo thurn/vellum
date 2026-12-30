@@ -78,6 +78,8 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::UntilTurnedFaceDown
         | Duration::AddedCombat
         | Duration::EndOfNextTurn
+        | Duration::UntilPlayerCasts
+        | Duration::WhileTopOfLibrary
         // The attachment holds it, not the source ([`attachment`]).
         | Duration::WhileHolderAttached => false,
     };

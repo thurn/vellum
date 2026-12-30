@@ -433,6 +433,13 @@ pub(super) fn pool_units<L: Layout>(
     Some(pool)
 }
 
+/// Whether no payment activates the outlet `a`: one whose cost has mana, as its price is paid first,
+/// or whose mana is of a type the permanent it sacrifices could produce.
+fn only_at_priority(a: &vellum_card::Ability) -> bool {
+    !a.cost().mana.is_zero()
+        || (a.product().iter()).any(|term| term.kinds == vellum_card::Kinds::PaidCouldProduce)
+}
+
 /// The permanent in `slot` as the brute force reads it: `None` for a mana ability it does not
 /// read.
 #[allow(clippy::too_many_arguments)]
@@ -484,8 +491,7 @@ fn permanent<L: Layout>(
             if limited {
                 return None;
             }
-            // A payment activates none whose cost has mana, as its price is paid first.
-            if !a.cost().mana.is_zero() || is_raised(s, t, s.controller(slot), slot, a) {
+            if only_at_priority(a) || is_raised(s, t, s.controller(slot), slot, a) {
                 continue;
             }
             outlets.push(outlet_cost(s, t, player, a, words, &changes)?);

@@ -20,6 +20,7 @@ mod add;
 mod announced;
 pub(crate) mod approximate;
 mod big_pool;
+mod borrowed;
 mod changes;
 mod colored;
 mod colorless;
@@ -62,6 +63,7 @@ mod snow;
 mod solver;
 mod sources;
 mod tapped_x;
+mod types;
 pub(crate) use tapped_x::being_paid as tapping_x_for_mana;
 pub(crate) mod toll;
 mod units;
@@ -82,6 +84,9 @@ pub(crate) use add::{
     add_kept_instruction, add_kept_restricted_instruction, add_milled_symbols,
     add_of_kind_instruction, add_of_one_color_instruction, add_product_instruction,
     add_two_colors_instruction, choose_color,
+};
+pub(crate) use borrowed::{
+    activate_at_priority, may_tap as may_tap_for_mana, others_may_tap, possible as may_borrow,
 };
 pub(crate) use changes::Product as ManaProduct;
 pub(crate) use cost_added::add_mana_cost_of;
@@ -132,6 +137,7 @@ pub use solver::PlanRef;
 pub(crate) use solver::Plans;
 pub use sources::mana_contribution;
 pub(crate) use sources::{ByChanges, colors_available};
+pub(crate) use types::question as type_question;
 pub use units::Units;
 
 /// The kinds of mana that are the colors of `source`, a mana ability's source

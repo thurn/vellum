@@ -9,7 +9,7 @@ use vellum_card::{Chosen, Prompt, Purpose};
 
 use super::changes::{self, MatchingChanges, Product};
 use super::production::add_fixed;
-use super::remembered::{self, Paying};
+use super::remembered::Paying;
 use super::resolved;
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, CostAction, ManaColor, ObjectAbility};
@@ -126,13 +126,13 @@ pub(super) fn activate<L: Layout>(
 ) -> Result<(), Full> {
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
     let slot = permanent.slot();
-    let player = s.controller(slot);
+    let player = super::shared::activator(s, t, slot, printed);
     let source = permanent.into();
     let able = able(s, t, player, slot, ability, reveals.cards);
     // In the order they were picked, which is the order they are shown in.
     let picked = pick::<L>(s, sink, player, able, reveals.each, 0)?;
     let changes = if t.can(Capability::ManaChanges) && s.has_mana_changes() {
-        changes::matching(s, t, slot)?
+        changes::matching(s, t, (player, slot))?
     } else {
         MatchingChanges::default()
     };
@@ -141,7 +141,7 @@ pub(super) fn activate<L: Layout>(
     }
     let watched = resolved::begin(s, t, player, slot, true)?;
     event::set_tapped(s, t, sink, permanent, true)?;
-    super::production::pay_life_added(s, t, sink, permanent)?;
+    super::production::pay_life_added(s, t, sink, player, permanent)?;
     crate::coverage::hit(printed);
     if picked.is_empty() {
         if let Some(watched) = watched {
@@ -168,7 +168,7 @@ pub(super) fn activate<L: Layout>(
     }
     // Replacing or multiplying the ability's mana leaves the restriction on it (see CR 106.6).
     let words = s.ability_words(t, slot, ability);
-    let restricted = remembered::made_by(s, t, slot, printed, &words)?;
+    let restricted = super::borrowed::restricted(s, t, (player, slot), printed, &words)?;
     add_fixed(
         s,
         t,

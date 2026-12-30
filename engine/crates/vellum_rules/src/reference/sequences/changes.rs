@@ -119,7 +119,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
         let words = s.words_by(None, effect.words);
         match *change {
             ManaChange::Adds {
-                tapped: Tapped::A(filter),
+                tapped: Tapped::A(filter) | Tapped::ForItsController(filter),
                 added,
                 produced,
             } if filter.matches(s, t, slot, effect.controller, &words) => {
@@ -203,7 +203,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                     produced,
                 } => {
                     let matches = match tapped {
-                        Tapped::A(filter) => {
+                        Tapped::A(filter) | Tapped::ForItsController(filter) => {
                             let words = s.words_of(source_slot);
                             // "With the same name as the exiled card" reads the ability's source.
                             let parts = if let vellum_card::Filter::All(parts) = filter {
@@ -489,6 +489,8 @@ fn product_terms<L: Layout>(
             vellum_card::Kinds::ColorsOfExiledWithThis => reference_exiled_colors(s, t, slot),
             vellum_card::Kinds::ColorsOfThis => s.colors(t, slot).0,
             vellum_card::Kinds::DeckColors => s.deck_colors(t, slot).0,
+            // Its cost takes a permanent, which no sequence of these does.
+            vellum_card::Kinds::PaidCouldProduce => 0,
             vellum_card::Kinds::IfControlsColor(color) => {
                 let yours = vellum_card::effect::build::yours();
                 reference_colors_among(s, t, s.controller(slot), &yours, words)

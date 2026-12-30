@@ -140,6 +140,11 @@ pub enum Tapped {
     /// permanent, only its controller tapping it for mana counts, and it is that player who
     /// adds the mana.
     Your(Filter),
+    /// A permanent the filter accepts, whoever taps it, where the permanent's own controller adds the
+    /// mana: "Whenever a Forest is tapped for mana, its controller adds an additional {G}" (Vernal
+    /// Bloom). That is another player than the one who tapped it only where a rule lets them tap
+    /// lands they don't control.
+    ForItsController(Filter),
 }
 
 impl ManaChange {
@@ -147,7 +152,7 @@ impl ManaChange {
     pub(crate) const fn filter(&self) -> Option<&Filter> {
         match self {
             ManaChange::Adds {
-                tapped: Tapped::A(filter) | Tapped::Your(filter),
+                tapped: Tapped::A(filter) | Tapped::Your(filter) | Tapped::ForItsController(filter),
                 ..
             }
             | ManaChange::Multiplies { tapped: filter, .. }
@@ -161,6 +166,29 @@ impl ManaChange {
                 tapped: Tapped::AttachedTo,
                 ..
             } => None,
+        }
+    }
+
+    /// Whether the mana it adds goes to the controller of the permanent that was tapped, as "its
+    /// controller adds" says, rather than to the player who tapped it. The two differ only where a
+    /// rule lets a player tap lands they don't control
+    /// ([`Governed::TapOthersLandsForMana`](crate::Governed::TapOthersLandsForMana)).
+    pub fn adds_for_its_controller(&self) -> bool {
+        match self {
+            ManaChange::Adds { tapped, .. } => match tapped {
+                Tapped::AttachedTo | Tapped::ForItsController(_) => true,
+                // "Whenever a land with the same name as the exiled card is tapped for mana, its
+                // controller adds one mana of any type that land produced."
+                Tapped::A(filter) => filter.is_named_as_exiled(),
+                Tapped::Your(_) => false,
+            },
+            ManaChange::AddsWhenTappedForChosenColor { .. }
+            | ManaChange::MayAddRestricted { .. } => true,
+            ManaChange::AddsChosenColor { .. }
+            | ManaChange::Multiplies { .. }
+            | ManaChange::ReplaceIfAtLeast { .. }
+            | ManaChange::ReplaceWithChosen { .. }
+            | ManaChange::ReplaceType { .. } => false,
         }
     }
 

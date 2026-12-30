@@ -13047,19 +13047,6 @@
       "swamp"
     ]
   },
-  "Vernal Bloom": {
-    "reason": "wording",
-    "note": "A Forest is tapped for mana by the player who controls it, so \"a player taps a Forest\" and \"that player\" name the same trigger and the same player as \"a Forest is tapped\" and \"its controller\".",
-    "missing": [
-      "controller",
-      "tapped"
-    ],
-    "extra": [
-      "player",
-      "tap"
-    ],
-    "order": "add -> tap, add"
-  },
   "Sneaky Homunculus": {
     "reason": "wording",
     "note": "The renderer names the creatures in both halves of \"can't block or be blocked by\".",

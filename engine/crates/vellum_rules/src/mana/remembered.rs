@@ -49,7 +49,7 @@ pub(super) use marked::{keep_source, notes, spend_counted, spend_on_price};
 use snow::OfColors;
 pub(super) use snow::spend_planned;
 mod pool;
-pub(super) use pool::{add_amount, add_units, kept_words, made_by, spend};
+pub(super) use pool::{add_amount, add_units, kept_words, made_by, made_for_spells, spend};
 mod snow;
 mod with_x;
 pub(crate) use with_x::{contains_x, has_colorless_symbol, may_pay};

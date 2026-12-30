@@ -2042,6 +2042,9 @@ public final class VellumForgeHarness {
             boolean withoutManaCost = "WithoutManaCost".equals(cost);
             SpellAbility chosen = null;
             SpellAbility plain = null;
+            // The cast of a card that an effect lets its owner cast without paying its mana cost,
+            // as from the top of their library, where Vellum's step names no cost.
+            SpellAbility permittedFree = null;
             // A permission for a spell of each permanent type is one permission for each type in
             // Forge, which its text names, where Vellum asks for the type once the cast begins
             // (its purpose "card-type").
@@ -2096,6 +2099,10 @@ public final class VellumForgeHarness {
                     continue;
                 }
                 boolean unnamed = sa.getAlternativeCost() == null && !sa.isBasicSpell() && !forAnotherCost;
+                if (unnamed && permitted != null && permitted.getPayManaCost() == CardPlayOption.PayManaCost.NO
+                        && sa.canPlay()) {
+                    permittedFree = sa;
+                }
                 boolean alternative = sa.getAlternativeCost() != null || unnamed;
                 // A plotted card is cast from exile without paying its mana cost: Forge's own
                 // alternative cost for it, taken whenever the step names no cost.
@@ -2138,6 +2145,9 @@ public final class VellumForgeHarness {
             }
             if (chosen == null && !escape && !withoutManaCost && !"ConditionalAlternative".equals(cost) && !"Morph".equals(cost) && !"Fuse".equals(cost) && !"Prototype".equals(cost)) {
                 chosen = plain; // with an optional cost, chosen on the spell itself below
+            }
+            if (chosen == null && cost == null) {
+                chosen = permittedFree;
             }
             if (chosen == null) {
                 throw new StepFailed("Forge offers no castable spell for " + name + (cost == null ? "" : " with " + cost));
@@ -3166,11 +3176,22 @@ public final class VellumForgeHarness {
             // first of two Brass Infiniscopes can't once it has made its mana.
             SpellAbility unpayable = null;
             List<String> seen = new ArrayList<>();
-            for (Card card : player.getCardsIn(ZoneType.Battlefield)) {
+            // A player may tap a land of another player that an effect lets them (CR 106.12), after
+            // any of their own with the name.
+            List<Card> candidates = new ArrayList<>();
+            player.getCardsIn(ZoneType.Battlefield).forEach(candidates::add);
+            for (Player other : player.getOpponents()) {
+                other.getLandsInPlay().forEach(candidates::add);
+            }
+            for (Card card : candidates) {
                 if (!named(card, name)) {
                     continue;
                 }
-                for (SpellAbility sa : card.getManaAbilities()) {
+                // The copy Forge makes for that player holds what the effect says of the mana.
+                Iterable<SpellAbility> abilities = card.getController() == player ? card.getManaAbilities()
+                        : card.getAllPossibleAbilities(player, true).stream()
+                                .filter(SpellAbility::isManaAbility).toList();
+                for (SpellAbility sa : abilities) {
                     seen.add(sa.toString());
                     if (!matchesManaSelector(selfAsTilde(sa.toString(), name), selfAsTilde(selector, name))) {
                         continue;

@@ -135,6 +135,7 @@ impl RuleKind {
                 | RuleKind::CantGetCounters
                 | RuleKind::CantTargetGraveyardCards
                 | RuleKind::CantTargetWithSpellsOrActivated
+                | RuleKind::TapsOthersLands
                 | RuleKind::VentureCap
                 | RuleKind::CantSearchLibraryByOpponents
                 | RuleKind::CantCauseDiscardOrSacrifice

@@ -10,7 +10,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::VernalBloom
     .abilities(&[Ability::mana_change(&ManaChange::adds(
-        Tapped::A(Filter::Subtype(Subtype::Forest)),
+        Tapped::ForItsController(Filter::Subtype(Subtype::Forest)),
         Added::Of(ManaSet::one(ManaColor::Green)),
     ))])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])

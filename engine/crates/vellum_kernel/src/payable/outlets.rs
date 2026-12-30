@@ -77,6 +77,19 @@ pub enum OutletMana {
     /// permanent its cost sacrificed or exiled, and `more`: "Add X mana of any one color, where X
     /// is 1 plus the exiled creature's mana value."
     ManaValue { kinds: u8, more: u8 },
+    /// `amount` mana of one type, any that the permanent its cost sacrificed could produce
+    /// ([`Kinds::PaidCouldProduce`]), and none where it could produce none: "Add one mana of any
+    /// type the sacrificed land could produce." No payment activates it by itself
+    /// ([`follows_the_paid`]).
+    PaidCouldProduce { amount: u8 },
+}
+
+/// Whether the types of mana that `a` makes are those the permanent its cost sacrifices could
+/// produce. Such an outlet is activated at priority alone, as one with a price is ([`has_price`]):
+/// a payment that activated it would give up a land, which is for the player to decide.
+#[inline]
+pub fn follows_the_paid(a: &Ability) -> bool {
+    (a.product().iter()).any(|term| term.kinds == Kinds::PaidCouldProduce)
 }
 
 /// What the cost of an outlet mana ability takes: a mana ability whose cost has one
@@ -217,6 +230,14 @@ pub fn outlet_mana(a: &Ability) -> Option<OutletMana> {
                 more,
             })
         }
+        [
+            Term {
+                kinds: Kinds::PaidCouldProduce,
+                amount: Amount::Fixed(amount),
+                ..
+            },
+        ] => takes_a_permanent(a, CostAction::Sacrifice)
+            .then_some(OutletMana::PaidCouldProduce { amount: *amount }),
         [
             Term {
                 kinds: Kinds::Fixed(colors),

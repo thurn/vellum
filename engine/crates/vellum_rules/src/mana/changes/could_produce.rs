@@ -38,7 +38,7 @@ struct Replaced<S> {
 impl<S: crate::ids::SlotId> Replaced<S> {
     fn of<L: Layout<Slot = S>>(s: &State<L>, t: &GameTable, slot: S) -> Self {
         let changes = (s.has_mana_changes())
-            .then(|| matching(s, t, slot).ok())
+            .then(|| matching(s, t, (s.controller(slot), slot)).ok())
             .flatten()
             .filter(MatchingChanges::can_replace);
         Replaced { changes }
@@ -81,6 +81,20 @@ fn amount_of<L: Layout>(
     }
 }
 
+/// The types of mana that the permanent in `slot` could produce ([`could_produce`]), read as it is
+/// now: a tapped land could still produce what it makes for {T} (see CR 106.7).
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn permanent_could_produce<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> u8 {
+    (s.battlefield().iter().zip(each_could_produce(s, t)))
+        .find(|&(&other, _)| other == slot)
+        .map_or(0, |(_, kinds)| kinds)
+}
+
 /// The union of mana types that permanents matching `filter` (evaluated for `controller` with
 /// `words`) could produce (see CR 106.7), ignoring costs and tapped state and reading only
 /// abilities of the permanents themselves (not `ManaChange::Adds` triggers), through the effects
@@ -96,6 +110,14 @@ pub(in crate::mana) fn could_produce<L: Layout>(
     filter: &Filter,
     words: &Words,
 ) -> u8 {
+    (s.battlefield().iter().zip(each_could_produce(s, t)))
+        .filter(|&(&slot, kinds)| kinds != 0 && filter.matches(s, t, slot, controller, words))
+        .fold(0u8, |out, (_, kinds)| out | kinds)
+}
+
+/// The types of mana that each permanent could produce, in the order of the battlefield
+/// ([`could_produce`]).
+fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<u8> {
     let battlefield = s.battlefield();
     let mut known = vec![0u8; battlefield.len()];
     // The terms that read what other permanents could produce, of abilities that keep their own
@@ -149,7 +171,5 @@ pub(in crate::mana) fn could_produce<L: Layout>(
             break;
         }
     }
-    (battlefield.iter().zip(&known))
-        .filter(|&(&slot, &kinds)| kinds != 0 && filter.matches(s, t, slot, controller, words))
-        .fold(0u8, |out, (_, &kinds)| out | kinds)
+    known
 }

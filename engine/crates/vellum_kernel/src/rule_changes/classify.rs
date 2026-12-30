@@ -350,6 +350,9 @@ impl RuleKind {
             (Governed::TargetWithSpellsOrActivated, When::Never) => {
                 for_players(RuleKind::CantTargetWithSpellsOrActivated)
             }
+            (Governed::TapOthersLandsForMana, When::AsUsual) => {
+                for_players(RuleKind::TapsOthersLands)
+            }
             // Which events cause triggered abilities to trigger again, or not at all.
             (
                 what @ (Governed::TriggersAgain { .. }
@@ -784,6 +787,7 @@ impl RuleKind {
                 | Governed::DrawDuringDrawStepOf(_)
                 | Governed::TargetGraveyardCards
                 | Governed::TargetWithSpellsOrActivated
+                | Governed::TapOthersLandsForMana
                 | Governed::PreventDamage { .. }
                 | Governed::PreventDamageBy { .. }
                 | Governed::TakeStep(_)

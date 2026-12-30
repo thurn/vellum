@@ -622,6 +622,9 @@ pub enum RuleKind {
     /// players or permanents (see CR 115.1, see CR 101.2). Asked as targets are chosen, changed or
     /// checked.
     CantTargetWithSpellsOrActivated,
+    /// Some players may tap lands they don't control for mana, which only casts spells (see CR 106.12).
+    /// Asked as the mana abilities a player may activate at priority are listed.
+    TapsOthersLands,
     /// Some players can't venture into the dungeon more than a number of times each turn (see
     /// CR 701.49). Asked as an instruction would have a player venture.
     VentureCap,

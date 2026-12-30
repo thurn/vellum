@@ -72,7 +72,7 @@ fn ask<L: Layout>(
     t: &GameTable,
     paying: ColorForLife<L>,
 ) -> Result<Option<Paid>, Full> {
-    let player = payer(s, &paying);
+    let player = payer(s, t, &paying);
     let Some(color) = color(s, t, player, &paying)? else {
         return Ok(Some(Paid(None)));
     };
@@ -85,10 +85,10 @@ fn ask<L: Layout>(
 }
 
 /// The player who makes the payment.
-pub(crate) fn payer<L: Layout>(s: &State<L>, paying: &ColorForLife<L>) -> Seat {
+pub(crate) fn payer<L: Layout>(s: &State<L>, t: &GameTable, paying: &ColorForLife<L>) -> Seat {
     match *paying {
         ColorForLife::FacingUp { slot, .. } => s.controller(slot),
-        ColorForLife::Price { slot, .. } => mana::payer(s, slot),
+        ColorForLife::Price { slot, .. } => mana::payer(s, t, slot),
         ColorForLife::Unlocking { player, .. }
         | ColorForLife::Plotting { player, .. }
         | ColorForLife::Blocking { player, .. } => player,
@@ -273,7 +273,7 @@ pub(crate) fn decision<L: Layout>(
     t: &GameTable,
     paying: ColorForLife<L>,
 ) -> Result<Decision<L>, Full> {
-    let player = payer(s, &paying);
+    let player = payer(s, t, &paying);
     let Some(color) = color(s, t, player, &paying)? else {
         return Ok(unanswerable(player));
     };
@@ -302,7 +302,7 @@ pub(crate) fn perform<L: Layout>(
         unreachable!("a number of symbols to pay with life");
     };
     let n = n.to_u8_saturating();
-    let player = payer(s, &paying);
+    let player = payer(s, t, &paying);
     let color = color(s, t, player, &paying)?.expect("what asked");
     let paid = Paid(Some((color, n)));
     s.settle_question();
