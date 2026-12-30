@@ -477,6 +477,10 @@ allosaurus-shepherd/the-shepherd-sets-base-stats-and-keeps-counters-and-elf-abil
 allosaurus-shepherd/the-shepherd-sets-base-stats-and-keeps-counters-and-elf-abilities-pass
 allosaurus-shepherd/the-shepherd-survives-a-counterspell-on-the-stack
 allosaurus-shepherd/the-shepherd-survives-a-counterspell-on-the-stack-0
+aloy-savior-of-meridian/an-attacker-that-left-counts-with-the-power-it-last-had
+aloy-savior-of-meridian/an-attacker-that-left-counts-with-the-power-it-last-had-ask-3
+aloy-savior-of-meridian/only-the-artifact-creatures-count
+aloy-savior-of-meridian/only-the-artifact-creatures-count-ask-2
 alpha-deathclaw/becomes-monstrous-and-destroys-a-permanent-only-once
 alpha-deathclaw/becomes-monstrous-and-destroys-a-permanent-only-once-0
 alpha-deathclaw/becomes-monstrous-and-destroys-a-permanent-only-once-bounced-0

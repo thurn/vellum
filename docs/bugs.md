@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Shriekwood Devourer's "the greatest power among those creatures" read 0 when
+  the attacker left with the trigger on the stack. Departed attackers keep their
+  last known information only for the amounts `asks_of_attackers` lists, and
+  `Amount::Greatest` and `Amount::Least` were missing. No type check can require
+  a new amount over the attackers to be listed. Guard: the departed-attacker
+  scenarios of Shriekwood Devourer and Aloy, Savior of Meridian.
+
 - A card definition whose "when this enters" ability said "that player" passed
   the card check, though the event names no other player. The allowance for
   "whenever a token enters" (`f2ddacf60f`) also covered the permanent itself,

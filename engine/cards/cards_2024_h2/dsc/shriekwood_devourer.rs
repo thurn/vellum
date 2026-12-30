@@ -24,3 +24,35 @@ pub static CARD: CardDef = Printed::ShriekwoodDevourer
         permanents: permanents(Filter::Types(Types::LAND)),
     })])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DEVOURER: &str = Card::ShriekwoodDevourer;
+    /// "Return target ... nonland permanent ... to its owner's hand."
+    const BOUNCE: &str = Prop::Removal;
+    const ISLAND: &str = Card::Island;
+    const FOREST: &str = Card::Forest;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The Devourer's power, 7, is still read once it has left (see CR 608.2h).
+        Scenario::new("An attacker that left untaps lands by the power it last had")
+            .at(1, P0, TurnStep::BeginningOfCombat)
+            .battlefield(P0, &[DEVOURER])
+            .permanents(P0, &[Permanent::new(FOREST).tapped()])
+            .battlefield(P1, &[ISLAND, ISLAND, ISLAND])
+            .hand(P1, &[BOUNCE])
+            .actions(&[
+                THEM.passes(),
+                ME.attacks_with(DEVOURER),
+                stack(1),
+                THEM.casts(BOUNCE),
+                Resolve,
+                Resolve,
+                ME.chooses(DecisionKind::ChooseUpTo, FOREST),
+                ME.answers(DecisionKind::ChooseUpTo, Pick::Done),
+                ME.tapped(FOREST, 0),
+            ]),
+    ];
+}

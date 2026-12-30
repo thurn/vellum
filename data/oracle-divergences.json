@@ -22040,5 +22040,63 @@
       "removed. Removing an object's subtype doesn't affect its card types at ",
       "all.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Aloy, Savior of Meridian",
+    "scenario": "An attacker that left counts with the power it last had",
+    "reason": [
+      "FixedTargets.getTargets keeps only the attackers that have not changed ",
+      "zones, so an attacker removed with the trigger on the stack is dropped ",
+      "before the greatest power is read, instead of being read as it last ",
+      "existed."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/target/targetpointer/FixedTargets.java",
+      "#getTargets"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shriekwood Devourer",
+    "scenario": "An attacker that left untaps lands by the power it last had",
+    "reason": [
+      "FixedTargets.getTargets keeps only the attackers that have not changed ",
+      "zones, so an attacker removed with the trigger on the stack is dropped ",
+      "before the greatest power is read, instead of being read as it last ",
+      "existed."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/target/targetpointer/FixedTargets.java",
+      "#getTargets"
+    ],
+    "cr": [
+      "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If ",
+      "an effect requires information from the game (such as the number of ",
+      "creatures on the battlefield), the answer is determined only once, ",
+      "when the effect is applied. If the effect requires information from a ",
+      "specific object, including the source of the ability itself, the ",
+      "effect uses the current information of that object if it's in the ",
+      "public zone it was expected to be in; if it's no longer in that zone, ",
+      "or if the effect has moved it from a public zone to a hidden zone, the ",
+      "effect uses the object's last known information. See rule 113.7a. If ",
+      "an ability states that an object does something, it's the object as it ",
+      "exists--or as it most recently existed--that does it, not the ",
+      "ability.\""
+    ]
   }
 ]

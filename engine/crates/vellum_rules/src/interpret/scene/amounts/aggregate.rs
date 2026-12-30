@@ -89,7 +89,8 @@ impl<L: Layout> Scene<'_, L> {
     /// of the objects' current values, and 0 with no object. A negative power is read as it is
     /// and becomes 0 only where the amount sizes an effect (see CR 107.1b): "If a calculation
     /// that would determine the result of an effect yields a negative number, zero is used
-    /// instead". A target the effect has already moved is read as it last was (see CR 608.2h).
+    /// instead". A target the effect has already moved, or an attacker of the
+    /// ability's batch that has left, is read as it last was (see CR 608.2h).
     #[cold]
     #[inline(never)]
     pub(super) fn greatest(&self, stat: Stat, objects: Objects) -> i64 {
@@ -99,6 +100,7 @@ impl<L: Layout> Scene<'_, L> {
         here.into_iter()
             .chain(moved)
             .chain(revealed)
+            .chain(self.gone_attackers_stats(stat, objects))
             .max()
             .unwrap_or(0)
     }
@@ -115,6 +117,7 @@ impl<L: Layout> Scene<'_, L> {
         here.into_iter()
             .chain(moved)
             .chain(revealed)
+            .chain(self.gone_attackers_stats(stat, objects))
             .min()
             .unwrap_or(0)
     }

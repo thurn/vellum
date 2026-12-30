@@ -2,7 +2,7 @@
 //! triggered abilities (see the rules on the individual queries).
 //! Implements: none. Reads the snapshots kept for resolving abilities.
 
-use vellum_card::{Amount, Colors, Filter, Objects};
+use vellum_card::{Amount, Colors, Filter, Objects, Stat};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::last_known::asks_of_attackers;
@@ -140,6 +140,29 @@ impl<L: Layout> Scene<'_, L> {
         } else {
             here
         }
+    }
+
+    /// The `stat` that each attacker of [`Scene::gone_attackers`] last had, for "the greatest
+    /// power among those creatures" (see CR 608.2h). Empty for any other `objects`.
+    pub(super) fn gone_attackers_stats(
+        &self,
+        stat: Stat,
+        objects: Objects,
+    ) -> impl Iterator<Item = i64> + '_ {
+        let gone = (objects == Objects::Carried).then(|| self.gone_attackers());
+        gone.into_iter().flatten().map(move |(row, ..)| {
+            let power = row.derived.power.to_i64();
+            let toughness = row.derived.toughness.to_i64();
+            match stat {
+                Stat::Power => power,
+                Stat::BasePower => row.base_power.to_i64(),
+                // The definition check refuses an amount of base toughness.
+                Stat::Toughness | Stat::BaseToughness => toughness,
+                Stat::ManaValue => known_mana_value(self.t, row),
+                Stat::PowerPlusToughness => power.saturating_add(toughness),
+                Stat::PowerParity => power.rem_euclid(2),
+            }
+        })
     }
 
     /// The total power that the attackers of [`Scene::gone_attackers`] last had.
