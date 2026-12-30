@@ -58,6 +58,11 @@ was not found and fixed in the same session. Newest first.
   kernel's filter, which can't read the other creature. `until_instruction` now
   reads such a filter as the resolution names objects. Guard: the scenario of
   Heirloom Blade that expects the card in hand.
+- A player who could take a creature's combat damage got one offer for an
+  entire stack of tokens. The damage now reaches replacement as individual
+  shares for stacks small enough to ask about each token. The regression
+  `combat_damage_to_a_stack_is_offered_for_each_token_hit` in
+  `vellum_rules_tests` checks the offers and counts the surviving tokens.
 
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped

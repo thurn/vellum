@@ -8,12 +8,17 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::as_counters::deals_counters;
 use super::records;
+use super::shared_shield::ASKED_APART;
+use super::{Recipient, source_abilities};
 use crate::combat::stacks;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::layout::Layout;
+use crate::replacement::Damage;
+use crate::replacement::event::Dealers;
 use crate::state::ObjectRef;
 use crate::table::Capability;
+use crate::zones::tokens::stack::split_one;
 
 /// A stack of tokens dealt damage by a source with infect or wither, and how many -1/-1
 /// counters each token gets in place of marked damage.
@@ -117,4 +122,116 @@ pub(super) fn most_on_one_token<L: Layout>(
     total
         .saturating_sub(lethal.saturating_mul(tokens.saturating_sub(1)))
         .max(total.min(lethal))
+}
+
+/// The damage of each source and how many tokens deal it to its assigned recipient.
+pub(super) type CombatAssignment<L> = (ObjectRef<L>, Recipient<L>, <L as Layout>::Count, u64);
+
+/// The combat damage a player may take is offered for each token hit, up to the same
+/// stack size as noncombat damage. Assign the shares of each source before replacing
+/// any of them, so a token can be asked about all its incoming damage at once.
+/// See [CR 510.2](https://yawgatog.com/resources/magic-rules/#R5102): "all combat damage that's been assigned is dealt simultaneously."
+pub(super) fn combat_shares<L: Layout>(
+    game: &mut Game<'_, L>,
+    assigned: impl Iterator<Item = CombatAssignment<L>>,
+) -> Result<Vec<Damage<L>>, Full> {
+    let mut apart: Vec<(ObjectRef<L>, Vec<ObjectRef<L>>)> = Vec::new();
+    let mut shares = Vec::new();
+    for (source, to, per_token, mult) in assigned {
+        let total = stacks::scale_damage::<L>(per_token, mult);
+        if total.is_zero() {
+            continue;
+        }
+        let proposal = Damage {
+            source,
+            to,
+            amount: total,
+            dealers: Dealers::of(mult, per_token.to_u64()),
+            combat: true,
+            preventable: true,
+            shielded: false,
+        };
+        if let Recipient::Permanent(stack) = to
+            && game.state().permanent(stack).is_some()
+        {
+            let already = apart.iter().position(|(of, _)| *of == stack);
+            let separated = already.map_or(0, |at| apart[at].1.len() as u64);
+            let tokens = game.state().multiplicity(stack.slot) + separated;
+            if (2..=ASKED_APART).contains(&tokens) {
+                let tokens_apart = match already {
+                    Some(at) => &mut apart[at].1,
+                    None => &mut apart.push_mut((stack, Vec::new())).1,
+                };
+                let (keywords, _) = source_abilities(game.state(), game.table(), source);
+                let lethal = stacks::lethal_per_token(
+                    game.state(),
+                    game.table(),
+                    stack.slot,
+                    keywords.contains(Keywords::DEATHTOUCH),
+                );
+                let mut left = total.to_u64();
+                for at in 0..tokens {
+                    if left == 0 {
+                        break;
+                    }
+                    let last = at + 1 == tokens;
+                    let one = if last {
+                        stack
+                    } else if let Some(&one) = tokens_apart.get(at as usize) {
+                        one
+                    } else {
+                        let slot = split_one(game.state, game.sink, stack.slot)?;
+                        let one = game.state().object_ref(slot);
+                        tokens_apart.push(one);
+                        one
+                    };
+                    let amount = if last { left } else { left.min(lethal) };
+                    keep_share(
+                        &mut shares,
+                        Damage {
+                            to: Recipient::Permanent(one),
+                            ..proposal
+                        },
+                        per_token.to_u64(),
+                        total.to_u64() - left,
+                        amount,
+                    );
+                    left -= amount;
+                }
+                continue;
+            }
+        }
+        shares.push(proposal);
+    }
+    Ok(shares)
+}
+
+/// A share can start partway through a source token's damage. Keep that part
+/// separate so the remaining dealers still have their original per-token damage.
+fn keep_share<L: Layout>(
+    shares: &mut Vec<Damage<L>>,
+    proposal: Damage<L>,
+    each: u64,
+    start: u64,
+    amount: u64,
+) {
+    let mut keep = |amount, each, first| {
+        shares.push(Damage {
+            amount: L::Count::try_from_u64(amount).expect("part of the assigned damage"),
+            dealers: Dealers::dividing(amount, each, first),
+            ..proposal
+        });
+    };
+    let offset = start % each;
+    let head = if offset == 0 {
+        0
+    } else {
+        amount.min(each - offset)
+    };
+    if head != 0 {
+        keep(head, head, start / each);
+    }
+    if amount > head {
+        keep(amount - head, each, (start + head) / each);
+    }
 }
