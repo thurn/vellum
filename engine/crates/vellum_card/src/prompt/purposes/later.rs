@@ -152,10 +152,6 @@ macro_rules! with_later_purposes {
             KeepFlip = "keep-flip" => YesNo,
             /// How much extra mana to pay for counters on the permanent as it enters.
             PayMoreForCounters = "pay-more-for-counters" => Number,
-            /// How many times to pay an additional cost that no keyword names and that may be paid
-            /// any number of times ([`crate::CastingOption::Repeated`]). The prompt's cost is that
-            /// cost, and `most` is the greatest number of times it can be paid.
-            RepeatedCost = "repeated-cost" => Number,
             /// The Jace planeswalker token that gets the loyalty counters of empower Jace, asked of
             /// a player who controls several (see CR 701.71a).
             EmpowerJace = "empower-jace" => Pick,
@@ -221,6 +217,13 @@ macro_rules! with_later_purposes {
             /// How much of the spell's generic mana the player chosen for assist pays, from 0 (see
             /// CR 702.132a). The question is about the spell.
             AssistPay = "assist-pay" => Number,
+            /// How many times to pay an additional cost that no keyword names and that may be paid
+            /// any number of times ([`crate::CastingOption::Repeated`]). The prompt's cost is that
+            /// cost, and `most` is the greatest number of times it can be paid.
+            RepeatedCost = "repeated-cost" => Number,
+            /// A card to put onto the battlefield attached to the permanent this pick is about
+            /// ([`crate::ChoiceEffect::AttachToEach`]). Done skips this permanent.
+            ChooseAttachment = "choose-attachment" => Pick,
         }
     };
 }

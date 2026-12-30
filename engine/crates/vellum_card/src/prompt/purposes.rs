@@ -687,7 +687,5 @@ with_later_purposes! {
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
     ChooseNumber = "choose-number" => Number,
-    /// A card to put onto the battlefield attached to the permanent this pick is about
-    /// ([`crate::ChoiceEffect::AttachToEach`]). Done skips this permanent.
-    ChooseAttachment = "choose-attachment" => Pick,
+    // Add nothing here: `purposes/later.rs` continues this list, and a new purpose goes at its end.
 }
