@@ -17,6 +17,7 @@ was not found and fixed in the same session. Newest first.
   ever made a color. The payment now asks for no color of colorless mana. Guard:
   Victory Chimes's scenario "its controller activates it to pay for a spell",
   and the check in `replacement::answer` that a choice has a candidate.
+
 - An effect that taps each of several creatures in turn ("for each creature with
   one or more votes, ... tap it") tapped them in the order of their slot
   numbers, which mean nothing in the game, so the same game could record its
@@ -108,6 +109,7 @@ was not found and fixed in the same session. Newest first.
   dependency trial settles each effect's changes, and settling read the creature
   types borrowed from an exiled card as a number. It now leaves that change as
   it is. Guard: the scenario of Duplicant in which a second one enters.
+
 - A creature that lethal damage or deathtouch killed did not count as destroyed
   for an ability that triggers when a permanent is destroyed, unless something
   in the game could replace a destruction. The state-based check worked out
