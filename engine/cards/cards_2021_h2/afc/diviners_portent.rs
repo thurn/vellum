@@ -14,10 +14,14 @@ pub static CARD: CardDef = Printed::DivinersPortent
         20,
         Amount::Count(&cards_in(Zone::Hand, &Players::You, Filter::Any)),
         &[Effect::result_table(&[
-            row(1, 14, &[Effect::Draw {
+            row(
+                1,
+                14,
+                &[Effect::Draw {
                     player: Players::You,
                     count: Amount::X,
-                }]),
+                }],
+            ),
             row_up(
                 15,
                 &[
@@ -26,9 +30,9 @@ pub static CARD: CardDef = Printed::DivinersPortent
                         count: Amount::X,
                     },
                     Effect::Draw {
-                    player: Players::You,
-                    count: Amount::X,
-                },
+                        player: Players::You,
+                        count: Amount::X,
+                    },
                 ],
             ),
         ])],

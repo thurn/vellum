@@ -28,7 +28,7 @@ static FILL_AND_HAND_ON: Effect = sequence(&[
 
 pub static CARD: CardDef = Printed::BucknardsEverfullPurse
     .abilities(&[
-        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP])).effect(&FILL_AND_HAND_ON),
+        Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP])).effect(&FILL_AND_HAND_ON)
     ])
     .card()
     .creating(&[&TREASURE]);

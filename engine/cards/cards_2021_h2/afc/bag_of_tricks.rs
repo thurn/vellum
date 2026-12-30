@@ -21,7 +21,11 @@ static TRICK: Effect = sequence(&[
         you(),
         Filter::All(&[
             Filter::Types(Types::CREATURE),
-            Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::Amount(&Amount::ThatMany)),
+            Filter::stat(
+                Stat::ManaValue,
+                Comparison::Equal,
+                StatValue::Amount(&Amount::ThatMany),
+            ),
         ]),
         &FOUND,
     ),

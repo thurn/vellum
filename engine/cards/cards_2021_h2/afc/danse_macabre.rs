@@ -40,10 +40,7 @@ const TWO: &[Effect] = &[
 static DANSE: Effect = sequence(&[
     sacrifice_chosen(
         each_player(),
-        Filter::All(&[
-            Filter::Types(Types::CREATURE),
-            Filter::Not(&Filter::Token),
-        ]),
+        Filter::All(&[Filter::Types(Types::CREATURE), Filter::Not(&Filter::Token)]),
         1,
     ),
     Effect::roll_d_plus(
