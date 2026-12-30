@@ -44,6 +44,7 @@ was not found and fixed in the same session. Newest first.
   the new `ManaChange::ChosenColorInstead` was missing from the list. Guard: the
   play step of `just set check`, which builds a table with every card that a
   change touches.
+
 - A creature spell cast during a resolution that then "gains haste until end of
   turn" entered without haste. `continuous::instruction` started such an effect
   on a spell only for a longer duration or for the object a trigger was about,
