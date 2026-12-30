@@ -5768,7 +5768,7 @@
     {
       "kind": "not-seen",
       "name": "Devour",
-      "rule": "Devour's choice is the existing multi-select sacrifice prompt (any number, ended by Submit 0), titled \"Sacrifice any number of creatures\". The devourer enters with its counters in the counter badge. No recording shows devour."
+      "rule": "Devour's choice is the existing multi-select sacrifice prompt (any number, ended by Submit 0), titled \"Sacrifice any number of creatures\". Devour of another quality, such as devour Food, is titled \"Choose any number of Foods.\" and offers Submit 0 with no Decline. The devourer enters with its counters in the counter badge. No recording shows devour."
     },
     {
       "kind": "not-seen",
