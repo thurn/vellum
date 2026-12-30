@@ -21,15 +21,18 @@ use crate::upkeep::tests::start;
 
 const BRANCH: &str = "refs/tickets/saved";
 
-/// Linux reports a verdict for `rust:a`, which the worker repairs, and passes `rust:b`.
-/// Without a verdict for `rust:a`, the generation does not require it.
-fn report(conn: &mut Connection, pin: &Pin, repaired: Option<bool>, clock: &FakeClock) {
+/// Linux reports a verdict for `check`, which the worker repairs, and passes `rust:b`.
+/// Without a verdict for `check`, the generation does not require it. A listing has no verdict
+/// of its own: the evidence names it when it failed.
+fn report(conn: &mut Connection, pin: &Pin, check: &str, repaired: Option<bool>, clock: &FakeClock) {
     let key = |name: &str| ResultKey {
         check: name.parse().unwrap(),
         hash: format!("{:064x}", pin.generation).parse().unwrap(),
         platform: Some(Os::Linux),
     };
-    let when = |wanted: bool| (repaired == Some(wanted)).then(|| key("rust:a"));
+    let listing = check.ends_with(":listing");
+    let when = |wanted: bool| (!listing && repaired == Some(wanted)).then(|| key(check));
+    let failed_listings = (listing && repaired == Some(false)).then(|| check.parse().unwrap());
     let passed: Vec<_> = when(true).into_iter().chain([key("rust:b")]).collect();
     let failed: Vec<_> = when(false).into_iter().collect();
     write(conn, |tx| {
@@ -48,7 +51,7 @@ fn report(conn: &mut Connection, pin: &Pin, repaired: Option<bool>, clock: &Fake
                 dropped_witnesses: Vec::new(),
                 deferred: Vec::new(),
                 incomplete: Vec::new(),
-                failed_listings: Vec::new(),
+                failed_listings: failed_listings.into_iter().collect(),
                 listing_failures: std::collections::BTreeMap::new(),
             },
             clock.now(),
@@ -66,12 +69,12 @@ fn load(conn: &Connection, id: &str) -> Ticket {
     tickets::load(conn, id).unwrap().unwrap()
 }
 
-/// `rust:a` fails in a train's first generation, and a worker claims its repair ticket.
-fn claimed(clock: &FakeClock) -> (Connection, Pin, String) {
+/// `check` fails in a train's first generation, and a worker claims its repair ticket.
+fn claimed(clock: &FakeClock, check: &str) -> (Connection, Pin, String) {
     let conn = open_in_memory().unwrap();
     register(&conn, "m-1", clock.now());
     let (mut conn, train, _) = setup_on(conn, clock.now());
-    report(&mut conn, &train.pin, Some(false), clock);
+    report(&mut conn, &train.pin, check, Some(false), clock);
     let owner = pass(&mut conn, clock).remove(0);
     let (status, reply) = post(&mut conn, "/claims", &claim(&owner, "local_a"), clock.now());
     assert_eq!(status, 200, "{reply}");
@@ -102,9 +105,15 @@ fn save(conn: &mut Connection, pin: &Pin, owner: &str, clock: &FakeClock) {
     .unwrap();
 }
 
-/// Another repair moves the train to a second generation, in which `rust:a` has the verdict
+/// Another repair moves the train to a second generation, in which `check` has the verdict
 /// `repaired`, and every check it requires passes. The train is then promoting.
-fn seal(conn: &mut Connection, pin: &Pin, repaired: Option<bool>, clock: &FakeClock) -> Pin {
+fn seal(
+    conn: &mut Connection,
+    pin: &Pin,
+    check: &str,
+    repaired: Option<bool>,
+    clock: &FakeClock,
+) -> Pin {
     write(conn, |tx| {
         let verify = lease(tx, pin, &TrainOperation::Verify(Os::Linux), clock.now())?;
         train::set_phase(tx, &verify, Phase::Repairing, clock.now())?;
@@ -113,7 +122,7 @@ fn seal(conn: &mut Connection, pin: &Pin, repaired: Option<bool>, clock: &FakeCl
         push(tx, pin, repair, from, to, clock.now())
     });
     let next = train::status(conn).unwrap().active.unwrap().pin;
-    report(conn, &next, repaired, clock);
+    report(conn, &next, check, repaired, clock);
     write(conn, |tx| {
         let verify = lease(tx, &next, &TrainOperation::Verify(Os::Linux), clock.now())?;
         train::set_phase(tx, &verify, Phase::Promoting, clock.now())
@@ -134,12 +143,12 @@ fn ship(conn: &mut Connection, pin: &Pin, clock: &FakeClock) {
 #[test]
 fn a_saved_repair_the_train_shipped_without_becomes_a_staging_ticket() {
     let clock = start();
-    let (mut conn, pin, owner) = claimed(&clock);
+    let (mut conn, pin, owner) = claimed(&clock, "rust:a");
     save(&mut conn, &pin, &owner, &clock);
     let before = load(&conn, &owner);
     assert!(before.labels.contains(&NEEDS_FLEET.to_owned()));
 
-    let shipped = seal(&mut conn, &pin, None, &clock);
+    let shipped = seal(&mut conn, &pin, "rust:a", None, &clock);
     pass(&mut conn, &clock);
     let promoting = load(&conn, &owner);
     assert_eq!(promoting.status, Status::Open);
@@ -186,8 +195,8 @@ fn a_saved_repair_the_train_shipped_without_becomes_a_staging_ticket() {
 #[test]
 fn a_worker_on_the_repair_is_told_that_it_now_belongs_on_staging() {
     let clock = start();
-    let (mut conn, pin, owner) = claimed(&clock);
-    let shipped = seal(&mut conn, &pin, None, &clock);
+    let (mut conn, pin, owner) = claimed(&clock, "rust:a");
+    let shipped = seal(&mut conn, &pin, "rust:a", None, &clock);
     ship(&mut conn, &shipped, &clock);
     register(&conn, "m-1", clock.now());
     pass(&mut conn, &clock);
@@ -201,14 +210,41 @@ fn a_worker_on_the_repair_is_told_that_it_now_belongs_on_staging() {
 #[test]
 fn a_repair_whose_checks_passed_at_the_shipped_head_closes() {
     let clock = start();
-    let (mut conn, pin, owner) = claimed(&clock);
+    let (mut conn, pin, owner) = claimed(&clock, "rust:a");
     save(&mut conn, &pin, &owner, &clock);
-    let shipped = seal(&mut conn, &pin, Some(true), &clock);
+    let shipped = seal(&mut conn, &pin, "rust:a", Some(true), &clock);
     ship(&mut conn, &shipped, &clock);
     pass(&mut conn, &clock);
     let after = load(&conn, &owner);
     assert_eq!(after.status, Status::Closed);
     assert_eq!(after.metadata[SAVED_BRANCH], BRANCH);
+}
+
+/// No evidence records a pass for `rust:listing`, so a listing that completed without naming it
+/// settles the repair.
+#[test]
+fn a_repair_of_a_listing_that_completed_at_the_shipped_head_closes() {
+    let clock = start();
+    let (mut conn, pin, owner) = claimed(&clock, "rust:listing");
+    save(&mut conn, &pin, &owner, &clock);
+    let shipped = seal(&mut conn, &pin, "rust:listing", Some(true), &clock);
+    ship(&mut conn, &shipped, &clock);
+    pass(&mut conn, &clock);
+    assert_eq!(load(&conn, &owner).status, Status::Closed);
+}
+
+#[test]
+fn a_repair_of_a_listing_that_still_fails_becomes_a_staging_ticket() {
+    let clock = start();
+    let (mut conn, pin, owner) = claimed(&clock, "rust:listing");
+    save(&mut conn, &pin, &owner, &clock);
+    let shipped = seal(&mut conn, &pin, "rust:listing", Some(false), &clock);
+    ship(&mut conn, &shipped, &clock);
+    pass(&mut conn, &clock);
+    let after = load(&conn, &owner);
+    assert_eq!((after.status, after.priority), (Status::Open, 0));
+    assert!(!after.labels.contains(&repairs::LABEL.to_owned()));
+    assert!(after.body.contains("rust:listing"), "{}", after.body);
 }
 
 /// The train shipped without a pass, but a switched-off check, or one that a later landing on
@@ -231,9 +267,9 @@ fn a_repair_of_a_check_settled_on_staging_closes() {
                       '{\"commits\":[\"eeee\"],\"files\":[],\"note\":\"\"}')";
     for settled in [off, landed] {
         let clock = start();
-        let (mut conn, pin, owner) = claimed(&clock);
+        let (mut conn, pin, owner) = claimed(&clock, "rust:a");
         save(&mut conn, &pin, &owner, &clock);
-        let shipped = seal(&mut conn, &pin, None, &clock);
+        let shipped = seal(&mut conn, &pin, "rust:a", None, &clock);
         ship(&mut conn, &shipped, &clock);
         conn.execute_batch(settled).unwrap();
         pass(&mut conn, &clock);

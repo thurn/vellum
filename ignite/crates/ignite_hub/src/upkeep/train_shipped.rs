@@ -24,7 +24,7 @@ use serde_json::json;
 
 use super::freeze_holds::{HOLD_TRAIN, TrainMark};
 use super::regressions::passed_on_newer_landing;
-use super::train_repairs::{NEEDS_FLEET, apply, close, same_check};
+use super::train_repairs::{NEEDS_FLEET, apply, close, passed, same_check};
 use crate::routes::dispatch::SAVED_BRANCH;
 
 /// Closes the repair tickets of sealed trains whose checks are settled, and turns the others
@@ -52,29 +52,28 @@ pub(super) fn settle(tx: &mut Transaction<'_>, now: Timestamp) -> Result<()> {
 /// The checks of `repair` that nothing settled: each has no pass at the train's head or on a
 /// later landing on `staging`, and is not switched off.
 fn unsettled(conn: &Connection, train: &Record, repair: &Repair) -> Result<Vec<ResultKey>> {
-    let mut checks: Vec<ResultKey> = Vec::new();
-    for result in repair
-        .evidence
-        .iter()
-        .filter_map(|seen| seen.result.as_ref())
-    {
-        if !checks.iter().any(|known| same_check(known, result)) {
-            checks.push(result.clone());
+    let mut checks: Vec<(Os, ResultKey)> = Vec::new();
+    for seen in &repair.evidence {
+        let Some(result) = seen.result.as_ref() else {
+            continue;
+        };
+        if !checks
+            .iter()
+            .any(|(platform, known)| *platform == seen.platform && same_check(known, result))
+        {
+            checks.push((seen.platform, result.clone()));
         }
     }
     if checks.is_empty() {
-        return Ok(checks);
+        return Ok(Vec::new());
     }
     let evidence = train::evidence(conn, &train.pin)?;
     let switched_off: Vec<CheckName> = train::switch_offs::checks(conn, train.pin.train)?;
     let cut = train.started_at.to_string();
     let mut unsettled = Vec::new();
-    for result in checks {
-        let has = |keys: &[ResultKey]| keys.iter().any(|key| same_check(key, &result));
-        let passed =
-            evidence.iter().any(|e| has(&e.passed)) && !evidence.iter().any(|e| has(&e.failed));
+    for (platform, result) in checks {
         let check = result.check.as_str();
-        if passed
+        if passed(platform, &result, &evidence)
             || switched_off.contains(&result.check)
             || check_state::state(conn, check)? == Some(CheckState::Off)
             || passed_on_newer_landing(
