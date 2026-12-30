@@ -80,7 +80,13 @@
   {
     "oracle": "xmage",
     "card": "Borderland Explorer",
-    "scenario": "cast from hand",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks each player for the optional discard in a different way from the one the exporter answers, so the queued card is not used or a choice is missing."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Borderland Explorer",
+    "scenario": "generated 11: cast from hand",
     "gap": "XMage asks each player for the optional discard in a different way from the one the exporter answers, so the queued card is not used or a choice is missing."
   },
   {
@@ -212,7 +218,7 @@
   {
     "oracle": "xmage",
     "card": "Doomsday Specter",
-    "scenario": "deal combat damage with a different creature on the battlefield",
+    "scenario": "generated 33: deal combat damage with a different creature on the battlefield",
     "gap": "XMage asks for the card to discard during combat damage, and the exporter has no answer for that choice."
   },
   {
@@ -380,7 +386,7 @@
   {
     "oracle": "xmage",
     "card": "Highcliff Felidar",
-    "scenario": "cast from hand with regeneration shields",
+    "scenario": "generated 2: cast from hand with regeneration shields",
     "gap": "XMage pays for the spells with other lands than Vellum does, so Dryad Arbor, a land creature, is left untapped there."
   },
   {
