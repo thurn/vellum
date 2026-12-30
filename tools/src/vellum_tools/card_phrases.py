@@ -338,6 +338,9 @@ PHRASES: list[tuple[str, str]] = [
     # "Any player may activate this ability but only as a sorcery" is the renderer's "... this
     # ability. Activate only as a sorcery."
     (r"\bbut only as a sorcery\b", "activate only as a sorcery"),
+    # A search for cards with a stated quality may always find fewer (CR 701.23b), so "for a
+    # number of basic land cards" is the renderer's "for up to a number of basic land cards".
+    (r"\bfor up to (?=a number of basic land cards\b)", "for "),
 ]
 
 

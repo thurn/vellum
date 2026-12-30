@@ -23851,5 +23851,16 @@
     "extra": [
       "owner"
     ]
+  },
+  "Grave Endeavor": {
+    "reason": "wording",
+    "note": "The other result is saved before the life changes, so the renderer says \"that many\" counters and \"that much life\" for the Oracle's X: each opponent loses it and you gain it once.",
+    "missing": [
+      "other"
+    ],
+    "extra": [
+      "many",
+      "much"
+    ]
   }
 }
