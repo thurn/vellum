@@ -130,7 +130,7 @@ pub(crate) use production::choose_mana_type;
 pub(crate) use remembered::MarksRead;
 pub use remembered::{Keyworded, Paying};
 pub(crate) use remembered::{
-    RESTRICTED, Restricted, X_TRIED, added_by_others, limits_mana, plays_from_lands,
+    Added, RESTRICTED, Restricted, X_TRIED, added_by_others, limits_mana, plays_from_lands,
     restricted_sources,
 };
 pub(crate) use rich::{Outlet, outlets, outlets_for};

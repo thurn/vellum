@@ -64,6 +64,7 @@ pub(super) use resolving::pay_resolving;
 /// leaves.
 type Keeps<'a, L> = &'a dyn Fn(&State<L>, PaymentCost<L>) -> Result<bool, Full>;
 
+
 /// Whether a payment by `player` offers outlets: when they control an outlet that
 /// could take a permanent now.
 #[inline]
@@ -92,11 +93,12 @@ pub(super) fn is_outlet<L: Layout>(
 /// Whether the rest of the cost of the spell or ability being cast is payable in `after`: with
 /// its other costs too, for a spell that sacrifices a permanent as it is cast, and the
 /// alternative of its choice of costs that the casting `c` chose.
-fn casting_keeps<L: Layout>(
+#[allow(clippy::type_complexity, reason = "a closure's type can't be named")]
+fn casting_keeps<'t, L: Layout>(
     s: &State<L>,
-    t: &GameTable,
+    t: &'t GameTable,
     c: &Casting<L>,
-) -> Result<impl Fn(&State<L>, PaymentCost<L>) -> Result<bool, Full>, Full> {
+) -> Result<impl Fn(&State<L>, PaymentCost<L>) -> Result<bool, Full> + use<'t, L>, Full> {
     let c = *c;
     let before = Before::of(s, t, c.player, owed::paying(s, t, &c))?;
     Ok(move |after: &State<L>, mut cost| {

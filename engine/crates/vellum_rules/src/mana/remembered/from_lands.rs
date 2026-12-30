@@ -104,6 +104,9 @@ pub(in crate::mana) fn spends_all<L: Layout>(
 /// {X}{R} for 0 and for 2.
 pub(crate) const X_TRIED: u64 = 63;
 
+/// Permanents and, by kind, mana that other effects add to each.
+pub(crate) type Added<L> = Vec<(<L as Layout>::Slot, [u64; KINDS])>;
+
 /// By kind, the most mana that other effects add as each of `player`'s untapped permanents they
 /// add to is tapped.
 pub(crate) fn added_by_others<L: Layout>(
@@ -111,7 +114,7 @@ pub(crate) fn added_by_others<L: Layout>(
     t: &GameTable,
     player: Seat,
     paying: Paying<L>,
-) -> Result<Vec<(L::Slot, [u64; KINDS])>, Full> {
+) -> Result<Added<L>, Full> {
     let mut out = Vec::new();
     for extra in Sources::of(s, t, player, Bitboard::EMPTY, paying)?.extras {
         let most = std::array::from_fn(|k| {

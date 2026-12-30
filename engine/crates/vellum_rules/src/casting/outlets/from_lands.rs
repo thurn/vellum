@@ -25,7 +25,7 @@ pub(in crate::casting) struct Before<L: Layout> {
     player: Seat,
     paying: Paying<L>,
     pool: [L::Mana; KINDS],
-    added: Vec<(L::Slot, [u64; KINDS])>,
+    added: mana::Added<L>,
 }
 
 /// What a step leaves to pay, and the mana it spent by kind.
