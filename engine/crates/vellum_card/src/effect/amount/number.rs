@@ -794,6 +794,11 @@ pub enum Amount {
     /// read from the permanent as it left (CR 608.2h). A merged permanent counts once if its
     /// top component is a card (CR 731.2d).
     NontokensExiledThisWay,
+    /// "Highest mana value among cards moved together in the triggering batch": "the greatest
+    /// mana value among those cards", of a "one or more cards leave your graveyard" trigger.
+    /// Each mana value is read as the card was in the graveyard (CR 603.10a) and the greatest
+    /// is carried by the trigger, so a card that has moved on since still counts.
+    GreatestMovedManaValue,
     /// "For each past vote": how many votes the option at this place got in the vote whose
     /// instructions are being carried out ([`crate::ChoiceEffect::Vote`]). Legal only there.
     Votes(u8),

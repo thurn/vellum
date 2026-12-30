@@ -613,6 +613,7 @@ impl Ctx {
             | Amount::TotalPowerPaid
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
+            | Amount::GreatestMovedManaValue
             | Amount::PowerExiledMatching(_)
             | Amount::ManaSpentOnEntrants
             | Amount::ColorSpent(..)

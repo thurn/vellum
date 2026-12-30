@@ -538,6 +538,43 @@ fn match_leaving_graveyards<L: Layout>(
     Ok(())
 }
 
+/// Queues the "one or more cards leave a graveyard" ability that reads the greatest mana value
+/// among those cards: it carries the greatest of the mana values that the matching cards of the
+/// batch have in the graveyard (see CR 603.10a).
+#[cold]
+#[inline(never)]
+fn carry_greatest_mana_value<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    (trigger, of, words): (&Trigger, AbilityRef<L, TriggeredAbility>, Option<Words>),
+    leaving: &(impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone),
+) -> Result<(), Full> {
+    let source = of.source.map(|source| source.slot);
+    let mut first_match = None;
+    let mut greatest = 0;
+    for (slot, ..) in leaving.clone() {
+        let subject = MatchSubject {
+            state: s,
+            table: t,
+            subject: &trigger.subject,
+            source,
+            controller: of.controller.seat(),
+        };
+        let object = s.object_ref(slot);
+        if let Some(info) = super::graveyard::departure(s, object, &trigger.whose, &subject, || {
+            words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
+        }) {
+            first_match.get_or_insert(info);
+            greatest = greatest.max(s.mana_value(t, slot));
+        }
+    }
+    if let Some(mut info) = first_match {
+        info.amount = L::Count::try_from_u64(greatest).ok_or(Full::here())?;
+        super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, Caused::Otherwise)?;
+    }
+    Ok(())
+}
+
 /// Matches each "one or more cards leave a graveyard" listener against all the cards of the batch
 /// that leave one, before any of them moves (see CR 603.10a). It triggers once if any matches,
 /// whatever zones they go to (see [CR 603.2c]): "An ability triggers only once each time its
@@ -614,6 +651,9 @@ fn match_batched_leaving_graveyards<L: Layout>(
                     )?;
                 }
                 return Ok(());
+            }
+            if super::ability(t, &of).reads_greatest_moved_mana_value() {
+                return carry_greatest_mana_value(s, t, (trigger, of, words), leaving);
             }
             for (slot, ..) in leaving.clone() {
                 let subject = MatchSubject {

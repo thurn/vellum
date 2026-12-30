@@ -21485,5 +21485,39 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Ruinous Intrusion": {
+    "reason": "wording",
+    "note": "The mana value is the one the targeted permanent had as it left, which the renderer words as \"its\".",
+    "missing": [
+      "exiled",
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Blood Money": {
+    "reason": "wording",
+    "note": "The same instruction with the count after the token; \"you\" is implied by \"create\".",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Covetous Elegy": {
+    "reason": "wording",
+    "note": "\"Create\" without a subject is done by the spell's controller, as \"then you create\" says.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Disorder in the Court": {
+    "reason": "wording",
+    "note": "The delayed ability returns every card this spell exiled; the renderer names that group \"that card\".",
+    "missing": [
+      "card",
+      "exiled"
+    ],
+    "extra": []
   }
 }

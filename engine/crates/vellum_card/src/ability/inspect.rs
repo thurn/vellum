@@ -521,6 +521,19 @@ impl Ability {
         found.get()
     }
 
+    /// Whether its effect reads the greatest mana value among the cards of the batch that left a
+    /// graveyard ([`crate::Amount::GreatestMovedManaValue`]).
+    pub fn reads_greatest_moved_mana_value(&self) -> bool {
+        let mut reads = false;
+        self.walk(&mut |node| {
+            reads |= matches!(
+                node,
+                crate::Node::Amount(crate::Amount::GreatestMovedManaValue)
+            );
+        });
+        reads
+    }
+
     /// Whether its effect names one of the objects it carries apart from the others
     /// ([`Objects::CarriedPart`]).
     pub fn names_carried_part(&self) -> bool {

@@ -575,6 +575,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::TotalPowerPaid
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
+        | Amount::GreatestMovedManaValue
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
         | Amount::ManaValueDestroyed
