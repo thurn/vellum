@@ -21,13 +21,7 @@ pub static CARD: CardDef = Printed::TemptWithReflections
                 &sequence(&[]),
             ),
             // Your extra tokens are one event, not one for each opponent who accepted.
-            create_copies_arriving(
-                you(),
-                target(),
-                Amount::ThatMany,
-                None,
-                &Arrival::NONE,
-            ),
+            create_copies_arriving(you(), target(), Amount::ThatMany, None, &Arrival::NONE),
         ]))])
     .flavor_words(&[FlavorWord::new(0, "Tempting offer")])
     .card();

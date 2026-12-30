@@ -44,27 +44,28 @@ pub mod scenarios {
     const MERIEKE: &str = Card::MeriekeRiBerit;
     const THEIRS: &str = Prop::Vanilla;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "the taken creature is destroyed after Merieke leaves the battlefield",
-    )
-    .at(2, P1, TurnStep::PrecombatMain)
-    .battlefield(P0, &[MERIEKE])
-    .battlefield(P1, &[THEIRS, Card::Island, Card::Island, Card::Island])
-    .hand(P1, &[Prop::Removal])
-    .actions(&[
-        THEM.passes(),
-        ME.activates(MERIEKE, 1),
-        ME.targets(THEIRS),
-        Resolve,
-        ME.controls(THEIRS, 1),
-        THEM.casts(Prop::Removal),
-        THEM.targets(MERIEKE),
-        Resolve,
-        ME.controls(MERIEKE, 0),
-        THEM.controls(THEIRS, 1),
-        stack(1),
-        Resolve,
-        THEM.controls(THEIRS, 0),
-        THEM.has(Zone::Graveyard, THEIRS, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("the taken creature is destroyed after Merieke leaves the battlefield")
+                .at(2, P1, TurnStep::PrecombatMain)
+                .battlefield(P0, &[MERIEKE])
+                .battlefield(P1, &[THEIRS, Card::Island, Card::Island, Card::Island])
+                .hand(P1, &[Prop::Removal])
+                .actions(&[
+                    THEM.passes(),
+                    ME.activates(MERIEKE, 1),
+                    ME.targets(THEIRS),
+                    Resolve,
+                    ME.controls(THEIRS, 1),
+                    THEM.casts(Prop::Removal),
+                    THEM.targets(MERIEKE),
+                    Resolve,
+                    ME.controls(MERIEKE, 0),
+                    THEM.controls(THEIRS, 1),
+                    stack(1),
+                    Resolve,
+                    THEM.controls(THEIRS, 0),
+                    THEM.has(Zone::Graveyard, THEIRS, 1),
+                ]),
+        ];
 }
