@@ -45,6 +45,33 @@ fn only_the_size_while_attacking_counts_for_the_defending_player() {
     assert_eq!(checked(ALWAYS), Err(Malformed::DefendingPlayer));
 }
 
+/// "As long as this creature is attacking, it gets +X/+0": the bonus to this creature, and only
+/// while it attacks, has a defending player to count for (see CR 508.5).
+#[test]
+fn only_a_bonus_to_the_attacker_counts_for_the_defending_player() {
+    const ATTACKING: Condition = Condition::Is(Objects::This, Filter::Attacking);
+    /// A static ability that gives `$affected` +X/+0.
+    macro_rules! bonus {
+        ($affected:expr, $condition:expr) => {
+            &[Ability::static_ability(&LayerSpec {
+                affected: $affected,
+                condition: $condition,
+                modifications: &[Modification::ModifyPtBy {
+                    power: THEIRS,
+                    toughness: Amount::Fixed(0),
+                    signs: crate::Signs::PlusPlus,
+                }],
+            })]
+        };
+    }
+    const OWN: &[Ability] = bonus!(Objects::This, Some(ATTACKING));
+    const ALWAYS: &[Ability] = bonus!(Objects::This, None);
+    const HOSTS: &[Ability] = bonus!(Objects::AttachedTo, Some(ATTACKING));
+    assert_eq!(checked(OWN), Ok(()));
+    assert_eq!(checked(ALWAYS), Err(Malformed::DefendingPlayer));
+    assert_eq!(checked(HOSTS), Err(Malformed::DefendingPlayer));
+}
+
 /// A token is created as the copy, so it had no color to keep.
 #[test]
 fn a_created_copy_keeps_no_color() {
