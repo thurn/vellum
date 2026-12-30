@@ -730,6 +730,11 @@ pub enum ChoiceEffect {
     /// Offers the union of colors among that player's permanents, with no colorless option; adds
     /// nothing if they control none. Meteor Crater.
     ChoosePermanentColorForMana(Players),
+    /// "You may exile a [first] you control and an [second] you control": two different
+    /// permanents that you control, one passing each filter, exiled together, or neither
+    /// ([CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)). Nothing is asked
+    /// unless there is such a pair. "If you do" reads the outcome. Fugitive of the Judoon.
+    ExilePair(Filter, Filter),
     /// "[Players] each discard a card or sacrifice a permanent." Each chooses in turn order
     /// against the same game, then all chosen discards and sacrifices happen together (CR 101.4).
     /// The outcome is every card put into a graveyard this way. Eumidian Wastewaker.

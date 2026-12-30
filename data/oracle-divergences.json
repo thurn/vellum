@@ -20771,5 +20771,26 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Fugitive of the Judoon",
+    "scenario": "Fugitive of the Judoon offers nothing without a Human",
+    "reason": [
+      "The script moves EACH of a Human and an artifact as far as it can, so ",
+      "an artifact is exiled when there is no Human, paying half of the cost ",
+      "that the card offers as one."
+    ],
+    "code": [
+      "forge-gui/res/cardsfolder/f/fugitive_of_the_judoon.txt#SVar:DBExile"
+    ],
+    "cr": [
+      "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A ",
+      "player can't pay a cost without having the necessary resources to pay ",
+      "it fully. For example, a player with only 1 life can't pay a cost of 2 ",
+      "life, and a permanent that's already tapped can't be tapped to pay a ",
+      "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
+      "Activated Abilities.'\""
+    ]
   }
 ]

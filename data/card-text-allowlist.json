@@ -22244,5 +22244,52 @@
     "extra": [
       "spell"
     ]
+  },
+  "Heaven Sent": {
+    "reason": "wording",
+    "note": "\"You may cast it this turn\" is the permission to cast the exiled card until end of turn.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "The Curse of Fenric": {
+    "reason": "wording",
+    "note": "Each player gets one Mutant for each permanent of theirs that was destroyed, which is one per destroyed creature to its controller. Chapter II names the same types, size, name and ability loss.",
+    "missing": [
+      "controller",
+      "destroyed"
+    ],
+    "extra": [
+      "base",
+      "controlled",
+      "power",
+      "toughness"
+    ]
+  },
+  "The Day of the Doctor": {
+    "reason": "wording",
+    "note": "Only the legendary card may be played, the nonlegendary cards exiled are the rest, and choosing to exile the others is what brings the damage.",
+    "missing": [
+      "exiled",
+      "if-done",
+      "rest"
+    ],
+    "extra": [
+      "among",
+      "nonlegendary",
+      "owner"
+    ]
+  },
+  "The Eleventh Hour": {
+    "reason": "wording",
+    "note": "The copy is legendary, is an Alien and is named Prisoner Zero.",
+    "missing": [
+      "named"
+    ],
+    "extra": [
+      "name"
+    ]
   }
 }

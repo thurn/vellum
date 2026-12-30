@@ -27,6 +27,7 @@ mod divided;
 mod draft_exiled;
 mod each_of;
 mod exile_offers;
+mod exile_pair;
 mod graveyard;
 mod guess;
 mod hand_reveal;
@@ -308,6 +309,7 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::EachMayChoosePermanent(filter) => {
             multi_player::each_may_choose_permanent(run, filter)
         }
+        ChoiceEffect::ExilePair(first, second) => exile_pair::exile_pair(run, first, second),
         ChoiceEffect::PhaseOutUnchosen { keep, except } => {
             keeps::phase_out_unchosen(run, keep, except)
         }

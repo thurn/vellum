@@ -219,6 +219,7 @@ impl Ctx {
             | ChoiceEffect::DistinctByOpponents(_)
             | ChoiceEffect::EachChoosesOwn { .. }
             | ChoiceEffect::EachMayChoosePermanent(_)
+            | ChoiceEffect::ExilePair(..)
             | ChoiceEffect::PhaseOutUnchosen { .. }
             | ChoiceEffect::DiscardOrSacrifice { .. }
             | ChoiceEffect::SacrificeFromHitThenReveal

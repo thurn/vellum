@@ -583,6 +583,13 @@ def queue_answer(
         exporter, who, p, resolving, what, purpose
     ):
         return
+    elif purpose == "exile-cost" and xmage_classes.pays_two_exiles(resolving):
+        # "You may exile a Human you control and an artifact you control": XMage asks
+        # whether to pay once, then takes each permanent as a choice.
+        if exporter.trace[exporter.index - 1].purpose != "exile-cost":
+            exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
+        if card is not None:
+            exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
     elif action.get("purpose", p.purpose) == "exile-cost" and exporter.cards.crafts(
         source or ""
     ):

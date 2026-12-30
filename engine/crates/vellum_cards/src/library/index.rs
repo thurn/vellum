@@ -284,6 +284,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     villainous_choices::BY_CARD,
     dinosaurs_and_angels::BY_CARD,
     doctor_who_villains::BY_CARD,
+    doctor_who_sagas::BY_CARD,
     villainous_sequences::BY_CARD,
     public_answers::BY_CARD,
     votes::BY_CARD,

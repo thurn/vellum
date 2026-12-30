@@ -277,7 +277,7 @@ pub(super) fn may_tap<L: Layout>(
 /// Has `player` pay a cost with `picked`, all that they chose for it, as `resolution` offers it. The
 /// spell or ability that is resolving causes what they discard or sacrifice
 /// ([`crate::replacement::event::Sink::moved_by`]), where the cost of casting or activating has no such cause.
-pub(super) fn pay_while_resolving<L: Layout>(
+pub(crate) fn pay_while_resolving<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &Resolution<'_, L>,
     (action, chosen): (CostAction, &Chosen),

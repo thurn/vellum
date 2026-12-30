@@ -58,7 +58,7 @@ pub(crate) use optional::{
 };
 pub(crate) use optional::{
     may_pay_any_counters, may_pay_any_life, may_pay_instruction, may_pay_repeated, pay_any_life,
-    pay_any_mana,
+    pay_any_mana, pay_while_resolving,
 };
 pub(crate) use together::{Given, choose_consequence};
 use together::{unless_blights, unless_sacrifices};

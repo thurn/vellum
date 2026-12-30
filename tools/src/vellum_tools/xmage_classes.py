@@ -258,6 +258,16 @@ def sacrifices_up_to_one(card: str) -> bool:
     )
 
 
+def pays_two_exiles(card: str) -> bool:
+    """Whether XMage's class for `card` offers to exile two permanents as one cost, as
+    Fugitive of the Judoon's does."""
+    return (
+        uses(card, "new DoIfCostPaid(")
+        and uses(card, "new CompositeCost(")
+        and (uses(card, "new ExileTargetCost("))
+    )
+
+
 def asks_to_put_looked_at(card: str) -> bool:
     """Whether XMage's class for `card` asks "Put <card> onto the battlefield?" about the card it
     looked at, where Vellum offers a pick of that card, as Kenessos, Priest of Thassa's does.

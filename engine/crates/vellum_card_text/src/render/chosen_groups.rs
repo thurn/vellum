@@ -151,6 +151,12 @@ impl Ctx {
                 self.plural = true;
                 format!("starting with you, each player may choose {what}")
             }
+            ChoiceEffect::ExilePair(first, second) => {
+                let kind = Kind::Permanent;
+                let first = self.noun(first, kind).indefinite(kind);
+                let second = self.noun(second, kind).indefinite(kind);
+                format!("you may exile {first} you control and {second} you control")
+            }
             ChoiceEffect::PhaseOutUnchosen { keep, except } => {
                 let keep = super::words::number(keep);
                 let except = self.objects(except);
