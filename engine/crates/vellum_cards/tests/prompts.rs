@@ -242,10 +242,13 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
             );
         }
         (Shape::Pick, Part::Pick)
-            if matches!(d.prompt.purpose, Purpose::EnterAsCopy | Purpose::Enchant) =>
+            if matches!(
+                d.prompt.purpose,
+                Purpose::EnterAsCopy | Purpose::Enchant | Purpose::AttachTo
+            ) =>
         {
-            // The entering object supplies the prompt's name. Only other objects can be
-            // copied or enchanted.
+            // The prompt names the object entering as a copy or the attachment. The player
+            // chooses a different object to copy, enchant or attach to.
             assert_sole_subject_excluded(d, "source", at);
         }
         // Devour, returning a permanent as something enters, and enlist: the entering
