@@ -270,6 +270,19 @@ impl Scope<'_> {
             | Filter::ProtectedBy(players)
             | Filter::AttachedToPlayer(players) => self.players(players),
             Filter::AttackingPlayer(players) => both(attacked(players), self.players(players)),
+            Filter::AttackingPlayerOrPlaneswalkers(Players::EachOpponent | Players::EachPlayer) => {
+                if matches!(self.ability.kind(), crate::AbilityKind::Static) {
+                    Err(Malformed::NotYet(
+                        "a static ability of creatures attacking a player or their planeswalkers",
+                    ))
+                } else {
+                    Ok(())
+                }
+            }
+            // "You" is said with [`Filter::AttackingYouOrYourPlaneswalkers`].
+            Filter::AttackingPlayerOrPlaneswalkers(_) => Err(Malformed::NotYet(
+                "a creature attacking a player or their planeswalkers that only a resolution names",
+            )),
             Filter::Not(filter) => self.set_filter(filter),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 if filter.stat_values() > 1 {

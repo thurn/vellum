@@ -162,6 +162,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)

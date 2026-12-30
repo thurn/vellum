@@ -257,6 +257,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::Suspended
         | Filter::Attacking
         | Filter::AttackingYouOrYourPlaneswalkers
+        | Filter::AttackingPlayerOrPlaneswalkers(_)
         | Filter::AttackingAlone
         | Filter::AttackingPlayer(_)
         | Filter::ProtectedBy(_)

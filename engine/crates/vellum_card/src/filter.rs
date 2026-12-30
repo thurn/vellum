@@ -211,6 +211,9 @@ pub enum Filter {
     /// Is attacking one of these players, never a planeswalker or a battle.
     /// [Rules](event_docs#attackingplayer).
     AttackingPlayer(&'static crate::Players),
+    /// Is attacking one of these players or a planeswalker one of them controls, never a battle.
+    /// [Rules](event_docs#attackingplayerorplaneswalkers).
+    AttackingPlayerOrPlaneswalkers(&'static crate::Players),
     /// An attacking creature that no creature blocked, as ninjutsu's cost names it
     /// ([CR 509.1h]): "An attacking creature with one or more creatures declared as blockers
     /// for it becomes a blocked creature; one with no creatures declared as blockers for it

@@ -561,11 +561,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Toughness(Objects::This) if self.objects(Objects::This).is_empty() => {
                 self.departed_this(|row| row.derived.toughness.to_i64())
             }
-            Amount::Power(objects) => self.total(
-                objects,
-                |scene, slot| scene.s.power(scene.t, slot).to_i64(),
-                |known| known.power.to_i64(),
-            ),
+            Amount::Power(objects) => self.total_power(objects),
             Amount::BasePower(objects) => self.base_power_of(objects),
             // Read for one permanent at a time (`Run::amount_of_each`).
             Amount::OfEach(amount) => self.value(*amount)?,

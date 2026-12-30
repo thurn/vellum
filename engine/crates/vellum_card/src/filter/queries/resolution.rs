@@ -170,6 +170,7 @@ impl Filter {
             | Filter::Owned(players)
             | Filter::RingBearer(players)
             | Filter::AttackingPlayer(players)
+            | Filter::AttackingPlayerOrPlaneswalkers(players)
             | Filter::ProtectedBy(players) => players.needs_a_resolution(),
             Filter::Not(filter) => filter.needs_a_resolution(),
             Filter::All(filters) | Filter::AnyOf(filters) => {

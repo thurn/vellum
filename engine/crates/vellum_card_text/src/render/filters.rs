@@ -232,6 +232,9 @@ impl Ctx {
             Filter::AttackingPlayer(players) => {
                 combat::add_attacked(noun, *players);
             }
+            Filter::AttackingPlayerOrPlaneswalkers(players) => {
+                noun.suffix(combat::attacked_or_planeswalkers(*players).to_owned());
+            }
             // "Battle that player protects", "each battle they protect".
             Filter::ProtectedBy(players) => {
                 let protects = self.protects(*players);

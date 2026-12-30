@@ -95,6 +95,12 @@ impl Ctx {
                     combat::attacked(*players)
                 ));
             }
+            Filter::AttackingPlayerOrPlaneswalkers(players) => {
+                noun.suffix(format!(
+                    "not {}",
+                    combat::attacked_or_planeswalkers(*players)
+                ));
+            }
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that wasn't dealt damage this turn".to_owned());
             }

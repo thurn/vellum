@@ -67,6 +67,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::OwnedByController
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
+            | Filter::AttackingPlayerOrPlaneswalkers(_)
             | Filter::AttackingAlone
             | Filter::AttackingPlayer(_)
             | Filter::ProtectedBy(_)

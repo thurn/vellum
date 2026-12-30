@@ -6,7 +6,8 @@
 use vellum_card::{Ability, Amount, Filter, Node, Objects, Stat, TriggerEvent};
 
 /// Whether `ability`, which triggers on a declaration of attackers, counts those that have some
-/// characteristic: "if any of those creatures have power or toughness equal to the chosen number".
+/// characteristic, "if any of those creatures have power or toughness equal to the chosen number",
+/// or reads "their total power" (Vulpine Harvester).
 /// Its attackers are then carried as entrants are ([`crate::State::carry_entrants`]), so that one
 /// that leaves before the ability resolves is read as it last existed on the battlefield
 /// (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
@@ -26,6 +27,8 @@ pub fn asks_of_attackers(ability: &Ability) -> bool {
     }
     let mut asks = false;
     ability.walk(&mut |node| {
+        // "Their total power", of the creatures that were declared.
+        asks |= matches!(node, Node::Amount(Amount::Power(Objects::Carried)));
         if let Node::Amount(Amount::Count(Objects::Matching(Objects::Carried, filter))) = node {
             asks |= super::reads_characteristics(filter)
                 || matches!(filter, Filter::ChosenNumberIs(stats)

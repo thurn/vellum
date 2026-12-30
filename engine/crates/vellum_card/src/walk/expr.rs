@@ -161,6 +161,7 @@ impl Filter {
             | Filter::Owned(players)
             | Filter::RingBearer(players)
             | Filter::AttackingPlayer(players)
+            | Filter::AttackingPlayerOrPlaneswalkers(players)
             | Filter::ProtectedBy(players)
             | Filter::AttachedToPlayer(players) => {
                 players.walk(visit);
