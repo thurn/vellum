@@ -111,14 +111,14 @@ pub(super) fn coin_flip_children(
 }
 
 /// The neighbours of the node `effect` itself, at `at`, with its sites recorded. A node of the
-/// instruction that `local` asks no neighbours for records a site with none ([`super::cover`]).
+/// instruction that `local` asks no neighbours for records a site with none ([`crate::cover`]).
 pub(super) fn recorded(effect: &'static Effect, at: &str) -> Vec<(Kind, String, Effect)> {
     at_node(at, || {
-        let since = super::recorded_count();
+        let since = crate::recorded_count();
         let found = local(effect);
-        if super::recording() {
+        if crate::recording() {
             record(effect, &found);
-            super::cover(since, own_nodes(effect));
+            crate::cover(since, own_nodes(effect));
         }
         found
     })
