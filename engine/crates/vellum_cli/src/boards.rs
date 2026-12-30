@@ -16,6 +16,7 @@ mod innistrad;
 mod landfall;
 mod many;
 mod mayhem;
+mod picks;
 mod prowl;
 mod reconfigure;
 mod saga;
@@ -45,6 +46,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     reconfigure::RECONFIGURE,
     station::STATION,
     targets::TARGETS,
+    picks::PICKS,
     choices::CHOICES,
     copies::COPIES,
     costs::COSTS,
