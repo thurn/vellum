@@ -168,6 +168,7 @@ impl Ctx {
                 | Taken::RevealMayCastFreeAtMost(_)
                 | Taken::ChooseThenRevealed(..)
                 | Taken::OneOfEach(..)
+                | Taken::OneOfEachThenOne { .. }
         );
         let owner = match library {
             Some(&lib) if lib != player => Some(lib),
@@ -599,6 +600,11 @@ impl Ctx {
                 return self.dig_twice_or_split(player, looks, a, b, rest, look);
             }
             Taken::ChooseElse(&a, &b) => return self.dig_else(player, looks, a, b, rest),
+            Taken::OneOfEachThenOne {
+                kinds,
+                first,
+                others,
+            } => return self.dig_each_then_one(player, looks, *kinds, (first, others), rest),
         };
         // "Manifest one of those cards, then put the other on the top or bottom of your
         // library."
@@ -656,5 +662,42 @@ impl Ctx {
             })
         };
         vec![looks, takes, rest_clause]
+    }
+
+    /// "Choose from among them a card with flying, a card with first strike, and so on for
+    /// ...", then where the chosen cards and the rest go.
+    fn dig_each_then_one(
+        &mut self,
+        player: Players,
+        looks: String,
+        kinds: Filter,
+        (first, others): (PutTo, PutTo),
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        let card = Kind::Card(None);
+        let listed = if let Filter::AnyOf(listed) = kinds {
+            listed
+        } else {
+            &[]
+        };
+        let nouns: Vec<String> = (listed.iter())
+            .map(|&kind| self.noun(kind, card).indefinite(card))
+            .collect();
+        let (named, more) = nouns.split_at(nouns.len().min(2));
+        let more: Vec<String> = (more.iter())
+            .map(|noun| noun.trim_start_matches("a card with ").to_owned())
+            .collect();
+        let choose = format!(
+            "choose from among them {}, and so on for {}",
+            named.join(", "),
+            crate::naming::list(&more, "and")
+        );
+        let (first, others) = (self.put_to(player, first), self.put_to(player, others));
+        let whose = self.possessive(player);
+        let put = format!(
+            "put one of the chosen cards {first}, the other chosen cards {others}, and the rest {}",
+            other_place(rest, &whose)
+        );
+        vec![looks, choose, put]
     }
 }

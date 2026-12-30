@@ -24,7 +24,7 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     sacrifice: Objects,
     give_back: Objects,
-) -> Result<Outcome<L>, crate::layout::Full> {
+) -> Result<Outcome<L>, crate::fixed::Full> {
     let Some(slot) = run.permanents(sacrifice).slots().sole() else {
         return Ok(Outcome::NOTHING);
     };

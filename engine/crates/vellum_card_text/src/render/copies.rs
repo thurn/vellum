@@ -753,6 +753,9 @@ impl Ctx {
             crate::TargetChange::ChooseNew => {
                 format!("you may choose new targets for {}", self.objects(of))
             }
+            crate::TargetChange::ChooseNewBy(by) => {
+                format!("{} may choose new targets for it", self.player(by))
+            }
             crate::TargetChange::ReselectAtRandomExcluding(excluding) => {
                 let of = self.objects(of);
                 let excluded = self.excluded_targets(*excluding);

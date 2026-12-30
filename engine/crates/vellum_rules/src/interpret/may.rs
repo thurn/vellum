@@ -601,6 +601,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::PutBack { .. }
         | Effect::PutAnyOnBottom { .. }
         | Effect::ExchangeZones(_)
+        | Effect::SacrificeAndReturn { .. }
         | Effect::ShuffleInto { .. }
         | Effect::ShuffleTogether { .. }
         | Effect::Dig { .. }

@@ -568,6 +568,19 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add(Kind::EffectObjects, name, of(attackers));
             }
         }
+        KeywordEffect::ReselectAttackedPlayer(attackers) => {
+            add(
+                Kind::SequenceStep,
+                "omit reselecting whom it attacks".to_owned(),
+                Effect::NOTHING,
+            );
+            let of = |attackers| {
+                Effect::Keyword(leak(KeywordEffect::ReselectAttackedPlayer(attackers)))
+            };
+            for (name, attackers) in objects_in(attackers, &of) {
+                add(Kind::EffectObjects, name, of(attackers));
+            }
+        }
         KeywordEffect::MoveAttackers { attackers, player } => {
             add(
                 Kind::SequenceStep,
