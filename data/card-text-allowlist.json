@@ -21830,5 +21830,38 @@
     "extra": [
       "most"
     ]
+  },
+  "Blink": {
+    "reason": "wording",
+    "note": "A chapter line with two numerals is two chapter abilities with the same effect (CR 714.2c), which the renderer prints separately; \"stops being a creature\" is \"isn't a creature\" for the rest of the turn.",
+    "missing": [
+      "not"
+    ],
+    "extra": [
+      "2/2",
+      "being",
+      "stop"
+    ],
+    "order": "shuffle, investigate, create -> shuffle, investigate, create, shuffle, investigate, create"
+  },
+  "Great Intelligence's Plan": {
+    "reason": "wording",
+    "note": "\"They\" after the villainous choice is the targeted opponent, whom the renderer names as \"that player\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Time Reaper": {
+    "reason": "wording",
+    "note": "A card the damaged player owns in exile is an exiled card they own, and a card can only be put into its owner's library.",
+    "missing": [
+      "exile"
+    ],
+    "extra": [
+      "exiled",
+      "owner"
+    ],
+    "order": "deal, exile -> deal"
   }
 }
