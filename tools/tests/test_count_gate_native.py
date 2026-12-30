@@ -20,6 +20,7 @@ from vellum_tools import (
     count_gate,
     count_relative,
     progress,
+    vm_host,
 )
 from vellum_tools.ignite import rest
 
@@ -375,13 +376,8 @@ elif program.name == "lucca_counts":
     # The calibrated worker also builds and counts each side once when it needs a base.
     log.write_text("")
     setup.rollout.instructions = 980
-    base_commit = "b" * 40
+    base_commit = git(candidate, "rev-parse", "base").strip()
     monkeypatch.setattr(count_relative, "started_from", lambda: base_commit)
-    monkeypatch.setattr(
-        count_gate,
-        "measured_commit",
-        lambda root: base_commit if root == base else None,
-    )
     monkeypatch.setattr(count_gate, "report_drift", lambda *_: None)
     monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "count-cache"))
     assert count_gate.count_gate(gate_args()) == expected
@@ -987,7 +983,7 @@ def test_native_count_reuses_candidate_before_preparing_the_checkout(
     cached_base: bool,
 ) -> None:
     repo: Path = tmp_path / "candidate"
-    base_tree = bench.vm_host.Commit("base")
+    base_tree: vm_host.Commit = vm_host.Commit("base")
     stored: Path = tmp_path / "bench-counts"
     stored.mkdir()
     (stored / "candidate").write_text(run_output(measured))
