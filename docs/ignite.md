@@ -5385,12 +5385,13 @@ gate, against 12 for landings that nothing refused.
   whose failed checks it fixes, an optional `dir` and a `command`, split on
   whitespace and run without a shell. The word `{checks}` becomes the failed
   checks of those families.
-- When the gate refuses the change for its own failures, the landing runs, in the
-  ticket tree, each command whose families have a failed check. It keeps only the
-  edits to files the landing already changes, formats, and commits the result as
-  `style: fix lints`. It then gates again, running only the checks whose inputs
-  changed and the ones that failed. This happens once per landing. If nothing was
-  changed, or checks still fail, the landing is refused as before.
+- When the gate refuses the change for its own failures, the landing runs, in
+  the ticket tree, each command whose families have a failed check. It keeps
+  only the edits to files the landing already changes, formats, and commits the
+  result as `style: fix lints`. It then gates again, running only the checks
+  whose inputs changed and the ones that failed. This happens once per landing.
+  If nothing was changed, or checks still fail, the landing is refused as
+  before.
 - A landing on the express lane has no gate, so it fixes nothing.
 - The record of a refused landing names the lints and compiler error codes that
   the failed checks and builds reported, beside the check names.
