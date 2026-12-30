@@ -2,6 +2,7 @@
 //! first (see `land::recheck_first`).
 
 mod cheap_failures;
+mod stopped_retry;
 
 use std::sync::{Arc, Mutex};
 
@@ -150,9 +151,14 @@ fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
         world.clock.advance(5.0);
         let build = start("run");
         world.clock.advance(10.0);
-        handles.finish(&test, Reply::text(Exit::Success, "done"));
+        handles.finish(
+            &test,
+            Reply::text(Exit::CheckFailed, "cargo test secret_filter"),
+        );
+        let again = start("test");
         world.clock.advance(5.0);
         handles.finish(&build, Reply::text(Exit::Success, "done"));
+        handles.finish(&again, Reply::text(Exit::CheckFailed, "failed"));
         world.git.commit_on(
             std::path::Path::new("/ignite-test-trees/tree-01"),
             &[("a.txt", "fixed")],
@@ -162,7 +168,7 @@ fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
         let retry = start("land");
         let landed = super::resumed::run(&world, retry.as_str());
         assert_eq!(landed.exit, Exit::Success, "{mode:?}: {}", landed.text);
-        let timeline = &landed.json.unwrap()["landing"];
+        let timeline = &landed.json.as_ref().unwrap()["landing"];
         assert!(first_gate.is_string());
         assert_eq!(timeline["first_gate_at"], first_gate);
         assert_eq!(timeline["retry"]["gap_s"], 33.0);
@@ -172,9 +178,22 @@ fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
         let commands = timeline["retry"]["breakdown"]["commands"]
             .as_array()
             .unwrap();
-        assert_eq!(commands.len(), 2);
+        assert_eq!(commands.len(), 3);
         assert_eq!(commands[0]["handle"], test.as_str());
         assert_eq!(commands[1]["handle"], build.as_str());
+        let breakdown = &timeline["retry"]["breakdown"];
+        assert_eq!(breakdown["preceding"], "check-failed");
+        // The repeated test ran wholly beside the build, so it adds a command and no time.
+        assert_eq!(
+            breakdown["by_command"],
+            serde_json::json!([
+                { "verb": "run", "outcome": "succeeded", "commands": 1, "seconds": 5.0 },
+                { "verb": "test", "outcome": "failed", "commands": 2, "seconds": 15.0 },
+            ])
+        );
+        assert!(!breakdown.to_string().contains("secret_filter"));
+        let line = "(1 run succeeded for 5 s, 2 test failed for 15 s), with 13 s unattributed";
+        assert!(landed.text.contains(line), "{}", landed.text);
 
         crate::outbox::flush(&open(), world.hub.as_ref()).unwrap();
         let records = world.hub.hub.stored_records();
@@ -206,77 +225,6 @@ fn a_fleet_retry_keeps_the_first_gate_and_counts_overlapping_repairs_once() {
         let wait_sum: f64 = waits.iter().map(|(_, wall_s, _)| wall_s).sum();
         assert_eq!(repair_sum + wait_sum, 33.0);
     }
-}
-
-/// A landing that was stopped saves no refusal. The next one still accounts for the time in
-/// between: the repair command's own records cover its time, and the rest is recorded once.
-#[test]
-fn a_landing_after_a_stopped_one_accounts_for_the_repair_between_them() {
-    use ignite_core::ids::{SessionId, TicketId, TreeId};
-    use ignite_core::protocol::client::Reply;
-    use ignite_core::traits::Clock as _;
-
-    let (mut world, _) = world_with_db(LandMode::Strict);
-    std::fs::create_dir_all(&world.records).unwrap();
-    let path = world.records.join("daemon.db");
-    let open = || ignite_store::local::open(&path).unwrap();
-    let handles =
-        crate::handles::Handles::open(world.clock.clone(), Arc::new(Mutex::new(open()))).unwrap();
-    let cache = Arc::new(crate::cache::ResultCache::new(
-        open(),
-        world.hub.clone(),
-        world.ctx.machine.clone(),
-        world.clock.clone(),
-    ));
-    Arc::get_mut(&mut world.landing).unwrap().records =
-        Records::new(&world.records).with_retry_records(cache, "test-build".to_owned());
-    let session = SessionId::new("local_a").unwrap();
-    let tree = TreeId::new("tree-01").unwrap();
-    let start = |verb| handles.create(verb, Some(&session), Some(&tree));
-
-    let first = start("land");
-    let ticket: TicketId = "t.1".parse().unwrap();
-    world
-        .landing
-        .records
-        .begin_run(&ticket, &first, world.clock.now(), None);
-    world.clock.advance(30.0);
-    handles.finish_stopped(&first, Reply::text(Exit::CheckFailed, "stopped"));
-    let stopped = world.clock.now();
-
-    world.clock.advance(5.0);
-    let test = start("test");
-    world.clock.advance(10.0);
-    handles.finish(&test, Reply::text(Exit::Success, "done"));
-    world.git.commit_on(
-        std::path::Path::new("/ignite-test-trees/tree-01"),
-        &[("a.txt", "fixed")],
-    );
-    world.clock.advance(8.0);
-
-    let retry = start("land");
-    let landed = super::resumed::run(&world, retry.as_str());
-
-    assert_eq!(landed.exit, Exit::Success, "{}", landed.text);
-    let line = format!("after {first} ended without a verdict. Repair commands occupied 10 s");
-    assert!(landed.text.contains(&line), "{}", landed.text);
-    let breakdown = &landed.json.unwrap()["landing"]["retry"]["breakdown"];
-    assert_eq!(breakdown["repair_s"], 10.0);
-    assert_eq!(breakdown["unattributed_s"], 13.0);
-    crate::outbox::flush(&open(), world.hub.as_ref()).unwrap();
-    let records = world.hub.hub.stored_records();
-    let repairs: Vec<_> = records
-        .iter()
-        .filter(|record| record.family.as_deref() == Some("land:retry-repair"))
-        .map(|record| (record.at.seconds_since(stopped), record.wall_s))
-        .collect();
-    let waits: Vec<_> = records
-        .iter()
-        .filter(|record| record.family.as_deref() == Some("land:retry-wait"))
-        .map(|record| (record.at.seconds_since(stopped), record.wall_s))
-        .collect();
-    assert_eq!(repairs, [(15.0, 10.0)]);
-    assert_eq!(waits, [(5.0, 5.0), (23.0, 8.0)]);
 }
 
 #[test]

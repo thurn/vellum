@@ -70,6 +70,8 @@ pub struct RepairCommand {
     pub verb: String,
     pub started: String,
     pub finished: Option<String>,
+    pub state: String,
+    pub exit: Option<i64>,
 }
 
 /// The ticket tree's commands whose lifetimes intersect the gap between landing attempts.
@@ -81,7 +83,7 @@ pub fn repair_commands(
     to: &str,
 ) -> Result<Vec<RepairCommand>> {
     let mut statement = conn.prepare(
-        "SELECT id, verb, started_at, finished_at FROM handles
+        "SELECT id, verb, started_at, finished_at, state, exit FROM handles
          WHERE session = ?1 AND tree = ?2 AND verb IN ('check', 'test', 'run', 'sync')
            AND started_at < ?4
            AND (finished_at > ?3 OR (finished_at IS NULL AND state = 'running'))
@@ -93,6 +95,8 @@ pub fn repair_commands(
             verb: row.get(1)?,
             started: row.get(2)?,
             finished: row.get(3)?,
+            state: row.get(4)?,
+            exit: row.get(5)?,
         })
     })?;
     Ok(commands.collect::<rusqlite::Result<_>>()?)

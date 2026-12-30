@@ -457,6 +457,8 @@ fn cloud_retry_waits_exclude_repair_commands_and_are_queued_once() {
             assert_eq!(commands[1]["verb"], "test");
             assert_eq!(commands[2]["verb"], "run");
             assert_eq!(commands[2]["handle"], run.as_ref().unwrap().as_str());
+            // The last run finishes after the retry starts, so it is measured as unfinished.
+            assert_eq!(commands[2]["outcome"], "unfinished");
         }
         clock.advance(10.0);
         finish(&unrelated);
