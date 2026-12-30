@@ -37,7 +37,16 @@ impl Ctx {
     pub(super) fn either_instruction(&mut self, effects: &[Effect]) -> Vec<String> {
         let branches: Vec<String> = effects
             .iter()
-            .map(|effect| list(&self.effect(effect), "and"))
+            .map(|effect| {
+                let said = list(&self.effect(effect), "and");
+                // The "or" already offers the choice: "or this creature gains flying, first
+                // strike, or trample".
+                if matches!(effect, Effect::ModifyByChoice(_)) {
+                    said.replacen(" your choice of ", " ", 1)
+                } else {
+                    said
+                }
+            })
             .collect();
         vec![list(&branches, "or")]
     }

@@ -209,7 +209,16 @@ impl Ctx {
     /// "Ability you control from an enchantment source": an ability has no card types of its
     /// own, so what `filter` names, its types or that it is colorless, is its source's.
     pub(super) fn of_source(&mut self, noun: &mut Noun, filter: Filter) {
-        let source = self.noun(filter, Kind::Source).singular(Kind::Source);
+        let mut source = self.noun(filter, Kind::Source).singular(Kind::Source);
+        // "From an artifact, creature, enchantment, or land": a list of every kind of permanent
+        // an ability is on says the kinds alone.
+        let every_kind = crate::Types::ARTIFACT
+            .union(crate::Types::CREATURE)
+            .union(crate::Types::ENCHANTMENT)
+            .union(crate::Types::LAND);
+        if filter == Filter::Types(every_kind) {
+            source = source.replacen(" source", "", 1);
+        }
         noun.suffix(format!("from {}", with_article(&source)));
     }
 }

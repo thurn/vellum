@@ -83,6 +83,7 @@ impl Ctx {
             && (TargetSpec {
                 count: 1,
                 optional: false,
+                exactly_x: false,
                 minimum: TargetSpec::any_target().minimum,
                 ..spec
             }) == TargetSpec::any_target()

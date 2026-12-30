@@ -394,7 +394,7 @@ impl Ctx {
     }
 
     /// A sequence's clauses. "X can't be greater than ..." follows what is done with the X paid.
-    pub(super) fn sequence_bounding_x(&mut self, effects: &[Effect]) -> Vec<String> {
+    pub(in crate::render) fn sequence_bounding_x(&mut self, effects: &[Effect]) -> Vec<String> {
         if let Some(clauses) = self.paid_to_prevent_this(effects) {
             return clauses;
         }

@@ -17,11 +17,13 @@ use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
 
 mod aimed;
+mod changes;
 mod conditional;
 mod gained;
 mod groups;
 mod other_abilities;
 mod place;
+mod retarget;
 mod spells;
 mod whole;
 pub(in crate::render) use conditional::with_type_counters;
@@ -315,94 +317,6 @@ impl Ctx {
         };
         let each = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
         Some((each, "that permanent"))
-    }
-
-    /// One change a copy exception makes, as "except" says it: "it's 7/7", "it's an Illusion
-    /// in addition to its other types", "it has \"...\"" (CR 707.9).
-    pub(super) fn copy_change(&mut self, change: CopyChange, plural: bool) -> String {
-        let is = if plural { "they're" } else { "it's" };
-        let has = if plural { "they have" } else { "it has" };
-        let possessive = if plural { "their" } else { "its" };
-        match change {
-            CopyChange::PowerToughness(p, t) => format!("{is} {p}/{t}"),
-            CopyChange::WithoutSoulbond => if plural {
-                "they lose soulbond"
-            } else {
-                "it loses soulbond"
-            }
-            .to_owned(),
-            CopyChange::SourcePowerToughness => format!(
-                "{possessive} power and toughness are equal to {}'s power and toughness",
-                self.this
-            ),
-            CopyChange::GroupPowerToughness => groups::totals(possessive, " and"),
-            CopyChange::HalfLastPowerToughnessUp => format!(
-                "{possessive} power is half that creature's power and {possessive} toughness is \
-                 half that creature's toughness. Round up each time"
-            ),
-            CopyChange::AddSubtype(subtype) => format!(
-                "{is} {} in addition to {possessive} other types",
-                with_article(subtype.name())
-            ),
-            CopyChange::AddCardTypes(types) => {
-                let types = if plural {
-                    super::words::plural_types(types)
-                } else {
-                    super::words::a_types(types)
-                };
-                format!("{is} {types} in addition to {possessive} other types")
-            }
-            CopyChange::SetCardTypes(types) => {
-                let types = if plural {
-                    super::words::plural_types(types)
-                } else {
-                    super::words::a_types(types)
-                };
-                let lose = if plural { "they lose" } else { "it loses" };
-                format!("{is} {types} and {lose} all other card types")
-            }
-            CopyChange::CreatureType(subtype) | CopyChange::OnlySubtype(subtype) => {
-                format!("{is} {}", with_article(subtype.name()))
-            }
-            CopyChange::Name(name) => format!("{possessive} name is {name}"),
-            CopyChange::WithoutSupertypes(_) => if plural {
-                "they aren't legendary"
-            } else {
-                "it isn't legendary"
-            }
-            .to_owned(),
-            CopyChange::WithSupertypes(set) => given_supertypes(set, is, possessive),
-            CopyChange::IfCreature {
-                except,
-                counter,
-                count,
-            } => self.creature_exception(except, counter, count),
-            CopyChange::IfNotCreature(then) => self.noncreature_exception("it", then),
-            CopyChange::Colors(colors) => {
-                let words = super::words::colors(colors.read(&self.words));
-                format!("{is} {}", super::words::list(&words, "and"))
-            }
-            CopyChange::AddColors(colors) => {
-                let words = super::words::colors(colors.read(&self.words));
-                format!(
-                    "{is} {} in addition to {possessive} other colors",
-                    super::words::list(&words, "and")
-                )
-            }
-            CopyChange::KeepColors => {
-                let dont = if plural { "they don't" } else { "it doesn't" };
-                format!("{dont} copy that creature's color")
-            }
-            CopyChange::AddKeywords(keywords) => format!(
-                "{has} {}",
-                super::words::list(&super::words::keywords(keywords), "and")
-            ),
-            CopyChange::WithoutManaCost => format!("{has} no mana cost"),
-            CopyChange::StartingLoyalty(n) => format!("{possessive} starting loyalty is {n}"),
-            CopyChange::StartingLoyaltyOfSacrificed => format!("{has} starting loyalty X"),
-            CopyChange::Has(ix) if self.is_this_ability(ix) => format!("{has} this ability"),
-            CopyChange::Has(ix) => format!("{has} {}", self.granted(ix)),
-        }
     }
 
     /// Whether the ability at `ix` of the face's grants is the ability being written, as
@@ -748,78 +662,6 @@ impl Ctx {
             "it becomes your choice of {}{others}",
             super::words::list(&rendered, "or")
         )
-    }
-
-    /// "Change the target of target spell with a single target", "you may choose new targets
-    /// for target spell", "change a target of target spell or ability to this creature".
-    pub(super) fn change_targets(&mut self, of: Objects, how: crate::TargetChange) -> String {
-        match how {
-            crate::TargetChange::ChangeTheTarget => {
-                self.clause(Players::You, ("change", "changes"), |c| {
-                    format!("the target of {}", c.objects(of))
-                })
-            }
-            crate::TargetChange::ChangeEveryTarget => {
-                self.clause(Players::You, ("change", "changes"), |c| {
-                    format!("the targets of {}", c.objects(of))
-                })
-            }
-            // The instruction before said "that spell".
-            crate::TargetChange::ChooseNew if of == Objects::TriggeredOn => {
-                "you may choose new targets for the spell".to_owned()
-            }
-            // The spell with the ability, which the instruction before named.
-            crate::TargetChange::ChooseNew if of == Objects::This => {
-                "you may choose a new target for it".to_owned()
-            }
-            crate::TargetChange::ChooseNew => {
-                format!("you may choose new targets for {}", self.objects(of))
-            }
-            crate::TargetChange::ChooseNewBy(by) => {
-                format!("{} may choose new targets for it", self.player(by))
-            }
-            crate::TargetChange::ReselectAtRandomExcluding(excluding) => {
-                let of = self.objects(of);
-                let excluded = self.excluded_targets(*excluding);
-                format!(
-                    "reselect the targets of {of} at random. The new targets can't be {excluded}"
-                )
-            }
-            // The ability has asked whether the spell or ability has a single target.
-            crate::TargetChange::ReselectAtRandom => "reselect its target at random".to_owned(),
-            crate::TargetChange::ChangeOneTo(to)
-                if (self.ability.and_then(|ability| ability.condition()))
-                    == Some(&crate::Condition::HasSingleTarget(of)) =>
-            {
-                self.clause(Players::You, ("change", "changes"), |c| {
-                    format!("the target to {} if able", c.objects(to))
-                })
-            }
-            crate::TargetChange::ChangeOneTo(to) => {
-                self.clause(Players::You, ("change", "changes"), |c| {
-                    let of = c.objects(of);
-                    format!("a target of {of} to {}", c.objects(to))
-                })
-            }
-            crate::TargetChange::ChangeSingleTargetToAnotherCreature { must_target_this } => {
-                let of = self.objects(of);
-                let target = if must_target_this {
-                    self.this.clone()
-                } else {
-                    "a creature".to_owned()
-                };
-                format!(
-                    "if {of} has only one target and that target is {target}, change that \
-                     spell's target to another creature"
-                )
-            }
-            crate::TargetChange::ChangeAllTo(to) => {
-                self.clause(Players::You, ("change", "changes"), |c| {
-                    let of = c.objects(of);
-                    format!("the target of {of} to {}", c.objects(to))
-                })
-            }
-        }
     }
 }
 
