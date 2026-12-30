@@ -477,9 +477,11 @@ impl Trigger {
     /// "Whenever one or more [subject] phase out" ([`TriggerEvent::PhasesOut`]), once for all that
     /// phase out together. What phases out because it is attached to a permanent that does counts
     /// ([CR 702.26g]): "any Auras, Equipment, or Fortifications attached to that permanent phase out
-    /// at the same time." An ability of one of the permanents phasing out never triggers. `subject`
-    /// is [`Subject::A`] or [`Subject::Another`]. The War Doctor.
+    /// at the same time." An ability of one of the permanents phasing out triggers too
+    /// ([CR 603.10b]): "Abilities that trigger when a permanent phases out look back in time."
+    /// `subject` is [`Subject::A`] or [`Subject::Another`]. The War Doctor.
     ///
+    /// [CR 603.10b]: https://yawgatog.com/resources/magic-rules/#R60310b
     /// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
     pub const fn one_or_more_phase_out(subject: Subject) -> Trigger {
         Trigger::of(TriggerEvent::PhasesOut, subject).batched()

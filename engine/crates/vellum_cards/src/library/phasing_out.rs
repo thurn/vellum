@@ -46,11 +46,16 @@ const PHASED_OUT: &[Scenario] = &[
             Resolve,
             ME.counters(DOCTOR, CounterKind::Time, 1),
         ]),
-    Scenario::new("The War Doctor phasing out beside another creature triggers nothing")
+    // The ruling of October 13, 2023 says that the ability won't trigger here. It is wrong (see
+    // CR 603.10b): "Abilities that trigger when a permanent phases out look back in time." The
+    // ability triggers, and finds no War Doctor to put a counter on as it resolves.
+    Scenario::new("The War Doctor phasing out beside another creature triggers for no counter")
         .interaction(&[MARCH])
         .battlefield(P0, &[DOCTOR, ISLAND, ISLAND, ISLAND])
         .battlefield(P1, &[BEARS])
         .hand(P0, &[MARCH])
+        .library(P0, &[PLAINS; 3])
+        .library(P1, &[PLAINS; 3])
         .actions(&[
             ME.casts(MARCH),
             ME.x(2),
@@ -60,7 +65,15 @@ const PHASED_OUT: &[Scenario] = &[
             Resolve,
             ME.controls(DOCTOR, 0),
             THEM.controls(BEARS, 0),
+            stack(1),
+            Resolve,
             stack(0),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            THEM.done_attacking(),
+            advance_to(3, TurnStep::Upkeep),
+            ME.controls(DOCTOR, 1),
+            ME.counters(DOCTOR, CounterKind::Time, 0),
         ]),
 ];
 

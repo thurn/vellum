@@ -23,6 +23,14 @@ was not found and fixed in the same session. Newest first.
   named the stack and did not take one token off it. They now do. No guard yet:
   the scenario layouts do not keep these tokens stacked.
 
+- The War Doctor's first ability did not trigger when it phased out together
+  with other permanents. The trigger matcher skipped a source that was among the
+  permanents phasing out, following a published ruling that contradicts CR
+  603.10b: such abilities look back in time. No check can tell that a ruling is
+  wrong, so card files now mark one with a `Wrong ruling` comment. Guard: the
+  scenario of The War Doctor phasing out beside another creature in
+  `engine/crates/vellum_cards/src/library/phasing_out.rs`.
+
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and

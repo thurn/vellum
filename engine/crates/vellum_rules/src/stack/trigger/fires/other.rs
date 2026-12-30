@@ -266,18 +266,13 @@ pub(super) fn fires_other<L: Layout>(
                 .matches(object, words)
                 .then(|| info(Some(object), you, L::Count::ZERO))
         }
-        // The ability names none of them. One on a permanent that phases out with them doesn't
-        // trigger, as the ruling of The War Doctor says of its own (October 13, 2023).
+        // The ability names none of them. One on a permanent that phases out with them triggers
+        // too (see CR 603.10b): "Abilities that trigger when a permanent phases out look back in
+        // time." The ruling of The War Doctor that says otherwise (October 13, 2023) is wrong.
         MatchedEvent::PhasesOut { permanents } => {
             let ClassifiedTrigger::PhasesOut = classified else {
                 return Ok(None);
             };
-            if subject
-                .source
-                .is_some_and(|source| permanents.contains(source))
-            {
-                return Ok(None);
-            }
             let words = words();
             let state = subject.state;
             permanents

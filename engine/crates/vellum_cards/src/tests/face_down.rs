@@ -3,7 +3,7 @@
 
 use vellum_engine::{Decision, DecisionKind, GameTable, Layout, Seat, Slot, State, TurnStep, Zone};
 use vellum_scenario::prelude::{ME, Resolve, THEM, advance_to};
-use vellum_scenario::{Action, DecisionVisitor, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario::{Action, Assertion, DecisionVisitor, P0, P1, Permanent, Pick, Scenario};
 
 use crate::{CARDS, names, props};
 
@@ -265,4 +265,47 @@ fn a_face_down_instant_stays_off_the_battlefield() {
                 ME.has(Zone::Hand, names::LIGHTNING_BOLT, 1),
             ]);
     vellum_scenario::visit(&CARDS, &SCENARIO, |_, _, _| ()).unwrap();
+}
+
+/// Headliner Scarlett's controller may still look at the card on later turns, though they can no
+/// longer play it, and no one else ever saw it ([CR 406.3]): "once a player is allowed to look at a
+/// card exiled face down, that player may continue to look at that card until it leaves the exile
+/// zone". The rule adds "even if the instruction allowing the player to do so no longer applies."
+/// The ruling of February 2, 2024 says that no one can look at the card once the turn ends. It is
+/// wrong.
+///
+/// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+#[test]
+fn headliner_scarlett_lets_its_controller_look_after_the_turn_but_not_play() {
+    const fn bolt_is_castable(available: bool) -> Action {
+        Action::assert(Assertion::CastAvailable {
+            player: Seat::P0,
+            card: names::LIGHTNING_BOLT,
+            zone: Zone::Exile,
+            available,
+        })
+    }
+    const SCENARIO: Scenario =
+        Scenario::new("Headliner Scarlett exiles a card its controller may look at")
+            .battlefield(P0, &[names::HEADLINER_SCARLETT, names::MOUNTAIN])
+            .library(P0, &[names::LIGHTNING_BOLT; 4])
+            .library(P1, &[names::ISLAND; 4])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::Upkeep),
+                Resolve,
+                ME.has_cards(Zone::Exile, 1),
+                bolt_is_castable(true),
+                advance_to(3, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                // The next upkeep's trigger is still on the stack.
+                advance_to(5, TurnStep::Upkeep),
+                ME.has_cards(Zone::Exile, 1),
+                bolt_is_castable(false),
+            ]);
+    let s = before_the_last_action(&SCENARIO);
+    assert_eq!(known(&s, &in_zone(&s, Zone::Exile)), [(true, false)]);
 }

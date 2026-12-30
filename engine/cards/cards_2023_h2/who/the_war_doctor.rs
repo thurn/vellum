@@ -8,6 +8,10 @@
 //! any target. If a creature dealt damage this way would die this turn, exile it instead.
 // End of the generated card header.
 // Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+//
+// Wrong ruling (October 13, 2023): it says that the first ability won't trigger if The War Doctor
+// phases out with other permanents. It does trigger, and does nothing (see CR 603.10b):
+// "Abilities that trigger when a permanent phases out look back in time."
 
 use crate::prelude::*;
 use vellum_card::{SpecIx, Subject};

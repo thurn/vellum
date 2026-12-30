@@ -8,6 +8,10 @@
 //! and play that card this turn.
 // End of the generated card header.
 // Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+//
+// Wrong ruling (February 2, 2024): it says that no one can look at the exiled card once the turn
+// ends. Its controller still can (see CR 406.3): "once a player is allowed to look at a card exiled
+// face down, that player may continue to look at that card until it leaves the exile zone".
 
 use crate::prelude::*;
 

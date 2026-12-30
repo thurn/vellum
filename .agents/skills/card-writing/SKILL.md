@@ -201,6 +201,11 @@ ruling. Complete each entry with exactly one of these fields.
   needs.
 - `unconfirmed` explains why the outcome could not be established.
 
+A published ruling can be wrong. When the Comprehensive Rules clearly contradict
+one, follow the rules and add a comment that starts with `Wrong ruling (<date>)`
+to the card file, quoting the rule that decides it. Before you change a card to
+match a ruling, search for that comment and leave the behavior as it is.
+
 For an audit batch, `just card rulings --unlisted [N]` lists cards with rulings
 and no ledger entry, starting with test-deck cards. `just card rulings --weak
 [N] [--after <name>]` revisits untestable entries, vocabulary coverage and
