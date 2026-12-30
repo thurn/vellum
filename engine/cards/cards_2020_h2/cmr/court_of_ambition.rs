@@ -74,6 +74,11 @@ pub mod scenarios {
     }
 
     pub const SCENARIOS: &[Scenario] = &[
+        monarch("TMP asked").hand(P1, &[FIRST, SECOND]).actions(&[
+            ME.casts(COURT), Resolve, Resolve, advance_to(1, TurnStep::End), Resolve,
+            advance_to(3, TurnStep::Upkeep), Resolve,
+        ]),
+        no_monarch("TMP asked one").actions(&[advance_to(3, TurnStep::Upkeep), Resolve]),
         monarch("The monarch's opponent discards two cards and keeps their life")
             .hand(P1, &[FIRST, SECOND])
             .actions(&[
