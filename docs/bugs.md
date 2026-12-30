@@ -69,6 +69,7 @@ was not found and fixed in the same session. Newest first.
   for one that was never chosen. It now also looks for the target's last known
   copy before it skips the question (see CR 608.2h). Guard: the copy scenario of
   Absorb Identity, which the two prompt checks also play.
+
 - In the `Large` layout, several copies of a spell with the same targets made
   ward trigger once, so all but one of them went unpaid for. The copies shared
   one stack entry, which raised "becomes the target" a single time. Copies with
