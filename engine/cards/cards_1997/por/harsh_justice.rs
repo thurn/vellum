@@ -45,18 +45,19 @@ pub static CARD: CardDef = Printed::HarshJustice
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "The attacker's controller takes the damage it deals to you",
-    )
-    .at(2, P1, TurnStep::BeginningOfCombat)
-    .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
-    .battlefield(P1, &[Prop::GreenCreature])
-    .hand(P0, &[Card::HarshJustice])
-    .actions(&[
-        THEM.attacks_with(Prop::GreenCreature),
-        ME.casts(Card::HarshJustice),
-        advance_to(2, TurnStep::EndOfCombat),
-        ME.life(18),
-        THEM.life(18),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The attacker's controller takes the damage it deals to you")
+                .at(2, P1, TurnStep::BeginningOfCombat)
+                .battlefield(P0, &[Card::Plains, Card::Plains, Card::Plains])
+                .battlefield(P1, &[Prop::GreenCreature])
+                .hand(P0, &[Card::HarshJustice])
+                .actions(&[
+                    THEM.attacks_with(Prop::GreenCreature),
+                    ME.casts(Card::HarshJustice),
+                    advance_to(2, TurnStep::EndOfCombat),
+                    ME.life(18),
+                    THEM.life(18),
+                ]),
+        ];
 }
