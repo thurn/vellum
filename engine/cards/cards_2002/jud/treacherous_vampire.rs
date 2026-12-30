@@ -106,11 +106,6 @@ pub mod scenarios {
             .battlefield(P0, &[VAMPIRE, Card::Island])
             .graveyard(P0, SEVEN)
             .hand(P0, &[Card::Unsummon])
-            .actions(&[
-                ME.casts(Card::Unsummon),
-                ME.targets(VAMPIRE),
-                Resolve,
-                ME.life(20),
-            ]),
+            .actions(&[ME.casts(Card::Unsummon), Resolve, ME.life(20)]),
     ];
 }

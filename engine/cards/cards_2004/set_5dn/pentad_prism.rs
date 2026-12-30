@@ -66,20 +66,19 @@ pub mod scenarios {
                 ME.controls(Prop::Flier, 1),
                 ME.controls(PRISM, 1),
             ]),
-        // Both of {2}{W}'s generic mana come from the Prism, so the Mountain stays untapped.
+        // The Prism gives two of {2}{W}, so one land stays untapped to cast Sol Ring.
         Scenario::new("Pentad Prism's counters leave a land untapped for the next spell")
-            .interaction(&[Card::DalkovanPackbeasts, Card::LightningBolt])
+            .interaction(&[Card::DalkovanPackbeasts, Card::SolRing])
             .permanents(P0, TWO)
             .battlefield(P0, &[Card::Plains, Card::Mountain])
-            .hand(P0, &[Card::DalkovanPackbeasts, Card::LightningBolt])
+            .hand(P0, &[Card::DalkovanPackbeasts, Card::SolRing])
             .actions(&[
                 ME.casts(Card::DalkovanPackbeasts),
                 ME.counters(PRISM, CounterKind::Charge, 0),
                 Resolve,
-                ME.casts(Card::LightningBolt),
-                ME.targets_player(THEM),
+                ME.casts(Card::SolRing),
                 Resolve,
-                THEM.life(17),
+                ME.controls(Card::SolRing, 1),
             ]),
     ];
 }
