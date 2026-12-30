@@ -14802,5 +14802,23 @@
     "card": "Overseer of Vault 76",
     "scenario": "Overseer of Vault 76 takes quest counters from two permanents",
     "gap": "The Forge harness scripts which permanents give counters only for a cost paid on casting or activating, not for one paid as a trigger resolves. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Xavier Sal, Infested Captain",
+    "scenario": "generated 10: activate ability 1 on the battlefield with counters on creatures",
+    "gap": "XMage asks which permanents and players proliferate gives another counter, which the exporter does not answer (\"Missing CHOICE def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Xavier Sal, Infested Captain",
+    "scenario": "generated 8: activate ability 0 on the battlefield with counters on creatures",
+    "gap": "The Forge harness does not script which other permanent gives the one counter of a RemoveAnyCounter cost, and Forge does not play the ability. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Indoraptor, the Perfect Hybrid",
+    "scenario": "generated 46: deal 1 nonlethal damage to this creature on the battlefield",
+    "gap": "The exporter queues a skipped choice for the chosen opponent's sacrifice, which XMage never asks about when that player has no nontoken creature, so the choice is left over. Forge plays the scenario."
   }
 ]

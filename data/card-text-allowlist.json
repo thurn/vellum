@@ -21284,5 +21284,84 @@
       "controlled",
       "was"
     ]
+  },
+  "Coercive Portal": {
+    "reason": "wording",
+    "note": "The renderer says \"otherwise\" where the card says \"if homage gets more votes or the vote is tied\". With two options those are exactly the cases in which carnage does not get more votes. It also names the vote's ability word differently.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "vote, vote, sacrifice, destroy, vote, vote, draw -> vote, vote, sacrifice, destroy, draw"
+  },
+  "Lord Windgrace": {
+    "reason": "wording",
+    "note": "The renderer says \"if those cards are a land card\" of the one discarded card, and the second draw is the additional one.",
+    "missing": [
+      "additional",
+      "discarded"
+    ],
+    "extra": []
+  },
+  "Azure Fleet Admiral": {
+    "reason": "wording",
+    "note": "Only the defending player's creatures can block an attacker, so it can't be blocked by creatures the monarch controls exactly while the defending player is the monarch.",
+    "missing": [
+      "control",
+      "creature"
+    ],
+    "extra": [
+      "defending",
+      "long",
+      "player"
+    ]
+  },
+  "Xavier Sal, Infested Captain": {
+    "reason": "wording",
+    "note": "The cost excludes Xavier Sal itself from the permanents a counter can be removed from. The renderer leaves \"another\" unsaid.",
+    "missing": [
+      "another"
+    ],
+    "extra": []
+  },
+  "Indoraptor, the Perfect Hybrid": {
+    "reason": "wording",
+    "note": "\"The chosen player\" is the opponent chosen at random, who the card calls \"that player\" and \"they\".",
+    "missing": [],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "Stampede Surfer": {
+    "reason": "wording",
+    "note": "The effect's controller creates one tapped Boar attacking each opponent, and the renderer leaves \"you\" unsaid.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Duskana, the Rage Mother": {
+    "reason": "wording",
+    "note": "\"Base power 2 with base toughness 2\" selects the same creatures as \"base power and toughness 2/2\".",
+    "missing": [
+      "2/2",
+      "2/2"
+    ],
+    "extra": [
+      "2",
+      "2",
+      "2",
+      "2"
+    ]
+  },
+  "Showstopping Surprise": {
+    "reason": "wording",
+    "note": "Turning a creature face up does nothing unless it is face down, and \"all creatures other than it\" is \"each other creature\".",
+    "missing": [
+      "down"
+    ],
+    "extra": []
   }
 }
