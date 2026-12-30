@@ -498,9 +498,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(
             Filter::SharesOneOf(_, Objects::TriggeredOn)
             | Filter::SharesCreatureTypeWithObjects(Objects::TriggeredOn),
-        ) => {
-            Capability::SameName.bit() | Capability::ReadsTriggeringController.bit()
-        }
+        ) => Capability::SameName.bit() | Capability::ReadsTriggeringController.bit(),
         // What a source that left before its ability resolved was (see CR 608.2h).
         Node::Filter(
             Filter::SharesCreatureTypeWithObjects(Objects::This)

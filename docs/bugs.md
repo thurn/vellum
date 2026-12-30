@@ -14101,7 +14101,7 @@ was not found and fixed in the same session. Newest first.
   card.
 
 - A creature that attacked with Conjurer's Mantle or Shared Animosity and died
-  before the trigger resolved had no creature types to compare, so no card shared
-  one with it. `SharesCreatureTypeWithObjects` of the triggering creature did not
-  keep its last-known information, as `SharesOneOf` of it does. Guard: the
-  scenario of Conjurer's Mantle whose attacker is destroyed first.
+  before the trigger resolved had no creature types to compare, so no card
+  shared one with it. `SharesCreatureTypeWithObjects` of the triggering creature
+  did not keep its last-known information, as `SharesOneOf` of it does. Guard:
+  the scenario of Conjurer's Mantle whose attacker is destroyed first.

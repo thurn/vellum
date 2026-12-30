@@ -39,34 +39,34 @@ pub static CARD: CardDef = Printed::RithTheAwakener
 pub mod scenarios {
     use crate::prelude::*;
 
-
     const RITH: &str = Card::RithTheAwakener;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("it counts permanents of the chosen color whoever controls them")
-            .at(1, P0, TurnStep::PrecombatMain)
-            .battlefield(
-                P0,
-                &[
-                    RITH,
-                    Prop::GreenCreature,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                ],
-            )
-            .battlefield(P1, &[Prop::GreenCreature])
-            .actions(&[
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(RITH),
-                ME.done_attacking(),
-                advance_to(1, TurnStep::CombatDamage),
-                Resolve,
-                ME.yes(),
-                ME.chooses_color(Colors::GREEN),
-                THEM.life(14),
-                ME.controls(Token::SaprolingToken.name, 3),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("it counts permanents of the chosen color whoever controls them")
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        RITH,
+                        Prop::GreenCreature,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .battlefield(P1, &[Prop::GreenCreature])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(RITH),
+                    ME.done_attacking(),
+                    advance_to(1, TurnStep::CombatDamage),
+                    Resolve,
+                    ME.yes(),
+                    ME.chooses_color(Colors::GREEN),
+                    THEM.life(14),
+                    ME.controls(Token::SaprolingToken.name, 3),
+                ]),
+        ];
 }

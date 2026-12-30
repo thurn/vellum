@@ -23,16 +23,14 @@ pub static CARD: CardDef = Printed::ConjurersMantle
                 Modification::AddKeywords(Keywords::VIGILANCE),
             ],
         }),
-        Ability::triggered(&Trigger::of(TriggerEvent::Attacks, Subject::AttachedTo)).effect(
-            &dig(
-                you(),
-                6,
-                Taken::Choose(&may_reveal_into_hand(Filter::SharesCreatureTypeWithObjects(
-                    &Objects::TriggeredOn,
-                ))),
-                LibraryOrder::Random,
-            ),
-        ),
+        Ability::triggered(&Trigger::of(TriggerEvent::Attacks, Subject::AttachedTo)).effect(&dig(
+            you(),
+            6,
+            Taken::Choose(&may_reveal_into_hand(
+                Filter::SharesCreatureTypeWithObjects(&Objects::TriggeredOn),
+            )),
+            LibraryOrder::Random,
+        )),
         Ability::equip(mana("{1}")),
     ])
     .card();

@@ -56,44 +56,45 @@ pub mod scenarios {
     const BEAR: &str = Prop::GreenCreature;
     const FOUND: &str = Card::LlanowarElves;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("backup grants the attack trigger, reading that creature's power")
-            .interaction(&[FOUND])
-            .hand(P0, &[WURM])
-            .battlefield(
-                P0,
-                &[
-                    BEAR,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                    Card::Forest,
-                ],
-            )
-            .library(
-                P0,
-                &[
-                    Prop::Instant,
-                    Prop::Instant,
-                    Prop::Instant,
-                    Prop::Instant,
-                    FOUND,
-                ],
-            )
-            .actions(&[
-                ME.casts(WURM),
-                Resolve,
-                ME.targets(BEAR),
-                Resolve,
-                ME.pt(BEAR, 5, 5),
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.passes(),
-                ME.attacks_with(BEAR),
-                ME.yes(),
-                ME.controls(FOUND, 1),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("backup grants the attack trigger, reading that creature's power")
+                .interaction(&[FOUND])
+                .hand(P0, &[WURM])
+                .battlefield(
+                    P0,
+                    &[
+                        BEAR,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .library(
+                    P0,
+                    &[
+                        Prop::Instant,
+                        Prop::Instant,
+                        Prop::Instant,
+                        Prop::Instant,
+                        FOUND,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(WURM),
+                    Resolve,
+                    ME.targets(BEAR),
+                    Resolve,
+                    ME.pt(BEAR, 5, 5),
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(BEAR),
+                    ME.yes(),
+                    ME.controls(FOUND, 1),
+                ]),
+        ];
 }
