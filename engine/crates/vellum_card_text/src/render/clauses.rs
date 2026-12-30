@@ -402,9 +402,9 @@ impl Ctx {
                 },
             ) if matches!(**whom, Players::Target(_)) => {
                 // The reflexive ability is joined and worded by its own marks.
-                let own = self.face.and_then(|face| {
-                    face.wording_of(face.abilities.get(ability.index())?)
-                });
+                let own = self
+                    .face
+                    .and_then(|face| face.wording_of(face.abilities.get(ability.index())?));
                 let saved = own.map(|own| {
                     (
                         self.wording.replace(own),

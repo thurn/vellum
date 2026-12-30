@@ -81,7 +81,10 @@ pub mod scenarios {
             .interaction(&[Card::DramaticReversal])
             .battlefield(P0, &[YES_MAN, Card::Island, Card::Island])
             .hand(P0, &[Card::DramaticReversal])
-            .library(P0, &[Card::Plains, Card::Plains, Card::Plains, Card::Plains])
+            .library(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Plains, Card::Plains],
+            )
             .actions(&[
                 ME.activates(YES_MAN, 0),
                 ME.casts(Card::DramaticReversal),
