@@ -23047,5 +23047,23 @@
       "spell",
       "you"
     ]
+  },
+  "Canoptek Wraith": {
+    "reason": "wording",
+    "note": "\"With the same name as it\" after choosing a land names the chosen land, and the search that follows needs no \"then\".",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "Lucius the Eternal": {
+    "reason": "wording",
+    "note": "\"The exiled cards\" is the one card this creature's death exiled, Lucius itself, returned from exile under its owner's control.",
+    "missing": [],
+    "extra": [
+      "card",
+      "exiled"
+    ],
+    "order": "exile, exile -> exile"
   }
 }

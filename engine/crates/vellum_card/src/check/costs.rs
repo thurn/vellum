@@ -82,7 +82,7 @@ pub(super) const fn echo_cost(cost: &crate::Cost) -> Result<(), Malformed> {
 /// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, an amount of generic mana, N life alone or with mana, an amount of life,
 /// N of the payer's own counters or an amount of them, N counters of one kind from the source, collecting evidence N, foraging,
 /// putting N cards opponents own from exile into their graveyards, sacrificing creatures with total
-/// power N, tapping or sacrificing N permanents or returning N to their owners' hands, each with no mana, sacrificing one permanent with mana, exiling N cards from the payer's
+/// power N, tapping or sacrificing N permanents or returning N to their owners' hands, each with no mana, sacrificing one permanent or the source with mana, exiling N cards from the payer's
 /// graveyard, alone or with mana, or any number with N card types among them, discarding N cards, alone or with mana, or a choice between discarding a card and paying mana
 /// ([`Cost::discard_or_mana`]), between a sacrifice and paying mana
 /// ([`Cost::sacrifice_or_mana`]), between life and mana ([`Cost::life_or_mana`]) or between
@@ -192,6 +192,8 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
             // "You may sacrifice this enchantment and pay {2}{G}{G}".
             | CostPart::This(CostAction::Sacrifice),
         ] if cost.mana.x == 0 => Ok(()),
+        // "You may pay {3} and sacrifice it."
+        [CostPart::This(CostAction::Sacrifice)] if !no_mana && cost.mana.x == 0 => Ok(()),
         _ => Err(Malformed::MayPayCost),
     }
 }

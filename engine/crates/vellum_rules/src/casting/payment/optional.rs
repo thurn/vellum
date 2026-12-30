@@ -8,7 +8,9 @@
 //!
 //! Implements: CR 107.3f
 
-use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure, Removed};
+use vellum_card::{
+    Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Filter, Measure, Removed,
+};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::super::color_for_life::payable;
@@ -28,6 +30,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::mana;
 use crate::replacement::event::Event;
 use crate::resolution::Resolution;
+use crate::state::Zone;
 use vellum_card::prompt::Place;
 
 mod any_mana;
@@ -37,6 +40,14 @@ use counter_payments::may_remove_counters_for;
 pub(super) use counter_payments::{may_pay_counters, may_pay_counters_for, may_remove_counters};
 mod evidence;
 pub(super) use evidence::{may_collect_evidence, may_exile_card_types};
+/// "Sacrifice it": the one permanent sacrificed is the ability's source.
+const ONE_PERMANENT: Chosen = Chosen {
+    zone: Zone::Battlefield,
+    filter: Filter::Any,
+    other: false,
+    measure: Measure::Count(1),
+};
+
 pub(crate) use evidence::{may_collect_evidence_x, may_exile_and_collect_evidence};
 mod forage;
 pub use forage::forage_objects;
@@ -137,7 +148,16 @@ pub(crate) fn may_pay_instruction<L: Layout>(
             return sacrificing::may_give_up(run, player, action, chosen, none);
         }
         [CostPart::Chosen(CostAction::Sacrifice, ref chosen)] => {
-            return sacrificing::may_pay_and_sacrifice(run, player, cost.mana, chosen);
+            return sacrificing::may_pay_and_sacrifice(run, player, cost.mana, chosen, false);
+        }
+        [CostPart::This(CostAction::Sacrifice)] => {
+            return sacrificing::may_pay_and_sacrifice(
+                run,
+                player,
+                cost.mana,
+                &ONE_PERMANENT,
+                true,
+            );
         }
         [
             CostPart::Chosen(

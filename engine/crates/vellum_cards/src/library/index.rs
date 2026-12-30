@@ -309,6 +309,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     given_embalm::BY_CARD,
     pack_tactics::BY_CARD,
     given_unearth::BY_CARD,
+    graveyard_identities::BY_CARD,
     graveyard_copies_asked_for::BY_CARD,
     given_rules::BY_CARD,
     grants_and_reveals::BY_CARD,

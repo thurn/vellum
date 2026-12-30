@@ -102,6 +102,17 @@ pub fn put_into<L: Layout>(
     event::move_batch_to_by(s, t, sink, player, cards, to, place, reason, entry)
 }
 
+/// Puts cards on top of their owners' libraries in a random order that no player knows, as
+/// [`put_on_bottom_in_random_order`] puts them on the bottom
+/// ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)).
+pub(crate) fn put_on_top_in_random_order<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    put_in_random_order(game, player, cards, Place::Top)
+}
+
 /// Puts cards on the bottom of their owners' libraries in a random order. Their identities
 /// are dealt anew among the slots they land in, so no player knows which is where
 /// ([CR 401.4](https://yawgatog.com/resources/magic-rules/#R4014)): "That library's owner
@@ -112,7 +123,17 @@ pub fn put_on_bottom_in_random_order<L: Layout>(
     player: Seat,
     cards: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    let (to, place) = (Zone::Library, Place::Bottom);
+    put_in_random_order(game, player, cards, Place::Bottom)
+}
+
+/// Moves `cards` to `place` in their owners' libraries, then deals their identities anew.
+fn put_in_random_order<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    place: Place,
+) -> Result<(), Full> {
+    let to = Zone::Library;
     let (reason, entry) = (Reason::Effect, Entry::default());
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     event::move_batch_to_by(s, t, sink, player, cards, to, place, reason, entry)?;

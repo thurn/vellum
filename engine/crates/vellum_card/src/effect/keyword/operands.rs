@@ -69,6 +69,11 @@ impl KeywordEffect {
                 objects: Some(cards),
                 ..Operands::NONE
             },
+            KeywordEffect::ShuffleIntoTop { card, count } => Operands {
+                objects: Some(card),
+                amount: Some(count),
+                ..Operands::NONE
+            },
             // The player who will control the permanents.
             KeywordEffect::ReturnFaceDownUnder(objects, under)
             | KeywordEffect::ReturnFaceDownTappedAs(objects, under, _) => Operands {

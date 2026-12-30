@@ -60,6 +60,7 @@ mod renown;
 mod reorder_graveyard;
 mod reselect_attack;
 mod saddle;
+mod shuffle_into_top;
 mod suspect;
 mod swap_blocks;
 
@@ -121,6 +122,9 @@ pub(crate) fn keyword<L: Layout>(
             attached::instruction(run, player, token, to)
         }
         KeywordEffect::ExileFaceDown(objects) => Ok(exile_face_down(run, objects)?),
+        KeywordEffect::ShuffleIntoTop { card, count } => {
+            shuffle_into_top::instruction(run, card, count)
+        }
         KeywordEffect::ExileFaceDownLinked(objects) => Ok(exile_face_down_linked(run, objects)?),
         KeywordEffect::ExileFaceDownSeenBy { cards, viewer } => {
             Ok(exile_face_down_seen_by(run, cards, viewer, false)?)

@@ -63,6 +63,9 @@ impl Ctx {
             KeywordEffect::Behold { filter } => {
                 vec![self.clause(Players::You, ("behold", "beholds"), |c| c.beheld(*filter))]
             }
+            KeywordEffect::ShuffleIntoTop { card, count } => {
+                self.shuffle_into_top(card, count)
+            }
             KeywordEffect::ExileFaceDown(objects)
             | KeywordEffect::ExileFaceDownLinked(objects)
             | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. } => {
@@ -582,6 +585,17 @@ impl Ctx {
 
     /// "Exile the top card of your library face down", and of another player's library "target
     /// opponent exiles the top X cards of their library face down".
+    /// "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle
+    /// that pile and put it back on top of your library."
+    fn shuffle_into_top(&mut self, card: Objects, count: crate::Amount) -> Vec<String> {
+        let card = self.objects(card);
+        let count = self.count_of(count, "card", "cards");
+        vec![
+            format!("exile {card} and the top {count} of your library in a face-down pile"),
+            "if you do, shuffle that pile and put it back on top of your library".to_owned(),
+        ]
+    }
+
     pub(super) fn exile_face_down(&mut self, effect: &KeywordEffect, objects: Objects) -> String {
         // "Look at target opponent's hand and exile those cards face down."
         if let KeywordEffect::ExileFaceDownSeenBy {

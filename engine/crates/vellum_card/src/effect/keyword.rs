@@ -530,6 +530,11 @@ pub enum KeywordEffect {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     LinkExiled { cards: Objects, to: Objects },
+    /// "Exile [card] and the top [count] cards of your library in a face-down pile. If you do,
+    /// shuffle that pile and put it back on top of your library." `card` is a card in your
+    /// graveyard. With it gone from there, nothing is exiled. A shorter library gives all it
+    /// has (see CR 609.3).
+    ShuffleIntoTop { card: Objects, count: crate::Amount },
     /// "`opponent` reveals the top `look` cards of their library, may put a `filter` card from
     /// among them onto the battlefield, then puts the rest into their graveyard. You do the same
     /// with the top `look` cards of your library. If two creatures are put onto the battlefield

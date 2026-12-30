@@ -301,6 +301,7 @@ mod gained_player_protection;
 mod game;
 mod game_locks;
 mod gift;
+mod graveyard_identities;
 mod given_casualty;
 mod given_conspire;
 mod given_evoke;
