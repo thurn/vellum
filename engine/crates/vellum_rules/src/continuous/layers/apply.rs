@@ -34,7 +34,7 @@ use crate::layout::Layout;
 use crate::state::{AbilityMask, Derived, GrantRow, GrantSource, LayerChange};
 use crate::table::{Capability, GameTable};
 pub(in crate::continuous) use borrowed::asked_of;
-pub(super) use borrowed::borrows_protection;
+pub(super) use borrowed::{borrows_colors, borrows_protection};
 pub(super) use counters::counters;
 use positions::Positions;
 

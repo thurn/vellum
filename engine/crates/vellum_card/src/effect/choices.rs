@@ -514,6 +514,16 @@ pub enum ChoiceEffect {
     /// [CR 120.3]: https://yawgatog.com/resources/magic-rules/#R1203
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
     DealDamageToCreatureOrPlayer { amount: Amount },
+    /// "Choose a source you control": the ability's controller chooses one of the sources of damage
+    /// that the filter accepts, among those [CR 609.7a] lists: a permanent, a spell on the stack, or an
+    /// object that something on the stack or an effect waiting to apply refers to, even one that
+    /// has left. The rest of the effect knows it as "that source": [`crate::Rewrite::MultiplyNext`] by
+    /// [`Objects::Those`], and [`crate::Effect::PreventDamage`] from [`Filter::OneOf`] of
+    /// [`Objects::Those`]. With no such source, those do nothing. Desperate Gambit chooses it before
+    /// its coin is flipped.
+    ///
+    /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
+    ChooseSource(&'static Filter),
     /// "You may reveal X [filter] cards in your hand": the ability's controller chooses any
     /// number of matching cards in their hand (zero included) as the instruction is reached
     /// ([CR 608.2d], [CR 701.20a]), and reveals them all. The outcome is the revealed cards, so

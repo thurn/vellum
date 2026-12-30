@@ -164,6 +164,22 @@ impl<L: Layout> Rederive<'_, L> {
         }
     }
 
+    /// What `read` finds of the layer results so far, for an effect that reads a permanent's
+    /// protection as it applies: the queries read those results as they will read the stored ones.
+    #[cold]
+    #[inline(never)]
+    pub fn colors_so_far(
+        &mut self,
+        read: &dyn Fn(&State<L>) -> vellum_card::Colors,
+    ) -> vellum_card::Colors {
+        let dirty = std::mem::replace(&mut self.0.flags.derived_dirty, false);
+        let lost = std::mem::replace(&mut self.0.flags.abilities_lost, true);
+        let colors = read(self.0);
+        self.0.flags.derived_dirty = dirty;
+        self.0.flags.abilities_lost = lost;
+        colors
+    }
+
     /// A hash of the abilities that `row`, a row of an effect that lends abilities and has not
     /// applied yet, would lend against the layer results so far. Two hashes differ if another
     /// effect applied between them changed what the row lends (see CR 613.8a).

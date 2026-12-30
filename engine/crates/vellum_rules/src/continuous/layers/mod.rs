@@ -513,7 +513,8 @@ fn apply_layers<L: Layout>(
                 LayerChange::AddProtection(_)
                     | LayerChange::Protect { .. }
                     | LayerChange::ProtectChosen { .. }
-            ) || apply::borrows_protection(t, a.source, a.change).is_some();
+            ) || apply::borrows_protection(t, a.source, a.change).is_some()
+                || apply::borrows_colors(t, a.source, a.change).is_some();
         }
     } else {
         listed = listed.and(other_zones::reach(s, t, &[]));

@@ -3,9 +3,9 @@
 //!
 //! Implements: none. Reads each protection a permanent has as the effect begins (see CR 702.16a).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
-use vellum_card::{ChosenKind, Protection};
+use vellum_card::{ChosenKind, Colors, Protection};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::LayerChange;
 use vellum_kernel::protection::Protections;
@@ -63,6 +63,32 @@ pub(crate) fn lent_by<L: Layout>(
         lent.insert(0, LayerChange::AddProtection(bits));
     }
     lent
+}
+
+/// The colors that the permanents `lenders` have protection from now: the bits of the layer results
+/// and each quality that is said by colors, such as "each of its colors". The layers ask as they
+/// apply, so nothing here asks whether any effect gives protection.
+pub(crate) fn colors_lent_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    lenders: Bitboard<L::Slot>,
+) -> Colors {
+    let colors = Cell::new(Colors::NONE);
+    for slot in lenders.sorted(|slot| slot) {
+        let Some(permanent) = s.permanent_at(slot) else {
+            continue;
+        };
+        let has = s.derived(slot).protection;
+        colors.set(colors.get().union(has.colors()));
+        any_quality(s, t, permanent, |given| {
+            if let Ok(more) = settled(s, t, given) {
+                colors.set(colors.get().union(more.colors()));
+            }
+            // Each is visited.
+            false
+        });
+    }
+    colors.get()
 }
 
 /// What `given` is protection from now: colors or card types, or else the change that gives

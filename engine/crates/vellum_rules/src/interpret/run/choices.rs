@@ -244,6 +244,11 @@ pub(super) fn instruction<L: Layout>(
         ChoiceEffect::PlayerAtRandom => Ok(random_opponent::choose_player(run)?),
         ChoiceEffect::AddOneCounterEach(among) => counters::each::add_one(run, among),
         ChoiceEffect::ChooseWithMostLife(among) => most_life::choose(run, among),
+        ChoiceEffect::ChooseSource(among) => {
+            let source = crate::combat::damage::shields::choose_source(run, among)?;
+            run.keep_damage_source(source);
+            Ok(run.registers.outcome)
+        }
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
             crate::combat::damage::or_planeswalker::to_creature_or_player(run, amount)
         }

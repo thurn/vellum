@@ -142,7 +142,9 @@ pub(super) fn read_as_the_layer_applies(
         // has settled them by layer 7, and the attachment marks the results stale.
         | Amount::ColorsOf(Objects::AttachedTo | Objects::Those)
         // "The number of creatures it devoured", which is settled as the permanent enters.
-        | Amount::Devoured(Objects::This) => Ok(()),
+        | Amount::Devoured(Objects::This)
+        // "The life paid as it entered", which the permanent remembers from then on.
+        | Amount::EntryLifePaid(Objects::This) => Ok(()),
         // "The total power of the exiled cards used to craft it", "the exiled creature card's
         // toughness" and "the number of cards exiled with it", stale with the same input.
         Amount::Power(ref objects) | Amount::Toughness(ref objects) | Amount::Count(&ref objects)

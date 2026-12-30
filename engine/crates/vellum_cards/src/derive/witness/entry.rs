@@ -148,7 +148,9 @@ pub(super) fn entry_witnesses(def: &CardDef) -> &'static [&'static Witness] {
             matches!(
                 r.rewrite,
                 Rewrite::ForEach {
-                    action: EntryAction::Sacrifice | EntryAction::SacrificeForThatMany,
+                    action: EntryAction::Sacrifice
+                        | EntryAction::SacrificeForThatMany
+                        | EntryAction::SacrificeForSize,
                     ..
                 }
             )

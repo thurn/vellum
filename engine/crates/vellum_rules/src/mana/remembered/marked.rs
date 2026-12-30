@@ -44,7 +44,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat};
 use crate::layout::Layout;
-use crate::replacement::event::Sink;
+use crate::replacement::event::{EventKind, Sink};
 use crate::state::{ObjectRef, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::reference::{Permanent, Spell};
@@ -110,14 +110,15 @@ fn permanent_marks<L: Layout>(s: &State<L>, t: &GameTable, source: ObjectRef<L>)
         })
 }
 
-/// Keeps what `permanent` is before the cost of its mana ability moves it, for [`marks_of`].
+/// Keeps what `permanent` is before the cost of its mana ability moves it, for [`marks_of`]
+/// and for an ability that triggers as it is tapped for mana (see CR 608.2h).
 #[inline]
 pub(in crate::mana) fn keep_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     permanent: Permanent<L>,
 ) -> Result<(), Full> {
-    if t.can(Capability::MarksMana) {
+    if t.can(Capability::MarksMana) || t.listens_anywhere().hears(EventKind::TappedForMana) {
         s.record_last_known(permanent)?;
     }
     Ok(())

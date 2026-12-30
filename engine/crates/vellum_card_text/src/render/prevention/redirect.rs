@@ -137,7 +137,11 @@ impl Ctx {
         // damage instead."
         if let Rewrite::MultiplyNext { times, by } = rewrite {
             let damage = super::damage_kind(matching.combat);
-            let creature = self.objects(by);
+            let creature = if by == Objects::Those {
+                "that source".to_owned()
+            } else {
+                self.objects(by)
+            };
             let much = match times {
                 2 => "double".to_owned(),
                 3 => "triple".to_owned(),

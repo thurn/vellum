@@ -135,6 +135,32 @@ pub const fn prevent_next_combat_damage_by(creature: Objects) -> Effect {
     )
 }
 
+/// "The next time that source would deal damage this turn, it deals [double] that damage instead"
+/// ([`Rewrite::MultiplyNext`]), of the source that [`crate::ChoiceEffect::ChooseSource`] chose, combat
+/// damage or not. All that it deals at one time is multiplied. Desperate Gambit.
+pub const fn multiply_next_damage_by_that_source(times: u8) -> Effect {
+    Effect::ReplaceDamage {
+        matching: &DamageMatch::ANY,
+        rewrite: Rewrite::MultiplyNext {
+            times,
+            by: Objects::Those,
+        },
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// "The next time it would deal damage this turn, prevent that damage", of the source that
+/// [`crate::ChoiceEffect::ChooseSource`] chose, combat damage or not. Desperate Gambit.
+pub const fn prevent_next_damage_by_that_source() -> Effect {
+    prevent_next_damage_by_chosen_source(&Filter::OneOf(&Objects::Those))
+}
+
+/// [`crate::ChoiceEffect::ChooseSource`]: "choose [a source `among` accepts]", which the rest of the
+/// effect calls "that source".
+pub const fn choose_damage_source(among: &'static Filter) -> Effect {
+    Effect::Choice(crate::ChoiceEffect::ChooseSource(among))
+}
+
 /// "The next time a [filter] source of your choice would deal damage this turn, prevent that damage",
 /// as Pilgrim of Justice says of a red source. The source is chosen as this resolves and is no
 /// target. All that it deals at one time is prevented, whoever and whatever it would be dealt to.

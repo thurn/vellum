@@ -81,6 +81,8 @@ pub(crate) struct Registers<L: Layout> {
     /// The total power and toughness of the permanents that the last choice of one for each player
     /// chose, as they were then ([`vellum_card::CopyChange::GroupPowerToughness`]).
     pub(crate) group_pt: Option<(i64, i64)>,
+    /// The source of damage that [`vellum_card::ChoiceEffect::ChooseSource`] chose, if any.
+    pub(crate) damage_source: Option<ObjectRef<L>>,
     /// The cards each player revealed here ([`vellum_card::Objects::RevealedBy`]), as the objects
     /// they were: a card that moves to another zone becomes a new object (see CR 400.7).
     pub(crate) revealed: Vec<(Seat, ObjectRef<L>)>,
@@ -240,6 +242,7 @@ impl<L: Layout> Default for Registers<L> {
             chosen: None,
             number: None,
             group_pt: None,
+            damage_source: None,
             revealed: Vec::new(),
             named: Vec::new(),
             spliced: Vec::new(),

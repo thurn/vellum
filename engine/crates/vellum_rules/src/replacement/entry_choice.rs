@@ -27,6 +27,7 @@ mod devoured;
 mod discards;
 mod moves;
 mod processing;
+mod size;
 
 use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
@@ -114,6 +115,10 @@ fn own_choice<L: Layout, T>(
 /// battlefield.”" It is remembered only in a game with a card that asks
 /// ([`remember_devoured`]).
 ///
+/// "Sacrifice any number of creatures. This creature's power becomes the total power of those
+/// creatures" ([`EntryAction::SacrificeForSize`]) sacrifices as devour does and gives no counters
+/// ([`size::sacrificed`]).
+///
 /// "Devour X, where X is the number of creatures devoured this way"
 /// ([`EntryAction::SacrificeForThatMany`]) is devour with that number as its N. "As this enters,
 /// remove all counters from all permanents" ([`EntryAction::RemoveEveryCounter`]) asks nothing.
@@ -191,7 +196,9 @@ pub(crate) fn for_each<L: Layout>(
     let (prompt, about) = match action {
         // The card type the question names, "Sacrifice any number of creatures", where the
         // filter is one.
-        EntryAction::Sacrifice | EntryAction::SacrificeForThatMany => {
+        EntryAction::Sacrifice
+        | EntryAction::SacrificeForThatMany
+        | EntryAction::SacrificeForSize => {
             let types = if let Filter::Types(types) = *filter {
                 types.0
             } else {
@@ -233,6 +240,7 @@ pub(crate) fn for_each<L: Layout>(
     let limit = match action {
         EntryAction::Sacrifice
         | EntryAction::SacrificeForThatMany
+        | EntryAction::SacrificeForSize
         | EntryAction::RevealFromHand
         | EntryAction::ExileAnyFromYourGraveyard
         | EntryAction::RemoveAllCounters
@@ -299,10 +307,14 @@ pub(crate) fn for_each<L: Layout>(
             }
         }
     }
-    if order.is_empty() {
+    let sizes = matches!(action, EntryAction::SacrificeForSize);
+    if order.is_empty() && !sizes {
         return Ok(m);
     }
     let picked = moves::one_by_one(s, sink, order.as_slice())?;
+    if sizes {
+        return size::sacrificed(s, t, sink, m, picked);
+    }
     let mut chosen = picked.count();
     match action {
         // "If you do": only a permanent that left the battlefield was returned.
@@ -334,6 +346,7 @@ pub(crate) fn for_each<L: Layout>(
                 chosen = chosen.checked_mul(chosen).ok_or(Full::here())?;
             }
         }
+        EntryAction::SacrificeForSize => unreachable!("its totals are settled above"),
         EntryAction::RevealFromHand => {
             for &card in order.iter() {
                 s.reveal(sink, player, card);
@@ -507,7 +520,9 @@ fn candidates<L: Layout>(
 ) -> Bitboard<L::Slot> {
     let words = crate::card::Words::NONE;
     match action {
-        EntryAction::Sacrifice | EntryAction::SacrificeForThatMany => s
+        EntryAction::Sacrifice
+        | EntryAction::SacrificeForThatMany
+        | EntryAction::SacrificeForSize => s
             .battlefield()
             .iter()
             .copied()

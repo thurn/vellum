@@ -5,7 +5,7 @@ use super::super::Ctx;
 use super::super::filters::{Kind, zone_name, zone_of};
 use super::super::zone_moves::put_there;
 use crate::effect::{Objects, Players};
-use crate::filter::Filter;
+use crate::filter::{Filter, SharedQuality};
 use crate::ids::Zone;
 use crate::target::TargetKind;
 
@@ -33,6 +33,23 @@ impl Ctx {
         filter: Filter,
     ) -> String {
         if zone == Zone::Battlefield {
+            // "All lands that player controls that could produce any type of mana that land could
+            // produce."
+            if let Filter::All(
+                [
+                    first,
+                    Filter::SharesOneOf([SharedQuality::ManaCouldProduce], Objects::TriggeredOn),
+                ],
+            ) = filter
+            {
+                let kind = Kind::Permanent;
+                let noun = self.noun(*first, kind).plural(kind);
+                let land = self.that_noun(*first);
+                return format!(
+                    "{noun} {} that could produce any type of mana {land} could produce",
+                    self.controls(players, true)
+                );
+            }
             let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
             return format!("{noun} {}", self.controls(players, true));
         }

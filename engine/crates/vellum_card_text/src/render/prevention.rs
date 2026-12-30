@@ -491,6 +491,10 @@ impl Ctx {
             PreventSide::ByToPlayers => "dealt to players by",
         };
         let source = from.map(|filter| {
+            // The source chosen earlier in the effect.
+            if let Filter::OneOf(Objects::Those) = filter {
+                return "it".to_owned();
+            }
             let noun = self.noun(*filter, Kind::Source).indefinite(Kind::Source);
             format!("{noun} of your choice")
         });

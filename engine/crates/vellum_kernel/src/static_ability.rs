@@ -115,8 +115,8 @@ pub enum Unapplied {
     /// A grant defines power or toughness outside a copy exception. Only an ability that
     /// is part of the copiable values can do so (see CR 604.3a). Other grants use
     /// [`Modification::SetBasePt`]. Or it borrows keywords or protection
-    /// ([`Modification::BorrowKeywords`], [`Modification::BorrowProtection`]), which no card
-    /// grants.
+    /// ([`Modification::BorrowKeywords`], [`Modification::BorrowProtection`],
+    /// [`Modification::BorrowColorProtection`]), which no card grants.
     GrantedAmount,
     /// An emblem's static ability affects anything but the permanents a filter accepts, or the
     /// cards one accepts in a graveyard where it gives them retrace, such as "this" or "enchanted
@@ -157,6 +157,11 @@ pub fn applied(spec: &LayerSpec) -> Result<(), Unapplied> {
             return Err(Unapplied::Condition);
         }
         _ => {}
+    }
+    // Those of the permanents it borrows from are found as layer 6 applies.
+    let mut lenders = (spec.modifications.iter()).filter_map(borrowed_from_permanents);
+    if !lenders.all(|filter| read_when(filter, Settled::Some)) {
+        return Err(Unapplied::Affected);
     }
     read_amounts(spec)
 }
@@ -248,12 +253,34 @@ impl Settled {
 /// [CR 613.8a]: https://yawgatog.com/resources/magic-rules/#R6138a
 pub(crate) fn reads_keywords_in_layer_6(spec: &LayerSpec) -> bool {
     use vellum_card::Node;
+    // One that borrows them from permanents reads them whatever it affects.
+    if spec
+        .modifications
+        .iter()
+        .any(|m| borrowed_from_permanents(m).is_some())
+    {
+        return true;
+    }
     let mut asks = false;
     spec.affected.walk(&mut |node| {
         asks |= matches!(node, Node::Filter(Filter::Keywords(_) | Filter::WithToxic));
     });
     asks |= (spec.condition.as_ref()).is_some_and(condition::reads_keywords);
     asks && Settled::before(spec) == Settled::BeforeAbilities
+}
+
+/// The filter of the permanents that `modification`, a part of a static ability, borrows keywords or
+/// protection from colors from, if it does: what each has as layer 6 applies.
+#[must_use]
+pub fn borrowed_from_permanents(modification: &Modification) -> Option<Filter> {
+    if let Modification::BorrowKeywords { from, .. } | Modification::BorrowColorProtection(from) =
+        modification
+        && let vellum_card::LentFrom::Battlefield(filter) = **from
+    {
+        Some(filter)
+    } else {
+        None
+    }
 }
 
 /// Whether the layers read the counters a player has as they apply `spec`.
@@ -441,7 +468,9 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
                 spec.modifications.iter().any(|m| {
                     matches!(
                         m,
-                        Modification::BorrowKeywords { .. } | Modification::BorrowProtection(_)
+                        Modification::BorrowKeywords { .. }
+                            | Modification::BorrowProtection(_)
+                            | Modification::BorrowColorProtection(_)
                     ) || matches!(m, Modification::DefinePt { .. })
                         && !crate::listener::given_by_exception(face, index)
                 })

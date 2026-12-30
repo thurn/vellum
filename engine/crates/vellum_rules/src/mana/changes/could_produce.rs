@@ -3,14 +3,20 @@
 //!
 //! Implements: none. `mana::changes` declares the rules of CR 106.7.
 
-use vellum_card::{Ability, AbilityKind, Amount, CostAction, Filter, Kinds, ObjectAbility, Words};
+use vellum_card::{
+    Ability, AbilityIx, AbilityKind, Amount, ChosenKind, CostAction, Filter, Kinds, ObjectAbility,
+    Words,
+};
+use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::state::LastKnown;
 
-use super::{MatchingChanges, matching, own_kinds, recolor_kinds};
+use super::kinds::colors_among;
+use super::{MatchingChanges, colors_you_control, matching, own_kinds, recolor_kinds};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::KINDS;
-use crate::state::State;
+use crate::state::{AbilityMask as _, State};
 use crate::table::{GameTable, counted_removal};
 
 /// The colors that permanents matching `filter` could produce, as [`Kinds::ColorsCouldProduce`]
@@ -117,14 +123,79 @@ fn amount_of<L: Layout>(
 /// now: a tapped land could still produce what it makes for {T} (see CR 106.7).
 #[cold]
 #[inline(never)]
-pub(in crate::mana) fn permanent_could_produce<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-) -> u8 {
+pub(crate) fn permanent_could_produce<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u8 {
     (s.battlefield().iter().zip(each_could_produce(s, t)))
         .find(|&(&other, _)| other == slot)
         .map_or(0, |(_, kinds)| kinds)
+}
+
+/// The types of mana that a permanent that has left could produce as it last was (see CR 608.2h), by
+/// the abilities of its face that it still had and those of its basic land types. An ability that
+/// another object gave it left no trace to read, nor did what it was linked to. An amount
+/// that is counted is taken to be some mana, and effects that replace mana are not asked.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "a permanent that has left is read from the face kept as it left"
+)]
+pub(crate) fn could_have_produced<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    row: &LastKnown<L>,
+) -> u8 {
+    let (lost, keywords) = (row.derived.lost, row.derived.keywords);
+    let controller = row.derived.controller;
+    let words = Words::NONE;
+    let own = if lost == L::AbilityMask::ALL {
+        0
+    } else {
+        row.copiable.facts(t).land_mana
+    };
+    let mut kinds = own | keywords.intrinsic_mana();
+    for (ability, n) in row.copiable.face(t).abilities.iter().zip(0..) {
+        if ability.kind() != AbilityKind::Mana || lost.contains(AbilityIx::new(n)) {
+            continue;
+        }
+        for term in ability.product() {
+            if term.amount == Amount::Fixed(0) {
+                continue;
+            }
+            kinds |= match term.kinds {
+                Kinds::Fixed(bits) => bits,
+                Kinds::DifferentColors => vellum_card::Colors::ALL.0,
+                Kinds::ColorsOfThis => row.derived.colors.0,
+                Kinds::CommanderIdentity => s.commander_identity(t, controller),
+                Kinds::Optional(color) => 1 << color.index(),
+                Kinds::Chosen => {
+                    if let Some(ChosenValue::Color(color)) = row.chosen_of(ChosenKind::Color) {
+                        color.0
+                    } else {
+                        0
+                    }
+                }
+                Kinds::ColorsAmong(filter) => colors_among(s, t, controller, filter, &words),
+                Kinds::ColorsOfMatchingInGraveyard(filter) => {
+                    s.graveyard_colors(t, controller, *filter, &words)
+                }
+                Kinds::IfControlsColor(color) => {
+                    colors_you_control(s, t, controller, &words) & (1 << color.index())
+                }
+                Kinds::CouldProduce(filter) => could_produce(s, t, controller, filter, &words),
+                Kinds::ColorsCouldProduce(filter) => {
+                    colors_could_produce(s, t, controller, filter, &words)
+                }
+                Kinds::ColorsOfExiledWithThis
+                | Kinds::IfExiledWithThis(_)
+                | Kinds::DeckColors
+                | Kinds::LastNoted
+                | Kinds::LastNotedOf(_)
+                | Kinds::DevotionColor
+                | Kinds::PaidCouldProduce => 0,
+            };
+        }
+    }
+    kinds
 }
 
 /// The union of mana types that permanents matching `filter` (evaluated for `controller` with

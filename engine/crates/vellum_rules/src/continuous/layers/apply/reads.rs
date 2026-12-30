@@ -106,6 +106,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::AttacksThisTurn(Objects::Those)
             | Amount::GreatestExiledThisTurn(Objects::This)
             | Amount::Devoured(Objects::This)
+            | Amount::EntryLifePaid(Objects::This)
             | Amount::ManaSymbols { objects: Objects::Those, .. }
             | Amount::Counters(Objects::This | Objects::Those | Objects::Creator, _) => Characteristics::NONE,
             Amount::Times(_, amount)
@@ -400,6 +401,14 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::LendCard { .. }
         | LayerChange::SetName(_) => return Characteristics::NONE,
     };
+    // The keywords and the protection of those permanents, which only layer 6 gives and takes.
+    if let Some(filter) =
+        static_ability::borrowed_from_permanents(&spec.modifications[usize::from(part)])
+    {
+        return filter_reads(filter)
+            .union(Characteristics::ADDS_ABILITIES)
+            .union(Characteristics::REMOVES_ABILITIES);
+    }
     if let vellum_card::Modification::BorrowKeywords { from, .. }
     | vellum_card::Modification::BorrowProtection(from) = spec.modifications[usize::from(part)]
     {

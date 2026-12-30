@@ -546,6 +546,11 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 vellum_card::effect::build::choose_player_among(Players::You, any),
             );
         }
+        ChoiceEffect::ChooseSource(_) => add(
+            Kind::SearchFilter,
+            "any source".to_owned(),
+            Effect::Choice(ChoiceEffect::ChooseSource(&Filter::Any)),
+        ),
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
             for (label, next) in super::amounts(amount) {
                 add(

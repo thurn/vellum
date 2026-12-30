@@ -52,7 +52,7 @@ use vellum_kernel::protection::{Protections, is_on_the_face};
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::trackers::Tracker;
 
-pub(crate) use lent::lent_by;
+pub(crate) use lent::{colors_lent_by, lent_by};
 use quality::{Qualities, Reader};
 
 /// Whether the object in `slot` is a permanent with protection from `source`

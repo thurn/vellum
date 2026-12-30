@@ -371,6 +371,8 @@ impl<L: Layout> Scene<'_, L> {
             Filter::SharesOneOf(qualities, others) => {
                 qualities.contains(&SharedQuality::PermanentType)
                     && self.shares_a_permanent_type(slot, *others)
+                    || qualities.contains(&SharedQuality::ManaCouldProduce)
+                        && self.shares_a_type_of_mana(slot, *others)
                     || shares_one_of(self.s, self.t, slot, qualities, self.objects(*others))
             }
             Filter::SharesCreatureTypeWithObjects(others) => {

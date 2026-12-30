@@ -32,7 +32,8 @@ mod then;
 pub(in crate::mana) use added::{
     ANY_COLOR_KINDS, add_extra, additions, append_extra_mana, ask_any_color, of_cost,
 };
-pub(super) use could_produce::{colors_could_produce, could_produce, permanent_could_produce};
+pub(super) use could_produce::{colors_could_produce, could_produce};
+pub(crate) use could_produce::{could_have_produced, permanent_could_produce};
 pub(in crate::mana) use instead::recolor_kinds;
 use instead::{Instead, makes_the_same, one_of_types, outcomes};
 pub(crate) use kinds::colors_you_control;

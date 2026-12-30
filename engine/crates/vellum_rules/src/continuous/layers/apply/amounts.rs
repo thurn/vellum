@@ -63,6 +63,15 @@ pub(super) fn defined<L: Layout>(
                 .map_or(0, |at| s.devoured_of(s.battlefield()[at]).to_i64());
             usize::try_from(devoured).map_err(|_| Full::here())?
         }
+        // "The life paid as it entered" (see CR 607.2g), of the permanent with the ability: 0 for one
+        // that became a copy later, unless life was paid as it entered
+        // for an ability of its own.
+        Amount::EntryLifePaid(Objects::This) => {
+            let paid = (by.at)
+                .and_then(|at| s.entry_life_paid(s.battlefield()[at]))
+                .map_or(0, vellum_kernel::Number::to_i64);
+            usize::try_from(paid).map_err(|_| Full::here())?
+        }
         // "The total power of the exiled cards used to craft it" (see CR 702.167c), "the exiled
         // creature card's toughness" (see CR 607.2a). A card there whose own ability defines its
         // power counts what the layers so far have left.

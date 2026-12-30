@@ -190,6 +190,13 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 }
             }
         }
+        M::BorrowColorProtection(&LentFrom::Battlefield(filter)) => {
+            for (_, filter) in super::filters(filter) {
+                add(M::BorrowColorProtection(leak(LentFrom::Battlefield(
+                    filter,
+                ))));
+            }
+        }
         M::BorrowKeywords { keywords, from } => {
             if let LentFrom::ExiledWithThis(filter) = *from {
                 for (_, filter) in super::filters(filter) {

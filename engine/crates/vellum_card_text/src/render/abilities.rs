@@ -447,6 +447,9 @@ impl Ctx {
             Modification::BorrowProtection(from) => {
                 format!("{has} {}", self.borrowed_protection(from))
             }
+            Modification::BorrowColorProtection(from) => {
+                format!("{has} {}", self.borrowed_color_protection(from))
+            }
             Modification::GrantMayhem => format!("{has} {GRANTED_MAYHEM}"),
             // "Land cards in your graveyard have dredge 2", as The Necrobloom says.
             Modification::GrantDredge(n) => format!("{has} dredge {n}"),

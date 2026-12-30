@@ -265,6 +265,61 @@ impl Ctx {
         ))
     }
 
+    /// "Protection from any color that [a permanent] has protection from"
+    /// ([`crate::Modification::BorrowColorProtection`]), where nothing says it beside keywords.
+    pub(super) fn borrowed_color_protection(&mut self, from: &crate::LentFrom) -> String {
+        let source = self.borrowed_source(from, "it");
+        format!("protection from any color that {source} has protection from")
+    }
+
+    /// "As long as an opponent controls a creature with flying not named Escaped Shapeshifter, this
+    /// creature has flying. The same is true for first strike, trample, and protection from any
+    /// color": keywords and protection from colors borrowed from the permanents that opponents
+    /// control.
+    pub(super) fn borrowed_from_opponents(&mut self, layer: &crate::LayerSpec) -> Option<String> {
+        const THEIRS: Filter = Filter::Whose(&crate::Players::EachOpponent);
+        let [
+            crate::Modification::BorrowKeywords {
+                keywords,
+                from: from @ crate::LentFrom::Battlefield(Filter::All(parts)),
+            },
+            crate::Modification::BorrowColorProtection(protection_from),
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        if from != protection_from || layer.condition.is_some() || !parts.contains(&THEIRS) {
+            return None;
+        }
+        let mut listed = borrowed_names(*keywords, false);
+        listed.push("protection from any color".to_owned());
+        let (first, rest) = listed.split_first()?;
+        let kind = Kind::of_zone(Zone::Battlefield);
+        // "A creature with flying not named Escaped Shapeshifter."
+        let (namesakes, others): (Vec<Filter>, Vec<Filter>) = (parts.iter())
+            .filter(|&&part| part != THEIRS)
+            .partition(|part| matches!(part, Filter::Not(Filter::Named(_))));
+        let mut noun = Noun::default();
+        for part in others {
+            self.add(&mut noun, part, kind);
+        }
+        noun.suffix(format!("with {first}"));
+        for part in namesakes {
+            self.add(&mut noun, part, kind);
+        }
+        let lender = noun.indefinite(kind);
+        let has = if self.is_plural(layer.affected) {
+            "have"
+        } else {
+            "has"
+        };
+        let who = self.modified_objects(layer.affected);
+        Some(format!(
+            "as long as an opponent controls {lender}, {who} {has} {first}. The same is true for {}",
+            super::words::list(rest, "and")
+        ))
+    }
+
     /// "Creatures you control gain flying until end of turn if a creature you control has flying. The
     /// same is true for ... landwalk, protection ...": what a resolving effect borrows from the
     /// permanents a filter accepts.

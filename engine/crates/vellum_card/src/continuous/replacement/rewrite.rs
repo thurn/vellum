@@ -568,6 +568,11 @@ pub enum Rewrite {
     /// instead", of a resolved [`crate::Effect::ReplaceDamage`]: multiplies all the damage that
     /// each permanent of `by` deals at one time, to however many recipients, and is then used up
     /// ([`crate::effect::build::multiply_next_combat_damage`]). Impulsive Maneuvers.
+    ///
+    /// By [`Objects::Those`], it is the damage of the source that
+    /// [`crate::ChoiceEffect::ChooseSource`] chose, which may be a spell or an object that has left: "the
+    /// next time that source would deal damage this turn, it deals double that damage instead".
+    /// Desperate Gambit.
     MultiplyNext { times: u8, by: Objects },
     /// Destroys the permanent that would be dealt the damage instead, the first time it would be
     /// dealt some, of a resolved [`crate::Effect::ReplaceDamage`] about one target

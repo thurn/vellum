@@ -284,6 +284,16 @@ impl Ctx {
                     ),
                 ]
             }
+            EntryAction::SacrificeForSize => {
+                let (_, those) = self.devoured_nouns(filter);
+                vec![
+                    format!("as {this} enters, sacrifice any number of {those}"),
+                    format!(
+                        "{this}'s power becomes the total power of those {those} and its \
+                         toughness becomes their total toughness"
+                    ),
+                ]
+            }
             EntryAction::RemoveEveryCounter => {
                 let those = self.noun(*filter, Kind::Permanent).plural(Kind::Permanent);
                 let counters = counted(per, "+1/+1 counter", "+1/+1 counters");
@@ -499,7 +509,8 @@ pub fn render_entry_nouns(face: &crate::Face) -> Option<String> {
             action:
                 action @ (crate::EntryAction::RemoveAllCounters
                 | crate::EntryAction::Sacrifice
-                | crate::EntryAction::SacrificeForThatMany),
+                | crate::EntryAction::SacrificeForThatMany
+                | crate::EntryAction::SacrificeForSize),
             filter,
             ..
         } = ability.replacement()?.rewrite

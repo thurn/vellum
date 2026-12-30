@@ -11,6 +11,7 @@ use vellum_card::{
 pub mod additions;
 mod colors;
 mod conditional;
+mod defined_pt;
 mod flip;
 mod loyalty;
 mod mana_cost;

@@ -21861,5 +21861,101 @@
       "change. If any such choices could cause that effect to apply, that ",
       "player may begin to cast that spell as though it had flash.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Dracoplasm",
+    "scenario": "a creature that becomes a copy of Dracoplasm has its size",
+    "reason": [
+      "Forge animates Dracoplasm for good instead of changing its copiable ",
+      "power and toughness, so a copy is 0/0 and dies."
+    ],
+    "code": "forge-gui/res/cardsfolder/d/dracoplasm.txt#SVar:DBAnimate",
+    "cr": [
+      "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When ",
+      "copying an object, the copy acquires the copiable values of the ",
+      "original object's characteristics and, when copying a spell, choices ",
+      "made when casting or activating it (modes, targets, the value of X, ",
+      "whether it was kicked, how it will affect multiple targets, and so ",
+      "on). The copiable values are the values derived from the text printed ",
+      "on the object (that text being name, mana cost, color indicator, card ",
+      "type, subtype, supertype, rules text, power, toughness, loyalty, ",
+      "and/or defense), as modified by other copy effects, by its face-down ",
+      "status, and by 'as . . . enters' and 'as . . . is turned face up' ",
+      "abilities that set power and toughness (and may also set additional ",
+      "characteristics). Other effects (including type-changing and ",
+      "text-changing effects), status, counters, and stickers are not ",
+      "copied.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dracoplasm",
+    "scenario": "Dracoplasm that loses its abilities keeps its size",
+    "reason": [
+      "XMage sets the size by a continuous effect of the static ability, ",
+      "which stops as the ability is lost, so Dracoplasm is 0/0 and dies."
+    ],
+    "code": "Mage.Sets/src/mage/cards/d/Dracoplasm.java#replaceEvent",
+    "cr": [
+      "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When ",
+      "copying an object, the copy acquires the copiable values of the ",
+      "original object's characteristics and, when copying a spell, choices ",
+      "made when casting or activating it (modes, targets, the value of X, ",
+      "whether it was kicked, how it will affect multiple targets, and so ",
+      "on). The copiable values are the values derived from the text printed ",
+      "on the object (that text being name, mana cost, color indicator, card ",
+      "type, subtype, supertype, rules text, power, toughness, loyalty, ",
+      "and/or defense), as modified by other copy effects, by its face-down ",
+      "status, and by 'as . . . enters' and 'as . . . is turned face up' ",
+      "abilities that set power and toughness (and may also set additional ",
+      "characteristics). Other effects (including type-changing and ",
+      "text-changing effects), status, counters, and stickers are not ",
+      "copied.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Escaped Shapeshifter",
+    "scenario": "Escaped Shapeshifter has flying from a newer Levitation",
+    "reason": [
+      "Forge does not see that the keywords shared depend on the newer effect ",
+      "that gives them, so it applies the Shapeshifter's ability first and it ",
+      "has no flying."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/GameAction.java",
+      "#generateContinuousEffectChanges"
+    ],
+    "cr": [
+      "CR 613.8a (https://yawgatog.com/resources/magic-rules/#R6138a): \"An ",
+      "effect is said to 'depend on' another if (a) it's applied in the same ",
+      "layer (and, if applicable, sublayer) as the other effect; (b) applying ",
+      "the other would change the text or the existence of the first effect, ",
+      "what it applies to, or what it does to any of the things it applies ",
+      "to; and (c) neither effect is from a characteristic-defining ability ",
+      "or both effects are from characteristic-defining abilities. Otherwise, ",
+      "the effect is considered to be independent of the other effect.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Minion of the Wastes",
+    "scenario": [
+      "a creature that becomes a copy of Minion of the Wastes paid no life"
+    ],
+    "reason": [
+      "Forge keeps the life paid in a value of the card that a copy takes ",
+      "too, so the copy is as large as the Minion."
+    ],
+    "code": "forge-gui/res/cardsfolder/m/minion_of_the_wastes.txt#SVar:PayLife",
+    "cr": [
+      "CR 607.2g (https://yawgatog.com/resources/magic-rules/#R6072g): \"If ",
+      "an object has an ability printed on it that causes a player to pay a ",
+      "cost as it enters the battlefield and an ability printed on it that ",
+      "refers to the cost paid 'as [this object] entered,' these abilities ",
+      "are linked. The second ability refers only to a cost paid as a result ",
+      "of the first ability.\""
+    ]
   }
 ]

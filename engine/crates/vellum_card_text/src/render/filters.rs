@@ -275,6 +275,13 @@ impl Ctx {
                     format!("that share a card type with {with}"),
                 );
             }
+            // "That could produce any type of mana that land could produce."
+            Filter::SharesOneOf([crate::SharedQuality::ManaCouldProduce], objects) => {
+                let with = self.objects(*objects);
+                noun.suffix(format!(
+                    "that could produce any type of mana {with} could produce"
+                ));
+            }
             Filter::SharesOneOf(qualities, objects) => {
                 let what = names::shared_qualities(qualities);
                 let with = self.same_name_as(*objects);

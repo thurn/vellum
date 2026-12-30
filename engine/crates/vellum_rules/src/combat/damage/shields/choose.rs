@@ -2,8 +2,8 @@
 //!
 //! Implements: none. The parent module declares the rules.
 
-use vellum_card::Filter;
 use vellum_card::prompt::Prompt;
+use vellum_card::{Filter, Objects};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -28,6 +28,10 @@ pub(crate) fn choose_source<L: Layout>(
     run: &mut Run<'_, '_, L>,
     filter: &Filter,
 ) -> Result<Option<ObjectRef<L>>, Stop> {
+    // "That source", which an instruction before had them choose.
+    if let Filter::OneOf(Objects::Those) = filter {
+        return Ok(run.damage_source());
+    }
     let (game, resolution) = run.resolving();
     let you = resolution.controller();
     let words = resolution.words(game);

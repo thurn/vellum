@@ -435,6 +435,7 @@ impl<L: Layout> LayerChange<L> {
             | Modification::Lend(_)
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
+            | Modification::BorrowColorProtection(_)
             | Modification::HexproofFromOwnColors
             | Modification::CopyCreatureTypesFrom(_) => {
                 return Ok(Resolved::ReadInLayers);
@@ -578,6 +579,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         Modification::ModifyPtBy { .. } => Layer::PtModifying,
         Modification::BorrowKeywords { .. }
         | Modification::BorrowProtection(_)
+        | Modification::BorrowColorProtection(_)
         | Modification::HexproofFromOwnColors => Layer::Ability,
         Modification::Control
         | Modification::AddTypes(_)

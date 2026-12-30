@@ -222,6 +222,7 @@ impl<L: Layout> State<L> {
                     | Modification::GrantMiracleReduced(_)
                     | Modification::BorrowKeywords { .. }
                     | Modification::BorrowProtection(_)
+                    | Modification::BorrowColorProtection(_)
                     | Modification::GrantDredge(_)
                     | Modification::GrantMayhem
                     | Modification::AddEveryBasicLandType
@@ -486,10 +487,12 @@ impl<L: Layout> State<L> {
             }
             // An X/X token's X lasts as long as the permanent (`Ability::sized_by_x`): off the
             // battlefield, until it ceases to exist, it has none.
-            // Nor does it remember what created it, nor has it devoured or noted anything.
+            // Nor does it remember what created it, nor has it devoured or noted anything, nor was
+            // any life paid as it entered.
             Amount::X
             | Amount::Counters(Objects::Creator, _)
             | Amount::Devoured(Objects::This)
+            | Amount::EntryLifePaid(Objects::This)
             | Amount::GreatestExiledThisTurn(Objects::This) => 0,
             // see CR 700.5: "A player's devotion to [color] is equal to the number of mana symbols
             // of that color among the mana costs of permanents that player controls." Daxos,
