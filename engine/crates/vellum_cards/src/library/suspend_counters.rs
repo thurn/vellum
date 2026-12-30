@@ -51,40 +51,41 @@ const VANISHING: &[Scenario] = &[Scenario::new(
     ME.life(21),
 ])];
 
-const LAST_COUNTER: &[Scenario] = &[Scenario::new(
-    "Regenerations Restored exiles itself when its last counter goes",
-)
-.interaction(&[TRAVEL])
-.permanents(
-    P0,
+const LAST_COUNTER: &[Scenario] =
     &[
-        Permanent::new(ISLAND),
-        Permanent::new(ISLAND),
-        Permanent::new(REGENERATIONS).counters(TIME, 1),
-    ],
-)
-.hand(P0, &[TRAVEL])
-// Wibbly-wobbly draws the only card, so the scry that follows looks at nothing.
-.library(P0, &[ISLAND])
-.actions(&[
-    ME.casts(TRAVEL),
-    Resolve,
-    ME.picks_up_to(REGENERATIONS),
-    ME.answers(DecisionKind::YesNo, Pick::No),
-    // Both triggers are this enchantment's. The sacrifice goes on the stack first, so the scry
-    // resolves first.
-    ME.answers(
-        DecisionKind::TriggerOrder,
-        Pick::Trigger {
-            card: REGENERATIONS,
-            ability: 2,
-        },
-    ),
-    stack(2),
-    Resolve,
-    ME.life(21),
-    ME.has(Zone::Exile, REGENERATIONS, 1),
-])];
+        Scenario::new("Regenerations Restored exiles itself when its last counter goes")
+            .interaction(&[TRAVEL])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(ISLAND),
+                    Permanent::new(ISLAND),
+                    Permanent::new(REGENERATIONS).counters(TIME, 1),
+                ],
+            )
+            .hand(P0, &[TRAVEL])
+            // Wibbly-wobbly draws the only card, so the scry that follows looks at nothing.
+            .library(P0, &[ISLAND])
+            .actions(&[
+                ME.casts(TRAVEL),
+                Resolve,
+                ME.picks_up_to(REGENERATIONS),
+                ME.answers(DecisionKind::YesNo, Pick::No),
+                // Both triggers are this enchantment's. The sacrifice goes on the stack first, so the scry
+                // resolves first.
+                ME.answers(
+                    DecisionKind::TriggerOrder,
+                    Pick::Trigger {
+                        card: REGENERATIONS,
+                        ability: 2,
+                    },
+                ),
+                stack(2),
+                Resolve,
+                ME.life(21),
+                ME.has(Zone::Exile, REGENERATIONS, 1),
+            ]),
+    ];
 
 const GIVEN_COUNTERS: &[Scenario] = &[Scenario::new(
     "Ecstatic Beauty puts four time counters only on the exiled card with suspend",
@@ -92,7 +93,12 @@ const GIVEN_COUNTERS: &[Scenario] = &[Scenario::new(
 .interaction(&[RIFT_BOLT])
 .battlefield(P0, &[MOUNTAIN; 3])
 .hand(P0, &[ECSTATIC])
-.library(P0, &[RIFT_BOLT, ISLAND, MOUNTAIN, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+.library(
+    P0,
+    &[
+        RIFT_BOLT, ISLAND, MOUNTAIN, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+    ],
+)
 .library(P1, &[ISLAND; 8])
 .actions(&[
     ME.casts(ECSTATIC),
@@ -109,20 +115,23 @@ const GIVEN_COUNTERS: &[Scenario] = &[Scenario::new(
     THEM.life(17),
 ])];
 
-const TAKEN_BY_DAMAGE: &[Scenario] = &[Scenario::new(
-    "Amy Pond takes that many time counters from a suspended card, which is cast",
-)
-.interaction(&[RIFT_BOLT])
-.battlefield(P0, &[AMY, MOUNTAIN])
-.hand(P0, &[RIFT_BOLT])
-.actions(&[
-    ME.activates(RIFT_BOLT, 1),
-    ME.attacks_with(AMY),
-    ME.chooses(DecisionKind::CastOffer, RIFT_BOLT),
-    ME.targets_player(THEM),
-    Resolve,
-    THEM.life(15),
-])];
+const TAKEN_BY_DAMAGE: &[Scenario] =
+    &[
+        Scenario::new(
+            "Amy Pond takes that many time counters from a suspended card, which is cast",
+        )
+        .interaction(&[RIFT_BOLT])
+        .battlefield(P0, &[AMY, MOUNTAIN])
+        .hand(P0, &[RIFT_BOLT])
+        .actions(&[
+            ME.activates(RIFT_BOLT, 1),
+            ME.attacks_with(AMY),
+            ME.chooses(DecisionKind::CastOffer, RIFT_BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(15),
+        ]),
+    ];
 
 const EXILED_FROM_HAND: &[Scenario] = &[Scenario::new(
     "The Eleventh Doctor suspends a card from hand with its mana value in time counters",
@@ -159,7 +168,18 @@ const REVEALED: &[Scenario] = &[Scenario::new(
 )
 .battlefield(P0, &[MOUNTAIN; 3])
 .hand(P0, &[SOOTHSAYER])
-.library(P0, &[ISLAND, names::HILL_GIANT, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND])
+.library(
+    P0,
+    &[
+        ISLAND,
+        names::HILL_GIANT,
+        ISLAND,
+        ISLAND,
+        ISLAND,
+        ISLAND,
+        ISLAND,
+    ],
+)
 .library(P1, &[ISLAND; 8])
 .actions(&[
     ME.casts(SOOTHSAYER),
@@ -205,10 +225,7 @@ const COUNTED: &[Scenario] = &[Scenario::new(
 const REMOVED_IN_EXILE: &[Scenario] = &[Scenario::new(
     "Dinosaurs on a Spaceship makes a token when a time counter leaves it in exile",
 )
-.battlefield(
-    P0,
-    &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, PLAINS],
-)
+.battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, PLAINS])
 .hand(P0, &[DINOSAURS])
 .library(P0, &[ISLAND; 3])
 .library(P1, &[ISLAND; 3])

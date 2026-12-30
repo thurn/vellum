@@ -13,34 +13,33 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TheEleventhDoctor
     .abilities(&[
-        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-            .effect(&sequence(&[
-                may_choose_hidden(
-                    you(),
-                    cards_in(Zone::Hand, &you(), Filter::Any),
-                    Prompt::new(Purpose::Choose).most(1),
-                ),
-                exile(those()),
-                Effect::AddCounters {
-                    objects: those(),
-                    kind: CounterKind::Time,
-                    count: Amount::ManaValue(those()),
-                },
-                Effect::Keyword(&KeywordEffect::GainSuspend(those())),
-            ])),
-        Ability::activated(Cost::mana(mana("{2}")))
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::All(&[Filter::Types(Types::CREATURE), power_at_most(3)]),
-        ))
-        .effect(&change_rule(
-            &RuleChange {
-                players: Players::You,
-                what: Governed::BeBlocked(target()),
-                when: When::AsUsual,
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
+            may_choose_hidden(
+                you(),
+                cards_in(Zone::Hand, &you(), Filter::Any),
+                Prompt::new(Purpose::Choose).most(1),
+            ),
+            exile(those()),
+            Effect::AddCounters {
+                objects: those(),
+                kind: CounterKind::Time,
+                count: Amount::ManaValue(those()),
             },
-            Duration::EndOfTurn,
-        )),
+            Effect::Keyword(&KeywordEffect::GainSuspend(those())),
+        ])),
+        Ability::activated(Cost::mana(mana("{2}")))
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[Filter::Types(Types::CREATURE), power_at_most(3)]),
+            ))
+            .effect(&change_rule(
+                &RuleChange {
+                    players: Players::You,
+                    what: Governed::BeBlocked(target()),
+                    when: When::AsUsual,
+                },
+                Duration::EndOfTurn,
+            )),
     ])
     .flavor_words(&[FlavorWord::new(0, "I. AM. TALKING!")])
     .card();

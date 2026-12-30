@@ -156,8 +156,7 @@ impl Ctx {
             }
             // "For each suspended card you own and each other permanent you control": a
             // suspended card is in exile, so its zone goes unsaid.
-            Objects::And(&Objects::All { zone, filter }, &other)
-                if matches!(filter, Filter::All(parts) if parts.contains(&Filter::Suspended)) =>
+            Objects::And(&Objects::All { zone, filter }, &other) if matches!(filter, Filter::All(parts) if parts.contains(&Filter::Suspended)) =>
             {
                 let kind = Kind::of_zone(zone);
                 let one = self.counted_noun(zone, filter).singular_counted(kind);

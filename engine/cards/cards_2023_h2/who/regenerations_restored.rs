@@ -18,22 +18,20 @@ pub static CARD: CardDef = Printed::RegenerationsRestored
         Ability::vanishing(12),
         Ability::vanishing_upkeep(),
         Ability::vanishing_sacrifice(),
-        Ability::triggered(&Trigger::counters_removed(
-            CounterKind::Time,
-            Subject::This,
-        ))
-        .effect(&sequence(&[
-            scry(you(), 1),
-            gain_life(you(), 1),
-            if_then(
-                Condition::Compare(
-                    Amount::Counters(Objects::This, CounterKind::Time),
-                    Comparison::Equal,
-                    Amount::Fixed(0),
+        Ability::triggered(&Trigger::counters_removed(CounterKind::Time, Subject::This)).effect(
+            &sequence(&[
+                scry(you(), 1),
+                gain_life(you(), 1),
+                if_then(
+                    Condition::Compare(
+                        Amount::Counters(Objects::This, CounterKind::Time),
+                        Comparison::Equal,
+                        Amount::Fixed(0),
+                    ),
+                    &sequence(&[exile(this()), reflexive(Condition::Did, 4)]),
                 ),
-                &sequence(&[exile(this()), reflexive(Condition::Did, 4)]),
-            ),
-        ])),
+            ]),
+        ),
         Ability::triggered(&Trigger::REFLEXIVE).effect(&extra_turn(you())),
     ])
     .card();
