@@ -41,6 +41,7 @@ pub(super) use counter_payments::{may_pay_counters, may_pay_counters_for, may_re
 mod evidence;
 pub(super) use evidence::{may_collect_evidence, may_exile_card_types};
 /// "Sacrifice it": the one permanent sacrificed is the ability's source.
+#[allow(dead_code)]
 const ONE_PERMANENT: Chosen = Chosen {
     zone: Zone::Battlefield,
     filter: Filter::Any,
