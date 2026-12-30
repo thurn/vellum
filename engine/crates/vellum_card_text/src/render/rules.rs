@@ -257,6 +257,7 @@ impl Ctx {
             | Governed::PlayOpponentLibraryTop { .. }
             | Governed::PlayExiledWithThisForLess(_)
             | Governed::PlayOneExiledWithThis
+            | Governed::CastOneExiledWithThis(_)
             | Governed::PlayOwnedExiledWithThis
             | Governed::CastOncePerType(_)
             | Governed::PlayFromHandOf { .. }

@@ -99,6 +99,16 @@
 //! linked exiled cards live ([CR 611.2c]), and ends as soon as a card is played under it. No
 //! static ability says it. Made with [`When::AsUsual`] for "you". Raphael, Most Attitude.
 //!
+//! # `CastOneExiledWithThis`
+//!
+//! "You may cast a creature spell from among cards exiled with [this]": one spell that the filter
+//! accepts, read of the face being cast, for its own costs and with its normal timing. A resolving
+//! ability starts it with [`Effect::ChangeRule`](crate::Effect::ChangeRule) "until end of turn" and
+//! names its own source, so it lasts though that permanent leaves, reads the source's linked exiled
+//! cards live ([CR 611.2c]), and ends as soon as a spell is cast under it. Each ability that
+//! resolves starts a permission of its own. No static ability says it. Made with [`When::AsUsual`]
+//! for "you". Serpent's Soul-Jar.
+//!
 //! # `PlayOwnedExiledWithThis`
 //!
 //! "You may play cards you own exiled with this."

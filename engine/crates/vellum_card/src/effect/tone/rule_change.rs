@@ -305,6 +305,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::LinkedCast(_)
         | Governed::PlayExiledWithThisForLess(_)
         | Governed::PlayOneExiledWithThis
+        | Governed::CastOneExiledWithThis(_)
         | Governed::PlayOwnedExiledWithThis
         | Governed::CastOncePerType(_)
         | Governed::PlayOwnExiledWithThis
