@@ -21,9 +21,7 @@ def command(args: list[str], env: dict[str, str]) -> list[str]:
     name = env.get("CARGO_PKG_NAME")
     if name in env[PACKAGE].split():
         if CAP not in args:
-            raise SystemExit(
-                f"{name}: expected {CAP} in the shared Clippy flags"
-            )
+            raise SystemExit(f"{name}: expected {CAP} in the shared Clippy flags")
         args = [arg for arg in args if arg != CAP]
     following = env.get(NEXT)
     return [following, *args] if following else args
