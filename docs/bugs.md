@@ -132,6 +132,7 @@ was not found and fixed in the same session. Newest first.
   definition check refuses an ability with one delayed event and one that is
   not, and the test `it_phases_in_once_as_the_artifact_leaves_or_untaps` in
   `vellum_rules_tests`.
+
 - "You and defending player each discard a card" (`Cait, Cage Brawler`) moved
   the first player's card to the graveyard before the second player chose, and
   so did the other "you and" groups without a target, because `move_cards` in
