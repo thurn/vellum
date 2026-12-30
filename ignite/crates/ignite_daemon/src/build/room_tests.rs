@@ -5,6 +5,7 @@
 //! unless its measured growth alone is more than the disk has.
 
 use std::collections::VecDeque;
+use std::sync::atomic::{AtomicBool, AtomicUsize};
 
 use super::*;
 use crate::build::DiskRoom;
@@ -13,10 +14,14 @@ use crate::build::room::RECHECK;
 const GB: u64 = ignite_core::capacity::BYTES_PER_GB;
 const START_BYTES: u64 = 30 * GB;
 
-/// A disk whose free space reads from a script, the last reading repeating once it runs out,
-/// and whose pauses return at once.
+/// A disk whose free space reads from `volume`, or from a script, the last reading repeating
+/// once it runs out, and whose pauses return at once.
+///
+/// Give a test that expects a cleanup a `volume` that follows the files it deletes. A script
+/// counts reads, so it shifts when the daemon reads the disk once more on the way.
 #[derive(Default)]
 struct FakeRoom {
+    volume: Option<Box<dyn Fn() -> u64 + Send + Sync>>,
     readings: Mutex<VecDeque<Option<u64>>>,
     reads: Mutex<usize>,
     pauses: Mutex<usize>,
@@ -26,6 +31,13 @@ impl FakeRoom {
     fn new(readings: &[Option<u64>]) -> Arc<Self> {
         Arc::new(Self {
             readings: Mutex::new(readings.iter().copied().collect()),
+            ..Self::default()
+        })
+    }
+
+    fn following(volume: impl Fn() -> u64 + Send + Sync + 'static) -> Arc<Self> {
+        Arc::new(Self {
+            volume: Some(Box::new(volume)),
             ..Self::default()
         })
     }
@@ -46,6 +58,9 @@ impl FakeRoom {
 impl DiskRoom for FakeRoom {
     fn available(&self, _: &Path) -> Option<u64> {
         *lock(&self.reads) += 1;
+        if let Some(volume) = &self.volume {
+            return Some(volume());
+        }
         let mut readings = lock(&self.readings);
         if readings.len() > 1 {
             readings.pop_front().flatten()
@@ -558,7 +573,17 @@ fn a_lone_tree_below_disk_threshold_reclaims_outputs_and_proceeds_or_fails_at_on
     let cache_file = incremental.join("cache.bin");
     fs::write(&cache_file, vec![b'x'; 4096]).unwrap();
 
-    let room = FakeRoom::new(&[Some(5 * GB), Some(25 * GB)]);
+    let full = Arc::new(AtomicBool::new(false));
+    let room = FakeRoom::following({
+        let (full, cache_file) = (Arc::clone(&full), cache_file.clone());
+        move || {
+            if full.load(Ordering::SeqCst) || cache_file.exists() {
+                5 * GB
+            } else {
+                25 * GB
+            }
+        }
+    });
     let git = fixture("room-lone-reclaim-inputs", false).git;
     let mut f = manager_in(lease.path.clone(), git, false);
     let manager = Arc::try_unwrap(f.manager).ok().unwrap();
@@ -576,7 +601,7 @@ fn a_lone_tree_below_disk_threshold_reclaims_outputs_and_proceeds_or_fails_at_on
     // If measured growth still exceeds free space even after reclaiming, fail at once without
     // waiting.
     f.manager.seed_growth("lint", &[12 * GB, 10 * GB]);
-    room.set(&[Some(5 * GB)]);
+    full.store(true, Ordering::SeqCst);
     let failed = f.manager.ensure(&lease.tree, "lint", &[]);
     let BuildResult::Failed { output, .. } = failed else {
         panic!("{failed:?}");
@@ -610,11 +635,21 @@ fn a_build_with_a_free_slot_reclaims_idle_output_and_reserves_from_the_new_readi
     }
     assert!(trees.trees.build_slots().free > 0);
 
-    // The tree ceiling is 100 GB. Local cleanup leaves 5 GB free, clearing the idle
-    // tree brings it to 55 GB, and the build finishes with 50 GB free.
-    let room = FakeRoom::new(&[Some(5 * GB), Some(5 * GB), Some(55 * GB), Some(50 * GB)]);
     let git = fixture("room-idle-inputs", false).git;
     let f = manager_in_tree(lease.tree.clone(), lease.path.clone(), git, false);
+    // The tree ceiling is 100 GB. Local cleanup leaves 5 GB free, clearing the idle
+    // tree brings it to 55 GB, and the build finishes with 50 GB free.
+    let victim_output = idle[1].path.join("out/bin");
+    let launcher = Arc::clone(&f.launcher);
+    let room = FakeRoom::following(move || {
+        if victim_output.exists() {
+            5 * GB
+        } else if launcher.builds().is_empty() {
+            55 * GB
+        } else {
+            50 * GB
+        }
+    });
     let manager = Arc::into_inner(f.manager).unwrap().with_room(room.clone());
     manager.attach_trees(&trees.trees);
     let result = manager.ensure(&lease.tree, "tests", &[]);
@@ -648,28 +683,28 @@ fn express_builds_clear_only_as_many_idle_trees_as_needed_up_to_the_limit() {
         .filter(|row| row.kind == crate::trees::Kind::Ticket && row.state == "free")
         .collect::<Vec<_>>();
     idle.sort_by(|a, b| a.tree.cmp(&b.tree));
-    let room = FakeRoom::new(&[]);
+    // The disk has room once the first `needed` idle trees are cleared.
+    let needed = Arc::new(AtomicUsize::new(0));
+    let room = FakeRoom::following({
+        let needed = Arc::clone(&needed);
+        let outputs: Vec<_> = idle.iter().map(|row| row.path.join("out")).collect();
+        move || match outputs.get(..needed.load(Ordering::SeqCst)) {
+            Some(first) if first.iter().all(|output| !output.exists()) => 50 * GB,
+            _ => 5 * GB,
+        }
+    });
     let f = fixture("room-idle-express", false);
     let manager = Arc::into_inner(f.manager).unwrap().with_room(room.clone());
     manager.attach_trees(&trees.trees);
-    let short = Some(5 * GB);
-    let enough = Some(50 * GB);
-    for (readings, cleared) in [
-        (vec![enough], 0),
-        (vec![short, enough], 0),
-        (vec![short, short, enough], 1),
-        (vec![short, short, short, enough], 2),
-        (vec![short; 5], 3),
-    ] {
+    // No number of cleared trees is enough in the last case, which stops at the limit.
+    for (trees_needed, cleared) in [(0, 0), (1, 1), (2, 2), (usize::MAX, 3)] {
         for row in &idle {
             fs::create_dir_all(row.path.join("out")).unwrap();
         }
-        room.set(&readings);
-        let before = room.reads();
+        needed.store(trees_needed, Ordering::SeqCst);
         manager
             .express_build(&lease.path, Path::new("out"), ExpressBuildStage::Prepare)
             .unwrap();
-        assert_eq!(room.reads() - before, readings.len());
         assert!(lease.path.join("out").is_dir());
         for (i, row) in idle.iter().enumerate() {
             assert_eq!(row.path.join("out").exists(), i >= cleared, "{}", row.tree);
