@@ -21475,5 +21475,15 @@
       "untapped"
     ],
     "extra": []
+  },
+  "Reyav, Master Smith": {
+    "reason": "wording",
+    "note": "Only creatures attack, so \"an enchanted or equipped permanent you control attacks\" is \"a creature you control that's enchanted or equipped attacks\".",
+    "missing": [
+      "creature"
+    ],
+    "extra": [
+      "permanent"
+    ]
   }
 }

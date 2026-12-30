@@ -73,6 +73,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Conclave Sledge-Captain",
+    "scenario": "Three backups on one creature give it three damage triggers",
+    "gap": "The exporter answers XMage's trigger-order choice by card, and XMage lists the three identical backup triggers under one text, so the scripted choice count does not match and the game stops."
+  },
+  {
+    "oracle": "xmage",
     "card": "Debt of Loyalty",
     "scenario": "Debt of Loyalty's shield is told apart once its card is gone",
     "gap": "Vellum's controller of the creature declines the one named shield, which means the shield that only regenerates. The exporter gives XMage no answer for that, and XMage takes Debt of Loyalty's shield or stops at the choice."
