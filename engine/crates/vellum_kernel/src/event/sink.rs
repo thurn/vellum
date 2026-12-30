@@ -31,6 +31,8 @@ pub struct OwnEntry<L: Layout = Small> {
     pub inherited: crate::memos::Inherited<L>,
     /// What it enters attached to.
     pub attach: Option<Attachment<L::Slot>>,
+    /// Who it enters under the control of, in place of the whole batch's.
+    pub controller: Option<Seat>,
 }
 
 /// The counters put while damage is dealt at one time, or by one instruction on players, kept

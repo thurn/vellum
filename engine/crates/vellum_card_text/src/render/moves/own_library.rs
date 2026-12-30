@@ -172,7 +172,7 @@ impl Ctx {
                 Found::ThatCardOntoBattlefield => {
                     format!("{put} {that} onto the battlefield")
                 }
-                Found::OntoBattlefieldTapped => {
+                Found::OntoBattlefieldTapped | Found::OntoBattlefieldTappedOneUnderYou => {
                     let them = if destroyed { that } else { it };
                     format!("{put} {them} onto the battlefield tapped")
                 }

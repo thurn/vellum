@@ -238,6 +238,33 @@ impl Ctx {
         })
     }
 
+    /// "Copy that card three times. You may cast the copies without paying their mana costs"
+    /// ([`CastBudget::copies`]).
+    fn copies_of_one(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        terms: CastTerms,
+        count: u8,
+    ) -> Vec<String> {
+        self.may = true;
+        let what = if cards == Objects::Those {
+            "that card".to_owned()
+        } else {
+            self.objects(cards)
+        };
+        let cast = self.clause(player, ("cast", "casts"), |_| {
+            let free = if terms.free {
+                " without paying their mana costs"
+            } else {
+                ""
+            };
+            format!("the copies{free}")
+        });
+        let times = super::words::number(count);
+        vec![format!("copy {what} {times} times"), cast]
+    }
+
     /// "You may cast up to two spells from among them without paying their mana costs".
     pub(super) fn cast_up_to(
         &mut self,
@@ -280,6 +307,9 @@ impl Ctx {
             .or_else(|| self.cast_one_of_each_graveyard(player, cards, terms))
         {
             return clauses;
+        }
+        if most.again {
+            return self.copies_of_one(player, cards, terms, most.spells);
         }
         if let Some(clauses) = self.copies_within_total(player, cards, terms, most) {
             return clauses;

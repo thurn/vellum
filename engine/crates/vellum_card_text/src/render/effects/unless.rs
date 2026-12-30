@@ -1,7 +1,9 @@
 //! "[Something happens] unless [a player] pays [a cost]".
 
 use super::super::clauses::{subject_of, third_person};
+use super::super::filters::Kind;
 use super::super::{Ctx, words};
+use crate::ChosenKind;
 use crate::Filter;
 use crate::cost::{Cost, CostAction, CostPart};
 use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, Players, PlayersEffect};
@@ -175,6 +177,9 @@ impl Ctx {
                 let unless = self.unless(player, &who, cost);
                 return vec![format!("{who} sacrifices it unless {unless}")];
             }
+            if let Some(clauses) = self.sacrifice_of_an_opponents_choice(effect, player, cost) {
+                return clauses;
+            }
             return self
                 .offered_before_return(effect, player, cost)
                 .unwrap_or_else(|| self.unless_clauses(effect, player, cost));
@@ -203,6 +208,47 @@ impl Ctx {
             None => clauses.push(format!("unless {unless}")),
         }
         clauses
+    }
+
+    /// "Unless you pay {B}{B}{B}, tap this creature and sacrifice a land of an opponent's choice":
+    /// the opponent is chosen, and then chooses among your permanents.
+    fn sacrifice_of_an_opponents_choice(
+        &mut self,
+        effect: &Effect,
+        player: Players,
+        cost: Cost,
+    ) -> Option<Vec<String>> {
+        let Effect::Sequence(
+            [
+                first @ Effect::Tap(Objects::This),
+                Effect::ChooseValue {
+                    player: Players::You,
+                    kind: ChosenKind::Player,
+                    among: Some(Filter::Whose(Players::EachOpponent)),
+                },
+                Effect::Choose {
+                    player: Players::Chosen,
+                    among:
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            filter: Filter::All([types, Filter::Whose(Players::You)]),
+                        },
+                    ..
+                },
+                Effect::Sacrifice(Objects::Those),
+            ],
+        ) = *effect
+        else {
+            return None;
+        };
+        let tap = self.effect(first).join(", ");
+        let noun = self.noun(*types, Kind::Permanent);
+        let object = words::with_article(&noun.singular(Kind::Permanent));
+        let who = self.player(player);
+        let unless = self.unless(player, &who, cost);
+        Some(vec![format!(
+            "unless {unless}, {tap} and sacrifice {object} of an opponent's choice"
+        )])
     }
 
     /// "Counter target spell unless its controller pays {3}".

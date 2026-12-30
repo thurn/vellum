@@ -490,6 +490,7 @@ pub const fn may_cast_up_to_free(player: Players, cards: Objects, max: u8) -> Ef
             within_x: false,
             copy: false,
             if_able: false,
+            again: false,
         },
     }
 }
@@ -515,6 +516,7 @@ pub const fn may_cast_up_to_on(
             within_x: false,
             copy: false,
             if_able: false,
+            again: false,
         },
     }
 }
@@ -539,6 +541,7 @@ pub const fn may_cast_up_to_total(
             within_x: false,
             copy: false,
             if_able: false,
+            again: false,
         },
     }
 }
@@ -557,6 +560,7 @@ pub const fn may_cast_any_number_within_x(player: Players, cards: Objects) -> Ef
             within_x: true,
             copy: false,
             if_able: false,
+            again: false,
         },
     }
 }
@@ -580,6 +584,7 @@ pub const fn may_cast_copies_free_up_to_total(
             within_x: false,
             copy: true,
             if_able: false,
+            again: false,
         },
     }
 }
@@ -597,6 +602,7 @@ pub const fn may_cast_copies_free_up_to(player: Players, cards: Objects, max: u8
             within_x: false,
             copy: true,
             if_able: false,
+            again: false,
         },
     }
 }
@@ -616,6 +622,7 @@ pub const fn cast_copies_free_if_able(player: Players, cards: Objects) -> Effect
             within_x: false,
             copy: true,
             if_able: true,
+            again: false,
         },
     }
 }
@@ -635,6 +642,7 @@ pub const fn cast_free_if_able(player: Players, card: Objects) -> Effect {
             within_x: false,
             copy: false,
             if_able: true,
+            again: false,
         },
     }
 }

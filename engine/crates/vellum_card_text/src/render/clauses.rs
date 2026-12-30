@@ -41,6 +41,7 @@ mod proliferated;
 mod riders;
 mod said_once;
 mod shapes;
+mod shared_count;
 mod subject;
 mod unless;
 
@@ -76,6 +77,7 @@ impl Ctx {
         }
         if let Some(clauses) = self
             .proliferated(effects)
+            .or_else(|| self.lose_and_discard_alike(effects))
             .or_else(|| self.whole_shape(effects))
             .or_else(|| self.whole_passage(effects))
             .or_else(|| self.return_after_last_counter(effects))
@@ -402,6 +404,7 @@ impl Ctx {
                     .flatten()
             })
             .or_else(|| self.delayed_for_made_tokens(made, effect))
+            .or_else(|| self.arrival_then_reflexive(previous, effect))
             .or_else(|| self.counters_then_modify_same(previous, effect))
         {
             return clauses;
