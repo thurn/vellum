@@ -53,3 +53,58 @@ static DANSE: Effect = sequence(&[
 pub static CARD: CardDef = Printed::DanseMacabre
     .abilities(&[Ability::spell().effect(&DANSE)])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DANSE: &str = Card::DanseMacabre;
+    const BEARS: &str = Card::GrizzlyBears;
+    const COURSER: &str = Card::CentaurCourser;
+    const LANDS: &[&str] = &[
+        Card::Swamp,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Swamp,
+        Card::Island,
+        Card::Island,
+        Card::Island,
+        Card::Island,
+    ];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The stolen creature's toughness counts, and both cards are in the other player's
+        // graveyard.
+        Scenario::new("Danse Macabre adds the toughness of a borrowed creature it sacrificed")
+            .interaction(&[Card::ControlMagic])
+            .battlefield(P0, LANDS)
+            .hand(P0, &[DANSE, Card::ControlMagic])
+            .battlefield(P1, &[COURSER])
+            .rolls(&[12])
+            .actions(&[
+                ME.casts(Card::ControlMagic),
+                ME.targets(COURSER),
+                Resolve,
+                ME.casts(DANSE),
+                Resolve,
+                ME.controls(COURSER, 1),
+            ]),
+        // Only the caster's creature adds to the roll: 12 and 2 is 14.
+        Scenario::new("Danse Macabre returns one creature at 14, whatever the others sacrificed")
+            .seats(3)
+            .battlefield(P0, LANDS)
+            .battlefield(P0, &[BEARS])
+            .hand(P0, &[DANSE])
+            .battlefield(P1, &[COURSER])
+            .battlefield(P2, &[COURSER])
+            .rolls(&[12])
+            .actions(&[
+                ME.casts(DANSE),
+                Resolve,
+                ME.picks(BEARS),
+                ME.controls(BEARS, 1),
+                ME.controls(COURSER, 0),
+            ]),
+    ];
+}

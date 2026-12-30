@@ -38,3 +38,21 @@ pub static CARD: CardDef = Printed::DivinersPortent
         ])],
     ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const PORTENT: &str = Card::DivinersPortent;
+    const ISLANDS: &[&str] = &[Card::Island; 5];
+    const DEEP: &[&str] = &[Card::Island, Card::Swamp, Card::Forest, Card::Plains];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Diviner's Portent only draws at 14 with two cards in hand")
+            .battlefield(P0, ISLANDS)
+            .hand(P0, &[PORTENT, Card::Forest, Card::Swamp])
+            .library(P0, DEEP)
+            .rolls(&[12])
+            .actions(&[ME.casts(PORTENT), ME.x(2), Resolve, ME.has_cards(Zone::Hand, 4)]),
+    ];
+}

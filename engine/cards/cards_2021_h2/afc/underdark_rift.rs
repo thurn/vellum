@@ -31,3 +31,27 @@ pub static CARD: CardDef = Printed::UnderdarkRift
             .effect(&SWALLOW),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const RIFT: &str = Card::UnderdarkRift;
+    const BEARS: &str = Card::GrizzlyBears;
+    const ISLANDS: &[&str] = &[Card::Island; 5];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Underdark Rift puts the permanent under a short library")
+            .battlefield(P0, ISLANDS)
+            .battlefield(P0, &[RIFT])
+            .battlefield(P1, &[BEARS])
+            .library(P1, &[Card::Swamp])
+            .rolls(&[8])
+            .actions(&[
+                ME.activates(RIFT, 1),
+                ME.targets(BEARS),
+                Resolve,
+                THEM.library_top(&[Card::Swamp, BEARS]),
+            ]),
+    ];
+}

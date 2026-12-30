@@ -33,3 +33,24 @@ static TRICK: Effect = sequence(&[
 pub static CARD: CardDef = Printed::BagOfTricks
     .abilities(&[Ability::activated(Cost::of(mana("{4}{G}"), &[CostPart::TAP])).effect(&TRICK)])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const BAG: &str = Card::BagOfTricks;
+    const FORESTS: &[&str] = &[Card::Forest; 5];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Bag of Tricks reveals a library with no such creature and keeps it")
+            .battlefield(P0, FORESTS)
+            .battlefield(P0, &[BAG])
+            .library(P0, &[Card::Island])
+            .rolls(&[5])
+            .actions(&[
+                ME.activates(BAG, 0),
+                Resolve,
+                ME.has(Zone::Library, Card::Island, 1),
+            ]),
+    ];
+}

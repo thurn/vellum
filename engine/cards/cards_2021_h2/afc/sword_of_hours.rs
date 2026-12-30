@@ -38,3 +38,50 @@ pub static CARD: CardDef = Printed::SwordOfHours
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SWORD: &str = Card::SwordOfHours;
+    const BEARS: &str = Card::GrizzlyBears;
+    const BATTLE: Scenario = Scenario::setup()
+        .battlefield(P0, &[Card::Forest, Card::Forest, BEARS, SWORD]);
+    const ATTACK: [Action; 5] = [
+        ME.activates(SWORD, 2),
+        ME.targets(BEARS),
+        Resolve,
+        ME.attacks_with(BEARS),
+        ME.done_attacking(),
+    ];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The Bears have one counter as they deal 3 damage.
+        BATTLE
+            .titled("Sword of Hours doubles the counters when the result beats the damage")
+            .rolls(&[4])
+            .actions(&[
+                ATTACK[0],
+                ATTACK[1],
+                ATTACK[2],
+                ATTACK[3],
+                ATTACK[4],
+                Resolve,
+                THEM.life(17),
+                Resolve,
+            ]),
+        BATTLE
+            .titled("Sword of Hours leaves the counter when the result equals the damage")
+            .rolls(&[3])
+            .actions(&[
+                ATTACK[0],
+                ATTACK[1],
+                ATTACK[2],
+                ATTACK[3],
+                ATTACK[4],
+                Resolve,
+                THEM.life(17),
+                Resolve,
+            ]),
+    ];
+}

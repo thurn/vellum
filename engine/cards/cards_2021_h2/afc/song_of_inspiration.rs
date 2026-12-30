@@ -35,3 +35,34 @@ pub static CARD: CardDef = Printed::SongOfInspiration
             ])],
         ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SONG: &str = Card::SongOfInspiration;
+    const BEARS: &str = Card::GrizzlyBears;
+    const COURSER: &str = Card::CentaurCourser;
+    const FORESTS: &[&str] = &[Card::Forest; 5];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The card exiled in response adds nothing to the roll or the life.
+        Scenario::new("Song of Inspiration counts only the card still in the graveyard")
+            .interaction(&[Card::ScavengingOoze])
+            .battlefield(P0, FORESTS)
+            .hand(P0, &[SONG])
+            .graveyard(P0, &[BEARS, COURSER])
+            .battlefield(P1, &[Card::ScavengingOoze, Card::Forest])
+            .rolls(&[13])
+            .actions(&[
+                ME.casts(SONG),
+                ME.picks_up_to(BEARS),
+                ME.picks_up_to(COURSER),
+                THEM.activates(Card::ScavengingOoze, 0),
+                THEM.targets(COURSER),
+                Resolve,
+                ME.has(Zone::Hand, BEARS, 1),
+                ME.life(22),
+            ]),
+    ];
+}

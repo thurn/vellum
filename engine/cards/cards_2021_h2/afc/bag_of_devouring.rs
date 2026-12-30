@@ -55,3 +55,53 @@ pub static CARD: CardDef = Printed::BagOfDevouring
     ])
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const BAG: &str = Card::BagOfDevouring;
+    const COURSER: &str = Card::CentaurCourser;
+    const DEEP: &[&str] = &[Card::Island, Card::Swamp, Card::Forest, Card::Plains];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // The creature goes to its owner's graveyard, is exiled from there and returns to
+        // its owner's hand.
+        Scenario::new("Bag of Devouring gives a borrowed creature back to its owner's hand")
+            .interaction(&[Card::ControlMagic])
+            .battlefield(
+                P0,
+                &[
+                    BAG,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[Card::ControlMagic])
+            .battlefield(P1, &[COURSER])
+            .library(P0, DEEP)
+            .library(P1, DEEP)
+            .rolls(&[1])
+            .actions(&[
+                ME.casts(Card::ControlMagic),
+                ME.targets(COURSER),
+                Resolve,
+                ME.activates(BAG, 1),
+                Resolve,
+                Resolve,
+                THEM.has(Zone::Exile, COURSER, 1),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.activates(BAG, 2),
+                Resolve,
+                ME.picks_up_to(COURSER),
+                THEM.has(Zone::Hand, COURSER, 1),
+            ]),
+    ];
+}
