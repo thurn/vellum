@@ -721,6 +721,17 @@ def test_landing_breakdown_ranks_commands_and_unions_waits(
         _seed_record(
             conn, 1, ticket="OLD", klass="land", verb="land", family="module", wall_s=60
         )
+        _seed_record(
+            conn,
+            30,
+            ticket="OLD",
+            klass="land",
+            verb="wait",
+            family="land:retry-repair",
+            wall_s=120,
+            cpu_s=0,
+            instructions=None,
+        )
         for rec_id, (time, verb, family, seconds, ticket) in enumerate(
             [
                 ("01:00", "land", "module", 30, "RESUMED"),
@@ -732,7 +743,8 @@ def test_landing_breakdown_ranks_commands_and_unions_waits(
                 ("03:00", "wait", "land:disk-reclaim", 90, "RESUMED"),
                 ("04:00", "wait", "land:disk-reclaim", 90, "RESUMED"),
                 ("03:30", "wait", "land:interrupted", 120, "RESUMED"),
-                ("05:00", "wait", "land:retry-repair", 60, "RESUMED"),
+                ("07:30", "wait", "land:retry-repair", 60, "RESUMED"),
+                ("08:00", "wait", "land:retry-repair", 60, "RESUMED"),
                 ("04:30", "wait", "land:worker-resume", 30, "RESUMED"),
                 ("05:30", "wait", "test:outputs-in-use", 60, "RESUMED"),
                 ("05:30", "wait", "test:outputs-in-use", 60, "OTHER"),
@@ -762,7 +774,7 @@ def test_landing_breakdown_ranks_commands_and_unions_waits(
     assert result["previous_deliveries"] == 1
     assert result["previous_wait_minutes"] == 0.0
     assert result["wait_minutes"] == 5.0
-    allocation, module, build, *waits = result["families"]
+    allocation, module, build, repair, *waits = result["families"]
     assert (
         allocation["family"],
         allocation["previous_minutes"],
@@ -785,15 +797,23 @@ def test_landing_breakdown_ranks_commands_and_unions_waits(
         "builds",
         4.0,
     )
-    assert {row["family"]: row["minutes"] for row in waits} == {
-        "land:disk-reclaim": 2.5,
-        "land:interrupted": 2.0,
-        "land:retry-repair": 1.0,
-        "land:worker-resume": 0.5,
-        "test:outputs-in-use": 2.0,
+    assert (
+        repair["family"],
+        repair["kind"],
+        repair["count"],
+        repair["minutes"],
+        repair["previous_minutes"],
+    ) == ("land:retry-repair", "repairs", 2, 1.5, 2.0)
+    assert {row["family"]: (row["kind"], row["minutes"]) for row in waits} == {
+        "land:disk-reclaim": ("disk_waits", 2.5),
+        "land:interrupted": ("interruptions", 2.0),
+        "land:worker-resume": ("worker_resumes", 0.5),
+        "test:outputs-in-use": ("other_waits", 2.0),
     }
     assert cli.main(["cpu", "--breakdown", "--no-ingest"]) == 0
     rendered = capsys.readouterr().out
     assert "ignite why allocations:rules" in rendered
     assert "ignite why module:" not in rendered
     assert "Time covered by waits  5.00 min" in rendered
+    assert "\nLanding interruptions\n" in rendered
+    assert "\nWorker resumes\n" in rendered

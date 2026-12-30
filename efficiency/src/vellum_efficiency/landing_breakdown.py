@@ -16,11 +16,13 @@ from .scope import Scope, parse_time
 WAIT_KINDS = {
     "retry-repair": "repairs",
     "interrupted": "interruptions",
-    "worker-resume": "interruptions",
+    "worker-resume": "worker_resumes",
     "disk-reclaim": "disk_waits",
     "disk-space": "disk_waits",
 }
-KINDS = ("checks", "builds", "repairs", "interruptions", "disk_waits", "other_waits")
+# Ignite records repair intervals with the wait verb, but they measure repair work.
+WAIT_TOTAL_KINDS = ("interruptions", "worker_resumes", "disk_waits", "other_waits")
+KINDS: tuple[str, ...] = ("checks", "builds", "repairs", *WAIT_TOTAL_KINDS)
 
 
 @dataclass(frozen=True)
@@ -209,10 +211,10 @@ def query(
                 ),
             )
         )
-        if not command:
+        if kind in WAIT_TOTAL_KINDS:
             waits.extend(records)
     for (kind, _), records in baseline.items():
-        if kind not in ("checks", "builds"):
+        if kind in WAIT_TOTAL_KINDS:
             previous_waits.extend(records)
     ranked.sort(key=lambda row: (KINDS.index(row[1].kind), -row[0], row[1].family))
     return Breakdown(

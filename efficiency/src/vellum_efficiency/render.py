@@ -153,11 +153,13 @@ FIELDS: dict[str, str] = {
     "(CPU per landing divided by the price index), tip rounds, ignite check, ignite test and "
     "ignite land commands per landing, and the share of landings by area of the repository",
     "landing_breakdown": "landing record counts and measured wall minutes by check family, "
-    "build product and wait cause, ranked within each section by growth over the preceding "
-    "range. Growth adjusts for deliveries when both ranges have them. The longest row gives "
-    "its ticket, recorded phase and that ticket's count in the family. An available check "
-    "name is linked to the command record, whose duration can cover multiple checks. "
-    "Wait totals count overlapping spans once per operation and omit disk samples.",
+    "build product, repair intervals and wait cause, ranked within each section by growth "
+    "over the preceding range. Growth adjusts for deliveries when both ranges have them. "
+    "The longest row gives its ticket, recorded phase and that ticket's count in the family. "
+    "An available check name is linked to the command record, whose duration can cover "
+    "multiple checks. "
+    "Wait totals count overlapping spans once per operation and omit repair intervals and "
+    "disk samples.",
 }
 
 
@@ -242,7 +244,8 @@ def landing_breakdown_lines(data: Breakdown) -> list[str]:
         ("checks", "Check-family commands"),
         ("builds", "Build products"),
         ("repairs", "Repair intervals"),
-        ("interruptions", "Interruptions and resumes"),
+        ("interruptions", "Landing interruptions"),
+        ("worker_resumes", "Worker resumes"),
         ("disk_waits", "Disk waits"),
         ("other_waits", "Other waits"),
     ):
