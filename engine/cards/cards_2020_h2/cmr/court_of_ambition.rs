@@ -74,6 +74,21 @@ pub mod scenarios {
     }
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("TMP stops")
+            .at(2, P1, TurnStep::PrecombatMain)
+            .hand(P1, &[COURT])
+            .battlefield(P1, &[Card::Swamp; 4])
+            .hand(P0, &[FIRST, SECOND, Card::Swamp])
+            .library(P0, &[Card::Island; 4])
+            .library(P1, &[Card::Swamp; 4])
+            .actions(&[
+                THEM.casts(COURT),
+                Resolve,
+                Resolve,
+                advance_to(2, TurnStep::End),
+                Resolve,
+                advance_to(4, TurnStep::Upkeep),
+            ]),
         monarch("The monarch's opponent discards two cards and keeps their life")
             .hand(P1, &[FIRST, SECOND])
             .actions(&[
