@@ -15,6 +15,7 @@ use crate::state::{CounterKind, State, Tracker};
 use crate::table::{Capability, GameTable};
 
 use super::super::activation_payment::{self, ActivationPayment};
+use super::super::added_part::Owed;
 use super::super::convoke;
 use super::super::owed;
 use super::super::own_mana_cost;
@@ -238,6 +239,9 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         && !(player_resources_payable(s, t, player, a.cost().parts(), a.least_x())
             && granter_payable(s, t, player, slot, ability, a))
     {
+        return Some(Failure::Cost);
+    }
+    if Owed::of(s, t, player, slot, a).is_some_and(|owed| !owed.payable(s, t)) {
         return Some(Failure::Cost);
     }
     let Some(x) = least_paid_x(s, t, now, slot, a, pays_nothing) else {
@@ -472,7 +476,7 @@ pub(super) fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     a: &Ability,
     x: u64,
 ) -> bool {
-    if own_mana_cost::unpayable(s, t, slot, a) {
+    if own_mana_cost::unpayable(s, t, now.player, slot, a) {
         return false;
     }
     let Ok(cost) = super::super::costs::activation_mana_at(s, t, now.player, slot, a, x, 0) else {
@@ -518,7 +522,9 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
             .is_some_and(|funds| funds.pays_for(s, t, cost, Bitboard::EMPTY, paying));
     }
     let color_rule = activation_payment::has_rule(t) && activation_payment::has_symbols(cost);
+    let added = Owed::of(s, t, player, slot, a);
     let checks_remaining_costs = color_rule
+        || added.is_some()
         || (activation_payment::needs_planner(t) && activation_payment::takes_objects(t, a.cost()));
     let spent = spent_with_granter(s, t, slot, ability, a);
     let owes = owed::of_cost(t, a.cost(), x).and_life(paid_life);
@@ -554,6 +560,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
                 .owing(paying)
                 .with_x(x)
                 .choosing(choice)
+                .adding(added.clone())
                 .with_lent_any_color(s.lent_any_color(t, ability))
             });
             if let Some((_, action, chosen, most)) = substitute {

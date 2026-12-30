@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Asks and applies the choices of the steps its parent module implements.
 
+use super::super::chosen_opponent;
 use super::super::costs::total_cost;
 use super::super::divide;
 use super::super::mana_payment::{self, OpenPlans};
@@ -57,6 +58,7 @@ fn chosen_for_player<L: Layout>(
 }
 
 /// The open question of the machine.
+#[allow(clippy::too_many_lines, reason = "one exhaustive match over the steps")]
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -96,6 +98,9 @@ pub(crate) fn decision<L: Layout>(
         }
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
         CastStep::TargetType => super::super::targets::chosen_type::decision(s, t, c)?,
+        CastStep::Reduced if chosen_opponent::of_entry(t, top(s)) => {
+            chosen_opponent::decision(s, t, c)?
+        }
         CastStep::Reduced if parts::paid_card::of_entry(t, top(s)) => {
             parts::paid_card::decision(s, t, c)?
         }
@@ -297,6 +302,9 @@ pub(crate) fn perform<L: Layout>(
                 c.step = announcing(s, t, c.free());
                 settle_optional_payment(s, t, &mut c)?;
             }
+        }
+        CastStep::Reduced if chosen_opponent::of_entry(t, top(s)) => {
+            chosen_opponent::choose(s, t, &mut c, option)?;
         }
         CastStep::Reduced if parts::paid_card::of_entry(t, top(s)) => {
             parts::paid_card::choose(s, t, &mut c, option, object)?;

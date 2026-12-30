@@ -270,9 +270,9 @@ impl Governed {
                 ..
             }
             | Governed::TriggerWard(objects) => Some(objects),
-            Governed::AttackDespiteDefenderAgainst(_) | Governed::CannotRepeatDefender => {
-                Some(Objects::This)
-            }
+            Governed::AttackDespiteDefenderAgainst(_)
+            | Governed::CannotRepeatDefender
+            | Governed::AttackOrBlockCostPart(_) => Some(Objects::This),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)
@@ -307,6 +307,7 @@ impl Governed {
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AbilityCostsBy { .. }
+            | Governed::AbilityCostPart { .. }
             | Governed::UnlockCosts(_)
             | Governed::AlternativeCost { .. }
             | Governed::PayManaValueInstead(_)
@@ -348,6 +349,7 @@ impl Governed {
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::AttackCostWithPlaneswalkersBy(_)
+            | Governed::AttackCostAnywhereBy(_)
             | Governed::AttackTaxPerCounter
             | Governed::WalkerAttackTax(_)
             | Governed::AttackLifeCost { .. }

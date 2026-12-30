@@ -74,6 +74,7 @@ fn replay_paused<'a, L: Layout>(
         | Pending::PlottingTop { .. }
         | Pending::PayingToAttack { .. }
         | Pending::PayingPartsToAttack { .. }
+        | Pending::PayingPartsToBlock { .. }
         | Pending::ColorForLife(_)
         | Pending::PayingToBlock { .. }
         | Pending::AgreeToBlock { .. }

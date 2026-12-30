@@ -9,6 +9,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, CostAction, ObjectAbility};
+use crate::casting::added_part::Owed;
 use crate::continuous::ability_cost::{Begins, is_raised, reduced_mana_at};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
@@ -67,6 +68,9 @@ pub(super) fn can_activate<L: Layout>(
         || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         || used_up(s, t, slot, ability, a)
     {
+        return false;
+    }
+    if Owed::of(s, t, player, slot, a).is_some_and(|owed| !owed.payable(s, t)) {
         return false;
     }
     if is_outlet_mana(a) && !can_pay(s, t, player, slot, ability, a) {

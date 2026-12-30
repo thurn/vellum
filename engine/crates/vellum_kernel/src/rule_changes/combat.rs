@@ -474,10 +474,14 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         }
         // Of the creature with the ability, whose controller pays with permanents a filter accepts
         // as attackers are declared.
+        Governed::AttackCostAnywhereBy(_) if matches!(rule.players, Players::EachPlayer) => {
+            Ok(RuleKind::AttackCost)
+        }
         Governed::AttackCostPart {
             creatures: Objects::This,
             cost,
-        } => match cost.paid_to_attack() {
+        }
+        | Governed::AttackOrBlockCostPart(cost) => match cost.paid_to_attack() {
             Some((_, chosen))
                 if !chosen.filter.needs_a_resolution() && !chosen.filter.reads_source_power() =>
             {
@@ -562,6 +566,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CombatLimit { .. }
         | Governed::AttackLimitAgainst(..)
         | Governed::BlockCost(_)
+        | Governed::AttackCostAnywhereBy(_)
         | Governed::AttackCostPart { .. }
         | Governed::BlockCostAgainst { .. }
         | Governed::CombatCostOn(_, _)
@@ -632,6 +637,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AbilityCostsBy { .. }
+        | Governed::AbilityCostPart { .. }
         | Governed::UnlockCosts(_)
         | Governed::MorphCost(_)
         | Governed::AlternativeCost { .. }

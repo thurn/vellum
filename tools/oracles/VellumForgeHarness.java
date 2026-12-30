@@ -3390,6 +3390,9 @@ public final class VellumForgeHarness {
             if (announcesCreatureType(sa)) {
                 announceCreatureType(player, sa, x == null ? 1 : x.get("n").getAsInt());
             }
+            if ("Opponent".equals(sa.getParam("AnnounceType"))) {
+                announceOpponent(player, sa);
+            }
             JsonObject replicate = takeRepeatedCount(player);
             if (replicate != null) {
                 pendingReplicate = replicate.get("n").getAsInt();
@@ -3417,6 +3420,20 @@ public final class VellumForgeHarness {
          */
         static boolean beholdsAType(SpellAbility sa) {
             return sa.getPayCosts() != null && sa.getPayCosts().hasSpecificCostType(CostChooseCreatureType.class);
+        }
+
+        /**
+         * Settles the opponent whom the cost of `sa` counts something of, as "X is the number of
+         * cards in an opponent's hand" does: the scripted one, or the only one.
+         */
+        private void announceOpponent(Player player, SpellAbility sa) {
+            JsonObject scripted = takeFollowingFor(player, "choose-player");
+            List<Player> opponents = List.copyOf(player.getOpponents());
+            if (scripted == null && opponents.size() != 1) {
+                throw new StepFailed("no opponent chosen for " + sa);
+            }
+            sa.getHostCard().setChosenPlayer(scripted == null
+                    ? opponents.get(0) : (Player) resolvePick(scripted, opponents));
         }
 
         /**
@@ -4553,6 +4570,17 @@ public final class VellumForgeHarness {
                 sa.getPaidList(CostForage.HashLKIListKey).forEach(foraged::add);
                 if (played && run.sacrificePayment != null && !run.sacrificePayment.isEmpty() && foraged.size() == 1) {
                     run.resolvePick(run.sacrificePayment.poll(), foraged);
+                }
+                // So is a sacrifice that another permanent adds to the cost of an ability, as "Activated
+                // abilities of nontoken Rebels cost an additional 'Sacrifice a land'" does. The AI's
+                // picks must then be those the script names.
+                List<Card> sacrificed = new ArrayList<>();
+                sa.getPaidList("Sacrificed").forEach(sacrificed::add);
+                if (played && sa.isActivatedAbility() && run.sacrificePayment != null
+                        && run.sacrificePayment.size() == sacrificed.size()) {
+                    while (!run.sacrificePayment.isEmpty()) {
+                        sacrificed.remove(run.resolvePick(run.sacrificePayment.poll(), sacrificed));
+                    }
                 }
                 if (played && run.sacrificePayment != null && !run.sacrificePayment.isEmpty()) {
                     throw new StepFailed("unused sacrifice picks for " + sa);

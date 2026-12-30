@@ -77,6 +77,7 @@ impl<L: Layout> Before<L> {
             }
             Pending::DeclareBlockers { .. }
             | Pending::PayingToBlock { .. }
+            | Pending::PayingPartsToBlock { .. }
             | Pending::AgreeToBlock { .. } => combat::blocking_player(s),
             Pending::TurningFaceUp { slot, .. }
             | Pending::ManaColor { slot, .. }
@@ -235,6 +236,9 @@ pub(super) fn settle<L: Layout>(
             done,
             ..
         }) => combat::settle_block_payment(s, t, sink, remaining, done, asked_left),
+        Pending::PayingPartsToBlock { done, .. } => {
+            combat::attack_parts::blocks::settle(s, t, sink, done, asked_left)
+        }
         Pending::AgreeToBlock { done } => {
             combat::settle_block_agreement(s, t, sink, done, asked_left)
         }

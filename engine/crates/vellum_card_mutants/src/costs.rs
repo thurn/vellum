@@ -235,13 +235,19 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         | CostPart::RevealHand
         | CostPart::GetPoison(_)
         | CostPart::Granter(_)
-        | CostPart::UnattachFromSource(_) => Vec::new(),
+        | CostPart::UnattachFromSource(_)
+        // A type is chosen or the part is gone.
+        | CostPart::BeholdMany { count: 0, .. } => Vec::new(),
         CostPart::DiscardAtRandom(n) => unsigned(n)
             .filter(|&n| n > 0)
             .map(|n| (n.to_string(), CostPart::DiscardAtRandom(n)))
             .collect(),
         CostPart::Life(n) => number(n, CostPart::Life),
         CostPart::OpponentGainsLife(n) => number(n, CostPart::OpponentGainsLife),
+        CostPart::EachOtherPlayerGainsLife(n) => (number(n, CostPart::EachOtherPlayerGainsLife)
+            .into_iter())
+        .chain([("one opponent".to_owned(), CostPart::OpponentGainsLife(n))])
+        .collect(),
         CostPart::TargetOpponentDraws(n) => number(n, CostPart::TargetOpponentDraws),
         CostPart::DiscardAtRandomX => {
             vec![("1 card".to_owned(), CostPart::DiscardAtRandom(1))]

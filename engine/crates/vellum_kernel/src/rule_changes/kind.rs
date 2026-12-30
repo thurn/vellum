@@ -828,6 +828,10 @@ pub enum RuleKind {
     /// for each of them ([`vellum_card::Governed::BlockCostAgainst`], see CR 509.1d). Only a static
     /// ability makes it. Asked of the permanents that say it as blockers are declared.
     BlockCostAgainst,
+    /// The activated abilities of some permanents have one more part in their cost, permanents that
+    /// are sacrificed (see CR 601.2f). Only a static ability makes it. Asked of the permanents that
+    /// say it as an ability is offered and as its activation begins.
+    AbilityCostPart,
 }
 
 impl RuleKind {
@@ -835,5 +839,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::BlockCostAgainst as usize + 1;
+    pub(super) const COUNT: usize = Self::AbilityCostPart as usize + 1;
 }

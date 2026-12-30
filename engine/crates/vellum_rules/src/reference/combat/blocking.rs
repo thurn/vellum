@@ -79,7 +79,7 @@ struct Charge {
     price: BlockPrice,
 }
 
-/// Whether the player can pay a set of charges, given as a bitmask, with so many creatures blocking.
+/// Whether the player can pay a set of charges with a set of creatures blocking, both given as bitmasks.
 type Pays<'a> = &'a dyn Fn(u64, usize) -> bool;
 
 /// More costs than any board the enumeration takes has.
@@ -235,6 +235,7 @@ impl<L: Layout> BlockEnv<L> {
                 }
             }
             let own = BlockPrice::of_mana(blocking_cost_on(s, t, slot).ok()?);
+            let owes = super::parts::owes_to_block(s, t, defender, slot);
             let mut pairs = Vec::new();
             for id in combat_rules_on(s, t, slot)
                 .common(t.rules_of(RuleKind::BlocksIfAble))
@@ -261,7 +262,8 @@ impl<L: Layout> BlockEnv<L> {
             }
             for _ in 0..copies(slot) {
                 let blocker = blockers.len();
-                if !own.is_zero() {
+                // What is not mana is priced by `payable`, for all the blockers together.
+                if owes || !own.is_zero() {
                     charges.push(Charge {
                         blocker,
                         attackers: u8::MAX,
@@ -357,7 +359,7 @@ impl<L: Layout> BlockEnv<L> {
         Some(additions.collect())
     }
 
-    /// Whether `defender` can pay the charges marked in `owed` with `count` creatures blocking. `None` if
+    /// Whether `defender` can pay the charges marked in `owed` with the creatures marked in `blocking` blocking. `None` if
     /// that can't be said.
     fn payable(
         &self,
@@ -365,10 +367,14 @@ impl<L: Layout> BlockEnv<L> {
         t: &GameTable,
         defender: crate::ids::Seat,
         owed: u64,
-        count: usize,
+        blocking: usize,
     ) -> Option<bool> {
+        let chosen: Vec<L::Slot> = (self.blockers.iter().enumerate())
+            .filter(|&(i, _)| blocking & (1 << i) != 0)
+            .map(|(_, b)| b.slot)
+            .collect();
         let mut total = BlockPrice::NONE;
-        for _ in 0..count {
+        for _ in &chosen {
             total = total.plus(BlockPrice::of_mana(self.per)).ok()?;
         }
         for (i, charge) in self.charges.iter().enumerate() {
@@ -376,15 +382,17 @@ impl<L: Layout> BlockEnv<L> {
                 total = total.plus(charge.price).ok()?;
             }
         }
-        if total.is_zero() {
-            return Some(true);
-        }
-        if !combat::block_cost::below_refusal(s, total.mana, total.life.into()) {
+        if !total.is_zero() && !combat::block_cost::below_refusal(s, total.mana, total.life.into())
+        {
             return Some(false);
         }
         let life = ManaCost::generic(u8::try_from(total.life).ok()?);
-        let nothing = crate::bitboard::Bitboard::EMPTY;
-        super::combat_payment(s, t, defender, total.mana, life, nothing)
+        super::parts::payable_with(s, t, (defender, true), &chosen, &mut |tapped| {
+            if total.is_zero() {
+                return Some(true);
+            }
+            super::combat_payment(s, t, defender, total.mana, life, tapped)
+        })
     }
 
     fn enumerate(
@@ -396,14 +404,14 @@ impl<L: Layout> BlockEnv<L> {
     ) -> Option<Vec<Vec<u8>>> {
         let asked: RefCell<BTreeMap<(u64, usize), bool>> = RefCell::default();
         let known = Cell::new(true);
-        let pays = |owed, count| {
-            if let Some(&pays) = asked.borrow().get(&(owed, count)) {
+        let pays = |owed, blocking| {
+            if let Some(&pays) = asked.borrow().get(&(owed, blocking)) {
                 return pays;
             }
-            let pays = self.payable(s, t, defender, owed, count);
+            let pays = self.payable(s, t, defender, owed, blocking);
             known.set(known.get() && pays.is_some());
             let pays = pays.unwrap_or(false);
-            asked.borrow_mut().insert((owed, count), pays);
+            asked.borrow_mut().insert((owed, blocking), pays);
             pays
         };
         let found = self.enumerate_paying(must_add_for, &pays)?;
@@ -496,12 +504,13 @@ impl<L: Layout> BlockEnv<L> {
     /// The charges that `current` owes and the requirements it obeys. `None` if it
     /// is illegal.
     fn score(&self, current: &[u8], pays: Pays<'_>) -> Option<(u64, usize)> {
-        let mut total_blockers = 0usize;
+        let (mut total_blockers, mut blocking) = (0usize, 0usize);
         let mut others_needed = 0;
         let (mut max_power, mut max_need): (Option<i64>, Option<i64>) = (None, None);
         for (i, b) in self.blockers.iter().enumerate() {
             if b.already_blocking || current[i] != 0 {
                 total_blockers += 1;
+                blocking |= 1 << i;
                 others_needed = others_needed.max(b.others_needed);
                 max_power = Some(max_power.map_or(b.power, |m| m.max(b.power)));
                 if b.needs_greater {
@@ -518,7 +527,7 @@ impl<L: Layout> BlockEnv<L> {
         let paid = (self.charges.iter().enumerate())
             .filter(|(_, charge)| current[charge.blocker] & charge.attackers != 0)
             .fold(0, |paid, (i, _)| paid | 1 << i);
-        if !self.charges.is_empty() && !pays(paid, total_blockers) {
+        if !self.charges.is_empty() && !pays(paid, blocking) {
             return None;
         }
         // "That player is not required to pay that cost" (see CR 509.1c), so while blocking

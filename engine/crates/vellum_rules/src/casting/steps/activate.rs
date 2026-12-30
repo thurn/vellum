@@ -15,6 +15,8 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::ObjectMarks;
 
+use super::super::added_part::Owed;
+use super::super::chosen_opponent;
 use super::super::cost_choice;
 use super::super::costs::lock_activation_changes;
 use super::super::legal;
@@ -34,6 +36,10 @@ use super::{advance, top};
 #[allow(
     clippy::disallowed_methods,
     reason = "reads an activated ability by its place on the face `activated` names"
+)]
+#[allow(
+    clippy::too_many_lines,
+    reason = "the steps of one activation, in order"
 )]
 pub(crate) fn begin_activate<L: Layout>(
     s: &mut State<L>,
@@ -109,13 +115,17 @@ pub(crate) fn begin_activate<L: Layout>(
         Some(captured),
     )?;
     let mana = own_mana_cost::of(s, t, player, Some(s.object_ref(slot)), a);
+    let asks_opponent = !pays_nothing
+        && chosen_opponent::is_named_by(t, a)
+        && !chosen_opponent::settled_alone(s, t, player, slot, a);
     let step = if pays_nothing {
         CastStep::TargetCount
-    } else if (t.can(Capability::XTargets) && a.takes_x_from_cost())
+    } else if asks_opponent
+        || (t.can(Capability::XTargets) && a.takes_x_from_cost())
         || (t.can(Capability::GivesCardAbilities) && a.cost().is_paid_card_mana_cost())
         || a.cost().unattach_from_source().is_some()
     {
-        // The object chosen says what X is, that of an {X} in the mana cost too, or which
+        // The opponent chosen says what the generic mana is, and the object chosen says what X is, that of an {X} in the mana cost too, or which
         // attached permanent is unattached before division reads its mana value.
         CastStep::Reduced
     } else if a.cost().announces_x() || mana.x > 0 {
@@ -137,6 +147,9 @@ pub(crate) fn begin_activate<L: Layout>(
     // would change the total cost after this time, they have no effect.""
     if !pays_nothing && let Some(life) = legal::life_for(s, t, player, slot, a)? {
         s.announce_x(L::Count::try_from_u64(life.into()).ok_or(Full::here())?);
+    }
+    if let Some(owed) = Owed::of(s, t, player, slot, a) {
+        c.add_parts(owed.count());
     }
     if lent_any_color {
         c.set_lent_any_color();

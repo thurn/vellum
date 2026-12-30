@@ -150,6 +150,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::GetPoison(_)
         | CostPart::Choose(_)
         | CostPart::OpponentGainsLife(_)
+        | CostPart::EachOtherPlayerGainsLife(_)
         | CostPart::TargetOpponentDraws(_)
         | CostPart::Behold(_)
         | CostPart::BeholdAndExile(_)

@@ -282,6 +282,7 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::BeholdMany { .. }
         // Splice costs alone ask for it (see CR 702.47a).
         | CostPart::OpponentGainsLife(_)
+        | CostPart::EachOtherPlayerGainsLife(_)
         | CostPart::TargetOpponentDraws(_)
         // "Discard X cards at random" is only a spell's additional cost (see CR 107.3a), and so is
         // "blight X", which puts X counters on one creature (see CR 701.68a).

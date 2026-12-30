@@ -257,7 +257,9 @@ fn decision_of<L: Layout>(
         Pending::PayingToAttack { remaining } => {
             combat::attack_cost::decision(s, t, sink, remaining)
         }
-        Pending::PayingPartsToAttack { picked } => Ok(combat::attack_parts::decision(s, t, picked)),
+        Pending::PayingPartsToAttack { .. } | Pending::PayingPartsToBlock { .. } => {
+            Ok(combat::attack_parts::decision(s, t))
+        }
         Pending::PayingToBlock { remaining, .. } => {
             combat::block_cost::decision(s, t, sink, remaining)
         }
@@ -577,9 +579,9 @@ pub(super) fn perform_machine<L: Layout>(
             x.events.leave();
             done
         }
-        Pending::PayingPartsToAttack { picked } => {
+        Pending::PayingPartsToAttack { .. } | Pending::PayingPartsToBlock { .. } => {
             act(s, &mut x.events, d.player, None);
-            let done = combat::attack_parts::answer(s, t, &mut x.events, picked, object());
+            let done = combat::attack_parts::answer(s, t, &mut x.events, object());
             x.events.leave();
             done
         }

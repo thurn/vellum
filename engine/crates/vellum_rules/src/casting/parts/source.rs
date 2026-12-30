@@ -112,7 +112,7 @@ pub(in crate::casting) fn pay_removing_source<L: Layout>(
 /// Keeps the last-known information of the permanent whose ability is being activated, which
 /// a cost is about to take off the battlefield, in a game where a trigger may ask what the
 /// permanent an activated ability is of was (see CR 608.2h).
-pub(super) fn keep_watched_source<L: Layout>(
+pub(in crate::casting) fn keep_watched_source<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

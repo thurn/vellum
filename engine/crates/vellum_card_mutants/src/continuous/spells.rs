@@ -1,8 +1,8 @@
 //! Mutations of per-turn casting limits, limits on untapping, spell costs and activation costs.
 
 use vellum_card::{
-    AbilityCost, AbilitySources, CostPart, CostedAbilities, Filter, Governed, ManaCost, Named,
-    SpellCost, Zone,
+    AbilityCost, AbilitySources, Chosen, CostAction, CostPart, CostedAbilities, Filter, Governed,
+    ManaCost, Named, SpellCost, Zone,
 };
 
 use super::{Neighbours, costs, filters, leak, leak_slice, operands};
@@ -713,4 +713,28 @@ fn by_another(change: SpellCost, amount: &'static vellum_card::Amount) -> SpellC
     } else {
         SpellCost::LessBy(amount)
     }
+}
+
+/// The neighbours of a cost part that a rule change adds to activated abilities: the part with
+/// another filter, and the abilities of other sources or without mana abilities.
+pub(super) fn ability_cost_part_neighbours(
+    cost: AbilityCost,
+    part: &'static CostPart,
+) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = Vec::new();
+    if let Some(chosen) = part.adds_to_abilities() {
+        out.extend(filters(chosen.filter).into_iter().map(|(name, filter)| {
+            let part = CostPart::Chosen(CostAction::Sacrifice, Chosen { filter, ..*chosen });
+            let part = leak(part);
+            (name, Governed::AbilityCostPart { cost, part })
+        }));
+    }
+    if let AbilitySources::Matching(filter) = cost.sources {
+        out.extend(filters(filter).into_iter().map(|(name, filter)| {
+            let sources = AbilitySources::Matching(filter);
+            let cost = AbilityCost { sources, ..cost };
+            (name, Governed::AbilityCostPart { cost, part })
+        }));
+    }
+    out
 }

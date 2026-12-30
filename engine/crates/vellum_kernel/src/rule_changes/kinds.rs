@@ -328,6 +328,7 @@ impl RuleKind {
                 | RuleKind::CantActivateWithTap
                 | RuleKind::CantCastNamed
                 | RuleKind::AbilityCost
+                | RuleKind::AbilityCostPart
                 | RuleKind::UnlockCost
                 | RuleKind::MorphCost
                 | RuleKind::LifeForLess

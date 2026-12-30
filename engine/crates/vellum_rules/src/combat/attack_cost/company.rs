@@ -6,6 +6,7 @@
 //!
 //! Implements: none. Prices the declaration of attackers (CR 508.1).
 
+use super::super::attack_parts;
 use super::super::requirements::{company_to_attack, may_join, needs_greater_power_to_attack};
 use super::{
     AttackTarget, Bitboard, Full, Funds, GameTable, Layout, ManaCost, Queue as _, RuleKind, State,
@@ -174,7 +175,11 @@ impl Needed {
                 let owed = plus(paying.owed, more)?;
                 let life = times(attack_life_of(s, t, place)?, 1)?;
                 let life = plus(paying.life, life)?;
-                if !pays_total(s, t, paying.funds, (owed, life), tapping(s, attackers))? {
+                let tapping = tapping(s, attackers);
+                let paid = attack_parts::leaves_mana(s, t, attackers, &|tapped| {
+                    pays_total(s, t, paying.funds, (owed, life), tapping | tapped)
+                })?;
+                if !paid {
                     continue;
                 }
                 if needed.is_met() {

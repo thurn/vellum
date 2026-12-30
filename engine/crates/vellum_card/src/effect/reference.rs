@@ -710,6 +710,9 @@ pub enum Players {
     /// source that entered without the choice, such as one that became a copy of a card with it (see
     /// CR 607.2d). Archangel of Strife.
     WhoChose(u8),
+    /// "An opponent" of "X is the number of cards in an opponent's hand": the opponent chosen as this
+    /// ability was announced. Only [`crate::CostPart::GenericMana`] reads it. Bargaining Table.
+    ChosenForCost,
     /// "The player to your right": the player still in the game whose turn comes last in turn order
     /// counted from you (see CR 101.4). With two players it is the other one. Hithlain Rope.
     RightOfController,

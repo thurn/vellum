@@ -43,6 +43,7 @@ pub(super) fn done<L: Layout>(s: &State<L>) -> PlayerSet {
     if let Pending::DeclareBlockers { done, .. }
     | Pending::PayingToBlock { done, .. }
     | Pending::AgreeToBlock { done }
+    | Pending::PayingPartsToBlock { done, .. }
     | Pending::ColorForLife(crate::state::ColorForLife::Blocking { done, .. }) = *s.pending()
     {
         done
@@ -132,7 +133,13 @@ pub(super) fn ask_attackers<L: Layout>(s: &mut State<L>, attacker: Option<L::Slo
 /// [CR 802.4]: https://yawgatog.com/resources/magic-rules/#R8024
 #[inline]
 pub fn blocking_player<L: Layout>(s: &State<L>) -> Option<Seat> {
-    let done = done(s);
+    declaring(s, done(s))
+}
+
+/// The defending player whose turn it is to declare once those of `done` have: [`blocking_player`]
+/// while no question that says so is open.
+#[inline]
+pub(super) fn declaring<L: Layout>(s: &State<L>, done: PlayerSet) -> Option<Seat> {
     s.players_in_turn_order(s.defending_players())
         .find(|&player| !done.contains(player))
 }
@@ -168,10 +175,7 @@ pub(super) fn next_blocking_player<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn ask_next<L: Layout>(s: &mut State<L>, t: &GameTable, mut done: PlayerSet) -> bool {
-    let Some(finished) = s
-        .players_in_turn_order(s.defending_players())
-        .find(|&player| !done.contains(player))
-    else {
+    let Some(finished) = declaring(s, done) else {
         return false;
     };
     done.insert(finished);

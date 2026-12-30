@@ -116,7 +116,8 @@ impl Prices {
         for (walker, d) in s.permanents_with_derived() {
             if d.types.contains(Types::BATTLE) {
                 if combat::battles::attackable(s, walker) && !barred.bars_battle(s, walker) {
-                    costs.push(on);
+                    let tax = counter_tax(s, t, slot, AttackTarget::Battle(walker))?;
+                    costs.push(together(on, (tax, ManaCost::NONE))?);
                 }
             } else if d.types.contains(Types::PLANESWALKER)
                 && may_attack(d.controller)

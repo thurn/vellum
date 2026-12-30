@@ -82,6 +82,7 @@ impl crate::RuleChange {
             | Governed::CastFromAnyGraveyard { spells, .. } => spells.walk(visit),
             Governed::AttackLifeCost { defended, .. } => defended.walk(visit),
             Governed::AttackCostWithPlaneswalkersBy(amount)
+            | Governed::AttackCostAnywhereBy(amount)
             | Governed::MaximumHandSize(
                 crate::HandSize::SevenMinus(amount) | crate::HandSize::SetTo(amount),
             ) => amount.walk(visit),
@@ -162,6 +163,7 @@ impl crate::RuleChange {
                 attackers.walk(visit);
                 cost.walk(visit);
             }
+            Governed::AttackOrBlockCostPart(cost) => cost.walk(visit),
             Governed::AttackCostPart { creatures, cost } => {
                 creatures.walk(visit);
                 cost.walk(visit);
@@ -318,7 +320,17 @@ impl crate::RuleChange {
                         sources, targeting, ..
                     },
                 ..
+            }
+            | Governed::AbilityCostPart {
+                cost:
+                    crate::AbilityCost {
+                        sources, targeting, ..
+                    },
+                ..
             } => {
+                if let Governed::AbilityCostPart { part, .. } = &self.what {
+                    part.walk(visit);
+                }
                 if let Governed::AbilityCostsBy { less, .. } = &self.what {
                     less.walk(visit);
                 }

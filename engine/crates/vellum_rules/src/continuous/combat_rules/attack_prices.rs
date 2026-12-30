@@ -14,7 +14,7 @@
 use vellum_card::{Governed, ManaCost};
 
 use super::phyrexian::attack_life_of;
-use super::{add_checked, attack_cost_of, cost_of_makers, counted_cost};
+use super::{add_checked, attack_cost_of, cost_of_makers, counted_cost, counter_tax};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -83,11 +83,13 @@ pub(super) fn with_effects<L: Layout>(
 }
 
 /// Whether a creature attacking `target` costs its controller nothing, in mana or in life, for what
-/// it attacks.
+/// it attacks, nor does attacking anything ([`counter_tax::anywhere`]).
 pub(crate) fn is_free<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     target: AttackTarget<L>,
 ) -> Result<bool, Full> {
-    Ok(attack_cost_of(s, t, target)?.is_zero() && attack_life_of(s, t, target)?.is_zero())
+    Ok(attack_cost_of(s, t, target)?.is_zero()
+        && attack_life_of(s, t, target)?.is_zero()
+        && counter_tax::anywhere(s, t) == 0)
 }

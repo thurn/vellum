@@ -163,6 +163,10 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::PayingPartsToAttack { picked } => Pending::PayingPartsToAttack {
                 picked: bits(picked),
             },
+            &Pending::PayingPartsToBlock { picked, done } => Pending::PayingPartsToBlock {
+                picked: bits(picked),
+                done,
+            },
             &Pending::Enlist { attacker, seen } => Pending::Enlist {
                 attacker: slot(attacker),
                 seen,

@@ -54,7 +54,11 @@ pub(super) fn only_idle<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
             // A standalone mana ability offered as `Opt::Activate` beside `Opt::Mana`:
             // a source's sacrifice alternative, or a mana-priced / multi-term mana ability.
             Opt::Activate { slot, ability }
-                if floats && mana::is_standalone_activate(s, t, slot, ability) =>
+                if floats
+                    && mana::is_standalone_activate(s, t, slot, ability)
+                    // No payment makes the mana of one that costs a sacrifice too, so what it
+                    // could pay for isn't among the options.
+                    && !mana::costs_a_sacrifice_too(s, t, slot, ability) =>
             {
                 true
             }

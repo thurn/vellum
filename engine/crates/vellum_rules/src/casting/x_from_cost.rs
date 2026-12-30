@@ -215,6 +215,7 @@ fn covers_with<L: Layout>(
     let cost = (cost.map_generic(L::Mana::from).try_map_symbols()).ok_or(Full::here())?;
     ActivationPayment::new(s.object_ref(slot), player, spent, ability, words)
         .with_x(x)
+        .adding(super::added_part::Owed::of(s, t, player, slot, ability))
         .payable(s, t, cost)
 }
 

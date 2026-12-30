@@ -359,7 +359,7 @@ fn enumerate_attacks<L: Layout>(
 }
 
 /// Whether the active player can pay `total` to attack with `chosen`, those of which without
-/// vigilance tap before it is paid and so can't tap for mana.
+/// vigilance tap before it is paid and so can't tap for mana, nor can a creature tapped for a cost.
 fn pays_to_attack<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -372,7 +372,9 @@ fn pays_to_attack<L: Layout>(
         .copied()
         .filter(|&slot| !s.derived(slot).keywords.contains(Keywords::VIGILANCE))
         .collect();
-    combat_payment(s, t, active, total, life, tapping)
+    parts::payable_with(s, t, (active, false), chosen, &mut |tapped| {
+        combat_payment(s, t, active, total, life, tapping | tapped)
+    })
 }
 
 /// Read the permission directly from the abilities, independently of the layers' rule index.

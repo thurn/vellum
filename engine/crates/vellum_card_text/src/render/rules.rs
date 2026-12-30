@@ -22,6 +22,7 @@ mod untap;
 
 use super::Ctx;
 use super::filters::Kind;
+use super::words::capitalized;
 use crate::continuous::{FirstKeyword, Governed, RuleChange, When};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -454,6 +455,11 @@ impl Ctx {
             Governed::AbilityCostsBy { cost, less } => {
                 return self.ability_cost_change(cost, Some(*less), &who);
             }
+            Governed::AbilityCostPart { cost, part } => {
+                let abilities = self.activated_abilities_of(cost.sources, &who);
+                let part = capitalized(&self.cost_part(*part).unwrap_or_default());
+                return format!("{abilities} cost an additional \"{part}\" to activate");
+            }
             Governed::UnlockCosts(change) => return unlock_costs(rule.players, &who, change),
             Governed::MorphCost(cost) => return morph_cost(rule.players, &who, cost),
             Governed::MaximumHandSize(size) => return self.hand_size(rule.players, size),
@@ -680,12 +686,14 @@ impl Ctx {
             | Governed::AttackCost(_)
             | Governed::AttackCostWithPlaneswalkers(_)
             | Governed::AttackCostWithPlaneswalkersBy(_)
+            | Governed::AttackCostAnywhereBy(_)
             | Governed::AttackTaxPerCounter
             | Governed::WalkerAttackTax(_)
             | Governed::AttackLifeCost { .. }
             | Governed::AttackNearest(_)
             | Governed::AttackHighestLifeOpponent
             | Governed::AttackCostPart { .. }
+            | Governed::AttackOrBlockCostPart(_)
             | Governed::BlockCost(_)
             | Governed::BlockCostAgainst { .. }
             | Governed::CombatCostOn(_, _)

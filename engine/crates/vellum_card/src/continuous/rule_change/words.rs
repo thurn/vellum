@@ -236,6 +236,10 @@ impl RuleChange {
                 "paying less to activate the abilities of {} by a count",
                 cost.sources.words()
             ),
+            (Governed::AbilityCostPart { cost, .. }, _) => format!(
+                "paying one more cost to activate the abilities of {}",
+                cost.sources.words()
+            ),
             (Governed::UnlockCosts(SpellCost::More(n)), _) => {
                 format!("paying {n} more to unlock doors")
             }
@@ -437,12 +441,14 @@ impl RuleChange {
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
+                | Governed::AttackCostAnywhereBy(_)
                 | Governed::AttackTaxPerCounter
                 | Governed::WalkerAttackTax(_)
                 | Governed::AttackLifeCost { .. }
                 | Governed::AttackNearest(_)
                 | Governed::AttackHighestLifeOpponent
                 | Governed::AttackCostPart { .. }
+                | Governed::AttackOrBlockCostPart(_)
                 | Governed::BlockCost(_)
                 | Governed::BlockCostAgainst { .. }
                 | Governed::CombatCostOn(_, _)

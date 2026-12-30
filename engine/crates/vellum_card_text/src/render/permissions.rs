@@ -328,6 +328,10 @@ impl Ctx {
                 | Governed::BlockAdditional(..),
                 When::Never | When::AsUsual,
             ) => Some(format!("{} this turn", self.rule_change(rule))),
+            // "This turn, creatures can't attack unless their controller pays {X} for each ...".
+            (Governed::AttackCostAnywhereBy(_), _) => {
+                Some(format!("this turn, {}", self.rule_change(rule)))
+            }
             _ => None,
         }
     }

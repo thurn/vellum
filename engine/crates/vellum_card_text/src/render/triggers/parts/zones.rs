@@ -151,6 +151,7 @@ impl Ctx {
                     | Players::RightOfController
                     | Players::OneOfChosen
                     | Players::OtherChosen
+                    | Players::ChosenForCost
                     | Players::WhoChose(_)
                     | Players::YouAndChosen
                     | Players::YouAndThatPlayer
@@ -287,6 +288,7 @@ impl Ctx {
             | Players::RightOfController
             | Players::OneOfChosen
             | Players::OtherChosen
+            | Players::ChosenForCost
             | Players::WhoChose(_)
             | Players::YouAndChosen
             | Players::YouAndThatPlayer

@@ -30,6 +30,7 @@ use super::additions::{record_additions, sets_of_colors};
 use super::repeats::{counter_repeats, life_or_unlimited, push_repeated};
 use super::{Extra, RichActivation};
 use crate::continuous::ability_cost::mana_life_added;
+use crate::continuous::ability_cost_part::adds;
 use crate::continuous::rule_change::{SpendsToActivate, spends_on_ability};
 
 /// One evaluated term of a mana ability's product: `amount` units of mana of `kinds`.
@@ -96,7 +97,8 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     // have (see CR 119.4).
     let life_added = u16::from(mana_life_added(s, t, slot));
     let has_life = life_added == 0 || paying.life_for_mana(s, t, player) >= life_added.into();
-    let intrinsic = if can_tap && has_life {
+    let sacrifices = |a| adds(s, t, player, slot, a);
+    let intrinsic = if can_tap && has_life && !sacrifices(&vellum_card::INTRINSIC_MANA[0]) {
         s.intrinsic_mana(t, slot)
     } else {
         0
@@ -174,6 +176,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     };
     for (obj_ability, a) in abilities {
         if a.kind() != AbilityKind::Mana
+            || sacrifices(a)
             || (!can_tap && a.cost().does(CostAction::Tap))
             || (a.cost().untaps() && !super::super::sources::can_untap(s, t, player, slot, d))
             || a.timing().needs_priority()

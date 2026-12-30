@@ -566,6 +566,7 @@ impl<L: Layout> State<L> {
             | Pending::Exert { .. }
             | Pending::Enlist { .. }
             | Pending::PayingPartsToAttack { .. }
+            | Pending::PayingPartsToBlock { .. }
             | Pending::KeepTapped { .. }
             | Pending::LimitUntap { .. }
             | Pending::UntapOfType { .. }

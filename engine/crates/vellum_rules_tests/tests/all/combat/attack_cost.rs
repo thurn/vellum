@@ -19,6 +19,7 @@ mod life;
 mod own;
 mod parts;
 mod phyrexian;
+mod tapping_cost;
 
 use cards::CARDS;
 

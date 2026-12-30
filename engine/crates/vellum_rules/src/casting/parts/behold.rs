@@ -368,6 +368,11 @@ pub(super) fn perform<L: Layout>(
         let value =
             ChosenValue::of_number(TYPE, number.to_u8_saturating()).expect("a type offered");
         s.remember(itself(top(s)), Memo::Chosen(value))?;
+        // "Choose a creature type" beholds nothing ([`CostPart::choose_kind`]).
+        if beheld.count == 0 {
+            let next = step(&c).part + 1;
+            return super::pay(s, t, sink, c, next);
+        }
         s.ask(Pending::Casting(c));
         return Ok(());
     }

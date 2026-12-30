@@ -446,6 +446,9 @@ pub(super) fn after_mana<L: Layout>(
     sink: &mut Sink<L>,
     c: Casting<L>,
 ) -> Result<(), Full> {
+    if c.added_parts() > 0 {
+        super::added_part::pay(s, t, sink, &c)?;
+    }
     match c.kind {
         CastKind::Spell(_) => parts::escalate::pay_spell(s, t, sink, c),
         CastKind::Activation if parts::mana_before_parts(s, t) => parts::pay(s, t, sink, c, 0),

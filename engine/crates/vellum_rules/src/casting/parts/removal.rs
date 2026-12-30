@@ -63,6 +63,7 @@ pub(super) fn removes<L: Layout>(
         | CostPart::Granter(_)
         | CostPart::UnattachFromSource(_)
         | CostPart::OpponentGainsLife(_)
+        | CostPart::EachOtherPlayerGainsLife(_)
         | CostPart::TargetOpponentDraws(_) => None,
     }
 }

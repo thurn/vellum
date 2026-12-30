@@ -274,12 +274,13 @@ pub(crate) fn settle_block_agreement<L: Layout>(
     };
     if s.count_objects(block_cost::blockers(s, player)) > u64::from(block_cost::most(s, t, player))
         || !block_cost::pays_declared(s, t, player)
+        || !super::attack_parts::blocks::payable_beside(s, t, player, &[])
     {
         withdraw_blocks(s, player);
         return settle_blocks(s, t, sink, None, done, u8::MAX);
     }
     if block_cost::pay_or_ask(s, t, sink, done)? {
-        super::blocks::next_declaration(s, t, sink, done)?;
+        super::attack_parts::blocks::pay_then_next(s, t, sink, done)?;
     }
     Ok(())
 }

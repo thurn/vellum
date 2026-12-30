@@ -84,7 +84,8 @@ pub struct Casting<L: Layout = Small> {
     /// ([`vellum_card::Measure::ForMana`]), three bits a color in W, U, B, R, G order: the
     /// count of color `c` is `(paid_colors >> (3 * c)) & 7`. Generic mana they paid is in
     /// `substituted`. The steps after that part read it ([`Casting::paid`]). An activation, which
-    /// nothing convokes, keeps [`Casting::pays_nothing`] and [`Casting::lent_any_color`] here.
+    /// nothing convokes, keeps [`Casting::pays_nothing`], [`Casting::lent_any_color`] and
+    /// [`Casting::added_parts`] here.
     pub paid_colors: u16,
     /// Which hybrid symbols were paid by tapping creatures for convoke (see CR 702.51a).
     pub paid_hybrid: vellum_card::Hybrid,
@@ -286,6 +287,24 @@ impl<L: Layout> Casting<L> {
     pub fn set_lent_any_color(&mut self) {
         debug_assert!(matches!(self.kind, CastKind::Activation));
         self.paid_colors |= Self::LENT_ANY_COLOR;
+    }
+
+    /// How many permanents other permanents' rule changes add to the cost of the ability being
+    /// activated ([`vellum_card::Governed::AbilityCostPart`]), counted as its activation begins (see CR
+    /// 601.2f). It is kept in the low byte of [`Casting::paid_colors`].
+    #[inline]
+    pub fn added_parts(&self) -> u8 {
+        if matches!(self.kind, CastKind::Activation) {
+            self.paid_colors.to_le_bytes()[0]
+        } else {
+            0
+        }
+    }
+
+    /// Keeps that so many permanents are added to the activation's cost ([`Casting::added_parts`]).
+    pub fn add_parts(&mut self, count: u8) {
+        debug_assert!(matches!(self.kind, CastKind::Activation));
+        self.paid_colors |= u16::from(count);
     }
 
     /// The spell is cast under a permanent's permission to cast from a graveyard:

@@ -284,6 +284,15 @@ fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
     {
         found |= Capability::ActivationTax.bit() | Capability::PricedMana.bit();
     }
+    // So does one that a permanent is sacrificed for, which waits for its price of {0}. The ability
+    // of another permanent may make the mana that is paid first, and which permanents
+    // are sacrificed is asked as the action runs.
+    if matches!(rule.what, Governed::AbilityCostPart { .. }) {
+        found |= Capability::ActivationTax.bit()
+            | Capability::PricedMana.bit()
+            | Capability::ActivationSacrifice.bit()
+            | Capability::ManaReplacementOrder.bit();
+    }
     // So does one that takes more life.
     if matches!(rule.what, Governed::ManaAbilitiesCostLife { .. }) {
         found |= Capability::ActivationTax.bit()

@@ -490,6 +490,14 @@ impl RuleKind {
             (Governed::AbilityCosts(cost) | Governed::AbilityCostsBy { cost, .. }, when) => {
                 of_ability_cost(cost, when).and_then(for_players)
             }
+            (Governed::AbilityCostPart { cost, part }, When::AsUsual)
+                if part.adds_to_abilities().is_some_and(|chosen| {
+                    !chosen.filter.needs_a_resolution() && !chosen.filter.reads_source_power()
+                }) =>
+            {
+                of_ability_cost(cost, When::AsUsual)?;
+                for_players(RuleKind::AbilityCostPart)
+            }
             (Governed::UnlockCosts(SpellCost::Less(_) | SpellCost::More(_)), When::AsUsual) => {
                 for_players(RuleKind::UnlockCost)
             }
@@ -643,12 +651,14 @@ impl RuleKind {
                 | Governed::AttackCost(_)
                 | Governed::AttackCostWithPlaneswalkers(_)
                 | Governed::AttackCostWithPlaneswalkersBy(_)
+                | Governed::AttackCostAnywhereBy(_)
                 | Governed::AttackTaxPerCounter
                 | Governed::WalkerAttackTax(_)
                 | Governed::AttackLifeCost { .. }
                 | Governed::AttackNearest(_)
                 | Governed::AttackHighestLifeOpponent
                 | Governed::AttackCostPart { .. }
+                | Governed::AttackOrBlockCostPart(_)
                 | Governed::BlockCost(_)
                 | Governed::BlockCostAgainst { .. }
                 | Governed::CombatCostOn(_, _)
@@ -771,6 +781,7 @@ impl RuleKind {
                 | Governed::TakeStep(_)
                 | Governed::TakePhase(_)
                 | Governed::UnlockCosts(_)
+                | Governed::AbilityCostPart { .. }
                 | Governed::MorphCost(_)
                 | Governed::UntapDuringUntapStepOf { .. }
                 | Governed::TriggersAgain { .. }

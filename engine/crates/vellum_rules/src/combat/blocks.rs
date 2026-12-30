@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring blockers.
 
-use super::{banding, block_cost, defenders};
+use super::{attack_parts, banding, block_cost, defenders};
 use crate::PlayerSet;
 use crate::continuous::layers;
 use crate::fixed::Full;
@@ -48,7 +48,7 @@ pub fn finish_blocks<L: Layout>(
     if t.can(Capability::CombatRequirements) && !block_cost::pay_or_ask(s, t, sink, done)? {
         return Ok(());
     }
-    next_declaration(s, t, sink, done)
+    attack_parts::blocks::pay_then_next(s, t, sink, done)
 }
 
 /// The rest of [`finish_blocks`], once the player whose declaration ended has paid for it, those

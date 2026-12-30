@@ -17,6 +17,9 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
     if a.cost().is_paid_card_mana_cost() && !pays_for_paid_card(a) {
         return Err(Unpayable::Part(CostPart::PaidCardManaCost));
     }
+    if let Some(part) = refused_for_an_opponent(a) {
+        return Err(Unpayable::Part(part));
+    }
     if let Some(filter) = a.cost().unattach_from_source()
         && !pays_unattach_from_source(a)
     {
@@ -106,6 +109,27 @@ fn pays_for_paid_card(a: &Ability) -> bool {
         && cost.mana == ManaCost::NONE
         && !a.takes_x_from_cost()
         && !a.names_granter()
+}
+
+/// The part of the cost of `a` that asks for mana for a number of an opponent chosen as `a` is announced
+/// ([`vellum_card::Players::ChosenForCost`]), where the engine can't pay it. The stack entry keeps the
+/// number as its X, so nothing else about the ability may use that place, and the opponent is chosen
+/// where a card, a permanent or an X of another cost would be.
+fn refused_for_an_opponent(a: &Ability) -> Option<CostPart> {
+    let cost = a.cost();
+    if !cost.names_chosen_opponent() {
+        return None;
+    }
+    let paid = a.kind() == AbilityKind::Activated
+        && !cost.announces_x()
+        && !cost.chooses()
+        && !cost.is_paid_card_mana_cost()
+        && cost.life_for().is_none()
+        && cost.unattach_from_source().is_none()
+        && !a.takes_x_from_cost()
+        && !a.reads_activation_mana();
+    let part = |part: &&CostPart| matches!(part, CostPart::GenericMana(_));
+    (!paid).then(|| cost.parts().iter().copied().find(|p| part(&p)))?
 }
 
 /// Whether the engine can pay [`CostPart::UnattachFromSource`] on `a`: an activated ability of a

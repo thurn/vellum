@@ -481,6 +481,9 @@ impl Ctx {
             }
             CostPart::Life(n) => format!("pay {n} life"),
             CostPart::OpponentGainsLife(n) => format!("an opponent gains {n} life"),
+            CostPart::EachOtherPlayerGainsLife(n) => {
+                format!("have each other player gain {n} life")
+            }
             CostPart::TargetOpponentDraws(n) => {
                 format!(
                     "have target opponent draw {} cards",

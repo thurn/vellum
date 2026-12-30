@@ -4,6 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, ChosenKind, CostAction, ManaColor, ManaCost, ManaSet, ObjectAbility};
+use crate::casting::added_part::{Owed, around_mana};
 use crate::continuous::ability_cost::{Begins, is_raised, mana_life_added};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::fixed::Full;
@@ -471,6 +472,25 @@ pub(super) fn activate_paid<L: Layout>(
     printed: &'static Ability,
     x: u8,
 ) -> Result<(), Full> {
+    let player = s.controller(permanent.slot());
+    if let Some(owed) = Owed::of(s, t, player, permanent.slot(), printed) {
+        return around_mana(s, t, sink, permanent, &owed, &mut |s, sink| {
+            activate_the_rest(s, t, sink, permanent, ability, printed, x)
+        });
+    }
+    activate_the_rest(s, t, sink, permanent, ability, printed, x)
+}
+
+/// [`activate_paid`] once what other permanents add to the cost is paid.
+fn activate_the_rest<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    ability: ObjectAbility,
+    printed: &'static Ability,
+    x: u8,
+) -> Result<(), Full> {
     if is_outlet_mana(printed)
         || is_instant_mana(printed)
         || reveal_mana(printed).is_some()
@@ -598,6 +618,22 @@ pub(crate) fn is_standalone_activate<L: Layout>(
                     && s.abilities(t, slot)
                         .any(|(_, o)| is_simple(o) && is_restricted_tap(p, o.produces().colors))
             }))
+}
+
+/// Whether another permanent adds a sacrifice to the cost of `ability` of the permanent in `slot`
+/// ([`crate::continuous::ability_cost_part`]).
+pub(crate) fn costs_a_sacrifice_too<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+) -> bool {
+    crate::continuous::ability_cost_part::possible(t)
+        && s.object(slot).on_battlefield()
+        && s.abilities(t, slot).any(|(id, a)| {
+            id == ability
+                && crate::continuous::ability_cost_part::adds(s, t, s.controller(slot), slot, a)
+        })
 }
 
 /// Whether `ability` of the permanent in `slot` is a mana ability that priority offers as an

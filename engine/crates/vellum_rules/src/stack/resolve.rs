@@ -148,6 +148,7 @@ fn resolve_top<L: Layout>(
         | Pending::PlottingTop { .. }
         | Pending::PayingToAttack { .. }
         | Pending::PayingPartsToAttack { .. }
+        | Pending::PayingPartsToBlock { .. }
         | Pending::ColorForLife(_)
         | Pending::PayingToBlock { .. }
         | Pending::AgreeToBlock { .. }
@@ -795,6 +796,9 @@ pub(super) fn enter_battlefield<L: Layout>(
     }
     if t.can(Capability::PaysWithObjects) {
         how.delved = s.delved_keywords(spell.slot);
+    }
+    if t.can(Capability::ReadsChosen) {
+        how.chosen_type = s.chosen_of(spell.slot, vellum_card::ChosenKind::CreatureType);
     }
     let gift = casting::gift::promised(s, t, spell.slot);
     // Read while it is still the spell, for the permanent to remember.

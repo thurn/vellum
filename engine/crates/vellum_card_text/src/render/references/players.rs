@@ -127,6 +127,7 @@ impl Ctx {
                 let word = words.get(usize::from(place)).copied().unwrap_or_default();
                 format!("players who chose {word}")
             }
+            Players::ChosenForCost => "an opponent".to_owned(),
             Players::RightOfController => "the player to your right".to_owned(),
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
             Players::LeastLife => "the player with the lowest life total".to_owned(),
@@ -221,6 +222,7 @@ impl Ctx {
                 | Players::OneOfChosen
                 | Players::OtherChosen
                 | Players::WhoChose(_)
+                | Players::ChosenForCost
                 | Players::YouAndChosen
                 | Players::YouAndThatPlayer
                 | Players::YouAndDefendingPlayer
@@ -378,6 +380,7 @@ impl Ctx {
             | Players::OneOfChosen
             | Players::OtherChosen
             | Players::WhoChose(_)
+            | Players::ChosenForCost
             | Players::YouAndChosen
             | Players::YouAndThatPlayer
             | Players::YouAndDefendingPlayer

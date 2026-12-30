@@ -83,6 +83,8 @@ impl CostPart {
     /// on a permanent where any of its alternatives does.
     pub const fn requires_permanent(&self) -> bool {
         match self {
+            // Naming a creature type takes no object.
+            Self::BeholdMany { count: 0, .. } => false,
             Self::Chosen(CostAction::Tap, _) => self.required_tap().is_some(),
             // A Dragon may be sacrificed for mana, and then no longer be there to behold.
             Self::Behold(_)
@@ -149,6 +151,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::EachOtherPlayerGainsLife(_)
             | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
@@ -191,6 +194,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::EachOtherPlayerGainsLife(_)
             | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
@@ -264,6 +268,7 @@ impl CostPart {
             | Self::SpendOnlyOnX(_)
             | Self::ItsManaCost
             | Self::OpponentGainsLife(_)
+            | Self::EachOtherPlayerGainsLife(_)
             | Self::TargetOpponentDraws(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)

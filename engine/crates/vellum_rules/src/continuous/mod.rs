@@ -12,6 +12,7 @@ use vellum_card::{
 use vellum_kernel::reference::{Permanent, Permanents};
 
 pub(crate) mod ability_cost;
+pub(crate) mod ability_cost_part;
 pub(crate) mod arrival_timestamps;
 mod become_copy;
 mod borrowed_at_once;

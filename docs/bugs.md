@@ -87,6 +87,30 @@ was not found and fixed in the same session. Newest first.
   player's search before any land enters" in
   `vellum_cards::library::joint_choices`.
 
+- Hollow Warrior was offered as an attacker when the only creature that could be
+  tapped for it was also the only source of the mana that War Tax asked for. The
+  creature was tapped for mana, and then Hollow Warrior was removed from combat
+  with the mana spent. The declaration checked the two costs one at a time. Each
+  attacker, blocker and payer is now offered only while some choice of creatures
+  to tap leaves the mana payable, and those creatures are tapped before the mana
+  is paid. Review found it. Guard: the enumerating reference now checks both
+  costs together, on the boards of
+  `seeded_boards_where_creatures_pay_both_ways_match_the_enumerating_reference`
+  in `vellum_rules_tests`.
+
+- Caller of the Hunt died as it entered. The creature type chosen as the spell
+  was cast was remembered by the spell, and nothing handed it to the permanent
+  that the spell became, so its power and toughness counted no type. The entry
+  now carries the choice (`Entry::chosen_type`). Guard: the scenario "Caller of
+  the Hunt counts the type chosen as it was cast".
+
+- A payment tapped a Rebel for mana without sacrificing the land that Brutal
+  Suppression adds to the cost. The planner of priced mana abilities read only
+  the mana and the life that another permanent adds. It now leaves out an
+  ability that costs a sacrifice too. Guard:
+  `activation_costs::added::a_rebels_mana_ability_costs_a_land` in
+  `vellum_rules_tests`.
+
 - "Choose a creature at random" chose a Dragon half the time beside 100
   identical Saproling tokens, where it should choose it once in 101 times. A
   large game keeps identical tokens in one slot, and `chance::pick_at_random`
@@ -13789,6 +13813,7 @@ was not found and fixed in the same session. Newest first.
   ability that triggers only on its own source. Guard: the scenarios of
   `Gunner Conscript` and `Dawn Evangel`, and
   `a_departure_settles_what_was_attached` in `vellum_card`.
+
 - Ian the Reckless, destroyed with its attack trigger on the stack, dealt no
   damage and offered no "may". "If it's modified" is asked again at resolution,
   and only a sacrificed cost recorded whether a departed permanent was modified.

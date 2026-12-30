@@ -10,7 +10,7 @@ from vellum_tools.xmage_combat_costs import (
     costs_against,
     granted_combat_costs,
     lasting_attack_costs,
-    next_return,
+    next_paid,
     own_combat_costs,
     starts_with_counters,
     returns_to_attack,
@@ -79,9 +79,9 @@ def test_each_permanent_returned_answers_one_attacker() -> None:
         (1, "DeclareAttackers", None, [unasked]),
     ]
     taken: set[int] = set()
-    assert next_return(actions, questions, taken) is asked
-    assert next_return(actions, questions, taken) is unasked
-    assert next_return(actions, questions, taken) is None
+    assert next_paid(actions, questions, taken) is asked
+    assert next_paid(actions, questions, taken) is unasked
+    assert next_paid(actions, questions, taken) is None
 
 
 def test_an_aura_costs_only_the_creature_it_enchants() -> None:

@@ -509,8 +509,8 @@ impl<L: Layout> Payment<'_, L> {
                         return Ok(false);
                     }
                 }
-                CostPart::OpponentGainsLife(_) => {
-                    if splice::gainers(s, self.t, self.player).next().is_none() {
+                CostPart::OpponentGainsLife(_) | CostPart::EachOtherPlayerGainsLife(_) => {
+                    if !super::life_given_payable(s, self.t, self.player, part) {
                         return Ok(false);
                     }
                 }

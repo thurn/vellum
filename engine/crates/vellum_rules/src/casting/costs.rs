@@ -710,6 +710,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::PlottingTop { .. }
         | Pending::PayingToAttack { .. }
         | Pending::PayingPartsToAttack { .. }
+        | Pending::PayingPartsToBlock { .. }
         | Pending::ColorForLife(_)
         | Pending::PayingToBlock { .. }
         | Pending::AgreeToBlock { .. }

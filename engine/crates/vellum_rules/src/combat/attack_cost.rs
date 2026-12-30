@@ -442,13 +442,38 @@ pub(super) fn pays_to_join<L: Layout>(
     chosen: L::Slot,
     first: L::Slot,
 ) -> Result<bool, Full> {
-    let Some(target) = s.object(first).attack_target() else {
-        return Ok(true);
-    };
+    match s.object(first).attack_target() {
+        Some(target) => pays_for_one(s, t, chosen, target),
+        None => Ok(true),
+    }
+}
+
+/// Whether the active player can pay for the creature in `chosen` to attack `target` beside the
+/// creatures attacking now.
+pub(super) fn pays_for_one<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    chosen: L::Slot,
+    target: AttackTarget<L>,
+) -> Result<bool, Full> {
     let mut attackers = attacking(s);
     attackers.insert(chosen);
     let funds = Funds::<L>::of(s, t, s.turn().active())?;
     pays_attacking(s, t, &funds, attackers, chosen, target)
+}
+
+/// Whether the active player can pay the mana that `attackers` cost, attacking what they attack now,
+/// while the creatures of `tapped` make none. A total too large for this layout is found where it is paid.
+pub(super) fn pays_without<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attackers: Bitboard<L::Slot>,
+    tapped: Bitboard<L::Slot>,
+) -> Result<bool, Full> {
+    let owed = total_with(s, t, attackers, None, Summed::Mana)?;
+    let life = total_with(s, t, attackers, None, Summed::Life)?;
+    let funds = Funds::<L>::of(s, t, s.turn().active())?;
+    pays_total(s, t, &funds, (owed, life), tapping(s, attackers) | tapped)
 }
 
 /// Whether `funds` pay for the creature in `chosen`, one of `attackers`, to attack `target`,
@@ -467,7 +492,10 @@ fn pays_attacking<L: Layout>(
     if owed.is_zero() && life.is_zero() {
         return Ok(true);
     }
-    pays_total(s, t, funds, (owed, life), tapping(s, attackers))
+    let tapping = tapping(s, attackers);
+    super::attack_parts::leaves_mana(s, t, attackers, &|tapped| {
+        pays_total(s, t, funds, (owed, life), tapping | tapped)
+    })
 }
 
 /// What a creature attacks that is given `opt`, one of [`super::attack_targets`].
@@ -533,7 +561,9 @@ fn total_with<L: Layout>(
     // Of a stack of tokens that cost something of their own, one attacks at a time.
     let left_behind = match moved {
         Some((chosen, _))
-            if !s.object(chosen).is_attacking() && attacks_one_by_one(s, t, chosen) =>
+            if !s.object(chosen).is_attacking()
+                && (attacks_one_by_one(s, t, chosen)
+                    || !t.rules_of(RuleKind::AttackCostPart).is_empty()) =>
         {
             Some((chosen, s.multiplicity(chosen).saturating_sub(1)))
         }
@@ -637,10 +667,22 @@ pub(super) fn plus<N: vellum_kernel::UnsignedNumber>(
 
 /// Pays the total cost to attack, once the attackers have tapped, then announces the attack;
 /// or asks how to pay it, and announces the attack once it is paid ([`pay`]). What the attackers
-/// cost besides mana is paid after the mana ([`super::attack_parts`]).
+/// cost besides mana is paid after the mana, but for creatures tapped for it ([`super::attack_parts`]).
 #[cold]
 #[inline(never)]
 pub(super) fn pay_then_announce<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    if super::attack_parts::taps_first(s, t, sink)? {
+        return Ok(());
+    }
+    pay_mana_then_announce(s, t, sink)
+}
+
+/// [`pay_then_announce`] once the creatures that some attackers owe are tapped.
+pub(super) fn pay_mana_then_announce<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

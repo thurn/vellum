@@ -3,7 +3,8 @@
 //! which as they pay (see
 //! [CR 601.2h](https://yawgatog.com/resources/magic-rules/#R6012h)): "The player pays the
 //! total cost." It is asked in the step that pays a part one choice at a time
-//! ([`CastStep::Objects`]).
+//! ([`CastStep::Objects`]). "Have each other player gain 5 life" leaves nothing to choose
+//! ([`give_each`]).
 //!
 //! Implements: none. Pays a part as the enclosing module does (CR 601.2h).
 
@@ -14,6 +15,7 @@ use super::{
     Paid, PayingObjects, Pending, Queue as _, Sink, StackEntry, State, escalate, part_paid, pay,
     splice, step, top,
 };
+use crate::continuous::rule_change::cant_gain_life;
 use crate::game::{Game, life};
 use crate::ids::Seat;
 
@@ -31,6 +33,44 @@ pub(super) fn gains<L: Layout>(
         Some(Paid::Part(CostPart::OpponentGainsLife(n))) => Some(*n),
         _ => None,
     }
+}
+
+/// Whether `player` can pay `part`, which has other players gain life: some opponent can gain it, or
+/// each other player can (see [CR 119.7]): "If an effect says that a player can't gain life, ... a cost
+/// that involves having that player gain life can't be paid". With no other player left there is
+/// nobody to give it.
+///
+/// [CR 119.7]: https://yawgatog.com/resources/magic-rules/#R1197
+pub(crate) fn payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    part: &CostPart,
+) -> bool {
+    if matches!(part, CostPart::EachOtherPlayerGainsLife(_)) {
+        s.players()
+            .without(player)
+            .in_seat_order()
+            .all(|other| !cant_gain_life(s, t, other))
+    } else {
+        splice::gainers(s, t, player).next().is_some()
+    }
+}
+
+/// Has each player but `player` gain `n` life, in turn order, each of them apart.
+#[cold]
+#[inline(never)]
+pub(super) fn give_each<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    n: u8,
+) -> Result<(), Full> {
+    for other in s.players_in_turn_order(s.players().without(player)) {
+        give(s, t, sink, other, n)?;
+    }
+    Ok(())
 }
 
 /// Has `opponent` gain `n` life.

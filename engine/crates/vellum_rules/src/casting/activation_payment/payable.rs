@@ -81,7 +81,11 @@ impl<L: Layout> ActivationPayment<L> {
         funds: &Funds<L>,
         cost: PaymentCost<L>,
     ) -> bool {
-        if self.removal.is_some() || self.graveyard.is_some() || self.hand.is_some() {
+        if self.removal.is_some()
+            || self.graveyard.is_some()
+            || self.hand.is_some()
+            || self.added.is_some()
+        {
             return self
                 .payable(s, t, cost)
                 .unwrap_or_else(|_| mana::assumed_payable());

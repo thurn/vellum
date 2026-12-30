@@ -86,6 +86,8 @@ pub(in super::super) fn amount<L: Layout>(
     } = rule.what
     {
         *amount
+    } else if let Governed::AttackCostAnywhereBy(amount) = rule.what {
+        *amount
     } else if let Governed::CastNamed(Named::SpellChosen)
     | Governed::PlayLandsNamed(Named::SpellChosen) = rule.what
     {

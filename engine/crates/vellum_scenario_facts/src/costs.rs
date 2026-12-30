@@ -236,6 +236,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             amount: Some(i16::from(n)),
             ..PartFacts::default()
         },
+        CostPart::EachOtherPlayerGainsLife(n) => PartFacts {
+            action: "EachOtherPlayerGainsLife".to_owned(),
+            amount: Some(i16::from(n)),
+            ..PartFacts::default()
+        },
         CostPart::TargetOpponentDraws(n) => PartFacts {
             action: "TargetOpponentDraws".to_owned(),
             amount: Some(i16::from(n)),
@@ -336,6 +341,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
         },
         CostPart::BeholdAndExile(_) => PartFacts {
             action: "BeholdAndExile".to_owned(),
+            ..PartFacts::default()
+        },
+        // "Choose a creature type", which the scenario's answer names.
+        CostPart::BeholdMany { count: 0, .. } => PartFacts {
+            action: "ChooseType".to_owned(),
             ..PartFacts::default()
         },
         // "Behold three Elementals", or "two creatures of that type", whose type the scenario's
