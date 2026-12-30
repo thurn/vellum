@@ -20,6 +20,22 @@ pub(super) fn of_a_permanent_or_its_makers_name(filter: Filter) -> bool {
     }
 }
 
+/// [`of_a_permanent_or_its_makers_name`], or "with power less than [this]'s power": the reader of
+/// a goaded group passes the power of the permanent whose static ability goads
+/// ([`State::goaders_of`](crate::state::State::goaders_of)).
+pub(super) fn of_a_permanent_or_its_makers(filter: Filter) -> bool {
+    match filter {
+        Filter::All(filters) => filters
+            .iter()
+            .all(|&filter| of_a_permanent_or_its_makers(filter)),
+        Filter::Stat {
+            value: StatValue::SourcePower,
+            ..
+        } => true,
+        _ => of_a_permanent_or_its_makers_name(filter),
+    }
+}
+
 /// Whether a filter of the permanents whose abilities can't be activated reads only what a
 /// permanent is and the controller of the permanent that makes the change: no chosen value, no
 /// X and no other object. A rule change's reader passes no chosen value.

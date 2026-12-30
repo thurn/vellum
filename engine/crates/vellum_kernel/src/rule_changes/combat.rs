@@ -14,7 +14,7 @@ mod costs;
 use vellum_card::{BlockedBy, Filter, Governed, Node, Objects, Players, RuleChange, When, Zone};
 
 use super::filters::{
-    of_a_permanent, of_a_permanent_or_its_makers_name, of_a_permanent_or_the_chosen_type,
+    of_a_permanent, of_a_permanent_or_its_makers, of_a_permanent_or_the_chosen_type,
 };
 use super::{RuleKind, Unchecked};
 
@@ -433,7 +433,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // read itself.
         what @ Governed::GoadedMatching(objects) => match what.group() {
             Some(group)
-                if !of_a_permanent_or_its_makers_name(group.filter)
+                if !of_a_permanent_or_its_makers(group.filter)
                     || asks_who_is_goaded(&group.filter) =>
             {
                 Err(Unchecked::Filter)

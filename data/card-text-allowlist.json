@@ -23225,5 +23225,43 @@
     "extra": [
       "player"
     ]
+  },
+  "Baeloth Barrityl, Entertainer": {
+    "reason": "wording",
+    "note": "The token's creator is the ability's controller, so \"you create\" and \"create\" are the same instruction.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Curse of Verbosity": {
+    "reason": "wording",
+    "note": "\"Does the same\" is each of those opponents drawing a card, and the first draw is the controller's, which the renderer leaves unsaid.",
+    "missing": [
+      "same",
+      "you"
+    ],
+    "extra": [],
+    "order": "draw -> draw, draw"
+  },
+  "Death Kiss": {
+    "reason": "wording",
+    "note": "The trigger's attacked player is restricted to opponents of the controller, which the renderer says as \"an opponent\".",
+    "missing": [
+      "1",
+      "every-opponent"
+    ],
+    "extra": []
+  },
+  "Swashbuckler Extraordinaire": {
+    "reason": "wording",
+    "note": "Choosing any number of Treasures, none included, is the optional sacrifice of one or more: sacrificing none does nothing and makes no reflexive trigger.",
+    "missing": [
+      "may",
+      "when-done"
+    ],
+    "extra": [
+      "any"
+    ]
   }
 }

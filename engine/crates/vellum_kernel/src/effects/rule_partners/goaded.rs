@@ -9,7 +9,7 @@ use super::super::{Affects, Kinds, Payload};
 use crate::PlayerSet;
 use crate::filter::{Evaluate as _, names_as_x};
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Number as _};
 use crate::rule_changes::{RuleKind, Rules};
 use crate::state::State;
 use crate::store::SeatBoundKind;
@@ -95,7 +95,7 @@ impl<L: Layout> State<L> {
                                     slot,
                                     you,
                                     &self.words_of(maker),
-                                    names_as_x(self, t, maker, &filter),
+                                    self.goaded_as_x(t, maker, &filter),
                                 );
                         }
                         // The table takes no other objects of a static ability.
@@ -119,6 +119,18 @@ impl<L: Layout> State<L> {
             }) {
                 to.insert(you);
             }
+        }
+    }
+
+    /// What `filter`, of the creatures that the static ability of `maker` goads, reads as its
+    /// number: the maker's power for "with power less than [this]'s power", and else what
+    /// [`names_as_x`] says.
+    fn goaded_as_x(&self, t: &GameTable, maker: L::Slot, filter: &Filter) -> u32 {
+        if filter.reads_source_power() {
+            let power = self.power(t, maker).to_i64();
+            u32::try_from(power.max(0)).unwrap_or(u32::MAX)
+        } else {
+            names_as_x(self, t, maker, filter)
         }
     }
 }
