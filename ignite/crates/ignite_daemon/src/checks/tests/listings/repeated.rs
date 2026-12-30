@@ -135,23 +135,30 @@ fn a_failed_shared_listing_reaches_both_callers() {
     assert_eq!(world.launcher.commands("lister").len(), TRIES as usize);
 }
 
-fn repair_world() -> World {
-    let mut w = world(
+fn repair_family(name: &str, early: bool) -> String {
+    format!(
         r#"
-[family.unit]
+[family.{name}]
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 always = true
+early = {early}
 inputs = ["src"]
 list_inputs = ["src/a.py"]
 gate_list_paths = ["src/**"]
 list = "lister"
-run = "runner {checks}"
-"#,
-        &["src/a.py"],
-        FakeHistory::default(),
-    );
+run = "runner {{checks}}"
+"#
+    )
+}
+
+fn repair_world() -> World {
+    repair_world_with(&repair_family("unit", false))
+}
+
+fn repair_world_with(manifest: &str) -> World {
+    let mut w = world(manifest, &["src/a.py"], FakeHistory::default());
     w.ctx.config.gate.zero_extra_builds = true;
     fs::create_dir_all(w.dir.join("src")).unwrap();
     fs::write(w.dir.join("src/a.py"), "original").unwrap();
@@ -249,4 +256,81 @@ fn failed_discovery_and_changed_check_sources_require_a_fresh_listing() {
         assert_eq!(retry.outcomes, [(name("unit:a"), Outcome::Pass)]);
         assert_eq!(retry.listings.len(), 1);
     }
+}
+
+#[test]
+fn early_retry_reuses_edited_file_listings_and_rechecks_changed_dependencies() {
+    let mut counts = Vec::new();
+    // Cloud retries land directly. Fleet workers first run the suggested test.
+    for pretest in [false, true] {
+        let families = repair_family("unit", true) + &repair_family("style", true);
+        let w = repair_world_with(&families);
+        *w.launcher.listing.lock().unwrap() =
+            "{\"check\":\"unit:a\"}\n{\"check\":\"style:a\"}".into();
+        let tree = TreeId::new("tree-01").unwrap();
+        let restart = || {
+            daemon(
+                &w,
+                open_local(&local_file(&w)),
+                FakeTrees::new(&w.dir, &["src/a.py"]),
+            )
+        };
+        w.launcher.script("unit:a", &[Some("fail"), Some("fail")]);
+        let refused = restart().gate(&w.ctx, &tree, &landing()).run;
+        assert_eq!(refused.failures[0].check, name("unit:a"));
+        w.launcher.runs.lock().unwrap().clear();
+
+        // The repair changes both checks' inputs but leaves the edited file they list alone.
+        w.git.set_object("src", Oid::new("c".repeat(40)).unwrap());
+        w.git.set_tree_id(&w.dir, "repaired");
+        if pretest {
+            let command = crate::checks::verbs::rerun_command(&refused).unwrap();
+            let request = Request {
+                verb: "test".to_owned(),
+                args: command
+                    .split_whitespace()
+                    .skip(2)
+                    .map(str::to_owned)
+                    .collect(),
+                cwd: w.dir.join("sub"),
+                session: None,
+                wait_s: 1,
+                pid: None,
+            };
+            let reply = TestVerb {
+                checks: restart(),
+                express: None,
+            }
+            .run(&w.ctx, &request);
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        }
+        let checks = restart();
+        let early = || {
+            checks.run_early_for_recheck(
+                &w.ctx,
+                &tree,
+                &landing(),
+                &[],
+                &crate::checks::Excused::new(),
+            )
+        };
+        let repaired = early();
+        assert!(repaired.passed(), "{repaired:?}");
+        assert!(repaired.outcomes.contains(&(name("unit:a"), Outcome::Pass)));
+        let full = checks.gate(&w.ctx, &tree, &landing()).run;
+        assert!(full.passed(), "{full:?}");
+        assert_eq!(full.outcomes.len(), 2);
+        counts.push((
+            w.launcher.commands("lister").len(),
+            w.launcher.commands("runner").len(),
+        ));
+
+        // A later edit invalidates the pass even though the listing still matches.
+        w.git.set_object("src", Oid::new("d".repeat(40)).unwrap());
+        w.git.set_tree_id(&w.dir, "broken-again");
+        w.launcher.script("unit:a", &[Some("fail"), Some("fail")]);
+        assert_eq!(early().failures[0].check, name("unit:a"));
+    }
+    // Only the fleet's focused test needs a whole-family listing.
+    assert_eq!(counts, [(0, 2), (1, 2)]);
 }

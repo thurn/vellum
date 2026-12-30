@@ -5003,10 +5003,13 @@ Credentials in a remote's URL are removed from Git's messages.
 - A gate that refuses a landing because the change's own checks failed (the
   `next` line says "the failure is yours") leaves those checks and the commit it
   ran on in the daemon's database. The ticket's next landing at another commit
-  first runs them alone, as `ignite test <checks>` would, building only the
-  products they need. If one still fails, the landing is refused at once with
-  the usual failed-gate reply, and no other family starts. If they all pass, the
-  full gate runs and answers them from the result cache. A cloud refusal that
+  runs the gate's early checks before any remaining recorded failures. The
+  retry and the full gate use the same selection of edited files, so they can
+  share a listing while its inputs match. Each pass checks the current inputs
+  of each check before reusing a verdict. A recorded failure missing from the
+  early results still gets a named recheck. If a check still fails, the retry
+  collects other cheap failures and refuses the landing. Otherwise the full
+  gate runs and can reuse the passes from the retry. A cloud refusal that
   records these checks tells the worker to commit a fix and run `ignite land`
   directly. The refusal includes the failed checks and their diagnostics. A
   check whose family the change no longer reaches, and one with another ticket's

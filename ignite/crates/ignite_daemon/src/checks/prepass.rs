@@ -551,7 +551,7 @@ impl Checks {
         let Ok(worktree) = super::verbs::worktree_changes(&checks, ctx, &open) else {
             return CheckRun::default();
         };
-        let changes = GateChanges::from(worktree.as_ref());
+        let mut changes = GateChanges::from(worktree.as_ref());
         changes.remove_deleted_paths(&mut open);
         let families: Vec<_> = checks
             .families()
@@ -562,17 +562,20 @@ impl Checks {
             })
             .collect();
         let unbuilt = super::verbs::unbuilt(ctx, &open, families.iter().map(|(_, family)| *family));
-        let selected: Vec<_> = families
+        let mut selected: Vec<_> = families
             .into_iter()
             .filter(|(_, family)| include(&checks, family, changes.paths, &unbuilt))
             .collect();
         if selected.is_empty() {
             return CheckRun::default();
         }
-        let mut changes = changes;
         changes.rules = checks.changed_rules(ctx, &open, changes.paths, options.ticket.as_ref());
         let catches =
             plan::GateCatches::read(&checks, ctx, &open, changes.paths, options.ticket.as_ref());
+        // Use the gate's edited-file listing here too. The named recheck still covers
+        // recorded failures that the early pass did not answer.
+        let required = required_families(&catches, options);
+        checks.select_gate_paths(ctx, &mut open, &mut selected, &changes, &required, options);
         // Priced as the gate prices them, so that a family with `gate_edited_packages = true`
         // builds only the packages the gate would.
         let priced = Prices::new(&checks, ctx, &open, &selected, &changes, &catches, options);
