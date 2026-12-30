@@ -116,6 +116,75 @@ def test_module(root: Path, module_id: str, runner: Runner = run_cargo) -> None:
         test_role(root, package, runner)
 
 
+def prepare(root: Path, module_id: str, role_only: str | None) -> tuple[str, ...]:
+    """Validate everything about a module that must hold before its code compiles, and return
+    the roles to check."""
+    module = validate(root, module_id)
+    if role_only is not None and role_only not in module.roles:
+        raise ValueError(f"{module_id}: no {role_only} crate")
+    roles = (role_only,) if role_only is not None else module.roles
+    if "rules" in roles:
+        config = root / "modules" / "clippy.toml"
+        if not config.is_file():
+            raise ValueError(f"{config}: missing rules Clippy configuration")
+        review_rules_dependencies(
+            root, module_id, manifest.package_name(module_id, "rules")
+        )
+    return roles
+
+
+def dependency_shape(crate: Path) -> str | None:
+    """What could change the features that another crate in the same Cargo run is built with:
+    None for a crate with features of its own, which is then linted alone."""
+    path = crate / "Cargo.toml"
+    data = manifest.table(path)
+    if "features" in data:
+        return None
+    return json.dumps(manifest.dependency_tables(data, path), sort_keys=True)
+
+
+def lint_together(
+    root: Path, roles: list[tuple[str, str]], runner: Runner = run_cargo
+) -> frozenset[str]:
+    """Lint several module crates in one Cargo run and return the packages that passed.
+
+    Each Cargo command loads the whole workspace again, so one run for all of them is cheaper.
+    Crates join only when they declare the same dependencies, so each is built with the features
+    it has alone. Nothing is returned on any failure: `check` then runs each crate by itself and
+    reports its own verdict.
+    """
+    root = root.resolve()
+    crates: dict[str, Path] = {}
+    shared = None
+    for module_id, role in roles:
+        try:
+            saves.history(root / "modules" / module_id)
+            prepare(root, module_id, role)
+            crate = root / "modules" / module_id / role
+            shape = dependency_shape(crate)
+        except (ValueError, OSError, KeyError, subprocess.CalledProcessError):
+            continue
+        shared = shared or shape
+        if shape is not None and shape == shared:
+            crates[manifest.package_name(module_id, role)] = crate
+    if len(crates) < 2:
+        return frozenset()
+    first, *rest = crates
+    command, cwd, env = lint_command(root, first, root / "modules")
+    for package in rest:
+        command += ["-p", package]
+    if uncapped.PACKAGE in env:
+        env[uncapped.PACKAGE] = " ".join(crates)
+    try:
+        lint = runner(command, cwd, env)
+        passed = not lint.returncode and all(
+            lint_reported(lint.stdout, crate) for crate in crates.values()
+        )
+    except (ValueError, OSError):
+        return frozenset()
+    return frozenset(crates) if passed else frozenset()
+
+
 def check(
     root: Path,
     module_id: str,
@@ -127,7 +196,7 @@ def check(
 ) -> None:
     """Check one module before compiling any of its code."""
     root = root.resolve()
-    module = validate(root, module_id)
+    validate(root, module_id)
     if base is None:
         saves.history(root / "modules" / module_id)
     else:
@@ -139,16 +208,7 @@ def check(
             .strip()
         )
         saves.check_change(root, module_id, git_changes.changed_paths(root, commit))
-    if role_only is not None and role_only not in module.roles:
-        raise ValueError(f"{module_id}: no {role_only} crate")
-    roles = (role_only,) if role_only is not None else module.roles
-    if "rules" in roles:
-        config = root / "modules" / "clippy.toml"
-        if not config.is_file():
-            raise ValueError(f"{config}: missing rules Clippy configuration")
-        review_rules_dependencies(
-            root, module_id, manifest.package_name(module_id, "rules")
-        )
+    roles = prepare(root, module_id, role_only)
 
     for role in roles:
         crate = root / "modules" / module_id / role

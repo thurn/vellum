@@ -3,6 +3,7 @@ what it reads, and must fail when that commit breaks a module."""
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -17,6 +18,12 @@ from vellum_tools.modules import manifest, sync
 
 ON_WINDOWS: bool = sys.platform == "win32"
 API = "engine/crates/vellum_module/src/lib.rs"
+AUTHOR: tuple[str, ...] = (
+    "-c",
+    "user.name=Test",
+    "-c",
+    "user.email=test@example.invalid",
+)
 
 
 def crate(root: Path, directory: str, name: str, extra: str, source: str) -> None:
@@ -102,69 +109,71 @@ def test_base_checkout_preserves_cargo_inputs_without_unrelated_data(
     assert not (adapted / "engine/crates/api/entry.rs").exists()
 
 
-@pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
-def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def committed(root: Path, message: str) -> str:
+    modules.git(root, "add", ".")
+    modules.git(root, *AUTHOR, "commit", "-qm", message)
+    return modules.git(root, "rev-parse", "HEAD").strip()
+
+
+def module_workspace(root: Path, ids: tuple[str, ...]) -> str:
+    """A committed workspace whose modules each test the module API, and its commit."""
     toolchain = paths.REPO / "rust-toolchain.toml"
-    (tmp_path / toolchain.name).write_bytes(toolchain.read_bytes())
-    (tmp_path / ".gitignore").write_text("target/\n")
-    (tmp_path / "Cargo.toml").write_text(
-        '[workspace]\nmembers = ["engine/crates/*", "modules/demo/rules"]\n'
-        'resolver = "3"\n'
+    (root / toolchain.name).write_bytes(toolchain.read_bytes())
+    (root / ".gitignore").write_text("target/\n")
+    members = ", ".join(f'"modules/{name}/rules"' for name in ids)
+    (root / "Cargo.toml").write_text(
+        f'[workspace]\nmembers = ["engine/crates/*", {members}]\nresolver = "3"\n'
     )
+    crate(root, "engine/crates/vellum_workspace_hack", "vellum_workspace_hack", "", "")
     crate(
-        tmp_path, "engine/crates/vellum_workspace_hack", "vellum_workspace_hack", "", ""
-    )
-    crate(
-        tmp_path,
+        root,
         "engine/crates/vellum_module",
         "vellum_module",
         "",
         "pub fn players() -> u8 { 2 }\n",
     )
-    directory = tmp_path / "modules"
-    (directory / "clippy.toml").parent.mkdir()
+    directory = root / "modules"
+    directory.mkdir()
     (directory / "clippy.toml").write_text("")
-    sync.scaffold(directory, "demo", ("rules",))
-    crate(
-        tmp_path,
-        "modules/demo/rules",
-        manifest.package_name("demo", "rules"),
-        '[dependencies]\nvellum_module = { path = "../../../engine/crates/vellum_module" }\n'
-        + sync.scaffold_lints("rules", directory),
-        "#[test]\nfn two_players() { let n: u8 = vellum_module::players(); assert_eq!(n, 2); }\n",
-    )
-    # The fixture has no crate of generated words, so its module has no build script.
-    (directory / "demo/rules/build.rs").unlink()
-    (tmp_path / "data").mkdir()
-    (tmp_path / "data/modules.json").write_text(
+    for name in ids:
+        sync.scaffold(directory, name, ("rules",))
+        crate(
+            root,
+            f"modules/{name}/rules",
+            manifest.package_name(name, "rules"),
+            '[dependencies]\nvellum_module = { path = "../../../engine/crates/vellum_module" }\n'
+            + sync.scaffold_lints("rules", directory),
+            "#[test]\nfn two_players() { let n: u8 = vellum_module::players(); assert_eq!(n, 2); }\n",
+        )
+        # The fixture has no crate of generated words, so its module has no build script.
+        (directory / name / "rules/build.rs").unlink()
+    (root / "data").mkdir()
+    (root / "data/modules.json").write_text(
         '{"legacy_built_in":[],"core":[],"main_menu":[],"on_by_default":[],'
         '"switched_off":[]}'
     )
     modules.commands.run_cargo(
-        ["cargo", "generate-lockfile", "--offline"], tmp_path, dict(os.environ)
+        ["cargo", "generate-lockfile", "--offline"], root, dict(os.environ)
     )
+    modules.git(root, "init", "-q")
+    return committed(root, "test: base")
 
-    def commit(message: str) -> str:
-        modules.git(tmp_path, "add", ".")
-        author = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
-        modules.git(tmp_path, *author, "commit", "-qm", message)
-        return modules.git(tmp_path, "rev-parse", "HEAD").strip()
 
-    modules.git(tmp_path, "init", "-q")
-    base = commit("test: base")
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
+def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    base = module_workspace(tmp_path, ("demo",))
     (tmp_path / API).write_text("pub fn players() -> u32 { 2 }\n")
-    staging = commit("test: change the module API")
+    staging = committed(tmp_path, "test: change the module API")
     modules.git(tmp_path, "checkout", "-q", "--detach", base)
     (tmp_path / "modules/demo/words/en-US/module.ftl").write_text("title = Demo\n")
-    commit("test: edit demo")
+    committed(tmp_path, "test: edit demo")
     role = "module:demo:rules:test"
     before = modules.run(tmp_path, role)
     assert before.outcome == "pass", before.message
 
-    author = ("-c", "user.name=Test", "-c", "user.email=test@example.invalid")
-    modules.git(tmp_path, *author, "rebase", "-q", staging)
+    modules.git(tmp_path, *AUTHOR, "rebase", "-q", staging)
     monkeypatch.setenv("IGNITE_BASE", staging)
     real: Callable[..., object] = subprocess.run
     scans: list[str] = []
@@ -188,6 +197,74 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
     after = modules.run(tmp_path, role)
     assert after.outcome == "fail", after.message
     assert "Clippy failed" in after.message
+
+
+@pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
+def test_a_replay_lints_every_module_in_one_cargo_run_and_keeps_each_verdict(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    base = module_workspace(tmp_path, ("demo", "other"))
+    (tmp_path / "notes.txt").write_text("An edit that no module reads.\n")
+    committed(tmp_path, "test: unrelated edit")
+    monkeypatch.setattr(modules.paths, "REPO", tmp_path)
+    monkeypatch.setenv("IGNITE_BASE", base)
+    real: Callable[..., object] = subprocess.run
+    cargo: list[str] = []
+
+    def recording(command: list[str], *args: object, **options: object) -> object:
+        if command[0] == "cargo":
+            cargo.append(command[1])
+        return real(command, *args, **options)
+
+    def replay() -> tuple[int, str]:
+        cargo.clear()
+        with monkeypatch.context() as patch:
+            patch.setattr(subprocess, "run", recording)
+            code = modules.main(
+                ["run", "module", "demo:rules:test", "other:rules:test"]
+            )
+        return code, capsys.readouterr().out
+
+    code, output = replay()
+    assert code == 0, output
+    # One Clippy run for both modules (`clippy_command` runs `cargo check`), then each's tests.
+    assert cargo == ["check", "test", "test"]
+
+    # A change that breaks one module fails only that module's check.
+    broken = tmp_path / "modules/other/rules/src/lib.rs"
+    source = broken.read_text()
+    broken.write_text(source + "pub fn wrong() -> u8 { true }\n")
+    code, output = replay()
+    verdicts = {
+        row["check"]: row["outcome"]
+        for row in map(json.loads, filter(lambda x: x.startswith("{"), output.split("\n")))
+        if "check" in row
+    }
+    assert code == 1
+    assert verdicts == {
+        "module:demo:rules:test": "pass",
+        "module:other:rules:test": "fail",
+    }
+    broken.write_text(source)
+
+    # The base moves, and the replayed module now reaches past the module API.
+    modules.git(tmp_path, "checkout", "-q", "--detach", base)
+    (tmp_path / API).write_text("pub fn players() -> u8 { 3 - 1 }\n")
+    moved = committed(tmp_path, "test: move the base")
+    crate(tmp_path, "engine/crates/vellum_kernel", "vellum_kernel", "", "")
+    declared = tmp_path / "modules/demo/rules/Cargo.toml"
+    declared.write_text(
+        declared.read_text().replace(
+            "[dependencies]\n",
+            '[dependencies]\nvellum_kernel = { path = "../../../engine/crates/vellum_kernel" }\n',
+        )
+    )
+    monkeypatch.setenv("IGNITE_BASE", moved)
+    with pytest.raises(ValueError, match="invalid local dependency path"):
+        modules.listing(tmp_path, "gate")
+    code, output = replay()
+    assert code == 1
+    assert "invalid local dependency path" in output
 
 
 def test_the_boundary_reads_each_manifest_once_and_sees_a_changed_module(

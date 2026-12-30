@@ -5900,5 +5900,10 @@
     "label": "Cygnus stops scheduling `client-frame-counts` after eight sweeps returned zero verdicts and the sweep consumed 86 CPU minutes in its last day. macOS still runs the sweep, and Linux frame instruction counts are available through `just client gate --counts`.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The `module` check lints every selected module crate in one Clippy run instead of one per crate, so a run of both modules starts Cargo three times instead of four (N+1 instead of 2N). A failure runs each crate alone as before. Warm, each Cargo start cost 0.35 s on a cloud container.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
