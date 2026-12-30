@@ -6,7 +6,7 @@
 //! Flying
 //! {R/P}: This creature gets +1/+0 until end of turn.
 // End of the generated card header.
-// Provisional (unread 7a2f375c92b7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
