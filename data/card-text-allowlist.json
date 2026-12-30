@@ -23675,5 +23675,41 @@
       "chosen"
     ],
     "extra": []
+  },
+  "Legions of Lim-Dûl": {
+    "reason": "wording",
+    "note": "Snow swampwalk is written as what it means: the creature can't be blocked while the defending player controls a snow land that is a Swamp.",
+    "missing": [
+      "swampwalk"
+    ],
+    "extra": [
+      "blocked",
+      "can't",
+      "control",
+      "defending",
+      "land",
+      "long",
+      "player",
+      "swamp"
+    ]
+  },
+  "Selvala's Enforcer": {
+    "reason": "wording",
+    "note": "\"For each nonland card revealed this way, put a +1/+1 counter\" is rendered as putting a counter for each of the nonland cards among those revealed.",
+    "missing": [],
+    "extra": [
+      "among"
+    ]
+  },
+  "Woodvine Elemental": {
+    "reason": "wording",
+    "note": "\"For each nonland card revealed this way, get +1/+1\" is rendered as +X/+X, where X is the number of those cards.",
+    "missing": [
+      "+1/+1"
+    ],
+    "extra": [
+      "+x/+x",
+      "among"
+    ]
   }
 }

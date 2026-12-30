@@ -15825,5 +15825,23 @@
     "card": "Defensive Formation",
     "scenario": "a lone blocker takes all of a trampler's damage",
     "gap": "XMage asks the player attacked how much of the trampler's damage its lone blocker takes, and accepts all 6 as Vellum assigns it. Vellum gives the blocker all of it without a question, so the exporter has no answer to send and XMage's test player takes the default of 1."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Leviathan",
+    "scenario": "generated 42: wait for a step twice on the battlefield",
+    "gap": "XMage asks whether to sacrifice two Islands as Leviathan is declared as an attacker (PayCostToAttackBlockEffectImpl#handleOtherCosts). The exporter answers that question for costs that return or tap a permanent, not for a sacrifice, so Leviathan deals no damage in XMage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Leviathan",
+    "scenario": "generated 12: begin your turn with the source tapped on the battlefield",
+    "gap": "Forge asks which two Islands to sacrifice as a cost of Leviathan's, and the Forge script has no pick for that question."
+  },
+  {
+    "oracle": "forge",
+    "card": "Leviathan",
+    "scenario": "generated 42: wait for a step twice on the battlefield",
+    "gap": "Forge asks which two Islands to sacrifice as a cost of Leviathan's, and the Forge script has no pick for that question."
   }
 ]
