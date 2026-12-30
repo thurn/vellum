@@ -55,6 +55,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Cabaretti Confluence",
+    "scenario": "generated 6: cast and on to the next upkeep from hand",
+    "gap": "The exporter's target player choice for the repeated modes is left unused by XMage, which asks for the player as a mode target. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Call Damage Control",
     "scenario": "The spell can be cast with an empty graveyard",
     "gap": "XMage does not offer to cast the spell with no card to target, though CR 700.2d lets a player choose no mode of \"choose up to two\". Forge plays the scenario."

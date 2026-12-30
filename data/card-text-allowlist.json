@@ -22808,5 +22808,95 @@
       "removed",
       "thi"
     ]
+  },
+  "Ken, Burning Brawler": {
+    "reason": "wording",
+    "note": "The renderer leaves out the ability word Shoryuken and says \"from your hand\" after the mana value limit.",
+    "missing": [
+      "shoryuken"
+    ],
+    "extra": []
+  },
+  "Bellowing Mauler": {
+    "reason": "wording",
+    "note": "Each player in turn chooses a nontoken creature to sacrifice or nothing, all are sacrificed at once, and those who did not lose 4 life, which is what \"loses 4 life unless they sacrifice\" instructs.",
+    "missing": [
+      "unless"
+    ],
+    "extra": [
+      "choice",
+      "may",
+      "not",
+      "permanent"
+    ],
+    "order": "lose 4, sacrifice -> sacrifice, sacrifice, lose 4"
+  },
+  "Change of Plans": {
+    "reason": "wording",
+    "note": "Choosing any number of the creatures to phase out, none included, is \"you may have any number of them phase out\", and \"X target creatures connive\" is \"each of X target creatures connive\".",
+    "missing": [
+      "may"
+    ],
+    "extra": []
+  },
+  "Kamiz, Obscura Oculus": {
+    "reason": "wording",
+    "note": "The choice of an attacking creature with power less than the target's cannot take the target itself, so it is \"another attacking creature with lesser power\".",
+    "missing": [
+      "another",
+      "lesser"
+    ],
+    "extra": [
+      "less"
+    ]
+  },
+  "Make an Example": {
+    "reason": "wording",
+    "note": "The definition has each opponent separate their own creatures and has you choose a pile for each. The renderer says neither who separates nor who chooses.",
+    "missing": [
+      "1",
+      "chosen",
+      "you"
+    ],
+    "extra": []
+  },
+  "Mask of the Schemer": {
+    "reason": "wording",
+    "note": "\"That amount\" is the damage dealt to that player, which is X.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": []
+  },
+  "Mezzio Mugger": {
+    "reason": "wording",
+    "note": "Each player exiling the top card of their library is exiling the top card of each player's library, and \"until end of turn\" is \"this turn\".",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Obscura Confluence": {
+    "reason": "wording",
+    "note": "The target player chooses one creature card in their graveyard and it returns to its owner's hand, which is that player's.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Spiteful Repossession": {
+    "reason": "wording",
+    "note": "An opponent who does not control more lands than you has a difference of zero and is dealt no damage, and \"that many\" is the damage dealt.",
+    "missing": [
+      "control",
+      "dealt",
+      "land",
+      "more",
+      "you"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }

@@ -21536,5 +21536,55 @@
       "had priority at the time they left, priority passes to the next player ",
       "in turn order who's still in the game.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mezzio Mugger",
+    "scenario": "generated 24: attack a player with less life",
+    "reason": [
+      "XMage exiles only the top card of each opponent's library, not of each ",
+      "player's, so its controller's own card is never exiled or playable."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/m/MezzioMugger.java#MezzioMuggerEffect.apply"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mezzio Mugger",
+    "scenario": [
+      "generated 48: attack and play the exiled card on the battlefield"
+    ],
+    "reason": [
+      "XMage exiles only the top card of each opponent's library, not of each ",
+      "player's, so its controller's own card is never exiled or playable."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/m/MezzioMugger.java#MezzioMuggerEffect.apply"
+    ],
+    "cr": [
+      "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The ",
+      "controller of the spell or ability follows its instructions in the ",
+      "order written. However, replacement effects may modify these actions. ",
+      "In some cases, later text on the card may modify the meaning of ",
+      "earlier text (for example, 'Destroy target creature. It can't be ",
+      "regenerated' or 'Counter target spell. If that spell is countered this ",
+      "way, put it on top of its owner's library instead of into its owner's ",
+      "graveyard.') Don't just apply effects step by step without thinking in ",
+      "these cases--read the whole text and apply the rules of English to the ",
+      "text.\""
+    ]
   }
 ]

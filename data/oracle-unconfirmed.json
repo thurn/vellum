@@ -3909,5 +3909,28 @@
       "be activated (see rule 734, 'Handling Illegal Actions'). Announcements ",
       "and payments can't be altered after they've been made.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cabaretti Confluence",
+    "scenario": "generated 25: cast from hand with exclusive partners",
+    "kind": "unproven",
+    "reason": [
+      "XMage's creature gains no first strike from the third mode. Its filter ",
+      "reads the first target of the source ability, which with several modes ",
+      "need not be the player this mode targets. Forge plays the scenario as ",
+      "Vellum does."
+    ],
+    "cr": [
+      "CR 700.2d (https://yawgatog.com/resources/magic-rules/#R7002d): \"If a ",
+      "player is allowed to choose more than one mode for a modal spell or ",
+      "ability, that player normally can't choose the same mode more than ",
+      "once. However, some modal spells include the instruction 'You may ",
+      "choose the same mode more than once.' If a particular mode is chosen ",
+      "multiple times, the spell is treated as if that mode appeared that ",
+      "many times in sequence. If that mode requires a target, the same ",
+      "player or object may be chosen as the target for each of those modes, ",
+      "or different targets may be chosen.\""
+    ]
   }
 ]
