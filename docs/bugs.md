@@ -31,11 +31,11 @@ was not found and fixed in the same session. Newest first.
   its card file, which reads a fight the same way.
 
 - Treacherous Vampire and Rotting Giant asked whether to exile a card, then
-  asked which card to exile. The card definitions now express the exile as
-  a cost paid during resolution. The picker takes either a graveyard card
-  or a decline, and an empty graveyard skips the question. The card prompt
-  sequence check guards against the extra question. Treacherous Vampire's
-  scenarios cover paying, declining, and having no card to exile.
+  asked which card to exile. The card definitions now express the exile as a
+  cost paid during resolution. The picker takes either a graveyard card or a
+  decline, and an empty graveyard skips the question. The card prompt sequence
+  check guards against the extra question. Treacherous Vampire's scenarios cover
+  paying, declining, and having no card to exile.
 
 - Spectacular Showdown and Agitator Ant goaded a creature that could not get the
   counter, if the same player had put one on it earlier that turn. No reference
