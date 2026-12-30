@@ -100,6 +100,7 @@ impl Ctx {
         ) = (exile, add)
         {
             let counter = with_article(&format!("{} counter", kind.name()));
+            self.done_this_way = Some("exiled");
             return Some(format!(
                 "exile the top card of each player's library with {counter} on it"
             ));

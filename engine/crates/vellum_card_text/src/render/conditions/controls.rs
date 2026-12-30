@@ -46,17 +46,13 @@ impl Ctx {
         previous: Option<&Effect>,
     ) -> Option<String> {
         use crate::{Amount, Comparison};
-        if let Some(Effect::AddCounters {
-            objects: Objects::This,
-            kind,
-            ..
-        }) = previous
+        if let Some(kind) = previous.and_then(changes_own_counters)
             && let Condition::Compare(
                 Amount::Counters(Objects::This, counted),
                 Comparison::AtLeast,
                 Amount::Fixed(n),
             ) = condition
-            && *kind == counted
+            && kind == counted
             && n > 1
         {
             let many = super::super::words::how_many(Comparison::AtLeast, n);
@@ -479,4 +475,21 @@ fn gave_control(previous: Option<&Effect>) -> bool {
     if modifications.iter().any(|modification| {
         matches!(modification, Modification::ControlBy(player) if **player != Players::You)
     }))
+}
+
+/// The kind of counter that `effect` puts on this object, or lets a player choose to put on it
+/// or remove from it.
+fn changes_own_counters(effect: &Effect) -> Option<crate::CounterKind> {
+    match *effect {
+        Effect::AddCounters {
+            objects: Objects::This,
+            kind,
+            ..
+        } => Some(kind),
+        Effect::May { effect, .. } => changes_own_counters(effect),
+        Effect::Choice(crate::ChoiceEffect::OneOfBy { effects, .. }) => {
+            effects.iter().find_map(changes_own_counters)
+        }
+        _ => None,
+    }
 }

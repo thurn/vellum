@@ -18,6 +18,17 @@ was not found and fixed in the same session. Newest first.
   now keeps what a copy takes (`LastKnown::inherited`). No type makes a copy
   path pass it. Guard: scenarios on Cleaver Skaab and Mirage Phalanx that copy a
   departed token.
+- A permission to spend mana as any color "to activate this permanent's
+  abilities" (`Filter::OneOf(&Objects::This)`) applied to nothing: the two
+  readers of the rule matched the filter without the permanent that made it, so
+  the filter accepted no source. Guard: the Manascape Refractor scenario "red
+  mana pays the green of an ability it has from an opponent's land".
+
+- A permanent told to become a copy of the card a reveal-until stopped at
+  (`Objects::LastOfThose`), as Nascent Metamorph, did nothing. The list of
+  operands that may name a card in a library had `Objects::Those` only, and an
+  operand outside it is silently nothing. Guard: the scenario "attacking, it
+  becomes a copy of the creature the opponent reveals".
 
 - With several identical tokens sharing one slot, "whenever a creature you
   control attacks (or becomes tapped), put a +1/+1 counter on it" gave every

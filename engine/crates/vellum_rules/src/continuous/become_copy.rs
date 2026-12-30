@@ -220,7 +220,7 @@ fn copied_off_battlefield<L: Layout>(
     }
     if matches!(
         of,
-        Objects::Target(_) | Objects::Those | Objects::ExiledWithThis
+        Objects::Target(_) | Objects::Those | Objects::LastOfThose | Objects::ExiledWithThis
     ) {
         let s = run.state();
         // A card revealed on top of a library is copied there (see CR 701.20a).

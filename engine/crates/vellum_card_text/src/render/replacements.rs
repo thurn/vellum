@@ -453,7 +453,25 @@ impl Ctx {
                 }
                 let mut clauses = vec![super::copies::with_type_counters(copy, type_counters)];
                 if let Some(linked) = when_you_do {
-                    clauses.extend(self.reflexive_after(None, linked, true));
+                    // What that ability calls the object it carries is what was copied.
+                    let noun = self.noun(*of, Kind::Permanent).singular(Kind::Permanent);
+                    let copied = format!("the copied {noun}");
+                    let mut after: Vec<String> = Vec::new();
+                    let said = self.reflexive_after(None, linked, true);
+                    // A card copied where it lies stays "that card".
+                    let permanent = zone == Zone::Battlefield;
+                    for clause in said {
+                        let rest = clause.strip_prefix("that card ").filter(|_| permanent);
+                        match (after.last_mut(), rest) {
+                            // "Tap the copied creature and it doesn't untap ...".
+                            (Some(last), Some(rest)) => {
+                                *last = format!("{last} and it {rest}");
+                            }
+                            _ if permanent => after.push(clause.replacen("that card", &copied, 1)),
+                            _ => after.push(clause),
+                        }
+                    }
+                    clauses.extend(after);
                 }
                 clauses
             }

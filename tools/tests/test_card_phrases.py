@@ -195,6 +195,18 @@ class Phrases(unittest.TestCase):
             " draw three cards .",
         )
 
+    def test_a_counter_put_on_each_exiled_card_or_exiled_with_it(self) -> None:
+        self.assert_same_words(
+            "exile the top card of each player's library and put a fetch counter on each of them .",
+            "exile the top card of each player's library with a fetch counter on it .",
+        )
+
+    def test_a_copy_exception_that_says_it_has_or_has(self) -> None:
+        self.assert_same_words(
+            "except it's a wall in addition to its other types and has defender .",
+            "except it's a wall in addition to its other types and it has defender .",
+        )
+
     def test_that_many_cards_after_a_roll(self) -> None:
         self.assert_same_words(
             "roll a d20 . draw cards equal to the result .",

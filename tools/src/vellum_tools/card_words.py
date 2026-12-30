@@ -629,6 +629,14 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"(\beach of [\w ]*?)\btarget battles ?, creatures ?, and/or planeswalkers\b",
         r"\1targets",
     ),
+    # Cards that are exiled and then each get a counter are exiled with one.
+    (
+        r"(\bexile the top card of each player's library )and put (an? [\w+/-]+ counter)"
+        r" on each of them\b",
+        r"\1with \2 on it",
+    ),
+    # A copy's exceptions say what the object is and what it has, with "it" once or twice.
+    (r"(\bin addition to its other types and )it has\b", r"\1has"),
 ]
 PHRASES += card_phrases.GENERAL_PHRASES + card_offers.PHRASES + card_phrases.PHRASES
 

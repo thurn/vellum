@@ -4,6 +4,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use crate::CounterKind;
+use crate::effect::Condition;
 use crate::effect::Recipients;
 use crate::effect::{
     Amount, Effect, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, Objects, Players,
@@ -208,6 +209,47 @@ impl Ctx {
             "put the revealed cards on the bottom of your library in a random order"
         };
         clauses.push(put.to_owned());
+        Some(clauses)
+    }
+
+    /// "Target opponent reveals cards from the top of their library until they reveal a creature
+    /// card. [Something about that card]. Then that player puts all cards revealed this way on
+    /// the bottom of their library in a random order." The instruction between asks whether the
+    /// last card is what the reveal stops at, so that nothing happens in a library with none,
+    /// which the printed words leave unsaid (CR 608.2c).
+    pub(super) fn target_reveals_until_then_bottomed(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            reveal @ Effect::RevealUntil {
+                player: player @ Players::Target(_),
+                filter,
+                then: None,
+            },
+            Effect::If {
+                condition: Condition::Is(Objects::LastOfThose, stops),
+                then: about,
+                otherwise: None,
+            },
+            Effect::PutIntoLibrary {
+                objects: Objects::RevealedBy(of),
+                position: LibraryPosition::BottomRandom,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if stops != filter || *of != player {
+            return None;
+        }
+        let mut clauses = self.effect(reveal);
+        clauses.extend(self.effect(about));
+        clauses.push(
+            "then that player puts all cards revealed this way on the bottom of their library in \
+             a random order"
+                .to_owned(),
+        );
         Some(clauses)
     }
 
