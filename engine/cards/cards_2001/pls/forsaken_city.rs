@@ -37,21 +37,20 @@ pub static CARD: CardDef = Printed::ForsakenCity
 pub mod scenarios {
     use crate::prelude::*;
 
-
-
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "exiling a card at upkeep untaps Forsaken City",
-    )
-    .permanents(P0, &[Permanent::new(Card::ForsakenCity).tapped()])
-    .hand(P0, &[Prop::Vanilla])
-    .library(P0, &[Card::Swamp; 4])
-    .library(P1, &[Card::Swamp; 4])
-    .actions(&[
-        advance_to(3, TurnStep::Upkeep),
-        ME.tapped(Card::ForsakenCity, 1),
-        Resolve,
-        ME.yes(),
-        ME.has(Zone::Exile, Prop::Vanilla, 1),
-        ME.tapped(Card::ForsakenCity, 0),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("exiling a card at upkeep untaps Forsaken City")
+                .permanents(P0, &[Permanent::new(Card::ForsakenCity).tapped()])
+                .hand(P0, &[Prop::Vanilla])
+                .library(P0, &[Card::Swamp; 4])
+                .library(P1, &[Card::Swamp; 4])
+                .actions(&[
+                    advance_to(3, TurnStep::Upkeep),
+                    ME.tapped(Card::ForsakenCity, 1),
+                    Resolve,
+                    ME.yes(),
+                    ME.has(Zone::Exile, Prop::Vanilla, 1),
+                    ME.tapped(Card::ForsakenCity, 0),
+                ]),
+        ];
 }

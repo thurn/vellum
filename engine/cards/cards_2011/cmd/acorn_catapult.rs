@@ -13,12 +13,14 @@ use vellum_card::SpecIx;
 static SQUIRREL: CardDef = Token::SquirrelToken.card();
 
 pub static CARD: CardDef = Printed::AcornCatapult
-    .abilities(&[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
-        .target(&TargetSpec::any_target())
-        .effect(&sequence(&[
-            deal_damage_to_any_target(1),
-            create_tokens(Players::TargetOrController(SpecIx::new(0)), &SQUIRREL, 1),
-        ]))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
+            .target(&TargetSpec::any_target())
+            .effect(&sequence(&[
+                deal_damage_to_any_target(1),
+                create_tokens(Players::TargetOrController(SpecIx::new(0)), &SQUIRREL, 1),
+            ]))],
+    )
     .card()
     .creating(&[&SQUIRREL]);
 

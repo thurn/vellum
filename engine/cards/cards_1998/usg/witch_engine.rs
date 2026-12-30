@@ -28,7 +28,6 @@ pub static CARD: CardDef = Printed::WitchEngine
 pub mod scenarios {
     use crate::prelude::*;
 
-
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "the ability adds four black mana and gives Witch Engine to the targeted opponent",
     )

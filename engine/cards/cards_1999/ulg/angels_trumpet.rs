@@ -27,13 +27,15 @@ pub static CARD: CardDef = Printed::AngelsTrumpet
             condition: None,
             modifications: &[Modification::AddKeywords(Keywords::VIGILANCE)],
         }),
-        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer)).effect(&sequence(&[
-            Effect::Tap(IDLE),
-            Effect::DealDamage {
-                to: Recipients::Players(Players::ThatPlayer),
-                amount: Amount::Count(&Objects::Tapped),
-            },
-        ])),
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer)).effect(&sequence(
+            &[
+                Effect::Tap(IDLE),
+                Effect::DealDamage {
+                    to: Recipients::Players(Players::ThatPlayer),
+                    amount: Amount::Count(&Objects::Tapped),
+                },
+            ],
+        )),
     ])
     .card();
 

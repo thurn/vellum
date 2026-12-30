@@ -27,8 +27,6 @@ pub static CARD: CardDef = Printed::RainOfFilth
 pub mod scenarios {
     use crate::prelude::*;
 
-
-
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
         "a tapped land can be sacrificed for black mana after Rain of Filth resolves",
     )
