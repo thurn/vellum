@@ -29,9 +29,7 @@ pub static CARD: CardDef = Printed::TheSeaDevils
             )
             .until(Duration::EndOfTurn),
         )
-        .target(
-            &TargetSpec::permanent(Filter::Types(Types::CREATURE)).that_player_controls(),
-        )
+        .target(&TargetSpec::permanent(Filter::Types(Types::CREATURE)).that_player_controls())
         .effect(&Effect::DealDamageFrom {
             from: Objects::TriggeredOn,
             to: &Recipients::Permanents(target()),
@@ -50,33 +48,35 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         // The controller's own creature is no legal target: only the damaged player's is.
-        Scenario::new("The Sea Devils' Salamander deals its damage to the damaged player's creature")
-            .interaction(&[Card::HillGiant])
-            .permanents(
-                P0,
-                &[
-                    Permanent::new(DEVILS).counters(CounterKind::Lore, 2),
-                    Permanent::token(SALAMANDER),
-                    Permanent::new(Card::HillGiant),
-                ],
-            )
-            .battlefield(P1, &[Card::GrizzlyBears, Card::Island])
-            .library(P0, &[Card::Forest, Card::Forest])
-            .library(P1, &[Card::Forest, Card::Forest])
-            .actions(&[
-                ME.done_attacking(),
-                advance_to(2, TurnStep::PrecombatMain),
-                THEM.passes(),
-                THEM.done_attacking(),
-                advance_to(3, TurnStep::PrecombatMain),
-                Resolve,
-                ME.passes(),
-                ME.attacks_with(SALAMANDER),
-                ME.done_attacking(),
-                advance_to(3, TurnStep::CombatDamage),
-                Resolve,
-                THEM.controls(Card::GrizzlyBears, 0),
-                ME.controls(Card::HillGiant, 1),
-            ]),
+        Scenario::new(
+            "The Sea Devils' Salamander deals its damage to the damaged player's creature",
+        )
+        .interaction(&[Card::HillGiant])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(DEVILS).counters(CounterKind::Lore, 2),
+                Permanent::token(SALAMANDER),
+                Permanent::new(Card::HillGiant),
+            ],
+        )
+        .battlefield(P1, &[Card::GrizzlyBears, Card::Island])
+        .library(P0, &[Card::Forest, Card::Forest])
+        .library(P1, &[Card::Forest, Card::Forest])
+        .actions(&[
+            ME.done_attacking(),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.passes(),
+            THEM.done_attacking(),
+            advance_to(3, TurnStep::PrecombatMain),
+            Resolve,
+            ME.passes(),
+            ME.attacks_with(SALAMANDER),
+            ME.done_attacking(),
+            advance_to(3, TurnStep::CombatDamage),
+            Resolve,
+            THEM.controls(Card::GrizzlyBears, 0),
+            ME.controls(Card::HillGiant, 1),
+        ]),
     ];
 }

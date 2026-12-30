@@ -26,11 +26,7 @@ pub static CARD: CardDef = Printed::NyssaOfTraken
             when: When::AsUsual,
         }),
         whenever_attacks(&sequence(&[
-            choose_any_number(
-                you(),
-                FODDER,
-                Prompt::new(Purpose::Sacrifice),
-            ),
+            choose_any_number(you(), FODDER, Prompt::new(Purpose::Sacrifice)),
             sacrifice(those()),
             reflexive_carrying(Condition::Did, 2, &Amount::Count(&Objects::Those)),
         ])),
