@@ -541,6 +541,7 @@ impl Amount {
             | Amount::ManaSymbols { objects, .. }
             | Amount::ChosenColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
+            | Amount::GreatestExiledThisTurn(objects)
             | Amount::CreatureTypesOf(objects)
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
@@ -628,6 +629,15 @@ impl Condition {
             | Condition::IsPlayer(first, second) => {
                 first.walk(visit);
                 second.walk(visit);
+            }
+            Condition::AttackedPlayerThisTurnWith {
+                attacker,
+                filter,
+                defender,
+            } => {
+                attacker.walk(visit);
+                filter.walk(visit);
+                defender.walk(visit);
             }
             Condition::CastSpellThisTurn(players, filter)
             | Condition::AttackedWith(players, filter)

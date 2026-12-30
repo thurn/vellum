@@ -116,6 +116,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::AttackedPlayerThisTurnWith { .. }
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }

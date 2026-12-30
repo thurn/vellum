@@ -102,6 +102,15 @@ pub(super) fn defined<L: Layout>(
             usize::try_from(s.attacks_this_turn(read_member(member)).to_i64())
                 .map_err(|_| Full::here())?
         }
+        // "The greatest number noted for it this turn", of the permanent with the ability.
+        Amount::GreatestExiledThisTurn(Objects::This) => {
+            use vellum_kernel::Number as _;
+            let noted = by.at.map_or(0, |at| {
+                s.greatest_exiled(s.object_ref(s.battlefield()[at]))
+                    .to_i64()
+            });
+            usize::try_from(noted).map_err(|_| Full::here())?
+        }
         // "For each point of bushido it has", of each permanent the ability affects.
         Amount::BushidoPoints(Objects::Those) => bushido_points(s, t, by, member)?,
         // "The number of [kind] counters on it", of each permanent the ability affects.
@@ -506,6 +515,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::DamageTakenFromThisTurn { .. }
         | Amount::DamageBySourceThisTurn(_)
         | Amount::AttacksThisTurn(_)
+        | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
         | Amount::CrewersThisTurn

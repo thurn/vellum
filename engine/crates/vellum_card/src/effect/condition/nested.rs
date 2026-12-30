@@ -89,6 +89,7 @@ impl Condition {
                 | Condition::AttackedYouThisCombat(_)
                 | Condition::HigherLifeThanAnotherOpponent(_)
                 | Condition::AttackedPlayerThisTurn { .. }
+                | Condition::AttackedPlayerThisTurnWith { .. }
                 | Condition::During { .. }
                 | Condition::FirstOfTurn(_)
                 | Condition::StartingPlayer(_)

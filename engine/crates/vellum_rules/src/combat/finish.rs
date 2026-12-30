@@ -237,6 +237,18 @@ pub(super) fn announce_attack<L: Layout>(
         s.note_attackers_matching(t, s.turn().active(), attackers)?;
         layers::refresh(s, t, sink)?;
     }
+    // What kind of creature attacked is read with the effects on attacking creatures up to date.
+    if t.can(Capability::AttackedPlayersWith) {
+        layers::refresh(s, t, sink)?;
+        for i in 0..s.battlefield().len() {
+            let slot = s.battlefield()[i];
+            if attackers.contains(slot)
+                && let Some(AttackTarget::Player(player)) = s.object(slot).attack_target()
+            {
+                s.note_attacked_with(t, slot, player)?;
+            }
+        }
+    }
     if t.can(Capability::CombatDeclarations) {
         for i in 0..s.battlefield().len() {
             let slot = s.battlefield()[i];

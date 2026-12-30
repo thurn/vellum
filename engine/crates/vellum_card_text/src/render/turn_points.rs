@@ -171,6 +171,39 @@ impl Ctx {
         format!("{who} {verb} {whom} {turn}")
     }
 
+    /// "They were attacked this turn by an Assassin you controlled"
+    /// ([`crate::Condition::AttackedPlayerThisTurnWith`]).
+    pub(super) fn attacked_player_with(
+        &mut self,
+        attacker: Players,
+        filter: Filter,
+        defender: Players,
+        holds: bool,
+    ) -> String {
+        let (whom, plural) = match defender {
+            Players::ThatPlayer => ("they".to_owned(), true),
+            Players::You => ("you".to_owned(), true),
+            Players::EachOpponent => ("an opponent".to_owned(), false),
+            Players::EachPlayer => ("a player".to_owned(), false),
+            _ => (self.player(defender), false),
+        };
+        let were = match (plural, holds) {
+            (true, true) => "were",
+            (true, false) => "weren't",
+            (false, true) => "was",
+            (false, false) => "wasn't",
+        };
+        let creature = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let who = match attacker {
+            Players::EachOpponent => "an opponent".to_owned(),
+            Players::EachPlayer => "a player".to_owned(),
+            _ => self.player(attacker),
+        };
+        format!("{whom} {were} attacked this turn by {creature} {who} controlled")
+    }
+
     /// "You've done all four this turn", of the four ways of bending the ability named before
     /// ([`crate::Condition::BentAll`]).
     pub(super) fn done_all_four(&mut self, players: Players, holds: bool) -> String {

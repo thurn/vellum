@@ -24,6 +24,7 @@ impl Scope<'_> {
             | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
+            | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
             | Amount::ColorsSpent
@@ -585,6 +586,14 @@ impl Scope<'_> {
             {
                 Ok(())
             }
+            Amount::GreatestExiledThisTurn(objects @ Objects::This)
+                if matches!(self.ability.kind(), crate::AbilityKind::Static) =>
+            {
+                self.objects(objects)
+            }
+            Amount::GreatestExiledThisTurn(_) => Err(Malformed::NotYet(
+                "Amount::GreatestExiledThisTurn outside what a static ability says of its own permanent",
+            )),
             Amount::BushidoPoints(_) => Err(Malformed::NotYet(
                 "Amount::BushidoPoints outside what a static ability changes of each permanent",
             )),

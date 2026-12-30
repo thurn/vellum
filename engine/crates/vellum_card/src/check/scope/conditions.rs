@@ -173,6 +173,11 @@ impl Scope<'_> {
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 both(self.players(attacker), self.players(defender))
             }
+            Condition::AttackedPlayerThisTurnWith {
+                attacker,
+                filter,
+                defender,
+            } => both(self.history(attacker, filter), self.players(defender)),
             Condition::EnteredThisTurnUnder {
                 players, filter, ..
             }

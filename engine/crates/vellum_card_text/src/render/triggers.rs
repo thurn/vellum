@@ -514,7 +514,9 @@ impl Ctx {
                 "whenever one or more opponents lose life".to_owned()
             }
             // Several opponents may lose, one after another.
-            TriggerEvent::PlayerLoses if trigger.whose == Players::EachOpponent => {
+            TriggerEvent::PlayerLoses
+                if matches!(trigger.whose, Players::EachOpponent | Players::EachPlayer) =>
+            {
                 format!("whenever {} the game", player_verb("lose"))
             }
             TriggerEvent::PlayerLoses => format!("when {} the game", player_verb("lose")),

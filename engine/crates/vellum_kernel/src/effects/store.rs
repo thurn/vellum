@@ -148,6 +148,10 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::TurnFact(super::damage_sources::TurnFact::DamageTakenFrom(_, amount)) => {
                     fits_number::<M::Count>("damage dealt this turn", amount.to_i64())?;
                 }
+                Payload::TurnFact(
+                    super::damage_sources::TurnFact::GreatestExiled(_, number)
+                    | super::damage_sources::TurnFact::Attacked(.., number),
+                ) => fits_number::<M::Count>("what is noted this turn", number.to_i64())?,
                 Payload::Prevent(super::Shield {
                     limit: super::ShieldLimit::Next(left),
                     ..
@@ -600,6 +604,7 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
                     | super::damage_sources::TurnFact::Enlisted(_)
                     | super::damage_sources::TurnFact::CouldAttack(_)
                     | super::damage_sources::TurnFact::TurnedUp(_)
+                    | super::damage_sources::TurnFact::Attacked(..)
             )
             | Payload::SpellCast(_)
             | Payload::SpellResolved(_)

@@ -602,6 +602,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::DamageToPlayersBySource.bit() | Capability::DealtDamageThisTurn.bit()
         }
         Node::Amount(Amount::DamageBySourceThisTurn(_)) => Capability::DamageBySource.bit(),
+        Node::Amount(Amount::GreatestExiledThisTurn(_)) => Capability::NotesExiled.bit(),
+        Node::Condition(Condition::AttackedPlayerThisTurnWith { .. }) => {
+            Capability::AttackedPlayersWith.bit()
+        }
         Node::Amount(Amount::GreatestDamageThisTurn) => Capability::GreatestDamage.bit(),
         Node::Amount(Amount::AttacksThisTurn(_))
         | Node::Players(Players::AttackedByThisTurn(_)) => Capability::RemembersAttacks.bit(),

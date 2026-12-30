@@ -255,6 +255,12 @@ impl Ctx {
     ) -> String {
         let whose = possessive(who);
         match (power, toughness) {
+            // What notes the numbers is a paragraph of its own.
+            (Some(power @ Amount::GreatestExiledThisTurn(_)), None) => format!(
+                "note the mana value of each card as it's put into exile.\n{} power is equal to {}",
+                capitalized(&whose),
+                self.amount(*power)
+            ),
             (Some(power), None) => format!("{whose} power is equal to {}", self.amount(*power)),
             (None, Some(toughness)) => {
                 format!("{whose} toughness is equal to {}", self.amount(*toughness))

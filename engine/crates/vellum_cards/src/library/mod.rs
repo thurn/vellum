@@ -485,6 +485,7 @@ mod turn_damage_and_discards;
 pub mod turn_facts;
 mod turn_firsts;
 pub mod turn_history;
+mod turn_notes;
 pub mod turn_records;
 pub mod turn_totals;
 mod turn_up_events;

@@ -174,6 +174,11 @@ impl Ctx {
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 self.attacked_player(attacker, defender, false)
             }
+            Condition::AttackedPlayerThisTurnWith {
+                attacker,
+                filter,
+                defender,
+            } => self.attacked_player_with(attacker, *filter, defender, false),
             Condition::During { turn, point } => format!("it isn't {}", self.during(turn, point)),
             Condition::FirstOfTurn(step) => format!("it isn't {}", first_of_turn(step)),
             Condition::StartingPlayer(players) => {

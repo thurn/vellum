@@ -19551,5 +19551,27 @@
       "resulting total cost becomes 'locked in.' If effects would change the ",
       "total cost after this time, they have no effect.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Bell Borca, Spectral Sergeant",
+    "scenario": [
+      "Bell Borca exiled and returned has not noted its own mana value"
+    ],
+    "reason": [
+      "Forge stores the noted number as a variable of the card. Bell Borca ",
+      "notes its own mana value of 4 as Cloudshift exiles it, and the ",
+      "permanent that returns still has it."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/StoreSVarEffect",
+      ".java#resolve"
+    ],
+    "cr": [
+      "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An ",
+      "object that moves from one zone to another becomes a new object with ",
+      "no memory of, or relation to, its previous existence. This rule has ",
+      "the following exceptions.\""
+    ]
   }
 ]

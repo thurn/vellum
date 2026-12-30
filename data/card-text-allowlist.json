@@ -21479,5 +21479,26 @@
     ],
     "extra": [],
     "order": "exile, look, play -> exile, play"
+  },
+  "Tobias, Doomed Conqueror": {
+    "reason": "wording",
+    "note": "A creature you controlled that died this turn is one that died under your control: both ask who controlled it as it left the battlefield.",
+    "missing": [
+      "controlled",
+      "you"
+    ],
+    "extra": [
+      "control",
+      "your"
+    ]
+  },
+  "Xyris, the Writhing Storm": {
+    "reason": "wording",
+    "note": "You and that player each drawing that many cards is you drawing them and then that player, the order in which the rules make them draw on your turn.",
+    "missing": [
+      "you"
+    ],
+    "extra": [],
+    "order": "deal, draw -> deal, draw, draw"
   }
 }

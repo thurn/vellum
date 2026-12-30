@@ -155,6 +155,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::AttackedPlayerThisTurnWith { .. }
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
@@ -251,6 +252,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::AttackedPlayerThisTurnWith { .. }
         | Condition::During { .. }
         | Condition::MeldPair(_)
         | Condition::Token(_)
@@ -620,6 +622,7 @@ pub fn holds<L: Layout>(
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::AttackedPlayerThisTurnWith { .. }
         | Condition::MeldPair(_)
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)

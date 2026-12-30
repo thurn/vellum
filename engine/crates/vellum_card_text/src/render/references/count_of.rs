@@ -509,6 +509,7 @@ impl Ctx {
             | Amount::DamageTakenFromThisTurn { .. }
             | Amount::DamageBySourceThisTurn(_)
             | Amount::AttacksThisTurn(_)
+            | Amount::GreatestExiledThisTurn(_)
             | Amount::TimesMutated(_)
             | Amount::CastsOfCommander(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)

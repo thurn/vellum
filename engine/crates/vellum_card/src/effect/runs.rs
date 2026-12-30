@@ -353,6 +353,21 @@ impl Ability {
         })
     }
 
+    /// Whether this ability has its permanent note the mana value of each card put into exile, for
+    /// the power it gives it ([`super::Amount::GreatestExiledThisTurn`]).
+    pub fn notes_exiled(&self) -> bool {
+        let mut notes = false;
+        if self.layer().is_some() {
+            self.walk(&mut |node| {
+                notes |= matches!(
+                    node,
+                    crate::Node::Amount(super::Amount::GreatestExiledThisTurn(_))
+                );
+            });
+        }
+        notes
+    }
+
     /// Whether this ability records or reads a linked player on its source.
     pub fn links_player(&self) -> bool {
         self.runs_effect(&|effect| {

@@ -64,6 +64,7 @@ pub use state_based::move_state_based;
 pub(crate) use state_based::move_with_exile;
 mod linked;
 mod moved_triggers;
+mod noted_exile;
 mod returning;
 use moved_triggers::zone_change;
 pub(crate) use returning::{return_may_ask, return_waiting};
@@ -460,6 +461,13 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     };
     // The objects whose counters go with them, read while the layer results still stand.
     let keepers = kept_counters::keepers(s, t, moves.iter().map(|each| (each.0, each.2)));
+    // The permanents that note what the batch exiles, read from their abilities before the tallies
+    // below may make the layer results stale.
+    let exiling = if t.can(Capability::NotesExiled) {
+        noted_exile::before(s, t, moves.as_slice(), sink.exiling_face_down)
+    } else {
+        None
+    };
     // Revolt, void, morbid, descend and the counts of sacrifices and discards read pre-move controllers and types
     // before any tally write marks `derived_dirty` for a static ability that reads a tally in
     // layers. One AND and four
@@ -613,7 +621,10 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if t.can(Capability::Battles) && !arrived.is_empty() {
         crate::combat::battles::protect_arrivals(s, t, sink, arrived.as_slice())?;
     }
-    // Preparing arrivals, noting graveyard piles, or choosing a protector can dirty derived
+    if let Some(exiling) = exiling {
+        noted_exile::note(s, t, &exiling)?;
+    }
+    // Preparing arrivals, noting exiled cards or graveyard piles, or choosing a protector can dirty derived
     // results that trigger matching reads.
     if s.is_derived_stale() {
         refresh_before_triggers(s, t, sink)?;

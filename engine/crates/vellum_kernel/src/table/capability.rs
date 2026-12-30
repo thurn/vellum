@@ -443,4 +443,12 @@ with_first_capabilities! {
     /// A card counts the players attacked this combat ([`Amount::PlayersAttacked`]), so a trigger
     /// on one creature's attack records how many there are where its ability asks.
     CountsPlayersAttacked = 382,
+    /// A permanent's power is the greatest mana value it noted this turn
+    /// ([`Amount::GreatestExiledThisTurn`]), so each card put into exile is noted for it
+    /// ([`crate::State::note_exiled_mana_value`]).
+    NotesExiled = 328,
+    /// A card asks whom a player attacked this turn with a creature of a kind
+    /// ([`Condition::AttackedPlayerThisTurnWith`]), so the declaration of attackers notes it
+    /// ([`crate::State::note_attacked_with`]).
+    AttackedPlayersWith = 329,
 }

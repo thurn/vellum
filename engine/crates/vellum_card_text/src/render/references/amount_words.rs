@@ -125,6 +125,9 @@ impl Ctx {
                 "the amount of damage {} has dealt this turn",
                 self.this_word()
             ),
+            Amount::GreatestExiledThisTurn(_) => {
+                "the greatest number noted for it this turn".to_owned()
+            }
             Amount::AttacksThisTurn(objects) => {
                 format!(
                     "the number of times {} attacked this turn",

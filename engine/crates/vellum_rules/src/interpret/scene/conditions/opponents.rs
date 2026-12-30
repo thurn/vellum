@@ -12,11 +12,23 @@ use crate::state::Count;
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether `condition` holds: [`Condition::AttackedYouLastTurn`],
-    /// [`Condition::AttackedYouThisCombat`] or [`Condition::HigherLifeThanAnotherOpponent`]. No
-    /// other one does.
+    /// [`Condition::AttackedYouThisCombat`] or [`Condition::HigherLifeThanAnotherOpponent`], or
+    /// [`Condition::AttackedPlayerThisTurnWith`] of any players. No other one does.
     #[cold]
     #[inline(never)]
     pub(super) fn of_opponents(&self, condition: Condition) -> bool {
+        // See CR 508.6. Noted as attackers were declared (`State::note_attacked_with`).
+        if let Condition::AttackedPlayerThisTurnWith {
+            attacker,
+            filter,
+            defender,
+        } = condition
+        {
+            let defenders = self.players(defender);
+            return self.players(attacker).any(|player| {
+                defenders.any(|other| self.s.attacked_player_with(self.t, player, filter, other))
+            });
+        }
         let you = self.you();
         if let Condition::HigherLifeThanAnotherOpponent(players) = condition {
             let opponents = self.s.opponents_of(you);

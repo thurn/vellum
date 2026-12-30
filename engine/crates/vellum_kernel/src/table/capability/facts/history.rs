@@ -128,7 +128,8 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 
 /// What the cards of `defs` ask about what happened earlier in the turn: the filters of the
 /// spells cast ([`Condition::CastSpellThisTurn`], [`Condition::FirstCastThisTurn`]), of the
-/// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`]), of the sources that dealt a player combat
+/// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`],
+/// [`Condition::AttackedPlayerThisTurnWith`]), of the sources that dealt a player combat
 /// damage ([`Condition::DealtCombatDamageBy`], [`Condition::DealtCombatDamageWith`],
 /// [`Condition::DealtCombatDamageWithTypeOfThis`]), of the permanents that entered
 /// ([`Condition::EnteredThisTurnUnder`], [`Condition::EnteredLastTurnUnder`]) and of those sacrificed
@@ -166,7 +167,8 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             }
             Node::Condition(
                 &(Condition::AttackedWith(_, filter)
-                | Condition::AttackedWithThisCombat(_, filter)),
+                | Condition::AttackedWithThisCombat(_, filter)
+                | Condition::AttackedPlayerThisTurnWith { filter, .. }),
             ) => {
                 add(&mut found.attack, filter);
             }

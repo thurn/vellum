@@ -137,6 +137,7 @@ impl Amount {
             | Amount::ManaSymbols { objects, .. }
             | Amount::ChosenColorsOf(objects)
             | Amount::AttacksThisTurn(objects)
+            | Amount::GreatestExiledThisTurn(objects)
             | Amount::CreatureTypesOf(objects) => objects.needs_a_resolution(),
         }
     }

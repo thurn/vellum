@@ -385,7 +385,7 @@ impl<L: Layout> State<L> {
     /// The bits of the filters of `filters` that accept the object in `slot`, for `player`.
     #[cold]
     #[inline(never)]
-    pub(super) fn kinds_accepting(
+    pub(crate) fn kinds_accepting(
         &self,
         t: &GameTable,
         filters: &[&Filter],

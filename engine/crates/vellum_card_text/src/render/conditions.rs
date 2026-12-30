@@ -321,6 +321,11 @@ impl Ctx {
             Condition::AttackedPlayerThisTurn { attacker, defender } => {
                 self.attacked_player(attacker, defender, true)
             }
+            Condition::AttackedPlayerThisTurnWith {
+                attacker,
+                filter,
+                defender,
+            } => self.attacked_player_with(attacker, *filter, defender, true),
             Condition::During {
                 turn: Some(players),
                 point: TurnPoint::Phase(TurnPhase::Main),

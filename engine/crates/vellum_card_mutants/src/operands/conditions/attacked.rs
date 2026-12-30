@@ -4,6 +4,8 @@
 use vellum_card::{Condition, Players};
 
 use super::super::super::Neighbours;
+use super::super::super::targets::Scope;
+use super::history::history_parts;
 use super::player_condition;
 
 /// `condition` of other players.
@@ -24,6 +26,26 @@ pub(super) fn of(
             let who = |attacker| Condition::AttackedPlayerThisTurn { attacker, defender };
             let whom = |defender| Condition::AttackedPlayerThisTurn { attacker, defender };
             let mut out = player_condition(attacker, who, rebuild, valid);
+            out.extend(player_condition(defender, whom, rebuild, valid));
+            return out;
+        }
+        // As above, or a creature of another kind.
+        Condition::AttackedPlayerThisTurnWith {
+            attacker,
+            filter,
+            defender,
+        } => {
+            let who = |attacker, filter| Condition::AttackedPlayerThisTurnWith {
+                attacker,
+                filter,
+                defender,
+            };
+            let whom = |defender| Condition::AttackedPlayerThisTurnWith {
+                attacker,
+                filter,
+                defender,
+            };
+            let mut out = history_parts(attacker, filter, who, Scope::Battlefield, rebuild, valid);
             out.extend(player_condition(defender, whom, rebuild, valid));
             return out;
         }

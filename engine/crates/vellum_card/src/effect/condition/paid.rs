@@ -55,9 +55,10 @@ impl Condition {
                 None => false,
             },
             Condition::IsPlayer(who, among) => who.names_paid() || among.names_paid(),
-            Condition::AttackedPlayerThisTurn { attacker, defender } => {
-                attacker.names_paid() || defender.names_paid()
-            }
+            Condition::AttackedPlayerThisTurn { attacker, defender }
+            | Condition::AttackedPlayerThisTurnWith {
+                attacker, defender, ..
+            } => attacker.names_paid() || defender.names_paid(),
             Condition::PlayerCastSameNameThisTurn(players, objects) => {
                 players.names_paid() || objects.names_paid()
             }

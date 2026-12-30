@@ -142,6 +142,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::AttackedYouThisCombat(_)
         | Condition::HigherLifeThanAnotherOpponent(_)
         | Condition::AttackedPlayerThisTurn { .. }
+        | Condition::AttackedPlayerThisTurnWith { .. }
         | Condition::MeldPair(_)
         | Condition::SacrificedThisTurn(..)
         | Condition::DealtExcessDamage(_)

@@ -36,7 +36,10 @@ pub fn exile_face_down_by<L: Layout>(
         before.push((s.object_ref(slot), s.who_knows(slot), from_hand));
         before
     });
-    super::move_all_by(game, player, cards, Zone::Exile, reason)?;
+    game.sink.exiling_face_down = true;
+    let moved = super::move_all_by(game, player, cards, Zone::Exile, reason);
+    game.sink.exiling_face_down = false;
+    moved?;
     for (card, knew, from_hand) in before {
         let s = &mut *game.state;
         if !s.is_current(card) && s.object(card.slot).zone() == Zone::Exile {
