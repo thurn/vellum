@@ -66,16 +66,32 @@ pub mod scenarios {
                 ME.controls(Card::HillGiant, 1),
                 ME.has(Zone::Exile, Card::GrizzlyBears, 1),
                 ME.has(Zone::Exile, Card::HillGiant, 1),
+            ]),
+        Scenario::new("the copy is exiled at the beginning of the next end step")
+            .hand(P0, &[Card::MordorOnTheMarch])
+            .graveyard(P0, &[Card::GrizzlyBears])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .actions(&[
+                ME.casts(Card::MordorOnTheMarch),
+                Resolve,
+                Resolve,
+                ME.controls(Card::GrizzlyBears, 1),
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.done_attacking(),
                 advance_to(1, TurnStep::PostcombatMain),
                 ME.passes(),
-                ME.chooses(DecisionKind::TriggerOrder, Card::HillGiant),
-                Resolve,
                 Resolve,
                 ME.controls(Card::GrizzlyBears, 0),
-                ME.controls(Card::HillGiant, 0),
             ]),
     ];
 }

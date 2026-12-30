@@ -96,6 +96,16 @@ pub mod scenarios {
                 ME.controls(Card::GloriousAnthem, 1),
                 ME.controls(Card::SolRing, 0),
             ]),
+        Scenario::new("with nothing else to copy the Court asks nothing")
+            .battlefield(P0, &[Card::CourtOfVantress])
+            .library(P0, &[Card::Island, Card::Island])
+            .library(P1, &[Card::Island, Card::Island])
+            .actions(&[
+                advance_to(2, TurnStep::End),
+                THEM.passes(),
+                Resolve,
+                ME.controls(Card::CourtOfVantress, 1),
+            ]),
         Scenario::new("a target destroyed in response copies nothing")
             .interaction(&[Card::Disenchant, Card::SolRing])
             .hand(P0, &[Card::Disenchant])

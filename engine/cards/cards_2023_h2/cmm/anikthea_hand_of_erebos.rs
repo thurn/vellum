@@ -8,6 +8,7 @@
 //! graveyard. Create a token that's a copy of that card, except it's a 3/3 black Zombie creature in
 //! addition to its other types.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = sequence(&[

@@ -7,6 +7,7 @@
 //! that's a copy of that creature, except it's a 1/1 Food Golem artifact creature in addition to
 //! its other types and it has "{2}, {T}, Sacrifice this token: You gain 3 life."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

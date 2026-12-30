@@ -5,6 +5,7 @@
 //! Whenever a nontoken creature an opponent controls enters this turn, create a token that's a copy
 //! of that creature.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
