@@ -8,6 +8,7 @@
 //! • Gather Your Courage — Target creature gets +5/+5 and gains indestructible until end of turn.
 //! All creatures your opponents control able to block that creature this turn do so.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
