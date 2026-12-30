@@ -180,6 +180,7 @@ impl Router {
         let shown = shown.map(|prompt| prompts::Shown {
             prompt,
             suggesting: self.suggesting.now,
+            browser_hidden: self.browser_hidden,
             source: self.source,
             view: latest,
             carried: self.carried,
@@ -188,6 +189,7 @@ impl Router {
         let was = was.map(|prompt| prompts::Shown {
             prompt,
             suggesting: self.suggesting.was,
+            browser_hidden: self.presented_hidden,
             source: self.was_source,
             view: latest,
             carried: self.was_carried,

@@ -36,7 +36,7 @@ pub use throw::Throw;
 pub use yes_no::YesNo;
 
 use vellum_protocol::prompt::{
-    ButtonId, ButtonKind, Marked, PartName, PromptButton, PromptView, Purpose, ShapeBody,
+    ButtonId, ButtonKind, Marked, PartName, PlaceName, PromptButton, PromptView, Purpose, ShapeBody,
 };
 use vellum_protocol::protocol::{ObjectId, PlayerView, Side, ZoneName};
 use vellum_protocol::script::{Arrow, Mark, OwnStep, OwnTimings, StepTiming, Subject, Verb};
@@ -87,6 +87,8 @@ use kit_ui::input::FaceId;
 pub struct Shown<'a> {
     pub prompt: &'a PromptView,
     pub suggesting: bool,
+    /// Whether the player has put the tray away to inspect the battlefield.
+    pub(super) browser_hidden: bool,
     pub source: Option<ObjectId>,
     pub view: Option<&'a PlayerView>,
     pub carried: Option<ObjectId>,
@@ -234,12 +236,16 @@ pub(crate) fn picked_pile(prompt: &PromptView) -> Option<ObjectId> {
     .then_some(top)
 }
 
-/// Whether the marks of `prompt` stay on the table while its chooser is put aside. A chooser of
-/// modes marks nothing that can be pressed, only the permanent it is about, which the player puts
-/// the chooser aside to look at.
+/// A modal chooser or a choice of a combat pile marks the permanent the player
+/// may put the chooser aside to inspect.
 #[must_use]
 pub fn keeps_marks(prompt: &PromptView) -> bool {
     modal_selection(prompt).is_some()
+        || matches!(
+            &prompt.body,
+            ShapeBody::Mode { piles, .. }
+                if piles.first().is_some_and(|pile| pile.place == Some(PlaceName::LeftPile))
+        )
 }
 
 fn modal_selection(prompt: &PromptView) -> Option<&vellum_protocol::prompt::ModeSelection> {

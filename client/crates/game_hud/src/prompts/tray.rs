@@ -409,7 +409,11 @@ pub(super) fn own<'s, I>(
 /// Lifts the cards `shown` holds up into the tray (sorted, where a tray was up already) or
 /// lets those `was` held go, as one step of `steps`, where the two hold up different cards.
 pub(super) fn lift<'s>(shown: Option<Shown<'s>>, was: Option<Shown<'s>>, steps: &mut Steps) {
-    let piles = |prompt: Option<Shown<'s>>| prompt.and_then(|shown| Piles::of(shown.prompt));
+    let piles = |prompt: Option<Shown<'s>>| {
+        prompt
+            .filter(|shown| !shown.browser_hidden)
+            .and_then(|shown| Piles::of(shown.prompt))
+    };
     let (now, then) = (piles(shown), piles(was));
     if now != then {
         steps.tray(if now.is_none() {

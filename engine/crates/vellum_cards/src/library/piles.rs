@@ -6,13 +6,14 @@
 //! [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
 
 use vellum_engine::{DecisionKind, Zone};
-use vellum_scenario::{Action, P0, Pick, Scenario};
+use vellum_scenario::{Action, P0, P1, Pick, Scenario};
 use vellum_scenario_types::{ME, Player, Resolve, THEM};
 
 use crate::names;
 
 const WAVE: &str = names::GENESIS_WAVE;
 const CURATOR: &str = names::CURATOR_OF_DESTINIES;
+const FACT: &str = names::FACT_OR_FICTION;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const GIANT: &str = names::HILL_GIANT;
 /// A card that is no permanent.
@@ -163,4 +164,37 @@ pub const CURATORS: &[Scenario] = &[
         ]),
 ];
 
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(WAVE, WAVES), (CURATOR, CURATORS)];
+/// The opponent divides only the five revealed cards. The caster chooses which pile to keep.
+const FACTS: &[Scenario] = &[
+    Scenario::new("Fact or Fiction shows both piles of revealed cards")
+        .battlefield(P0, &[names::ISLAND; 4])
+        .hand(P0, &[FACT, names::MOUNTAIN])
+        .hand(P1, &[names::FOREST])
+        .library(
+            P0,
+            &[
+                BEARS,
+                SPELL,
+                names::PLAINS,
+                GIANT,
+                names::SWAMP,
+                names::FOREST,
+            ],
+        )
+        .actions(&[
+            ME.casts(FACT),
+            Resolve,
+            THEM.picks_up_to(BEARS),
+            THEM.picks_up_to(SPELL),
+            THEM.done_picking(),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+            ME.has(Zone::Hand, BEARS, 1),
+            ME.has(Zone::Hand, SPELL, 1),
+            ME.has_cards(Zone::Hand, 3),
+            ME.has_cards(Zone::Graveyard, 4),
+            ME.library_top(&[names::FOREST]),
+        ]),
+];
+
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(WAVE, WAVES), (CURATOR, CURATORS), (FACT, FACTS)];
