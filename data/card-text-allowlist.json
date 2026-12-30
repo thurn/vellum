@@ -4183,7 +4183,7 @@
   },
   "Invoke the Ancients": {
     "reason": "wording",
-    "note": "The controller chooses a counter for each of the two tokens in turn, which is \"your choice\" for each of them.",
+    "note": "The controller chooses a counter for each of the two tokens in turn, and the renderer says the two tokens as those cards.",
     "missing": [],
     "extra": [
       "card"
