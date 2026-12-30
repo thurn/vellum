@@ -19761,16 +19761,13 @@
   },
   "Sash and Waistcoat, Unmen": {
     "reason": "wording",
-    "note": "The renderer writes \"that's attacking one of your opponents attacks, until end of combat\" and splits \"only as a sorcery\" into its own sentence, which matches the trigger filter, duration, and activation restriction.",
-    "missing": [
-      "but"
-    ],
+    "note": "The renderer describes the face-down creature as attacking one of your opponents in the trigger's subject, and its blocking restriction lasts until the end of that combat.",
+    "missing": [],
     "extra": [
       "attacking",
       "end",
       "until"
-    ],
-    "order": "manifest, activate -> manifest, activate, activate"
+    ]
   },
   "The Weaver King": {
     "reason": "wording",
