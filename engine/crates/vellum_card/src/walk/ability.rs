@@ -406,6 +406,7 @@ impl Ability {
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::SkipExtraTurn
                 | Rewrite::SplitOpponentDraw
+                | Rewrite::DrawFromBottom
                 | Rewrite::ExileAndTakeTurn
                 | Rewrite::RemoveCounterToUntap(_)
                 | Rewrite::Instead

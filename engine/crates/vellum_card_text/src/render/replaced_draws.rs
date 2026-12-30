@@ -39,6 +39,20 @@ impl Ctx {
         )
     }
 
+    /// "You draw cards from the bottom of your library rather than the top."
+    pub(super) fn drawn_from_bottom(&mut self, ability: &Ability, players: Players) -> String {
+        let (who, draw, whose) = match players {
+            Players::You => ("you".to_owned(), "draw", "your"),
+            players => (self.would_draw(players), "draws", "their"),
+        };
+        let condition = ability
+            .condition()
+            .map_or_default(|&c| format!("as long as {}, ", self.condition(c)));
+        format!(
+            "{condition}{who} {draw} cards from the bottom of {whose} library rather than the top"
+        )
+    }
+
     /// "If [player] would draw a card", including any restriction on which draws it replaces.
     pub(super) fn replaced_draw(
         &mut self,

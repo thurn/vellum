@@ -1,7 +1,7 @@
 //! Abilities that trigger on what happens to each token of a stack of alike ones: each token is a
 //! permanent of its own, so it triggers them for itself.
 
-use vellum_card::KeywordEffect;
+use vellum_card::{KeywordEffect, Recipients};
 use vellum_card::effect::build::{fight, this, transform};
 
 use super::*;
@@ -191,7 +191,31 @@ static HATCHERY: CardDef = CardDef {
     ..ench_card!("Test Hatchery", &[])
 };
 
+/// "Whenever this creature or a creature it's paired with is dealt damage, you gain 1 life."
+static FEELER_TOKEN: CardDef = creature_card!(
+    "Test Feeler Token",
+    &[
+        Ability::triggered(&Trigger::is_dealt_damage(Subject::THIS_OR_PARTNER, false))
+            .effect(&gain_life(you(), 1))
+    ],
+);
+
+/// "Whenever an artifact enters, this deals 1 damage to each creature you control."
+static QUAKER: CardDef = CardDef {
+    tokens: &[&FEELER_TOKEN, &RELIC_TOKEN],
+    ..ench_card!(
+        "Test Quaker",
+        &[
+            Ability::triggered(&ARTIFACT_ENTERS).effect(&Effect::DealDamage {
+                to: Recipients::Permanents(permanents(CREATURE_YOU_CONTROL)),
+                amount: Amount::Fixed(1),
+            })
+        ],
+    )
+};
+
 static PERMANENTS: CardTable = CardTable::new(&[
+    &QUAKER,
     &LAND,
     &HATCHER,
     &TRANSFORM_WATCHER,
@@ -204,6 +228,7 @@ static PERMANENTS: CardTable = CardTable::new(&[
 ]);
 
 const DECK: &Decklist = &[
+    (2, "Test Quaker"),
     (40, "Test Land"),
     (2, "Test Hatcher"),
     (2, "Test Transform Watcher"),
@@ -349,5 +374,19 @@ fn each_token_that_evolves_triggers_for_itself() {
         .collect();
     given.sort_unstable();
     assert_eq!(given, [(1, 1), (2, 1), (3, 1)]);
+    assert_eq!(s.player(p0).life(), 23);
+}
+
+/// Three alike tokens in one slot are dealt damage at once. None is paired, so each triggers for
+/// itself alone, not for the others of its stack.
+#[test]
+fn each_unpaired_token_dealt_damage_triggers_for_itself_alone() {
+    let (t, mut s) = large_game_of(&PERMANENTS, DECK);
+    let p0 = Seat::P0;
+    create_tokens_via_rules(&t, &mut s, p0, &FEELER_TOKEN, 3);
+    put_card(&t, &mut s, p0, &QUAKER, Zone::Battlefield);
+    create_tokens_via_rules(&t, &mut s, p0, &RELIC_TOKEN, 1);
+    let _ = decide(&t, &mut s);
+    resolve_stack(&t, &mut s);
     assert_eq!(s.player(p0).life(), 23);
 }

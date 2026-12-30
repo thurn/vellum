@@ -486,6 +486,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::SkipExtraTurn
             | Rewrite::SplitOpponentDraw
+            | Rewrite::DrawFromBottom
             | Rewrite::ExileAndTakeTurn
             | Rewrite::RemoveCounterToUntap(_)
             | Rewrite::Multiply(_)

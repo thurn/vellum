@@ -72,6 +72,7 @@ mod boasts;
 mod bolster;
 mod borrowed_at_once;
 mod borrowed_protection;
+mod bottom_draws;
 mod cancel_delayed;
 mod cant_be_countered_target;
 mod cant_be_equipped;

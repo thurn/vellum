@@ -36,7 +36,8 @@ pub enum Subject {
     /// own entering even if it is no longer an artifact. Kappa Cannoneer, Hero of Goma Fada,
     /// Angelic Accord's rally creatures (Tajuru Warcaller). With [`Filter::OneOf`] of
     /// [`Objects::AttachedTo`] it is "this creature or enchanted creature"
-    /// ([`Subject::is_this_or_host`]).
+    /// ([`Subject::is_this_or_host`]), and of [`Objects::Pair`] "this creature or a creature it's
+    /// paired with" ([`Subject::THIS_OR_PARTNER`]).
     ThisOr(Filter),
 }
 
@@ -62,6 +63,19 @@ impl Subject {
     /// [CR 702.103b]: https://yawgatog.com/resources/magic-rules/#R702103b
     pub const fn is_this_or_host(&self) -> bool {
         matches!(self, Subject::ThisOr(Filter::OneOf(Objects::AttachedTo)))
+    }
+
+    /// "This creature or a creature it's paired with": the object the ability is on, or the
+    /// creature soulbond has paired it with ([CR 702.95d]): "A creature can be paired with only one
+    /// other creature." While it is unpaired, it is the object alone. An event about each of the
+    /// two is two events, even if they happen at once (see CR 603.2c). Donna Noble.
+    ///
+    /// [CR 702.95d]: https://yawgatog.com/resources/magic-rules/#R70295d
+    pub const THIS_OR_PARTNER: Subject = Subject::ThisOr(Filter::OneOf(&Objects::Pair));
+
+    /// Whether this is [`Subject::THIS_OR_PARTNER`].
+    pub const fn is_this_or_partner(&self) -> bool {
+        matches!(self, Subject::ThisOr(Filter::OneOf(Objects::Pair)))
     }
 
     /// Whether the filter names spells: it has [`Filter::InZone`] of the stack, alone or among its

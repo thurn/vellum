@@ -25,6 +25,8 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     stack_entries::BY_CARD,
     next_resolves::BY_CARD,
     first_cast_keywords::BY_CARD,
+    bottom_draws::BY_CARD,
+    paired_damage::BY_CARD,
     first_draw::BY_CARD,
     first_extra_draw::BY_CARD,
     split_draws::BY_CARD,

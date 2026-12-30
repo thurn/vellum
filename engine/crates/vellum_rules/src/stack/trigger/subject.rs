@@ -64,6 +64,9 @@ impl<L: Layout> MatchSubject<'_, L> {
                 if self.source == Some(object.slot) {
                     return self.state.is_current(object);
                 }
+                if self.subject.is_this_or_partner() {
+                    return self.is_partner(object);
+                }
                 filter
             }
         };
@@ -81,6 +84,18 @@ impl<L: Layout> MatchSubject<'_, L> {
                 self.controller,
                 &words(),
             )
+    }
+
+    /// Whether `object` is the creature soulbond has paired the source with
+    /// ([`Subject::THIS_OR_PARTNER`]). Damage is matched before the state-based actions that could
+    /// break the pair (see CR 702.95e), so a partner dealt lethal damage is still paired.
+    #[cold]
+    #[inline(never)]
+    fn is_partner(&self, object: ObjectRef<L>) -> bool {
+        self.state.is_current(object)
+            && self
+                .source
+                .is_some_and(|source| self.state.paired_with(source) == Some(object.slot))
     }
 
     /// [`MatchSubject::matches`] for a filter that reads a value the ability's source chose

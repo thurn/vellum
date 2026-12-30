@@ -23,6 +23,7 @@ use crate::state::{
 use crate::store::{Store, Stored};
 use vellum_card::FaceIx;
 
+mod bottom;
 mod place;
 mod rebind;
 mod shared;

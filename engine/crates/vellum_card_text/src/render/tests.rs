@@ -13,6 +13,7 @@ mod bending;
 mod block_keywords;
 mod block_passages;
 mod blocked_by;
+mod bottom_draws_and_partners;
 mod casting_options;
 mod casts;
 mod changed_creatures;

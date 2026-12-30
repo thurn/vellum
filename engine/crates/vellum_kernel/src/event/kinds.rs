@@ -493,6 +493,10 @@ vellum_card::bit_kinds! {
         RadiationLoss,
         /// A player scrying (`vellum_card`'s `Replaced::Scry`).
         Scry,
+        /// A drawn card coming from the bottom of the library (`vellum_card`'s
+        /// `Rewrite::DrawFromBottom`). It asks nothing and competes with no replacement of the
+        /// draw, so a card with it has no [`ReplacementKind::Draw`].
+        DrawFromBottom,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;
