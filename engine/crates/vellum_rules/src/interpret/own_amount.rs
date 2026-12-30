@@ -355,6 +355,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::StartingDeckAtLeast(_)
         | Condition::IsPlayer(..)
         | Condition::Holds(..)
+        | Condition::AttackingDesignation(_)
         | Condition::RingTempted { .. }
         | Condition::TurnsBegun(..)
         | Condition::BegunExtraTurnThisGame(_)

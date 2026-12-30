@@ -133,6 +133,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::StartingPlayer(_)
         | Condition::IsPlayer(..)
         | Condition::Holds(..)
+        | Condition::AttackingDesignation(_)
         | Condition::RingTempted { .. }
         | Condition::TurnsBegun(..)
         | Condition::BegunExtraTurnThisGame(_)

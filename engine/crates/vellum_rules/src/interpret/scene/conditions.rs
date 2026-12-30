@@ -619,6 +619,8 @@ impl<L: Layout> Scene<'_, L> {
             Condition::Holds(players, designation) => {
                 crate::game::designations::hold(self.s, self.players(players), designation)
             }
+            // See CR 508.6: an attack on the player, not on a permanent of theirs.
+            Condition::AttackingDesignation(designation) => self.attacking_holder(designation),
             // See CR 701.54c: the Ring emblem's level counts the temptations up to four.
             Condition::RingTempted { players, at_least } => {
                 self.every(players, |s, p| s.ring_level(self.t, p) >= at_least)

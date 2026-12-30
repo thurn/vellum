@@ -130,8 +130,6 @@ was not found and fixed in the same session. Newest first.
   exiled to pay for the spell, which is zero. Guard: the scenario of Ascendant
   Acolyte with counters on creatures of both players.
 
-
-
 - A land sacrificed for its own mana did not count as tapped for mana: a player
   who used Crystal Vein's second ability took no damage from Manabarbs. The
   matcher of the trigger looked for the land where it was, and it had already

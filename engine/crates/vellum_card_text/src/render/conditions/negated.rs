@@ -203,6 +203,9 @@ impl Ctx {
                 )
             }
             Condition::IsPlayer(who, among) => self.is_player(who, among, false),
+            Condition::AttackingDesignation(designation) => {
+                format!("you aren't attacking {}", super::holder_of(designation))
+            }
             Condition::Holds(players, designation) => {
                 let you = players == Players::You;
                 holding(&self.player(players), designation, you, false)

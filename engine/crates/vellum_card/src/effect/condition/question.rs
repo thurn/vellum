@@ -346,6 +346,13 @@ pub enum Condition {
     ///
     /// [CR 726.3]: https://yawgatog.com/resources/magic-rules/#R7263
     Holds(Players, crate::PlayerDesignation),
+    /// "Whenever you attack the player who has the initiative": a creature you control is
+    /// attacking the player who holds the designation ([CR 508.6]): "A player is “attacking
+    /// [a player]” if the first player controls a creature that is attacking the second
+    /// player." An attack on that player's planeswalker or a battle is none.
+    ///
+    /// [CR 508.6]: https://yawgatog.com/resources/magic-rules/#R5086
+    AttackingDesignation(crate::PlayerDesignation),
     /// "If you've completed a dungeon": there is such a player, and every one has completed
     /// at least one dungeon this game ([CR 309.7]): "A player completes a dungeon as that
     /// dungeon card is removed from the game."

@@ -65,6 +65,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::EnteredOrCastFromYour(_)
         | Condition::EnteredUncast
         | Condition::ChoseOtherRingBearer
+        | Condition::AttackingDesignation(_)
         | Condition::IsExtraTurn
         | Condition::YouDiscarded(_)
         | Condition::Monstrous(_)

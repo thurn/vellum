@@ -9,7 +9,7 @@ use crate::ids::Zone;
 use crate::render::abilities::BURIED;
 use crate::{TurnPhase, TurnPoint};
 use designations::holding;
-pub(super) use designations::{taking, time_of_day};
+pub(super) use designations::{holder_of, taking, time_of_day};
 use turn_history::cast_zone;
 
 /// Echo's intervening "if" (CR 702.30a).
@@ -367,6 +367,9 @@ impl Ctx {
                 )
             }
             Condition::IsPlayer(who, among) => self.is_player(who, among, true),
+            Condition::AttackingDesignation(designation) => {
+                format!("you're attacking {}", holder_of(designation))
+            }
             Condition::Holds(players, designation) => {
                 let you = players == Players::You;
                 holding(&self.player(players), designation, you, true)
@@ -465,6 +468,9 @@ impl Ctx {
                     return said;
                 }
                 if let Some(said) = self.dealt_by_this_or(conditions) {
+                    return said;
+                }
+                if let Some(said) = designations::you_or_attacked_holds(conditions) {
                     return said;
                 }
                 let each: Vec<String> = conditions.iter().map(|&c| self.condition(c)).collect();

@@ -6,7 +6,7 @@
 //!
 //! Implements: none. The combat module declares the rules of attacking (see CR 508.1b).
 
-use vellum_card::{Objects, Players, Types};
+use vellum_card::{Objects, PlayerDesignation, Players, Types};
 
 use super::Scene;
 use crate::layout::Layout;
@@ -123,5 +123,20 @@ impl<L: Layout> Scene<'_, L> {
             .and_then(|gone| self.s.last_known(gone))
             .is_some_and(crate::state::LastKnown::was_attacking)
             && self.players(players).contains(self.event_player())
+    }
+
+    /// Whether a creature that the ability's controller controls attacks the player holding
+    /// `designation` ([`vellum_card::Condition::AttackingDesignation`]), and not a planeswalker
+    /// or battle of theirs (see CR 508.6).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn attacking_holder(&self, designation: PlayerDesignation) -> bool {
+        self.s.holder(designation).is_some_and(|holder| {
+            self.s.battlefield().iter().any(|&slot| {
+                self.s.controller(slot) == self.you()
+                    && matches!(self.s.object(slot).attack_target(),
+                        Some(AttackTarget::Player(player)) if player == holder)
+            })
+        })
     }
 }

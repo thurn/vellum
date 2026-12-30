@@ -22668,5 +22668,31 @@
       "assigns its combat damage to those creatures divided as its controller ",
       "chooses among them.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Undercellar Sweep",
+    "scenario": [
+      "Undercellar Sweep does nothing for an attack on the holder's ",
+      "planeswalker"
+    ],
+    "reason": [
+      "The trigger checks its CheckSVar with the trigger itself rather than a ",
+      "spell ability, so TriggeredAttackedTargetAndYou matches no branch and ",
+      "falls through to every player in the game. Any player holding the ",
+      "initiative then satisfies 'you or a player you're attacking', even ",
+      "when only that player's planeswalker is attacked."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/AbilityUtils.java",
+      "#getDefinedPlayers"
+    ],
+    "cr": [
+      "CR 508.6 (https://yawgatog.com/resources/magic-rules/#R5086): \"A ",
+      "player is 'attacking [a player]' if the first player controls a ",
+      "creature that is attacking the second player. A player has 'attacked ",
+      "[a player]' if the first player declared one or more creatures as ",
+      "attackers attacking the second player.\""
+    ]
   }
 ]

@@ -90,6 +90,7 @@ impl Scope<'_> {
             | Condition::CameUnderControlThisTurn
             | Condition::HasAnotherActivatedAbility
             | Condition::TributeNotPaid
+            | Condition::AttackingDesignation(_)
             | Condition::IsExtraTurn
             | Condition::FirstOfTurn(crate::TurnStep::BeginningOfCombat | crate::TurnStep::End)
             | Condition::During { turn: None, .. } => Ok(()),

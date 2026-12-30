@@ -7,7 +7,7 @@ use super::super::words::{number, with_article};
 use super::{Ctx, be};
 use crate::PlayerDesignation;
 use crate::Types;
-use crate::effect::{Condition, Objects};
+use crate::effect::{Condition, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -218,6 +218,24 @@ impl Ctx {
             "a permanent {who} controlled or a token was destroyed this way"
         ))
     }
+}
+
+/// "The player who has the initiative", whom a creature of yours attacks.
+pub(crate) fn holder_of(designation: PlayerDesignation) -> String {
+    holding("the player who", designation, false, true)
+}
+
+/// "If you or a player you're attacking has the initiative": you hold it, or a creature of
+/// yours attacks the player who does.
+pub(super) fn you_or_attacked_holds(conditions: &[Condition]) -> Option<String> {
+    let [
+        Condition::Holds(Players::You, held),
+        Condition::AttackingDesignation(attacked),
+    ] = *conditions
+    else {
+        return None;
+    };
+    (held == attacked).then(|| holding("you or a player you're attacking", held, false, true))
 }
 
 /// "You're the monarch", "you aren't the monarch", "an opponent has the initiative": `who`
