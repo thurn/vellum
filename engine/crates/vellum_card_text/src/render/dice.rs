@@ -4,8 +4,8 @@ use super::Ctx;
 use super::words::{number, plural, with_article};
 use crate::KeywordEffect;
 use crate::effect::{
-    Amount, ChoiceEffect, CoinFlips, Condition, DieResult, Effect, NextTime, PaidAmount, Parity,
-    Players, Recipients, Roll, Stop,
+    Amount, ChoiceEffect, CoinFlips, Comparison, Condition, DieResult, Effect, NextTime, Objects,
+    PaidAmount, Parity, Players, Recipients, Roll, Stop,
 };
 
 /// "Whenever you roll one or more dice", or with a `natural` result, "when you roll a natural 20".
@@ -485,6 +485,46 @@ impl Ctx {
         clauses.push(format!(
             "if you rolled {n} or higher, instead create that token and {beside}"
         ));
+        Some(clauses)
+    }
+
+    /// "You may reveal the top card of your library. Whenever you reveal a card with mana value
+    /// less than the result this way, [reflexive ability]", of an ability that triggered on a die.
+    pub(super) fn revealed_below_the_result(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            may @ Effect::May {
+                effect: Effect::Reveal(_),
+                ..
+            },
+            Effect::If {
+                condition: Condition::Did,
+                then:
+                    &Effect::Reflexive {
+                        condition:
+                            Some(Condition::Compare(
+                                Amount::ManaValue(Objects::Those),
+                                Comparison::LessThan,
+                                Amount::DieResult,
+                            )),
+                        ability,
+                        carrying: None,
+                        object: Some(&Objects::Those),
+                    },
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(&may);
+        let lead = "you reveal a card with mana value less than the result this way";
+        let mut then = self.reflexive_led(lead, ability, false);
+        if let Some(first) = then.first_mut()
+            && let Some(rest) = first.strip_prefix("when ")
+        {
+            *first = format!("whenever {rest}");
+        }
+        clauses.extend(then);
         Some(clauses)
     }
 

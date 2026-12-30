@@ -11,7 +11,7 @@ use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AbilityMask as _, AbilityRef, GrantRef, State, TriggeredAbility};
+use crate::state::{AbilityMask as _, AbilityRef, GrantRef, StackItem, State, TriggeredAbility};
 use crate::table::GameTable;
 
 /// How many of the `wanted` triggers of an ability that triggers only `most` times each turn
@@ -153,7 +153,9 @@ fn first_this_turn<L: Layout>(
 /// is recorded on the source as the ability resolves ([`took_action_once`]), in the record
 /// an activated ability's "Activate only once each turn" keeps, which the turn clears. Nothing
 /// is recorded here, so a trigger whose action is declined leaves the ability free to trigger
-/// again. An ability with no source object always triggers.
+/// again. A source that has left the battlefield has no such record, so for its triggers that
+/// still wait to resolve this reads the note kept apart from it
+/// ([`State::note_action_taken`]). An ability with no source object always triggers.
 ///
 /// [CR 603.2h]: https://yawgatog.com/resources/magic-rules/#R6032h
 #[cold]
@@ -162,28 +164,47 @@ pub(crate) fn action_not_taken<L: Layout>(
     s: &State<L>,
     of: &AbilityRef<L, TriggeredAbility>,
 ) -> bool {
-    let Some(source) = of.source.filter(|&source| s.is_current(source)) else {
+    let Some(source) = of.source else {
         return true;
     };
-    let ability = vellum_kernel::memos::AbilityKey::numbered(of.ability.number());
-    !s.ability_used_this_turn(source.slot, ability)
+    let number = of.ability.number();
+    if s.is_current(source) {
+        let ability = vellum_kernel::memos::AbilityKey::numbered(number);
+        !s.ability_used_this_turn(source.slot, ability)
+    } else {
+        !s.action_taken(source, of.card, number)
+    }
 }
 
 /// Records that the controller of a resolving "Do this only once each turn" ability took its
 /// action, answering yes or paying, so the ability doesn't trigger again this turn (see
-/// [`action_not_taken`]). Kept on the ability's source while it is the same object; a source
-/// that has left is a new object, whose ability may trigger.
+/// [`action_not_taken`]). Kept on the ability's source while it is the same object. When another
+/// trigger of the same ability is waiting, or the source has left already, it is also noted apart
+/// from the source, so that those triggers do nothing after the source leaves. A source that
+/// returns is a new object, whose ability may trigger (see CR 400.7).
 #[cold]
 #[inline(never)]
 pub(crate) fn took_action_once<L: Layout>(
     s: &mut State<L>,
     of: &AbilityRef<L, TriggeredAbility>,
 ) -> Result<(), Full> {
-    let Some(source) = of.source.filter(|&source| s.is_current(source)) else {
+    let Some(source) = of.source else {
         return Ok(());
     };
-    let ability = vellum_kernel::memos::AbilityKey::numbered(of.ability.number());
-    if !s.ability_used_this_turn(source.slot, ability) {
+    let number = of.ability.number();
+    let same = |other: &AbilityRef<L, TriggeredAbility>| {
+        other.source == of.source && other.card == of.card && other.ability == of.ability
+    };
+    let current = s.is_current(source);
+    let waiting = s.triggers().iter().any(|pending| same(&pending.of))
+        || s.stack()
+            .iter()
+            .any(|entry| matches!(&entry.item, StackItem::Triggered { of, .. } if same(of)));
+    if waiting || !current {
+        s.note_action_taken(of.controller.seat(), source, of.card, number)?;
+    }
+    let ability = vellum_kernel::memos::AbilityKey::numbered(number);
+    if current && !s.ability_used_this_turn(source.slot, ability) {
         s.mark_ability_used(source.slot, ability)?;
     }
     Ok(())

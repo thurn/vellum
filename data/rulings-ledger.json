@@ -13669,6 +13669,32 @@
       ]
     }
   ],
+  "Priority Boarding": [
+    {
+      "published_at": "2022-10-07",
+      "hash": "2e4f15e6cd26",
+      "scenario": [
+        "a sorcery Priority Boarding exiled in the upkeep waits for the main phase",
+        "a land Priority Boarding exiled is played as the turn's land"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "17c82b41ad2e",
+      "scenario": [
+        "a card with mana value equal to the result uses up Priority Boarding's reveal",
+        "leaving the card Priority Boarding revealed in the library uses up its reveal"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "116bbdd7eaeb",
+      "scenario": [
+        "two dice trigger Priority Boarding twice and one reveal is the only one",
+        "Priority Boarding's controller declines one die to reveal for the other"
+      ]
+    }
+  ],
   "Prismatic Ending": [
     {
       "published_at": "2021-06-18",

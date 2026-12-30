@@ -23608,5 +23608,332 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "Priority Boarding's controller declines one die to reveal for the other"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "a Priority Boarding that left and returned offers a reveal of its own"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "a card milled after Priority Boarding revealed it is not exiled"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": "a land Priority Boarding exiled is played as the turn's land",
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "a second trigger offers no reveal after Priority Boarding revealed and ",
+      "was destroyed"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "a sorcery Priority Boarding exiled in the upkeep waits for the main ",
+      "phase"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "an empty library leaves Priority Boarding's reveal for a later die"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "an instant Priority Boarding exiled can't be cast on the next turn"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "declining Priority Boarding's reveal keeps it for a later die that turn"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "leaving the card Priority Boarding revealed in the library uses up its ",
+      "reveal"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "the player who took Priority Boarding reveals and plays their own card"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "two dice trigger Priority Boarding twice and one reveal is the only one"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "two triggers of a destroyed Priority Boarding offer one reveal between ",
+      "them"
+    ],
+    "reason": [
+      "Forge asks to exile the revealed card while the ability that revealed ",
+      "it is still resolving. The text says \"Whenever you reveal a card ... ",
+      "this way\", a reflexive triggered ability that uses the stack, so ",
+      "players can respond to it."
+    ],
+    "code": "forge-gui/res/cardsfolder/p/priority_boarding.txt#SVar:DBExile",
+    "cr": [
+      "CR 603.12 (https://yawgatog.com/resources/magic-rules/#R60312): \"A ",
+      "resolving spell or ability may allow or instruct a player to take an ",
+      "action and create a triggered ability that triggers 'when [a player] ",
+      "[does or doesn't]' take that action or 'when [something happens] this ",
+      "way.' These reflexive triggered abilities follow the rules for delayed ",
+      "triggered abilities (see rule 603.7), except that they're checked ",
+      "immediately after being created and trigger based on whether the ",
+      "trigger event or events occurred earlier during the resolution of the ",
+      "spell or ability that created them.\""
+    ]
   }
 ]

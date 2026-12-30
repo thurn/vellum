@@ -20,7 +20,11 @@ fn say_trigger_limits(ability: &Ability, clauses: &mut Vec<String>) {
         clauses.push("This ability triggers only twice each turn".to_owned());
     }
     if ability.limit() == crate::Limit::DoOnceEachTurn {
-        clauses.push("Do this only once each turn".to_owned());
+        // Said of the action, before a sentence about what the action revealed.
+        let after = (clauses.iter())
+            .position(|clause| clause.starts_with("whenever you reveal "))
+            .unwrap_or(clauses.len());
+        clauses.insert(after, "Do this only once each turn".to_owned());
     }
 }
 

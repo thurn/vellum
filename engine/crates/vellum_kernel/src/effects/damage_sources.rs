@@ -214,6 +214,8 @@ impl<L: Layout> Effects<L> {
             format!("{name} regenerated this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::WasBlocked(_))) {
             format!("{name} was blocked this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::ActionTaken(..))) {
+            format!("the action of {name} taken this turn")
         } else {
             format!("damage dealt by {name} this turn")
         })
@@ -362,6 +364,9 @@ pub enum TurnFact<L: Layout> {
     /// ([`State::note_marked_by`]). It ends as that damage is removed, not with the turn, and outlives
     /// the source.
     MarkedBy(ObjectRef<L>, L::Count),
+    /// The affected player took the action of this ability of this source, which says "Do this only
+    /// once each turn" ([`State::note_action_taken`]). It outlives the source.
+    ActionTaken(ObjectRef<L>, L::Card, u8),
 }
 
 impl<L: Layout> TurnFact<L> {
@@ -371,6 +376,7 @@ impl<L: Layout> TurnFact<L> {
         match self {
             TurnFact::DamageTakenFrom(object, _)
             | TurnFact::EnteredWithAbility(object, ..)
+            | TurnFact::ActionTaken(object, ..)
             | TurnFact::Enlisted(object)
             | TurnFact::HadToAttack(object)
             | TurnFact::Blocked(object, _)
@@ -398,6 +404,9 @@ impl<L: Layout> TurnFact<L> {
             }
             TurnFact::EnteredWithAbility(source, c, ability) => {
                 TurnFact::EnteredWithAbility(object(source), crate::relayout::card(c), ability)
+            }
+            TurnFact::ActionTaken(source, c, ability) => {
+                TurnFact::ActionTaken(object(source), crate::relayout::card(c), ability)
             }
             TurnFact::Enlisted(attacker) => TurnFact::Enlisted(object(attacker)),
             TurnFact::HadToAttack(attacker) => TurnFact::HadToAttack(object(attacker)),

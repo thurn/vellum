@@ -15018,3 +15018,13 @@ was not found and fixed in the same session. Newest first.
   only at the types the game numbers and at the "every creature type" bit, not
   at the bit for an unnamed type. Guard: scenarios for Secret Tunnel, Coat of
   Arms and White Lotus Tile in `vellum_cards`, one for each kind of comparison.
+
+- A second waiting trigger that says "Do this only once each turn" offered its
+  action again when the permanent had left the battlefield after the first was
+  taken, as with two dice for Priority Boarding and a Disenchant in response.
+  The use was a memo of the permanent, which ends as it leaves. When another
+  trigger of the same ability is waiting, or the permanent has already left, the
+  use is now also a `TurnFact::ActionTaken`, which names the object and outlasts
+  it. Guard: `two_triggers_of_a_permanent_that_left_are_taken_once` in
+  `vellum_rules_tests`, and the scenarios of a destroyed Priority Boarding in
+  `engine/crates/vellum_cards/src/library/revealed_by_dice.rs`.

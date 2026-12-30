@@ -14,7 +14,9 @@ use vellum_card::{Malformed, PutOnto, Subject};
 use super::LAND;
 use super::cast::{Game, cast, index_of};
 use crate::facade::ids::Slot;
+use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
+use crate::facade::zone::Place;
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
 
 /// An instant card of `colors` with no mana cost and `abilities`.
@@ -348,6 +350,23 @@ fn a_second_trigger_on_the_stack_is_not_offered_once_the_first_is_taken() {
     assert_eq!(d.kind, DecisionKind::Priority);
     cast_mine(&mut g, RED.name, None);
     assert_eq!(g.s.stack().len() + g.s.triggers().len(), 4);
+    assert_eq!(resolve(&mut g, true), 1, "the second may not do it again");
+    assert_eq!(life(&g), before + 1);
+}
+
+/// The permanent leaves with two of its triggers on the stack: the first is taken, and the second,
+/// of the same object, is not offered.
+#[test]
+fn two_triggers_of_a_permanent_that_left_are_taken_once() {
+    let mut g = game();
+    let source = g.give(g.me, CORNUCOPIA.name, Zone::Battlefield);
+    let before = life(&g);
+    cast_mine(&mut g, RED.name, None);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    cast_mine(&mut g, RED.name, None);
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    g.s.move_object(&mut Sink::off(), source, Zone::Exile, Place::Top)
+        .unwrap();
     assert_eq!(resolve(&mut g, true), 1, "the second may not do it again");
     assert_eq!(life(&g), before + 1);
 }

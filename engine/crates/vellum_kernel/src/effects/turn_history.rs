@@ -1,7 +1,8 @@
 //! What happened to permanents and players this turn that an effect asks about later in it: how often a
 //! permanent regenerated ([`vellum_card::Amount::TimesRegeneratedThisTurn`]), which creatures became
 //! blocked ([`vellum_card::Filter::WasBlockedThisTurn`]), which permanents dealt another damage
-//! ([`vellum_card::Filter::DealtDamageToThisThisTurn`]), and who controlled the last spell of a kind
+//! ([`vellum_card::Filter::DealtDamageToThisThisTurn`]), which abilities that say "Do this only once
+//! each turn" had their action taken ([`vellum_card::Limit::DoOnceEachTurn`]), and who controlled the last spell of a kind
 //! that dealt a player damage ([`vellum_card::PlayerDamage`]).
 //!
 //! Each is a [`TurnFact`], which ends as the next turn begins and is written only in a game with a card
@@ -229,5 +230,34 @@ impl<L: Layout> State<L> {
                 None
             }
         })
+    }
+
+    /// Notes that `player` took the action of `ability` of `card`, which says "Do this only once each
+    /// turn", for the object `source` that had it. The permanent's own memo of the use ends as it
+    /// leaves the battlefield. This does not, so another trigger of the same object that is still
+    /// waiting to resolve finds that the action was taken.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    pub fn note_action_taken(
+        &mut self,
+        player: Seat,
+        source: ObjectRef<L>,
+        card: L::Card,
+        ability: u8,
+    ) -> Result<(), Full> {
+        if self.action_taken(source, card, ability) {
+            return Ok(());
+        }
+        let fact = TurnFact::ActionTaken(source, card, ability);
+        self.note_turn_fact(card, Affects::Player(player), fact)
+    }
+
+    /// Whether the action of `ability` of `card` was noted as taken this turn for the object
+    /// `source` ([`State::note_action_taken`]).
+    pub fn action_taken(&self, source: ObjectRef<L>, card: L::Card, ability: u8) -> bool {
+        let taken = Payload::TurnFact(TurnFact::ActionTaken(source, card, ability));
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter()).any(|e| e.payload == taken)
     }
 }

@@ -4245,5 +4245,27 @@
       "the object became that color 'in addition' to its other colors). ",
       "Effects may also make a colored object become colorless.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Priority Boarding",
+    "scenario": [
+      "a player who takes a used Priority Boarding gets no second reveal that ",
+      "turn"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge lets the player who gained control of Priority Boarding reveal ",
+      "once more that turn, because it counts the action for the controller ",
+      "and not for the permanent. The rule says \"its source's controller has ",
+      "not yet taken the indicated action\", which leaves room for that ",
+      "reading. XMage agrees with Vellum."
+    ],
+    "cr": [
+      "CR 603.2h (https://yawgatog.com/resources/magic-rules/#R6032h): \"A ",
+      "triggered ability may have an instruction followed by 'Do this only ",
+      "once each turn.' This ability triggers only if its source's controller ",
+      "has not yet taken the indicated action that turn.\""
+    ]
   }
 ]

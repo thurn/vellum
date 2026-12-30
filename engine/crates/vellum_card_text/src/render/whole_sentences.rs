@@ -90,6 +90,7 @@ impl Ctx {
             .or_else(|| self.owner_lost_it(effects))
             .or_else(|| self.attacks_the_opponent_chosen(effects))
             .or_else(|| self.roll_die_followup(effects))
+            .or_else(|| self.revealed_below_the_result(effects))
             .or_else(|| self.attach_to_other_random_opponent(effects))
             .or_else(|| self.attackers_do_the_same(effects))
             .or_else(|| self.attacking_player_loses(effects))

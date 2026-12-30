@@ -472,6 +472,7 @@ mod returned_names;
 mod returned_transformed;
 mod reveal_all_matching;
 mod reveal_or_pay;
+mod revealed_by_dice;
 mod revealed_copies;
 mod revealed_groups;
 mod revealed_names;
