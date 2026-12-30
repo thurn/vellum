@@ -6,6 +6,7 @@
 //! another. (For example, you may change "target black spell" to "target blue spell." This effect
 //! lasts indefinitely.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

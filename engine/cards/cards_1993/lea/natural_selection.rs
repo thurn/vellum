@@ -5,6 +5,7 @@
 //! Look at the top three cards of target player's library, then put them back in any order. You may
 //! have that player shuffle.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

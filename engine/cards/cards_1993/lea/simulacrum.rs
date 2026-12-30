@@ -5,6 +5,7 @@
 //! You gain life equal to the damage dealt to you this turn. Simulacrum deals damage to target
 //! creature you control equal to the damage dealt to you this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

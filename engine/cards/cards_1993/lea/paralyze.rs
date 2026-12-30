@@ -8,6 +8,7 @@
 //! At the beginning of the upkeep of enchanted creature's controller, that player may pay {4}. If
 //! the player does, untap the creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

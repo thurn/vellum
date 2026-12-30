@@ -5,6 +5,7 @@
 //! Destroy X target Mountains. Volcanic Eruption deals damage to each creature and each player
 //! equal to the number of Mountains put into a graveyard this way.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

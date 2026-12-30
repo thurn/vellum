@@ -4,6 +4,7 @@
 //!
 //! Players can't untap more than one creature during their untap steps.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

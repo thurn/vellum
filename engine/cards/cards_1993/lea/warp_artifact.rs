@@ -6,6 +6,7 @@
 //! At the beginning of the upkeep of enchanted artifact's controller, this Aura deals 1 damage to
 //! that player.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

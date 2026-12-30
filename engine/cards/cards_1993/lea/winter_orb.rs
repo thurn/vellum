@@ -5,6 +5,7 @@
 //! As long as this artifact is untapped, players can't untap more than one land during their untap
 //! steps.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
