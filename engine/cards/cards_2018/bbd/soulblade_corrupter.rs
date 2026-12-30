@@ -44,8 +44,7 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const CORRUPTER: &str = Card::SoulbladeCorrupter;
-    const COUNTED: Permanent =
-        Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 1);
+    const COUNTED: Permanent = Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 1);
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Soulblade Corrupter triggers when an opponent attacks another opponent")

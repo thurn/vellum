@@ -30,19 +30,20 @@ pub mod scenarios {
 
     const BRUTE: &str = Card::ThrasherBrute;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Thrasher Brute drains only the targeted opponent")
-            .seats(3)
-            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
-            .hand(P0, &[BRUTE])
-            .actions(&[
-                ME.casts(BRUTE),
-                Resolve,
-                ME.targets_player(THEM),
-                Resolve,
-                THEM.life(19),
-                Player(P2).life(20),
-                ME.life(21),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Thrasher Brute drains only the targeted opponent")
+                .seats(3)
+                .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
+                .hand(P0, &[BRUTE])
+                .actions(&[
+                    ME.casts(BRUTE),
+                    Resolve,
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(19),
+                    Player(P2).life(20),
+                    ME.life(21),
+                ]),
+        ];
 }

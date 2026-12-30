@@ -33,22 +33,23 @@ pub mod scenarios {
     const CHAMPION: &str = Card::SickleDancer;
     const WARRIOR: &str = Card::ElvishWarrior;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("Sickle Dancer stays 3/2 if the other Warrior leaves first")
-            .battlefield(P0, &[CHAMPION, WARRIOR])
-            .battlefield(P1, &[Card::Island, Card::Island, Card::Island])
-            .hand(P1, &[Prop::Removal])
-            .actions(&[
-                THEM.passes(),
-                THEM.passes(),
-                ME.attacks_with(CHAMPION),
-                ME.done_attacking(),
-                stack(1),
-                THEM.casts(Prop::Removal),
-                THEM.targets(WARRIOR),
-                Resolve,
-                ME.controls(WARRIOR, 0),
-                ME.pt(CHAMPION, 3, 2),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sickle Dancer stays 3/2 if the other Warrior leaves first")
+                .battlefield(P0, &[CHAMPION, WARRIOR])
+                .battlefield(P1, &[Card::Island, Card::Island, Card::Island])
+                .hand(P1, &[Prop::Removal])
+                .actions(&[
+                    THEM.passes(),
+                    THEM.passes(),
+                    ME.attacks_with(CHAMPION),
+                    ME.done_attacking(),
+                    stack(1),
+                    THEM.casts(Prop::Removal),
+                    THEM.targets(WARRIOR),
+                    Resolve,
+                    ME.controls(WARRIOR, 0),
+                    ME.pt(CHAMPION, 3, 2),
+                ]),
+        ];
 }
