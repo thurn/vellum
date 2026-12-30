@@ -271,7 +271,7 @@ pub struct Ability {
     /// name here, so one a body starts is named here too.
     rule: Option<&'static RuleChange>,
     /// The paragraph, condition and attack choice flags, packed to keep `Ability` at 128 bytes.
-    flags: u32,
+    flags: u16,
     /// The zones it works in: its kind's unless its card says otherwise ([`zones`]).
     zones: ZoneSet,
     designation: Designation,
@@ -279,37 +279,39 @@ pub struct Ability {
 
 const _: () = assert!(size_of::<Ability>() == 128);
 
-const SHARES_PARAGRAPH: u32 = 1 << 0;
-const CONDITION_AT_TRIGGER_ONLY: u32 = 1 << 1;
-const ENLIST: u32 = 1 << 2;
-const X_NOT_ZERO: u32 = 1 << 3;
-const CANT_BE_COPIED: u32 = 1 << 4;
-const X_FROM_COST: u32 = 1 << 5;
-const AIMED_REDUCTION: u32 = 1 << 6;
-const WHERE_X: u32 = 1 << 7;
-const RECIPIENT_FIRST: u32 = 1 << 8;
+const SHARES_PARAGRAPH: u16 = 1 << 0;
+const CONDITION_AT_TRIGGER_ONLY: u16 = 1 << 1;
+const ENLIST: u16 = 1 << 2;
+const X_NOT_ZERO: u16 = 1 << 3;
+const CANT_BE_COPIED: u16 = 1 << 4;
+const X_FROM_COST: u16 = 1 << 5;
+const AIMED_REDUCTION: u16 = 1 << 6;
+const WHERE_X: u16 = 1 << 7;
+const RECIPIENT_FIRST: u16 = 1 << 8;
 /// Its effect data needs something to do anything ([`Ability::needs`]), settled as the effect
 /// is given: the engine asks of every activated ability at every priority.
-const NEEDY: u32 = 1 << 9;
+const NEEDY: u16 = 1 << 9;
 /// Only the opponents of its object's controller activate it ([`Ability::opponents_only`]).
-const OPPONENTS_ONLY: u32 = 1 << 10;
+const OPPONENTS_ONLY: u16 = 1 << 10;
 /// Any player activates it ([`Ability::any_player`]).
-const ANY_PLAYER: u32 = 1 << 11;
+const ANY_PLAYER: u16 = 1 << 11;
 /// Its copy exception applies only to an embalmed token ([`Ability::only_if_embalmed`]).
-const EXCEPT_IF_EMBALMED: u32 = 1 << 12;
+const EXCEPT_IF_EMBALMED: u16 = 1 << 12;
 /// Only the player whose effect granted it activates it ([`Ability::only_granter`]).
-const ONLY_GRANTER: u32 = 1 << 13;
+const ONLY_GRANTER: u16 = 1 << 13;
 /// Its effect outlasts its permanent until end of turn ([`Ability::lingering`]).
-const LINGERS: u32 = 1 << 14;
+const LINGERS: u16 = 1 << 14;
 /// Only the owner of its object activates it ([`Ability::owner_only`]).
-const OWNER_ONLY: u32 = 1 << 15;
-/// It resolves even with all its targets illegal ([`Ability::resolves_without_targets`]).
-const RESOLVES_WITHOUT_TARGETS: u32 = 1 << 16;
+const OWNER_ONLY: u16 = 1 << 15;
+/// Of a triggered ability, it resolves even with all its targets illegal
+/// ([`Ability::resolves_without_targets`]). The bit is [`OWNER_ONLY`]'s, which only an activated
+/// ability has: the flags are full.
+const RESOLVES_WITHOUT_TARGETS: u16 = OWNER_ONLY;
 
 /// The builders: one for each kind of ability.
 impl Ability {
     /// The ability with the bit `flag` of its flags set where `on`, and clear otherwise.
-    const fn flagged(self, flag: u32, on: bool) -> Ability {
+    const fn flagged(self, flag: u16, on: bool) -> Ability {
         Ability {
             flags: self.flags & !flag | if on { flag } else { 0 },
             ..self

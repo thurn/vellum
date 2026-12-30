@@ -273,13 +273,17 @@ impl Ability {
     /// and its instructions still do nothing to an illegal target. Gilded Drake.
     #[must_use]
     pub const fn resolves_without_targets(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Triggered),
+            "only a triggered ability says that it still resolves"
+        );
         self.flagged(RESOLVES_WITHOUT_TARGETS, true)
     }
 
     /// Whether it has [`Ability::resolves_without_targets`].
     #[must_use]
     pub const fn says_it_resolves_without_targets(&self) -> bool {
-        self.flags & RESOLVES_WITHOUT_TARGETS != 0
+        matches!(self.kind, AbilityKind::Triggered) && self.flags & RESOLVES_WITHOUT_TARGETS != 0
     }
 
     /// Whether only the opponents of its object's controller may activate it
@@ -292,7 +296,7 @@ impl Ability {
     /// Whether only the owner of its object may activate it ([`Ability::owner_only`]).
     #[inline]
     pub const fn is_for_owner(&self) -> bool {
-        self.flags & OWNER_ONLY != 0
+        matches!(self.kind, AbilityKind::Activated) && self.flags & OWNER_ONLY != 0
     }
 
     /// Whether any player may activate it ([`Ability::any_player`]).
