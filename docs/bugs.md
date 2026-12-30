@@ -13505,8 +13505,9 @@ was not found and fixed in the same session. Newest first.
   controller's turn" in
   `engine/crates/vellum_cards/src/library/attack_in_life.rs`.
 
-- An attacker whose planeswalker or battle had left combat could not be
-  blocked: `can_block` returned false for `AttackTarget::Removed` and
+- An attacker whose planeswalker or battle had left combat could not be blocked:
+  `can_block` returned false for `AttackTarget::Removed` and
+
 - An attacker whose planeswalker or battle had left combat could not be blocked:
   `can_block` returned false for `AttackTarget::Removed` and
   `AttackTarget::RemovedPlaneswalker`, although CR 506.4c says it "may be
@@ -13515,6 +13516,7 @@ was not found and fixed in the same session. Newest first.
   defending player, through `defenders::removed_defender`. Guard: the scenarios
   `an_attacker_whose_planeswalker_left_can_be_blocked` in
   `vellum_rules_tests::combat`.
+
 - In a game with a card that returns creatures face down as basic lands, such as
   Yedora, Grave Gardener, a player who was asked to choose a card name was
   offered an empty name. The game's table holds a nameless definition for what
