@@ -548,6 +548,9 @@ macro_rules! with_first_capabilities {
             /// ([`vellum_card::Rewrite::MayBeDealtToYou`]), so damage and mana payments ask whether one
             /// is in force.
             MayTakeDamage = 383,
+            /// A static ability asks who the monarch is ([`vellum_card::Condition::Holds`]), so a new
+            /// monarch marks the layer results stale ([`crate::State::crown_moved`]).
+            LayersReadMonarch = 369,
             $($later)*
         }
     };

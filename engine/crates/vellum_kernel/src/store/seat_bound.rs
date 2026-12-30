@@ -263,6 +263,7 @@ mod tests {
             Duration::WhileAttached,
             Duration::EndOfCombat,
             Duration::WhileSourceHere,
+            Duration::UntilSourceLeaves,
             Duration::WhileSourceTapped,
             Duration::UntilAnotherExiled,
             Duration::UntilCastFromExile,

@@ -680,7 +680,8 @@ impl<L: Layout> Offer<L> {
             // The exception is text of the entering permanent as it would exist on the battlefield,
             // a permanent whose words may be changed (see CR 612.1).
             let words = s.words_as_spell(slot);
-            copy = copy.with_addition_read(addition, t, &words)?;
+            let own = entering_values(s, t, slot, entry, None);
+            copy = copy.with_addition_of(addition, t, &words, own)?;
             if let Some(&CopyChange::IfCreature {
                 except: then,
                 counter: kind,

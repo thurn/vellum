@@ -96,7 +96,7 @@ fn enchants<L: Layout>(
     }
     may_enchant_host(s, t, aura, |ability, spec| {
         enchantable(s, t, spec, aura, host, ability) && !protected()
-    })
+    }) && rule_change::may_join_auras(s, t, aura, host)
 }
 
 /// Whether the Aura in `aura` is also a creature, which can't enchant anything (CR 303.4d).

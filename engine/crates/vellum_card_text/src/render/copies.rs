@@ -133,6 +133,7 @@ impl Ctx {
                 | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
+                | CopyChange::KeepColors
                 | CopyChange::AddSubtype(_)
                 | CopyChange::AddCardTypes(_)
                 | CopyChange::SetCardTypes(_)
@@ -414,6 +415,10 @@ impl Ctx {
                     super::words::list(&words, "and")
                 )
             }
+            CopyChange::KeepColors => {
+                let dont = if plural { "they don't" } else { "it doesn't" };
+                format!("{dont} copy that creature's color")
+            }
             CopyChange::AddKeywords(keywords) => format!(
                 "{has} {}",
                 super::words::list(&super::words::keywords(keywords), "and")
@@ -514,6 +519,7 @@ impl Ctx {
                     | CopyChange::SetCardTypes(_)
                     | CopyChange::Colors(_)
                     | CopyChange::AddColors(_)
+                    | CopyChange::KeepColors
                     | CopyChange::Name(_)
                     | CopyChange::WithoutSupertypes(_)
                     | CopyChange::StartingLoyalty(_)

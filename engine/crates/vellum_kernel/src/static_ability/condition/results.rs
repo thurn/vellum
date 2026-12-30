@@ -38,7 +38,8 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::Holds(
             Players::You,
             vellum_card::PlayerDesignation::CitysBlessing
-            | vellum_card::PlayerDesignation::EnduringStory,
+            | vellum_card::PlayerDesignation::EnduringStory
+            | vellum_card::PlayerDesignation::Monarch,
         )
         | Condition::CompletedDungeon(Players::You) => true,
         Condition::Compare(left, _, right) => {

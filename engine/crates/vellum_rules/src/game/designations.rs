@@ -44,6 +44,9 @@ pub fn take<L: Layout>(
 ) -> Result<(), Full> {
     debug_assert!(game.table.can(Capability::PlayerMarks));
     if let Some(e) = game.state.take_designation(player, designation) {
+        if designation == PlayerDesignation::Monarch {
+            game.state.crown_moved(game.table);
+        }
         // What lasted for as long as another player was the monarch has ended.
         layers::refresh(game.state, game.table, game.sink)?;
         game.settle(e)?;
@@ -267,6 +270,9 @@ pub(crate) fn pass_on<L: Layout>(
     player: Seat,
 ) -> Result<(), Full> {
     let taken = s.designations_leave(PlayerSet::only(player));
+    if taken.iter().any(Option::is_some) {
+        s.crown_moved(t);
+    }
     // What lasted for as long as that player was the monarch has ended.
     layers::refresh(s, t, sink)?;
     for e in taken.into_iter().flatten() {

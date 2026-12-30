@@ -565,7 +565,9 @@ pub(super) fn permanent_rules(what: Governed) -> Neighbours<Governed> {
             })
             .collect(),
         // The permanent without the ability is a mutant of its own.
-        PermanentRule::CantBeEquipped | PermanentRule::CantBeBeamedUp => Vec::new(),
+        PermanentRule::CantBeEquipped
+        | PermanentRule::CantBeEnchantedByOthers
+        | PermanentRule::CantBeBeamedUp => Vec::new(),
         PermanentRule::ActivateAsThoughHasty
         | PermanentRule::ActivateLoyaltyTwice
         | PermanentRule::LethalDamageByPower

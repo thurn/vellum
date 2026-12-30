@@ -69,6 +69,10 @@ pub enum Duration {
     /// "For as long as [the source] remains on the battlefield" (see CR 611.2b): it ends as
     /// the effect's source leaves the battlefield ([`State::start_bound`]).
     WhileSourceHere,
+    /// "Until [the source] leaves the battlefield": [`Duration::WhileSourceHere`], except that it
+    /// goes on while the source is phased out (see
+    /// [CR 702.26d](https://yawgatog.com/resources/magic-rules/#R70226d)), which isn't leaving.
+    UntilSourceLeaves,
     /// "For as long as [the source] remains tapped" (see CR 611.2b): it ends as the effect's
     /// source untaps ([`State::end_unbound`]) or leaves the battlefield.
     WhileSourceTapped,
@@ -224,6 +228,7 @@ impl Duration {
     pub const fn bound_to_source(self) -> bool {
         match self {
             Duration::WhileSourceHere
+            | Duration::UntilSourceLeaves
             | Duration::WhileSourceTapped
             | Duration::WhileHolderAttached => true,
             Duration::Seated(bound) => matches!(
@@ -290,6 +295,7 @@ impl Duration {
             Duration::UntilTurnedFaceDown => 19,
             Duration::AddedCombat => 20,
             Duration::EndOfNextTurn => 21,
+            Duration::UntilSourceLeaves => 22,
         }
     }
 
@@ -322,6 +328,7 @@ impl Duration {
             Duration::WhileAttached => "while it stays attached".to_owned(),
             Duration::EndOfCombat => "until end of combat".to_owned(),
             Duration::WhileSourceHere => "while its source stays on the battlefield".to_owned(),
+            Duration::UntilSourceLeaves => "until its source leaves the battlefield".to_owned(),
             Duration::WhileSourceTapped => "while its source stays tapped".to_owned(),
             Duration::UntilAnotherExiled => "until its source exiles another card".to_owned(),
             Duration::UntilCastFromExile => "until its card is cast from exile".to_owned(),

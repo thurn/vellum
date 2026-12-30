@@ -88,10 +88,12 @@ impl<L: Layout> Copiable<L> {
                 keywords = keywords.union(t.def(addition.card()).face(addition.face()).keywords);
             }
             let changes = addition.changes(t);
-            if changes
-                .iter()
-                .any(|change| matches!(change, CopyChange::Colors(_) | CopyChange::AddColors(_)))
-            {
+            if changes.iter().any(|change| {
+                matches!(
+                    change,
+                    CopyChange::Colors(_) | CopyChange::AddColors(_) | CopyChange::KeepColors
+                )
+            }) {
                 keywords = keywords.minus(Keywords::DEVOID);
             }
             for change in changes {

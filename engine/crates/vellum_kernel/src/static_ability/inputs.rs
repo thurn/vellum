@@ -4,6 +4,7 @@
 
 mod combat;
 mod linked;
+mod monarch;
 mod player_rules;
 mod zones;
 use combat::{amount_mentions, reads_attackers, reads_blocks, reads_entries};
@@ -19,6 +20,7 @@ use super::mentions::{
 };
 use super::{LifeThreshold, exiled_you_own, reads_counters, state_condition};
 use linked::linked_inputs;
+pub(crate) use monarch::reads_monarch;
 use player_rules::player_rule_condition;
 use zones::{reads_graveyards, reads_hand};
 

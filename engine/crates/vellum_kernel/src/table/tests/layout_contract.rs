@@ -676,6 +676,7 @@ fn durations() {
         (Duration::UntilTurnedFaceDown, 19),
         (Duration::AddedCombat, 20),
         (Duration::EndOfNextTurn, 21),
+        (Duration::UntilSourceLeaves, 22),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

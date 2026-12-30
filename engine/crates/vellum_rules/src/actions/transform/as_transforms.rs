@@ -162,10 +162,11 @@ fn copy_one<L: Layout>(
     let (_, face, _) = of;
     let words = resolution.words(game);
     let (s, t) = (&mut *game.state, game.table);
-    let values = s.copiable(original).recorded(t).with_addition_read(
+    let values = s.copiable(original).recorded(t).with_addition_of(
         Addition::listed(t, of.0, face, except),
         t,
         &words,
+        s.copiable(slot),
     )?;
     s.become_copy(
         t,

@@ -130,6 +130,7 @@ pub mod craft_materials;
 pub mod created_tokens;
 pub mod crew_and_day;
 pub mod crimes;
+mod crowned_and_consecrated;
 pub mod cycling_and_planeswalkers;
 pub mod damage;
 pub mod damage_and_life;

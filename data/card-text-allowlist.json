@@ -15242,18 +15242,6 @@
     ],
     "extra": []
   },
-  "Graceful Antelope": {
-    "reason": "wording",
-    "note": "\"Until this creature leaves the battlefield\" and \"for as long as this creature remains on the battlefield\" end at the same moment.",
-    "missing": [
-      "leave",
-      "until"
-    ],
-    "extra": [
-      "long",
-      "remain"
-    ]
-  },
   "Guiltfeeder": {
     "reason": "wording",
     "note": "Losing 1 life for each card is losing life equal to the number of cards.",
@@ -17620,15 +17608,6 @@
       "opponent"
     ],
     "order": "draw -> draw, draw"
-  },
-  "Secret Invasion": {
-    "reason": "wording",
-    "note": "\"For as long as ~ remains on the battlefield\" is the same duration as \"until ~ leaves the battlefield\".",
-    "missing": [],
-    "extra": [
-      "long",
-      "remain"
-    ]
   },
   "Hulk's Thunderclap": {
     "reason": "wording",

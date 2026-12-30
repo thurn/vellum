@@ -345,6 +345,7 @@ mod large_numbers;
 mod lasting_entry_counters;
 mod layer_amounts;
 mod layer_inputs;
+mod layer_players;
 mod layer_sets;
 mod leave_stack;
 mod left_this_way;

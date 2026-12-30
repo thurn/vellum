@@ -284,7 +284,9 @@ impl Scope<'_> {
             }
             | Effect::CopySpell {
                 except: Some(ix), ..
-            } if !super::replacement::plain_exception(self.face, *ix) => Err(Malformed::Copy),
+            } if !super::replacement::made_exception(self.face, effect, *ix) => {
+                Err(Malformed::Copy)
+            }
             _ if super::created::attached_conflicts(effect) => {
                 Err(Malformed::NotYet("these tokens created attached"))
             }

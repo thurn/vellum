@@ -78,7 +78,9 @@ pub struct Copiable<L: Layout = Small> {
 /// creatures on the battlefield), the answer is determined only once, when the effect is
 /// applied." Kept only where the text changes changed the colors: every other exception's
 /// color words read as printed. Only the last exception that sets colors counts (CR 707.9b),
-/// so one place is enough.
+/// so one place is enough. The colors a copy keeps ([`CopyChange::KeepColors`]) are here too,
+/// where they aren't those printed on the face that lists the exception. A later exception that
+/// sets colors with changed color words takes the place of a kept color.
 ///
 /// [CR 612.1]: https://yawgatog.com/resources/magic-rules/#R6121
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
@@ -264,13 +266,27 @@ impl<L: Layout> Copiable<L> {
         t: &GameTable,
         words: &Words,
     ) -> Result<Copiable<L>, Full> {
-        let (read, subtypes) = if words.is_none() {
-            (None, Vec::new())
+        let read = if words.is_none() {
+            None
         } else {
-            (
-                read_colors(addition, t, words),
-                reading::subtypes_of(addition, t, words),
-            )
+            read_colors(addition, t, words)
+        };
+        self.with_addition_colored(addition, t, words, read)
+    }
+
+    /// [`Copiable::with_addition_read`] with the colors `read` kept for the exception.
+    #[inline]
+    fn with_addition_colored(
+        self,
+        addition: Addition<L::Card>,
+        t: &GameTable,
+        words: &Words,
+        read: Option<Colors>,
+    ) -> Result<Copiable<L>, Full> {
+        let subtypes = if words.is_none() {
+            Vec::new()
+        } else {
+            reading::subtypes_of(addition, t, words)
         };
         let mut values = self;
         if !self.repeats(addition, read, &subtypes, t) {
@@ -309,7 +325,7 @@ impl<L: Layout> Copiable<L> {
     /// - [`CopyChange::WithoutSupertypes`] and [`CopyChange::WithSupertypes`] say nothing new
     ///   unless a later exception changed supertypes.
     /// - [`CopyChange::PowerToughness`], [`CopyChange::Name`], [`CopyChange::CreatureType`],
-    ///   [`CopyChange::SetCardTypes`] and [`CopyChange::Colors`] set a value, and the last
+    ///   [`CopyChange::SetCardTypes`], [`CopyChange::Colors`] and [`CopyChange::KeepColors`] set a value, and the last
     ///   exception to set it wins ([CR 707.9b]): "The final set of values for that
     ///   characteristic becomes part of the copiable values of the copy." Setting it again to
     ///   the same value only changes nothing if the earlier exception is the last one, so no
@@ -353,7 +369,7 @@ impl<L: Layout> Copiable<L> {
             | CopyChange::Name(_)
             | CopyChange::CreatureType(_)
             | CopyChange::SetCardTypes(_) => last,
-            CopyChange::Colors(_) => last && self.read.at(place) == read,
+            CopyChange::Colors(_) | CopyChange::KeepColors => last && self.read.at(place) == read,
             CopyChange::AddColors(_) => self.read.at(place) == read,
         })
     }
@@ -466,6 +482,7 @@ impl<L: Layout> Copiable<L> {
                             | CopyChange::HalfLastPowerToughnessUp
                             | CopyChange::Colors(_)
                             | CopyChange::AddColors(_)
+                            | CopyChange::KeepColors
                             | CopyChange::WithoutSupertypes(_)
                             | CopyChange::StartingLoyalty(_)
                             | CopyChange::StartingLoyaltyOfSacrificed
@@ -744,6 +761,7 @@ impl<L: Layout> Copiable<L> {
                     | CopyChange::GroupPowerToughness
                     | CopyChange::Colors(_)
                     | CopyChange::AddColors(_)
+                    | CopyChange::KeepColors
                     | CopyChange::AddSubtype(_)
                     | CopyChange::AddCardTypes(_)
                     | CopyChange::SetCardTypes(_)

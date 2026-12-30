@@ -740,6 +740,7 @@ pub(super) fn while_it_has(kind: crate::CounterKind, who: &str) -> String {
 /// control Rubinia Soulsinger and Rubinia Soulsinger remains tapped".
 pub(super) fn source_bound(bound: crate::continuous::SourceBound, this: &str) -> String {
     match (bound.you_control, bound.tapped) {
+        (false, false) if bound.until_leaves => format!("until {this} leaves the battlefield"),
         (false, false) => format!("for as long as {this} remains on the battlefield"),
         (true, false) => format!("for as long as you control {this}"),
         (false, true) => format!("for as long as {this} remains tapped"),

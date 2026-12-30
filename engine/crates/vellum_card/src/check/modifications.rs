@@ -238,12 +238,12 @@ impl Scope<'_> {
             | Modification::DefinePt {
                 power: None,
                 toughness: Some(amount),
-            } => self.amount(amount),
+            } => self.defined_size(amount),
             Modification::DefinePt {
                 power: Some(power),
                 toughness: Some(toughness),
-            }
-            | Modification::SetBasePt(power, toughness)
+            } => both(self.defined_size(power), self.defined_size(toughness)),
+            Modification::SetBasePt(power, toughness)
             | Modification::ModifyPtBy {
                 power, toughness, ..
             } => both(self.amount(power), self.amount(toughness)),

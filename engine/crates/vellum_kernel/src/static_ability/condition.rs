@@ -504,7 +504,8 @@ pub fn holds<L: Layout>(
         Condition::Holds(
             Players::You,
             designation @ (vellum_card::PlayerDesignation::CitysBlessing
-            | vellum_card::PlayerDesignation::EnduringStory),
+            | vellum_card::PlayerDesignation::EnduringStory
+            | vellum_card::PlayerDesignation::Monarch),
         ) => s.holds_designation(results.you(), *designation),
         // See CR 309.7: whichever dungeon it was, and however long ago.
         Condition::CompletedDungeon(Players::You) => s.dungeon_place(results.you()).completed() > 0,

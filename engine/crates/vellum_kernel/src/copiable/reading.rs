@@ -58,6 +58,7 @@ fn subtype_in(change: &CopyChange) -> Option<Subtype> {
         | CopyChange::HalfLastPowerToughnessUp
         | CopyChange::Colors(_)
         | CopyChange::AddColors(_)
+        | CopyChange::KeepColors
         | CopyChange::AddCardTypes(_)
         | CopyChange::SetCardTypes(_)
         | CopyChange::Name(_)

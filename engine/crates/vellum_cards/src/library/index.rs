@@ -32,6 +32,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     treasure_grants::BY_CARD,
     treasure_payments::BY_CARD,
     ability_costs::BY_CARD,
+    crowned_and_consecrated::BY_CARD,
     ability_shield::BY_CARD,
     opponent_rules::BY_CARD,
     scoped_exceptions::BY_CARD,

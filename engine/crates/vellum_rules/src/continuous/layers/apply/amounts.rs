@@ -322,6 +322,14 @@ pub(super) fn defined<L: Layout>(
         ref most if static_ability::most_in_an_opponents_hand(most) => {
             s.most_cards_in_an_opponents_hand(Some(by.you), None)
         }
+        // The permanents of the defending player while it is attacking, and else its controller's.
+        // Each attack and each end of one marks the results stale
+        // ([`static_ability::Inputs::ATTACKERS`]).
+        ref sized if let Some((attacking, otherwise)) = static_ability::while_attacking(sized) => {
+            let attacks = (by.at).is_some_and(|at| s.object(s.battlefield()[at]).is_attacking());
+            let count = if attacks { attacking } else { otherwise };
+            defined(s, t, count, by, member)?
+        }
         // "For each graveyard with seven or more cards in it". Cards entering and leaving
         // graveyards mark the results stale.
         ref graveyards if let Some(counted) = static_ability::graveyards_with(graveyards) => {

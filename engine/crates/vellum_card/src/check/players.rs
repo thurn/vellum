@@ -241,8 +241,37 @@ impl Scope<'_> {
                 {
                     Ok(())
                 }
+                (None, None) if matches!(self.part, super::Part::AttackingSize) => Ok(()),
                 _ => Err(Malformed::DefendingPlayer),
             },
+        }
+    }
+
+    /// An amount that a characteristic-defining ability gives as power or toughness. "As long as
+    /// this creature is attacking, its power and toughness are each equal to the number of Forests
+    /// defending player controls" reads the player this creature attacks (see CR 508.5), and only
+    /// in the amount it has while attacking.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "every other amount is read one way"
+    )]
+    pub(super) const fn defined_size(self, amount: &crate::Amount) -> Checked {
+        match amount {
+            crate::Amount::If {
+                condition: condition @ crate::Condition::Is(Objects::This, crate::Filter::Attacking),
+                then,
+                otherwise,
+            } => {
+                let attacking = Self {
+                    part: super::Part::AttackingSize,
+                    ..self
+                };
+                super::both(
+                    self.condition(condition),
+                    super::both(attacking.amount(then), self.amount(otherwise)),
+                )
+            }
+            _ => self.amount(amount),
         }
     }
 

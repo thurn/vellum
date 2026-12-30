@@ -254,6 +254,24 @@ impl Ctx {
         toughness: Option<&'static Amount>,
     ) -> String {
         let whose = possessive(who);
+        // "As long as [it] isn't attacking, its power and toughness are each equal to [amount]. As
+        // long as [it] is attacking, its power and toughness are each equal to [amount]."
+        if let (Some(power), Some(toughness)) = (power, toughness)
+            && power == toughness
+            && let Amount::If {
+                condition: Condition::Is(Objects::This, Filter::Attacking),
+                then,
+                otherwise,
+            } = *power
+        {
+            let each = "its power and toughness are each equal to";
+            return format!(
+                "as long as {who} isn't attacking, {each} {}. As long as {who} is attacking, \
+                 {each} {}",
+                self.amount(*otherwise),
+                self.amount(*then)
+            );
+        }
         match (power, toughness) {
             // What notes the numbers is a paragraph of its own.
             (Some(power @ Amount::GreatestExiledThisTurn(_)), None) => format!(

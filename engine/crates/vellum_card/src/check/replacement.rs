@@ -630,6 +630,31 @@ pub(super) const fn plain_exception(face: &crate::Face, ix: ExceptIx) -> bool {
     true
 }
 
+/// Whether `effect` may make its copies with the exception at `ix`. Only a permanent that becomes
+/// a copy, or enters as one, has a color to keep ([`CopyChange::KeepColors`]): a token or a copy of
+/// a spell is created as the copy.
+pub(super) const fn made_exception(
+    face: &crate::Face,
+    effect: &crate::Effect,
+    ix: ExceptIx,
+) -> bool {
+    plain_exception(face, ix)
+        && (matches!(effect, crate::Effect::BecomeCopy { .. }) || !keeps_colors(face, ix))
+}
+
+/// Whether the exception at `ix` keeps the copying object's own color.
+pub(super) const fn keeps_colors(face: &crate::Face, ix: ExceptIx) -> bool {
+    let changes = face.excepts[ix.index()].0;
+    let mut i = 0;
+    while i < changes.len() {
+        if matches!(changes[i], CopyChange::KeepColors) {
+            return true;
+        }
+        i += 1;
+    }
+    false
+}
+
 /// Whether only "would die" asks what the permanent with the ability dealt damage to this turn
 /// ([`crate::Filter::DealtDamageByThisThisTurn`]). Its reader passes that permanent as X, so
 /// nothing else in the filter may read X.

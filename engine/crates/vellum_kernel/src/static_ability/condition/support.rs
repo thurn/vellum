@@ -29,7 +29,9 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::Holds(
             Players::You,
             vellum_card::PlayerDesignation::CitysBlessing
-            | vellum_card::PlayerDesignation::EnduringStory,
+            | vellum_card::PlayerDesignation::EnduringStory
+            // The monarch's change marks the results stale (`State::crown_moved`).
+            | vellum_card::PlayerDesignation::Monarch,
         )
         // "As long as you've completed a dungeon": completing one marks the results stale.
         | Condition::CompletedDungeon(Players::You)

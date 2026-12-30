@@ -611,6 +611,7 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // duration that asks for control names the player who controls the ability now.
         vellum_card::Duration::WhileSource(bound) => {
             let kind = match (bound.you_control, bound.tapped) {
+                (false, false) if bound.until_leaves => return Duration::UntilSourceLeaves,
                 (false, false) => return Duration::WhileSourceHere,
                 (false, true) => return Duration::WhileSourceTapped,
                 (true, false) => SeatBoundKind::YouControlSource,

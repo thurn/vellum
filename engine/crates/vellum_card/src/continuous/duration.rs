@@ -267,6 +267,11 @@ pub struct SourceBound {
     pub you_control: bool,
     /// "For as long as [it] remains tapped": Kill Switch, Amber Prison.
     pub tapped: bool,
+    /// "Until [it] leaves the battlefield": the effect goes on while the source is phased out,
+    /// where "for as long as" ends ([CR 702.26f]). Only [`SourceBound::UNTIL_LEAVES`] says it.
+    ///
+    /// [CR 702.26f]: https://yawgatog.com/resources/magic-rules/#R70226f
+    pub until_leaves: bool,
 }
 
 impl SourceBound {
@@ -275,20 +280,29 @@ impl SourceBound {
     pub const REMAINS: SourceBound = SourceBound {
         you_control: false,
         tapped: false,
+        until_leaves: false,
+    };
+    /// "Until [it] leaves the battlefield": Graceful Antelope, Gaea's Liege, Secret Invasion.
+    pub const UNTIL_LEAVES: SourceBound = SourceBound {
+        until_leaves: true,
+        ..SourceBound::REMAINS
     };
     /// "For as long as you control [it]": Icefall Regent, Master Thief.
     pub const YOU_CONTROL: SourceBound = SourceBound {
         you_control: true,
         tapped: false,
+        until_leaves: false,
     };
     /// "For as long as [it] remains tapped": Kill Switch, Amber Prison, Rust Tick.
     pub const TAPPED: SourceBound = SourceBound {
         you_control: false,
         tapped: true,
+        until_leaves: false,
     };
     /// "For as long as you control [it] and [it] remains tapped": Rubinia Soulsinger.
     pub const YOU_CONTROL_TAPPED: SourceBound = SourceBound {
         you_control: true,
         tapped: true,
+        until_leaves: false,
     };
 }

@@ -230,6 +230,12 @@ impl Ctx {
             PermanentRule::CantBeEquipped => {
                 format!("{} can't be equipped", self.objects(permanents))
             }
+            PermanentRule::CantBeEnchantedByOthers => {
+                format!(
+                    "{} can't be enchanted by other Auras",
+                    self.objects(permanents)
+                )
+            }
             PermanentRule::CantBeBeamedUp => {
                 format!("{} can't be beamed up", self.objects(permanents))
             }

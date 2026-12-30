@@ -300,6 +300,29 @@ fn accepts_host<L: Layout>(s: &State<L>, t: &GameTable, equipment: L::Slot, host
         })
 }
 
+/// Whether no other Aura on the permanent in `host` says that it "can't be enchanted by other Auras"
+/// ([`PermanentRule::CantBeEnchantedByOthers`]), so that the Aura in `aura` may enchant it as far as
+/// that goes (see [CR 303.4]): "Other effects can limit what a permanent can be enchanted by." One
+/// test in a game with no such card.
+///
+/// [CR 303.4]: https://yawgatog.com/resources/magic-rules/#R3034
+#[inline]
+pub(crate) fn may_join_auras<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    aura: L::Slot,
+    host: L::Slot,
+) -> bool {
+    t.rules_of(RuleKind::CantBeEnchantedByOthers).is_empty() || !said_to_be_alone(s, t, aura, host)
+}
+
+#[cold]
+#[inline(never)]
+fn said_to_be_alone<L: Layout>(s: &State<L>, t: &GameTable, aura: L::Slot, host: L::Slot) -> bool {
+    makers(s, t, RuleKind::CantBeEnchantedByOthers)
+        .any(|(maker, ..)| maker != aura && s.object(maker).attached_to() == Some(host))
+}
+
 /// Whether a rule change in force keeps `player` from getting counters of `kind`
 /// ([`Governed::GetCounters`], [`Governed::GetAnyCounters`]), so that they get none and no
 /// replacement applies (see CR 614.17c). The layers must be up to date. One test in a game with no such card.

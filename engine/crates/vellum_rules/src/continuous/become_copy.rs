@@ -119,13 +119,10 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     let kept = crate::zones::tokens::inherited(run.game().table, values, own);
     let entry = &run.resolution().entry;
     let source = entry.card();
-    if let Some(ix) = except {
-        // Its color words read through the text changes of the spell or ability (see CR 612.1).
-        let words = run.state().entry_words(entry);
-        let face = entry.face();
-        let addition = Addition::listed(run.game().table, source, face, ix);
-        values = values.with_addition_read(addition, run.game().table, &words)?;
-    }
+    // Its color words read through the text changes of the spell or ability (see CR 612.1).
+    let words = run.state().entry_words(entry);
+    let face = entry.face();
+    let exception = except.map(|ix| Addition::listed(run.game().table, source, face, ix));
     let mut copies = run.permanents(objects);
     // An attachment keeps only what it is attached to a copy (see CR 611.2b).
     if duration == Duration::WhileHolderAttached {
@@ -144,6 +141,13 @@ pub(crate) fn become_copy_instruction<L: Layout>(
                 .expect("split token is a permanent");
         }
         let game = run.game();
+        // Each copy may keep a color of its own (see CR 707.9c).
+        let values = if let Some(exception) = exception {
+            let before = game.state.copiable(copy.slot());
+            values.with_addition_of(exception, game.table, &words, before)?
+        } else {
+            values
+        };
         if let Some(holder) = holder {
             game.state
                 .become_copy_bound(game.table, holder, source, copy, values, duration)?;

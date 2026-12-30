@@ -307,7 +307,7 @@ fn more_than<L: Layout>(s: &State<L>, you: Seat, types: Types, rows: &[Derived<L
 /// isn't attacking. `controller` says who controls a permanent.
 #[cold]
 #[inline(never)]
-fn attacked_by<L: Layout>(
+pub(super) fn attacked_by<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
     controller: &dyn Fn(L::Slot) -> Option<Seat>,

@@ -161,6 +161,37 @@ fn an_effect_bound_to_a_permanent_ends_as_that_permanent_phases_out() {
     assert_eq!(g.s.controller(crypt), g.them);
 }
 
+/// See [CR 702.26d]: "The phasing event doesn’t actually cause a permanent to change zones". An
+/// effect that lasts until P0's creature leaves the battlefield goes on while that creature is
+/// phased out and once it has phased in, and ends as it leaves.
+///
+/// [CR 702.26d]: https://yawgatog.com/resources/magic-rules/#R70226d
+#[test]
+fn an_effect_until_a_permanent_leaves_goes_on_while_it_is_phased_out() {
+    let mut g = Game::new(Profile::EXACT);
+    let bear = g.give(g.me, "Test Bear", Zone::Battlefield);
+    let crypt = g.give(g.them, "Test Crypt", Zone::Battlefield);
+    let holder = g.s.permanent_at(bear).unwrap();
+    let taken = Continuous::Layer(g.s.permanent_at(crypt).unwrap(), LayerChange::Control(g.me));
+    g.s.start_bound(holder, CardIx::FIRST, taken, Duration::UntilSourceLeaves)
+        .unwrap();
+    settled(&mut g);
+
+    g.s.phase_out(&g.t, g.s.permanents_in(Bitboard::single(bear)))
+        .unwrap();
+    settled(&mut g);
+    assert_eq!(g.s.controller(crypt), g.me);
+
+    g.s.phase_in(g.s.phasing_in_for(g.me)).unwrap();
+    settled(&mut g);
+    assert_eq!(g.s.controller(crypt), g.me);
+
+    g.s.move_object(&mut Sink::off(), bear, Zone::Graveyard, Place::Top)
+        .unwrap();
+    settled(&mut g);
+    assert_eq!(g.s.controller(crypt), g.them);
+}
+
 /// See [CR 514.2]: "all damage marked on permanents (including phased-out permanents) is removed".
 ///
 /// [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142

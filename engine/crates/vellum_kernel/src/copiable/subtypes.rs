@@ -123,6 +123,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::HalfLastPowerToughnessUp
                 | CopyChange::Colors(_)
                 | CopyChange::AddColors(_)
+                | CopyChange::KeepColors
                 | CopyChange::WithoutSupertypes(_)
                 | CopyChange::StartingLoyalty(_)
                 | CopyChange::StartingLoyaltyOfSacrificed

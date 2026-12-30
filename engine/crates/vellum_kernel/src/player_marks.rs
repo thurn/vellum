@@ -490,6 +490,18 @@ impl<L: Layout> State<L> {
         })
     }
 
+    /// Marks the layer results stale as the monarch changes, in a game with a card whose static
+    /// ability asks who that is ([CR 726.3]): "As a player becomes the monarch, the current monarch
+    /// ceases to be the monarch." One test in any other game.
+    ///
+    /// [CR 726.3]: https://yawgatog.com/resources/magic-rules/#R7263
+    #[inline]
+    pub fn crown_moved(&mut self, t: &GameTable) {
+        if t.can(Capability::LayersReadMonarch) {
+            self.flags.derived_dirty = true;
+        }
+    }
+
     /// The players in `leaving` leave the game: each designation one of them holds passes to
     /// the active player, or, if the active player is leaving too, to the next player in turn
     /// order who stays. With nobody left, nobody holds it. Returns the events of the

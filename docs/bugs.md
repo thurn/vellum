@@ -156,6 +156,18 @@ was not found and fixed in the same session. Newest first.
   `activation_costs::added::a_rebels_mana_ability_costs_a_land` in
   `vellum_rules_tests`.
 
+- A land that Graceful Antelope made a Plains "until this creature leaves the
+  battlefield" went back to its old type as the Antelope phased out, and the
+  copy Secret Invasion makes ended the same way. Phasing out isn't leaving (CR
+  702.26d). Both cards used `SourceBound::REMAINS`, "for as long as this remains
+  on the battlefield", which does end then (CR 702.26f), and
+  `data/card-text-allowlist.json` excused the different words as the same
+  duration. `SourceBound::UNTIL_LEAVES` now says "until". Review found it while
+  Gaea's Liege was written. Guard: the rendered text says which of the two it
+  is, so the render check compares it with the Oracle text, and
+  `phasing::an_effect_until_a_permanent_leaves_goes_on_while_it_is_phased_out`
+  in `vellum_rules_tests`.
+
 - "Choose a creature at random" chose a Dragon half the time beside 100
   identical Saproling tokens, where it should choose it once in 101 times. A
   large game keeps identical tokens in one slot, and `chance::pick_at_random`

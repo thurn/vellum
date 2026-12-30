@@ -104,6 +104,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } | Amount::Fraction { of: amount, .. } => of(amount),
             Amount::Sum(a, b) => of(a).union(of(b)),
+            // Either count, and who controls the planeswalker that it may be attacking.
+            _ if let Some((attacking, otherwise)) = static_ability::while_attacking(amount) => {
+                of(attacking).union(of(otherwise)).union(Characteristics::CONTROLLER)
+            }
             Amount::Count(
                 &(Objects::All { filter, .. }
                 | Objects::Other(&Objects::All { filter, .. })
