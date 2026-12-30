@@ -298,6 +298,7 @@ was not found and fixed in the same session. Newest first.
   `State::exiled_by_abilities_of`, which reads both memos. Guard: the scenarios
   of Idris, Soul of the TARDIS in
   `engine/crates/vellum_cards/src/library/chosen_as_attached.rs`.
+
 - A copy of a spell that creatures had convoked treated no creature as having
   convoked it, so a copied Lethal Scheme had no creature connive. `put_copy`
   copied the choices made for the original and left out the objects that paid
