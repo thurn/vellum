@@ -45,36 +45,42 @@ pub mod scenarios {
 
     const ADVANCEMENT: &str = Card::IndustrialAdvancement;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "X is the mana value the sacrificed copy had on the battlefield",
-    )
-    .interaction(&[Card::Clone])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            ADVANCEMENT,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-        ],
-    )
-    .battlefield(P1, &[Prop::Vanilla])
-    .hand(P0, &[Card::Clone])
-    .library(
-        P0,
-        &[Card::Forest, Card::Forest, Prop::GreenCreature, Card::Island],
-    )
-    .actions(&[
-        ME.casts(Card::Clone),
-        Resolve,
-        ME.picks_up_to(Prop::Vanilla),
-        advance_to(1, TurnStep::End),
-        Resolve,
-        ME.yes(),
-        ME.has(Zone::Graveyard, Card::Clone, 1),
-        ME.controls(Prop::GreenCreature, 0),
-        // A choice among four cards would be an unscripted decision on the way.
-        advance_to(2, TurnStep::Upkeep),
-    ])];
+            Scenario::new("X is the mana value the sacrificed copy had on the battlefield")
+                .interaction(&[Card::Clone])
+                .battlefield(
+                    P0,
+                    &[
+                        ADVANCEMENT,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .battlefield(P1, &[Prop::Vanilla])
+                .hand(P0, &[Card::Clone])
+                .library(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Prop::GreenCreature,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    ME.casts(Card::Clone),
+                    Resolve,
+                    ME.picks_up_to(Prop::Vanilla),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.yes(),
+                    ME.has(Zone::Graveyard, Card::Clone, 1),
+                    ME.controls(Prop::GreenCreature, 0),
+                    // A choice among four cards would be an unscripted decision on the way.
+                    advance_to(2, TurnStep::Upkeep),
+                ]),
+        ];
 }

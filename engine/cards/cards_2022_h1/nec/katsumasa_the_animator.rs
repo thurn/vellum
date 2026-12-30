@@ -69,24 +69,25 @@ pub mod scenarios {
 
     const KATSUMASA: &str = Card::KatsumasaTheAnimator;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "an animated Vehicle keeps its printed power and toughness",
-    )
-    .interaction(&[Card::SmugglersCopter])
-    .battlefield(
-        P0,
+    pub const SCENARIOS: &[Scenario] =
         &[
-            KATSUMASA,
-            Card::SmugglersCopter,
-            Card::Island,
-            Card::Island,
-            Card::Island,
-        ],
-    )
-    .actions(&[
-        ME.activates(KATSUMASA, 0),
-        Resolve,
-        ME.creature(Card::SmugglersCopter, true),
-        ME.pt(Card::SmugglersCopter, 3, 3),
-    ])];
+            Scenario::new("an animated Vehicle keeps its printed power and toughness")
+                .interaction(&[Card::SmugglersCopter])
+                .battlefield(
+                    P0,
+                    &[
+                        KATSUMASA,
+                        Card::SmugglersCopter,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    ME.activates(KATSUMASA, 0),
+                    Resolve,
+                    ME.creature(Card::SmugglersCopter, true),
+                    ME.pt(Card::SmugglersCopter, 3, 3),
+                ]),
+        ];
 }

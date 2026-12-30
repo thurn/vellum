@@ -206,9 +206,8 @@ impl Ctx {
         // So is a domain count, a power or a sacrificed creature's mana value, where the
         // ability calls it X: "the top X cards of your library, where X is its power"
         // (Necrosynthesis).
-        if let Amount::Distinct(..)
-        | Amount::Power(_)
-        | Amount::ManaValue(Objects::Sacrificed) = count
+        if let Amount::Distinct(..) | Amount::Power(_) | Amount::ManaValue(Objects::Sacrificed) =
+            count
             && self.where_x
         {
             let whose = self.possessive(player);

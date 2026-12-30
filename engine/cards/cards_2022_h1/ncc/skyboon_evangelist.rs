@@ -46,20 +46,21 @@ pub mod scenarios {
 
     const EVANGELIST: &str = Card::SkyboonEvangelist;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "attacking a planeswalker is not attacking an opponent",
-    )
-    .battlefield(P0, &[EVANGELIST])
-    .permanents(
-        P0,
-        &[Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 1)],
-    )
-    .battlefield(P1, &[Prop::Planeswalker])
-    .actions(&[
-        advance_to(1, TurnStep::BeginningOfCombat),
-        ME.passes(),
-        ME.attacks_with(Prop::Vanilla),
-        ME.chooses(DecisionKind::AttackTarget, Prop::Planeswalker),
-        stack(0),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("attacking a planeswalker is not attacking an opponent")
+                .battlefield(P0, &[EVANGELIST])
+                .permanents(
+                    P0,
+                    &[Permanent::new(Prop::Vanilla).counters(CounterKind::PlusOne, 1)],
+                )
+                .battlefield(P1, &[Prop::Planeswalker])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Prop::Vanilla),
+                    ME.chooses(DecisionKind::AttackTarget, Prop::Planeswalker),
+                    stack(0),
+                ]),
+        ];
 }
