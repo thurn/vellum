@@ -168,6 +168,11 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Unsuspect(objects) => Ok(suspect::end(run, objects)?),
         // Converting follows the rules of transforming (see CR 701.28a).
         KeywordEffect::Convert(objects) => crate::actions::transform::instruction(run, objects),
+        // "If a spell or ability puts a double-faced card onto the battlefield 'transformed' or
+        // 'converted,' it enters the battlefield with its back face up." (see CR 712.11a)
+        KeywordEffect::ReturnConverted(cards) => Ok(crate::actions::transform::return_instruction(
+            run, cards, false, None, None,
+        )?),
         KeywordEffect::Ungoad(objects) => Ok(crate::actions::goad::end(run, objects)),
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
         KeywordEffect::GainInExile(given) => Ok(gain_in_exile::instruction(run, given)?),

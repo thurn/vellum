@@ -18123,5 +18123,51 @@
       "two; one effect will be satisfied in skipping the first occurrence, ",
       "while the other will remain until another occurrence can be skipped.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Optimus Prime, Hero",
+    "scenario": [
+      "a stolen permanent that dies returns converted under its owner's ",
+      "control"
+    ],
+    "reason": [
+      "XMage puts the card onto the battlefield with the ability's controller ",
+      "as the player who moves it and never asks for its owner, so a stolen ",
+      "Optimus Prime that dies returns under the control of the player who ",
+      "stole it."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/o/OptimusPrimeHero.java#OptimusPrimeHeroEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If ",
+      "an effect instructs a player to put an object onto the battlefield, ",
+      "that object enters the battlefield under that player's control unless ",
+      "the effect states otherwise.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Optimus Prime, Hero",
+    "scenario": "a card that isn't double-faced stays in the graveyard",
+    "reason": [
+      "XMage casts the card that died to half of a double-faced card without ",
+      "checking that it is one, so the game stops with a ClassCastException ",
+      "when a Clone that copied Optimus Prime dies."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/o/OptimusPrimeHero.java#OptimusPrimeHeroEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 712.11a (https://yawgatog.com/resources/magic-rules/#R71211a): \"If ",
+      "a spell or ability puts a double-faced card onto the battlefield ",
+      "'transformed' or 'converted,' it enters the battlefield with its back ",
+      "face up. If a player is instructed to put a card that isn't a ",
+      "double-faced card onto the battlefield transformed or converted, that ",
+      "card stays in its current zone.\""
+    ]
   }
 ]

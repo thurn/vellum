@@ -103,6 +103,7 @@ impl KeywordEffect {
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::ExileAndCollectEvidence { .. } => false,
+            KeywordEffect::ReturnConverted(_) => true,
         }
     }
 
@@ -148,6 +149,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
+            | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)

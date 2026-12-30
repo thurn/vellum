@@ -83,6 +83,7 @@ impl Ctx {
             Objects::Those if self.put_from_hand.is_some() && self.those_named.is_none() => {
                 self.put_from_hand.clone().unwrap_or_default()
             }
+            Objects::Those if self.bolstered && !self.plural => "the chosen creature".to_owned(),
             Objects::Those => match (self.those_named, self.plural) {
                 (Some(true), _) => "the discarded cards",
                 (Some(false), _) => "the discarded card",

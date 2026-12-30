@@ -694,6 +694,13 @@ pub enum KeywordEffect {
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
     ExileOnResolve(Objects),
+    /// "Return [cards] to the battlefield converted under their owners' control" ([CR 712.11a]):
+    /// each "enters the battlefield with its back face up", as a new object, and a card that isn't
+    /// double-faced stays where it is. It is done as [`super::build::return_transformed`] is. The
+    /// outcome is the permanents that entered. Optimus Prime, Hero.
+    ///
+    /// [CR 712.11a]: https://yawgatog.com/resources/magic-rules/#R71211a
+    ReturnConverted(Objects),
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures

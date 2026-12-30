@@ -425,6 +425,17 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add(Kind::EffectObjects, name, down(objects));
             }
         }
+        KeywordEffect::ReturnConverted(cards) => {
+            add(
+                Kind::Keyword,
+                "return front face up".to_owned(),
+                Effect::ReturnToBattlefield(cards),
+            );
+            let converted = |o| Effect::Keyword(leak(KeywordEffect::ReturnConverted(o)));
+            for (name, cards) in objects_in(cards, &converted) {
+                add(Kind::EffectObjects, name, converted(cards));
+            }
+        }
         KeywordEffect::ReturnFaceDownUnder(objects, under) => {
             let down = |objects, under| {
                 Effect::Keyword(leak(KeywordEffect::ReturnFaceDownUnder(objects, under)))

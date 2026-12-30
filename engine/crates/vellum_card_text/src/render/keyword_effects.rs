@@ -135,6 +135,7 @@ impl Ctx {
             KeywordEffect::Convert(objects) => {
                 vec![self.acts(("convert", "converts"), objects, "")]
             }
+            KeywordEffect::ReturnConverted(cards) => self.returned(cards, " converted", None),
             KeywordEffect::BecomeSaddled(objects) => {
                 vec![self.becomes_state(objects, "saddled until end of turn")]
             }

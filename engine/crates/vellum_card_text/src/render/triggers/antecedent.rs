@@ -66,6 +66,7 @@ pub(in crate::render) fn names_itself_again(
             | Effect::ReturnToBattlefield(Objects::This)
             | Effect::PutOntoBattlefield(PutOnto { objects: Objects::This, .. })
             | Effect::ReturnTransformed { cards: Objects::This, .. }
+            | Effect::Keyword(vellum_card::KeywordEffect::ReturnConverted(Objects::This))
             | Effect::PutIntoLibrary { objects: Objects::This, .. }
             | Effect::Exile(Objects::This),
         )

@@ -774,6 +774,7 @@ fn body_may_enter_choosing<L: Layout>(
         if matches!(
             *e,
             crate::card::Effect::ReturnTransformed { under: None, .. }
+                | crate::card::Effect::Keyword(vellum_card::KeywordEffect::ReturnConverted(_))
         ) && entry.targets.is_empty()
         {
             t.def(entry.card())

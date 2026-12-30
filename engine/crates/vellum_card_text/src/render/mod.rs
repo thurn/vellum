@@ -358,6 +358,9 @@ struct Ctx {
     /// ([`Ctx::hidden_put`]), when a later instruction refers to it: "that creature" in "That
     /// creature gains haste. Sacrifice that creature at the beginning of the next end step."
     put_from_hand: Option<String>,
+    /// Whether this ability has bolstered, so that the text calls the creature it put the counters
+    /// on "the chosen creature".
+    bolstered: bool,
     /// Whether the controller put cards from their own hand onto the battlefield, so that a
     /// delayed return of them is to "your hand": a card is only in its owner's hand (CR 400.3).
     put_from_your_hand: bool,
@@ -673,6 +676,7 @@ impl Ctx {
             carried_left_out: None,
             carried_the_tokens: false,
             put_from_hand: None,
+            bolstered: false,
             put_from_your_hand: false,
             drew_this_way: false,
             done_this_way: None,
@@ -753,6 +757,7 @@ impl Ctx {
         self.taken_this_way = false;
         self.milled_this_way = false;
         self.carried_milled = false;
+        self.bolstered = false;
         self.those_named = None;
         self.revealed_card = false;
         self.amassed = false;

@@ -72,6 +72,8 @@ impl Ctx {
     /// put two +1/+1 counters on it.)": the count as a numeral, and in the reminder spelled out.
     pub(super) fn bolster(&mut self, player: Players, count: Amount) -> String {
         let clause = self.clause(player, ("bolster", "bolsters"), |c| c.amount(count));
+        // "Bolster 2. The chosen creature gains trample until end of turn."
+        self.bolstered = true;
         let counters = match (player, count) {
             (Players::You, Amount::Fixed(1)) => "a +1/+1 counter".to_owned(),
             (Players::You, Amount::Fixed(n)) => {

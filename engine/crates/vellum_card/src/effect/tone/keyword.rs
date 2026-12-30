@@ -25,6 +25,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Endure { objects, .. }
         | KeywordEffect::ReturnFaceDown(objects)
         | KeywordEffect::ReturnFaceDownUnder(objects, _)
+        | KeywordEffect::ReturnConverted(objects)
         | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }
         | KeywordEffect::Unsuspect(objects)
         | KeywordEffect::Ungoad(objects)

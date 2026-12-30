@@ -12,6 +12,7 @@ pub mod cast_from_zone;
 pub mod combat_choices;
 pub mod combat_triggers;
 pub mod compleated;
+pub mod converted_returns;
 pub mod converting;
 pub mod counter_triggers;
 pub mod damage_counters;
@@ -78,6 +79,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     combat_choices::BY_CARD,
     combat_triggers::BY_CARD,
     compleated::BY_CARD,
+    converted_returns::BY_CARD,
     converting::BY_CARD,
     counter_triggers::BY_CARD,
     damage_counters::BY_CARD,

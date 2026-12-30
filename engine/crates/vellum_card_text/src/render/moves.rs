@@ -400,8 +400,13 @@ impl Ctx {
     }
 
     /// [`Ctx::return_to_battlefield`], where `how` is how the cards enter: " transformed", " tapped
-    /// and transformed" or nothing.
-    fn returned(&mut self, objects: Objects, how: &str, under: Option<Players>) -> Vec<String> {
+    /// and transformed", " converted" or nothing.
+    pub(super) fn returned(
+        &mut self,
+        objects: Objects,
+        how: &str,
+        under: Option<Players>,
+    ) -> Vec<String> {
         let transformed = !how.is_empty();
         if !transformed
             && under.is_none()
