@@ -6,9 +6,9 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- A player who could take a creature's combat damage got one offer for an
-  entire stack of tokens. The damage now reaches replacement as individual
-  shares for stacks small enough to ask about each token. The regression
+- A player who could take a creature's combat damage got one offer for an entire
+  stack of tokens. The damage now reaches replacement as individual shares for
+  stacks small enough to ask about each token. The regression
   `combat_damage_to_a_stack_is_offered_for_each_token_hit` in
   `vellum_rules_tests` checks the offers and counts the surviving tokens.
 
@@ -36,6 +36,7 @@ was not found and fixed in the same session. Newest first.
   nothing named it. `of_what_left_for_the_graveyard` now reads the row, and the
   kernel keeps it while the trigger waits. Guard: the scenarios for Joven and
   Chandler and Grim Feast in `zone_moves`.
+
 - A creature chosen to block an attacker that costs life to block was then
   offered nothing to block, and the game stopped on a question with no answers.
   A chosen creature counts as declared before its attacker is picked, and the
