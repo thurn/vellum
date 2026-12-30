@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Sacrificing a fetch land changed a saved Lucca benchmark position when
+  Consign to Memory was in the deck. Its color restriction applies only to
+  spells, but the engine kept the land's color for its activated ability.
+  The engine now checks whether the target filters the ability's source.
+  The original state hash in `corpus_never_changes` guards that position.
+  [`3db73948af`](https://github.com/thurn/vellum/commit/3db73948af25e7e703a503f0d8f3cd91b7aa319a)
 - Diseased Vermin dealt no upkeep damage if it left the battlefield in
   response. The target check forgot which players the creature had damaged.
   The source's last known information now includes those players. The
