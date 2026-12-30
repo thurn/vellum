@@ -64,7 +64,9 @@ impl Ctx {
                 {
                     "that excess damage".to_owned()
                 }
-                Some(t) if t.event == crate::TriggerEvent::ManaAbilityResolves => {
+                Some(t)
+                    if t.event == crate::TriggerEvent::Mana(crate::ManaEvent::AbilityResolves) =>
+                {
                     format!("the amount of mana {} produced", self.this)
                 }
                 Some(t) if t.event == crate::TriggerEvent::CombatDamageBatch => {

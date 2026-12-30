@@ -490,6 +490,7 @@ impl Amount {
             Amount::Tally(players, tally, _) => {
                 players.walk(visit);
                 if let Tally::EnteredMatching(filter)
+                | Tally::CreatedMatching(filter)
                 | Tally::SpellsCastMatching(filter)
                 | Tally::GreatestCastManaValue(filter)
                 | Tally::SacrificedMatching(filter)

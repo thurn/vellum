@@ -5,7 +5,7 @@ use super::super::filters::names_noncreatures;
 use super::super::words::{number, plural, with_article};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
-use crate::trigger::{Subject, TriggerEvent};
+use crate::trigger::{ManaEvent, Subject, TriggerEvent};
 use crate::{Filter, Zone};
 
 impl Ctx {
@@ -86,7 +86,7 @@ impl Ctx {
         let counters = if matches!(count, Amount::Devotion { .. })
             || count == Amount::Carried
                 && (self.ability.and_then(|ability| ability.trigger()))
-                    .is_some_and(|t| t.event == TriggerEvent::ManaAbilityResolves)
+                    .is_some_and(|t| t.event == TriggerEvent::Mana(ManaEvent::AbilityResolves))
         {
             equal = format!(" equal to {}", self.amount(count));
             format!("a number of {name} counters")

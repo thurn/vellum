@@ -116,6 +116,10 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
         | ChoiceEffect::SecretVote { .. }
         | ChoiceEffect::SecretPlayerVote { .. }
         | ChoiceEffect::JoinMana { .. } => Operands::of_players(&Players::EachPlayer),
+        ChoiceEffect::SecretSelections { choosers, among } => Operands {
+            objects: Some(among),
+            ..Operands::of_players(choosers)
+        },
         ChoiceEffect::VoteForCards { among, .. } => {
             Operands::of_players(&Players::EachPlayer).filter(Some(among))
         }

@@ -3,7 +3,7 @@
 //! searching one's library, activating an ability (`activations`), crewing and saddling, day and night
 //! changing.
 
-use super::{Subject, Trigger, TriggerEvent};
+use super::{ManaEvent, Subject, Trigger, TriggerEvent};
 use crate::effect::Players;
 use crate::filter::Filter;
 
@@ -426,6 +426,10 @@ crate::bit_kinds! {
         ///
         /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
         ActivatesBySacrifice,
+        /// A player casts a spell or activates an ability with mana from a permanent of some
+        /// subtype (see CR 106.3), which "if mana from a Treasure was spent to cast it or activate
+        /// it" names; never part of an [`Acts`] set. Vazi, Keen Negotiator's.
+        PaysFromSubtype,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u64;
@@ -488,7 +492,8 @@ impl Act {
             | Act::ActivatesPowerUp
             | Act::Connives
             | Act::Randomizes
-            | Act::Milled => None,
+            | Act::Milled
+            | Act::PaysFromSubtype => None,
         }
     }
 
@@ -499,7 +504,7 @@ impl Act {
 /// The acts a [`TriggerEvent::Acts`] trigger listens for, any one of them: "whenever you scry
 /// or surveil" is [`Act::Scry`] and [`Act::Surveil`]. A set holds acts of one kind: acts of
 /// players ([`Acts::PLAYERS`]), acts of permanents ([`Acts::OBJECTS`]) or day and night
-/// changing, never [`Act::Expend`] (the card check refuses the others).
+/// changing, never [`Act::Expend`] or [`Act::PaysFromSubtype`] (the card check refuses the others).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Acts(u64);
 
@@ -758,9 +763,41 @@ impl Trigger {
         Trigger::player_acts(whose, Acts::of(Act::SearchOwnLibrary))
     }
 
-    /// "Whenever [whose] expend N" ([`TriggerEvent::Expends`]): Bark-Knuckle Boxer's and
+    /// "Whenever [whose] expend N" ([`ManaEvent::Expends`]): Bark-Knuckle Boxer's and
     /// Junkblade Bruiser's "Whenever you expend 4".
     pub const fn expends(whose: Players, n: u8) -> Trigger {
-        Trigger::of(TriggerEvent::Expends(n), Subject::A(Filter::Any)).whose(whose)
+        Trigger::of(
+            TriggerEvent::Mana(ManaEvent::Expends(n)),
+            Subject::A(Filter::Any),
+        )
+        .whose(whose)
+    }
+
+    /// "Whenever [whose] cast a spell or activate an ability, if mana from a [subtype] was spent to
+    /// cast it or activate it" ([`ManaEvent::PaidFromSubtype`]): Vazi, Keen Negotiator's. A
+    /// spell or activation was paid with mana from this subtype.
+    ///
+    /// It triggers once as the spell becomes cast ([CR 601.2i]) or the ability activated
+    /// ([CR 602.2b]), however much of the mana that paid for it came from permanents of the
+    /// subtype. What counts is what each source was as it made the mana ([CR 106.3]): "If mana is
+    /// produced by an ability, the source of that mana is the source of that ability". A Treasure
+    /// that was sacrificed for its mana was a Treasure then. A mana ability with a mana cost is an
+    /// ability that a player activates too ([CR 605.3a]). A copy is neither cast nor activated
+    /// ([CR 707.10]), and a special action is neither, so they never trigger it.
+    ///
+    /// The mana spent can't change afterwards, so the condition is true again as the ability
+    /// resolves (see CR 603.4), whatever became of the spell. Its player is the one who paid.
+    ///
+    /// [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+    /// [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    pub const fn pays_with_mana_from(whose: Players, subtype: crate::Subtype) -> Trigger {
+        Trigger::of(
+            TriggerEvent::Mana(ManaEvent::PaidFromSubtype(subtype)),
+            Subject::A(Filter::Any),
+        )
+        .whose(whose)
     }
 }

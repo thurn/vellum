@@ -332,3 +332,51 @@ fn a_rollout_moves_nettlevine_blight_onto_its_least_permanent() {
     }
     panic!("nobody was asked what the Aura enchants next");
 }
+
+/// Every creature chosen for Negan, the Cold-Blooded is sacrificed, so the player who loses them
+/// chooses their least valuable, and Negan's controller the most.
+#[test]
+fn a_rollout_chooses_in_secret_for_the_player_it_is() {
+    use vellum_cards::names::{
+        COLOSSAL_DREADMAW, GRIZZLY_BEARS, HILL_GIANT, MOUNTAIN, NEGAN_THE_COLD_BLOODED, PLAINS,
+        SWAMP,
+    };
+    const SCENARIO: Scenario = Scenario::new("choosing creatures for Negan, the Cold-Blooded")
+        .battlefield(P0, &[MOUNTAIN, PLAINS, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[NEGAN_THE_COLD_BLOODED])
+        .battlefield(P1, &[HILL_GIANT, GRIZZLY_BEARS, COLOSSAL_DREADMAW])
+        .library(P0, &[SWAMP; 8])
+        .library(P1, &[SWAMP; 8]);
+    let mut live = Live::new(&vellum_cards::CARDS, &SCENARIO).unwrap();
+    live.position(Action::pass(P0)).unwrap();
+    let t = live.table();
+    let policy = RolloutPolicy::new(t);
+    let mut s = *live.state();
+    let mut x = Scratch::new();
+    let mut picked = Vec::new();
+    for _ in 0..40 {
+        let Step::Decide(d) = next(&mut s, t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        let choice = if d.prompt.purpose == Purpose::Choose {
+            let choice = policy.choose(t, observe(&s, t, &mut x, d.decider), &d);
+            let slot = d.candidates.object(choice).expect("a creature");
+            picked.push((d.player, s.definition_name(t, slot)));
+            choice
+        } else {
+            let option = |wanted: &dyn Fn(Opt) -> bool| {
+                (0..d.len())
+                    .map(Choice::at)
+                    .find(|&c| d.candidates.option(c).is_some_and(wanted))
+            };
+            option(&|o| matches!(o, Opt::Cast { .. }))
+                .or_else(|| option(&|o| o == Opt::Pass))
+                .unwrap_or(Choice(0))
+        };
+        apply(&mut s, t, &mut x, &mut Replay, choice);
+        if picked.len() == 2 {
+            break;
+        }
+    }
+    assert_eq!(picked, [(P0, COLOSSAL_DREADMAW), (P1, GRIZZLY_BEARS)]);
+}

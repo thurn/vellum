@@ -1,8 +1,8 @@
 //! The event nearest to the one a trigger listens for.
 
 use vellum_card::{
-    Condition, DamageTaker, Dealing, DealtTo, Exact, PlayKind, Players, Subject, Trigger,
-    TriggerEvent, TurnStep, ZoneSet,
+    Condition, DamageTaker, Dealing, DealtTo, Exact, ManaEvent, PlayKind, Players, Subject,
+    Trigger, TriggerEvent, TurnStep, ZoneSet,
 };
 
 use super::super::targets::{Scope, filters_in};
@@ -229,9 +229,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // A flip won, or any spell the player casts.
         | Event::WinsCoinFlip
         | Event::LosesCoinFlip
-        // An act or expend, or any spell the player casts.
+        // An act or expend, or any spell the player casts, whatever mana paid for it.
         | Event::Acts(_)
-        | Event::Expends(_) => Event::Casts,
+        | Event::Mana(ManaEvent::Expends(_) | ManaEvent::PaidFromSubtype(_)) => Event::Casts,
         // Also let a cast copy count as playing a card.
         Event::PlaysFrom { from, kind: PlayKind::Card } => {
             Event::PlaysFrom { from, kind: PlayKind::LandOrSpell }
@@ -381,9 +381,9 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // One life more than the ability asks for.
         Event::LosesExactLife(n) => Event::LosesExactLife(n.saturating_add(1)),
         // Another event about a player and a permanent that names the player.
-        Event::TappedForMana => Event::PlaysLand,
+        Event::Mana(ManaEvent::TappedForMana) => Event::PlaysLand,
         // The other event about one permanent that says how much of something there was.
-        Event::ManaAbilityResolves => Event::IsDealtDamage {
+        Event::Mana(ManaEvent::AbilityResolves) => Event::IsDealtDamage {
             to: vellum_card::DamageTaker::Permanent,
             dealing: Dealing::Any,
         },

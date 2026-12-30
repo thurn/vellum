@@ -8,7 +8,7 @@
 
 use vellum_card::{
     Ability, Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Declared, Draws, Exact,
-    Filter, PlayKind, PlayerDesignation, Players, TriggerEvent, TurnStep, Zone, ZoneSet,
+    Filter, ManaEvent, PlayKind, PlayerDesignation, Players, TriggerEvent, TurnStep, Zone, ZoneSet,
 };
 
 use crate::event::EventKind;
@@ -404,8 +404,11 @@ pub enum ClassifiedTrigger {
     Cycled,
     /// A player or a permanent performs one of the acts ([`TriggerEvent::Acts`]).
     Acted(Acts),
-    /// A player expends N mana casting spells this turn ([`TriggerEvent::Expends`]).
+    /// A player expends N mana casting spells this turn ([`ManaEvent::Expends`]).
     Expended(u8),
+    /// A player casts a spell or activates an ability with mana from a permanent of the subtype
+    /// ([`ManaEvent::PaidFromSubtype`]).
+    PaidFrom(vellum_card::Subtype),
     /// A player plays a land or casts a spell from one of some zones
     /// ([`TriggerEvent::PlaysFrom`]). It is indexed under a kind of its own, so that a game
     /// with no such trigger matches no cast or entry twice.
@@ -413,9 +416,9 @@ pub enum ClassifiedTrigger {
         zones: ZoneSet,
         cards_only: bool,
     },
-    /// A player taps a permanent for mana ([`TriggerEvent::TappedForMana`]).
+    /// A player taps a permanent for mana ([`ManaEvent::TappedForMana`]).
     TappedForMana,
-    /// A mana ability of a permanent resolves ([`TriggerEvent::ManaAbilityResolves`]).
+    /// A mana ability of a permanent resolves ([`ManaEvent::AbilityResolves`]).
     ManaAbilityResolved,
     /// A permanent comes under another player's control, from one of these players
     /// ([`TriggerEvent::ControlChanges`]).
@@ -694,9 +697,10 @@ impl ClassifiedTrigger {
             TriggerEvent::EntersTransformed => Self::Enters(EntersTrigger::EntersTransformed),
             TriggerEvent::Cycles => Self::Cycled,
             TriggerEvent::Acts(acts) => Self::Acted(acts),
-            TriggerEvent::Expends(n) => Self::Expended(n),
-            TriggerEvent::TappedForMana => Self::TappedForMana,
-            TriggerEvent::ManaAbilityResolves => Self::ManaAbilityResolved,
+            TriggerEvent::Mana(ManaEvent::Expends(n)) => Self::Expended(n),
+            TriggerEvent::Mana(ManaEvent::PaidFromSubtype(from)) => Self::PaidFrom(from),
+            TriggerEvent::Mana(ManaEvent::TappedForMana) => Self::TappedForMana,
+            TriggerEvent::Mana(ManaEvent::AbilityResolves) => Self::ManaAbilityResolved,
             TriggerEvent::ControlChanges { from } => Self::ControlChanged { from },
             TriggerEvent::BecomesAttached {
                 to,
@@ -807,9 +811,11 @@ impl ClassifiedTrigger {
             Self::Transformed => EventKind::Transformed,
             Self::DoorUnlocked { .. } => EventKind::DoorUnlocked,
             Self::Cycled => EventKind::Cycled,
-            Self::Acted(_) | Self::Expended(_) | Self::MillsBatch | Self::VotingFinished => {
-                EventKind::Acted
-            }
+            Self::Acted(_)
+            | Self::Expended(_)
+            | Self::PaidFrom(_)
+            | Self::MillsBatch
+            | Self::VotingFinished => EventKind::Acted,
             Self::TappedForMana => EventKind::TappedForMana,
             Self::ManaAbilityResolved => EventKind::ManaAbilityResolved,
             Self::ControlChanged { .. } => EventKind::ControlChanged,

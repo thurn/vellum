@@ -5,7 +5,7 @@ use crate::continuous::Duration;
 use crate::effect::{Branches, Effect, Objects};
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
-use crate::trigger::{Dealing, DealtTo, Declared, Subject, TriggerEvent};
+use crate::trigger::{Dealing, DealtTo, Declared, ManaEvent, Subject, TriggerEvent};
 
 use super::{Checked, Malformed};
 
@@ -103,7 +103,7 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if let Err(malformed) = returned_by_this(trigger) {
         return Err(malformed);
     }
-    if matches!(trigger.event, TriggerEvent::Expends(0)) {
+    if matches!(trigger.event, TriggerEvent::Mana(ManaEvent::Expends(0))) {
         return Err(Malformed::Expends);
     }
     if matches!(trigger.event, TriggerEvent::IsDealtDamageAtLeast(0)) {

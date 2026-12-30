@@ -139,10 +139,12 @@ fn finish<L: Layout>(
     printed: &'static Ability,
     x: u8,
 ) -> Result<(), Full> {
+    let player = payer(s, slot);
+    let marks = s.take_payment_marks(t, player);
+    crate::stack::trigger::paid_from(s, t, sink, player, marks)?;
     if let Some(permanent) = s.permanent_at(slot) {
         return activate_paid(s, t, sink, permanent, ability, printed, x);
     }
-    let player = payer(s, slot);
     super::graveyard::finish(s, t, sink, player, slot, ability, printed)
 }
 

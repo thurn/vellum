@@ -45,7 +45,7 @@ mod cast_by;
 mod marked;
 pub(crate) use marked::{MarksRead, mark, marks_of, marks_read};
 use marked::{asked_about, counted_as_cast};
-pub(super) use marked::{keep_source, notes, spend_counted};
+pub(super) use marked::{keep_source, notes, spend_counted, spend_on_price};
 use snow::OfColors;
 pub(super) use snow::spend_planned;
 mod pool;
@@ -106,6 +106,9 @@ pub struct Paying<L: Layout = Small> {
     /// Whether it is for the activated ability on top of the stack, which mana may copy as it is
     /// spent ([`vellum_card::Rider::CopyPaidAction`]).
     activates: bool,
+    /// Whether it is for the mana price of a mana ability activated at priority
+    /// ([`Paying::pricing`]).
+    prices: bool,
     /// Whether tapping a creature for its mana differs from tapping a land for the same mana, since
     /// the cost untaps tapped permanents ([`Paying::setting_permanents_apart`]).
     untaps: bool,
@@ -151,6 +154,7 @@ impl<L: Layout> Paying<L> {
         snow_owed: 0,
         activation: false,
         activates: false,
+        prices: false,
         untaps: false,
         from: None,
         tap_cost: None,
@@ -279,6 +283,15 @@ impl<L: Layout> Paying<L> {
     pub(crate) fn activating_ability(self, ability: &vellum_card::Ability) -> Self {
         self.exhausting(ability.limit() == vellum_card::Limit::Exhaust)
             .for_ability(ability)
+    }
+
+    /// The same payment, for the mana price of a mana ability activated at priority.
+    #[inline]
+    pub(crate) fn pricing(self) -> Self {
+        Paying {
+            prices: true,
+            ..self
+        }
     }
 
     /// The same payment, which begins to activate an exhaust ability if `exhausts`.

@@ -187,6 +187,9 @@ pub(super) fn instruction<L: Layout>(
             secret_numbers::opponents_bid_for_exiled(run, among)
         }
         ChoiceEffect::SecretNumbers { players, max } => secret::numbers(run, players, max),
+        ChoiceEffect::SecretSelections { choosers, among } => {
+            secret::selections(run, choosers, among)
+        }
         ChoiceEffect::ChooseUnchosenCardCopy(names) => misc::copy_unchosen_card(run, names),
         ChoiceEffect::FlipCoinsRange(flips) => crate::actions::coins::flip_chosen(run, flips),
         ChoiceEffect::ChooseColors => colors::instruction(run),

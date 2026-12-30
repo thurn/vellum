@@ -118,6 +118,8 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 Tally::DamageSources => Some(Tally::CreaturesAttacked),
                 // A creature that is no token, and no token that is no creature.
                 Tally::TokensCreated => Some(Tally::CreaturesEntered),
+                // A token of any kind.
+                Tally::CreatedMatching(_) => Some(Tally::TokensCreated),
                 // A card that was exiled from any zone, and a creature that was.
                 Tally::CardsPutIntoExile => Some(Tally::CreaturesExiled),
                 // Counters of another kind.
@@ -140,6 +142,14 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
                     |(name, filter)| {
                         let tally = Tally::EnteredMatching(leak(filter));
+                        (name, Amount::Tally(who, tally, span))
+                    },
+                ));
+            }
+            if let Tally::CreatedMatching(filter) = tally {
+                out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
+                    |(name, filter)| {
+                        let tally = Tally::CreatedMatching(leak(filter));
                         (name, Amount::Tally(who, tally, span))
                     },
                 ));

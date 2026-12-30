@@ -3,6 +3,7 @@
 //! permanent you don't control" ([`crate::ChoiceEffect::VoteForOne`]).
 
 use super::Ctx;
+use super::filters::Kind;
 use super::words::{capitalized, list};
 use crate::effect::{Amount, ChoiceEffect, Effect, Objects, Players, Recipients};
 use crate::filter::Filter;
@@ -189,6 +190,47 @@ impl Ctx {
         };
         let numbers = list(&numbers, "or");
         format!("{who}{each} secretly {choose} {numbers}. Then those choices are revealed")
+    }
+
+    /// "You and target opponent each secretly choose a creature that player controls. Then those
+    /// choices are revealed".
+    pub(super) fn secret_selections(&mut self, choosers: Players, among: Objects) -> String {
+        let who = self.player(choosers);
+        let (each, choose) = match choosers {
+            Players::YouAndTarget(_) => (" each", "choose"),
+            _ => ("", "chooses"),
+        };
+        let one = self.one_of(among);
+        format!("{who}{each} secretly {choose} {one}. Then those choices are revealed")
+    }
+
+    /// The permanents chosen in secret ([`Ctx::secret_selections`]), then ", and that player
+    /// sacrifices those creatures", where they are all the same player's.
+    pub(super) fn secret_selections_sacrificed(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let &[
+            Effect::Choice(ChoiceEffect::SecretSelections { choosers, among }),
+            Effect::Sacrifice(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let Objects::InZoneOf {
+            players: &Players::Target(_),
+            filter,
+            ..
+        } = among
+        else {
+            return None;
+        };
+        let chosen = self.secret_selections(choosers, among);
+        let kind = self.noun(filter, Kind::Permanent);
+        let kind = kind.some_of_each(Kind::Permanent);
+        Some(vec![format!(
+            "{chosen}, and that player sacrifices those {kind}"
+        )])
     }
 
     /// The numbers chosen in secret ([`Ctx::secret_numbers`]), then "if they match, [then].

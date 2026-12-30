@@ -720,6 +720,7 @@ pub(in crate::derive) fn open_recipe(
         Recipe::Act(player, act) => super::spells::act(def, place, player, act)
             .or_else(|| super::acts::act(def, place, player, act))?,
         Recipe::Expend(player, n) => super::spells::expend(def, place, player, n),
+        Recipe::PayFrom(player, from) => super::spells::pay_from(def, place, player, from)?,
         Recipe::Mutate => {
             let mut out = new("mutate a creature");
             out.permanent(P0, props::VANILLA.card);

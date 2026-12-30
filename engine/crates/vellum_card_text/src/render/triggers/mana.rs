@@ -1,14 +1,34 @@
-//! The words of the triggers on a permanent tapped for mana and on its mana abilities resolving.
+//! The words of the triggers on mana ([`ManaEvent`]): spent, or made by a permanent.
 
 use super::super::Ctx;
+use super::super::acts;
 use super::super::filters::Kind;
 use crate::effect::Players;
-use crate::trigger::{Subject, Trigger};
+use crate::trigger::{ManaEvent, Subject, Trigger};
 
 impl Ctx {
-    /// "Whenever you tap a land for mana" ([`crate::TriggerEvent::TappedForMana`]), where
+    /// When a trigger on `event` triggers. `who` is the player, with whether they take a verb in the
+    /// third person, and `player_taps` is "you tap".
+    pub(super) fn mana_event_text(
+        &mut self,
+        trigger: &Trigger,
+        event: ManaEvent,
+        (who, third): (&str, bool),
+        player_taps: &str,
+    ) -> String {
+        match event {
+            ManaEvent::Expends(n) => acts::expends_trigger_text(n, who, third),
+            ManaEvent::PaidFromSubtype(subtype) => {
+                acts::paid_from_trigger_text(subtype, who, third)
+            }
+            ManaEvent::TappedForMana => self.tapped_for_mana_text(trigger, player_taps),
+            ManaEvent::AbilityResolves => self.mana_ability_resolves_text(trigger),
+        }
+    }
+
+    /// "Whenever you tap a land for mana" ([`crate::ManaEvent::TappedForMana`]), where
     /// `player_taps` is "you tap", or "whenever enchanted land is tapped for mana".
-    pub(super) fn tapped_for_mana_text(&mut self, trigger: &Trigger, player_taps: &str) -> String {
+    fn tapped_for_mana_text(&mut self, trigger: &Trigger, player_taps: &str) -> String {
         let what = self.mana_source(trigger);
         if matches!(trigger.subject, Subject::AttachedTo) && trigger.whose == Players::EachPlayer {
             format!("whenever {what} is tapped for mana")
@@ -18,8 +38,8 @@ impl Ctx {
     }
 
     /// "Whenever a mana ability of this creature resolves"
-    /// ([`crate::TriggerEvent::ManaAbilityResolves`]).
-    pub(super) fn mana_ability_resolves_text(&mut self, trigger: &Trigger) -> String {
+    /// ([`crate::ManaEvent::AbilityResolves`]).
+    fn mana_ability_resolves_text(&mut self, trigger: &Trigger) -> String {
         format!(
             "whenever a mana ability of {} resolves",
             self.mana_source(trigger)

@@ -82,7 +82,9 @@ pub const LARGE_PLACES: usize = TALLY_PLACES
     + SACRIFICED_FILTER_PLACES
     + DISCARDED_FILTER_PLACES
     + super::GREATEST_CAST_PLACES
-    + super::PAID_FROM_PLACES;
+    + super::PAID_FROM_PLACES
+    + super::CREATED_FILTER_PLACES
+    + super::paid_from::PAYMENT_PLACES;
 
 /// Every place fits a byte.
 const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
@@ -142,6 +144,10 @@ pub struct Tallies {
     /// Each filter whose spells' greatest mana value a card reads, with its place.
     pub(super) greatest_casts: Vec<(&'static Filter, u8)>,
     pub(super) paid_from: Vec<(vellum_card::Subtype, u8)>,
+    /// Each filter whose tokens a card counts as they are created, with the place of their count.
+    pub(super) created: Vec<(&'static Filter, u8)>,
+    /// Where each player's payment notes the marks of its mana ([`Tallies::payment_marks`]).
+    pub(super) payment_marks: Option<u8>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -225,6 +231,8 @@ impl Tallies {
         discarded: Vec::new(),
         greatest_casts: Vec::new(),
         paid_from: Vec::new(),
+        created: Vec::new(),
+        payment_marks: None,
         layers: false,
         entered: false,
         cast_filters: Vec::new(),
@@ -347,6 +355,8 @@ impl Tallies {
         }
         tallies.place_greatest_casts(history.greatest_casts);
         tallies.place_paid_from(history.paid_from);
+        tallies.place_created(history.created);
+        tallies.place_payment_marks(history.payments);
         tallies
     }
 
@@ -379,6 +389,8 @@ impl Tallies {
             .chain(self.discarded.iter().map(|&(_, at)| at))
             .chain(self.greatest_casts.iter().map(|&(_, at)| at))
             .chain(self.paid_from.iter().map(|&(_, at)| at))
+            .chain(self.created.iter().map(|&(_, at)| at))
+            .chain(self.payment_marks)
             .any(|at| usize::from(at) == place)
     }
 

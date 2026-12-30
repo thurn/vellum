@@ -27,8 +27,8 @@ impl ChoiceEffect {
 
     /// Whether players secretly vote ([`ChoiceEffect::SecretVote`],
     /// [`ChoiceEffect::SecretCreatureVote`], [`ChoiceEffect::SecretPlayerVote`]) or secretly
-    /// choose one of two words ([`ChoiceEffect::SecretBinary`]) or one of a few numbers
-    /// ([`ChoiceEffect::SecretNumbers`]), so no other player learns any answer until all are
+    /// choose one of two words ([`ChoiceEffect::SecretBinary`]), one of a few numbers
+    /// ([`ChoiceEffect::SecretNumbers`]) or a permanent ([`ChoiceEffect::SecretSelections`]), so no other player learns any answer until all are
     /// revealed together.
     #[must_use]
     pub const fn asks_in_secret(&self) -> bool {
@@ -39,6 +39,7 @@ impl ChoiceEffect {
                 | ChoiceEffect::SecretPlayerVote { .. }
                 | ChoiceEffect::SecretBinary { .. }
                 | ChoiceEffect::SecretNumbers { .. }
+                | ChoiceEffect::SecretSelections { .. }
         )
     }
 
@@ -173,6 +174,23 @@ impl Effect {
     /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
     pub const fn secret_numbers(players: Players, max: u8) -> Effect {
         Effect::Choice(ChoiceEffect::SecretNumbers { players, max })
+    }
+
+    /// "[Choosers] each secretly choose [one of these permanents]. Then those choices are revealed"
+    /// ([`ChoiceEffect::SecretSelections`]): each chooser privately picks a permanent, then reveal
+    /// the set. The choosers are asked in turn order from the active player ([CR 101.4]) among the
+    /// same permanents, and no one learns a choice until all are made. It is no vote: each must
+    /// choose, and nothing that changes votes changes it ([CR 608.2d]).
+    ///
+    /// The permanents chosen are "those" ([`Objects::Those`]) of the next instruction, each once
+    /// even where several chose it. Where there is none to choose, nobody is asked. It is the
+    /// first instruction of its ability, and `choosers` are you and a target player, each player
+    /// or each opponent. Negan, the Cold-Blooded.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    pub const fn secret_selections(choosers: Players, among: Objects) -> Effect {
+        Effect::Choice(ChoiceEffect::SecretSelections { choosers, among })
     }
 
     /// Records one answer for each player of `players`, then performs each option for its

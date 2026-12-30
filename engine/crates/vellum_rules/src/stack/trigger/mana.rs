@@ -1,5 +1,5 @@
-//! Trigger matching for tapping a permanent for mana ([`crate::card::TriggerEvent::TappedForMana`]),
-//! for a mana ability resolving ([`crate::card::TriggerEvent::ManaAbilityResolves`]), and queueing what triggers as a spell is cast with a permanent's mana.
+//! Trigger matching for tapping a permanent for mana ([`crate::card::ManaEvent::TappedForMana`]),
+//! for a mana ability resolving ([`crate::card::ManaEvent::AbilityResolves`]), and queueing what triggers as a spell is cast with a permanent's mana.
 //!
 //! Implements: none. Matches tapping a permanent for mana against listeners (see CR 106.12).
 

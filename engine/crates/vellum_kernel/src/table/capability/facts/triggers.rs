@@ -3,8 +3,8 @@
 //! Implements: none. Finds the state a game's triggers read.
 
 use vellum_card::{
-    Ability, Act, CastNumber, CounterKind, DamageTaker, Draws, Exact, Filter, Limit, Subject,
-    Trigger, TriggerEvent,
+    Ability, Act, CastNumber, CounterKind, DamageTaker, Draws, Exact, Filter, Limit, ManaEvent,
+    Subject, Trigger, TriggerEvent,
 };
 
 use crate::table::capability::{Capabilities, Capability};
@@ -117,6 +117,10 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::TapsForTeamwork)),
             Capability::WatchesTeamwork,
         )
+        | Capabilities::when(
+            matches!(event, TriggerEvent::Mana(ManaEvent::PaidFromSubtype(_))),
+            Capability::MarksMana,
+        )
         | Capabilities::when(loyalty, Capability::WatchesLoyaltyLost)
         | Capabilities::when(
             matches!(event, TriggerEvent::GainsLifeFromSpell(_)),
@@ -155,6 +159,20 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             matches!(event, TriggerEvent::PermanentState { .. }),
             Capability::UnwatchedStateTrigger,
         )
+}
+
+/// Whether an ability of `def`, one it has or one it gives, triggers on what mana paid for
+/// ([`ManaEvent::PaidFromSubtype`]).
+pub(super) fn watches_payments(def: &vellum_card::CardDef) -> bool {
+    (def.faces.iter())
+        .flat_map(|face| face.abilities.iter().chain(face.grants))
+        .filter_map(Ability::trigger)
+        .any(|trigger| {
+            matches!(
+                trigger.event,
+                TriggerEvent::Mana(ManaEvent::PaidFromSubtype(_))
+            )
+        })
 }
 
 /// What a trigger on casting a spell reads: the number of the cast this turn, and the name its

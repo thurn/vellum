@@ -16,8 +16,9 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::catalog::{player_decision_among, player_value};
 use crate::interpret::{Outcome, Run, choices};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::resolution::Resolution;
+use crate::zones::tokens;
 
 /// Has each player secretly vote for a player other than themselves, in turn order starting with
 /// the ability's controller, and then reveals all votes together (see [CR 701.38a] at
@@ -224,6 +225,77 @@ pub(super) fn numbers<L: Layout>(
 fn nobody_named<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
     vote::finish_ballot(run, &vote::Ballot::from_votes(Vec::new()))?;
     Ok(Outcome::NOTHING)
+}
+
+/// Has each of `choosers` secretly choose one of the permanents `among` names, in turn order from the
+/// active player, and then reveals all choices together (see [CR 608.2d]): "the player announces these
+/// while applying the effect."
+///
+/// Every chooser is offered the same permanents and must choose one, so one is not asked where there
+/// is only one. A stack of identical tokens is offered as one token for each chooser and the rest of
+/// the stack, so that they may choose different tokens of it. It is split before anyone chooses, and
+/// no event is noted until all have, so no player learns another's choice before the reveal. While one is asked, a state dealt for another
+/// player redraws the choices already made ([`vellum_kernel::Capability::SecretVotes`]).
+///
+/// The outcome is the permanents chosen, each once however many chose it. With no permanent to choose nobody is asked and
+/// nothing is done.
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+#[cold]
+#[inline(never)]
+pub(super) fn selections<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    choosers: Players,
+    among: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let mut candidates = run.scene().objects(among);
+    if candidates.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let named = if let Objects::All { filter, .. } | Objects::InZoneOf { filter, .. } = among {
+        filter
+    } else {
+        Filter::Any
+    };
+    let choosers: Vec<Seat> = run.in_turn_order(choosers).collect();
+    let game = run.game();
+    let stacks = candidates.filter(|slot| game.state.multiplicity(slot) > 1);
+    for &slot in game.state.in_game_order(game.table, stacks)?.iter() {
+        for _ in 1..choosers.len() {
+            candidates.insert(tokens::stack::split_one(game.state, game.sink, slot)?);
+        }
+    }
+    let mut chosen: Vec<L::Slot> = Vec::with_capacity(choosers.len());
+    for player in choosers {
+        let (game, resolution) = run.resolving();
+        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let d = Decision::objects(player, DecisionKind::ChooseObject, candidates, prompt);
+        let answer = resolution.described_by(named, |resolution| resolution.answer(game, &d))?;
+        chosen.extend(d.candidates.object(answer));
+    }
+    let source_controller = run.resolution().entry.controller();
+    let mut revealed = Bitboard::EMPTY;
+    let mut taken: Vec<(L::Slot, L::Slot)> = Vec::with_capacity(chosen.len());
+    for slot in chosen {
+        let game = run.game();
+        let one = if let Some(&(_, one)) = taken.iter().find(|&&(of, _)| of == slot) {
+            one
+        } else {
+            let one = tokens::stack::split_one(game.state, game.sink, slot)?;
+            taken.push((slot, one));
+            one
+        };
+        revealed.insert(one);
+        let object = game.state.object_ref(one);
+        let controller = game.state.controller(one);
+        game.sink.note(Event::PermanentAffected {
+            object,
+            controller,
+            source_controller,
+            impact: None,
+        });
+    }
+    Ok(Outcome::acted_on(run.state(), revealed))
 }
 
 /// Has each player secretly vote for up to one creature on the battlefield, in turn order

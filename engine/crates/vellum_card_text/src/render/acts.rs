@@ -4,7 +4,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::list;
+use super::words::{list, with_article};
 use crate::filter::Filter;
 use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
 use crate::{Objects, Players};
@@ -183,10 +183,25 @@ pub(super) fn join_next(trigger: &Trigger, lead: &mut String, said: &str) -> boo
     true
 }
 
-/// "Whenever [who] expend N" or "whenever [who] expends N", for [`TriggerEvent::Expends`].
+/// "Whenever [who] expend N" or "whenever [who] expends N", for [`vellum_card::ManaEvent::Expends`].
 pub(super) fn expends_trigger_text(n: u8, who: &str, third: bool) -> String {
     let verb = if third { "expends" } else { "expend" };
     format!("whenever {who} {verb} {n}")
+}
+
+/// "Whenever [who] casts a spell or activates an ability, if mana from a Treasure was spent to cast
+/// it or activate it", for [`vellum_card::ManaEvent::PaidFromSubtype`].
+pub(super) fn paid_from_trigger_text(subtype: crate::Subtype, who: &str, third: bool) -> String {
+    let (cast, activate) = if third {
+        ("casts", "activates")
+    } else {
+        ("cast", "activate")
+    };
+    let source = with_article(subtype.name());
+    format!(
+        "whenever {who} {cast} a spell or {activate} an ability, if mana from {source} was spent \
+         to cast it or activate it"
+    )
 }
 
 /// What a permanent does or has done to it, after the subject: "crews a Vehicle", "saddles a

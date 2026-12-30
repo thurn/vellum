@@ -5,13 +5,13 @@
 
 use super::super::super::TableError;
 use super::tallies::{read_this_turn, tally_reader};
-use super::{own_types, tallies};
+use super::{own_types, tallies, triggers};
 use crate::memos::Met;
 use crate::rule_changes::Unchecked;
 use crate::trackers::{AsCast, Count, HistoryFilters};
 use vellum_card::{
     Ability, Amount, CardDef, Condition, CostKeyword, CostedAbilities, EquipRule, Filter, Governed,
-    Node, Players, Span, Tally, TriggerEvent,
+    ManaEvent, Node, Players, Span, Tally, TriggerEvent,
 };
 
 /// The conditions of the keywords whose costs `ability` gives spells ([`Governed::KeyedCost`]),
@@ -50,10 +50,9 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
     let mut layers = false;
     for face in defs.iter().flat_map(|def| def.faces) {
         for ability in face.abilities.iter().chain(face.grants) {
-            if ability
-                .trigger()
-                .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Expends(_)))
-                && !reads.contains(&(Count::ManaSpentOnSpells, Span::ThisTurn))
+            if ability.trigger().is_some_and(|trigger| {
+                matches!(trigger.event, TriggerEvent::Mana(ManaEvent::Expends(_)))
+            }) && !reads.contains(&(Count::ManaSpentOnSpells, Span::ThisTurn))
             {
                 reads.push((Count::ManaSpentOnSpells, Span::ThisTurn));
             }
@@ -227,6 +226,9 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             Node::Amount(&Amount::Tally(_, Tally::SacrificedMatching(filter), _)) => {
                 add(&mut found.sacrificed, filter);
             }
+            Node::Amount(&Amount::Tally(_, Tally::CreatedMatching(filter), _)) => {
+                add(&mut found.created, filter);
+            }
             Node::Amount(&Amount::Tally(_, Tally::GreatestCastManaValue(filter), _)) => {
                 add(&mut found.greatest_casts, filter);
             }
@@ -265,6 +267,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
         for condition in keyword_conditions(def) {
             condition.walk(&mut visit);
         }
+        found.payments |= triggers::watches_payments(def);
         super::super::rule_facts::add_first_arrivals(def, &mut found.moves);
         super::super::rule_facts::add_first_discards(def, &mut found.discarded);
         if found.moves.len() > crate::trackers::MOVE_PLACES
@@ -274,6 +277,7 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilt
             || found.discarded.len() > crate::trackers::DISCARDED_FILTER_PLACES
             || found.greatest_casts.len() > crate::trackers::GREATEST_CAST_PLACES
             || found.paid_from.len() > crate::trackers::PAID_FROM_PLACES
+            || found.created.len() > crate::trackers::CREATED_FILTER_PLACES
         {
             return Err(TableError::Rule {
                 card: def.name,

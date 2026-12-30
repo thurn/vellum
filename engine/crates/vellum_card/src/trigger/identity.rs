@@ -155,7 +155,7 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::BecomesBlockedByAtLeast(a) => {
                 matches!(other, TriggerEvent::BecomesBlockedByAtLeast(b) if a == b)
             }
-            TriggerEvent::Expends(a) => matches!(other, TriggerEvent::Expends(b) if a == b),
+            TriggerEvent::Mana(a) => matches!(other, TriggerEvent::Mana(b) if a == b),
             TriggerEvent::CombatDamageToPlayersTogether(a) => {
                 matches!(other, TriggerEvent::CombatDamageToPlayersTogether(b) if a == b)
             }
@@ -269,11 +269,7 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::FullyUnlocksRoom
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::Copies
-            | TriggerEvent::Cycles
-            | TriggerEvent::TappedForMana
-            | TriggerEvent::ManaAbilityResolves => {
-                std::mem::discriminant(self) == std::mem::discriminant(other)
-            }
+            | TriggerEvent::Cycles => std::mem::discriminant(self) == std::mem::discriminant(other),
         }
     }
 }
@@ -350,9 +346,9 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::CountersPut(kind) | TriggerEvent::CountersPutOnAny(kind) => kind.hash(h),
             TriggerEvent::Acts(acts) => acts.hash(h),
             TriggerEvent::Exactly(exact) => exact.hash(h),
+            TriggerEvent::Mana(event) => event.hash(h),
             TriggerEvent::ExiledFromLibrary { by } => by.hash(h),
             TriggerEvent::BecomesBlockedByAtLeast(n)
-            | TriggerEvent::Expends(n)
             | TriggerEvent::IsDealtDamageAtLeast(n)
             | TriggerEvent::LosesExactLife(n)
             | TriggerEvent::RolledNatural(n)
@@ -455,8 +451,6 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::CastsOrCopies
             | TriggerEvent::Copies
             | TriggerEvent::Cycles
-            | TriggerEvent::TappedForMana
-            | TriggerEvent::ManaAbilityResolves
             | TriggerEvent::State(_) => {}
         }
     }

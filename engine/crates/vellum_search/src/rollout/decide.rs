@@ -279,6 +279,16 @@ impl RolloutPolicy {
                         }
                         Purpose::ReturnToHandCost => p.return_cost(slot),
                         Purpose::Choose if d.prompt.exiles_one_of_own() => p.own_exile(slot),
+                        // Each of several players picks a permanent in secret, and all that were
+                        // picked are lost: a seat gives up the least valuable of its own.
+                        Purpose::Choose
+                            if obs.shown().controller(slot) == p.me
+                                && (obs.resolving_ability(t)).is_some_and(
+                                    vellum_engine::card::Ability::selects_in_secret,
+                                ) =>
+                        {
+                            p.own_exile(slot)
+                        }
                         // A cost that only chooses, or reveals a card in hand, takes nothing, so
                         // it chooses the greatest power, which is what such a spell reads.
                         Purpose::Choose

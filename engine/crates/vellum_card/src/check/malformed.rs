@@ -209,7 +209,7 @@ pub enum Malformed {
     ///
     /// [CR 702.29c]: https://yawgatog.com/resources/magic-rules/#R70229c
     CycledThis,
-    /// An expend trigger ([`crate::TriggerEvent::Expends`]) whose threshold is 0: expend N
+    /// An expend trigger ([`crate::ManaEvent::Expends`]) whose threshold is 0: expend N
     /// requires N of 1 or more.
     Expends,
     /// A trigger on being dealt N or more damage ([`crate::TriggerEvent::IsDealtDamageAtLeast`])

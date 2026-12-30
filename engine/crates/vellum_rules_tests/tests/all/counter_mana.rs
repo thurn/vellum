@@ -3,6 +3,9 @@
 //! counter from this artifact: Add one mana of any color." The source makes mana only while it
 //! has such a counter, and without {T} once for each. The mana solver and the reference payer,
 //! which plays every sequence of mana abilities, must agree on each.
+//!
+//! And what triggers as mana from a permanent of some subtype pays for a spell or an ability
+//! (`ManaEvent::PaidFromSubtype`).
 
 use super::LAND;
 use super::cast::{Game, cast, index_of};
@@ -10,11 +13,12 @@ use crate::facade::bitboard::Bitboard;
 use crate::facade::ids::Slot;
 use crate::facade::mana::{self, Paying};
 use crate::facade::replacement::event::Sink;
-use crate::facade::{CardTable, Opt, Payment, Profile, reference};
-use vellum_card::effect::build::{add_mana, if_then, sacrifice, sequence, you};
+use crate::facade::{CardTable, Choice, DecisionKind, Opt, Payment, Profile, reference};
+use vellum_card::effect::build::{add_mana, gain_life, if_then, sacrifice, sequence, you};
 use vellum_card::{
     Ability, AbilityIx, Amount, CardDef, Comparison, Condition, Cost, CostPart, CounterKind, Face,
-    ManaColor, ManaCost, ManaSet, ObjectAbility, Objects, Purpose, Types, Zone,
+    ManaColor, ManaCost, ManaSet, ObjectAbility, Objects, Players, Purpose, Subtype, Subtypes,
+    Trigger, Types, Zone,
 };
 
 static NO_MINING_COUNTERS: Condition = Condition::Compare(
@@ -205,4 +209,171 @@ fn the_ability_is_offered_at_priority_and_removes_a_counter() {
     // With no counter left, it is offered no more.
     let d = g.current();
     assert!(index_of(&d, activate).is_none());
+}
+
+/// "Whenever an opponent casts a spell or activates an ability, if mana from a Treasure was spent to
+/// cast it or activate it, you gain 10 life."
+static WATCHER: CardDef = vellum_card::definition::card(
+    "Test Watcher",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::triggered(&Trigger::pays_with_mana_from(
+            Players::EachOpponent,
+            Subtype::Treasure,
+        ))
+        .effect(&gain_life(you(), 10))],
+        ..Face::EMPTY
+    }],
+);
+
+/// "{T}, Sacrifice this artifact: Add one mana of any color."
+static TREASURE: CardDef = vellum_card::definition::card(
+    "Test Treasure",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .subtypes(Subtypes::of(&[Subtype::Treasure]))
+        .abilities(&[Ability::mana(
+            Cost::of_parts(&[CostPart::TAP, CostPart::SACRIFICE]),
+            ManaSet::any_color(1),
+        )])],
+);
+
+/// "{2}: You gain 1 life."
+static SINK: CardDef = vellum_card::definition::card(
+    "Test Sink",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[
+            Ability::activated(Cost::mana(vellum_card::mana("{2}"))).effect(&gain_life(you(), 1))
+        ],
+        ..Face::EMPTY
+    }],
+);
+
+/// "{1}, {T}: Add {R}{R}."
+static SIGNET: CardDef = vellum_card::definition::card(
+    "Test Signet",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana(
+            Cost::of(vellum_card::mana("{1}"), &[CostPart::TAP]),
+            ManaSet::of(ManaColor::Red, 2),
+        )],
+        ..Face::EMPTY
+    }],
+);
+
+static TWO_RED: CardDef = vellum_card::definition::card(
+    "Test Two Red",
+    &[Face {
+        types: Types::SORCERY,
+        cost: vellum_card::mana("{R}{R}"),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A game in which the other player has the Watcher and the active one has `permanents`.
+fn watched(payment: Payment, permanents: &[&str]) -> (Game, Vec<Slot>) {
+    static CARDS: CardTable =
+        CardTable::new(&[&LAND, &TREASURE, &WATCHER, &SINK, &SIGNET, &TWO, &TWO_RED]);
+    let deck = &[
+        (30, LAND.name),
+        (6, TREASURE.name),
+        (2, WATCHER.name),
+        (2, SINK.name),
+        (2, SIGNET.name),
+        (4, TWO.name),
+        (2, TWO_RED.name),
+    ];
+    let profile = Profile {
+        payment,
+        ..Profile::EXACT
+    };
+    let mut g = Game::with(&CARDS, deck, profile);
+    g.give(g.them, WATCHER.name, Zone::Battlefield);
+    let given = permanents
+        .iter()
+        .map(|name| g.give(g.me, name, Zone::Battlefield));
+    let slots = given.collect();
+    (g, slots)
+}
+
+/// How often the Watcher triggered, once nothing is left on the stack.
+fn times_watched(g: &mut Game) -> i64 {
+    while !g.s.stack().is_empty() {
+        g.pass_both();
+    }
+    (i64::from(g.s.player(g.them).life()) - 20) / 10
+}
+
+/// CR 601.2i: the spell becomes cast once, however many Treasures paid for it. One paid for with
+/// other mana, cast after it in the same turn, doesn't trigger the ability.
+#[test]
+fn a_spell_paid_for_with_two_treasures_is_noticed_once() {
+    let (two, mixed) = ([TREASURE.name; 2], [TREASURE.name, LAND.name]);
+    for permanents in [two, mixed] {
+        let (mut g, _) = watched(Payment::KeepMostPayable, &permanents);
+        let spell = g.give(g.me, TWO.name, Zone::Hand);
+        g.pick(cast(spell));
+        // Above the spell, which would resolve after it.
+        assert_eq!(g.s.stack().len(), 2, "{permanents:?}");
+        assert_eq!(times_watched(&mut g), 1, "{permanents:?}");
+        for _ in 0..2 {
+            g.give(g.me, LAND.name, Zone::Battlefield);
+        }
+        let spell = g.give(g.me, TWO.name, Zone::Hand);
+        g.pick(cast(spell));
+        assert_eq!(times_watched(&mut g), 1, "{permanents:?}");
+    }
+}
+
+/// CR 602.2b: an ability that uses the stack is paid for as a spell is. The Watcher's controller is
+/// no opponent of theirs, so their own Treasures are not noticed.
+#[test]
+fn an_ability_paid_for_with_a_treasure_is_noticed_only_of_an_opponent() {
+    let permanents = [SINK.name, TREASURE.name, TREASURE.name];
+    let (mut g, slots) = watched(Payment::KeepMostPayable, &permanents);
+    let activate = |slot| Opt::Activate {
+        slot,
+        ability: ObjectAbility::Own(AbilityIx::new(0)),
+    };
+    g.pick(activate(slots[0]));
+    assert_eq!(times_watched(&mut g), 1);
+    let theirs = permanents.map(|name| g.give(g.them, name, Zone::Battlefield));
+    g.main(g.them);
+    g.pick(activate(theirs[0]));
+    let mine = i64::from(g.s.player(g.me).life());
+    assert_eq!(times_watched(&mut g), 1);
+    assert_eq!(mine, 21);
+}
+
+/// CR 605.3a: a mana ability is activated too, and its own price is paid as any cost is, at
+/// priority or while a spell is being paid for.
+#[test]
+fn a_mana_ability_paid_for_with_a_treasure_is_noticed() {
+    let permanents = [SIGNET.name, TREASURE.name];
+    let (mut g, slots) = watched(Payment::KeepMostPayable, &permanents);
+    let spell = g.give(g.me, TWO_RED.name, Zone::Hand);
+    // The Treasure pays {1}, and the {R}{R} that the Signet makes pays for the spell.
+    g.pick(cast(spell));
+    assert!(g.s.object(slots[0]).is_tapped());
+    assert_eq!(g.s.object(slots[1]).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert_eq!(times_watched(&mut g), 1);
+
+    let (mut g, slots) = watched(Payment::Manual, &permanents);
+    g.give(g.me, TWO_RED.name, Zone::Hand);
+    g.pick(Opt::Activate {
+        slot: slots[0],
+        ability: ObjectAbility::Own(AbilityIx::new(0)),
+    });
+    while g.current().kind == DecisionKind::ManaPayment {
+        g.choose(Choice(0));
+    }
+    assert_eq!(g.s.object(slots[1]).zone(), Zone::Graveyard);
+    assert_eq!(g.s.player(g.me).mana()[ManaColor::Red], 2);
+    // What it triggered resolves before the player may cast the spell.
+    g.decide();
+    assert_eq!(times_watched(&mut g), 1);
 }

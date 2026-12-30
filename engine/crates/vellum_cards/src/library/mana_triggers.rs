@@ -1,5 +1,5 @@
 //! Triggered mana additions (`Added::AnyColor`) and non-mana "is tapped for mana" triggers
-//! (`TriggerEvent::TappedForMana`, CR 106.12a, CR 605.1b, CR 605.5a), and mana in a combination of
+//! (`ManaEvent::TappedForMana`, CR 106.12a, CR 605.1b, CR 605.5a), and mana in a combination of
 //! colors that an attack adds and its player keeps (`ManaGain::KeptInColors`).
 
 use vellum_engine::card::{Colors, ManaColor};

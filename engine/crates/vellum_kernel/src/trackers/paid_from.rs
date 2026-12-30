@@ -1,7 +1,9 @@
 //! Per-turn counts of spells cast using mana produced by a permanent of a given subtype
-//! ([`vellum_card::Tally::SpellsPaidFrom`]).
+//! ([`vellum_card::Tally::SpellsPaidFrom`]), and which such mana the payment being made has spent
+//! so far, for what triggers once it is complete
+//! ([`vellum_card::ManaEvent::PaidFromSubtype`]).
 //!
-//! Implements: none. Allocates and reads the per-player count places for subtype-paid spells.
+//! Implements: none. Allocates and reads the per-player places for subtype-paid spells and marks.
 
 use vellum_card::Subtype;
 
@@ -15,6 +17,9 @@ use crate::table::GameTable;
 /// ([`vellum_card::Tally::SpellsPaidFrom`]), each with a place for its count.
 pub const PAID_FROM_PLACES: usize = 4;
 
+/// The place of the marks of the payment each player is making ([`Tallies::payment_marks`]).
+pub(super) const PAYMENT_PLACES: usize = 1;
+
 impl Tallies {
     /// Gives each subtype in `subtypes` a place of its own in this table.
     pub(super) fn place_paid_from(&mut self, subtypes: Vec<Subtype>) {
@@ -24,6 +29,22 @@ impl Tallies {
                 .expect("a place for each subtype whose paid spells are counted");
             self.paid_from.push((subtype, free));
         }
+    }
+
+    /// Gives the marks of a payment a place, in a game with an ability that triggers on them.
+    pub(super) fn place_payment_marks(&mut self, asked: bool) {
+        if asked {
+            let free = self.free().expect("a place for the marks of a payment");
+            self.payment_marks = Some(free);
+        }
+    }
+
+    /// Where a player's payment for a spell or an activated ability notes the marks of the mana
+    /// it spends ([`State::note_payment_marks`]): none in a game with no ability that triggers on
+    /// them.
+    #[inline]
+    pub fn payment_marks(&self) -> Option<u8> {
+        self.payment_marks
     }
 
     /// Each subtype whose paid spells a card counts ([`vellum_card::Tally::SpellsPaidFrom`]),
@@ -45,6 +66,42 @@ impl<L: Layout> State<L> {
                 row.get(usize::from(place)).copied()
             })
             .unwrap_or(L::Count::ZERO)
+    }
+
+    /// Notes that the payment `player` is making spent mana with each of `marks`, a bit each
+    /// ([`GameTable::mana_marks_of_payments`]), until [`State::take_payment_marks`] reads them.
+    pub fn note_payment_marks(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        marks: u8,
+    ) -> Result<(), crate::fixed::Full> {
+        let Some(place) = t.tallies().payment_marks() else {
+            return Ok(());
+        };
+        let row = self.trackers.counts[player.index()].as_mut();
+        let noted = row
+            .get_mut(usize::from(place))
+            .ok_or(crate::fixed::Full::here())?;
+        let before = u8::try_from(noted.to_i64()).unwrap_or(0);
+        *noted = L::Count::from(before | marks);
+        Ok(())
+    }
+
+    /// The marks noted of the payment `player` has just completed, a bit each, which are then
+    /// forgotten. One load of the table in a game that notes none.
+    #[inline]
+    pub fn take_payment_marks(&mut self, t: &GameTable, player: Seat) -> u8 {
+        let Some(place) = t.tallies().payment_marks() else {
+            return 0;
+        };
+        let row = self.trackers.counts[player.index()].as_mut();
+        let Some(noted) = row.get_mut(usize::from(place)) else {
+            return 0;
+        };
+        let marks = u8::try_from(noted.to_i64()).unwrap_or(0);
+        *noted = L::Count::ZERO;
+        marks
     }
 
     /// Counts the spell in `slot`, just cast by `player`, once for each subtype tracked by

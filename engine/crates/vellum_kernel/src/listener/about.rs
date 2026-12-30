@@ -176,6 +176,8 @@ pub(super) fn watched(
         | ClassifiedTrigger::TurnedFaceUp => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
         ClassifiedTrigger::Expended(_)
+        // The player who cast the spell or activated the ability.
+        | ClassifiedTrigger::PaidFrom(_)
         | ClassifiedTrigger::MillsBatch
         | ClassifiedTrigger::Step(_)
         | ClassifiedTrigger::Draw(_)

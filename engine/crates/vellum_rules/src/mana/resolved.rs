@@ -1,5 +1,5 @@
 //! What a mana ability of a permanent produced as it resolved, for the abilities that trigger on
-//! that ([`crate::card::TriggerEvent::ManaAbilityResolves`]): an activated one, whatever its cost,
+//! that ([`crate::card::ManaEvent::AbilityResolves`]): an activated one, whatever its cost,
 //! and the triggered ones that add mana as a permanent is tapped for mana. Every game without
 //! such a trigger pays one test of its listeners for each activation. An ability that triggers on a
 //! player activating a mana ability ([`crate::card::Act::ActivatesMana`]) is told of it here too. So is

@@ -1,6 +1,6 @@
 //! What a trigger event says about the spell or player it happens to, and which event caused another.
 
-use super::{DamageTaker, DealtTo, Exact, TriggerEvent};
+use super::{DamageTaker, DealtTo, Exact, ManaEvent, TriggerEvent};
 use crate::Objects;
 use crate::effect::Players;
 use crate::filter::Filter;
@@ -174,12 +174,15 @@ impl TriggerEvent {
                     // The player who scried, surveilled or searched: "Whenever an opponent
                     // searches their library, that player ..."
                     | Self::Acts(_)
-                    // The player who expended N mana casting spells this turn.
-                    | Self::Expends(_)
-                    // The player who activated the {T} mana ability: Manabarbs's "Whenever a
-                    // player taps a land for mana, this enchantment deals 1 damage to that
-                    // player."
-                    | Self::TappedForMana
+                    // The player who expended N mana casting spells this turn, who cast the spell
+                    // or activated the ability, or who activated the {T} mana ability:
+                    // Manabarbs's "Whenever a player taps a land for mana, this enchantment deals
+                    // 1 damage to that player."
+                    | Self::Mana(
+                        ManaEvent::Expends(_)
+                            | ManaEvent::PaidFromSubtype(_)
+                            | ManaEvent::TappedForMana
+                    )
                     // The player who tapped the permanent.
                     | Self::Taps
                     // The player who gained control of the permanent.

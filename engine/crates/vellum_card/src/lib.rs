@@ -152,8 +152,8 @@ pub use target::{
     Abilities, CarriedChoice, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec, TargetTone,
 };
 pub use trigger::{
-    Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, Exact, PlayKind, Room,
-    Subject, Trigger, TriggerEvent,
+    Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, Exact, ManaEvent,
+    PlayKind, Room, Subject, Trigger, TriggerEvent,
 };
 pub use walk::{FilterIx, Node};
 pub use words::{
@@ -227,11 +227,11 @@ pub mod prelude {
         ExtraModes, Face, FaceIx, Filter, FlashbackCost, FlavorWord, Found, Governed, GrantIx,
         GraveArrival, GraveyardPlay, HandSize, Join, KeepEffect, KeywordEffect, Keywords, Kinds,
         LayerSpec, Lends, Lent, LentFrom, LibraryOrder, LibraryPosition, LibraryRest, LinkedCast,
-        ManaChange, ManaColor, ManaCost, ManaGain, ManaRestriction, ManaSet, Measure, Modal, Mode,
-        ModeCount, Modification, Named, NextSpellFlash, NextTime, NumberRank, Objects, OpeningHand,
-        OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation, PlayerRules, Players,
-        PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Quality,
-        Recipients, RedirectedAmount, Reference, ReferenceNoun, Replacement, RevealCapped,
+        ManaChange, ManaColor, ManaCost, ManaEvent, ManaGain, ManaRestriction, ManaSet, Measure,
+        Modal, Mode, ModeCount, Modification, Named, NextSpellFlash, NextTime, NumberRank, Objects,
+        OpeningHand, OptionKind, PerPlayer, PickLimit, Place, PlayerDesignation, PlayerRules,
+        Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo,
+        Quality, Recipients, RedirectedAmount, Reference, ReferenceNoun, Replacement, RevealCapped,
         RevealSelection, Revealed, Rewrite, Room, RuleChange, Rulebreaker, SUSPEND_CAST,
         SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
         ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, Span, SparedAuras, SpellCost,

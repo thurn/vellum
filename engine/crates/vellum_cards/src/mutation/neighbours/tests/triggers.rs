@@ -2,7 +2,7 @@
 
 use super::{card, mutants, unmutated};
 use vellum_card::{
-    Act, Acts, CastNumber, CounterKind, Dealing, DealtTo, Subject, TriggerEvent, Zone,
+    Act, Acts, CastNumber, CounterKind, Dealing, DealtTo, ManaEvent, Subject, TriggerEvent, Zone,
 };
 
 #[test]
@@ -13,7 +13,11 @@ fn alternative_events_survive_the_listener_and_card_checks() {
             0usize,
             TriggerEvent::CastsFrom(Zone::Graveyard),
         ),
-        ("Fleshtaker", 0, TriggerEvent::TappedForMana),
+        (
+            "Fleshtaker",
+            0,
+            TriggerEvent::Mana(ManaEvent::TappedForMana),
+        ),
         ("Sanguine Bond", 0, TriggerEvent::LosesLife),
         ("Marauding Mako", 0, TriggerEvent::GainsLife),
         (

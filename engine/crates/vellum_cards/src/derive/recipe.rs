@@ -5,7 +5,7 @@ use vellum_card::mana::Kinds;
 use vellum_card::{
     Ability, AbilityCost, AbilityKind, AbilitySources, Act, Amount, CardDef, Comparison, Condition,
     CounterKind, Designation, Filter, Governed, ManaChange, Objects, Players, Replaced, Rewrite,
-    Seat, Subject, TargetKind, Trigger, TriggerEvent, Types,
+    Seat, Subject, Subtype, TargetKind, Trigger, TriggerEvent, Types,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1};
@@ -170,6 +170,8 @@ pub(in crate::derive) enum Recipe {
     Act(Seat, Act),
     /// The player spends at least `n` mana casting spells this turn.
     Expend(Seat, u8),
+    /// The player casts Lightning Bolt with the mana of a permanent of the subtype.
+    PayFrom(Seat, Subtype),
     CreateTokens(Seat),
     CastPlaneswalker,
     ReturnCreature,

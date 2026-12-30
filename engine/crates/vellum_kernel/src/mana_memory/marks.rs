@@ -27,7 +27,8 @@
 //! Implements: none. Stores which mana the rules marked.
 
 use vellum_card::{
-    Ability, Amount, CardDef, Condition, Face, Governed, ManaColor, Node, Objects, Subtype, Types,
+    Ability, Amount, CardDef, Condition, Face, Governed, ManaColor, ManaEvent, Node, Objects,
+    Subtype, TriggerEvent, Types,
 };
 
 use crate::stack::AS_PRINTED;
@@ -131,6 +132,9 @@ pub(crate) struct ManaMarks {
     of_entrants: u8,
     /// The marks counted on every cast spell for [`vellum_card::Tally::SpellsPaidFrom`], a bit each.
     of_spells_paid_from: u8,
+    /// The marks some ability triggers on having paid for a spell or an activated ability
+    /// ([`vellum_card::ManaEvent::PaidFromSubtype`]), a bit each.
+    of_payments: u8,
 }
 
 impl ManaMarks {
@@ -175,6 +179,12 @@ impl ManaMarks {
             }
             if ability.cost().mana.snow() > 0 || spends_snow_as_any_color(ability) {
                 marks.place(ManaMark::Snow);
+            }
+            if let Some(trigger) = ability.trigger()
+                && let TriggerEvent::Mana(ManaEvent::PaidFromSubtype(from)) = trigger.event
+            {
+                let place = marks.place(ManaMark::Subtype(from));
+                marks.of_payments |= 1 << place;
             }
             ability.walk(&mut |node| {
                 if let Node::Condition(Condition::ActivationSpentFrom(from))
@@ -237,6 +247,14 @@ impl GameTable {
     #[inline]
     pub fn mana_marks_of_entrants(&self) -> u8 {
         self.mana_marks.of_entrants
+    }
+
+    /// The marks that some ability triggers on having paid for a spell or an activated ability
+    /// ([`vellum_card::ManaEvent::PaidFromSubtype`]), a bit each. Every such payment notes them,
+    /// but none prefers that mana, since the ability is mostly another player's.
+    #[inline]
+    pub fn mana_marks_of_payments(&self) -> u8 {
+        self.mana_marks.of_payments
     }
 
     /// The marks counted on every cast spell for [`vellum_card::Tally::SpellsPaidFrom`], a bit

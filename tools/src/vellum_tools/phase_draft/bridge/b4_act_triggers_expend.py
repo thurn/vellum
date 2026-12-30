@@ -1,4 +1,4 @@
-"""Reader for expend triggers (`TriggerEvent::Expends`): "whenever you expend N".
+"""Reader for expend triggers (`ManaEvent::Expends`): "whenever you expend N".
 
 Phase gives expend triggers the mode `ManaExpend` with `expend_threshold` (the integer N)
 and `valid_target: None` (or `Controller`) for "you". The reader requires the Oracle

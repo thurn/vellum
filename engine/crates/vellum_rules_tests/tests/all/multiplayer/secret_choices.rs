@@ -81,13 +81,39 @@ static LOCK: CardDef = card(
             ]))])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BALLOT, &STANDOFF, &SPEAKER, &LOCK]);
+/// "{0}: You and target opponent each secretly choose a creature that player controls. Then those
+/// choices are revealed, and that player sacrifices those creatures."
+static AMBUSH: CardDef = card(
+    "Test Ambush",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::NONE)
+            .target(&TargetSpec::opponent())
+            .effect(&sequence(&[
+                Effect::secret_selections(
+                    you_and_target_player(),
+                    permanents_controlled_by(&target_player(), Filter::Types(Types::CREATURE)),
+                ),
+                sacrifice(those()),
+            ]))])],
+);
+
+/// A 1/1 creature.
+static BEAR: CardDef = card(
+    "Test Bear",
+    &[Face::EMPTY.types(Types::CREATURE).power_toughness(1, 1)],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &BALLOT, &STANDOFF, &SPEAKER, &LOCK, &AMBUSH, &BEAR]);
 const DECK: &Decklist = &[
-    (52, LAND.name),
+    (46, LAND.name),
     (2, BALLOT.name),
     (2, STANDOFF.name),
     (2, SPEAKER.name),
     (2, LOCK.name),
+    (2, AMBUSH.name),
+    (4, BEAR.name),
 ];
 
 struct Table {
@@ -110,6 +136,16 @@ impl Table {
 
     /// [`Table::asking_with`] in the first main phase of `active`.
     fn asking_on_turn_of(active: Seat, source: &str, speakers: &[Seat]) -> Table {
+        Table::asking_among(active, source, speakers, |_, _| {})
+    }
+
+    /// [`Table::asking_on_turn_of`] after `arrange` has changed the battlefield.
+    fn asking_among(
+        active: Seat,
+        source: &str,
+        speakers: &[Seat],
+        arrange: impl FnOnce(&GameTable, &mut State<Large>),
+    ) -> Table {
         let sideboards: [&Decklist; 3] = [&[]; 3];
         let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK; 3], &sideboards).unwrap();
         let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
@@ -126,6 +162,7 @@ impl Table {
                 .unwrap();
             s.board().place(slot, Zone::Battlefield).unwrap();
         }
+        arrange(&t, &mut s);
         crate::facade::rederive(&mut s, &t).unwrap();
         let x = Scratch::recording();
         let mut g = Table { t, s, x };
@@ -324,6 +361,110 @@ fn numbers_chosen_by_two_of_three_players_stay_secret_until_both_are_chosen() {
     let theirs = [Seat::P2, Seat::P0];
     assert_eq!(answers(Seat::P1, theirs, [3, 3]), [25, 20, 20]);
     assert_eq!(answers(Seat::P2, theirs, [3, 1]), [19, 20, 20]);
+}
+
+/// Puts `n` Bears of `player`'s onto the battlefield, a card each.
+fn bears(t: &GameTable, s: &mut State<Large>, player: Seat, n: usize) {
+    let library = s.zone(ZoneKey::Of(player, Zone::Library));
+    let found: Vec<_> = crate::fixture_slots(library)
+        .filter(|&slot| s.definition_name(t, slot) == BEAR.name)
+        .take(n)
+        .collect();
+    for slot in found {
+        s.board().place(slot, Zone::Battlefield).unwrap();
+    }
+}
+
+impl Table {
+    /// Answers the open question with the choice at `place`.
+    fn choose(&mut self, place: usize) {
+        self.decide();
+        apply(
+            &mut self.s,
+            &self.t,
+            &mut self.x,
+            &mut Replay,
+            Choice::at(place),
+        );
+        self.decide();
+    }
+
+    /// How many Bears `player` controls, each of a stack of tokens counted.
+    fn bears_of(&self, player: Seat) -> u64 {
+        let bears = (self.s.permanents().slots()).filter(|slot| {
+            self.s.definition_name(&self.t, slot) == BEAR.name && self.s.controller(slot) == player
+        });
+        bears.sum(|slot| self.s.multiplicity(slot))
+    }
+}
+
+/// CR 101.4, CR 608.2d: the controller and the targeted opponent choose in turn order among that
+/// opponent's creatures. The third player is never asked, nobody learns the first choice before the
+/// second is made, and the creatures chosen are sacrificed once each.
+#[test]
+fn creatures_chosen_by_two_of_three_players_stay_secret_and_are_sacrificed_together() {
+    let answers = |active: Seat, order: [Seat; 2], places: [usize; 2]| {
+        let mut g = Table::asking_among(active, AMBUSH.name, &[], |t, s| {
+            for (player, n) in [(Seat::P0, 1), (Seat::P1, 1), (Seat::P2, 3)] {
+                bears(t, s, player, n);
+            }
+        });
+        for (player, place) in order.into_iter().zip(places) {
+            let d = g.decide();
+            assert_eq!((d.prompt.purpose, d.player), (Purpose::Choose, player));
+            assert_eq!(d.kind, DecisionKind::ChooseObject, "no one may abstain");
+            assert_eq!(d.len(), 3, "{d:?}");
+            for choice in (0..3).map(Choice::at) {
+                let slot = d.candidates.object(choice).expect("a creature");
+                assert_eq!(g.s.controller(slot), Seat::P2);
+            }
+            for viewer in [Seat::P0, Seat::P1, Seat::P2] {
+                for seen in g.dealt_answers(viewer) {
+                    let known = if viewer == order[0] { 1 } else { 3 };
+                    assert_eq!(seen.len(), known, "{:?}'s choice as {viewer:?}", order[0]);
+                }
+            }
+            let told =
+                (g.x.events.drain()).any(|event| matches!(event, Event::PermanentAffected { .. }));
+            assert!(!told, "nothing is revealed before both have chosen");
+            g.choose(place);
+        }
+        let told = (g.x.events.drain())
+            .filter(|event| matches!(event, Event::PermanentAffected { .. }))
+            .count();
+        assert_eq!(told, 2, "both choices are revealed");
+        [Seat::P0, Seat::P1, Seat::P2].map(|player| g.bears_of(player))
+    };
+    let yours = [Seat::P0, Seat::P2];
+    assert_eq!(answers(Seat::P0, yours, [0, 2]), [1, 1, 1]);
+    assert_eq!(answers(Seat::P0, yours, [1, 1]), [1, 1, 2]);
+    let theirs = [Seat::P2, Seat::P0];
+    assert_eq!(answers(Seat::P1, theirs, [2, 1]), [1, 1, 1]);
+    assert_eq!(answers(Seat::P2, theirs, [0, 0]), [1, 1, 2]);
+}
+
+/// A lone creature is chosen by both without asking, and with none to choose nothing happens. Of
+/// identical tokens, which the state keeps as one stack, two players may choose different ones.
+#[test]
+fn a_secret_choice_among_few_creatures_or_identical_tokens() {
+    for n in [0, 1] {
+        let mut g = Table::asking_among(Seat::P0, AMBUSH.name, &[], |t, s| {
+            bears(t, s, Seat::P2, n);
+        });
+        assert_eq!(g.decide().kind, DecisionKind::Priority);
+        assert_eq!(g.bears_of(Seat::P2), 0);
+    }
+    for (places, left) in [([0, 1], 3), ([0, 0], 4), ([1, 1], 4)] {
+        let mut g = Table::asking_among(Seat::P0, AMBUSH.name, &[], |t, s| {
+            crate::mana_stacks::token_stack(t, s, Seat::P2, &BEAR, 5);
+        });
+        for place in places {
+            let d = g.decide();
+            assert_eq!(d.len(), 2, "one token, or one of the rest: {d:?}");
+            g.choose(place);
+        }
+        assert_eq!(g.bears_of(Seat::P2), left, "{places:?}");
+    }
 }
 
 /// A player who leaves while others vote (see CR 800.4a) casts no vote and receives none.

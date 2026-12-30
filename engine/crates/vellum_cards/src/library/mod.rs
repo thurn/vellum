@@ -472,6 +472,7 @@ mod top_card_guess;
 mod toxic;
 pub mod transforming;
 mod treasure_grants;
+mod treasure_payments;
 pub mod trigger_clauses;
 pub mod trigger_events;
 pub mod triggers;

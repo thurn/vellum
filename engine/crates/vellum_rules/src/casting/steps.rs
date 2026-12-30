@@ -478,6 +478,7 @@ pub(super) fn finish<L: Layout>(
     debug_assert!(!c.triggered(), "triggers finish in finish_announcing");
     s.settle_question();
     s.end_event();
+    let paid = s.take_payment_marks(t, c.player);
     if !c.resolving() {
         // Another player may have chosen a triggered ability's targets.
         let player = match c.kind {
@@ -587,7 +588,7 @@ pub(super) fn finish<L: Layout>(
         parts::sacrificed(s, t, &c)?;
         parts::foraged(s, t, &c)?;
     }
-    Ok(())
+    crate::stack::trigger::paid_from(s, t, sink, c.player, paid)
 }
 
 /// The [`Event::Ability`] that says `entry`, an ability on the stack. It goes straight to the

@@ -152,6 +152,11 @@ impl Ctx {
                 format!("the number of {who} dealt combat damage {when} by a creature named {name}")
             }
             Tally::TokensCreated => format!("the number of tokens {who} created {when}"),
+            Tally::CreatedMatching(filter) => {
+                let kind = self.noun(*filter, Kind::Permanent);
+                let kind = kind.singular(Kind::Permanent);
+                format!("the number of {kind} tokens {who} created {when}")
+            }
             Tally::SpellsPaidFrom(subtype) => {
                 let cast = has_done(you, span, "cast", "cast");
                 format!(

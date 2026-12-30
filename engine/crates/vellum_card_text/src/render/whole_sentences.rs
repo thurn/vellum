@@ -98,6 +98,7 @@ impl Ctx {
             .or_else(|| self.secret_numbers_result(effects))
             .or_else(|| self.draws_as_many(effects))
             .or_else(|| self.returns_linked_then_bottoms(effects))
+            .or_else(|| self.secret_selections_sacrificed(effects))
     }
 
     /// "Look at the top five cards of your library. For each card, put that card into your

@@ -197,6 +197,17 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
                 Err(Malformed::Chosen)
             }
         }
+        // Only these are among those a state dealt for one player finds to have chosen before them.
+        ChoiceEffect::SecretSelections { choosers, .. } => {
+            if matches!(
+                choosers,
+                Players::YouAndTarget(_) | Players::EachPlayer | Players::EachOpponent
+            ) {
+                Ok(())
+            } else {
+                Err(Malformed::Chosen)
+            }
+        }
         // One instruction for each answer, of which a yes or no has two.
         ChoiceEffect::CollectOptions {
             options, effects, ..

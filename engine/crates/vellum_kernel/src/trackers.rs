@@ -38,6 +38,7 @@ use crate::table::{Capability, GameTable};
 mod as_cast;
 mod counted_once;
 mod countered;
+mod created;
 mod cycles;
 mod greatest_cast;
 mod greatest_damage;
@@ -46,15 +47,15 @@ mod kinds;
 mod paid_from;
 mod places;
 mod tally;
-
-pub use paid_from::PAID_FROM_PLACES;
 mod this_combat;
 
 pub(crate) use as_cast::AsCast;
 pub use as_cast::AskedAsCast;
+pub use created::CREATED_FILTER_PLACES;
 pub use greatest_cast::GREATEST_CAST_PLACES;
 pub(crate) use history::MOST_KINDS;
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
+pub use paid_from::PAID_FROM_PLACES;
 pub(crate) use places::HistoryFilters;
 pub use places::{
     CAST_FILTER_PLACES, DISCARDED_FILTER_PLACES, ENTERED_FILTER_PLACES, LARGE_PLACES,

@@ -223,6 +223,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Surveil
         | Act::SearchOwnLibrary
         | Act::Expend
+        | Act::PaysFromSubtype
         | Act::GivesGift
         | Act::ManifestsDread
         | Act::Airbends

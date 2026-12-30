@@ -1,4 +1,4 @@
-//! Tests for `Added::ChosenColor`, `Added::AnyColor(n)` and `TriggerEvent::TappedForMana`
+//! Tests for `Added::ChosenColor`, `Added::AnyColor(n)` and `ManaEvent::TappedForMana`
 //! (CR 106.12a, CR 605.1b, CR 605.4a, CR 605.5a).
 
 use vellum_card::effect::build::{

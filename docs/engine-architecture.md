@@ -1311,10 +1311,10 @@ three, so a granted ability can listen to them.
 - `Acted` is raised at each act of a player: scry, surveil, searching one's own
   library, crewing, saddling, a permanent becoming crewed or saddled, day and
   night changing, and expending. `TriggerEvent::Acts(Acts)` names which acts it
-  matches, and `TriggerEvent::Expends(n)` is the same kind with a threshold,
-  read from the turn tally of mana spent on spells.
+  matches, and `ManaEvent::Expends(n)` is the same kind with a threshold, read
+  from the turn tally of mana spent on spells.
 - `TappedForMana` is raised where a {T} mana ability of a permanent resolves and
-  produces mana. `TriggerEvent::TappedForMana` carries whose tapping and which
+  produces mana. `ManaEvent::TappedForMana` carries whose tapping and which
   permanents (`trigger/mana.rs`), so "enchanted Forest" and "a player taps a
   land" are one entry. A triggered mana ability resolves at once (CR 605.4a).
 - `DiscardBatch` is raised once for each discarding player for each instruction,

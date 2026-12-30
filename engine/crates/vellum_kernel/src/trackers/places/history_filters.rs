@@ -15,6 +15,10 @@ use crate::trackers::AsCast;
 /// What the cards of a game ask about what happened earlier in the turn: the filters of each
 /// question, each once, in the order the cards name them.
 #[derive(Default)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each is a separate question of the game's cards"
+)]
 pub(crate) struct HistoryFilters {
     /// The kinds of spell cast, those of a "first spell" question among them.
     pub(crate) cast: Vec<&'static Filter>,
@@ -53,6 +57,11 @@ pub(crate) struct HistoryFilters {
     pub(crate) sacrificed: Vec<&'static Filter>,
     /// The kinds of card whose discards are counted, at most [`DISCARDED_FILTER_PLACES`].
     pub(crate) discarded: Vec<Filter>,
+    /// The kinds of token whose creations are counted, at most
+    /// [`crate::trackers::CREATED_FILTER_PLACES`].
+    pub(crate) created: Vec<&'static Filter>,
+    /// Whether some ability triggers on what mana paid for ([`vellum_card::ManaEvent::PaidFromSubtype`]).
+    pub(crate) payments: bool,
     /// The kinds of spell whose greatest mana value is read.
     pub(crate) greatest_casts: Vec<&'static Filter>,
     /// Whether some card asks whether another permanent entered.

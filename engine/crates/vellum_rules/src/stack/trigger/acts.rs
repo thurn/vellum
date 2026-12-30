@@ -263,6 +263,9 @@ pub(super) fn acted<L: Layout>(
             && i64::from(n) <= after.to_i64())
         .then(|| TriggerInfo::new(None, player, L::Count::ZERO));
     }
+    if let ClassifiedTrigger::PaidFrom(from) = *classified {
+        return super::paid_from::fires(subject.table, from, (act, player, amount));
+    }
     let ClassifiedTrigger::Acted(acts) = *classified else {
         return None;
     };
@@ -309,6 +312,7 @@ pub(super) fn acted<L: Layout>(
         | Act::GivesGift
         | Act::ManifestsDread
         | Act::Expend
+        | Act::PaysFromSubtype
         | Act::ActivatesExhaustMana
         | Act::Airbends
         | Act::Earthbends

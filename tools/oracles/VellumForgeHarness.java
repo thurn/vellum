@@ -7158,6 +7158,11 @@ public final class VellumForgeHarness {
                     return new CardCollection(List.of(kept));
                 }
             }
+            if (sa != null && sa.getApi() == ApiType.ChooseCard && sa.hasParam("Secretly")) {
+                // "You and target opponent each secretly choose a creature": Vellum asks in turn
+                // order, and Forge the target first.
+                run.answerFirst(player, "choose");
+            }
             List<Card> picked = pickMany(List.copyOf(options), isOptional ? 0 : min, max, "choose " + title);
             return picked != null ? new CardCollection(picked) : super.chooseCardsForEffect(options, sa, title, min, max, isOptional, params);
         }

@@ -204,7 +204,7 @@ fn spend_marked<L: Layout>(
         paying.marks()
     };
     let spent = s.spend_marked_mana(player, color, amount, first);
-    remember(s, t, paying, spent_of_colors(paying, color, spent))?;
+    remember(s, t, player, paying, spent_of_colors(paying, color, spent))?;
     let held = |pool: &[RememberedMana<L>], maker| {
         (pool.iter())
             .filter(|m| m.maker == maker && m.color == color)
@@ -217,6 +217,23 @@ fn spend_marked<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Spends `amount` mana of `color` on the price of a mana ability that another payment activates,
+/// unmarked mana first, and gives the marks of it that an ability triggers on
+/// ([`GameTable::mana_marks_of_payments`]), a bit each.
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn spend_on_price<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    color: ManaColor,
+    amount: L::Mana,
+) -> u8 {
+    let spent = s.spend_marked_mana(player, color, amount, 0);
+    let made = (0u8..).zip(spent).filter(|&(_, n)| n > 0);
+    made.fold(0, |marks, (mark, _)| marks | 1 << mark) & t.mana_marks_of_payments()
 }
 
 /// `spent`, how much mana of `color` with each mark was spent on what `paying` is for, with the snow
@@ -249,11 +266,34 @@ fn made_by_asker<L: Layout>(
     }
 }
 
+/// The marks that a payment notes though what it is for doesn't count them, a bit each: those the
+/// spell remembers ([`noted_by_spell`]), and those an ability triggers on ([`of_payment`]).
+#[inline]
+fn noted<L: Layout>(t: &GameTable, paying: &Paying<L>) -> u8 {
+    if !t.can(Capability::MarksMana) {
+        return 0;
+    }
+    noted_by_spell(t, paying) | of_payment(t, paying)
+}
+
+/// The marks that an ability triggers on having paid for what `paying` is for, a bit each
+/// ([`vellum_card::ManaEvent::PaidFromSubtype`]): none unless it is the spell or activated
+/// ability on the stack, or a mana ability with a price. A special action is told apart only once
+/// it is taken (`casting::steps`).
+#[inline]
+fn of_payment<L: Layout>(t: &GameTable, paying: &Paying<L>) -> u8 {
+    if paying.object.is_some() || paying.activates || paying.prices {
+        t.mana_marks_of_payments()
+    } else {
+        0
+    }
+}
+
 /// The marks that the spell `paying` is for remembers for other permanents to count as it enters
 /// ([`GameTable::mana_marks_of_entrants`]), a bit each: none for a spell that is no permanent's.
 #[inline]
-fn noted<L: Layout>(t: &GameTable, paying: &Paying<L>) -> u8 {
-    if paying.object.is_none() || !t.can(Capability::MarksMana) {
+fn noted_by_spell<L: Layout>(t: &GameTable, paying: &Paying<L>) -> u8 {
+    if paying.object.is_none() {
         return 0;
     }
     let mut marks = t.mana_marks_of_spells_paid_from();
@@ -282,15 +322,22 @@ fn noted_by_face<L: Layout>(t: &GameTable, paying: &Paying<L>) -> u8 {
     }
 }
 
-/// Has the spell `paying` is for remember the mana spent on it, by mark, that it reads.
+/// Has the spell `paying` is for remember the mana spent on it, by mark, that it reads, and
+/// `player`'s payment the marks that an ability triggers on.
 #[cold]
 #[inline(never)]
 fn remember<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    player: Seat,
     paying: &Paying<L>,
     spent: [u64; MANA_MARKS],
 ) -> Result<(), Full> {
+    let made = (0u8..).zip(spent).filter(|&(_, n)| n > 0);
+    let paid = made.fold(0, |marks, (mark, _)| marks | 1 << mark) & of_payment(t, paying);
+    if paid != 0 {
+        s.note_payment_marks(t, player, paid)?;
+    }
     let Some(spell) = paying.object else {
         if paying.activation {
             // An ability that counts the mana reads one mark (`payable::activation`).
@@ -309,7 +356,7 @@ fn remember<L: Layout>(
         }
         return Ok(());
     };
-    let read = paying.marks | noted(t, paying);
+    let read = paying.marks | noted_by_spell(t, paying);
     for (mark, n) in (0u8..).zip(spent) {
         if n > 0 && read & (1 << mark) != 0 {
             let n = L::Count::try_from_u64(n).ok_or(Full::here())?;
@@ -333,7 +380,13 @@ pub(super) fn remember_one<L: Layout>(
         return Ok(());
     }
     let one = std::array::from_fn(|bit| u64::from(marks >> bit & 1));
-    remember(s, t, paying, spent_of_colors(paying, mana.color, one))?;
+    remember(
+        s,
+        t,
+        player,
+        paying,
+        spent_of_colors(paying, mana.color, one),
+    )?;
     made_by_asker(s, t, player, paying, mana.maker)
 }
 

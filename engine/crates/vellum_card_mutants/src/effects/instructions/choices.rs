@@ -202,6 +202,17 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
                 }
             }
         }
+        // One of the choosers alone, by which nothing is secret.
+        ChoiceEffect::SecretSelections { among, .. } => {
+            let one = Effect::Choose {
+                player: Players::You,
+                among,
+                prompt: Prompt::new(Purpose::Choose).most(1),
+                optional: false,
+                hidden: false,
+            };
+            add(Kind::EffectPlayers, "chosen by you alone".to_owned(), one);
+        }
         ChoiceEffect::KeepInGraveyardExileRest { players, keep } => {
             let build = |players, keep| {
                 Effect::Choice(ChoiceEffect::KeepInGraveyardExileRest { players, keep })

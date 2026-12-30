@@ -117,6 +117,9 @@ impl Ctx {
                 self.matching_sacrificed(players, *filter, when, comparison, n)
             }
             Tally::ZoneMoves(moves) => self.moves_compared(players, moves, when, comparison, n),
+            Tally::CreatedMatching(filter) => {
+                self.matching_created(players, *filter, when, comparison, n)
+            }
             _ => return None,
         })
     }
@@ -319,6 +322,26 @@ impl Ctx {
         format!("{who} sacrificed {what} {when}")
     }
 
+    /// "[Who] created a Treasure token this turn", "[who] created two or more Treasure tokens".
+    fn matching_created(
+        &mut self,
+        players: Players,
+        filter: Filter,
+        when: &str,
+        comparison: Comparison,
+        n: u8,
+    ) -> String {
+        let kind = self.noun(filter, Kind::Permanent);
+        let kind = kind.singular(Kind::Permanent);
+        let what = match happened(comparison, n) {
+            Some(true) => with_article(&format!("{kind} token")),
+            Some(false) => format!("no {kind} token"),
+            None => format!("{} {kind} tokens", how_many(comparison, n)),
+        };
+        let who = self.player(players);
+        format!("{who} created {what} {when}")
+    }
+
     /// "[Who] gained 3 or more life", "[who] cast two or more spells": a tally compared with a
     /// number other than 0 or 1.
     #[allow(clippy::unused_self)] // A method like its neighbours, for one call shape.
@@ -509,6 +532,7 @@ impl Ctx {
             | Tally::Surveiled
             | Tally::Scried
             | Tally::EnteredMatching(_)
+            | Tally::CreatedMatching(_)
             | Tally::ZoneMoves(_)
             | Tally::CardsPutIntoExile
             | Tally::SacrificedMatching(_)

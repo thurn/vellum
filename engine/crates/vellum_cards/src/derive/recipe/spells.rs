@@ -3,7 +3,7 @@
 
 use vellum_card::{
     Ability, Act, Behavior, CardDef, CastingOption, Castings, Colors, Effect, FaceIx, Filter,
-    ManaCost, Node, Seat, Subject, TargetKind, TriggerEvent, Zone,
+    ManaCost, Node, Seat, Subject, Subtype, TargetKind, TriggerEvent, Zone,
 };
 use vellum_engine::{DecisionKind, TurnStep};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
@@ -175,6 +175,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::GivesGift
         | Act::ManifestsDread
         | Act::Expend
+        | Act::PaysFromSubtype
         | Act::ActivatesExhaust
         | Act::ActivatesExhaustMana
         | Act::ActivatesAbility
@@ -245,6 +246,27 @@ pub(super) fn expend(def: &'static CardDef, place: Place, player: Seat, n: u8) -
         setup.hand = Vec::leak(hand);
     }
     out
+}
+
+/// `player` casts Lightning Bolt at the other player with the mana of a Treasure token, the one
+/// subtype whose token pays for a spell alone. None for any other subtype.
+pub(super) fn pay_from(
+    def: &'static CardDef,
+    place: Place,
+    player: Seat,
+    from: Subtype,
+) -> Option<Opening> {
+    if from != Subtype::Treasure {
+        return None;
+    }
+    let mut out = Opening::new(def, place, "cast a spell with a Treasure's mana");
+    out.own_turn(player);
+    let setup = &mut out.start.setup.players[player.index()];
+    let treasure = Permanent::token(crate::tokens::TREASURE_TOKEN);
+    setup.permanents = Vec::leak([setup.permanents, &[treasure]].concat());
+    out.cast(def, player, names::LIGHTNING_BOLT);
+    at_other(&mut out, player);
+    Some(out)
 }
 
 /// Even a spell that can target any creature may require a particular combat step.

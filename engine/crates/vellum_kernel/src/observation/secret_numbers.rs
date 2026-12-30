@@ -105,7 +105,8 @@ pub(super) fn redraw<L: Layout>(
 /// While a resolution waits for one player's secret vote or choice
 /// ([`vellum_card::ChoiceEffect::asks_in_secret`]), replaces each recorded answer of a player
 /// other than `viewer` with one drawn uniformly from `rng` among those that answer had (abstention
-/// or any candidate creature, any other player, any of the words, or any of a few numbers), so
+/// or any candidate creature, any other player, any of the words, any of a few numbers, or any of the
+/// permanents offered), so
 /// the dealt state reveals nothing of earlier answers.
 ///
 /// The question is the first instruction of its ability. Every player votes in turn order, all the
@@ -161,6 +162,8 @@ pub(super) fn redraw_secret_votes<L: Layout>(
         purpose == Purpose::Vote
     } else if matches!(choice, ChoiceEffect::SecretPlayerVote { .. }) {
         purpose == Purpose::ChoosePlayer
+    } else if matches!(choice, ChoiceEffect::SecretSelections { .. }) {
+        purpose == Purpose::Choose && question.kind == crate::decision::DecisionKind::ChooseObject
     } else {
         purpose == Purpose::Choose && question.kind == crate::decision::DecisionKind::ChooseUpTo
     };
@@ -245,8 +248,12 @@ fn secret_answers<L: Layout>(
 ) -> Vec<(Seat, u64)> {
     // Those who choose without voting do so in turn order from the active player, and players vote
     // in turn order from the ability's controller.
-    let choosers = if let ChoiceEffect::SecretNumbers { players, .. } = *choice {
-        Some(number_choosers(s, controller, players))
+    let choosers = if let ChoiceEffect::SecretNumbers { players, .. }
+    | ChoiceEffect::SecretSelections {
+        choosers: players, ..
+    } = *choice
+    {
+        Some(named_choosers(s, controller, players))
     } else {
         matches!(choice, ChoiceEffect::SecretBinary { .. }).then(|| s.opponents_of(controller))
     };
@@ -280,9 +287,9 @@ fn secret_answers<L: Layout>(
     answers
 }
 
-/// The `players` that a [`ChoiceEffect::SecretNumbers`] of the resolving ability of `controller`
-/// asks. The definition check allows it only these.
-fn number_choosers<L: Layout>(s: &State<L>, controller: Seat, players: Players) -> PlayerSet {
+/// The `players` that a [`ChoiceEffect::SecretNumbers`] or a [`ChoiceEffect::SecretSelections`] of
+/// the resolving ability of `controller` asks. The definition check allows it only these.
+fn named_choosers<L: Layout>(s: &State<L>, controller: Seat, players: Players) -> PlayerSet {
     if let Players::YouAndTarget(spec) = players {
         let mut both = PlayerSet::only(controller);
         let targets = s.stack().last().into_iter().flat_map(|e| e.targets.iter());

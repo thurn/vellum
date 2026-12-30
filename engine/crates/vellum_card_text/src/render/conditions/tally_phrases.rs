@@ -71,7 +71,9 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
         Tally::CardsCycled => format!("{who} cycled a card {when}"),
         Tally::GuessesAndPiles => format!("{who} caused a guess or a pile {when}"),
         Tally::DilemmasFaced => format!("{who} faced a dilemma {when}"),
-        Tally::TokensCreated => format!("{who} created a token {when}"),
+        Tally::TokensCreated | Tally::CreatedMatching(_) => {
+            format!("{who} created a token {when}")
+        }
         Tally::SpellsPaidFrom(s) => format!(
             "{who} cast a spell {when} with mana from {}",
             with_article(s.name())
@@ -267,6 +269,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         | Tally::ArtifactsEntered
         | Tally::CreaturesEntered
         | Tally::EnteredMatching(_)
+        | Tally::CreatedMatching(_)
         | Tally::DamageSources
         | Tally::CreaturesAttacked
         | Tally::ZoneMoves(_)

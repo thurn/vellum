@@ -1,4 +1,4 @@
-//! Expend triggers ([`vellum_engine::card::TriggerEvent::Expends`]): spending mana to cast
+//! Expend triggers ([`vellum_engine::card::ManaEvent::Expends`]): spending mana to cast
 //! spells this turn crosses the threshold N once per turn (see CR 700.14). Mana spent before
 //! the permanent entered still counts toward the turn total.
 

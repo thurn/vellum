@@ -2,8 +2,8 @@
 
 use super::abilities::Placed;
 use vellum_card::{
-    Ability, Act, Acts, Dealing, Filter, Malformed, Players, Subject, Trigger, TriggerEvent, Zone,
-    ZoneSet,
+    Ability, Act, Acts, Dealing, Filter, Malformed, ManaEvent, Players, Subject, Trigger,
+    TriggerEvent, Zone, ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
@@ -254,7 +254,7 @@ fn alternative_event(
             | Event::Attacks
             | Event::GainsLife
             | Event::Sacrifices
-            | Event::TappedForMana
+            | Event::Mana(ManaEvent::TappedForMana)
             | Event::Acts(_)
             | Event::BecomesBlocked { .. }
             | Event::DealsDamage { .. }
@@ -293,8 +293,8 @@ fn alternative_event(
         // A cast alone can test the targets or mana value of the spell.
         Event::Casts => Event::CastsFrom(Zone::Graveyard),
         // Both name the permanent and the player who acted on it.
-        Event::Sacrifices => Event::TappedForMana,
-        Event::TappedForMana => Event::Sacrifices,
+        Event::Sacrifices => Event::Mana(ManaEvent::TappedForMana),
+        Event::Mana(ManaEvent::TappedForMana) => Event::Sacrifices,
         // A crewing creature can saddle a Mount instead.
         Event::Acts(acts) if acts.has(Act::Crews) => Event::Acts(Acts::of(Act::Saddles)),
         // Exploring a land card for exploring any card or a nonland card, and the reverse.

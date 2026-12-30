@@ -710,6 +710,8 @@ pub enum ChoiceEffect {
     JoinMana { then: &'static super::Effect },
     /// "[Players] each secretly choose 1, 2, or 3" ([`super::Effect::secret_numbers`]).
     SecretNumbers { players: Players, max: u8 },
+    /// Each chooser privately picks a permanent, then reveal the set ([`super::Effect::secret_selections`]).
+    SecretSelections { choosers: Players, among: Objects },
     /// "Each opponent chooses money, friends, or secrets", "for each player, choose friend or foe"
     /// ([`super::Effect::collect_options`]). Master of Ceremonies.
     CollectOptions {

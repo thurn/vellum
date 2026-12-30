@@ -34,6 +34,7 @@ pub use cast_number::CastNumber;
 pub use damage::{DamageTaker, Dealing, DealtTo, Exact};
 pub use definition::Trigger;
 pub use event::{Cause, PlayKind};
+pub use mana::ManaEvent;
 pub use room::Room;
 pub use subject::Subject;
 
@@ -531,15 +532,8 @@ pub enum TriggerEvent {
     Cycles,
     /// "Whenever [whose] [act]". [Rules](event_docs#acts).
     Acts(Acts),
-    /// "Whenever [whose] expend N" ([CR 700.14]): "A player expends N if they pay a cost to
-    /// cast a spell and the amount of mana that player spent this turn to cast spells prior
-    /// to paying that cost was less than N and became at least N after paying that cost."
-    /// N is 1 or more (the card check refuses 0). The player is the one who spent the mana;
-    /// the subject is [`Subject::A`] of [`Filter::Any`]. Bark-Knuckle Boxer's and Junkblade
-    /// Bruiser's "whenever you expend 4".
-    ///
-    /// [CR 700.14]: https://yawgatog.com/resources/magic-rules/#R70014
-    Expends(u8),
+    /// What a player or a permanent does with mana ([`ManaEvent`]).
+    Mana(ManaEvent),
     /// "Whenever [subject] and at least one other creature [filter] attack": matched once as
     /// attackers are declared, with `filter` evaluated against each other declared attacker
     /// (with `subject` as the source for [`crate::StatValue::SourcePower`]), as training asks
@@ -547,21 +541,6 @@ pub enum TriggerEvent {
     AttacksWithOther(&'static Filter),
     /// "Whenever [subject] and at least [n] [filter] attack" ([`Trigger::attacks_with_at_least`]).
     AttacksWithAtLeast(u8, &'static Filter),
-    /// "Whenever [whose] tap(s) [subject] for mana"
-    /// ([CR 106.12a](https://yawgatog.com/resources/magic-rules/#R10612a),
-    /// [CR 605.5a](https://yawgatog.com/resources/magic-rules/#R6055a)): a triggered ability
-    /// that uses the stack and triggers when a `{T}` mana ability of `subject` resolves and
-    /// produces mana (Manabarbs, Burning Earth, Zhur-Taa Druid). The player is the activator,
-    /// and the object is the permanent tapped for mana.
-    TappedForMana,
-    /// "Whenever a mana ability of [subject] resolves" ([`Trigger::mana_ability_resolves`]): an
-    /// activated mana ability of the permanent, with {T} in its cost or not ([CR 605.3b]), or a
-    /// triggered one ([CR 605.4a]): "it resolves immediately after the mana ability that triggered
-    /// it, without waiting for priority." The constructor says what the trigger keeps.
-    ///
-    /// [CR 605.3b]: https://yawgatog.com/resources/magic-rules/#R6053b
-    /// [CR 605.4a]: https://yawgatog.com/resources/magic-rules/#R6054a
-    ManaAbilityResolves,
     /// "Whenever [whose] gains control of [subject] from [from]"
     /// ([`Trigger::control_changes`]): a permanent comes under the control of another of the
     /// game's players than before, however that came about. The players are who gained control

@@ -217,6 +217,17 @@ impl Ability {
         }))
     }
 
+    /// Whether several players each pick a permanent in secret as it resolves
+    /// ([`ChoiceEffect::SecretSelections`](crate::ChoiceEffect::SecretSelections)).
+    pub fn selects_in_secret(&self) -> bool {
+        matches!(self.body, Behavior::Data(effect) if effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::Choice(crate::ChoiceEffect::SecretSelections { .. })
+            )
+        }))
+    }
+
     /// Whether this body can suspend resolution to play a new game.
     pub const fn starts_subgame(&self) -> bool {
         if let Some(modal) = self.modes() {

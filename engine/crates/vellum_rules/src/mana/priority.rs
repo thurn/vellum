@@ -144,8 +144,7 @@ fn prices_untapped(a: &Ability) -> bool {
         || (!a.cost().mana.is_zero() && counted_removal(a).is_some())
 }
 
-/// The payment of the price of the mana ability `a` of the permanent in `slot`, which leaves the life and energy its cost
-/// takes.
+/// The payment of the price of the mana ability `a` of the permanent in `slot`, less its other costs.
 pub(super) fn price_payment<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -157,6 +156,7 @@ pub(super) fn price_payment<L: Layout>(
         .owing_all(toll)
         .activating_ability(a)
         .beginning(s, t, slot)
+        .pricing()
 }
 
 /// The mana ability `ability` of the permanent in `slot`, whose price is being paid.

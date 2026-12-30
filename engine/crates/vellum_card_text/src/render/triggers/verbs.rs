@@ -231,9 +231,7 @@ impl Ctx {
             | TriggerEvent::ChoosesRingBearer
             | TriggerEvent::UnlocksDoor
             | TriggerEvent::FullyUnlocksRoom
-            | TriggerEvent::Expends(_)
-            | TriggerEvent::TappedForMana
-            | TriggerEvent::ManaAbilityResolves
+            | TriggerEvent::Mana(_)
             | TriggerEvent::Discards
             | TriggerEvent::DiscardedByOpponent
             | TriggerEvent::Draws(_)

@@ -444,16 +444,21 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
     restricted_made: [L::Mana; KINDS],
     paying: &Paying<L>,
 ) -> Result<(), Full> {
+    // The marks of the mana that pays the price, which an ability may trigger on.
+    let mut marks = 0;
     for (k, &n) in price_spend.iter().enumerate() {
         if n > 0 {
-            s.spend_mana(
-                player,
-                ManaColor::ALL[k],
-                L::Mana::try_from_i64(n.into()).ok_or(Full::here())?,
-            );
+            let color = ManaColor::ALL[k];
+            let amount = L::Mana::try_from_i64(n.into()).ok_or(Full::here())?;
+            if t.mana_marks_of_payments() == 0 {
+                s.spend_mana(player, color, amount);
+            } else {
+                marks |= remembered::spend_on_price(s, t, player, color, amount);
+            }
         }
     }
     settle_unspent(s, t, sink)?;
+    crate::stack::trigger::paid_from(s, t, sink, player, marks)?;
     if !s.object(slot).on_battlefield() {
         return graveyard::activate_planned(s, t, sink, player, slot, made);
     }

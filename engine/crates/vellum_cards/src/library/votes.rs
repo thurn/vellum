@@ -9,6 +9,7 @@ use vellum_scenario::{Action, P0, P1, P2, Pick, Scenario};
 use vellum_scenario_types::{Permanent, Player, Resolve, advance_to};
 
 use crate::names;
+use crate::tokens::TREASURE_TOKEN;
 
 const JUDGMENT: &str = names::COUNCILS_JUDGMENT;
 const SQUIRE: &str = names::CUSTODI_SQUIRE;
@@ -22,6 +23,7 @@ const VERDICT: &str = names::MOB_VERDICT;
 const DILEMMA: &str = names::PRISONERS_DILEMMA;
 const SAFE: &str = names::EXPERT_LEVEL_SAFE;
 const DISENCHANT: &str = names::DISENCHANT;
+const NEGAN: &str = names::NEGAN_THE_COLD_BLOODED;
 const PAST: u8 = 0;
 const PRESENT: u8 = 1;
 const SILENCE: u8 = 0;
@@ -547,6 +549,87 @@ const SECRET_NUMBERS: &[Scenario] = &[
         ]),
 ];
 
+/// P0 casts Negan, whose ability is then on the stack.
+const fn negan(title: &'static str) -> Scenario {
+    Scenario::new(title)
+        .battlefield(
+            P0,
+            &[
+                names::MOUNTAIN,
+                names::PLAINS,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .hand(P0, &[NEGAN])
+}
+
+/// "You and target opponent each secretly choose a creature that player controls. Then those
+/// choices are revealed, and that player sacrifices those creatures", and "whenever an opponent
+/// sacrifices a creature, you create a Treasure token".
+const SECRET_SELECTIONS: &[Scenario] = &[
+    negan("Negan has an opponent sacrifice both creatures that were chosen")
+        .battlefield(P1, &[BEARS, HILL_GIANT, ORNITHOPTER])
+        .actions(&[
+            Player(P0).casts(NEGAN),
+            Resolve,
+            Resolve,
+            Player(P0).deciding(DecisionKind::ChooseObject, 3),
+            Player(P0).picks(HILL_GIANT),
+            Player(P1).picks(ORNITHOPTER),
+            Player(P1).controls(BEARS, 1),
+            Player(P1).has_cards(Zone::Graveyard, 2),
+            // The two triggers name different creatures, so P0 orders them.
+            Player(P0).chooses(DecisionKind::TriggerOrder, NEGAN),
+            Resolve,
+            Resolve,
+            Player(P0).controls(TREASURE_TOKEN, 2),
+        ]),
+    negan("Negan has one creature sacrificed once when both players chose it")
+        .battlefield(P1, &[BEARS, HILL_GIANT])
+        .actions(&[
+            Player(P0).casts(NEGAN),
+            Resolve,
+            Resolve,
+            Player(P0).picks(HILL_GIANT),
+            Player(P1).picks(HILL_GIANT),
+            Player(P1).controls(BEARS, 1),
+            Player(P1).has(Zone::Graveyard, HILL_GIANT, 1),
+            Resolve,
+            Player(P0).controls(TREASURE_TOKEN, 1),
+        ]),
+    negan("Negan takes an opponent's only creature without asking")
+        .battlefield(P1, &[BEARS])
+        .actions(&[
+            Player(P0).casts(NEGAN),
+            Resolve,
+            Resolve,
+            Player(P1).has(Zone::Graveyard, BEARS, 1),
+            Resolve,
+            Player(P0).controls(TREASURE_TOKEN, 1),
+        ]),
+    // P1 is neither asked nor affected.
+    negan("Negan leaves the creatures of a third player alone")
+        .seats(3)
+        .battlefield(P1, &[BEARS])
+        .battlefield(P2, &[HILL_GIANT, ORNITHOPTER])
+        .actions(&[
+            Player(P0).casts(NEGAN),
+            Resolve,
+            Player(P0).targets_player(Player(P2)),
+            Resolve,
+            Player(P0).picks(HILL_GIANT),
+            Player(P2).picks(ORNITHOPTER),
+            Player(P1).controls(BEARS, 1),
+            Player(P2).has_cards(Zone::Graveyard, 2),
+            Player(P0).chooses(DecisionKind::TriggerOrder, NEGAN),
+            Resolve,
+            Resolve,
+            Player(P0).controls(TREASURE_TOKEN, 2),
+        ]),
+];
+
 /// "When Custodi Squire enters, starting with you, each player votes for an artifact, creature,
 /// or enchantment card in your graveyard. Return each card with the most votes or tied for most
 /// votes to your hand."
@@ -628,4 +711,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (TRUTH_SPELL, TRUTH_SCENARIOS),
     (TRIAL, TRIAL_SCENARIOS),
     (SAFE, SECRET_NUMBERS),
+    (NEGAN, SECRET_SELECTIONS),
 ];

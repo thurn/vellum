@@ -4,7 +4,7 @@
 use crate::effect::{Amount, Effect, Objects, Players, PutOnto};
 use crate::ids::Zone;
 use crate::render::Ctx;
-use crate::trigger::{Dealing, DealtTo, Subject, Trigger, TriggerEvent};
+use crate::trigger::{Dealing, DealtTo, ManaEvent, Subject, Trigger, TriggerEvent};
 
 /// Whether the ability destroys an Aura's creature for being dealt damage: "When enchanted
 /// creature is dealt damage, destroy it."
@@ -86,7 +86,7 @@ pub(in crate::render) fn names_itself_again(
             }
             | TriggerEvent::Attacks
             | TriggerEvent::Enters
-            | TriggerEvent::ManaAbilityResolves,
+            | TriggerEvent::Mana(ManaEvent::AbilityResolves),
             Effect::AddCounters {
                 objects: Objects::This,
                 count: Amount::Fixed(_) | Amount::Carried | Amount::ThatMany | Amount::X,

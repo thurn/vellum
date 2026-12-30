@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   one that a trigger names is. Guard: the scenario "Synthesis Pod counts the
   announced X of the spell exiled to pay for it" in
   `vellum_cards::library::permitted_affinity_and_exiled_spells`.
+
 - `Cornered Market` stopped a player from playing a land from the top of their
   library that `Rootpath Purifier` had made basic, though it bans only nonbasic
   lands. `names_a_permanent` in `continuous/rule_change/named.rs` read the
@@ -303,6 +304,14 @@ was not found and fixed in the same session. Newest first.
   `State::exiled_by_abilities_of`, which reads both memos. Guard: the scenarios
   of Idris, Soul of the TARDIS in
   `engine/crates/vellum_cards/src/library/chosen_as_attached.rs`.
+
+- Two players each chose a creature in secret for Negan, the Cold-Blooded, and
+  nothing was sacrificed. The new `secret::selections` read each answer with
+  `Candidates::option`, which is always empty for a decision among objects, so
+  no choice counted. It now reads them with `Candidates::object`. No type tells
+  the two kinds of decision apart, since one `Decision` holds either. Guard: the
+  tests in `multiplayer::secret_choices` in `vellum_rules_tests` and Negan's
+  scenarios in `library/votes.rs`, which both oracles play too.
 
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom

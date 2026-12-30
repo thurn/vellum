@@ -4,6 +4,7 @@
 
 use vellum_card::{
     AbilityKind, Effect, Governed, Objects, RuleChange, Span, Subtype, Supertypes, Types, When,
+    Words,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Sink;
@@ -11,6 +12,7 @@ use vellum_kernel::reference::Permanent;
 use vellum_kernel::stacks::{TokenMerge, TokenMultiplicity as _};
 
 use crate::bitboard::Bitboard;
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
@@ -223,7 +225,8 @@ fn has_per_object_mutation(effect: &Effect) -> bool {
 }
 
 /// Counts `tokens`, which `controller` has just created, for the rest of the turn
-/// ([`vellum_card::Tally::TokensCreated`]), each token of a stack once. It comes before what
+/// ([`vellum_card::Tally::TokensCreated`], and [`vellum_card::Tally::CreatedMatching`] for the
+/// filters that accept it as it was created), each token of a stack once. It comes before what
 /// triggers on creating them, so such an ability counts them too. One load of the table in a game
 /// no card of which asks.
 #[inline]
@@ -232,10 +235,10 @@ pub(super) fn note_created<L: Layout>(
     controller: Seat,
     tokens: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    if (game.table)
+    let kept = (game.table)
         .tally_place(Count::TokensMade, Span::ThisTurn)
-        .is_none()
-    {
+        .is_some();
+    if !kept && game.table.tallies().created().is_empty() {
         return Ok(());
     }
     count_created(game, controller, tokens)
@@ -251,8 +254,24 @@ fn count_created<L: Layout>(
     let state = game.state();
     // A copy of an Aura with nothing to enchant was never created (see CR 303.4i).
     let made = tokens.filter(|slot| state.object(slot).zone() != Zone::Nowhere);
-    let created = made.sum(|slot| state.multiplicity(slot));
-    let created = usize::try_from(created).map_err(|_| Full::here())?;
-    let created = L::Count::try_from_usize(created).ok_or(Full::here())?;
+    let counted = |state: &State<L>, among: Bitboard<L::Slot>| {
+        let created = among.sum(|slot| state.multiplicity(slot));
+        let created = usize::try_from(created).map_err(|_| Full::here())?;
+        L::Count::try_from_usize(created).ok_or(Full::here())
+    };
+    let created = counted(state, made)?;
+    let filters = game.table.tallies().created();
+    if !filters.is_empty() {
+        // A token is judged as it is on the battlefield, under what is in force there.
+        crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
+        for &(filter, place) in filters {
+            let (s, t) = (&*game.state, game.table);
+            let accepted = made.filter(|slot| filter.matches(s, t, slot, controller, &Words::NONE));
+            let n = counted(s, accepted)?;
+            if n != L::Count::ZERO {
+                game.state.count_at(t, place, controller, n)?;
+            }
+        }
+    }
     (game.state).count_by(game.table, Count::TokensMade, controller, created)
 }

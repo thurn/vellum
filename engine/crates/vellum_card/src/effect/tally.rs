@@ -421,6 +421,15 @@ pub enum Tally {
     /// CR 120.1). Kept for [`Span::ThisGame`] only. The name is behind a
     /// reference of one word, so a [`Tally`] stays as small as its other entries make it.
     CombatVictimsByName(&'static &'static str),
+    /// Count tokens created matching at creation ([CR 111.2]): "The player who creates a token is
+    /// its owner. The token enters the battlefield under that player's control." The tokens that
+    /// the filter accepts and that the player created this turn, each judged once as it was
+    /// created, even if it has left or changed since: Vazi, Keen Negotiator's "the number of
+    /// Treasure tokens you created this turn". A token whose control the player later gained was
+    /// created by another player. Kept for [`Span::ThisTurn`] only.
+    ///
+    /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
+    CreatedMatching(&'static Filter),
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -623,6 +632,7 @@ impl Tally {
                             | Tally::CombatVictimsByName(_)
                             | Tally::TokensCreated
                             | Tally::SpellsPaidFrom(_)
+                            | Tally::CreatedMatching(_)
                     )
             }
             Span::ThisGame => {

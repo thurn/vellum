@@ -2,7 +2,7 @@
 
 use crate::effect::{Amount, Comparison, Objects, Players};
 use crate::ids::ZoneSet;
-use crate::trigger::{Act, Acts, Subject, Trigger, TriggerEvent};
+use crate::trigger::{Act, Acts, ManaEvent, Subject, Trigger, TriggerEvent};
 
 use super::{Checked, Malformed, Scope, Those, both, departed};
 
@@ -244,7 +244,7 @@ impl Scope<'_> {
                             | TriggerEvent::LosesLife
                             | TriggerEvent::DamagePreventedTo(_)
                             // How much mana the permanent produced.
-                            | TriggerEvent::ManaAbilityResolves
+                            | TriggerEvent::Mana(ManaEvent::AbilityResolves)
                             // The number of counters the player got.
                             | TriggerEvent::GetsCounters(_)
                             // The number of counters removed.
@@ -436,12 +436,13 @@ impl Scope<'_> {
                 ),
                 _,
             ) => Err(Malformed::Tally),
-            // Each permanent is judged as it enters or is sacrificed, each spell as it becomes cast, and each card
+            // Each permanent is judged as it enters, is created or is sacrificed, each spell as it becomes cast, and each card
             // as it is put into a graveyard, when nothing resolves and no permanent reads the
             // filter.
             Amount::Tally(
                 _,
                 crate::Tally::EnteredMatching(filter)
+                | crate::Tally::CreatedMatching(filter)
                 | crate::Tally::SpellsCastMatching(filter)
                 | crate::Tally::GreatestCastManaValue(filter)
                 | crate::Tally::SacrificedMatching(filter)

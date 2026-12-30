@@ -1,8 +1,8 @@
 //! What makes each trigger event happen: the recipes for a triggered ability.
 
 use vellum_card::{
-    Amount, CastNumber, Condition, CounterKind, DealtTo, Draws, Filter, Objects, Seat, Subject,
-    Trigger, TriggerEvent,
+    Amount, CastNumber, Condition, CounterKind, DealtTo, Draws, Filter, ManaEvent, Objects, Seat,
+    Subject, Trigger, TriggerEvent,
 };
 
 use super::{P0, P1, Recipe, TurnStep, Zone, acts, graveyard, opening, players};
@@ -152,7 +152,10 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         TriggerEvent::RingTempts | TriggerEvent::ChoosesRingBearer => on(event, Recipe::RingTempts),
         // Each act of the set: a player's, a permanent's, or day and night changing.
         TriggerEvent::Acts(acts) => acts::recipes(event, acts, filter),
-        TriggerEvent::Expends(n) => on(event, move |player| Recipe::Expend(player, n)),
+        TriggerEvent::Mana(ManaEvent::Expends(n)) => on(event, move |player| Recipe::Expend(player, n)),
+        TriggerEvent::Mana(ManaEvent::PaidFromSubtype(from)) => {
+            on(event, move |player| Recipe::PayFrom(player, from))
+        }
         TriggerEvent::Discards => on(event, |player| Recipe::Discard(player, filter)),
         TriggerEvent::DiscardedByOpponent => vec![Recipe::DiscardedByOpponent],
         TriggerEvent::PutIntoGraveyard { from } => graveyard(event, from, filter),
@@ -283,8 +286,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::CountersPutAnywhere
         | TriggerEvent::Cycles
         | TriggerEvent::Taps
-        | TriggerEvent::TappedForMana
-        | TriggerEvent::ManaAbilityResolves
+        | TriggerEvent::Mana(ManaEvent::TappedForMana | ManaEvent::AbilityResolves)
         // An effect puts the permanent onto the battlefield attacking, which no recipe does.
         | TriggerEvent::EntersAttacking
         // `witness::trigger` casts a creature whose own ability its entering triggers.

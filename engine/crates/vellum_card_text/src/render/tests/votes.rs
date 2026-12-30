@@ -103,3 +103,49 @@ fn a_choice_for_each_player_names_them_by_the_answer() {
         "For each player, choose friend or foe. Each friend draws a card. Each foe loses 2 life."
     );
 }
+
+#[test]
+fn a_secret_choice_of_permanents_is_revealed_and_then_used() {
+    static ABILITY: Ability = Ability::spell()
+        .target(&TargetSpec::opponent())
+        .effect(&sequence(&[
+            Effect::secret_selections(
+                you_and_target_player(),
+                permanents_controlled_by(&target_player(), creature()),
+            ),
+            sacrifice(those()),
+        ]));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "You and target opponent each secretly choose a creature that player controls. Then those \
+         choices are revealed, and that player sacrifices those creatures."
+    );
+}
+
+/// The amount is of tokens created, and the trigger of what the mana came from.
+#[test]
+fn treasures_created_and_spent_are_said() {
+    static CREATED: Ability = Ability::activated(Cost::TAP)
+        .where_x()
+        .effect(&Effect::Draw {
+            player: Players::You,
+            count: Amount::Tally(
+                Players::You,
+                Tally::CreatedMatching(&Filter::Subtype(Subtype::Treasure)),
+                Span::ThisTurn,
+            ),
+        });
+    static PAID: Ability = Ability::triggered(
+        &const { Trigger::pays_with_mana_from(Players::EachOpponent, Subtype::Treasure) },
+    )
+    .effect(&draw(you(), 1));
+    assert_eq!(
+        render_ability(&CREATED),
+        "{T}: Draw X cards, where X is the number of Treasure tokens you created this turn."
+    );
+    assert_eq!(
+        render_ability(&PAID),
+        "Whenever an opponent casts a spell or activates an ability, if mana from a Treasure was \
+         spent to cast it or activate it, draw a card."
+    );
+}
