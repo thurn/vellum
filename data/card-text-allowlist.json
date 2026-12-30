@@ -18334,14 +18334,12 @@
   },
   "Helmut Zemo, Mastermind": {
     "reason": "wording",
-    "note": "Mana value X or less where X is his power means mana value less than or equal to his power, and the condition follows the optional cast from the graveyard.",
+    "note": "“If you do” refers to casting the spell from the graveyard, the only optional action in the ability.",
     "missing": [
-      "most",
       "spell"
     ],
     "extra": [
-      "if-done",
-      "less"
+      "if-done"
     ]
   },
   "Iron Fist, Hero for Hire": {
