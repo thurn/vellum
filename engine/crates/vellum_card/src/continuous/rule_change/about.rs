@@ -271,9 +271,11 @@ impl Governed {
             | Governed::TakePhase(_)
             | Governed::ActivateAbilities { .. }
             | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
+            | Governed::ActivateTapAbilities(_)
             | Governed::CounterAny
             | Governed::DrawDuringDrawStepOf(_)
             | Governed::TargetGraveyardCards
+            | Governed::TargetWithSpellsOrActivated
             | Governed::CantSearchLibraryByOpponents
             | Governed::SearchLibraries
             | Governed::ControlSearchAndExileFound

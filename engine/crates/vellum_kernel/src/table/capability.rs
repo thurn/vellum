@@ -371,4 +371,16 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::EnlistedThisCombat`]), so paying an enlist cost records
     /// [`crate::effects::damage_sources::TurnFact::Enlisted`].
     EnlistedThisCombat = 361,
+    /// An effect lasts "this turn and next turn" ([`vellum_card::Duration::EndOfNextTurn`]), so the
+    /// beginning of every turn has those that waited for it end with it.
+    EndsWithNextTurn = 365,
+    /// An effect lasts "until its controller's next untap step"
+    /// ([`vellum_card::Duration::UntilTheirNextUntapStep`]), so the beginning of every untap step
+    /// ends the active player's.
+    UntilNextUntapStep = 363,
+    /// A card has a static ability that works only while it is a spell and changes permanents, as
+    /// "as long as this is on the stack, each creature has ..." does
+    /// ([`crate::elsewhere::on_the_stack_of_permanents`]), so the layers list those of the spells on
+    /// the stack, whose moves mark the layer results stale.
+    SpellStatics = 364,
 }

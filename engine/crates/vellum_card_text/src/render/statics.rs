@@ -391,6 +391,14 @@ impl Ctx {
                 None => format!("{here}, {text}"),
             }];
         }
+        // "As long as Torrent of Lava is on the stack, each creature has [ability].": the same of a
+        // spell.
+        if ability.zones() == ZoneSet::STACK
+            && condition.is_none()
+            && (ability.layer()).is_some_and(|layer| matches!(layer.affected, Objects::All { .. }))
+        {
+            return vec![format!("as long as {} is on the stack, {text}", self.this)];
+        }
         match condition {
             // "This spell costs {3} less to cast if you control a creature with power 4 or
             // greater.": a spell's own cost change, which works on the stack, with its condition

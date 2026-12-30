@@ -143,6 +143,12 @@ fn kinds(
             {
                 return Err(Unreplaced::Rewrite);
             }
+            // As above: a land being played asks for one value alone.
+            (Replaced::ThisEnters, Rewrite::ChooseNamesWithOpponent { .. })
+                if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
+            {
+                return Err(Unreplaced::Rewrite);
+            }
             // A number range must be non-empty.
             (Replaced::ThisEnters, Rewrite::Choose(ChosenKind::Number { min, max }, _))
                 if min > max =>
@@ -217,6 +223,7 @@ fn kinds(
                 | Rewrite::EntersWithCountersAnd(..)
                 | Rewrite::Choose(..)
                 | Rewrite::ChooseByOpponent(_)
+                | Rewrite::ChooseNamesWithOpponent { .. }
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::EntersAttachedToChosen(_)
                 | Rewrite::ChoosePermanent { .. }

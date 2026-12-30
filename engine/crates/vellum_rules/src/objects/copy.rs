@@ -371,7 +371,10 @@ impl<L: Layout> Copies<L> {
         // Each copy put onto the stack triggers "whenever a spell or ability is put onto the stack"
         // on its own, and may get another target than the rest, so none are kept together.
         let watched = total <= TARGETED_BATCH_CAP && run.game().table.can(Capability::WatchesStack);
-        if !L::Batch::SUPPORTED || total == 1 || watched || !run.game().table.batches() {
+        // Permanents have an ability from each spell that gives them one, which names that very
+        // spell, so copies of it are made one at a time.
+        let apart = run.game().table.can(Capability::SpellStatics);
+        if !L::Batch::SUPPORTED || total == 1 || watched || apart || !run.game().table.batches() {
             for _ in 0..total {
                 let (game, resolution) = run.resolving();
                 let mut copy = original.clone();

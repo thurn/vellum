@@ -196,7 +196,7 @@ impl<L: Layout> State<L> {
                 o.flags.set(Flag::SummoningSick, true);
                 self.flags.derived_dirty = true;
             }
-            Zone::Stack => self.zones.stack.insert(slot),
+            Zone::Stack => self.enter_stack(slot),
             Zone::Hand => self.flags.derived_dirty |= self.layers_read_hands(),
             Zone::Command if Self::KEEPS_COMMAND_ZONE => self.enter_command_zone(slot),
             Zone::Ante | Zone::Nowhere if Self::KEEPS_ANTE => self.note_ante_move(slot, to),
@@ -750,7 +750,10 @@ fn leave<L: Layout, const SHARED: bool>(s: &mut State<L>, slot: L::Slot, to: Zon
                 s.end_while_unattached();
             }
         }
-        Zone::Stack => s.zones.stack.remove(slot),
+        Zone::Stack => {
+            s.zones.stack.remove(slot);
+            s.flags.derived_dirty |= s.layers_read_stack();
+        }
         Zone::Hand => s.flags.derived_dirty |= s.layers_read_hands(),
         Zone::Exile => {
             if to != Zone::Stack && o.is_token() {

@@ -55,6 +55,7 @@ pub(super) fn bound_source<L: Layout>(
                 | SeatBoundKind::EndOfNextTurn
                 | SeatBoundKind::DuringNextTurn
                 | SeatBoundKind::NextUpkeep
+                | SeatBoundKind::NextUntapStep
                 // The crown keeps it going, not the source ([`beginning_for`]).
                 | SeatBoundKind::Monarch => false,
             }
@@ -76,6 +77,7 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::UntilNextEndStep
         | Duration::UntilTurnedFaceDown
         | Duration::AddedCombat
+        | Duration::EndOfNextTurn
         // The attachment holds it, not the source ([`attachment`]).
         | Duration::WhileHolderAttached => false,
     };
@@ -206,8 +208,8 @@ pub(super) fn bound_source_begins<L: Layout>(run: &mut Run<'_, '_, L>, duration:
 }
 
 /// `duration` as a [`vellum_card::Effect::Modify`] of an ability `you` control says it, with the
-/// player whose crown keeps it going found as the effect begins (see CR 611.2b at
-/// [`bound_source`]). `None` if there is no such player, so that the effect does nothing.
+/// player whose crown keeps it going (see CR 611.2b at [`bound_source`]) or whose next untap step
+/// ends it (see CR 611.2a) found as the effect begins. `None` if there is no such player, so that the effect does nothing.
 #[inline]
 pub(super) fn of_modification<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -216,6 +218,8 @@ pub(super) fn of_modification<L: Layout>(
 ) -> Option<Duration> {
     if let vellum_card::Duration::WhileMonarch(players) = duration {
         run.one(*players).map(Duration::while_monarch)
+    } else if let vellum_card::Duration::UntilTheirNextUntapStep(players) = duration {
+        run.one(*players).map(Duration::until_next_untap_step)
     } else {
         Some(super::lasting(duration, you))
     }

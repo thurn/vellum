@@ -7,9 +7,14 @@
 //! such a game a card takes a timestamp as it is put into a graveyard, and each move into or out
 //! of one marks the layer results stale ([`Inputs::GRAVEYARD_STATICS`]).
 //!
+//! A spell's that change permanents, as "As long as this is on the stack, each creature has
+//! [ability]" does, are listed the same way for the spell's controller, in a game with
+//! [`Capability::SpellStatics`] ([`list_spells`]).
+//!
 //! Implements: none. Lists the abilities for the parent module's layers.
 //!
 //! [`Capability::GraveyardStatics`]: crate::table::Capability::GraveyardStatics
+//! [`Capability::SpellStatics`]: crate::table::Capability::SpellStatics
 
 use vellum_card::{Ability, LayerSpec};
 use vellum_kernel::derive::Rederive;
@@ -23,7 +28,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{GrantRef, GrantSource, LayerChange, State, Zone, ZoneKey};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Lists the continuous effect of each such ability among the effects to apply, for each player
 /// in whose graveyard its card is: a shared graveyard is each player's. Its "as long as" is read
@@ -48,7 +53,27 @@ pub(super) fn list<L: Layout>(
     listed
 }
 
-/// [`list`] for the card in `slot`, in the graveyard of `you`.
+/// [`list`] for the spells on the stack, whose abilities about permanents work there. "You" is the
+/// spell's controller, and a copy of the spell has the ability too. A spell that is resolving is
+/// still on the stack until it leaves (see CR 608.2n).
+#[cold]
+#[inline(never)]
+pub(super) fn list_spells<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    list: &mut Option<Applying<L>>,
+) -> Result<(), Full> {
+    let spells = s.in_zone(Zone::Stack);
+    let (_, listed) = spells.fold((list, Ok(())), |(list, listed), slot| {
+        let spell = s
+            .controller_or_owner(slot)
+            .map_or(Ok(()), |you| list_card(s, t, list, you, slot));
+        (list, listed.and(spell))
+    });
+    listed
+}
+
+/// [`list`] for the card in `slot`, in the graveyard of `you` or a spell they control.
 fn list_card<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
@@ -89,11 +114,24 @@ fn list_card<L: Layout>(
     Ok(())
 }
 
+/// `inputs` with what the static abilities of cards in graveyards and of spells read, in a game
+/// that has any.
+#[inline]
+pub(super) fn with_inputs<L: Layout>(s: &State<L>, t: &GameTable, mut inputs: Inputs) -> Inputs {
+    if t.can(Capability::GraveyardStatics) {
+        inputs = inputs.union(graveyard_inputs(s, t));
+    }
+    if t.can(Capability::SpellStatics) {
+        inputs = inputs.union(spell_inputs(s, t));
+    }
+    inputs
+}
+
 /// What the abilities of the cards in graveyards read that no layer writes, with the graveyards
 /// themselves: a card that joins or leaves one may bring or take an effect.
 #[cold]
 #[inline(never)]
-pub(super) fn inputs<L: Layout>(s: &State<L>, t: &GameTable) -> Inputs {
+fn graveyard_inputs<L: Layout>(s: &State<L>, t: &GameTable) -> Inputs {
     let graveyards = Inputs::GRAVEYARDS.union(Inputs::GRAVEYARD_STATICS);
     s.in_zone(Zone::Graveyard).fold(graveyards, |inputs, slot| {
         effects(s, t, slot).fold(inputs, |inputs, (_, spec)| {
@@ -102,20 +140,38 @@ pub(super) fn inputs<L: Layout>(s: &State<L>, t: &GameTable) -> Inputs {
     })
 }
 
-/// The abilities of the card in `slot`, in a graveyard, that work there: each one's place on its
-/// face and its continuous effect.
+/// What the abilities of the spells on the stack read, with the stack itself
+/// ([`Inputs::STACK_STATICS`]).
+#[cold]
+#[inline(never)]
+fn spell_inputs<L: Layout>(s: &State<L>, t: &GameTable) -> Inputs {
+    s.in_zone(Zone::Stack)
+        .fold(Inputs::STACK_STATICS, |inputs, slot| {
+            effects(s, t, slot).fold(inputs, |inputs, (_, spec)| {
+                inputs.union(Inputs::of_effect(spec))
+            })
+        })
+}
+
+/// The abilities of the card in `slot`, in a graveyard or on the stack, that work there: each one's
+/// place on its face and its continuous effect.
 fn effects<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
 ) -> impl Iterator<Item = (u8, &'static LayerSpec)> {
+    let here = if s.object(slot).zone() == Zone::Stack {
+        elsewhere::on_the_stack_of_permanents
+    } else {
+        elsewhere::in_graveyard
+    };
     (abilities(s, t, slot).iter().zip(0..))
-        .filter_map(|(ability, order)| Some((order, elsewhere::in_graveyard(ability)?)))
+        .filter_map(move |(ability, order)| Some((order, here(ability)?)))
 }
 
 #[allow(
     clippy::disallowed_methods,
-    reason = "a card in a graveyard has the abilities of its face there, by their place on it"
+    reason = "a card in a graveyard, or a spell, has the abilities of its face there, by their place on it"
 )]
 fn abilities<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> &'static [Ability] {
     s.definition(slot).face(t).abilities
@@ -131,7 +187,8 @@ pub(super) fn ability_of<L: Layout>(
     &abilities(s, t, slot)[usize::from(a.order)]
 }
 
-/// The permanents `a`, an effect of the card in `slot` in the graveyard of `you`, applies to now:
+/// The permanents `a`, an effect of the card in `slot`, in the graveyard of `you` or a spell they
+/// control, applies to now:
 /// those its filter accepts while its "as long as" holds, read against the layer results so far.
 pub(super) fn members<L: Layout>(
     s: &Rederive<'_, L>,

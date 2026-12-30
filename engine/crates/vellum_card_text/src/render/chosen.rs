@@ -8,7 +8,7 @@ use crate::ability::Ability;
 use crate::continuous::Modification;
 use crate::continuous::Rewrite;
 use crate::{
-    ChoiceEffect, ChosenKind, Colors, Effect, ExceptIx, Filter, Objects, Regeneration,
+    ChoiceEffect, ChosenKind, Colors, Effect, ExceptIx, Filter, Objects, Regeneration, Supertypes,
     TriggerEvent, Types,
 };
 
@@ -30,6 +30,16 @@ pub(super) fn as_enters_other_than(this: &str, colors: Colors) -> String {
 /// "As [this] enters, an opponent chooses a creature type" ([`Rewrite::ChooseByOpponent`]).
 pub(super) fn as_enters_of_opponent(this: &str, kind: ChosenKind) -> String {
     format!("as {this} enters, an opponent chooses {}", self::kind(kind))
+}
+
+/// "Black or red": the colors a permanent is offered as it enters
+/// ([`crate::Replacement::choose_as_enters_among`]).
+pub(super) fn one_of_colors(colors: Colors) -> String {
+    let words: Vec<String> = (Colors::EACH.into_iter())
+        .filter(|&color| colors.intersects(color))
+        .map(super::words::color_words)
+        .collect();
+    super::words::list(&words, "or")
 }
 
 /// What [`Modification::ReadColorWordsAsChosen`] says.
@@ -92,6 +102,38 @@ impl Ctx {
                 .filter_map(Ability::layer)
                 .any(|spec| (spec.modifications).contains(&Modification::ReadColorWordsAsChosen))
         })
+    }
+
+    /// "A nonland card name", or "a card name other than a basic land card name", which no adjective
+    /// says: the name of a card `among` accepts, that a player chooses.
+    pub(super) fn card_name_among(&mut self, among: &Filter) -> String {
+        if let Filter::Not(Filter::All(
+            [
+                Filter::Supertypes(Supertypes::BASIC),
+                Filter::Types(Types::LAND),
+            ]
+            | [
+                Filter::Types(Types::LAND),
+                Filter::Supertypes(Supertypes::BASIC),
+            ],
+        )) = among
+        {
+            return "a card name other than a basic land card name".to_owned();
+        }
+        let kind = Kind::Card(None);
+        format!("{} name", self.noun(*among, kind).indefinite(kind))
+    }
+
+    /// "Name" or "names": how many card names an ability that reads `named` finds, "the chosen names"
+    /// where two players chose one each ([`Rewrite::ChooseNamesWithOpponent`]).
+    pub(super) fn chosen_name_or_names(&self, named: crate::Named) -> &'static str {
+        let two = named == crate::Named::Chosen
+            && self.face.is_some_and(|face| {
+                (face.abilities.iter())
+                    .filter_map(Ability::replacement)
+                    .any(|r| matches!(r.rewrite, Rewrite::ChooseNamesWithOpponent { .. }))
+            });
+        if two { "names" } else { "name" }
     }
 
     /// "The chosen creature": the permanent the face's object chose as it entered

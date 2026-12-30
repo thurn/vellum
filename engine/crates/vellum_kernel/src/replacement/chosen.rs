@@ -28,7 +28,20 @@ pub(super) fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         ChosenKind::CardType => {
             matches!(*among, Filter::Types(_) | Filter::Not(&Filter::Types(_)))
         }
-        ChosenKind::Color => matches!(*among, Filter::Not(&Filter::ColorWords(_))),
+        ChosenKind::Color => matches!(
+            *among,
+            Filter::Not(&Filter::ColorWords(_)) | Filter::ColorWords(_)
+        ),
+        ChosenKind::BasicLandType => {
+            let Filter::AnyOf(types) = *among else {
+                return false;
+            };
+            !types.is_empty()
+                && types.iter().all(|word| {
+                    matches!(word, Filter::SubtypeWord(word)
+                        if crate::chosen::BASIC_LAND_TYPES.contains(&word.printed().name()))
+                })
+        }
         ChosenKind::CreatureType => {
             let Filter::AnyOf(types) = *among else {
                 return false;
@@ -50,7 +63,6 @@ pub(super) fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         | ChosenKind::Player
         | ChosenKind::Opponent
         | ChosenKind::TwoPlayers
-        | ChosenKind::BasicLandType
         | ChosenKind::NonbasicLandType
         | ChosenKind::Number { .. } => false,
     }

@@ -11,7 +11,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, AnyNumber, Castings, CostAction, Face, Words};
-use crate::continuous::rule_change::too_new_to_tap;
+use crate::continuous::rule_change::{tap_abilities_banned, too_new_to_tap};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -231,7 +231,8 @@ impl Gives {
                 } else {
                     a.kind() == AbilityKind::Mana
                         && !(a.cost().parts().contains(&crate::card::CostPart::TAP)
-                            && too_new_to_tap(s, t, slot, s.derived(slot)))
+                            && (too_new_to_tap(s, t, slot, s.derived(slot))
+                                || tap_abilities_banned(s, t, slot)))
                 }
             })
             .map(|(_, a)| (a.produces().colors, a.produces().amount))

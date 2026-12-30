@@ -1,9 +1,9 @@
 //! Small rule-change neighbour tables split out of `continuous.rs`.
 
 use vellum_card::{
-    Ability, AbilitySources, Added, ChosenKind, DamageMatch, Filter, Governed, ManaChange,
-    ManaColor, Objects, PermanentRule, PlayerRules, Recipients, Replaced, Rewrite, Tapped,
-    TriggerCause, TriggerSources, Types, Zone,
+    Ability, Added, ChosenKind, DamageMatch, Filter, Governed, ManaChange, ManaColor, Objects,
+    PermanentRule, PlayerRules, Recipients, Replaced, Rewrite, Tapped, TriggerCause,
+    TriggerSources, Types, Zone,
 };
 
 use super::{Kind, Neighbours, affected, costs, filters, leak};
@@ -494,43 +494,6 @@ pub(super) fn damage_match_neighbours(matching: &'static DamageMatch) -> Neighbo
     out
 }
 
-/// The neighbours of a prohibition on activating abilities: mana abilities stopped or not, and
-/// of a filter, the same prohibition on other permanents.
-pub(super) fn activate_abilities(
-    sources: AbilitySources,
-    mana_abilities: bool,
-) -> Neighbours<Governed> {
-    let mut out = vec![(
-        format!("mana abilities {}", !mana_abilities),
-        Governed::ActivateAbilities {
-            sources,
-            mana_abilities: !mana_abilities,
-        },
-    )];
-    // Those of every permanent rather than of the one it is attached to.
-    if sources == AbilitySources::AttachedTo {
-        out.push((
-            "of every permanent".to_owned(),
-            Governed::ActivateAbilities {
-                sources: AbilitySources::Matching(Filter::Any),
-                mana_abilities,
-            },
-        ));
-    }
-    if let AbilitySources::Matching(filter) = sources {
-        out.extend(filters(filter).into_iter().map(|(name, f)| {
-            (
-                name,
-                Governed::ActivateAbilities {
-                    sources: AbilitySources::Matching(f),
-                    mana_abilities,
-                },
-            )
-        }));
-    }
-    out
-}
-
 /// The neighbours of the filter of a restriction on spells or cards from some zones.
 pub(super) fn zone_governed(what: Governed) -> Neighbours<Governed> {
     use Governed as G;
@@ -596,6 +559,13 @@ pub(super) fn chosen_rewrite(rewrite: Rewrite) -> Option<(&'static str, Rewrite)
             "any creature type",
             Rewrite::Choose(ChosenKind::CreatureType, None),
         )),
+        Rewrite::Choose(kind @ (ChosenKind::Color | ChosenKind::BasicLandType), Some(_)) => {
+            Some(("any at all", Rewrite::Choose(kind, None)))
+        }
+        // One name, of the controller alone.
+        Rewrite::ChooseNamesWithOpponent { .. } => {
+            Some(("chosen alone", Rewrite::Choose(ChosenKind::CardName, None)))
+        }
         Rewrite::Choose(ChosenKind::Number { min, max }, None) if max > min => Some((
             "narrower number range",
             Rewrite::Choose(ChosenKind::Number { min, max: max - 1 }, None),

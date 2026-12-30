@@ -339,6 +339,9 @@ impl Capability {
             if crate::elsewhere::enters_with_counters(a).is_some() {
                 found |= Capability::GraveyardEntersCounters.bit();
             }
+            if crate::elsewhere::on_the_stack_of_permanents(a).is_some() {
+                found |= Capability::SpellStatics.bit() | Capability::LayerInputs.bit();
+            }
             if crate::elsewhere::on_the_stack(a).is_some() {
                 found |= Capability::GivesItsSpellTriggers.bit();
             }

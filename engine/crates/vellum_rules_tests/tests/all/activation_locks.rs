@@ -78,6 +78,23 @@ static KARN: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "Artifacts' activated abilities with {T} in their costs can't be activated.", as an enchantment.
+static TAP_BAN: CardDef = vellum_card::definition::card(
+    "Test Tap Ban",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::EachPlayer,
+            what: Governed::ActivateTapAbilities(AbilitySources::Matching(Filter::Types(
+                Types::ARTIFACT,
+            ))),
+            when: When::Never,
+        })],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// "Your opponents can't activate planeswalkers' loyalty abilities.", as an enchantment.
 static HUSH: CardDef = vellum_card::definition::card(
     "Test Hush",
@@ -246,7 +263,7 @@ static TWO: CardDef = vellum_card::definition::card(
 fn game() -> Game {
     static CARDS: CardTable = CardTable::new(&[
         &LAND, &SILENCE, &KARN, &DAMPER, &MOX, &PETAL, &VAULT, &LAMP, &TWO, &HUSH, &WALKER, &RELIC,
-        &MUTE, &SAGE, &CYCLER, &SUSPENDED,
+        &MUTE, &SAGE, &CYCLER, &SUSPENDED, &TAP_BAN,
     ]);
     let deck = &[
         (20, LAND.name),
@@ -265,6 +282,7 @@ fn game() -> Game {
         (2, SAGE.name),
         (2, CYCLER.name),
         (2, SUSPENDED.name),
+        (2, TAP_BAN.name),
     ];
     Game::with(&CARDS, deck, Profile::EXACT)
 }
@@ -458,4 +476,28 @@ fn a_lock_on_all_but_mana_and_loyalty_abilities_leaves_special_actions() {
     g.give(g.me, MUTE.name, Zone::Battlefield);
     refresh(&mut g);
     assert_eq!(abilities_offered(&mut g, card), 1);
+}
+
+#[test]
+fn a_ban_on_tap_abilities_stops_mana_abilities_with_a_tap_cost() {
+    for source in [MOX.name, PETAL.name, VAULT.name] {
+        let (mut g, _, two) = paying_with(source, TAP_BAN.name);
+        assert!(!g.offers_cast(two), "{source}");
+    }
+}
+
+#[test]
+fn a_ban_on_tap_abilities_leaves_the_same_permanents_other_abilities() {
+    let mut g = game();
+    let relic = g.give(g.me, RELIC.name, Zone::Battlefield);
+    g.give(g.me, LAND.name, Zone::Hand);
+    refresh(&mut g);
+    assert_eq!(abilities_offered(&mut g, relic), 2);
+    let ban = g.give(g.them, TAP_BAN.name, Zone::Battlefield);
+    refresh(&mut g);
+    assert_eq!(abilities_offered(&mut g, relic), 1);
+    g.s.move_object(&mut Sink::default(), ban, Zone::Graveyard, Place::Top)
+        .unwrap();
+    refresh(&mut g);
+    assert_eq!(abilities_offered(&mut g, relic), 2);
 }

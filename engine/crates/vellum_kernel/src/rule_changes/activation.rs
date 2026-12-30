@@ -56,3 +56,25 @@ pub(super) fn of_ban(
     };
     supported.then_some(kind).ok_or(Unchecked::Players)
 }
+
+/// The kind of [`vellum_card::Governed::ActivateTapAbilities`] with `When::Never` for `players`: a
+/// ban on every player, asked of the permanent whose {T} would be paid.
+pub(super) fn of_tap_ban(players: Players, sources: AbilitySources) -> Result<RuleKind, Unchecked> {
+    if players != Players::EachPlayer {
+        return Err(Unchecked::Players);
+    }
+    match sources {
+        AbilitySources::AttachedTo => Ok(RuleKind::CantActivateWithTap),
+        AbilitySources::Matching(filter) if of_a_permanent(filter) => {
+            Ok(RuleKind::CantActivateWithTap)
+        }
+        AbilitySources::Matching(_) => Err(Unchecked::Filter),
+        AbilitySources::Named(_)
+        | AbilitySources::Others(_)
+        | AbilitySources::GraveyardMatching(_)
+        | AbilitySources::InZone(_)
+        | AbilitySources::ChosenPermanent
+        | AbilitySources::Any
+        | AbilitySources::PowerUp => Err(Unchecked::Rule),
+    }
+}

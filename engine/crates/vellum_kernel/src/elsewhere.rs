@@ -69,12 +69,30 @@ pub fn enters_with_counters(ability: &Ability) -> Option<(&'static Filter, Count
 /// ability that restricts or modifies how that particular object can be played or cast functions
 /// only on the stack."
 pub fn on_the_stack(ability: &Ability) -> Option<&'static LayerSpec> {
-    only_in(ability, ZoneSet::STACK)
+    only_in(ability, ZoneSet::STACK).filter(|spec| matches!(spec.affected, Objects::This))
+}
+
+/// The continuous effect of a static ability that works only while its object is a spell, which
+/// changes permanents: "As long as this is on the stack, each creature has [ability]." The layers
+/// list it as they list that of a card in a graveyard (`vellum_rules`'
+/// `continuous::layers::graveyards`).
+pub fn on_the_stack_of_permanents(ability: &Ability) -> Option<&'static LayerSpec> {
+    only_in(ability, ZoneSet::STACK).filter(|spec| {
+        matches!(
+            spec.affected,
+            Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            }
+        )
+    })
 }
 
 /// Whether `ability` is one of these, which the rules find where it works.
 pub(crate) fn works(ability: &Ability) -> bool {
-    in_graveyard(ability).is_some() || on_the_stack(ability).is_some()
+    in_graveyard(ability).is_some()
+        || on_the_stack(ability).is_some()
+        || on_the_stack_of_permanents(ability).is_some()
 }
 
 /// Whether `face` gives its ability at `grant` only to itself as a spell.
@@ -142,13 +160,15 @@ pub fn kind_of(given: &Ability) -> Option<EventKind> {
         .flatten()
 }
 
-/// The first of these abilities of `def` that the rules cannot apply. One in a graveyard changes
-/// the permanents a filter accepts, "you" being the card's owner, in one part. Its card is no
+/// The first of these abilities of `def` that the rules cannot apply. One in a graveyard, or of a
+/// spell about permanents, changes the permanents a filter accepts, "you" being the card's owner or
+/// the spell's controller, in one part. Its card is no
 /// permanent, so neither its amounts nor its "as long as" may read one of its own.
 pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
     let abilities = |face: &'static Face| face.abilities.iter().map(move |ability| (face, ability));
     for (face, ability) in def.faces.iter().flat_map(abilities) {
-        let Some(spec) = in_graveyard(ability) else {
+        let Some(spec) = in_graveyard(ability).or_else(|| on_the_stack_of_permanents(ability))
+        else {
             continue;
         };
         let [modification] = spec.modifications else {

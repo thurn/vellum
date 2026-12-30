@@ -116,6 +116,31 @@ impl Ctx {
         Some(clauses)
     }
 
+    /// "This turn and next turn, creatures can't attack, and players and permanents can't be the
+    /// targets of spells or activated abilities.": two rule changes that both last so.
+    pub(in crate::render) fn joined_bans_of_two_turns(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let [
+            Effect::ChangeRule {
+                rule: first,
+                duration: Duration::EndOfNextTurn,
+            },
+            Effect::ChangeRule {
+                rule: second,
+                duration: Duration::EndOfNextTurn,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let (first, second) = (self.rule_change(first), self.rule_change(second));
+        Some(vec![format!(
+            "this turn and next turn, {first}, and {second}"
+        )])
+    }
+
     /// "During your turn, your opponents can't cast spells or activate abilities of artifacts,
     /// creatures, or enchantments." Both abilities are bans on the same players during your
     /// turn, or during combat ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012): "the "can't"

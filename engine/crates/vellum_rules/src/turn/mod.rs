@@ -151,6 +151,10 @@ fn take_turn<L: Layout>(
     // this one, and ends there.
     if !s.effects().is_empty() {
         s.shorten(Duration::end_of_your_next_turn(active), Duration::EndOfTurn);
+        // "This turn and next turn" has one turn left, whoever takes it.
+        if t.can(Capability::EndsWithNextTurn) {
+            s.shorten(Duration::EndOfNextTurn, Duration::EndOfTurn);
+        }
         // See CR 611.2a: a rule change for "that player's next turn" applies from here.
         s.begin_awaited_turn(active);
     }
@@ -216,6 +220,12 @@ pub fn begin_step<L: Layout>(
         if t.can(Capability::UntilNextEndStep) {
             s.expire(Duration::UntilNextEndStep);
         }
+        layers::refresh(s, t, sink)?;
+    }
+    // See CR 611.2a: an effect lasting "until its controller's next untap step" ends as that
+    // player's next untap step begins, before anything untaps. A skipped step never begins.
+    if step == TurnStep::Untap && t.can(Capability::UntilNextUntapStep) {
+        s.expire(Duration::until_next_untap_step(s.turn().active()));
         layers::refresh(s, t, sink)?;
     }
     // See CR 611.2a: an effect lasting "until your next upkeep" ends as that player's next

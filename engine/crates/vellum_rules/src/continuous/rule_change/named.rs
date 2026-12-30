@@ -124,11 +124,11 @@ pub(super) fn casts_a_prohibited_name<L: Layout>(
         || (!by_exiled.is_empty() && names_an_exiled_card(s, t, by_exiled, player, spell))
 }
 
-/// Whether an effect in force stops `player` from playing the card in `slot` as a land with its face
-/// `face`, because that face has the name chosen as the effect began ([`Governed::PlayLandsNamed`],
-/// see [CR 101.2]): "When a rule or effect allows or directs something to happen, and another
-/// effect states that it can't happen, the "can't" effect takes precedence." One test while no
-/// card of the game says it.
+/// Whether a rule change in force stops `player` from playing the card in `slot` as a land with its
+/// face `face`, because that face has the name chosen as the effect began or a name chosen as the
+/// permanent that says it entered ([`Governed::PlayLandsNamed`], see [CR 101.2]): "When a rule or
+/// effect allows or directs something to happen, and another effect states that it can't happen,
+/// the "can't" effect takes precedence." One test while no card of the game says it.
 ///
 /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
 #[inline]
@@ -140,12 +140,12 @@ pub(crate) fn plays_a_prohibited_name<L: Layout>(
     face: FaceIx,
 ) -> bool {
     let of_kind = t.rules_of(RuleKind::CantPlayLandsNamed);
-    !of_kind.is_empty() && has_a_started_name(s, t, of_kind, player, (slot, face))
+    !of_kind.is_empty() && has_a_prohibited_name(s, t, of_kind, player, (slot, face))
 }
 
 #[cold]
 #[inline(never)]
-fn has_a_started_name<L: Layout>(
+fn has_a_prohibited_name<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     of_kind: Rules,
@@ -157,7 +157,8 @@ fn has_a_started_name<L: Layout>(
         return false;
     }
     let land = s.copiable(slot).turned(t, face);
-    started_names(s, t, in_force, player).any(|name| land.has_name(t, name))
+    prohibited_names(s, t, in_force, player).any(|name| land.has_name(t, name))
+        || started_names(s, t, in_force, player).any(|name| land.has_name(t, name))
 }
 
 /// Whether `spell` has a name in common with a card exiled with a permanent that makes one of

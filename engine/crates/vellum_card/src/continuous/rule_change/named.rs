@@ -10,7 +10,8 @@ use crate::{Objects, SpecIx};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Named {
     /// Those with the card name the permanent with the ability chose as it entered
-    /// ([`Replacement::choose_as_enters`]), read from each source's copiable values: a copy
+    /// ([`Replacement::choose_as_enters`]), or with either of the names two players chose
+    /// ([`Replacement::choose_names_with_opponent_as_enters`]), read from each source's copiable values: a copy
     /// of a card of that name has it, and a face-down permanent has no name
     /// ([CR 708.2a](https://yawgatog.com/resources/magic-rules/#R7082a)): it "becomes a 2/2
     /// face-down creature with no text, no name, no subtypes, and no mana cost."

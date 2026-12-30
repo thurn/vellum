@@ -103,6 +103,8 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// The object a triggered ability triggered on, which a spec for "other than that creature"
     /// leaves out and one for "with lesser mana value" compares with.
     triggered_on: Option<ObjectRef<L>>,
+    /// What kind of spell or ability chooses or checks the targets.
+    chooser: Chooser,
     /// Whether the permission a spell would be cast under has it cost more, which the right target
     /// may take off again ([`vellum_card::CastTerms::costs_more_unless`]). A spell on the stack
     /// remembers its increase itself.
@@ -114,6 +116,24 @@ pub(crate) struct Itself<L: Layout = Small> {
     /// chooses it, as a filter reads it ([`chosen_type`]). 0 for none: a spell on the stack
     /// remembers its own.
     chosen: u16,
+}
+
+/// What chooses or checks targets, as a rule about spells and activated abilities tells them apart
+/// ([`vellum_card::Governed::TargetWithSpellsOrActivated`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Chooser {
+    SpellOrActivated,
+    /// A triggered ability, or a copy of one.
+    Triggered,
+}
+
+impl Chooser {
+    fn of<L: Layout>(item: StackItem<L>) -> Self {
+        match item {
+            StackItem::Triggered { .. } => Self::Triggered,
+            StackItem::Spell { .. } | StackItem::Activated { .. } => Self::SpellOrActivated,
+        }
+    }
 }
 
 /// The face elected before the card moves to the stack, or what marks a copy of a spell before
@@ -135,6 +155,7 @@ impl<L: Layout> Default for Itself<L> {
             changing: None,
             carried: None,
             triggered_on: None,
+            chooser: Chooser::SpellOrActivated,
             increased: false,
             flash_target: false,
             chosen: 0,
@@ -207,6 +228,7 @@ impl<L: Layout> Itself<L> {
             changing: None,
             carried,
             triggered_on,
+            chooser: Chooser::of(entry.item),
             increased: false,
             flash_target: false,
             chosen: 0,
@@ -222,6 +244,7 @@ impl<L: Layout> Itself<L> {
         if self.carried.is_none() {
             self.carried = entry.info().map(|info| info.player());
         }
+        self.chooser = Chooser::of(entry.item);
         self
     }
 

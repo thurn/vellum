@@ -8,15 +8,16 @@ use super::keyed::{
 };
 use super::same::bans_the_same_attackers;
 use super::small::{
-    activate_abilities, filters_of, lands_from_the_other_zone, objects_of, permanent_rules,
-    player_rule_neighbours, skipped_steps, triggers_again, zone_governed,
+    filters_of, lands_from_the_other_zone, objects_of, permanent_rules, player_rule_neighbours,
+    skipped_steps, triggers_again, zone_governed,
 };
 use super::spells::{
     ability_cost_neighbours, ability_costs_by_neighbours, alternative_cost_neighbours,
     spell_cap_neighbours, spell_cost_neighbours, unlock_cost_neighbours, untap_limit_neighbours,
 };
 use super::{
-    assigns, combat, exiled, filters, graveyard, keyed, library_top, protections, small, spells,
+    activation, assigns, combat, exiled, filters, graveyard, keyed, library_top, protections,
+    small, spells,
 };
 use vellum_card::{Duration, Filter, Governed, Objects, RuleChange, When, Zone};
 
@@ -203,7 +204,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::ActivateAbilities {
             sources,
             mana_abilities,
-        } => activate_abilities(sources, mana_abilities),
+        } => activation::activate_abilities(sources, mana_abilities),
         // The same ban on loyalty abilities too, or on nothing but the abilities of permanents.
         G::ActivateAbilitiesExceptManaAndLoyalty(_) => vec![(
             "loyalty abilities too".to_owned(),
@@ -212,6 +213,8 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
                 mana_abilities: false,
             },
         )],
+        // The same ban on every activated ability, or of other permanents.
+        G::ActivateTapAbilities(sources) => activation::tap_abilities(sources),
         G::SpellCap { spells, limit } => spell_cap_neighbours(spells, limit),
         G::MoreSpellsThisTurn(more) => spells::more_spells_neighbours(more),
         G::VentureCap(limit) => spells::venture_cap_neighbours(limit),
@@ -300,6 +303,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::GetAnyCounters
         | G::DrawDuringDrawStepOf(_)
         | G::TargetGraveyardCards
+        | G::TargetWithSpellsOrActivated
         | G::CantSearchLibraryByOpponents
         | G::SearchLibraries
         | G::ControlSearchAndExileFound

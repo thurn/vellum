@@ -6,7 +6,8 @@
 //! Implements: none. Reads rule changes after continuous effects have applied.
 
 use vellum_card::{
-    Ability, CostAction, CostPart, CounterKind, Governed, ObjectAbility, Objects, PermanentRule,
+    Ability, AbilitySources, CostAction, CostPart, CounterKind, Governed, ObjectAbility, Objects,
+    PermanentRule,
 };
 
 use super::super::land_plays;
@@ -52,6 +53,37 @@ fn said_to_be_hasty<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bo
                 permanents: Objects::All { filter, .. },
                 rule: PermanentRule::ActivateAsThoughHasty,
             } if filter.matches(s, t, slot, you, &s.words_of(maker)))
+    })
+}
+
+/// Whether a rule keeps every player from activating the abilities with {T} in their costs of the
+/// permanent in `slot` ([`Governed::ActivateTapAbilities`], see [CR 602.5]): "A player can't begin
+/// to activate an ability that's prohibited from being activated." Every check that its {T} can be
+/// paid asks this, for mana abilities too, so its other abilities, {Q} among them, are left alone,
+/// and so is tapping it for another object's cost. One test in a game with no such card.
+///
+/// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+// Inline everywhere: every payability check asks it of each permanent its player controls.
+#[allow(clippy::inline_always)]
+#[inline(always)]
+pub(crate) fn tap_abilities_banned<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    !t.rules_of(RuleKind::CantActivateWithTap).is_empty() && said_to_ban_tap(s, t, slot)
+}
+
+/// Whether some permanent says so of the one in `slot`: of what it is attached to, or of the
+/// permanents a filter accepts, read for its controller.
+#[cold]
+#[inline(never)]
+fn said_to_ban_tap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    makers(s, t, RuleKind::CantActivateWithTap).any(|(maker, id, you)| {
+        let Governed::ActivateTapAbilities(sources) = t.rule(id).what else {
+            unreachable!("a ban on abilities with {{T}} in their costs");
+        };
+        if let AbilitySources::Matching(filter) = sources {
+            s.object(slot).on_battlefield() && filter.matches(s, t, slot, you, &s.words_of(maker))
+        } else {
+            s.object(maker).attached_to() == Some(slot)
+        }
     })
 }
 

@@ -390,6 +390,12 @@ impl Ctx {
                 self.objects(source)
             );
         }
+        if let Prevention::NextFrom(n, source) = prevention {
+            return format!(
+                "prevent the next {n} {damage} that would be dealt to {subject} by {} this turn",
+                self.objects(source)
+            );
+        }
         if prevention == Prevention::AllFromSources {
             return self.prevention_by_all(to, subject, from, damage);
         }
@@ -492,7 +498,7 @@ impl Ctx {
                 let lasting = super::words::source_bound(SourceBound::REMAINS, &self.this);
                 format!("prevent all {damage} that {event} {lasting}")
             }
-            Prevention::Next(n) | Prevention::NextAndGainLife(n) => {
+            Prevention::Next(n) | Prevention::NextFrom(n, _) | Prevention::NextAndGainLife(n) => {
                 format!("prevent the next {n} {damage} that {event} this turn")
             }
             Prevention::NextAmount(amount) => {

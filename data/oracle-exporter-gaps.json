@@ -14385,5 +14385,11 @@
     "card": "Satya, Aetherflux Genius",
     "scenario": "generated 14: cast from hand with filter partners",
     "gap": "The scenario ends at the end step while Vellum is still asking Satya's controller whether to pay {E} to keep the token, so both Grizzly Bears and both energy remain. The exporter cannot leave that question open: Forge's harness pays and spends the energy."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mangara's Equity",
+    "scenario": "generated 12: wait for a step on the battlefield",
+    "gap": "The scenario starts with Mangara's Equity on the battlefield, and the exporter queues a color for it. XMage's own choice effect for this card asks only of a permanent that is entering (getPermanentEntering), so it never asks here, and the unused color keeps the answer to the upkeep payment from being read."
   }
 ]

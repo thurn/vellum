@@ -4,13 +4,15 @@
 //! Implements: none. Finds candidates under the rules declared by the parent module.
 
 use super::{
-    Itself, TargetSet, abilities, ability_domain, aimed_abilities, amounts, carried, change,
-    controlled_by_carried, restricted, targetable_objects, targetable_players, targeting,
+    Chooser, Itself, TargetSet, abilities, ability_domain, aimed_abilities, amounts, carried,
+    change, controlled_by_carried, restricted, targetable_objects, targetable_players, targeting,
 };
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{TargetKind, TargetSpec};
-use crate::continuous::rule_change::{targetable_in_graveyards, without_untargetable};
+use crate::continuous::rule_change::{
+    cant_target_on_battlefield, targetable_in_graveyards, without_untargetable,
+};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State, Zone};
@@ -162,6 +164,12 @@ fn domain_of_kind<L: Layout>(
             within.remove(host);
         }
     }
+    let players = if itself.chooser != Chooser::Triggered && cant_target_on_battlefield(s, t, you) {
+        within &= !s.in_zone(Zone::Battlefield);
+        PlayerSet::NOBODY
+    } else {
+        players
+    };
     within = without_untargetable(s, t, within, you, &|| targeting(s, t, source, itself));
     if s.may_protect()
         || t.can_any(

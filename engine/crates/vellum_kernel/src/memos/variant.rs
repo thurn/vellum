@@ -259,8 +259,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::WasBlockedBy(a), Memo::WasBlockedBy(b))
             | (Memo::ChosenAsEntered(a), Memo::ChosenAsEntered(b))
             | (Memo::WasAttachedTo(a), Memo::WasAttachedTo(b)) => a == b,
-            // One permanent may choose values of different kinds as it enters, and a trigger
-            // that resolves twice gives it two card names.
+            // One permanent may choose values of different kinds as it enters. Two players may each
+            // choose a card name for it, and a trigger that resolves twice gives it two.
             (Memo::Chosen(a), Memo::Chosen(b)) => {
                 a.kind() == b.kind() && (a.kind() != ChosenKind::CardName || a == b)
             }

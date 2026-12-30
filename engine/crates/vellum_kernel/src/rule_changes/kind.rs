@@ -557,6 +557,9 @@ pub enum RuleKind {
     /// though they had haste (see CR 302.6). Asked of a creature that summoning sickness would
     /// keep from paying {T} or {Q}.
     ActivatesAsThoughHasty,
+    /// Activated abilities with {T} in their costs of some permanents can't be activated (see
+    /// CR 602.5), mana abilities among them. Asked of a permanent that would pay {T}.
+    CantActivateWithTap,
     /// No more than a number of creatures can attack the planeswalker with the ability each combat
     /// (see CR 508.1c). Asked of each planeswalker the declared attackers could attack.
     AttackersLimited,
@@ -614,6 +617,10 @@ pub enum RuleKind {
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantTargetGraveyardCards,
+    /// Spells and activated abilities that the players this applies to control can't target
+    /// players or permanents (see CR 115.1, see CR 101.2). Asked as targets are chosen, changed or
+    /// checked.
+    CantTargetWithSpellsOrActivated,
     /// Some players can't venture into the dungeon more than a number of times each turn (see
     /// CR 701.49). Asked as an instruction would have a player venture.
     VentureCap,

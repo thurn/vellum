@@ -583,7 +583,12 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         Governed::ActivateAbilities {
             sources: crate::continuous::AbilitySources::AttachedTo,
             ..
-        } if restricting && target.is_none() => harmful,
+        }
+        | Governed::ActivateTapAbilities(crate::continuous::AbilitySources::AttachedTo)
+            if restricting && target.is_none() =>
+        {
+            harmful
+        }
         Governed::BeBlocked(objects) if restricting && matches_obj(objects) => helpful,
         Governed::BlockAnyNumber(objects)
         | Governed::BlockAdditional(objects, _)
@@ -627,6 +632,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::ActivateAbilities { .. }
         | Governed::ActivateAbilitiesExceptManaAndLoyalty(_)
+        | Governed::ActivateTapAbilities(_)
         | Governed::ActivateAbilitiesOf(_)
         | Governed::BeBlocked(_)
         | Governed::BlockAnyNumber(_)
@@ -670,6 +676,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CounterAny
         | Governed::DrawDuringDrawStepOf(_)
         | Governed::TargetGraveyardCards
+        | Governed::TargetWithSpellsOrActivated
         | Governed::CantSearchLibraryByOpponents
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound

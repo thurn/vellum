@@ -29,7 +29,8 @@ impl<L: Layout> State<L> {
 
     /// The value of `kind` ([`ChosenValue::kind`]) that the permanent in `slot` chose as it
     /// entered, if it chose one. A permanent may choose several of different kinds, as "choose an
-    /// opponent and a card name" says, and keeps a memo for each.
+    /// opponent and a card name" says, and keeps a memo for each. Of two card names, which two
+    /// players chose, it is the first: [`State::chosen_names`] has both.
     #[inline]
     pub fn chosen_of(&self, slot: L::Slot, kind: ChosenKind) -> Option<ChosenValue<L>> {
         self.memos.find(Kinds::CHOSEN, slot, |memo| {

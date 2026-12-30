@@ -34,8 +34,8 @@ pub(super) enum Target<L: Layout> {
     ///
     /// [CR 114.4]: https://yawgatog.com/resources/magic-rules/#R1144
     Emblem { player: Seat, at: u8 },
-    /// The permanents a static ability of the card in `slot`, in the graveyard of `you`, applies
-    /// to, found as the effect's layer applies ([`super::graveyards::members`]).
+    /// The permanents a static ability of the card in `slot`, in the graveyard of `you` or a spell
+    /// that `you` control, applies to, found as the effect's layer applies ([`super::graveyards::members`]).
     Graveyard { you: Seat, slot: L::Slot },
 }
 

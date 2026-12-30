@@ -178,7 +178,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
     matches!(
         rule.what,
         Governed::CastNamed(vellum_card::Named::SpellChosen | vellum_card::Named::FirstTarget)
-            | Governed::PlayLandsNamed(_)
+            | Governed::PlayLandsNamed(vellum_card::Named::SpellChosen)
             | Governed::MoreSpellsThisTurn(_)
             | Governed::PlayFromHandOf { .. }
             | Governed::PlayExiledWithThisForLess(_)

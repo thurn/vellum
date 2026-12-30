@@ -79,7 +79,12 @@ pub(crate) fn prevent_instruction<L: Layout>(
         return linked_shield(run, then.expect("checked prevention rider"));
     }
     if let Prevention::AllFrom(source) = prevention {
-        return from_to_shield(run, source, to);
+        let sources = run.permanents(source).slots();
+        return from_to_shield(run, sources, ShieldLimit::All, to);
+    }
+    if let Prevention::NextFrom(n, source) = prevention {
+        let sources = run.scene().objects(source);
+        return from_to_shield(run, sources, ShieldLimit::Next(L::Count::from(n)), to);
     }
     if let Prevention::NextAmount(&vellum_card::Amount::Divided { spec, total }) = prevention {
         return divided_shields(run, spec, total, side, combat_only);
@@ -504,6 +509,7 @@ fn durations(prevention: Prevention, controller: Seat) -> (Duration, Duration) {
         Prevention::AllWhileSourceRemains => (Duration::WhileSourceHere, Duration::WhileSourceHere),
         Prevention::All
         | Prevention::AllFrom(_)
+        | Prevention::NextFrom(..)
         | Prevention::AllFromSources
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
@@ -719,6 +725,7 @@ fn limit_of<L: Layout>(
     Ok(match prevention {
         Prevention::All
         | Prevention::AllFrom(_)
+        | Prevention::NextFrom(..)
         | Prevention::AllFromSources
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
@@ -768,22 +775,22 @@ fn linked_shield<L: Layout>(
 /// shield per pair on the recipient permanent until end of turn (see CR 615.1a).
 fn from_to_shield<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    source: Objects,
+    sources: Bitboard<L::Slot>,
+    limit: ShieldLimit<L>,
     to: Recipients,
 ) -> Result<Outcome<L>, Stop> {
     let Recipients::Permanents(recipient) = to else {
         return Ok(Outcome::NOTHING);
     };
-    let mut sources = run.permanents(source);
     let recipients = run.permanents(recipient);
     if sources.is_empty() || recipients.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    while let Some(src) = run.state().next_permanent(&mut sources) {
+    for src in sources.sorted(|slot| slot) {
         let shield = Shield {
-            limit: ShieldLimit::All,
+            limit,
             scope: ShieldScope::To,
-            filter: ShieldFilter::FromObject(src.into()),
+            filter: ShieldFilter::FromObject(run.state().object_ref(src)),
         };
         let mut left = recipients;
         while let Some(permanent) = run.state().next_permanent(&mut left) {

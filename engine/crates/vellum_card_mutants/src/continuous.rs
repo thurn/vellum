@@ -7,6 +7,7 @@ use vellum_card::{
 
 use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, targets};
 
+mod activation;
 mod amounts;
 mod assigns;
 mod blocked_by;
@@ -233,7 +234,11 @@ pub(super) fn modify_neighbours(
         | Duration::UntilThisCardCastFromExile
         | Duration::UntilTurnedFaceDown => &[Duration::Indefinite],
         // Lasting the turn shows in the end step.
-        Duration::UntilNextEndStep => &[Duration::EndOfTurn, Duration::Indefinite],
+        Duration::UntilNextEndStep
+        // Ending with this turn shows in the next one, and lasting for good in the one after.
+        | Duration::EndOfNextTurn
+        // Ending with the turn shows in the next turn, and lasting for good after the untap step.
+        | Duration::UntilTheirNextUntapStep(_) => &[Duration::EndOfTurn, Duration::Indefinite],
         Duration::UntilYourNextTurn
         | Duration::UntilYourNextEndStep
         | Duration::UntilYourNextUpkeep
@@ -396,7 +401,9 @@ pub(super) fn replacements(
         Rewrite::SearchTop(n) => numbers(n, &Rewrite::SearchTop),
         Rewrite::DamageLifeFloor(n) => numbers(n, &Rewrite::DamageLifeFloor),
         Rewrite::OneThenChangeRule => numbers(1, &Rewrite::Plus),
-        Rewrite::Choose(..) | Rewrite::ChooseRandomNumber { .. } => {
+        Rewrite::Choose(..)
+        | Rewrite::ChooseNamesWithOpponent { .. }
+        | Rewrite::ChooseRandomNumber { .. } => {
             if let Some((name, other)) = small::chosen_rewrite(replacement.rewrite) {
                 out.push((
                     "replacement rewrite",

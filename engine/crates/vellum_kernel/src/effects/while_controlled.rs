@@ -423,6 +423,7 @@ impl<L: Layout> State<L> {
                             | Duration::WhileSuspected
                             | Duration::ControllersNextCombat
                             | Duration::AddedCombat
+                            | Duration::EndOfNextTurn
                             | Duration::ControllersNextTurn
                             | Duration::WhileStaticApplies
                             | Duration::WhileMatches
@@ -466,6 +467,7 @@ impl<L: Layout> State<L> {
                     | SeatBoundKind::EndOfNextTurn
                     | SeatBoundKind::DuringNextTurn
                     | SeatBoundKind::NextUpkeep
+                    | SeatBoundKind::NextUntapStep
                     | SeatBoundKind::Monarch => false,
                 },
                 Some(_) => false,

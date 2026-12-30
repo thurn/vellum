@@ -168,6 +168,10 @@ impl RuleChange {
             (Governed::ActivateAbilities { sources, .. }, When::Never) => {
                 format!("unable to activate the abilities of {}", sources.words())
             }
+            (Governed::ActivateTapAbilities(sources), _) => format!(
+                "unable to activate the abilities with {{T}} in their costs of {}",
+                sources.words()
+            ),
             (Governed::ActivateAbilitiesExceptManaAndLoyalty(sources), _) => format!(
                 "unable to activate the abilities of {} but mana and loyalty abilities",
                 sources.words()
@@ -492,6 +496,10 @@ impl RuleChange {
             }
             (Governed::DrawDuringDrawStepOf(_), _) => {
                 "drawing a card during other players' draw steps".to_owned()
+            }
+            (Governed::TargetWithSpellsOrActivated, _) => {
+                "unable to target players and permanents with spells or activated abilities"
+                    .to_owned()
             }
             (Governed::TargetGraveyardCards, _) => {
                 "unable to target cards in graveyards".to_owned()

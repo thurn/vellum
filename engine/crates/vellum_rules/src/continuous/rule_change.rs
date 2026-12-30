@@ -76,7 +76,7 @@ pub(crate) use counter::{cant_be_countered, protects_abilities};
 pub(crate) use crews::cant_crew;
 pub use crews::crew_power;
 pub(crate) use equip::{equip_begun, equips_as_instant, pays_nothing};
-pub(crate) use graveyard_targets::targetable_in_graveyards;
+pub(crate) use graveyard_targets::{cant_target_on_battlefield, targetable_in_graveyards};
 pub use hexproof::ward_never_triggers;
 pub(crate) use hexproof::{ignores_hexproof, ignores_opponent_hexproof};
 pub(crate) use legends::exempt_legends;
@@ -101,7 +101,8 @@ pub use permanent_rules::loyalty_as_instant;
 pub(crate) use permanent_rules::{
     attackers_allowed, boasts_again, cant_get_counters, costs_a_barred_counter, count_loyalty,
     entering_cant_get_counters, loyalty_again, loyalty_begun_again, may_be_attached_to,
-    permanent_cant_get_counters, permanent_cant_remove_counters, too_new_to_tap,
+    permanent_cant_get_counters, permanent_cant_remove_counters, tap_abilities_banned,
+    too_new_to_tap,
 };
 use player::player_rules_of;
 pub use player::{

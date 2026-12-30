@@ -127,6 +127,10 @@ pub enum Duration {
     /// skipped ([`State::end_skipped_combats`]) or the turn ends it ends. The entry's number holds the
     /// phase and the seat of the effect's "you" ([`crate::effects::added_combat`]).
     AddedCombat,
+    /// "This turn and next turn" (see CR 611.2a), before the next turn has begun: it applies from
+    /// the start, and as the next turn begins, whoever takes it, it becomes "until end of turn"
+    /// ([`State::shorten`]), and so ends in that turn's cleanup step.
+    EndOfNextTurn,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -151,6 +155,13 @@ impl Duration {
     #[must_use]
     pub const fn until_your_next_upkeep(seat: Seat) -> Duration {
         Duration::Seated(SeatBound::new(SeatBoundKind::NextUpkeep, seat))
+    }
+
+    /// "Until that player's next untap step", of the player in `seat`.
+    #[inline]
+    #[must_use]
+    pub const fn until_next_untap_step(seat: Seat) -> Duration {
+        Duration::Seated(SeatBound::new(SeatBoundKind::NextUntapStep, seat))
     }
 
     /// "For as long as they're the monarch", of the player in `seat`.
@@ -235,7 +246,8 @@ impl Duration {
             | Duration::WhileStaticApplies
             | Duration::WhileMatches
             | Duration::UntilTurnedFaceDown
-            | Duration::AddedCombat => false,
+            | Duration::AddedCombat
+            | Duration::EndOfNextTurn => false,
         }
     }
 
@@ -277,6 +289,7 @@ impl Duration {
             Duration::WhileMatches => 18,
             Duration::UntilTurnedFaceDown => 19,
             Duration::AddedCombat => 20,
+            Duration::EndOfNextTurn => 21,
         }
     }
 
@@ -290,6 +303,7 @@ impl Duration {
                     SeatBoundKind::NextTurn => format!("until player {p}'s next turn"),
                     SeatBoundKind::NextEndStep => format!("until player {p}'s next end step"),
                     SeatBoundKind::NextUpkeep => format!("until player {p}'s next upkeep"),
+                    SeatBoundKind::NextUntapStep => format!("until player {p}'s next untap step"),
                     SeatBoundKind::EndOfNextTurn => {
                         format!("until the end of player {p}'s next turn")
                     }
@@ -322,6 +336,7 @@ impl Duration {
             Duration::WhileMatches => "while it is as its source says".to_owned(),
             Duration::UntilTurnedFaceDown => "until it is turned face down".to_owned(),
             Duration::AddedCombat => "during an added combat".to_owned(),
+            Duration::EndOfNextTurn => "until the end of the next turn".to_owned(),
         }
     }
 }

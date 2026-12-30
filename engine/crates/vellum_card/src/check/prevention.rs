@@ -88,7 +88,7 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
     let face = scope.face;
     match effect {
         Effect::PreventDamage {
-            prevention: Prevention::AllFrom(_) | Prevention::AllThen(_),
+            prevention: Prevention::AllFrom(_) | Prevention::NextFrom(..) | Prevention::AllThen(_),
             ..
         } => all_from(effect),
         Effect::PreventDamage {
@@ -232,7 +232,8 @@ const fn next_to_anything(effect: &Effect) -> Checked {
     }
 }
 
-/// [`Prevention::AllFrom`] prevents all damage from named objects to permanents with no filter or
+/// [`Prevention::AllFrom`] prevents all damage from named objects, and [`Prevention::NextFrom`] some
+/// of it, to permanents with no filter or
 /// rider.
 /// One with a rider of its own is checked by [`all_then`].
 const fn all_from(effect: &Effect) -> Checked {
@@ -247,7 +248,7 @@ const fn all_from(effect: &Effect) -> Checked {
         effect,
         Effect::PreventDamage {
             to: Recipients::Permanents(_),
-            prevention: Prevention::AllFrom(_),
+            prevention: Prevention::AllFrom(_) | Prevention::NextFrom(1.., _),
             from: None,
             side: PreventSide::To,
             combat_only: false,
@@ -257,7 +258,7 @@ const fn all_from(effect: &Effect) -> Checked {
         Ok(())
     } else {
         Err(Malformed::NotYet(
-            "`Prevention::AllFrom` must prevent all damage to permanents with no `from` filter or rider",
+            "`Prevention::AllFrom` or `Prevention::NextFrom` but of damage to permanents, with no `from` filter or rider",
         ))
     }
 }

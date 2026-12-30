@@ -16,6 +16,7 @@
 pub(super) mod as_enters;
 mod attacking;
 mod choose;
+use choose::choose;
 mod condition;
 mod control;
 mod controlled;
@@ -35,21 +36,19 @@ pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
 pub(crate) use others::{enters_with_additional, gained_types};
 
 use vellum_card::{Amount, ChosenKind, Filter, Objects};
-use vellum_kernel::chosen::{ANOTHER, ChosenValue};
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::effects::enters_with::EntryCounters;
 use vellum_kernel::event::EnteringCopy;
 use vellum_kernel::query::Copiable;
 
 use super::entry_choice::chosen_counters;
-use super::{Move, Source, answer, replacements};
+use super::{Move, Source, replacements};
 
 use crate::card::{Ability, AbilityIx, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
 use crate::continuous::layers;
-use crate::decision::Opt;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::interpret::catalog;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{CountersIf, Entry, Preparation, ReplacementKind, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone};
@@ -381,6 +380,9 @@ pub(super) fn entering<L: Layout>(
             Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
             Rewrite::ChooseByOpponent(kind) => {
                 choose::by_opponent(s, t, sink, slot, controller, kind)?;
+            }
+            Rewrite::ChooseNamesWithOpponent { ref among } => {
+                choose::names_with_opponent(s, t, sink, slot, controller, among)?;
             }
             Rewrite::ChooseRandomNumber { min, max } => {
                 let n = crate::chance::random_number(s, sink, controller, min, max)?;
@@ -741,72 +743,6 @@ pub(crate) fn told_to_enter_untapped<L: Layout>(
 ) -> Result<bool, Full> {
     let controller = entering_player(s, slot, entry.controller);
     Ok(others::enters_untapped(s, t, slot, entry, None, controller)?.is_some())
-}
-
-/// Records the value of `kind` the permanent in `slot` chooses as it enters under `player`'s
-/// control ([`choose_value`]), if it chooses one.
-fn choose<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    player: Seat,
-    chosen: (ChosenKind, Option<&'static Filter>),
-) -> Result<(), Full> {
-    if let Some(value) = choose_value(s, t, sink, slot, player, chosen)? {
-        sink.chosen.push((slot, value))?;
-    }
-    Ok(())
-}
-
-/// The value of `kind` that the permanent in `slot` chooses as it enters under `player`'s
-/// control ([`Rewrite::Choose`]), among the names of cards `among` accepts if it says, asked
-/// through the record of answers ([`answer`]). A catalog longer than one decision holds is
-/// asked a page at a time ([`catalog::entering_page`]), each page a question of its own. A
-/// player is one pick among the players offered ([`choose::player`]), and none is chosen where
-/// none can be.
-fn choose_value<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    player: Seat,
-    (kind, among): (ChosenKind, Option<&'static Filter>),
-) -> Result<Option<ChosenValue<L>>, Full> {
-    if matches!(kind, ChosenKind::Player | ChosenKind::Opponent) {
-        return choose::player(s, sink, slot, player, kind);
-    }
-    if kind == ChosenKind::TwoPlayers {
-        return choose::two_players(s, sink, slot, player);
-    }
-    if kind == ChosenKind::TwoColors {
-        return choose::two_colors(s, t, sink, slot, player).map(Some);
-    }
-    if kind == ChosenKind::ColorAndCreatureType {
-        // Two questions, the color first, whose answers are one value.
-        let color = choose_value(s, t, sink, slot, player, (ChosenKind::Color, None))?;
-        let of = (ChosenKind::CreatureType, None);
-        let creature_type = choose_value(s, t, sink, slot, player, of)?;
-        return Ok(match (color, creature_type) {
-            (Some(ChosenValue::Color(color)), Some(chosen)) => {
-                Some(ChosenValue::ColorAndCreatureType {
-                    color,
-                    creature_type: chosen.number(),
-                })
-            }
-            _ => None,
-        });
-    }
-    let mut start = 0;
-    loop {
-        let (d, more) = catalog::entering_page(t, player, (kind, among), slot, start)?;
-        let chosen = d.candidates.option(answer(s, sink, &d)?);
-        if more && chosen == Some(Opt::Number(L::Count::from(ANOTHER))) {
-            start += catalog::PAGE;
-            continue;
-        }
-        return Ok(Some(catalog::value(kind, chosen)));
-    }
 }
 
 /// What the object in `slot` chooses as it enters as `entry` says, as a copy of `copied` if it

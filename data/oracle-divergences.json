@@ -17731,5 +17731,26 @@
       "linked. The second ability refers only to a choice made as a result of ",
       "the first ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Peace Talks",
+    "scenario": "a triggered ability can still target a creature",
+    "reason": [
+      "XMage's effect stops every targeting event whose target is a player or ",
+      "a permanent and never asks what is targeting, so the enters trigger of ",
+      "Flametongue Kavu has no legal target and is removed. The card stops ",
+      "only spells and activated abilities."
+    ],
+    "code": "Mage.Sets/src/mage/cards/p/PeaceTalks.java#applies",
+    "cr": [
+      "CR 115.1 (https://yawgatog.com/resources/magic-rules/#R1151): \"Some ",
+      "spells and abilities require their controller to choose one or more ",
+      "targets for them. The targets are object(s) and/or player(s) the spell ",
+      "or ability will affect. These targets are declared as part of the ",
+      "process of putting the spell or ability on the stack. The targets ",
+      "can't be changed except by another spell or ability that explicitly ",
+      "says it can do so.\""
+    ]
   }
 ]

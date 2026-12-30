@@ -395,6 +395,10 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::UntilYourNextTurn) => format!("until your next turn, {clause}"),
         Some(Duration::UntilYourNextEndStep) => format!("until your next end step, {clause}"),
         Some(Duration::UntilYourNextUpkeep) => format!("until your next upkeep, {clause}"),
+        Some(Duration::EndOfNextTurn) => format!("this turn and next turn, {clause}"),
+        Some(Duration::UntilTheirNextUntapStep(_)) => {
+            format!("until its controller's next untap step, {clause}")
+        }
         Some(Duration::UntilNextEndStep) => format!("until the next end step, {clause}"),
         Some(Duration::EndOfYourNextTurn) => {
             format!("until the end of your next turn, {clause}")
