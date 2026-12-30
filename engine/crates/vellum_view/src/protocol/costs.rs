@@ -622,6 +622,9 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool, mounts: bool, grant
             }
             CostPart::EXILE if exiles_permanent => parts.push(Msg::prompt_candidate_exile_this()),
             CostPart::This(CostAction::Discard) => parts.push(Msg::prompt_candidate_discard_this()),
+            part if part == CostPart::discard(Filter::Any) => {
+                parts.push(Msg::prompt_candidate_discard_a_card());
+            }
             CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
                 parts.push(Msg::prompt_candidate_remove_counter(kind.name()));
             }
@@ -667,4 +670,28 @@ pub(super) fn settles_x(filter: Filter) -> bool {
     };
     filter.equal_to_x().is_some()
         || matches!(filter, Filter::All(parts) if parts.iter().any(not_negative))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_activation_cost_names_the_card_it_discards() {
+        const PARTS: &[CostPart] = &[
+            CostPart::TAP,
+            CostPart::discard(Filter::Any),
+            CostPart::SACRIFICE,
+        ];
+        let cost = Cost::of(ManaCost::generic(1), PARTS);
+        assert_eq!(
+            cost_text(&cost, false, false, ""),
+            cost_parts(vec![
+                Msg::literal("{1}"),
+                Msg::literal("{T}"),
+                Msg::prompt_candidate_discard_a_card(),
+                Msg::prompt_candidate_sacrifice_this(),
+            ])
+        );
+    }
 }

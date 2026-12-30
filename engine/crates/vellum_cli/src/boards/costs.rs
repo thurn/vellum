@@ -370,6 +370,14 @@ pub(super) const COSTS: &[Scenario] = &[
             choose(P0, DecisionKind::Target, ADELINE_RESPLENDENT_CATHAR),
             Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
         ]),
+    // A Blood that Arterial Alchemy makes Equipment: pressing it offers its draw and its equip.
+    Scenario::new("blood-abilities")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &["Island"])
+        .battlefield(P0, &["Arterial Alchemy", "Mountain", "Mountain", "Mountain", "Grizzly Bears"])
+        .permanents(P0, &[Permanent::token("Blood Token")])
+        .library(P0, LANDS)
+        .library(P1, LANDS),
     web_slinging(
         "web-slinging",
         &[
