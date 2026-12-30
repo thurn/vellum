@@ -786,7 +786,9 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttackHighestLifeOpponent
         | Governed::AttackCostPart { .. }
         | Governed::BlockCost(_)
+        | Governed::BlockCostAgainst { .. }
         | Governed::CombatCostOn(_, _)
+        | Governed::AttackCostOn(_, _)
         | Governed::CombatCostOnBy(..)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)

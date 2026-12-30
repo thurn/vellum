@@ -133,6 +133,13 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::BlockCost(cost) => {
             format!("with creatures that block only if their controller pays {cost:?} for each")
         }
+        Governed::BlockCostAgainst { .. } => {
+            "with creatures that block some attackers only if their controller pays a cost"
+                .to_owned()
+        }
+        Governed::AttackCostOn(objects, cost) => {
+            format!("with {objects:?} attacking only if their controller pays {cost:?}")
+        }
         Governed::CombatCostOn(objects, cost) => {
             format!("with {objects:?} attacking or blocking only if their controller pays {cost:?}")
         }

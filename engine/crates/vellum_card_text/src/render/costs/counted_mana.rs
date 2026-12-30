@@ -35,7 +35,9 @@ impl Ctx {
     /// As much generic mana as `amount` says: "{1} for each card in your graveyard", or "{X},
     /// where X is its power".
     pub(in crate::render) fn generic_for(&mut self, amount: Amount) -> String {
-        if let Amount::Count(objects) = amount {
+        if let Amount::Fixed(n) = amount {
+            format!("{{{n}}}")
+        } else if let Amount::Count(objects) = amount {
             format!("{{1}} for each {}", self.one_of_counted(*objects))
         } else if let Amount::Times(n, Amount::Count(objects)) = amount {
             format!("{{{n}}} for each {}", self.one_of_counted(**objects))

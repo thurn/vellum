@@ -29,6 +29,58 @@ pub(super) fn turns_up_by_reveal(option: &vellum_card::CastingOption, part: &Cos
             if chosen.zone == Zone::Hand && chosen.measure == Measure::Count(1))
 }
 
+/// Whether `part` is "Return X of these you control to their owner's hand", which only the casting
+/// steps announce an X for ([`CostPart::return_x_to_hand`]).
+pub(super) fn only_spells_pay(part: &CostPart) -> bool {
+    matches!(
+        part,
+        CostPart::Chosen(
+            CostAction::ReturnToHand,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::ExactlyX,
+                ..
+            }
+        )
+    )
+}
+
+/// Whether "discard your hand" ([`CostPart::DiscardHand`]), where a spell of `face` costs it, is in
+/// the additional cost, once, and beside no part of any cost of the spell that takes a card from the
+/// hand, returns a permanent to it or offers a choice of costs. The whole hand is discarded last, so
+/// each of those would take or add one of its cards. "Sacrifice all permanents you control" beside it
+/// leaves nothing to choose.
+pub(super) fn whole_hand(face: &vellum_card::Face) -> Result<(), Unpayable> {
+    let hand = CostPart::DiscardHand;
+    let elsewhere = (face.casting.iter().map(|option| option.parts())).chain(
+        (face.abilities.iter())
+            .filter_map(vellum_card::Ability::splice)
+            .map(|(_, cost)| cost.parts()),
+    );
+    let mut parts = face.additional_cost.iter().chain(elsewhere.flatten());
+    let conflicts = |part: &&CostPart| {
+        part.takes_from(Zone::Hand)
+            || matches!(
+                part,
+                CostPart::OneOf(_)
+                    | CostPart::DiscardHand
+                    | CostPart::RevealHand
+                    | CostPart::DiscardAtRandom(_)
+                    | CostPart::DiscardAtRandomX
+                    | CostPart::Behold(_)
+                    | CostPart::BeholdAndExile(_)
+                    | CostPart::BeholdMany { .. }
+                    | CostPart::Chosen(CostAction::ReturnToHand | CostAction::BeamUp { .. }, _)
+            )
+    };
+    let discards = (face.additional_cost.iter()).filter(|&&part| part == hand);
+    let refused = match discards.count() {
+        0 => parts.find(|&&part| part == hand),
+        _ => parts.filter(conflicts).nth(1),
+    };
+    refused.map_or(Ok(()), |part| Err(Unpayable::Part(*part)))
+}
+
 /// Whether a part of `face` that takes the announced X of its caster's cards or
 /// permanents ([`CostPart::moves_x_objects`]), or half of a kind of them, whose number the spell
 /// keeps as its X ([`Measure::HalfUp`]), is the sole non-mana part paid for the spell:

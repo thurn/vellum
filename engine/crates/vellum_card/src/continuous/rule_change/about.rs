@@ -223,6 +223,10 @@ impl Governed {
             }
             | Governed::AttackOrBlock(objects)
             | Governed::CombatCostOn(objects, _)
+            | Governed::AttackCostOn(objects, _)
+            | Governed::BlockCostAgainst {
+                blockers: objects, ..
+            }
             | Governed::CombatCostOnBy(objects, _)
             | Governed::SpendColorAsAnyColor(_, objects)
             | Governed::AttackYouOrYourPlaneswalkers(objects)

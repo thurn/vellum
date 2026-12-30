@@ -24,6 +24,7 @@ mod library_top;
 mod mana;
 mod modifications;
 mod other_event;
+mod priced;
 mod protections;
 mod same;
 mod small;

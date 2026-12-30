@@ -687,7 +687,9 @@ impl Ctx {
             | Governed::AttackHighestLifeOpponent
             | Governed::AttackCostPart { .. }
             | Governed::BlockCost(_)
+            | Governed::BlockCostAgainst { .. }
             | Governed::CombatCostOn(_, _)
+            | Governed::AttackCostOn(_, _)
             | Governed::CombatCostOnBy(..)
             | Governed::ChooseBlocks(_)
             | Governed::ChooseAttackers(_) => return self.combat_rule(rule.what, &who),

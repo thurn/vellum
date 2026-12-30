@@ -18,6 +18,7 @@ use super::rule_change::{
 
 pub(crate) mod attack_prices;
 mod barring;
+pub(crate) mod block_tolls;
 mod blocked_by;
 mod blockers;
 mod counted_cost;
@@ -498,8 +499,38 @@ pub(crate) fn combat_cost_on_possible(t: &GameTable) -> bool {
     !t.rules_of(RuleKind::CombatCostOn).is_empty()
 }
 
+/// Whether some card of the game makes blocking with specific creatures cost mana. One that says it
+/// of attacking alone ([`Governed::AttackCostOn`]) does not.
+#[inline]
+pub(crate) fn blocking_cost_on_possible(t: &GameTable) -> bool {
+    combat_cost_on_possible(t) && !costs_to_block_with(t).is_empty()
+}
+
+/// The rule changes of the game that make blocking with specific creatures cost mana.
+fn costs_to_block_with(t: &GameTable) -> Rules {
+    (t.rules_of(RuleKind::CombatCostOn).iter())
+        .filter(|&id| !matches!(t.rule(id).what, Governed::AttackCostOn(..)))
+        .fold(Rules::NONE, Rules::with)
+}
+
+/// What blocking with the creature in `slot` costs its controller whatever it blocks: what attacking
+/// with it costs ([`combat_cost_on`]), less the costs of attacking alone. Zero, after one test, in a
+/// game with no such card.
+#[inline]
+pub(crate) fn blocking_cost_on<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Result<ManaCost, Full> {
+    if !combat_cost_on_possible(t) {
+        return Ok(ManaCost::NONE);
+    }
+    combat_cost_on_creature(s, t, slot, costs_to_block_with(t))
+}
+
 /// What attacking or blocking with the creature in `slot` costs its controller from per-creature
-/// combat cost rules ([`RuleKind::CombatCostOn`]), as "Enchanted creature can't attack or block
+/// combat cost rules ([`RuleKind::CombatCostOn`]), those of attacking alone included
+/// ([`blocking_cost_on`]), as "Enchanted creature can't attack or block
 /// unless its controller pays {3}." and "This creature can't attack or block unless you pay {2}."
 /// say: the sum over each such ability of its own and every permanent attached
 /// to `slot` that makes such a rule (see [CR 508.1h], see [CR 509.1d]). Of a stack of tokens, what

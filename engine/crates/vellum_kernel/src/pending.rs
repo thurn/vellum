@@ -274,9 +274,9 @@ pub enum Pending<L: Layout = Small> {
     /// A defending player declares blockers (see CR 509.1), one creature at a time: `blocker`
     /// is the creature just chosen, whose attacker is still to choose, if any. `done` holds the
     /// defending players already declared or passed over (see CR 802.4); the next one declares.
-    /// `most` is the most creatures the declaration may have, [`u8::MAX`] for no limit: once the
+    /// `most` is the most the blocks may cost, in mana and in life, [`u8::MAX`] for no limit: once the
     /// player has refused to pay the cost of blocks that another player chose for them, the
-    /// next blocks proposed are fewer (see CR 509.1d).
+    /// next blocks proposed cost less (see CR 509.1d).
     DeclareBlockers {
         blocker: Option<L::Slot>,
         done: PlayerSet,

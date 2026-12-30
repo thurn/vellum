@@ -469,7 +469,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackHighestLifeOpponent
         | G::AttackCostPart { .. }
         | G::BlockCost(_)
+        | G::BlockCostAgainst { .. }
         | G::CombatCostOn(_, _)
+        | G::AttackCostOn(_, _)
         | G::CombatCostOnBy(..)
         | G::ChooseBlocks(_)
         | G::ChooseAttackers(_)) => combat_neighbours(what, is_static),

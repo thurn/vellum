@@ -21242,5 +21242,15 @@
       "face-down"
     ],
     "extra": []
+  },
+  "Heat Wave": {
+    "reason": "wording",
+    "note": "\"Blue creatures can't block creatures you control\" and \"creatures you control can't be blocked by blue creatures\" forbid the same blocks.",
+    "missing": [
+      "block"
+    ],
+    "extra": [
+      "blocked"
+    ]
   }
 }

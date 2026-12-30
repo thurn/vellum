@@ -21,6 +21,22 @@ was not found and fixed in the same session. Newest first.
   for Nihiloor takes one no stronger" in
   `engine/crates/vellum_cards/src/library/attack_causes.rs`.
 
+- A creature chosen to block an attacker that costs life to block was then
+  offered nothing to block, and the game stopped on a question with no answers.
+  A chosen creature counts as declared before its attacker is picked, and the
+  search for payable blocks read a declared creature as one with no blocks left.
+  The generated scenarios of Heat Wave found it as the cost was added. Guard:
+  `blocks_match_the_reference_on_1500_seeded_boards` in `vellum_rules_tests`,
+  which answers both questions on random boards.
+
+- A player who refused to pay for the blocks another player chose lost their
+  free blocks too. The next blocks proposed were limited to fewer creatures, so
+  one creature whose block of a strong attacker cost {1} could not be made to
+  block a weak one for nothing. The limit is now on what the blocks cost, as it
+  is for an attack. Review found it. Guard: the test
+  `a_creature_whose_costly_block_is_refused_still_blocks_another_for_free` in
+  `vellum_rules_tests`.
+
 - "Choose a creature at random" chose a Dragon half the time beside 100
   identical Saproling tokens, where it should choose it once in 101 times. A
   large game keeps identical tokens in one slot, and `chance::pick_at_random`
@@ -13633,6 +13649,9 @@ was not found and fixed in the same session. Newest first.
   "Forbidding Spirit's enters trigger makes each attacker cost {2} until its
   controller's turn" in
   `engine/crates/vellum_cards/src/library/attack_in_life.rs`.
+
+- An attacker whose planeswalker or battle had left combat could not be blocked:
+  `can_block` returned false for `AttackTarget::Removed` and
 
 - An attacker whose planeswalker or battle had left combat could not be blocked:
   `can_block` returned false for `AttackTarget::Removed` and

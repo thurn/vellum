@@ -51,8 +51,9 @@ pub(super) fn done<L: Layout>(s: &State<L>) -> PlayerSet {
     }
 }
 
-/// The most creatures the open declaration of blockers may have: [`u8::MAX`] but where the player
-/// declaring has refused to pay for more ([`Pending::DeclareBlockers`]).
+/// The most that the open declaration of blockers may cost, as the mana value of its mana and as its
+/// life: [`u8::MAX`] for no limit, and less than what the player declaring refused to pay
+/// ([`Pending::DeclareBlockers`]).
 #[inline]
 pub(super) fn most<L: Layout>(s: &State<L>) -> u8 {
     if let Pending::DeclareBlockers { most, .. } = *s.pending() {

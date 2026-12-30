@@ -388,6 +388,26 @@
 //! as Archangel of Tithes says it while it is attacking. The cost can include generic mana and
 //! single colored or colorless symbols.
 //!
+//! # `BlockCostAgainst`
+//!
+//! "These can't block a matching creature unless you pay this cost": a cost to block that each of
+//! `blockers` owes once if it blocks an attacker that `attackers` accepts, however many of those it
+//! blocks ([CR 509.1d]). The controller of the blocking creature pays. The cost is one that
+//! [`crate::CostPart::paid_to_block`] accepts: an amount of life, which no player can pay with less
+//! life than that (see CR 119.4), or an amount of generic mana. What the attackers are, such as their
+//! power, is read as blockers are declared. A requirement to block need not be obeyed by paying
+//! ([CR 509.1c]). Each permanent that says it adds its own cost. Made with [`When::AsUsual`] for
+//! "you", whom both filters are read for, by a static ability about [`Objects::This`],
+//! [`Objects::AttachedTo`] or the creatures a filter accepts. Hipparion, Heat Wave.
+//!
+//! # `AttackCostOn`
+//!
+//! "These can't attack unless their controller pays this cost":
+//! [`CombatCostOn`](super::Governed::CombatCostOn) of attacking alone, so the creature blocks for
+//! free ([CR 508.1h]). It is paid with the other costs to attack, for each combat the creature
+//! attacks in. Made with [`When::AsUsual`] for "you" by a static ability about [`Objects::This`] or
+//! [`Objects::AttachedTo`]. Brainwash.
+//!
 //! # `CombatCostOn`
 //!
 //! "[Objects] can't attack or block unless its controller pays [cost]": a cost paid once for

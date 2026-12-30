@@ -3,7 +3,9 @@
 //! those creatures." makes one: how many creatures a defending player can pay to block with, and
 //! the payment once their blockers are chosen.
 //!
-//! The cost counts the creatures that block, not the attackers each blocks. Blocking taps
+//! The cost counts the creatures that block, not the attackers each blocks. A cost to block some
+//! attackers alone ([`block_tolls`]) is owed once by each creature that blocks one of them, in mana or
+//! in life. Life is paid first, so that no mana ability activated for the rest takes it. Blocking taps
 //! nothing, so a blocker may tap for mana to pay. The declaration offers no more blockers than
 //! can be paid for ([`most`]), so what is chosen can always be paid. Each defending player pays
 //! for their own blockers before the next one declares (see CR 802.4). Where another player chose
@@ -23,14 +25,16 @@
 use vellum_card::{ManaCost, Prompt, Purpose, Types};
 use vellum_kernel::UnsignedNumber;
 
-use super::blocking_player;
-use super::defenders::chooser;
+use super::attack_agreement::mana_owed;
+use super::defenders::{self, chooser};
+use super::{blocking_player, can_declare_blockers_as};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::casting::color_for_life::{self, special};
+use crate::combat::attack_cost::{can_pay_outright, pay_life};
+use crate::continuous::combat_rules::block_tolls::{self, BlockPrice};
 use crate::continuous::combat_rules::{
-    any_combat_cost_on, block_cost, combat_cost_on, combat_cost_on_possible, combat_rules_for,
-    times,
+    block_cost, blocking_cost_on, blocking_cost_on_possible, combat_rules_for, times,
 };
 use crate::continuous::layers;
 use crate::continuous::rule_change::as_paid;
@@ -54,49 +58,91 @@ pub(super) fn in_force<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> 
         && block_cost(s, t, player).map_or(true, |cost| !cost.is_zero())
 }
 
-/// Whether any block cost (global or per-creature) may apply to `player` now.
+/// Whether some cost to block, of every creature, of one creature or of some attackers, may apply to
+/// `player` now.
 #[inline]
 pub(super) fn any_in_force<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    in_force(s, t, player) || any_combat_cost_on(s, t, player)
+    in_force(s, t, player) || blocking_cost_on_possible(t) || block_tolls::possible(t)
 }
 
-/// Whether `player` can pay to block with `blocker` too, beside the creatures they declared. One test
-/// in a game where no creature has a cost of its own ([`combat_cost_on`]).
+/// What the blocks of one player cost them in all: mana, and life that no mana pays for.
+#[derive(Clone, Copy)]
+struct Owed<L: Layout> {
+    mana: ManaCost<L::Mana>,
+    life: u64,
+}
+
+impl<L: Layout> Owed<L> {
+    fn is_zero(&self) -> bool {
+        self.mana.is_zero() && self.life == 0
+    }
+
+    /// This with `price` paid `n` times.
+    fn and(self, price: BlockPrice, n: u64) -> Result<Self, Full> {
+        let life = u64::from(price.life).checked_mul(n);
+        Ok(Self {
+            mana: super::attack_cost::plus(self.mana, times(price.mana, n)?)?,
+            life: (life.and_then(|life| life.checked_add(self.life))).ok_or(Full::here())?,
+        })
+    }
+}
+
+/// Whether `player` can pay to block some creature of `attackers` with `blocker`, beside the
+/// creatures they declared. Two tests in a game where no creature or attacker has a cost of its own.
 #[inline]
-pub(super) fn pays_for_its_own<L: Layout>(
+pub(super) fn pays_for_a_block<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     blocker: L::Slot,
+    attackers: Bitboard<L::Slot>,
 ) -> bool {
-    !combat_cost_on_possible(t) || most_beside(s, t, player, &[blocker]).is_some()
+    !(blocking_cost_on_possible(t) || block_tolls::possible(t))
+        || pays_for_one_of(s, t, player, blocker, attackers).unwrap_or(false)
 }
 
-/// The most creatures `player` can pay to block with if those of `adding` are among them, a stack
-/// being listed once for each of its tokens that blocks, beside the creatures they declared: `u16::MAX` if only what the creatures cost themselves
-/// ([`combat_cost_on`]) is owed, and `None` if they can't pay for those.
+#[cold]
+#[inline(never)]
+fn pays_for_one_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    blocker: L::Slot,
+    attackers: Bitboard<L::Slot>,
+) -> Result<bool, Full> {
+    let own = BlockPrice::of_mana(blocking_cost_on(s, t, blocker)?);
+    let tolls = block_tolls::owed_by(s, t, player)?;
+    if tolls.is_empty() {
+        return Ok(most_beside(s, t, player, own, 1).is_some());
+    }
+    Ok(attackers.any(|attacker| {
+        let toll = block_tolls::price(&tolls, blocker, Bitboard::single(attacker));
+        super::can_block(s, t, blocker, attacker)
+            && (toll.and_then(|toll| own.plus(toll)))
+                .is_ok_and(|price| most_beside(s, t, player, price, 1).is_some())
+    }))
+}
+
+/// The most creatures `player` can pay to block with if they also pay `price`, for `adding` more
+/// creatures beside those they declared or for more blocks of a declared one: `u16::MAX` if blocking
+/// costs nothing for each creature, and `None` if they can't pay for those.
 #[cold]
 #[inline(never)]
 pub(super) fn most_beside<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    adding: &[L::Slot],
+    price: BlockPrice,
+    adding: usize,
 ) -> Option<u16> {
     let blocking = blockers(s, player);
     // A cost or a pool too large for this layout is taken as one that can't be paid.
-    let mut own = own_costs(s, t, blocking).ok()?;
-    for &slot in adding {
-        let one = times(combat_cost_on(s, t, slot).ok()?, 1).ok()?;
-        own = super::attack_cost::plus(own, one).ok()?;
-    }
-    let per = block_cost(s, t, player).ok()?;
+    let own = own_costs(s, t, player, blocking).ok()?.and(price, 1).ok()?;
+    let per = BlockPrice::of_mana(block_cost(s, t, player).ok()?);
     let funds = Funds::<L>::of(s, t, player).ok()?;
-    let count = u16::try_from(s.count_objects(blocking) + adding.len() as u64).ok()?;
+    let count = u16::try_from(s.count_objects(blocking) + adding as u64).ok()?;
     let pays = |n: u16| {
-        times::<L::Mana>(per, n.into())
-            .and_then(|all| super::attack_cost::plus(own, all))
-            .is_ok_and(|total| pays_total(s, t, player, &funds, total))
+        (own.and(per, n.into())).is_ok_and(|total| pays_total(s, t, player, &funds, total))
     };
     if !pays(count) {
         return None;
@@ -112,21 +158,39 @@ pub(super) fn most_beside<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn pays_declared<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    most_beside(s, t, player, &[]).is_some()
+    most_beside(s, t, player, BlockPrice::NONE, 0).is_some()
 }
 
-/// Whether `funds` pay `total`, some of its symbols with life where a rule lets them.
+/// Whether blocks that cost `mana` and `life` cost less than those the player refused to pay for
+/// ([`defenders::most`]). Always, where they refused none.
+pub(crate) fn below_refusal<L: Layout, N: UnsignedNumber>(
+    s: &State<L>,
+    mana: ManaCost<N>,
+    life: u64,
+) -> bool {
+    let most = defenders::most(s);
+    most == u8::MAX || (mana_owed(mana) <= most && life <= most.into())
+}
+
+/// Whether `funds` pay `total`, some of its symbols with life where a rule lets them, beside the life
+/// it asks for.
 fn pays_total<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     funds: &Funds<L>,
-    total: ManaCost<L::Mana>,
+    total: Owed<L>,
 ) -> bool {
-    total.is_zero()
-        || color_for_life::payable_so(s, t, player, total, 0, |left, life| {
+    // "If a cost or effect allows a player to pay an amount of life greater than 0, the player may do
+    // so only if their life total is greater than or equal to the amount" (see CR 119.4).
+    if !can_pay_outright(s, t, player, total.life) || !below_refusal(s, total.mana, total.life) {
+        return false;
+    }
+    let beside = u16::try_from(total.life).unwrap_or(u16::MAX);
+    total.mana.is_zero()
+        || color_for_life::payable_so(s, t, player, total.mana, total.life, |left, life| {
             let payment = as_paid(s, t, player, left)?;
-            let paying = mana::Paying::NOTHING.owing(life);
+            let paying = mana::Paying::NOTHING.owing(beside.saturating_add(life));
             Ok(funds.pays_without_outlets(s, t, payment, Bitboard::EMPTY, paying))
         })
         .unwrap_or(false)
@@ -156,7 +220,8 @@ fn most_paid_for<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
         return 0;
     };
     let pays = |n: u8| {
-        times::<L::Mana>(per, n.into()).is_ok_and(|total| pays_total(s, t, player, &funds, total))
+        times::<L::Mana>(per, n.into())
+            .is_ok_and(|mana| pays_total(s, t, player, &funds, Owed { mana, life: 0 }))
     };
     // Each creature more costs more, so the first that can't be paid for ends the search.
     (1..=creatures).take_while(|&n| pays(n)).last().unwrap_or(0)
@@ -215,25 +280,34 @@ pub(super) fn blockers<L: Layout>(s: &State<L>, player: Seat) -> Bitboard<L::Slo
 }
 
 /// What the blocks `player` has declared cost them in all.
-fn owed<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Result<ManaCost<L::Mana>, Full> {
+fn owed<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Result<Owed<L>, Full> {
     let blocking = blockers(s, player);
-    let all = times(block_cost(s, t, player)?, s.count_objects(blocking))?;
-    super::attack_cost::plus(all, own_costs(s, t, blocking)?)
+    let per = BlockPrice::of_mana(block_cost(s, t, player)?);
+    own_costs(s, t, player, blocking)?.and(per, s.count_objects(blocking))
 }
 
-/// What the creatures of `blocking` cost themselves to block with ([`combat_cost_on`]).
+/// What the creatures of `blocking` cost `player` themselves to block with ([`blocking_cost_on`]), and
+/// what each owes for the attackers it blocks ([`block_tolls`]).
 fn own_costs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     blocking: Bitboard<L::Slot>,
-) -> Result<ManaCost<L::Mana>, Full> {
-    let mut sum = times(ManaCost::NONE, 0)?;
-    if combat_cost_on_possible(t) {
-        for &slot in s.battlefield() {
-            if blocking.contains(slot) {
-                let each = times(combat_cost_on(s, t, slot)?, s.multiplicity(slot))?;
-                sum = super::attack_cost::plus(sum, each)?;
-            }
+) -> Result<Owed<L>, Full> {
+    let mut sum = Owed {
+        mana: times(ManaCost::NONE, 0)?,
+        life: 0,
+    };
+    let tolls = block_tolls::owed_by(s, t, player)?;
+    if tolls.is_empty() && !blocking_cost_on_possible(t) {
+        return Ok(sum);
+    }
+    for &slot in s.battlefield() {
+        if blocking.contains(slot) {
+            let blocked = s.object(slot).blocked_attackers().iter().collect();
+            let each = BlockPrice::of_mana(blocking_cost_on(s, t, slot)?)
+                .plus(block_tolls::price(&tolls, slot, blocked)?)?;
+            sum = sum.and(each, s.multiplicity(slot))?;
         }
     }
     Ok(sum)
@@ -249,7 +323,16 @@ fn own_costs<L: Layout>(
 #[inline(never)]
 pub(crate) fn agreement<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Decision<L>, Full> {
     let player = blocking_player(s).expect("a player whose blocks cost mana");
-    let cost = owed(s, t, player)?.map_generic(UnsignedNumber::to_u8_saturating);
+    let owed = owed(s, t, player)?;
+    let life = u16::try_from(owed.life).unwrap_or(u16::MAX);
+    let cost = (owed.mana).map_generic(UnsignedNumber::to_u8_saturating);
+    let prompt = if owed.mana.is_zero() {
+        Prompt::new(Purpose::UnlessPaysLife).count(life)
+    } else if life > 0 {
+        Prompt::new(Purpose::UnlessPays).cost(cost).count(life)
+    } else {
+        Prompt::new(Purpose::MayPay).cost(cost)
+    };
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     options.push(Opt::Yes)?;
     options.push(Opt::No)?;
@@ -257,15 +340,16 @@ pub(crate) fn agreement<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Decisi
         player,
         DecisionKind::YesNo,
         options,
-        Prompt::new(Purpose::MayPay).cost(cost),
+        prompt,
     ))
 }
 
 /// Answers the question of [`Pending::AgreeToBlock`], `done` being the defending players who
 /// declared before. With `yes` the player pays, as for blocks of their own choice. Otherwise the
 /// declaration is illegal, so it is taken back and made again (see [CR 509.1]): "the game returns
-/// to the moment before the declaration". The next
-/// blocks proposed are fewer than those refused, and refusing one creature's cost leaves none.
+/// to the moment before the declaration". The next blocks proposed cost less mana and less life than the
+/// larger of the two in those refused, so the refusals end with blocks that are free or paid for. A
+/// creature whose block of one attacker was refused may still block another for free.
 ///
 /// [CR 509.1]: https://yawgatog.com/resources/magic-rules/#R5091
 #[cold]
@@ -286,31 +370,38 @@ pub(crate) fn answer<L: Layout>(
         }
         return Ok(());
     }
-    let refused = s.count_objects(blockers(s, player));
+    let refused = owed(s, t, player)?;
+    let life = u8::try_from(refused.life).unwrap_or(u8::MAX);
     super::departed::withdraw_blocks(s, player);
     layers::refresh(s, t, sink)?;
-    match u8::try_from(refused.saturating_sub(1)).unwrap_or(u8::MAX - 1) {
-        0 => super::blocks::next_declaration(s, t, sink, done),
-        most => {
-            s.ask(Pending::DeclareBlockers {
-                blocker: None,
-                done,
-                most,
-            });
-            Ok(())
-        }
+    s.ask(Pending::DeclareBlockers {
+        blocker: None,
+        done,
+        most: mana_owed(refused.mana).max(life).saturating_sub(1),
+    });
+    if can_declare_blockers_as(s, t, player) {
+        Ok(())
+    } else {
+        super::blocks::next_declaration(s, t, sink, done)
     }
 }
 
-/// Pays `owed`, the total cost to block, or asks how to, as [`pay_or_ask`] does.
+/// Pays `owed`, the total cost to block, or asks how to, as [`pay_or_ask`] does. The life is paid at
+/// once.
 fn pay_owed<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
     done: PlayerSet,
-    owed: ManaCost<L::Mana>,
+    owed: Owed<L>,
 ) -> Result<bool, Full> {
+    pay_life(s, t, sink, player, owed.life)?;
+    let owed = owed.mana;
+    if owed.is_zero() {
+        s.end_event();
+        return Ok(true);
+    }
     let paying = ColorForLife::Blocking {
         player,
         cost: owed,

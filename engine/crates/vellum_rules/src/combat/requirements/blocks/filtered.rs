@@ -36,7 +36,7 @@ impl<L: Layout> BlockBoard<L> {
                 }
                 if !crate::combat::tapped_bars_block(s, t, b)
                     && !crate::continuous::rule_change::cant_block(s, t, b)
-                    && super::can_block_restricted(s, t, b, attacker)
+                    && self.may_block(s, t, b, attacker)
                 {
                     members.push(b);
                 }

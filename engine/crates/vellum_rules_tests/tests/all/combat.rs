@@ -944,6 +944,7 @@ mod attack_cost;
 mod attacked_damage;
 mod block_cost;
 mod block_partners;
+mod block_tolls;
 mod combat_roles;
 mod counted_blocks;
 mod creature_cost;

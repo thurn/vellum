@@ -281,13 +281,13 @@ mod tests {
             CostPart::reveal_x(Filter::Any),
             CostPart::exiled_with_this_to_graveyard(),
         ] {
-            assert!(super::super::supports(
+            assert!(super::super::supported::supports(
                 &part,
-                super::super::CostContext::Activation
+                super::super::supported::CostContext::Activation
             ));
-            assert!(!super::super::supports(
+            assert!(!super::super::supported::supports(
                 &part,
-                super::super::CostContext::Spell
+                super::super::supported::CostContext::Spell
             ));
         }
         let paid = Objects::Paid(CostAction::PutExiledWithThis);

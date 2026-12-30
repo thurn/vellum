@@ -667,9 +667,10 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
             | Measure::TotalManaValueX,
         )
         | (CostAction::ExileAny, Measure::Count(_)) => Purpose::ExileCost,
-        (CostAction::ReturnToHand | CostAction::BeamUp { .. }, Measure::Count(_)) => {
-            Purpose::ReturnToHandCost
-        }
+        (
+            CostAction::ReturnToHand | CostAction::BeamUp { .. },
+            Measure::Count(_) | Measure::ExactlyX,
+        ) => Purpose::ReturnToHandCost,
         (
             CostAction::Sacrifice,
             Measure::Count(_)

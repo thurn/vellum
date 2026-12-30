@@ -493,9 +493,38 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         {
             Ok(RuleKind::BlockCost)
         }
+        // Of the creature with the ability, of the one that the permanent with it is attached to, or
+        // of the creatures a filter accepts, whose controller pays.
+        Governed::BlockCostAgainst {
+            blockers:
+                blockers @ (Objects::This
+                | Objects::AttachedTo
+                | Objects::All {
+                    zone: Zone::Battlefield,
+                    ..
+                }),
+            attackers,
+            cost,
+        } => {
+            let unread = |filter: &vellum_card::Filter| {
+                filter.needs_a_resolution() || filter.reads_source_power()
+            };
+            if unread(attackers)
+                || matches!(blockers, Objects::All { filter, .. } if unread(&filter))
+            {
+                return Err(Unchecked::Filter);
+            }
+            let resolves = matches!(cost, vellum_card::CostPart::GenericFor(amount)
+                if amount.needs_a_resolution());
+            if !cost.paid_to_block() || resolves {
+                return Err(Unchecked::Rule);
+            }
+            for_controller(rule, RuleKind::BlockCostAgainst)
+        }
         // Per-creature combat cost on the creature with the ability, or on an enchanted or equipped
         // creature, read at declaration.
         Governed::CombatCostOn(Objects::This | Objects::AttachedTo, cost)
+        | Governed::AttackCostOn(Objects::This | Objects::AttachedTo, cost)
             if cost.x == 0 && cost.hybrid.is_empty() =>
         {
             for_controller(rule, RuleKind::CombatCostOn)
@@ -534,7 +563,9 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackLimitAgainst(..)
         | Governed::BlockCost(_)
         | Governed::AttackCostPart { .. }
+        | Governed::BlockCostAgainst { .. }
         | Governed::CombatCostOn(_, _)
+        | Governed::AttackCostOn(_, _)
         | Governed::CombatCostOnBy(..)
         | Governed::ReachAgainst(..)
         | Governed::BlocksShadow(_)

@@ -67,8 +67,8 @@ use crate::replacement::event::Sink;
 use crate::state::{AttackTarget, ColorForLife, Pending, RuleKind, State};
 use crate::table::{Capability, GameTable};
 use price::{Price, easiest};
-pub(super) use with_life::life_owed;
 pub(crate) use with_life::{can_pay_outright, phyrexian_owed};
+pub(super) use with_life::{life_owed, pay_life};
 use with_life::{pay_outright, pays_total};
 
 /// The cost to attack in force this declaration, with what the active player could pay it

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Counts completions for the blocker requirements solver.
 
-use super::{BlockBoard, TrackedAttacker, can_block_restricted};
+use super::{BlockBoard, TrackedAttacker};
 use crate::bitboard::Bitboard;
 use crate::card::Types;
 use crate::continuous::rule_change;
@@ -70,7 +70,7 @@ impl<S: SlotId> SingleAttacker<S> {
                 0
             };
             let can_block_more = more > 0;
-            if (!o.is_blocking() || can_block_more) && can_block_restricted(s, t, blocker, slot) {
+            if (!o.is_blocking() || can_block_more) && board.may_block(s, t, blocker, slot) {
                 if !o.is_blocking() {
                     available.insert(blocker);
                 }
@@ -83,11 +83,14 @@ impl<S: SlotId> SingleAttacker<S> {
             }
         }
         let declared = board.declared;
-        // Each token of a stack blocks as a creature of its own, if it is paid for.
-        let paid = (board.paid.iter())
-            .filter(|&&payer| available.contains(payer))
-            .count() as u64;
-        let others = available.filter(|slot| !board.paid.contains(&slot));
+        // Each token of a stack blocks as a creature of its own, if it is paid for where this
+        // attacker costs something.
+        let pays =
+            |payer: &&(S, Bitboard<S>)| available.contains(payer.0) && payer.1.contains(slot);
+        let paid = board.paid.iter().filter(pays).count() as u64;
+        let others = available.filter(|other| {
+            !(board.paid.iter()).any(|payer| payer.0 == other && payer.1.contains(slot))
+        });
         Some(Self {
             slot,
             rule,

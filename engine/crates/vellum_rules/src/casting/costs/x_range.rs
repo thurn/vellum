@@ -198,7 +198,7 @@ fn chooses_number(face: &Face) -> bool {
 
 /// Whether `face`'s additional cost has an X: a waterbend cost's {X}
 /// ([`crate::card::CostPart::spell_waterbend`]), "pay X life", "discard X cards", "sacrifice X
-/// creatures", "exile X cards from your graveyard" or "blight X".
+/// creatures", "return X Swamps", "exile X cards from your graveyard" or "blight X".
 #[cold]
 #[inline(never)]
 fn additional_x(face: &Face) -> bool {

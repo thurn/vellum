@@ -403,6 +403,8 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::SpendOnlyOnX(_)
             // X may be 0; the X offered later stops at the hand ([`x_objects_fit`]).
             | CostPart::DiscardAtRandomX
+            // An empty hand is discarded too (see CR 701.9a).
+            | CostPart::DiscardHand
             | CostPart::TargetOpponentDraws(_) => true,
             CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
                 splice::cost_parts(s, t, slot, face, costs)
@@ -421,7 +423,6 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::GenericFor(_)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
-            | CostPart::DiscardHand
             | CostPart::RevealHand
             | CostPart::GetPoison(_)
             | CostPart::Mill(_)
