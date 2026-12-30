@@ -160,8 +160,7 @@ pub(super) fn spread(
             if platform.is_some() && platform != here {
                 continue;
             }
-            let invalid =
-                |error: ignite_core::ids::IdError| StoreError::Invalid(error.to_string());
+            let invalid = |error: ignite_core::ids::IdError| StoreError::Invalid(error.to_string());
             let baseline = LandingRegression {
                 report: RegressionReport {
                     check: check.parse().map_err(invalid)?,
