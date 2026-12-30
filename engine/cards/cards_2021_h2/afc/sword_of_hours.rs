@@ -78,6 +78,7 @@ pub mod scenarios {
             ]),
         // One trigger for the 5 damage to the blocker and the player together.
         Scenario::new("Sword of Hours rolls once for trample damage to two recipients")
+            .interaction(&[Card::StampedingRhino, Card::LlanowarElves])
             .battlefield(
                 P0,
                 &[Card::Forest, Card::Forest, Card::StampedingRhino, SWORD],
@@ -90,6 +91,7 @@ pub mod scenarios {
                 ME.passes(),
                 ME.attacks_with(Card::StampedingRhino),
                 Resolve,
+                ME.passes(),
                 THEM.chooses(DecisionKind::Blocker, Card::LlanowarElves),
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(16),
