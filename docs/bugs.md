@@ -14418,3 +14418,8 @@ was not found and fixed in the same session. Newest first.
   controller of every legal ability target as it begins. Guard:
   `the_controller_of_a_countered_ability_loses_the_life` in
   `vellum_rules_tests`.
+
+- The card load check accepted "you may pay {2} or {2}", a choice between two
+  equal payments of mana, so its unit test failed on staging.
+  `Cost::mana_choice` now refuses equal ways. Guard:
+  `other_choices_of_costs_are_refused` in `vellum_card`.

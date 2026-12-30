@@ -89,7 +89,8 @@ impl Cost {
     }
 
     /// The ways of "you may pay {G}, {W}, or {U}", where this cost is that choice and nothing more,
-    /// in the card's order. Each is mana, not zero, with no {X} and no Phyrexian symbol. An effect
+    /// in the card's order. Each is mana, not zero, with no {X} and no Phyrexian symbol, and no
+    /// two are the same mana, which would be no choice. An effect
     /// offers such a cost as it resolves, and its player pays at most one of them ([CR 118.12]):
     /// "The action [do something] is a cost, paid when the spell or ability resolves."
     ///
@@ -112,6 +113,13 @@ impl Cost {
                 || pay.mana.hybrid.phyrexian() > 0
             {
                 return None;
+            }
+            let mut earlier = 0;
+            while earlier < way {
+                if ways[earlier].mana.is_same_as(&pay.mana) {
+                    return None;
+                }
+                earlier += 1;
             }
             way += 1;
         }
