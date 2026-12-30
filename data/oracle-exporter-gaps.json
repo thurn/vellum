@@ -342,6 +342,12 @@
     "gap": "XMage's scripted player declares only creatures without summoning sickness (TestPlayer.selectAttackers filters them out), so it cannot script an attack by a creature that attacks as though it had haste. Forge plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Glacian, Powerstone Engineer",
+    "scenario": "generated 5: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks a choice as the X artifacts are tapped or a card is taken, which the exporter does not answer (Missing CHOICE def). Forge plays the scenario."
+  },
+  {
     "oracle": "forge",
     "card": "Glistening Sphere",
     "scenario": "Glistening Sphere makes three of one color once corrupted",
