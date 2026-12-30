@@ -103,6 +103,7 @@ impl Formatted {
     }
 
     /// `reply`, the refusal of a landing, with what `formatted` says added.
+    #[allow(clippy::unnecessary_box_returns)]
     pub(super) fn refusal(formatted: Option<&Self>, reply: Reply) -> Box<Reply> {
         Box::new(match formatted {
             Some(done) => done.onto(reply),
