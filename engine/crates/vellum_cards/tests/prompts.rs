@@ -230,6 +230,14 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
             assert!(!d.about.is_empty(), "nothing to pick among or aim: {at}");
         }
         (Shape::YesNo | Shape::Mode, _) => {}
+        // A total power cost can name its source in `about`. The chooser can sacrifice
+        // other creatures they control, and the source itself if it qualifies.
+        (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::SacrificeByPower => {
+            assert_eq!(d.kind, DecisionKind::ChooseUpTo, "{at}");
+            let candidates = offered(d);
+            assert!(!candidates.is_empty(), "no creature to sacrifice: {at}");
+            assert_controlled_battlefield_candidates(state, d.player, candidates, at);
+        }
         // An optional sacrifice payment can name the permanent that owes the cost in
         // `about`. The chooser may sacrifice any of their permanents the cost accepts,
         // including the named permanent when the cost does not require another one.
