@@ -1,6 +1,6 @@
 //! The counters an instruction of a keyword places.
 
-use super::KeywordEffect;
+use super::{CombatEffect, DesignationEffect, FaceDownEffect, KeywordEffect, NextSpellEffect};
 use crate::characteristics::Keywords;
 use crate::counter::CounterKind;
 
@@ -34,24 +34,11 @@ impl KeywordEffect {
             KeywordEffect::EmpowerJace(_) => Some(CounterKind::Loyalty),
             KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
             KeywordEffect::MoveCounters { kind, .. } => Some(*kind),
-            KeywordEffect::NextSpellMayFlash(next) => next.enters_with,
-            KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ShuffleIntoTop { .. }
+            KeywordEffect::ShuffleIntoTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ManifestShuffled(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::ReturnFaceDownUnder(..)
-            | KeywordEffect::ReturnFaceDownTappedAs(..)
-            | KeywordEffect::PutFaceDownWithNotedName { .. }
-            | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -64,36 +51,17 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::CumulativeUpkeepAction(_)
             | KeywordEffect::Recover
-            | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::IgnoreThis
             | KeywordEffect::MayPayToEnd(_)
-            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
             | KeywordEffect::CombatOnly(_)
             | KeywordEffect::RollPlanarDie
             | KeywordEffect::ReturnConverted(_)
-            | KeywordEffect::Ungoad(_)
-            | KeywordEffect::GoadNamedHere
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
-            | KeywordEffect::EndCombatPhase
-            | KeywordEffect::ReselectAttackTarget { .. }
-            | KeywordEffect::ReselectAttackedPlayer(_)
-            | KeywordEffect::MoveAttackers { .. }
-            | KeywordEffect::AttackAfterControl { .. }
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::RemoveFromCombatUnblocking(_)
-            | KeywordEffect::SwapWhatTheyBlock(_)
-            | KeywordEffect::MoveBlocker { .. }
-            | KeywordEffect::MayMoveBlocker { .. }
-            | KeywordEffect::BecomeAttacking { .. }
-            | KeywordEffect::ExchangeBlockers(_)
             | KeywordEffect::LookAgainForLife { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
@@ -101,7 +69,6 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
-            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad
@@ -114,25 +81,15 @@ impl KeywordEffect {
             | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::DigBothAndFight { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::MoveAllCountersOfKind { .. }
             | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::Players(_)
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::NextSpellReduction(_)
-            | KeywordEffect::NextSpellLifeCost
-            | KeywordEffect::NextSpellCascade(_)
-            | KeywordEffect::NextCascadeFor(_)
             | KeywordEffect::MayPlaneswalk(_)
             | KeywordEffect::ChaosEnsues
-            | KeywordEffect::NextSpellFree(..)
-            | KeywordEffect::NextSpellHasStorm(..)
             | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::ExileOnResolve(_)
-            | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
@@ -148,6 +105,10 @@ impl KeywordEffect {
             | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,
+            KeywordEffect::FaceDown(effect) => effect.placed_counter(),
+            KeywordEffect::Combat(effect) => effect.placed_counter(),
+            KeywordEffect::NextSpell(effect) => effect.placed_counter(),
+            KeywordEffect::Designation(effect) => effect.placed_counter(),
         }
     }
 
@@ -155,5 +116,80 @@ impl KeywordEffect {
     /// in the order Oracle text lists them.
     pub fn copied_counters(keywords: Keywords) -> impl Iterator<Item = CounterKind> {
         (COPIED.into_iter()).filter(move |kind| keywords.contains(kind.keywords()))
+    }
+}
+
+impl FaceDownEffect {
+    /// The kind of counter it places, if any ([`KeywordEffect::placed_counter`]).
+    pub(super) const fn placed_counter(&self) -> Option<CounterKind> {
+        match self {
+            FaceDownEffect::ExileFaceDown(_)
+            | FaceDownEffect::ExileFaceDownLinked(_)
+            | FaceDownEffect::ExileFaceDownSeenBy { .. }
+            | FaceDownEffect::ExileFaceDownLinkedSeenBy { .. }
+            | FaceDownEffect::CloakShuffled(_)
+            | FaceDownEffect::CloakShuffledTapped(_)
+            | FaceDownEffect::ManifestShuffled(_)
+            | FaceDownEffect::ReturnFaceDown(_)
+            | FaceDownEffect::ReturnFaceDownUnder(..)
+            | FaceDownEffect::ReturnFaceDownTappedAs(..)
+            | FaceDownEffect::PutFaceDownWithNotedName { .. }
+            | FaceDownEffect::ReturnFaceDownLand { .. }
+            | FaceDownEffect::TurnFaceDownAs(..)
+            | FaceDownEffect::MayCastCopyWithNotedName => None,
+        }
+    }
+}
+
+impl CombatEffect {
+    /// The kind of counter it places, if any ([`KeywordEffect::placed_counter`]).
+    pub(super) const fn placed_counter(&self) -> Option<CounterKind> {
+        match self {
+            CombatEffect::EndCombatPhase
+            | CombatEffect::ReselectAttackTarget { .. }
+            | CombatEffect::ReselectAttackedPlayer(_)
+            | CombatEffect::MoveAttackers { .. }
+            | CombatEffect::AttackAfterControl { .. }
+            | CombatEffect::RemoveFromCombat(_)
+            | CombatEffect::RemoveFromCombatUnblocking(_)
+            | CombatEffect::SwapWhatTheyBlock(_)
+            | CombatEffect::MoveBlocker { .. }
+            | CombatEffect::MayMoveBlocker { .. }
+            | CombatEffect::BecomeAttacking { .. }
+            | CombatEffect::ExchangeBlockers(_) => None,
+        }
+    }
+}
+
+impl NextSpellEffect {
+    /// The kind of counter it places, if any ([`KeywordEffect::placed_counter`]).
+    pub(super) const fn placed_counter(&self) -> Option<CounterKind> {
+        match self {
+            NextSpellEffect::NextSpellMayFlash(next) => next.enters_with,
+            NextSpellEffect::NextSpellCantBeCountered(_)
+            | NextSpellEffect::NextSpellHas(..)
+            | NextSpellEffect::NextSpellCostsLess(..)
+            | NextSpellEffect::NextSpellReduction(_)
+            | NextSpellEffect::NextSpellLifeCost
+            | NextSpellEffect::NextSpellCascade(_)
+            | NextSpellEffect::NextCascadeFor(_)
+            | NextSpellEffect::NextSpellFree(..)
+            | NextSpellEffect::NextSpellHasStorm(..) => None,
+        }
+    }
+}
+
+impl DesignationEffect {
+    /// The kind of counter it places, if any ([`KeywordEffect::placed_counter`]).
+    pub(super) const fn placed_counter(&self) -> Option<CounterKind> {
+        match self {
+            DesignationEffect::BecomeRenowned(_)
+            | DesignationEffect::Suspect(_)
+            | DesignationEffect::Detain(_)
+            | DesignationEffect::Unsuspect(_)
+            | DesignationEffect::Ungoad(_)
+            | DesignationEffect::GoadNamedHere
+            | DesignationEffect::BecomeSaddled(_) => None,
+        }
     }
 }

@@ -19,7 +19,9 @@ pub static CARD: CardDef = Printed::NellyBorcaImpulsiveAccuser
         Ability::triggered(&Trigger::ATTACKS)
             .target(&TargetSpec::creature())
             .effect(&sequence(&[
-                Effect::Keyword(&KeywordEffect::Suspect(target())),
+                Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                    target(),
+                ))),
                 goad(permanents(Filter::All(&[creature(), Filter::Suspected]))),
             ])),
         Ability::triggered(&Trigger::sources_damage_players(

@@ -4,7 +4,7 @@
 //! [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
 
 use vellum_card::prelude::*;
-use vellum_card::{KeywordEffect, Subject, TriggerEvent};
+use vellum_card::{DesignationEffect, KeywordEffect, Subject, TriggerEvent};
 use vellum_kernel::memos::ObjectMarks;
 
 use super::LAND;
@@ -23,9 +23,9 @@ static SQUIRE: CardDef = card(
         .types(Types::CREATURE)
         .power_toughness(2, 2)
         .abilities(&[
-            Ability::activated(Cost::NONE).effect(&Effect::Keyword(
-                &KeywordEffect::BecomeRenowned(Objects::This),
-            )),
+            Ability::activated(Cost::NONE).effect(&Effect::Keyword(&KeywordEffect::Designation(
+                DesignationEffect::BecomeRenowned(Objects::This),
+            ))),
             Ability::triggered(&Trigger::BECOMES_RENOWNED).effect(&gain_life(you(), 1)),
         ])],
 );
@@ -47,16 +47,17 @@ static WATCHER: CardDef = card(
 );
 
 /// "Each creature becomes renowned."
-static KNIGHTING: CardDef =
-    card(
-        "Test Knighting",
-        &[Face::EMPTY
-            .cost(vellum_card::ManaCost::NONE)
-            .types(Types::SORCERY)
-            .abilities(&[Ability::spell().effect(&Effect::Keyword(
-                &KeywordEffect::BecomeRenowned(permanents(Filter::Types(Types::CREATURE))),
-            ))])],
-    );
+static KNIGHTING: CardDef = card(
+    "Test Knighting",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::Designation(
+                DesignationEffect::BecomeRenowned(permanents(Filter::Types(Types::CREATURE))),
+            ))),
+        ])],
+);
 
 /// "Gain control of all creatures your opponents control until end of turn."
 static SEIZE: CardDef = card(

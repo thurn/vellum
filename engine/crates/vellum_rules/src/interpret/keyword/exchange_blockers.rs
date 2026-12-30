@@ -1,5 +1,5 @@
 //! Exchanging the creatures that block two attacking creatures
-//! ([`vellum_card::KeywordEffect::ExchangeBlockers`]).
+//! ([`vellum_card::CombatEffect::ExchangeBlockers`]).
 //!
 //! Implements: none. Uses the combat module's rules of what may block (see CR 509.1b, CR 509.1h).
 
@@ -14,7 +14,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::state::State;
 
-/// [`vellum_card::KeywordEffect::ExchangeBlockers`]: each creature that blocks exactly one of the
+/// [`vellum_card::CombatEffect::ExchangeBlockers`]: each creature that blocks exactly one of the
 /// two `attackers` blocks the other instead, if every creature that blocks one of them could block
 /// the other. Whether it could is asked as a declaration asks it, of the restrictions alone (see
 /// [CR 509.1b]): "The defending player checks each creature they control to see whether it's

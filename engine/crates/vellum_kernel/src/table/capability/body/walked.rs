@@ -99,9 +99,11 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Pair { .. }) = instruction {
             walked.set(walked.get() | Capability::Soulbond.bit());
         } else if let Effect::Keyword(
-            vellum_card::KeywordEffect::MoveBlocker { .. }
-            | vellum_card::KeywordEffect::MayMoveBlocker { .. }
-            | vellum_card::KeywordEffect::RemoveFromCombatUnblocking(_),
+            vellum_card::KeywordEffect::Combat(
+                vellum_card::CombatEffect::MoveBlocker { .. }
+                | vellum_card::CombatEffect::MayMoveBlocker { .. }
+                | vellum_card::CombatEffect::RemoveFromCombatUnblocking(_),
+            ),
         ) = instruction
         {
             walked.set(
@@ -236,7 +238,9 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
         }
         if matches!(
             instruction,
-            Effect::Keyword(vellum_card::KeywordEffect::GoadNamedHere)
+            Effect::Keyword(vellum_card::KeywordEffect::Designation(
+                vellum_card::DesignationEffect::GoadNamedHere
+            ))
         ) {
             // The names chosen for the source are read once it has left too (see CR 608.2h).
             walked.set(
@@ -352,17 +356,25 @@ fn next_spell_capabilities(instruction: &Effect) -> Capabilities {
     let Effect::Keyword(keyword) = instruction else {
         return Capabilities::NONE;
     };
-    let gives = matches!(keyword, vellum_card::KeywordEffect::NextSpellHas(..));
+    let gives = matches!(
+        keyword,
+        vellum_card::KeywordEffect::NextSpell(vellum_card::NextSpellEffect::NextSpellHas(..))
+    );
     let protects = matches!(
         keyword,
-        vellum_card::KeywordEffect::NextSpellCantBeCountered(_)
-            | vellum_card::KeywordEffect::NextSpellCostsLess(..)
-            | vellum_card::KeywordEffect::NextSpellReduction(_)
-            | vellum_card::KeywordEffect::NextSpellLifeCost
-            | vellum_card::KeywordEffect::NextSpellMayFlash(_)
-            | vellum_card::KeywordEffect::NextSpellFree(..)
+        vellum_card::KeywordEffect::NextSpell(
+            vellum_card::NextSpellEffect::NextSpellCantBeCountered(_)
+                | vellum_card::NextSpellEffect::NextSpellCostsLess(..)
+                | vellum_card::NextSpellEffect::NextSpellReduction(_)
+                | vellum_card::NextSpellEffect::NextSpellLifeCost
+                | vellum_card::NextSpellEffect::NextSpellMayFlash(_)
+                | vellum_card::NextSpellEffect::NextSpellFree(..)
+        )
     );
-    let life_cost = matches!(keyword, vellum_card::KeywordEffect::NextSpellLifeCost);
+    let life_cost = matches!(
+        keyword,
+        vellum_card::KeywordEffect::NextSpell(vellum_card::NextSpellEffect::NextSpellLifeCost)
+    );
     // The rules read where the spell goes as it resolves where they read buyback.
     let returns = matches!(
         keyword,
@@ -431,7 +443,10 @@ pub(super) fn rule_change_capabilities(effect: &Effect) -> Capabilities {
             if RuleKind::of(rule).is_ok_and(RuleKind::is_combat))
             || matches!(
                 instruction,
-                Effect::Goad(_) | Effect::Keyword(vellum_card::KeywordEffect::GoadNamedHere)
+                Effect::Goad(_)
+                    | Effect::Keyword(vellum_card::KeywordEffect::Designation(
+                        vellum_card::DesignationEffect::GoadNamedHere
+                    ))
             )
             || (instruction.shared_rules().iter())
                 .any(|rule| RuleKind::of(rule).is_ok_and(RuleKind::is_combat))

@@ -24,7 +24,9 @@ pub static CARD: CardDef = Printed::StunningStrike
         Ability::spell().target(&TargetSpec::creature()),
         when_enters(&sequence(&[
             Effect::Tap(Objects::AttachedTo),
-            Effect::Keyword(&KeywordEffect::RemoveFromCombat(Objects::AttachedTo)),
+            Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                Objects::AttachedTo,
+            ))),
         ])),
         Ability::rule_change(&RuleChange {
             players: Players::You,

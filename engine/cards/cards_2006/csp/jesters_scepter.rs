@@ -13,12 +13,12 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::JestersScepter
     .abilities(&[
-        when_enters(&Effect::Keyword(
-            &KeywordEffect::ExileFaceDownLinkedSeenBy {
+        when_enters(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownLinkedSeenBy {
                 cards: top_of_library(&target_player(), 5),
                 viewer: you(),
             },
-        ))
+        )))
         .target(&TargetSpec::player()),
         Ability::activated(Cost::of(
             mana("{2}"),

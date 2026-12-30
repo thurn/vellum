@@ -25,7 +25,9 @@ pub static CARD: CardDef = Printed::AirtightAlibi
             ),
             if_then(
                 Condition::Is(Objects::AttachedTo, Filter::Suspected),
-                &Effect::Keyword(&KeywordEffect::Unsuspect(Objects::AttachedTo)),
+                &Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Unsuspect(
+                    Objects::AttachedTo,
+                ))),
             ),
         ])),
         Ability::static_ability(&LayerSpec {

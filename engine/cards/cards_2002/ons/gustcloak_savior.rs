@@ -24,7 +24,9 @@ pub static CARD: CardDef = Printed::GustcloakSavior
         you(),
         &sequence(&[
             Effect::Untap(that_card()),
-            Effect::Keyword(&KeywordEffect::RemoveFromCombat(that_card())),
+            Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                that_card(),
+            ))),
         ]),
     ))])
     .wordings(&[Wording::of(0).joined(&[Join::And]).refers(&[

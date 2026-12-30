@@ -2,7 +2,7 @@
 //! permanent of its own, so it triggers them for itself.
 
 use vellum_card::effect::build::{fight, this, transform};
-use vellum_card::{Amount, KeywordEffect, Objects, Purpose, Recipients};
+use vellum_card::{Amount, DesignationEffect, KeywordEffect, Objects, Purpose, Recipients};
 
 use super::*;
 
@@ -94,7 +94,9 @@ static KNIGHTING: CardDef = CardDef {
         "Test Knighting",
         &[
             Ability::triggered(&ARTIFACT_ENTERS).effect(&Effect::Keyword(
-                &KeywordEffect::BecomeRenowned(permanents(CREATURE_YOU_CONTROL))
+                &KeywordEffect::Designation(DesignationEffect::BecomeRenowned(permanents(
+                    CREATURE_YOU_CONTROL
+                )))
             ))
         ],
     )

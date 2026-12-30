@@ -1,5 +1,5 @@
 //! The card names chosen for a permanent that has left the battlefield, for its abilities that read
-//! every one of them ([`vellum_card::KeywordEffect::GoadNamedHere`]).
+//! every one of them ([`vellum_card::DesignationEffect::GoadNamedHere`]).
 //!
 //! Implements: none. The parent module keeps what is known of departed objects.
 

@@ -25,10 +25,10 @@ pub static CARD: CardDef = Printed::MidnightCrusaderShuttle
                         Prompt::new(Purpose::Choose).most(1),
                     ),
                     modify(those(), &[Modification::Control], Duration::EndOfTurn),
-                    Effect::Keyword(&KeywordEffect::AttackAfterControl {
+                    Effect::Keyword(&KeywordEffect::Combat(CombatEffect::AttackAfterControl {
                         creatures: those(),
                         player: defending_player(),
-                    }),
+                    })),
                 ]),
             ],
         )),

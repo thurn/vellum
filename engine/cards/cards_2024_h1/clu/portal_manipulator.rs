@@ -22,10 +22,12 @@ pub static CARD: CardDef = Printed::PortalManipulator
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .triggers_while(&during(None, TurnPoint::Step(TurnStep::DeclareAttackers)))
         .targeting(&[TargetSpec::player(), ATTACKERS])
-        .effect(&Effect::Keyword(&KeywordEffect::MoveAttackers {
-            attackers: nth_target(1),
-            player: target_player(),
-        }))])
+        .effect(&Effect::Keyword(&KeywordEffect::Combat(
+            CombatEffect::MoveAttackers {
+                attackers: nth_target(1),
+                player: target_player(),
+            },
+        )))])
     .card();
 
 #[cfg(feature = "scenarios")]

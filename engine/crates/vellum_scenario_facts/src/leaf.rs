@@ -26,7 +26,7 @@ fn instruction_kind(effect: &Effect) -> String {
     match effect {
         Effect::ReturnTransformed { under: Some(_), .. } => "ReturnTransformedUnder".to_owned(),
         // A keyword-defined instruction by its keyword's name, as "Bolster".
-        Effect::Keyword(keyword) => variant(keyword),
+        Effect::Keyword(keyword) => variant(&keyword.named()),
         // An instruction about the stack by its own name, as "Ward".
         Effect::OnStack(stack) => variant(stack),
         Effect::Choice(choice @ ChoiceEffect::SeparatePermanentsRandom { .. }) => variant(choice),

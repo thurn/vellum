@@ -47,7 +47,7 @@ pub(in crate::interpret) fn changing<L: Layout>(
     })
 }
 
-/// [`KeywordEffect::Suspect`](vellum_card::KeywordEffect::Suspect): each of the permanents
+/// [`vellum_card::DesignationEffect::Suspect`]: each of the permanents
 /// `objects` names becomes suspected, and has menace and "This creature can’t block" for as long
 /// as it is ([CR 701.60c]). One that is suspected already is not affected ([CR 701.60d]): "A
 /// suspected permanent can’t become suspected again." Nor is one that an ability says can't become
@@ -84,7 +84,7 @@ pub(super) fn instruction<L: Layout>(
     Ok(Outcome::acted_on(run.state(), became))
 }
 
-/// [`KeywordEffect::Unsuspect`](vellum_card::KeywordEffect::Unsuspect): each of the permanents
+/// [`vellum_card::DesignationEffect::Unsuspect`]: each of the permanents
 /// `objects` names is no longer suspected, and loses what it had for as long as it was
 /// ([CR 701.60a]): "That creature becomes suspected until it leaves the battlefield or until a spell
 /// or ability causes it to no longer be suspected." The outcome is those that stopped being

@@ -11,10 +11,12 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ExtractPower
     .abilities(&[Ability::spell().effect(&sequence(&[
-        Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-            cards: top_of_library(&Players::EachPlayer, 1),
-            viewer: Players::You,
-        }),
+        Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownSeenBy {
+                cards: top_of_library(&Players::EachPlayer, 1),
+                viewer: Players::You,
+            },
+        )),
         permit_cast(
             you(),
             those(),

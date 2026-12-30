@@ -18,6 +18,6 @@ pub static CARD: CardDef = Printed::FlockchaserPhantom
             .union(Keywords::VIGILANCE),
     )
     .abilities(&[whenever_attacks(&Effect::Keyword(
-        &KeywordEffect::NextSpellHas(you(), Keywords::CONVOKE),
+        &KeywordEffect::NextSpell(NextSpellEffect::NextSpellHas(you(), Keywords::CONVOKE)),
     ))])
     .card();

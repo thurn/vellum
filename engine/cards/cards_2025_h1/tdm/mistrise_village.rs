@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::MistriseVillage
         )),
         Ability::tap_for_mana(ManaSet::one(ManaColor::Blue)),
         Ability::activated(Cost::of(mana("{U}"), &[CostPart::TAP])).effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellCantBeCountered(you()),
+            &KeywordEffect::NextSpell(NextSpellEffect::NextSpellCantBeCountered(you())),
         )),
     ])
     .card();

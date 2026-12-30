@@ -124,7 +124,7 @@ pub enum ChoiceEffect {
     /// "Return [cards] to the battlefield face up or face down", under their owners' control: the
     /// ability's controller chooses which way up as the instruction is reached ([CR 608.2d]), and
     /// the cards return that way at once, as [`super::Effect::ReturnToBattlefield`] or as
-    /// [`super::KeywordEffect::ReturnFaceDown`]. With no card left to return nothing is asked. The
+    /// [`super::FaceDownEffect::ReturnFaceDown`]. With no card left to return nothing is asked. The
     /// outcome is the permanents returned. Deathmist Raptor.
     ///
     /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d

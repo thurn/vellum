@@ -17,8 +17,8 @@ pub static CARD: CardDef = Printed::ConnectingTheDots
             TriggerEvent::Attacks,
             vellum_card::Subject::A(creature_you_control()),
         ))
-        .effect(&Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(
-            top_of_library(&you(), 1),
+        .effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownLinked(top_of_library(&you(), 1)),
         ))),
         Ability::activated(Cost::of(
             mana("{1}{R}"),

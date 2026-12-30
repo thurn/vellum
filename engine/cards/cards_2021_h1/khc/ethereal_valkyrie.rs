@@ -24,7 +24,9 @@ pub static CARD: CardDef = Printed::EtherealValkyrie
                 .most(1)
                 .places(Place::Exile, Place::None),
         ),
-        Effect::Keyword(&KeywordEffect::ExileFaceDown(those())),
+        Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+            those(),
+        ))),
         become_foretold_for_less(you(), those()),
     ]))])
     .card();

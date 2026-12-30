@@ -14,8 +14,8 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ColfenorsPlans
     .abilities(&[
-        when_enters(&Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(
-            top_of_library(&Players::You, 7),
+        when_enters(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownLinked(top_of_library(&Players::You, 7)),
         ))),
         Ability::rule_change(&RuleChange {
             players: Players::You,

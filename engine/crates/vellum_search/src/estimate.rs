@@ -14,9 +14,9 @@
 use std::cell::Cell;
 
 use vellum_engine::card::{
-    AbilityKind, Amount, Behavior, Bring, CardDef, ChoiceEffect, Choose, Effect, Face, Filter,
-    Found, KeywordEffect, Modification, Objects, Players, PutTo, Recipients, StackEffect, Taken,
-    TriggerEvent, Types,
+    AbilityKind, Amount, Behavior, Bring, CardDef, ChoiceEffect, Choose, CombatEffect, Effect,
+    Face, FaceDownEffect, Filter, Found, KeywordEffect, Modification, Objects, Players, PutTo,
+    Recipients, StackEffect, Taken, TriggerEvent, Types,
 };
 use vellum_engine::{TurnPhase, Zone};
 
@@ -243,7 +243,7 @@ impl Effects {
             Effect::ManifestDread(Players::You)
             | Effect::Wish { .. }
             | Effect::Choice(ChoiceEffect::ChooseUnchosenCardCopy(_))
-            | Effect::Keyword(KeywordEffect::MayCastCopyWithNotedName) => {
+            | Effect::Keyword(KeywordEffect::FaceDown(FaceDownEffect::MayCastCopyWithNotedName)) => {
                 e.cards = 1;
             }
             Effect::Bring(bring) if brings_a_card(bring) => e.cards = 1,
@@ -296,7 +296,7 @@ impl Effects {
             // the one it targets.
             Effect::Counter(_)
             | Effect::CounterInto { .. }
-            | Effect::Keyword(KeywordEffect::EndCombatPhase)
+            | Effect::Keyword(KeywordEffect::Combat(CombatEffect::EndCombatPhase))
             | Effect::EndTurn => e.counters = 1,
             Effect::OnStack(stack) if counters_stack(stack) => e.counters = 1,
             Effect::ExtraTurn(Players::You, _) => e.turns = 2,

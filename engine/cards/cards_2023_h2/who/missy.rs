@@ -31,10 +31,12 @@ pub static CARD: CardDef = Printed::Missy
                 )
             },
         )
-        .effect(&Effect::Keyword(&KeywordEffect::ReturnFaceDownTappedAs(
-            Objects::TriggeredOnIn(Zone::Graveyard),
-            Players::You,
-            FaceDownWay::TypedArtifactCreature(Subtype::Cyberman),
+        .effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ReturnFaceDownTappedAs(
+                Objects::TriggeredOnIn(Zone::Graveyard),
+                Players::You,
+                FaceDownWay::TypedArtifactCreature(Subtype::Cyberman),
+            ),
         ))),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&for_each_player(
             Players::EachOpponent,

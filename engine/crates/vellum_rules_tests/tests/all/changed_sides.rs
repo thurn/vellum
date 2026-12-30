@@ -1,9 +1,9 @@
 //! "The total power of [creatures] that died this turn" (`Tally::PowerDied`), a creature gained and
-//! attacking its former controller (`KeywordEffect::AttackAfterControl`), and "whenever a creature
+//! attacking its former controller (`CombatEffect::AttackAfterControl`), and "whenever a creature
 //! deals combat damage to its owner" (`Trigger::combat_damage_to_owner`).
 
 use vellum_card::prelude::*;
-use vellum_card::{KeywordEffect, SpecIx};
+use vellum_card::{CombatEffect, KeywordEffect, SpecIx};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -55,10 +55,10 @@ static PRESS: CardDef = card(
             .targeting(&[TargetSpec::creature(), TargetSpec::player()])
             .effect(&sequence(&[
                 modify(target(), &[Modification::Control], Duration::EndOfTurn),
-                Effect::Keyword(&KeywordEffect::AttackAfterControl {
+                Effect::Keyword(&KeywordEffect::Combat(CombatEffect::AttackAfterControl {
                     creatures: target(),
                     player: Players::Target(SpecIx::new(1)),
-                }),
+                })),
             ]))])],
 );
 static CARDS: CardTable = CardTable::new(&[&LAND, &TWO, &BELOW, &FIVE, &HARVEST, &PRESS]);

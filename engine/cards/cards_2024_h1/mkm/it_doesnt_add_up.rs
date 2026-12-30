@@ -17,6 +17,8 @@ pub static CARD: CardDef = Printed::ItDoesntAddUp
         ))
         .effect(&sequence(&[
             return_to_battlefield(target()),
-            Effect::Keyword(&KeywordEffect::Suspect(those())),
+            Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                those(),
+            ))),
         ]))])
     .card();

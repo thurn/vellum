@@ -1,6 +1,6 @@
 //! Face-down permanents with characteristics that an effect lists, as "It's a 2/2 Cyberman artifact
 //! creature" does (see [CR 708.2a]). One is turned face down where it is
-//! ([`KeywordEffect::TurnFaceDownAs`]), and others are put onto the battlefield so
+//! ([`FaceDownEffect::TurnFaceDownAs`]), and others are put onto the battlefield so
 //! ([`FaceDownWay::TypedArtifactCreature`]). Tested through decisions with test-only cards.
 //!
 //! [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
@@ -8,8 +8,8 @@
 use vellum_card::definition::{Shape, card};
 use vellum_card::effect::build::{target, top_of_library};
 use vellum_card::{
-    Ability, CardDef, Colors, Effect, FACE_DOWN_TYPED_CARDS, Face, FaceDownWay, Filter,
-    KeywordEffect, ManaCost, Players, Subtype, TargetSpec, Types, card_with_shape,
+    Ability, CardDef, Colors, Effect, FACE_DOWN_TYPED_CARDS, Face, FaceDownEffect, FaceDownWay,
+    Filter, KeywordEffect, ManaCost, Players, Subtype, TargetSpec, Types, card_with_shape,
 };
 
 use super::LAND;
@@ -28,9 +28,11 @@ static CONVERT: CardDef = card(
         types: Types::INSTANT,
         abilities: &[Ability::spell()
             .target(&TargetSpec::permanent(Filter::Any))
-            .effect(&Effect::Keyword(&KeywordEffect::TurnFaceDownAs(
-                target(),
-                FaceDownWay::TypedArtifactCreature(Subtype::Cyberman),
+            .effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::TurnFaceDownAs(
+                    target(),
+                    FaceDownWay::TypedArtifactCreature(Subtype::Cyberman),
+                ),
             )))],
         has_mana_cost: true,
         ..Face::EMPTY

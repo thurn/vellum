@@ -1,7 +1,7 @@
 //! Blockers put into piles that chance assigns to attackers (`Governed::BlocksByRandomPiles`), a
 //! creature that must block every attacker (`Governed::BlocksIfAble` of the attacking creatures), a
-//! creature that may be moved to another attacker (`KeywordEffect::MayMoveBlocker`), and one that an
-//! effect has join an attack (`KeywordEffect::BecomeAttacking`). P0 is the active player in every
+//! creature that may be moved to another attacker (`CombatEffect::MayMoveBlocker`), and one that an
+//! effect has join an attack (`CombatEffect::BecomeAttacking`). P0 is the active player in every
 //! game.
 
 use super::*;
@@ -9,7 +9,7 @@ use crate::facade::chance::{Chance, Random};
 use crate::facade::reference::verify_all_paths;
 use vellum_card::effect::build::{gain_life, sequence, target};
 use vellum_card::phrases::{ATTACKING_PLAYER, DEFENDING_PLAYERS};
-use vellum_card::{KeywordEffect, Keywords, Modification, Purpose};
+use vellum_card::{CombatEffect, KeywordEffect, Keywords, Modification, Purpose};
 
 const P: [Seat; 3] = [Seat::P0, Seat::P1, Seat::P2];
 
@@ -51,9 +51,9 @@ pub(super) static GENERAL: CardDef = vellum_card::card(
             ])),
         Ability::activated(Cost::NONE)
             .target(&DEFENDERS_CREATURE)
-            .effect(&Effect::Keyword(&KeywordEffect::MayMoveBlocker {
-                blocker: target(),
-            })),
+            .effect(&Effect::Keyword(&KeywordEffect::Combat(
+                CombatEffect::MayMoveBlocker { blocker: target() },
+            ))),
     ])],
 );
 /// A creature that can block any number of creatures.
@@ -83,10 +83,10 @@ pub(super) static MATE: CardDef = vellum_card::card(
                     modifications: &[Modification::ControlBy(&ATTACKING_PLAYER)],
                     duration: Duration::EndOfCombat,
                 },
-                Effect::Keyword(&KeywordEffect::BecomeAttacking {
+                Effect::Keyword(&KeywordEffect::Combat(CombatEffect::BecomeAttacking {
                     objects: Objects::This,
                     with: ATTACKING_PLAYER,
-                }),
+                })),
             ])),
             Ability::triggered(&Trigger::ATTACKS).effect(&Effect::LoseLife {
                 player: Players::EachPlayer,

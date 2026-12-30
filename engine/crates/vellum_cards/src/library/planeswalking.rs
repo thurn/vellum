@@ -1,6 +1,6 @@
 //! Planeswalking instructions in games without a planar deck, and cascade given to the next spell
 //! a targeted player casts ([`vellum_card::KeywordEffect::MayPlaneswalk`],
-//! [`vellum_card::KeywordEffect::NextCascadeFor`]).
+//! [`vellum_card::NextSpellEffect::NextCascadeFor`]).
 //!
 //! [CR 701.31a](https://yawgatog.com/resources/magic-rules/#R70131a): "A player may planeswalk only
 //! during a Planechase game. Only the planar controller may planeswalk."

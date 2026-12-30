@@ -113,10 +113,12 @@ fn searched_lands_that_become_creatures_are_still_lands() {
 fn a_look_that_outlasts_the_permission_to_play_is_said() {
     static HIDES: Ability =
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: top_of_library(&Players::You, 1),
-                viewer: Players::You,
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: top_of_library(&Players::You, 1),
+                    viewer: Players::You,
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

@@ -15,12 +15,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::AshcloudPhoenix
     .keywords(Keywords::FLYING)
     .abilities(&[
-        Ability::triggered(&Trigger::DIES).effect(&Effect::Keyword(
-            &KeywordEffect::ReturnFaceDownUnder(
+        Ability::triggered(&Trigger::DIES).effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ReturnFaceDownUnder(
                 Objects::TriggeredOnIn(Zone::Graveyard),
                 Players::You,
             ),
-        )),
+        ))),
         Ability::triggered(&Trigger::TURNED_FACE_UP).effect(&Effect::DealDamage {
             to: Recipients::Players(each_player()),
             amount: Amount::Fixed(2),

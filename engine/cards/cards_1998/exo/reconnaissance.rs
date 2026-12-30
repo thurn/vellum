@@ -17,7 +17,9 @@ pub static CARD: CardDef = Printed::Reconnaissance
             yours(),
         ])))
         .effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::RemoveFromCombat(target())),
+            Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                target(),
+            ))),
             Effect::Untap(target()),
         ]))])
     .card();

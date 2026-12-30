@@ -48,8 +48,8 @@ static HIDER: CardDef = card(
         abilities: &[
             Ability::activated(Cost::NONE)
                 .target(&TargetSpec::player())
-                .effect(&Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(
-                    top_of_library(&target_player(), 2),
+                .effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+                    FaceDownEffect::ExileFaceDownLinked(top_of_library(&target_player(), 2)),
                 ))),
             COUNTERS,
             Ability::activated(Cost::of(

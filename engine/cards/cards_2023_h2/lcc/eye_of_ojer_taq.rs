@@ -37,9 +37,8 @@ pub static CARD: CardDef = card_with_shape(
             Ability::replacing(&Replacement::ENTERS_TAPPED),
             Ability::replacing(&Replacement::choose_shared_card_type_as_enters(2))
                 .in_paragraph_before(),
-            Ability::activated(Cost::TAP).effect(&Effect::Keyword(&KeywordEffect::NextSpellFree(
-                you(),
-                &NEXT_OF_CHOSEN_TYPE_FREE,
+            Ability::activated(Cost::TAP).effect(&Effect::Keyword(&KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellFree(you(), &NEXT_OF_CHOSEN_TYPE_FREE),
             ))),
         ]),
     ],

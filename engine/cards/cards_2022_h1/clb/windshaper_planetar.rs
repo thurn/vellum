@@ -14,16 +14,16 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WindshaperPlanetar
     .keywords(Keywords::FLASH.union(Keywords::FLYING))
-    .abilities(&[
-        when_enters(&Effect::Keyword(&KeywordEffect::ReselectAttackTarget {
+    .abilities(&[when_enters(&Effect::Keyword(&KeywordEffect::Combat(
+        CombatEffect::ReselectAttackTarget {
             attackers: permanents(Filter::All(&[creature(), Filter::Attacking])),
             optional: true,
-        }))
-        .only_if(&Condition::During {
-            turn: None,
-            point: TurnPoint::Step(TurnStep::DeclareAttackers),
-        }),
-    ])
+        },
+    )))
+    .only_if(&Condition::During {
+        turn: None,
+        point: TurnPoint::Step(TurnStep::DeclareAttackers),
+    })])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -14,7 +14,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::{self, Entry, Reason};
 use crate::state::{Memo, Zone};
 
-/// [`vellum_card::KeywordEffect::ReturnFaceDown`]: "return [cards] to the battlefield face down
+/// [`vellum_card::FaceDownEffect::ReturnFaceDown`]: "return [cards] to the battlefield face down
 /// under their owners' control" (see [CR 708.3]): "Objects that are put onto the battlefield face
 /// down are turned face down before they enter the battlefield". The permanent has the face
 /// [`FaceIx::DOWN`], which has no ward, and remembers that an effect turned it face down
@@ -31,7 +31,7 @@ pub(crate) fn instruction<L: Layout>(
     under_owners(run, objects, FaceIx::DOWN)
 }
 
-/// [`vellum_card::KeywordEffect::ReturnFaceDownLand`]: "return [cards] to the battlefield face
+/// [`vellum_card::FaceDownEffect::ReturnFaceDownLand`]: "return [cards] to the battlefield face
 /// down under their owners' control. They're [subtype] lands" (see [CR 708.2a], see [CR 708.3]):
 /// each enters with the face-down basic land face for `subtype` instead of the default 2/2, and
 /// remembers [`Memo::TurnedFaceDown`].
@@ -67,7 +67,7 @@ fn under_owners<L: Layout>(
     settle(run, returned)
 }
 
-/// [`vellum_card::KeywordEffect::ReturnFaceDownUnder`]: "return [cards] to the battlefield face
+/// [`vellum_card::FaceDownEffect::ReturnFaceDownUnder`]: "return [cards] to the battlefield face
 /// down under your control". Each enters as [`instruction`] says, under the control of the one
 /// player named (see CR 110.2a) and not of its owner: whoever controlled a creature as it died
 /// controls the ability that triggered (see CR 603.3a), so they get the permanent even when the
@@ -80,7 +80,7 @@ pub(crate) fn under<L: Layout>(
     under_one(run, objects, controller, FaceIx::DOWN, false)
 }
 
-/// [`vellum_card::KeywordEffect::ReturnFaceDownTappedAs`]: as [`under`], but each enters tapped
+/// [`vellum_card::FaceDownEffect::ReturnFaceDownTappedAs`]: as [`under`], but each enters tapped
 /// with the face `way` names (see [CR 708.2a]). It is never on the battlefield face up or
 /// untapped, so nothing sees it enter as its printed card or become tapped (see [CR 708.3]).
 ///

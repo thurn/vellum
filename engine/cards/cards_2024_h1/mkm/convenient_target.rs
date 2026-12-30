@@ -14,8 +14,8 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ConvenientTarget
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
-        when_enters(&Effect::Keyword(&KeywordEffect::Suspect(
-            Objects::AttachedTo,
+        when_enters(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Suspect(Objects::AttachedTo),
         ))),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,

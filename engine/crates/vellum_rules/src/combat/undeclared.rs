@@ -170,7 +170,7 @@ pub(crate) fn block_instead<L: Layout>(
 }
 
 /// Has each of `blockers`, creatures that an effect has just removed from combat, block all the
-/// attackers beside it, which stayed blocked creatures ([`vellum_card::KeywordEffect::SwapWhatTheyBlock`]).
+/// attackers beside it, which stayed blocked creatures ([`vellum_card::CombatEffect::SwapWhatTheyBlock`]).
 /// One with none blocks nothing and stays out of combat. Unlike [`block_undeclared`], the creature
 /// blocks as a declared one does: abilities of "whenever this creature blocks" trigger once for it
 /// (see [CR 509.3a]), and those of "becomes blocked by a creature" once for each attacker (see

@@ -1,6 +1,6 @@
 //! Constants and questions about [`KeywordEffect`] that stand beside its variants.
 
-use super::KeywordEffect;
+use super::{DesignationEffect, KeywordEffect};
 use crate::effect::{Effect, Objects};
 use crate::filter::Filter;
 
@@ -25,9 +25,26 @@ impl KeywordEffect {
     /// "An Aura card", which [`KeywordEffect::AuraSwap`] takes from a hand.
     pub const AURA_CARD: Filter = Filter::Subtype(crate::Subtype::Aura);
 
+    /// The instruction itself, out of the family that holds it ([`KeywordEffect::FaceDown`] and the
+    /// others), for a reader that names an instruction by its variant: "Suspect", never
+    /// "Designation".
+    pub fn named(&self) -> &dyn core::fmt::Debug {
+        if let KeywordEffect::FaceDown(effect) = self {
+            effect
+        } else if let KeywordEffect::Combat(effect) = self {
+            effect
+        } else if let KeywordEffect::NextSpell(effect) = self {
+            effect
+        } else if let KeywordEffect::Designation(effect) = self {
+            effect
+        } else {
+            self
+        }
+    }
+
     /// The layer modifications it starts ([`Effect::modifications`]).
     pub const fn modifications(&self) -> &'static [crate::Modification] {
-        if let KeywordEffect::Suspect(_) = self {
+        if let KeywordEffect::Designation(DesignationEffect::Suspect(_)) = self {
             crate::ability::SUSPECTED
         } else if let KeywordEffect::ModifyAtRandom(by) = self {
             by.choices

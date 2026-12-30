@@ -9,8 +9,8 @@ use vellum_card::effect::build::{
 };
 use vellum_card::{
     Ability, AbilityCost, Amount, CardDef, CastingOption, Castings, Cost, CostAction, CostPart,
-    CounterKind, Duration, Effect, Face, Filter, KeywordEffect, PermitStatus, Place, Players,
-    Prompt, Purpose, Replacement, RuleChange, Trigger, Types, mana,
+    CounterKind, Duration, Effect, Face, FaceDownEffect, Filter, KeywordEffect, PermitStatus,
+    Place, Players, Prompt, Purpose, Replacement, RuleChange, Trigger, Types, mana,
 };
 
 use super::LAND;
@@ -62,7 +62,9 @@ static SEER: CardDef = card(
                     .most(1)
                     .places(Place::Exile, Place::None),
             ),
-            Effect::Keyword(&KeywordEffect::ExileFaceDown(those())),
+            Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+                those(),
+            ))),
             become_foretold_for_less(you(), those()),
         ]))],
         ..INSTANT

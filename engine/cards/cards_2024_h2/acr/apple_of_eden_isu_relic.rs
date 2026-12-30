@@ -22,10 +22,12 @@ pub static CARD: CardDef = Printed::AppleOfEdenIsuRelic
         .as_a_sorcery()
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: cards_in(Zone::Hand, &target_player(), Filter::Any),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: cards_in(Zone::Hand, &target_player(), Filter::Any),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

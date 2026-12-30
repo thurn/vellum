@@ -1668,7 +1668,7 @@ was not found and fixed in the same session. Newest first.
   in `vellum_cards/src/library/targeted_discounts_and_hand_grants.rs`.
 
 - A new effect that unblocks what one removed blocker alone had blocked
-  (`KeywordEffect::RemoveFromCombatUnblocking`) asked for the memory of earlier
+  (`CombatEffect::RemoveFromCombatUnblocking`) asked for the memory of earlier
   blocks without the step that records declared blocks
   (`Capability::BlockDeclarationRules`), so a card with no block trigger would
   have unblocked an attacker that another creature still blocked. Review caught
@@ -2380,7 +2380,7 @@ was not found and fixed in the same session. Newest first.
   for a player's next spell is taken off as a spell becomes cast only in a game
   with `Capability::ProtectsNextSpell`, and the list of instructions that need
   it (`next_spell_capabilities`) left out the new
-  `KeywordEffect::NextSpellFree`. Guard: the scenario "World War Hulk lets only
+  `NextSpellEffect::NextSpellFree`. Guard: the scenario "World War Hulk lets only
   the next red or green creature be cast free" casts one free creature and finds
   no offer for a second. No type can hold this, because the list is a `matches!`
   that a new variant does not have to join.

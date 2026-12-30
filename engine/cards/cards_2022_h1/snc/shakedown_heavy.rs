@@ -18,7 +18,9 @@ pub static CARD: CardDef = Printed::ShakedownHeavy
             if_you_do(),
             &sequence(&[
                 Effect::Untap(this()),
-                Effect::Keyword(&KeywordEffect::RemoveFromCombat(this())),
+                Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                    this(),
+                ))),
             ]),
         ),
     ]))])

@@ -12,9 +12,9 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PyxisOfPandemonium
     .abilities(&[
-        Ability::activated(Cost::TAP).effect(&Effect::Keyword(
-            &KeywordEffect::ExileFaceDownLinked(top_of_library(&Players::EachPlayer, 1)),
-        )),
+        Ability::activated(Cost::TAP).effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownLinked(top_of_library(&Players::EachPlayer, 1)),
+        ))),
         Ability::activated(Cost::of(mana("{7}"), &[CostPart::TAP, CostPart::SACRIFICE])).effect(
             &sequence(&[
                 turn_face_up(exiled_with_this()),

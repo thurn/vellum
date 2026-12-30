@@ -20,16 +20,16 @@ pub static CARD: CardDef = card_with_shape(
     PrintedShape::IllithidHarvester,
     &[
         Printed::IllithidHarvester
-            .abilities(
-                &[when_enters(&Effect::Keyword(&KeywordEffect::TurnFaceDownAs(
+            .abilities(&[when_enters(&Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::TurnFaceDownAs(
                     target(),
                     FaceDownWay::TypedCreature(Subtype::Horror),
-                )))
-                .target(
-                    &TargetSpec::permanent(Filter::All(&[creature(), Filter::Tapped, nontoken()]))
-                        .range(0, u8::MAX),
-                )],
-            )
+                ),
+            )))
+            .target(
+                &TargetSpec::permanent(Filter::All(&[creature(), Filter::Tapped, nontoken()]))
+                    .range(0, u8::MAX),
+            )])
             .flavor_words(&[FlavorWord::new(0, "Ceremorphosis")]),
         Printed::PlantTadpoles
             .abilities(&[Ability::spell()

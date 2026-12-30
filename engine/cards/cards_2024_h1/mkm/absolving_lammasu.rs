@@ -11,11 +11,9 @@
 
 use crate::prelude::*;
 
-static UNSUSPECT_ALL: Effect =
-    Effect::Keyword(&KeywordEffect::Unsuspect(permanents(Filter::All(&[
-        Filter::Suspected,
-        creature(),
-    ]))));
+static UNSUSPECT_ALL: Effect = Effect::Keyword(&KeywordEffect::Designation(
+    DesignationEffect::Unsuspect(permanents(Filter::All(&[Filter::Suspected, creature()]))),
+));
 
 pub static CARD: CardDef = Printed::AbsolvingLammasu
     .keywords(Keywords::FLYING)
@@ -28,7 +26,9 @@ pub static CARD: CardDef = Printed::AbsolvingLammasu
             ))
             .effect(&sequence(&[
                 gain_life(you(), 3),
-                Effect::Keyword(&KeywordEffect::Suspect(target())),
+                Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                    target(),
+                ))),
             ])),
     ])
     .card();

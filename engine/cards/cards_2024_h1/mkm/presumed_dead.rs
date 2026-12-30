@@ -14,7 +14,9 @@ use crate::prelude::*;
 /// and suspect it."
 const RETURNS_SUSPECTED: Ability = Ability::triggered(&Trigger::DIES).effect(&sequence(&[
     return_to_battlefield(this_card_in_graveyard()),
-    Effect::Keyword(&KeywordEffect::Suspect(those())),
+    Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+        those(),
+    ))),
 ]));
 
 pub static CARD: CardDef = Printed::PresumedDead

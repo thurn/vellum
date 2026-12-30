@@ -15,7 +15,10 @@ pub static CARD: CardDef = Printed::MercifulMandate
         Effect::Untap(permanents(creature_you_control())),
         if_then(
             during(None, TurnPoint::Phase(TurnPhase::Combat)),
-            &may(you(), &Effect::Keyword(&KeywordEffect::EndCombatPhase)),
+            &may(
+                you(),
+                &Effect::Keyword(&KeywordEffect::Combat(CombatEffect::EndCombatPhase)),
+            ),
         ),
     ]))])
     .card();

@@ -131,6 +131,7 @@ pub use effect::{
     ByType, CastBudget, Choose, ChooseTotal, LeftRight, NumberRank, PERMANENT_TYPE_FILTERS, PutTo,
     RevealCapped, RevealSelection, Revealed, fraction,
 };
+pub use effect::{CombatEffect, DesignationEffect, FaceDownEffect, NextSpellEffect};
 pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
 pub use facts::Quantities;
 pub use filter::{CombatSide, Filter, GraveArrival, PastFact, SharedQuality, Stat, StatValue};
@@ -255,4 +256,5 @@ pub mod prelude {
         Types, UpkeepAction, UpkeepLimit, When, Wording, Zone, ZoneMoves, ZoneSet, card,
         card_with_shape, mana,
     };
+    pub use crate::{CombatEffect, DesignationEffect, FaceDownEffect, NextSpellEffect};
 }

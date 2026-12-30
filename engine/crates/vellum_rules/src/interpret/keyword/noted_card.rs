@@ -18,7 +18,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::state::{Memo, Zone};
 
-/// [`KeywordEffect::PutFaceDownWithNotedName`](vellum_card::KeywordEffect::PutFaceDownWithNotedName).
+/// [`vellum_card::FaceDownEffect::PutFaceDownWithNotedName`].
 /// Only a card that entered face down has its name noted: one that a rule or a replacement effect
 /// kept off the battlefield is no creature that could read it. The outcome is the permanents.
 #[cold]
@@ -41,7 +41,7 @@ pub(super) fn put_face_down<L: Layout>(
     Ok(entered)
 }
 
-/// [`KeywordEffect::MayCastCopyWithNotedName`](vellum_card::KeywordEffect::MayCastCopyWithNotedName):
+/// [`vellum_card::FaceDownEffect::MayCastCopyWithNotedName`]:
 /// the copy is made outside the game and may be cast for free while the ability is still resolving
 /// (see CR 608.2g). One that isn't cast ceases to exist (see CR 704.5e), so declining the cast is
 /// also how a player declines to make the copy. With no noted name there is nothing to copy. The

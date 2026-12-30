@@ -34,7 +34,9 @@ pub static CARD: CardDef = Printed::ExposeTheCulprit
             Mode::new(
                 &sequence(&[
                     choose_any_number(you(), DISGUISED, Prompt::new(Purpose::Choose)),
-                    Effect::Keyword(&KeywordEffect::CloakShuffled(Objects::Those)),
+                    Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::CloakShuffled(
+                        Objects::Those,
+                    ))),
                 ]),
                 &[],
             ),

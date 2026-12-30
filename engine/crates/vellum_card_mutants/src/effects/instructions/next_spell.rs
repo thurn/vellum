@@ -3,7 +3,8 @@
 
 use vellum_card::effect::{free_spells, storm_spells};
 use vellum_card::{
-    Amount, Effect, Filter, KeywordEffect, NextSpellFlash, Players, RuleChange, Zone,
+    Amount, Effect, Filter, KeywordEffect, NextSpellEffect, NextSpellFlash, Players, RuleChange,
+    Zone,
 };
 
 use super::super::super::continuous::rules;
@@ -19,7 +20,11 @@ pub(super) fn flash(next: NextSpellFlash, add: &mut impl FnMut(Kind, String, Eff
         "next spell is as any other".to_owned(),
         Effect::NOTHING,
     );
-    let with = |next| Effect::Keyword(leak(KeywordEffect::NextSpellMayFlash(next)));
+    let with = |next| {
+        Effect::Keyword(leak(KeywordEffect::NextSpell(
+            NextSpellEffect::NextSpellMayFlash(next),
+        )))
+    };
     for (name, players) in players(next.players) {
         add(
             Kind::EffectPlayers,
@@ -80,7 +85,11 @@ pub(super) fn free(
         "next spell is as any other".to_owned(),
         Effect::NOTHING,
     );
-    let with = |player, free| Effect::Keyword(leak(KeywordEffect::NextSpellFree(player, free)));
+    let with = |player, free| {
+        Effect::Keyword(leak(KeywordEffect::NextSpell(
+            NextSpellEffect::NextSpellFree(player, free),
+        )))
+    };
     for (name, other) in players(player) {
         add(Kind::EffectPlayers, name, with(other, free));
     }
@@ -103,7 +112,11 @@ pub(super) fn storm(
         "next spell is as any other".to_owned(),
         Effect::NOTHING,
     );
-    let with = |player, mark| Effect::Keyword(leak(KeywordEffect::NextSpellHasStorm(player, mark)));
+    let with = |player, mark| {
+        Effect::Keyword(leak(KeywordEffect::NextSpell(
+            NextSpellEffect::NextSpellHasStorm(player, mark),
+        )))
+    };
     for (name, other) in players(player) {
         add(Kind::EffectPlayers, name, with(other, mark));
     }
@@ -126,7 +139,9 @@ pub(super) fn reduction(amount: Amount, add: &mut impl FnMut(Kind, String, Effec
         add(
             Kind::Amount,
             name,
-            Effect::Keyword(leak(KeywordEffect::NextSpellReduction(other))),
+            Effect::Keyword(leak(KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellReduction(other),
+            ))),
         );
     }
 }
@@ -142,7 +157,9 @@ pub(super) fn cascade(spells: Filter, add: &mut impl FnMut(Kind, String, Effect)
         add(
             Kind::EffectObjects,
             name,
-            Effect::Keyword(leak(KeywordEffect::NextSpellCascade(other))),
+            Effect::Keyword(leak(KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellCascade(other),
+            ))),
         );
     }
 }

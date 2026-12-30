@@ -25,7 +25,9 @@ pub static CARD: CardDef = Printed::DoomsdayExcruciator
     .abilities(&[
         when_enters(&for_each_player(
             each_player(),
-            &Effect::Keyword(&KeywordEffect::ExileFaceDown(ALL_BUT_SIX)),
+            &Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+                ALL_BUT_SIX,
+            ))),
         ))
         .only_if(&Condition::Cast(Objects::This)),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&draw(you(), 1)),

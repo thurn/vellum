@@ -25,13 +25,13 @@ use crate::state::{Memo, State, Zone};
 use crate::table::GameTable;
 use crate::zones;
 
-/// [`vellum_card::KeywordEffect::CloakShuffled`] and
-/// [`vellum_card::KeywordEffect::ManifestShuffled`]: exiles the cards `objects` names in a
+/// [`vellum_card::FaceDownEffect::CloakShuffled`] and
+/// [`vellum_card::FaceDownEffect::ManifestShuffled`]: exiles the cards `objects` names in a
 /// face-down pile, shuffles the pile and turns its cards face down `way` for the ability's
 /// controller, all at once. A token is exiled and stays there until it ceases to exist (see
 /// [CR 111.8]): "A token that has left the battlefield can't move to another zone or come back
 /// onto the battlefield." So does a card that a replacement effect put elsewhere. With `tapped`
-/// the permanents enter tapped ([`vellum_card::KeywordEffect::CloakShuffledTapped`]). A
+/// the permanents enter tapped ([`vellum_card::FaceDownEffect::CloakShuffledTapped`]). A
 /// manifested permanent remembers that it was ([`Memo::Manifested`]), so it can be turned face
 /// up for its mana cost (see CR 701.40b). Its controller may look at it (see CR 708.5). The
 /// outcome is the permanents put onto the battlefield.

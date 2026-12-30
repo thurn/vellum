@@ -24,8 +24,8 @@ static BLOCKS: Trigger = Trigger::of(
     vellum_card::Subject::AttachedTo,
 );
 
-static REMOVE: Effect = Effect::Keyword(&KeywordEffect::RemoveFromCombatUnblocking(
-    Objects::AttachedTo,
+static REMOVE: Effect = Effect::Keyword(&KeywordEffect::Combat(
+    CombatEffect::RemoveFromCombatUnblocking(Objects::AttachedTo),
 ));
 
 pub static CARD: CardDef =

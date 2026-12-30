@@ -11,7 +11,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::state::Duration;
 
-/// [`KeywordEffect::Detain`](vellum_card::KeywordEffect::Detain): each of the permanents
+/// [`vellum_card::DesignationEffect::Detain`]: each of the permanents
 /// `objects` names is detained ([CR 701.35a]): "Until the next turn of the controller of that
 /// spell or ability, that permanent can’t attack or block and its activated abilities can’t be
 /// activated." One that attacks or blocks already is not removed from combat. The outcome is the

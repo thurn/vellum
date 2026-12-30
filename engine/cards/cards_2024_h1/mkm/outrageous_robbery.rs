@@ -13,10 +13,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::OutrageousRobbery
     .abilities(&[Ability::spell()
         .effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: top_of_library_amount(&target_player(), &Amount::X),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: top_of_library_amount(&target_player(), &Amount::X),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

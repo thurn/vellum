@@ -5,7 +5,7 @@ combat.
   player's life total becomes the number of creatures they control") is done once for each
   of them (CR 119.5, CR 101.4).
 - `GainControlAll` is `Modification::Control` of every permanent the filter matches.
-- `RemoveFromCombat` is `KeywordEffect::RemoveFromCombat` (CR 506.4).
+- `RemoveFromCombat` is `CombatEffect::RemoveFromCombat` (CR 506.4).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ from ..node import Node
 from ..registry import DURATIONS, EFFECTS, FOLDS, duration_key
 from ..targets import target
 
-KEYWORD_EFFECT_USE = "use vellum_card::KeywordEffect;"
+KEYWORD_EFFECT_USE = "use vellum_card::{CombatEffect, KeywordEffect};"
 
 
 # "The highest life total among all players" (Phase's `aggregate`), as the amount of the
@@ -123,7 +123,8 @@ def remove_from_combat(code: Node, build: Build) -> str:
     return targeted(
         build,
         subject,
-        "Effect::Keyword(&KeywordEffect::RemoveFromCombat(" f"{subject.objects}))",
+        "Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat("
+        f"{subject.objects})))",
     )
 
 
@@ -150,7 +151,8 @@ def untap_and_remove(chain: list[Node], build: Build) -> str | None:
     build.uses.add(KEYWORD_EFFECT_USE)
     return (
         "sequence(&[Effect::Untap(this()), "
-        "Effect::Keyword(&KeywordEffect::RemoveFromCombat(this()))])"
+        "Effect::Keyword(&KeywordEffect::Combat("
+        "CombatEffect::RemoveFromCombat(this())))])"
     )
 
 

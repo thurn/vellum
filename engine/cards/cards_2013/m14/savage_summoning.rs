@@ -17,8 +17,8 @@ pub static CARD: CardDef = Printed::SavageSummoning
             what: Governed::Counter(Objects::This),
             when: When::Never,
         }),
-        Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextSpellMayFlash(
-            NextSpellFlash {
+        Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextSpell(
+            NextSpellEffect::NextSpellMayFlash(NextSpellFlash {
                 players: you(),
                 flash: &RuleChange {
                     players: Players::You,
@@ -27,7 +27,7 @@ pub static CARD: CardDef = Printed::SavageSummoning
                 },
                 cant_be_countered: true,
                 enters_with: Some(CounterKind::PlusOne),
-            },
+            }),
         ))),
     ])
     .card();

@@ -20,5 +20,7 @@ pub static CARD: CardDef = Printed::ArchonOfTheTriumvirate
     .keywords(Keywords::FLYING)
     .abilities(&[Ability::triggered(&Trigger::ATTACKS)
         .target(&TargetSpec::up_to(2, TargetKind::Permanent, THEIRS))
-        .effect(&Effect::Keyword(&KeywordEffect::Detain(target())))])
+        .effect(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Detain(target()),
+        )))])
     .card();

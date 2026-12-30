@@ -20,10 +20,12 @@ pub static CARD: CardDef = Printed::ThiefOfSanity
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
             look_at(you(), THEIR_TOP_THREE),
             choose(you(), THEIR_TOP_THREE, Prompt::new(Purpose::Choose).most(1)),
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: those(),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: those(),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

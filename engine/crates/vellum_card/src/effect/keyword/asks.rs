@@ -1,6 +1,6 @@
 //! Whether a keyword's instruction asks a player to choose.
 
-use super::KeywordEffect;
+use super::{CombatEffect, DesignationEffect, FaceDownEffect, KeywordEffect, NextSpellEffect};
 #[cfg(doc)]
 use crate::effect::Effect;
 
@@ -31,7 +31,6 @@ impl KeywordEffect {
             | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Cipher
-            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::Myriad
             | KeywordEffect::Mobilize { .. }
             | KeywordEffect::AuraSwap
@@ -54,54 +53,24 @@ impl KeywordEffect {
             | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::DigBothAndFight { .. }
-            | KeywordEffect::ReselectAttackTarget { .. }
-            | KeywordEffect::ReselectAttackedPlayer(_)
-            | KeywordEffect::MoveAttackers { .. }
-            | KeywordEffect::MoveBlocker { .. }
-            | KeywordEffect::MayMoveBlocker { .. } | KeywordEffect::BecomeAttacking { .. }
             | KeywordEffect::CopyEachAndOfferCast(_)
             // Whether to pay for another look, and the order of the cards.
             | KeywordEffect::LookAgainForLife { .. } => true,
             KeywordEffect::Players(effect) => effect.asks(),
-            KeywordEffect::ExchangeBlockers(_)
-            | KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ShuffleIntoTop { .. }
+            KeywordEffect::ShuffleIntoTop { .. }
             | KeywordEffect::PairedWith(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ManifestShuffled(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::ReturnFaceDownUnder(..)
-            | KeywordEffect::ReturnFaceDownTappedAs(..)
-            | KeywordEffect::PutFaceDownWithNotedName { .. }
-            | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
-            | KeywordEffect::BecomeRenowned(_)
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::IgnoreThis
             | KeywordEffect::MayPayToEnd(_)
-            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
             | KeywordEffect::CombatOnly(_)
             | KeywordEffect::RollPlanarDie
             | KeywordEffect::ReturnConverted(_)
-            | KeywordEffect::Ungoad(_)
-            | KeywordEffect::GoadNamedHere
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
-            | KeywordEffect::EndCombatPhase
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::AttackAfterControl { .. }
-            | KeywordEffect::RemoveFromCombatUnblocking(_)
-            | KeywordEffect::SwapWhatTheyBlock(_)
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
             | KeywordEffect::NoteManaAmountSpent
@@ -112,23 +81,15 @@ impl KeywordEffect {
             | KeywordEffect::GainInExile(_)
             | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::MoveAllCountersOfKind { .. }
             | KeywordEffect::MoveCounters { .. }
             | KeywordEffect::CopyKeywordCounters { .. }
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::NextSpellReduction(_)
-            | KeywordEffect::NextSpellLifeCost
-            | KeywordEffect::NextSpellCascade(_) | KeywordEffect::NextCascadeFor(_) | KeywordEffect::MayPlaneswalk(_) | KeywordEffect::ChaosEnsues
-            | KeywordEffect::NextSpellFree(..)
-            | KeywordEffect::NextSpellHasStorm(..)
-            | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::MayPlaneswalk(_)
+            | KeywordEffect::ChaosEnsues
             | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::ExileOnResolve(_)
-            | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
@@ -139,6 +100,85 @@ impl KeywordEffect {
             | KeywordEffect::FightPairedTokens { .. }
             | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::ExileAndGrantCombatCast { .. } => false,
+            KeywordEffect::FaceDown(effect) => effect.asks(),
+            KeywordEffect::Combat(effect) => effect.asks(),
+            KeywordEffect::NextSpell(effect) => effect.asks(),
+            KeywordEffect::Designation(effect) => effect.asks(),
+        }
+    }
+}
+
+impl FaceDownEffect {
+    /// Whether carrying it out may ask a player to choose ([`KeywordEffect::asks`]).
+    pub(super) const fn asks(&self) -> bool {
+        match self {
+            FaceDownEffect::MayCastCopyWithNotedName => true,
+            FaceDownEffect::ExileFaceDown(_)
+            | FaceDownEffect::ExileFaceDownLinked(_)
+            | FaceDownEffect::ExileFaceDownSeenBy { .. }
+            | FaceDownEffect::ExileFaceDownLinkedSeenBy { .. }
+            | FaceDownEffect::CloakShuffled(_)
+            | FaceDownEffect::CloakShuffledTapped(_)
+            | FaceDownEffect::ManifestShuffled(_)
+            | FaceDownEffect::ReturnFaceDown(_)
+            | FaceDownEffect::ReturnFaceDownUnder(..)
+            | FaceDownEffect::ReturnFaceDownTappedAs(..)
+            | FaceDownEffect::PutFaceDownWithNotedName { .. }
+            | FaceDownEffect::ReturnFaceDownLand { .. }
+            | FaceDownEffect::TurnFaceDownAs(..) => false,
+        }
+    }
+}
+
+impl CombatEffect {
+    /// Whether carrying it out may ask a player to choose ([`KeywordEffect::asks`]).
+    pub(super) const fn asks(&self) -> bool {
+        match self {
+            CombatEffect::ReselectAttackTarget { .. }
+            | CombatEffect::ReselectAttackedPlayer(_)
+            | CombatEffect::MoveAttackers { .. }
+            | CombatEffect::MoveBlocker { .. }
+            | CombatEffect::MayMoveBlocker { .. }
+            | CombatEffect::BecomeAttacking { .. } => true,
+            CombatEffect::ExchangeBlockers(_)
+            | CombatEffect::EndCombatPhase
+            | CombatEffect::RemoveFromCombat(_)
+            | CombatEffect::AttackAfterControl { .. }
+            | CombatEffect::RemoveFromCombatUnblocking(_)
+            | CombatEffect::SwapWhatTheyBlock(_) => false,
+        }
+    }
+}
+
+impl NextSpellEffect {
+    /// Whether carrying it out may ask a player to choose ([`KeywordEffect::asks`]).
+    pub(super) const fn asks(&self) -> bool {
+        match self {
+            NextSpellEffect::NextSpellCantBeCountered(_)
+            | NextSpellEffect::NextSpellHas(..)
+            | NextSpellEffect::NextSpellCostsLess(..)
+            | NextSpellEffect::NextSpellReduction(_)
+            | NextSpellEffect::NextSpellLifeCost
+            | NextSpellEffect::NextSpellCascade(_)
+            | NextSpellEffect::NextCascadeFor(_)
+            | NextSpellEffect::NextSpellFree(..)
+            | NextSpellEffect::NextSpellHasStorm(..)
+            | NextSpellEffect::NextSpellMayFlash(_) => false,
+        }
+    }
+}
+
+impl DesignationEffect {
+    /// Whether carrying it out may ask a player to choose ([`KeywordEffect::asks`]).
+    pub(super) const fn asks(&self) -> bool {
+        match self {
+            DesignationEffect::BecomeRenowned(_)
+            | DesignationEffect::Suspect(_)
+            | DesignationEffect::Detain(_)
+            | DesignationEffect::Unsuspect(_)
+            | DesignationEffect::Ungoad(_)
+            | DesignationEffect::GoadNamedHere
+            | DesignationEffect::BecomeSaddled(_) => false,
         }
     }
 }

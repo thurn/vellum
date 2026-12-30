@@ -1,7 +1,7 @@
 //! Applying reductions, life-for-mana-value alternative costs, and cascade to the next matching
-//! spell this turn ([`vellum_card::KeywordEffect::NextSpellReduction`],
-//! [`vellum_card::KeywordEffect::NextSpellLifeCost`],
-//! [`vellum_card::KeywordEffect::NextSpellCascade`]), plus immediate life-for-mana-value cast
+//! spell this turn ([`vellum_card::NextSpellEffect::NextSpellReduction`],
+//! [`vellum_card::NextSpellEffect::NextSpellLifeCost`],
+//! [`vellum_card::NextSpellEffect::NextSpellCascade`]), plus immediate life-for-mana-value cast
 //! offers ([`vellum_card::CastTerms::pay_life_mana_value`]).
 //!
 //! [CR 118.9](https://yawgatog.com/resources/magic-rules/#R1189): "An alternative cost is a cost

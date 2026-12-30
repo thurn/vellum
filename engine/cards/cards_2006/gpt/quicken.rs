@@ -12,16 +12,18 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Quicken
     .abilities(&[Ability::spell().effect(&sequence(&[
-        Effect::Keyword(&KeywordEffect::NextSpellMayFlash(NextSpellFlash {
-            players: you(),
-            flash: &RuleChange {
-                players: Players::You,
-                what: Governed::CastSpells(Filter::Types(Types::SORCERY)),
-                when: When::AsInstant,
-            },
-            cant_be_countered: false,
-            enters_with: None,
-        })),
+        Effect::Keyword(&KeywordEffect::NextSpell(
+            NextSpellEffect::NextSpellMayFlash(NextSpellFlash {
+                players: you(),
+                flash: &RuleChange {
+                    players: Players::You,
+                    what: Governed::CastSpells(Filter::Types(Types::SORCERY)),
+                    when: When::AsInstant,
+                },
+                cant_be_countered: false,
+                enters_with: None,
+            }),
+        )),
         draw(you(), 1),
     ]))])
     .card();

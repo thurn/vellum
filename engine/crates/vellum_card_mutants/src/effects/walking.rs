@@ -252,7 +252,7 @@ pub(super) fn record(effect: &Effect, neighbours: &[(Kind, String, Effect)]) {
         // An empty sequence ([`Effect::NOTHING`]) is the body of an ability that does nothing
         // as it resolves, such as a static ability's, and no instruction.
         Effect::Sequence([]) => {}
-        Effect::Keyword(keyword) => noted("KeywordEffect", keyword, found),
+        Effect::Keyword(keyword) => noted("KeywordEffect", &keyword.named(), found),
         _ => noted("Effect", effect, found),
     }
     // A changed amount or player says nothing about the condition of the same instruction.

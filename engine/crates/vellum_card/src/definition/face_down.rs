@@ -5,7 +5,7 @@ use crate::ability::Ability;
 use crate::characteristics::{Subtype, Subtypes, Types};
 use crate::continuous::Replacement;
 use crate::cost::Cost;
-use crate::effect::{Effect, FaceDownWay, KeywordEffect};
+use crate::effect::{Effect, FaceDownEffect, FaceDownWay, KeywordEffect};
 use crate::mana::ManaCost;
 use crate::trigger::Trigger;
 use crate::words::SubtypeWords;
@@ -59,7 +59,7 @@ const fn face_down_land(subtype: Subtype) -> Face {
 }
 
 /// What a card is that an effect put onto the battlefield face down as a basic land
-/// ([`crate::KeywordEffect::ReturnFaceDownLand`]), in [`crate::BasicLandTypes::SUBTYPES`] order:
+/// ([`crate::FaceDownEffect::ReturnFaceDownLand`]), in [`crate::BasicLandTypes::SUBTYPES`] order:
 /// Plains, Island, Swamp, Mountain, Forest ([CR 708.2a]). Each has only the land card type, the
 /// one basic land subtype, and the intrinsic mana ability that subtype grants (CR 305.6).
 ///
@@ -145,8 +145,9 @@ pub static FACE_DOWN_SPECS: [Face; 1] = [Face {
     power: Some(3),
     toughness: Some(3),
     abilities: &[
-        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
-            .effect(&Effect::Keyword(&KeywordEffect::MayCastCopyWithNotedName)),
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::Keyword(
+            &KeywordEffect::FaceDown(FaceDownEffect::MayCastCopyWithNotedName),
+        )),
         Ability::replacing(&Replacement::THIS_LEAVES_EXILED),
     ],
     ..Face::EMPTY

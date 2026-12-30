@@ -5,37 +5,45 @@
 //! so that adding a variant touches this file, its rendering and its interpreter only.
 
 mod asks;
+mod combat;
 mod created;
+mod designation;
 mod does;
 pub(super) mod each_player;
+mod face_down;
 mod helpers;
 mod jace;
 mod malformed;
 mod next_resolve;
+mod next_spell;
 mod operands;
 mod placed;
 mod started;
 mod subject;
 mod upkeep;
 
+pub use combat::CombatEffect;
+pub use designation::DesignationEffect;
+pub use face_down::FaceDownEffect;
 pub use helpers::CHOOSE_SECTOR;
 pub use jace::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
+pub use next_spell::NextSpellEffect;
 pub use upkeep::{UpkeepAction, UpkeepLimit};
 
 use crate::CardDef;
-use crate::characteristics::{Keywords, Subtype};
+use crate::characteristics::Keywords;
 use crate::counter::CounterKind;
 #[cfg(doc)]
 use crate::effect::Effect;
-use crate::effect::{Amount, AnteEffect, Arrival, FaceDownWay, NextTime, Objects, Players};
+use crate::effect::{Amount, AnteEffect, Arrival, NextTime, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
-/// populate, incubate, investigate, endure, creating a token attached to an object, face-down exile, becoming
-/// renowned, pairing, suspecting, harnessing, gaining suspend and beholding. And one that few
-/// cards say, kept here so that [`Effect`] has no arm for it: protecting a player's next spell.
+/// populate, incubate, investigate, endure, creating a token attached to an object, pairing,
+/// harnessing, gaining suspend and beholding. Four families of instructions have an enum of their
+/// own: [`FaceDownEffect`], [`CombatEffect`], [`NextSpellEffect`] and [`DesignationEffect`].
 #[derive(Clone, Copy, Debug)]
 pub enum KeywordEffect {
     /// "[Player] discards all [filter] cards with the same name as another card in their hand."
@@ -61,68 +69,6 @@ pub enum KeywordEffect {
     /// instruction resolves, and puts `count` +1/+1 counters on it. The choice is not a
     /// target. Sandsteppe Scavenger, Abzan Skycaptain, Dromoka's Gift.
     Bolster { player: Players, count: Amount },
-    /// "Exile [cards] face down" (see CR 406.3). Nobody may look at them for it, and only a player
-    /// who knew a card before it moved still knows it, as the owner of one from their hand or the
-    /// player who searched for it does.
-    ExileFaceDown(Objects),
-    /// "Exile [cards] face down", linked to the object whose ability it is, whose other abilities
-    /// find them among "the cards exiled with this" ([`Objects::ExiledWithThis`]). No player looks
-    /// at them ([CR 406.3]): "Cards “exiled face down” can’t be examined by any player except when
-    /// instructions allow it." Once the source has left, the cards are linked to nothing
-    /// ([CR 607.2a]): the other ability "refers only to cards in the exile zone that were put there
-    /// as a result of an instruction to exile them in the first ability." Connecting the Dots.
-    ///
-    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
-    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
-    ExileFaceDownLinked(Objects),
-    /// "[Player] exiles [cards] face down", of cards that `viewer` "may look at ... for as long as
-    /// they remain exiled" ([CR 406.3]): "once a player is allowed to look at a card exiled face
-    /// down, that player may continue to look at that card until it leaves the exile zone". No one
-    /// else may, the player whose cards they are among them. The outcome is the cards that are in
-    /// exile. Outrageous Robbery.
-    ///
-    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
-    ExileFaceDownSeenBy { cards: Objects, viewer: Players },
-    /// "Exile [cards] face down. You may look at that card for as long as it remains exiled.":
-    /// [`KeywordEffect::ExileFaceDownLinked`], for cards that `viewer` may look at as
-    /// [`KeywordEffect::ExileFaceDownSeenBy`] says. Jacob Hauken, Inspector and the permanent it
-    /// transforms into each say it, and what either exiled stays linked to the one permanent
-    /// ([CR 712.15]): "When a double-faced permanent transforms or converts, it doesn't become a
-    /// new object."
-    ///
-    /// [CR 712.15]: https://yawgatog.com/resources/magic-rules/#R71215
-    ExileFaceDownLinkedSeenBy { cards: Objects, viewer: Players },
-    /// "Exile [permanents] in a face-down pile, shuffle that pile, then cloak them"
-    /// ([CR 701.24a]): "To shuffle a library or a face-down pile of cards, randomize the cards
-    /// within it so that no player knows their order." So no opponent can tell which cloaked
-    /// creature is which card. A token exiled this way does not come back ([CR 111.8]). The
-    /// outcome is the permanents cloaked. Expose the Culprit.
-    ///
-    /// [CR 111.8]: https://yawgatog.com/resources/magic-rules/#R1118
-    /// [CR 701.24a]: https://yawgatog.com/resources/magic-rules/#R70124a
-    CloakShuffled(Objects),
-    /// [`KeywordEffect::CloakShuffled`] followed by "They enter tapped." ([CR 614.1c]): the
-    /// permanents cloaked enter tapped. Become Anonymous.
-    ///
-    /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
-    CloakShuffledTapped(Objects),
-    /// "Exile these objects face down, shuffle that pile and manifest its cards": as
-    /// [`KeywordEffect::CloakShuffled`], but the cards are manifested, so they have no ward
-    /// ([CR 701.40a]): "It becomes a 2/2 face-down creature card with no text, no name, no
-    /// subtypes, and no mana cost." A card exiled this way is one that reached exile, so a token
-    /// and a card a replacement effect put elsewhere stay where they are. The outcome is the
-    /// permanents manifested. Ghastly Conscription.
-    ///
-    /// [CR 701.40a]: https://yawgatog.com/resources/magic-rules/#R70140a
-    ManifestShuffled(Objects),
-    /// "Detain [permanents]" ([CR 701.35a]): "Certain spells and abilities can detain a
-    /// permanent. Until the next turn of the controller of that spell or ability, that permanent
-    /// can’t attack or block and its activated abilities can’t be activated." One that attacks or
-    /// blocks already goes on doing so. It starts [`crate::DETAINED`] on each. The outcome is the
-    /// permanents detained. Tax Collector.
-    ///
-    /// [CR 701.35a]: https://yawgatog.com/resources/magic-rules/#R70135a
-    Detain(Objects),
     /// "If [from] has [keyword] and [to] doesn't, put a [keyword] counter on [to]. Do the same
     /// for [the other keywords]": each keyword of `keywords` that has a keyword counter is
     /// compared, and the counters are put together ([CR 122.1b]): "A keyword counter on a
@@ -152,48 +98,6 @@ pub enum KeywordEffect {
     ///
     /// [CR 116.2c]: https://yawgatog.com/resources/magic-rules/#R1162c
     MayPayToEnd(&'static crate::RuleChange),
-    /// "Return [cards] to the battlefield face down under their owners' control" ([CR 708.3]):
-    /// "Objects that are put onto the battlefield face down are turned face down before they enter
-    /// the battlefield". Each is a 2/2 creature that was neither manifested nor cloaked, so it has
-    /// no ward and can't be turned face up for its mana cost. The outcome is the permanents
-    /// returned. Yarus, Roar of the Old Gods.
-    ///
-    /// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
-    ReturnFaceDown(Objects),
-    /// "Return [cards] to the battlefield face down under [player's] control":
-    /// [`KeywordEffect::ReturnFaceDown`], under the control of the one player named and not of
-    /// their owners. Ashcloud Phoenix.
-    ReturnFaceDownUnder(Objects, Players),
-    /// "Return [cards] to the battlefield under [player's] control face down and tapped. It's a
-    /// 2/2 [subtype] artifact creature", as on Missy. They enter tapped, with the face the way
-    /// names, which lists their characteristics (CR 708.2a). Only a way whose cards enter
-    /// together, neither manifested nor cloaked, is well-formed.
-    ReturnFaceDownTappedAs(Objects, Players, super::FaceDownWay),
-    /// "Note the name of [card] and put it onto the battlefield face down", under your control, with
-    /// the face `way` names. The permanent remembers the name for its ability with
-    /// [`KeywordEffect::MayCastCopyWithNotedName`] (see CR 607.2d). Magar of the Magic Strings.
-    PutFaceDownWithNotedName { objects: Objects, way: FaceDownWay },
-    /// "You may create a copy of the card with the noted name. You may cast the copy without paying
-    /// its mana cost." A permanent with no noted name, such as a copy, does nothing.
-    MayCastCopyWithNotedName,
-    /// "Return [cards] to the battlefield face down under their owners' control. They're [subtype]
-    /// lands" ([CR 708.2a], [CR 708.3]): each enters face down with only the land card type and
-    /// `subtype` as its sole subtype, no name, no colors, no mana cost and no other abilities
-    /// beyond the basic land type's intrinsic mana ability (CR 305.6). Not manifested, so it can't
-    /// be turned face up for its mana cost. Yedora, Grave Gardener.
-    ///
-    /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
-    /// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
-    ReturnFaceDownLand { cards: Objects, subtype: Subtype },
-    /// "Turn [permanents] face down. They're [what the way lists]": [`Effect::TurnFaceDown`] with
-    /// the characteristics of [`FaceDownWay::face`] in place of a plain 2/2's ([CR 708.2a]): "If a
-    /// face-up permanent is turned face down by a spell or ability that doesn't list any
-    /// characteristics for that object, it becomes a 2/2 face-down creature with no text, no name,
-    /// no subtypes, and no mana cost." The way is one that is no keyword action
-    /// ([`FaceDownWay::enter_together`]). Cyber Conversion.
-    ///
-    /// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
-    TurnFaceDownAs(Objects, FaceDownWay),
     /// Cumulative upkeep whose cost is an action ([CR 702.24a]).
     ///
     /// [CR 702.24a]: https://yawgatog.com/resources/magic-rules/#R70224a
@@ -336,15 +240,6 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.59a]: https://yawgatog.com/resources/magic-rules/#R70259a
     Recover,
-    /// "[Permanents] become renowned" ([CR 702.112b]): "Renowned is a designation that has no
-    /// rules meaning other than to act as a marker that the renown ability and other spells and
-    /// abilities can identify. Only permanents can be or become renowned." An object that is
-    /// not on the battlefield is not affected, and a renowned permanent stays so until it
-    /// leaves. Renown's instruction ([`crate::Ability::renown`]): Topan Freeblade, Consul's
-    /// Lieutenant, Rhox Maulers.
-    ///
-    /// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
-    BecomeRenowned(Objects),
     /// "Pair this creature with [creature]" (soulbond, [CR 702.95a]): the creature the
     /// ability is on and one of `with` become paired, while both are still unpaired creatures
     /// on the battlefield under the ability controller's control ([CR 702.95c]). With
@@ -367,129 +262,6 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.68a]: https://yawgatog.com/resources/magic-rules/#R70168a
     Blight { player: Players, count: Amount },
-    /// "[Permanents] become saddled until end of turn" ([CR 702.171b]): "Saddled is a
-    /// designation that has no rules meaning other than to act as a marker that spells and
-    /// abilities can identify. Only permanents can be or become saddled. Once a permanent has
-    /// become saddled, it stays saddled until the end of the turn or it leaves the battlefield.
-    /// Being saddled is not a part of the permanent's copiable values." Saddle's effect
-    /// ([`crate::Ability::saddle`]): Caustic Bronco, Guardian Sunmare, District Mascot.
-    ///
-    /// [CR 702.171b]: https://yawgatog.com/resources/magic-rules/#R702171b
-    BecomeSaddled(Objects),
-    /// "Suspect [creatures]" ([CR 701.60a]): "That creature becomes suspected until it leaves the
-    /// battlefield or until a spell or ability causes it to no longer be suspected." A suspected
-    /// creature has [`crate::SUSPECTED_KEYWORDS`], and one that is suspected already is not affected
-    /// ([CR 701.60d]). J. Jonah Jameson.
-    ///
-    /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
-    /// [CR 701.60d]: https://yawgatog.com/resources/magic-rules/#R70160d
-    Suspect(Objects),
-    /// "[Creatures] are no longer suspected" ([CR 701.60a]): "That creature becomes suspected until
-    /// it leaves the battlefield or until a spell or ability causes it to no longer be suspected."
-    /// It loses what being suspected gave it, and keeps menace or "can’t block" from anything else.
-    /// One that isn't suspected is not affected. "If you do" after it asks whether any creature
-    /// stopped being suspected. Absolving Lammasu, Eliminate the Impossible.
-    ///
-    /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
-    Unsuspect(Objects),
-    /// "[Creatures] are no longer goaded": it ends each goad that [`Effect::Goad`] started on
-    /// them, whichever players goaded them ([CR 701.15a]): "Until the next turn of the controller
-    /// of that spell or ability, that creature is goaded." An effect that says itself for how long
-    /// a creature is goaded, and a static ability that says it is, go on, so a creature they are
-    /// about is still goaded. One that isn't goaded is not affected. Serene Sleuth.
-    ///
-    /// [CR 701.15a]: https://yawgatog.com/resources/magic-rules/#R70115a
-    Ungoad(Objects),
-    /// "Goad all creatures with a name chosen for this" ([CR 701.15a]): each creature on the
-    /// battlefield, whoever controls it, that has any of the card names chosen for the source, those
-    /// that [`Effect::LinkChosen`] kept for it and the one this resolution chose. A source that has
-    /// left is read as it was. Day of the Moon.
-    ///
-    /// [CR 701.15a]: https://yawgatog.com/resources/magic-rules/#R70115a
-    GoadNamedHere,
-    /// "Remove [objects] from combat" ([CR 506.4]): "A creature that’s removed from combat stops
-    /// being an attacking, blocking, blocked, and/or unblocked creature." It deals no combat
-    /// damage from then on, and what blocked it stays blocking. It stays tapped or untapped
-    /// ([CR 506.4b]). Reconnaissance.
-    ///
-    /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
-    /// [CR 506.4b]: https://yawgatog.com/resources/magic-rules/#R5064b
-    RemoveFromCombat(Objects),
-    /// "Remove [a blocking creature] from combat, and creatures it was blocking that had become
-    /// blocked by only that creature this combat become unblocked." A removed blocker would
-    /// otherwise leave them blocked ([CR 509.1h]): "A creature remains blocked even if all the
-    /// creatures blocking it are removed from combat." One that isn't blocking is only removed.
-    /// Imprison.
-    ///
-    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
-    RemoveFromCombatUnblocking(Objects),
-    /// "If each of those creatures could block all creatures that the other is blocking, remove both
-    /// of them from combat. Each one then blocks all creatures the other was blocking." Of exactly
-    /// two blocking creatures; of any other number nothing happens. Being tapped, evasion,
-    /// protection and the number of creatures one may block count, and costs to block don't. The
-    /// attackers stay blocked, and the two block anew: abilities that trigger as they block, or as
-    /// a creature blocks an attacker, trigger again (see [CR 509.3a], see [CR 509.3d]), and those of
-    /// "becomes blocked" don't (see [CR 509.3c]). One whose counterpart's attackers have all left
-    /// combat blocks nothing and is only removed. Sorrow's Path.
-    ///
-    /// [CR 509.3a]: https://yawgatog.com/resources/magic-rules/#R5093a
-    /// [CR 509.3c]: https://yawgatog.com/resources/magic-rules/#R5093c
-    /// [CR 509.3d]: https://yawgatog.com/resources/magic-rules/#R5093d
-    SwapWhatTheyBlock(Objects),
-    /// Remove a blocking creature from combat, unblocking attackers no other creature blocked
-    /// this combat, then have it block an attacking creature of your choice (see CR 509.1h, 509.3c).
-    MoveBlocker { blocker: Objects },
-    /// "Remove [a creature] from combat. Creatures it was blocking that had become blocked by only
-    /// that creature this combat become unblocked. You may have it block an attacking creature of
-    /// your choice." [`KeywordEffect::MoveBlocker`] with the new block optional. False Orders.
-    MayMoveBlocker { blocker: Objects },
-    /// "Choose a player or planeswalker [with] is attacking. [Objects] is attacking that player or
-    /// planeswalker": it never attacked, so nothing triggers on it (see CR 508.4). Tahngarth.
-    BecomeAttacking { objects: Objects, with: Players },
-    /// Of two blocked attacking creatures: "If each of those creatures could be blocked by all
-    /// creatures that the other is blocked by, each creature that's blocking exactly one of those
-    /// attacking creatures stops blocking it and is blocking the other attacking creature." The
-    /// restrictions that a declaration checks ([CR 509.1b]) say what could be blocked, and if any
-    /// of them forbids one of the new blocks nothing moves. Both creatures stay blocked, even one
-    /// that nothing blocks any more ([CR 509.1h]), and nothing "blocks" or "becomes blocked" again.
-    /// Without two such creatures, as when a target has become illegal, it does nothing. General
-    /// Jarkeld.
-    ///
-    /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
-    /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
-    ExchangeBlockers(Objects),
-    /// "End the combat phase" ([CR 725.2]): exile every spell and ability on the stack, this one
-    /// too, remove all creatures from combat and go straight to the next phase, so nothing after
-    /// it happens and no "at end of combat" ability triggers. Outside a combat phase it does
-    /// nothing ([CR 725.2g]). Merciful Mandate.
-    ///
-    /// [CR 725.2]: https://yawgatog.com/resources/magic-rules/#R7252
-    /// [CR 725.2g]: https://yawgatog.com/resources/magic-rules/#R7252g
-    EndCombatPhase,
-    /// "Reselect which player or permanent [attackers] is attacking", one by one (see CR 508.7),
-    /// or "you may reselect" if `optional`. Tuvok, Chief Tactical Officer.
-    ReselectAttackTarget { attackers: Objects, optional: bool },
-    /// "You may reselect which player [attackers] is attacking": among its controller's
-    /// opponents, never a planeswalker or a battle (see CR 508.7). Capricopian.
-    ReselectAttackedPlayer(Objects),
-    /// "[attackers] are now attacking [player]", with no choice and no new declaration (see CR
-    /// 508.7). One whose controller can't attack that player keeps what it attacks. Portal
-    /// Manipulator.
-    MoveAttackers { attackers: Objects, player: Players },
-    /// "If you gain control of a creature this way, tap it, and it's attacking that player": the
-    /// instruction after the one that has the ability's controller gain control of `creatures`. One
-    /// they don't control now is not affected. One they do is tapped, and attacks `player`
-    /// themselves, never a planeswalker of theirs ([CR 508.4]): "if an effect states that a creature
-    /// is attacking, its controller chooses which defending player ... it's attacking (unless the
-    /// effect has already specified). Such creatures are “attacking” but, for the purposes of
-    /// trigger events and effects, they never “attacked.”" Defender, summoning sickness and costs
-    /// to attack don't matter ([CR 508.4c]). `player` controlled the creatures until
-    /// then, so when that is the ability's controller, as of a copy, nothing is gained or tapped. The
-    /// outcome is the creatures gained. Midnight Crusader Shuttle.
-    ///
-    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
-    /// [CR 508.4c]: https://yawgatog.com/resources/magic-rules/#R5084c
-    AttackAfterControl { creatures: Objects, player: Players },
     /// Repeat the indexed delayed trigger for this object this turn. As with
     /// [`Effect::Delay`], the trigger carries the object. Each hit supplies its own amount.
     RepeatDamageWatch(Objects, u8),
@@ -576,59 +348,9 @@ pub enum KeywordEffect {
         kind: CounterKind,
         count: super::Amount,
     },
-    /// "The next spell [player] casts this turn can't be countered": a mark on the player until
-    /// end of turn, which the next spell they cast takes with it as it becomes cast
-    /// ([CR 601.2i]), so that the spell is under [`crate::CANT_BE_COUNTERED`]. A copy of a spell
-    /// is not cast, so it takes no mark. Mistrise Village.
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
-    NextSpellCantBeCountered(Players),
     /// "[Spell] can't be countered": puts each spell among the objects under
     /// [`crate::CANT_BE_COUNTERED`] until it leaves the stack. Vexing Shusher.
     CantBeCountered(Objects),
-    /// "The next spell [player] casts this turn has improvise" (or delve, or convoke): until end
-    /// of turn or until they cast a spell, the player is under the rule change of
-    /// [`crate::NEXT_SPELL_HAS`] for the keyword, so that it applies while that spell is paid
-    /// for. It ends as the spell becomes cast, whether or not the spell used it
-    /// ([CR 611.2f]): such effects "begin to apply at the time that player next puts an
-    /// appropriate spell on the stack". A copy of a spell is not cast. The keywords are one of
-    /// those three alone. Archway of Innovation.
-    ///
-    /// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f
-    NextSpellHas(Players, Keywords),
-    /// "The next spell [player] casts this turn costs {N} less to cast": until end of turn or until
-    /// they cast a spell, the player is under the rule change of
-    /// [`crate::NEXT_SPELL_COSTS_LESS`] for N, so that it is among the reductions of that spell's
-    /// total cost ([CR 601.2f]). It ends as the spell becomes cast, whether or not the spell had
-    /// generic mana to reduce. Two such effects both reduce the same spell. A copy of a spell is
-    /// not cast. Peerless Samurai.
-    ///
-    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-    NextSpellCostsLess(Players, u8),
-    /// "The next [kind of] spell [player] casts this turn can be cast as though it had flash", and
-    /// what else is said of that spell ([`super::NextSpellFlash`]). Quicken, Savage Summoning.
-    NextSpellMayFlash(super::NextSpellFlash),
-    /// "The next [kind of] spell [player] casts this turn can be cast without paying its mana cost"
-    /// ([CR 118.9]), of a [`crate::RuleChange::cast_without_paying`] for "you" from any zone, which
-    /// says the kind of spell ([`super::free_spells`]). Until end of turn, or until that spell
-    /// becomes cast, the player is under the rule change. The spell ends it even if its mana cost
-    /// was paid ([CR 611.2f]), and one of another kind leaves it. World War Hulk. The rule change may
-    /// name spells "of the chosen type", a card type its source chose as it entered
-    /// ([`super::names_chosen_card_type`]): Apex Observatory.
-    ///
-    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
-    /// [CR 611.2f]: https://yawgatog.com/resources/magic-rules/#R6112f
-    NextSpellFree(Players, &'static crate::RuleChange),
-    /// Give the next matching spell this turn one instance of storm as it is cast ([`super::storm_spells`]).
-    NextSpellHasStorm(Players, &'static crate::RuleChange),
-    /// Reduce the next spell's generic cost this turn by the resolved amount.
-    NextSpellReduction(Amount),
-    /// Offer life equal to mana value instead of the next spell's mana cost this turn.
-    NextSpellLifeCost,
-    /// Give the next matching spell cascade this turn.
-    NextSpellCascade(Filter),
-    /// Give the next spell that player casts this turn cascade.
-    NextCascadeFor(Players),
     /// The planar controller may planeswalk in Planechase (CR 701.31a).
     MayPlaneswalk(Players),
     /// Dispatch chaos for applicable planes (CR 311.7).
@@ -857,4 +579,15 @@ pub enum KeywordEffect {
     /// "Choose [keyword] or [keyword] at random. [Objects] gains that ability until end of turn."
     /// Blitzwing, Adaptive Assailant.
     ModifyAtRandom(super::ByChoice),
+    /// An instruction that exiles cards face down, or puts or turns permanents face down
+    /// ([`FaceDownEffect`]).
+    FaceDown(FaceDownEffect),
+    /// An instruction that changes which creatures attack or block, or ends the combat phase
+    /// ([`CombatEffect`]).
+    Combat(CombatEffect),
+    /// An instruction about the next spell a player casts this turn ([`NextSpellEffect`]).
+    NextSpell(NextSpellEffect),
+    /// An instruction that gives permanents a designation, such as suspected or goaded, or ends
+    /// one ([`DesignationEffect`]).
+    Designation(DesignationEffect),
 }

@@ -25,11 +25,12 @@ const ATTACKS_ALONE: Trigger = Trigger::attacks_alone(
     Players::You,
 );
 
-pub static CARD: CardDef = Printed::PeerlessSamurai
-    .keywords(Keywords::MENACE)
-    .abilities(
-        &[Ability::triggered(&ATTACKS_ALONE).effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellCostsLess(you(), 1),
-        ))],
-    )
-    .card();
+pub static CARD: CardDef =
+    Printed::PeerlessSamurai
+        .keywords(Keywords::MENACE)
+        .abilities(
+            &[Ability::triggered(&ATTACKS_ALONE).effect(&Effect::Keyword(
+                &KeywordEffect::NextSpell(NextSpellEffect::NextSpellCostsLess(you(), 1)),
+            ))],
+        )
+        .card();

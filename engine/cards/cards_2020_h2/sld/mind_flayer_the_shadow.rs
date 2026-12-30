@@ -32,10 +32,12 @@ pub static CARD: CardDef = Printed::MindFlayerTheShadow
             modifications: &[Modification::RemoveTypes(Types::CREATURE)],
         }),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: bottom_of_library(&Players::EachOpponent, &Amount::Fixed(1)),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: bottom_of_library(&Players::EachOpponent, &Amount::Fixed(1)),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

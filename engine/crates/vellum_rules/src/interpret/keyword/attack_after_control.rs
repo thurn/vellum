@@ -1,5 +1,5 @@
 //! Tapping a creature that the instruction before gave the ability's controller, and having it
-//! attack a player ([`vellum_card::KeywordEffect::AttackAfterControl`]).
+//! attack a player ([`vellum_card::CombatEffect::AttackAfterControl`]).
 //!
 //! Implements: none. States an attack as CR 508.4 says, which `zones::arrival` declares.
 
@@ -13,7 +13,7 @@ use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 
-/// [`vellum_card::KeywordEffect::AttackAfterControl`]: taps each of `creatures` that the ability's
+/// [`vellum_card::CombatEffect::AttackAfterControl`]: taps each of `creatures` that the ability's
 /// controller controls now, and has it attack `player` (see [CR 508.4]): "if an effect states that a
 /// creature is attacking, its controller chooses which defending player, planeswalker a defending
 /// player controls, or battle a defending player protects it's attacking (unless the effect has

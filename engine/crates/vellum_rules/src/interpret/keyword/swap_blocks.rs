@@ -1,5 +1,5 @@
 //! Two blocking creatures that exchange what they block
-//! ([`vellum_card::KeywordEffect::SwapWhatTheyBlock`]).
+//! ([`vellum_card::CombatEffect::SwapWhatTheyBlock`]).
 //!
 //! Implements: none. Uses the combat module's rules of who may block what (see CR 509.1a, CR 509.1b).
 
@@ -14,7 +14,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::state::{CombatRole, State};
 use crate::table::GameTable;
 
-/// [`vellum_card::KeywordEffect::SwapWhatTheyBlock`]: if each of the two creatures `objects` names
+/// [`vellum_card::CombatEffect::SwapWhatTheyBlock`]: if each of the two creatures `objects` names
 /// could block all that the other blocks, both are removed from combat, and each then blocks what the
 /// other did ([`combat::undeclared::block_again`]). Otherwise nothing happens, and so it is if one of
 /// the two targets has become illegal, which leaves one creature here (see [CR 608.2b]). The outcome

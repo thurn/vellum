@@ -17,7 +17,7 @@ use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::stack::trigger;
 use vellum_kernel::memos::ObjectMarks;
 
-/// [`KeywordEffect::BecomeRenowned`](vellum_card::KeywordEffect::BecomeRenowned): each of the
+/// [`vellum_card::DesignationEffect::BecomeRenowned`]: each of the
 /// permanents `objects` names becomes renowned ([CR 702.112b]): "Only permanents can be or
 /// become renowned. Once a permanent becomes renowned, it stays renowned until it leaves the
 /// battlefield. Renowned is neither an ability nor part of the permanent’s copiable values." An

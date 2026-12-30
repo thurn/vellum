@@ -17,7 +17,9 @@ pub static CARD: CardDef = Printed::InactionInjunction
             Filter::Whose(&Players::EachOpponent),
         ])))
         .effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::Detain(target())),
+            Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Detain(
+                target(),
+            ))),
             draw(you(), 1),
         ]))])
     .card();

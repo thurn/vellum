@@ -273,11 +273,11 @@ macro_rules! with_first_capabilities {
             GivesSuspend = 166,
             /// An effect is about the next spell a player casts, which ends it: it can't be countered, has
             /// a keyword or storm, costs less or nothing, may be cast as though it had flash or goes to a hand as it resolves
-            /// ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`],
-            /// [`vellum_card::KeywordEffect::NextSpellMayFlash`], [`vellum_card::KeywordEffect::NextSpellFree`],
+            /// ([`vellum_card::NextSpellEffect::NextSpellCantBeCountered`],
+            /// [`vellum_card::NextSpellEffect::NextSpellMayFlash`], [`vellum_card::NextSpellEffect::NextSpellFree`],
             /// [`vellum_card::KeywordEffect::NextResolveToHand`],
-            /// [`vellum_card::KeywordEffect::NextSpellHas`], [`vellum_card::KeywordEffect::NextSpellHasStorm`],
-            /// [`vellum_card::KeywordEffect::NextSpellCostsLess`], [`vellum_card::SpellCost::NextLessBy`],
+            /// [`vellum_card::NextSpellEffect::NextSpellHas`], [`vellum_card::NextSpellEffect::NextSpellHasStorm`],
+            /// [`vellum_card::NextSpellEffect::NextSpellCostsLess`], [`vellum_card::SpellCost::NextLessBy`],
             /// [`vellum_card::SpellCost::NextUndaunted`], [`vellum_card::SpellCost::NextAffinity`]).
             ProtectsNextSpell = 167,
             /// An effect gives a card in a graveyard harmonize

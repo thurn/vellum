@@ -3,7 +3,9 @@
 
 use vellum_card::definition::card;
 use vellum_card::effect::build::{copy_spell, counter, gain_life, target};
-use vellum_card::prelude::{Cost, Effect, Governed, KeywordEffect, Players, RuleChange, When};
+use vellum_card::prelude::{
+    Cost, Effect, Governed, KeywordEffect, NextSpellEffect, Players, RuleChange, When,
+};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -27,8 +29,12 @@ const fn mark(when: When) -> RuleChange {
 }
 static MARK: RuleChange = mark(When::AsUsual);
 static FLASH: RuleChange = mark(When::AsInstant);
-static YOURS: KeywordEffect = KeywordEffect::NextSpellHasStorm(Players::You, &MARK);
-static EACH: KeywordEffect = KeywordEffect::NextSpellHasStorm(Players::EachPlayer, &MARK);
+static YOURS: KeywordEffect =
+    KeywordEffect::NextSpell(NextSpellEffect::NextSpellHasStorm(Players::You, &MARK));
+static EACH: KeywordEffect = KeywordEffect::NextSpell(NextSpellEffect::NextSpellHasStorm(
+    Players::EachPlayer,
+    &MARK,
+));
 
 /// "{0}: The next instant or sorcery spell you cast this turn has storm."
 static MASTER: CardDef = card(

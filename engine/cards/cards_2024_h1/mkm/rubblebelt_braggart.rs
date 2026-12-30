@@ -14,7 +14,9 @@ const NOT_SUSPECTED: Condition = Condition::Is(this(), Filter::Not(&Filter::Susp
 pub static CARD: CardDef = Printed::RubblebeltBraggart
     .abilities(&[whenever_attacks(&may(
         you(),
-        &Effect::Keyword(&KeywordEffect::Suspect(this())),
+        &Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+            this(),
+        ))),
     ))
     .only_if(&NOT_SUSPECTED)])
     .card();

@@ -26,7 +26,7 @@
 use vellum_card::{
     Amount, CANT_BE_COUNTERED, Castings, ChosenKind, CounterKind, Filter, Governed, KeywordEffect,
     Keywords, NEXT_SPELL_COSTS_LESS, NEXT_SPELL_HAS, NEXT_SPELL_LIFE_COST, NEXT_SPELL_REDUCTION,
-    NextSpellFlash, Objects, Players, RuleChange,
+    NextSpellEffect, NextSpellFlash, Objects, Players, RuleChange,
 };
 use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::chosen::{CARD_TYPES, ChosenValue};
@@ -55,7 +55,28 @@ fn protection(t: &GameTable) -> Option<RuleId> {
     t.rule_id(&CANT_BE_COUNTERED)
 }
 
-/// [`KeywordEffect::NextSpellCantBeCountered`](vellum_card::KeywordEffect::NextSpellCantBeCountered):
+/// Carries out one [`NextSpellEffect`], the one that `keyword` holds. The turn store finds a
+/// granted cascade again by the address of `keyword` in its ability.
+pub(super) fn next_spell<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    keyword: &KeywordEffect,
+    effect: NextSpellEffect,
+) -> Result<Outcome<L>, Stop> {
+    match effect {
+        NextSpellEffect::NextSpellCantBeCountered(players) => instruction(run, players),
+        NextSpellEffect::NextSpellHas(players, keyword) => give(run, players, keyword),
+        NextSpellEffect::NextSpellCostsLess(players, less) => costs_less(run, players, less),
+        NextSpellEffect::NextSpellFree(players, rule) => free(run, players, rule),
+        NextSpellEffect::NextSpellMayFlash(next) => may_flash(run, next),
+        NextSpellEffect::NextSpellHasStorm(players, mark) => storm(run, players, mark),
+        NextSpellEffect::NextSpellReduction(amount) => reduction(run, amount),
+        NextSpellEffect::NextSpellLifeCost => life_cost(run),
+        NextSpellEffect::NextSpellCascade(_) => Ok(cascade(run, keyword, Players::You)?),
+        NextSpellEffect::NextCascadeFor(players) => Ok(cascade(run, keyword, players)?),
+    }
+}
+
+/// [`vellum_card::NextSpellEffect::NextSpellCantBeCountered`]:
 /// marks each player `players` names until end of turn. A player who is marked twice still
 /// protects one spell.
 pub(super) fn instruction<L: Layout>(
@@ -102,7 +123,7 @@ pub(super) fn protect_now<L: Layout>(
     Ok(run.outcome())
 }
 
-/// [`KeywordEffect::NextSpellHas`](vellum_card::KeywordEffect::NextSpellHas): each player
+/// [`vellum_card::NextSpellEffect::NextSpellHas`]: each player
 /// `players` names has `keyword` on their next spell this turn.
 pub(super) fn give<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -118,8 +139,8 @@ pub(super) fn give<L: Layout>(
     mark(run, players, |player| Continuous::Rule(player, rule))
 }
 
-/// [`KeywordEffect::NextSpellCostsLess`](vellum_card::KeywordEffect::NextSpellCostsLess): the next spell this turn of each player `players` names
-/// costs `less` generic mana less.
+/// [`vellum_card::NextSpellEffect::NextSpellCostsLess`]: the next spell this turn of each
+/// player `players` names costs `less` generic mana less.
 pub(super) fn costs_less<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
@@ -131,7 +152,7 @@ pub(super) fn costs_less<L: Layout>(
     mark(run, players, |player| Continuous::Rule(player, rule))
 }
 
-/// [`KeywordEffect::NextSpellReduction`]: reduces the controller's next spell this turn by the
+/// [`NextSpellEffect::NextSpellReduction`]: reduces the controller's next spell this turn by the
 /// resolved generic amount (see CR 601.2f, see CR 611.2a), with no cap at five.
 pub(super) fn reduction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -152,7 +173,7 @@ pub(super) fn reduction<L: Layout>(
 /// The nonzero number of a mark for paying life equal to mana value on the next spell.
 const LIFE_COST: u32 = 1;
 
-/// [`KeywordEffect::NextSpellLifeCost`]: offers life equal to mana value instead of the
+/// [`NextSpellEffect::NextSpellLifeCost`]: offers life equal to mana value instead of the
 /// controller's next spell's mana cost this turn (see CR 118.9, see CR 611.2a).
 pub(super) fn life_cost<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
     let rule = (run.game().table)
@@ -163,7 +184,7 @@ pub(super) fn life_cost<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L
     })
 }
 
-/// [`KeywordEffect::NextSpellCascade`] and [`KeywordEffect::NextCascadeFor`]: gives the next
+/// [`NextSpellEffect::NextSpellCascade`] and [`NextSpellEffect::NextCascadeFor`]: gives the next
 /// matching spell each player `players` names casts this turn cascade (see CR 702.85a, see
 /// CR 611.2a). Kept in the turn store until a matching spell is cast or the turn ends.
 #[cold]
@@ -281,7 +302,7 @@ fn chosen_by_source<L: Layout>(
     }
 }
 
-/// [`KeywordEffect::NextSpellMayFlash`](vellum_card::KeywordEffect::NextSpellMayFlash): marks each
+/// [`vellum_card::NextSpellEffect::NextSpellMayFlash`]: marks each
 /// player `next` names until end of turn. While the mark lasts, its rule change lets them cast
 /// such a spell any time they could cast an instant, as Vedalken Orrery's does.
 pub(super) fn may_flash<L: Layout>(
@@ -313,7 +334,7 @@ pub(super) fn may_flash<L: Layout>(
     })
 }
 
-/// [`KeywordEffect::NextSpellHasStorm`](vellum_card::KeywordEffect::NextSpellHasStorm): marks each
+/// [`vellum_card::NextSpellEffect::NextSpellHasStorm`]: marks each
 /// player `players` names until end of turn. The next spell they cast that the mark accepts has
 /// storm ([`take_flash`]).
 pub(super) fn storm<L: Layout>(
@@ -368,7 +389,7 @@ fn storm_triggers<L: Layout>(
 /// for every such spell of the turn, which has none.
 const FREE: u32 = 1;
 
-/// [`KeywordEffect::NextSpellFree`](vellum_card::KeywordEffect::NextSpellFree): marks each player
+/// [`vellum_card::NextSpellEffect::NextSpellFree`]: marks each player
 /// `players` names until end of turn. While the mark lasts, its rule change offers them the
 /// alternative cost of no mana for such a spell, as Omniscience's does. For "the next spell ... of the
 /// chosen type" the mark is that of the card type the ability's source chose
@@ -612,7 +633,7 @@ fn apply_flash_riders<L: Layout>(
     Ok(())
 }
 
-/// Consumes each pending [`KeywordEffect::NextSpellCascade`] grant on `player` whose filter
+/// Consumes each pending [`NextSpellEffect::NextSpellCascade`] grant on `player` whose filter
 /// matches `spell`, and enqueues one cascade trigger per grant (see CR 603.2, see CR 702.85a).
 fn take_cascade<L: Layout>(
     s: &mut State<L>,

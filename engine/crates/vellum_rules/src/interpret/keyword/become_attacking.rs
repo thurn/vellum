@@ -1,5 +1,5 @@
 //! A creature on the battlefield that an effect says is attacking
-//! ([`vellum_card::KeywordEffect::BecomeAttacking`]).
+//! ([`vellum_card::CombatEffect::BecomeAttacking`]).
 //!
 //! Implements: none. States an attack as CR 508.4 says, which `zones::arrival` declares.
 
@@ -13,7 +13,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
 use crate::state::AttackTarget;
 
-/// [`vellum_card::KeywordEffect::BecomeAttacking`]: the controller of the spell or ability chooses
+/// [`vellum_card::CombatEffect::BecomeAttacking`]: the controller of the spell or ability chooses
 /// a player or planeswalker that a creature of `with` is attacking now, and each of `objects` is
 /// attacking it. The effect says who chooses, where otherwise the creature's controller would
 /// (see [CR 508.4]): "if an effect states that a creature is attacking, its controller chooses

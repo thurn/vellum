@@ -26,9 +26,8 @@ const RED_OR_GREEN_FREE: RuleChange = RuleChange::cast_without_paying(
 
 pub static CARD: CardDef = Printed::WorldWarHulk
     .abilities(&[
-        Ability::chapter(1).effect(&Effect::Keyword(&KeywordEffect::NextSpellFree(
-            you(),
-            &RED_OR_GREEN_FREE,
+        Ability::chapter(1).effect(&Effect::Keyword(&KeywordEffect::NextSpell(
+            NextSpellEffect::NextSpellFree(you(), &RED_OR_GREEN_FREE),
         ))),
         Ability::chapter(2)
             .target(&TargetSpec::permanent(creature_you_control()))

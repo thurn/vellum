@@ -1,6 +1,6 @@
 //! The player who does what an instruction of a keyword says.
 
-use super::KeywordEffect;
+use super::{CombatEffect, DesignationEffect, FaceDownEffect, KeywordEffect, NextSpellEffect};
 use crate::effect::{ExtraTurn, NextTime, Players};
 
 impl KeywordEffect {
@@ -38,28 +38,15 @@ impl KeywordEffect {
             | KeywordEffect::ModifyAtRandom(_)
             | KeywordEffect::ChangeLoyalty(_)
             | KeywordEffect::AuraSwap
-            | KeywordEffect::EndCombatPhase
             | KeywordEffect::EmpowerJace(_)
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
             | KeywordEffect::ExileAndCollectEvidence { .. }
-            | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::CopyEachAndOfferCast(_) => Some(Players::You),
-            KeywordEffect::ExileFaceDown(_)
-            | KeywordEffect::ShuffleIntoTop { .. }
+            KeywordEffect::ShuffleIntoTop { .. }
             | KeywordEffect::PairedWith(_)
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ManifestShuffled(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::ReturnFaceDownUnder(..)
-            | KeywordEffect::ReturnFaceDownTappedAs(..)
-            | KeywordEffect::PutFaceDownWithNotedName { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
             | KeywordEffect::Endure { .. }
@@ -67,40 +54,23 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::CumulativeUpkeepAction(_)
             | KeywordEffect::Recover
-            | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::IgnoreThis
             | KeywordEffect::MayPayToEnd(_)
-            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
             | KeywordEffect::CombatOnly(_)
             | KeywordEffect::RollPlanarDie
             | KeywordEffect::ReturnConverted(_)
-            | KeywordEffect::Ungoad(_)
-            | KeywordEffect::GoadNamedHere
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
-            | KeywordEffect::ReselectAttackTarget { .. }
-            | KeywordEffect::ReselectAttackedPlayer(_)
-            | KeywordEffect::MoveAttackers { .. }
-            | KeywordEffect::AttackAfterControl { .. }
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::RemoveFromCombatUnblocking(_)
-            | KeywordEffect::SwapWhatTheyBlock(_)
-            | KeywordEffect::MoveBlocker { .. }
-            | KeywordEffect::MayMoveBlocker { .. } | KeywordEffect::BecomeAttacking { .. }
-            | KeywordEffect::ExchangeBlockers(_)
             | KeywordEffect::LookAgainForLife { .. }
-            | KeywordEffect::Harness | KeywordEffect::NoteManaSpent
+            | KeywordEffect::Harness
+            | KeywordEffect::NoteManaSpent
             | KeywordEffect::NoteManaAmountSpent
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
-            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad
@@ -112,23 +82,15 @@ impl KeywordEffect {
             | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::DigBothAndFight { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::MoveAllCountersOfKind { .. }
             | KeywordEffect::MoveCounters { .. }
             | KeywordEffect::CopyKeywordCounters { .. }
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::NextSpellReduction(_)
-            | KeywordEffect::NextSpellLifeCost
-            | KeywordEffect::NextSpellCascade(_) | KeywordEffect::NextCascadeFor(_) | KeywordEffect::MayPlaneswalk(_) | KeywordEffect::ChaosEnsues
-            | KeywordEffect::NextSpellFree(..)
-            | KeywordEffect::NextSpellHasStorm(..)
-            | KeywordEffect::NextSpellMayFlash(_)
+            | KeywordEffect::MayPlaneswalk(_)
+            | KeywordEffect::ChaosEnsues
             | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::ExileOnResolve(_)
-            | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             // Its permanents are the subject of the sentence, not the player.
             | KeywordEffect::NextTime(
@@ -141,6 +103,85 @@ impl KeywordEffect {
                 // "The next time" is the subject.
                 | NextTime::LoseGame { .. },
             ) => None,
+            KeywordEffect::FaceDown(effect) => effect.subject(),
+            KeywordEffect::Combat(effect) => effect.subject(),
+            KeywordEffect::NextSpell(effect) => effect.subject(),
+            KeywordEffect::Designation(effect) => effect.subject(),
+        }
+    }
+}
+
+impl FaceDownEffect {
+    /// The player who carries it out ([`KeywordEffect::subject`]).
+    pub(super) const fn subject(&self) -> Option<Players> {
+        match self {
+            FaceDownEffect::ReturnFaceDownLand { .. } => Some(Players::You),
+            FaceDownEffect::ExileFaceDown(_)
+            | FaceDownEffect::ExileFaceDownLinked(_)
+            | FaceDownEffect::ExileFaceDownSeenBy { .. }
+            | FaceDownEffect::ExileFaceDownLinkedSeenBy { .. }
+            | FaceDownEffect::CloakShuffled(_)
+            | FaceDownEffect::CloakShuffledTapped(_)
+            | FaceDownEffect::ManifestShuffled(_)
+            | FaceDownEffect::ReturnFaceDown(_)
+            | FaceDownEffect::ReturnFaceDownUnder(..)
+            | FaceDownEffect::ReturnFaceDownTappedAs(..)
+            | FaceDownEffect::PutFaceDownWithNotedName { .. }
+            | FaceDownEffect::TurnFaceDownAs(..)
+            | FaceDownEffect::MayCastCopyWithNotedName => None,
+        }
+    }
+}
+
+impl CombatEffect {
+    /// The player who carries it out ([`KeywordEffect::subject`]).
+    pub(super) const fn subject(&self) -> Option<Players> {
+        match self {
+            CombatEffect::EndCombatPhase => Some(Players::You),
+            CombatEffect::ReselectAttackTarget { .. }
+            | CombatEffect::ReselectAttackedPlayer(_)
+            | CombatEffect::MoveAttackers { .. }
+            | CombatEffect::AttackAfterControl { .. }
+            | CombatEffect::RemoveFromCombat(_)
+            | CombatEffect::RemoveFromCombatUnblocking(_)
+            | CombatEffect::SwapWhatTheyBlock(_)
+            | CombatEffect::MoveBlocker { .. }
+            | CombatEffect::MayMoveBlocker { .. }
+            | CombatEffect::BecomeAttacking { .. }
+            | CombatEffect::ExchangeBlockers(_) => None,
+        }
+    }
+}
+
+impl NextSpellEffect {
+    /// The player who carries it out ([`KeywordEffect::subject`]).
+    pub(super) const fn subject(&self) -> Option<Players> {
+        match self {
+            NextSpellEffect::NextSpellCantBeCountered(_)
+            | NextSpellEffect::NextSpellHas(..)
+            | NextSpellEffect::NextSpellCostsLess(..)
+            | NextSpellEffect::NextSpellReduction(_)
+            | NextSpellEffect::NextSpellLifeCost
+            | NextSpellEffect::NextSpellCascade(_)
+            | NextSpellEffect::NextCascadeFor(_)
+            | NextSpellEffect::NextSpellFree(..)
+            | NextSpellEffect::NextSpellHasStorm(..)
+            | NextSpellEffect::NextSpellMayFlash(_) => None,
+        }
+    }
+}
+
+impl DesignationEffect {
+    /// The player who carries it out ([`KeywordEffect::subject`]).
+    pub(super) const fn subject(&self) -> Option<Players> {
+        match self {
+            DesignationEffect::BecomeRenowned(_)
+            | DesignationEffect::Suspect(_)
+            | DesignationEffect::Detain(_)
+            | DesignationEffect::Unsuspect(_)
+            | DesignationEffect::Ungoad(_)
+            | DesignationEffect::GoadNamedHere
+            | DesignationEffect::BecomeSaddled(_) => None,
         }
     }
 }

@@ -10,7 +10,9 @@ use super::named::after_subject;
 use super::shared_subject::join_shared_subject;
 use super::this_way::chosen_color_life;
 use crate::Join;
-use crate::effect::{Condition, Effect, KeywordEffect, Objects, Players, PutTo, Taken};
+use crate::effect::{
+    Condition, Effect, FaceDownEffect, KeywordEffect, Objects, Players, PutTo, Taken,
+};
 use crate::filter::Filter;
 use crate::{Duration, Modification};
 use vellum_card::ManaGain;
@@ -557,10 +559,12 @@ impl Ctx {
             }
             // "You may look at and play those cards for as long as they remain exiled."
             (
-                Some(Effect::Keyword(crate::KeywordEffect::ExileFaceDownSeenBy {
-                    viewer,
-                    cards: Objects::LibraryTop { count, .. },
-                })),
+                Some(Effect::Keyword(crate::KeywordEffect::FaceDown(
+                    crate::FaceDownEffect::ExileFaceDownSeenBy {
+                        viewer,
+                        cards: Objects::LibraryTop { count, .. },
+                    },
+                ))),
                 &Effect::PermitCast {
                     player,
                     cards: Objects::Those,
@@ -623,18 +627,18 @@ impl Ctx {
                     player: Players::You,
                     cards: looked,
                 }),
-                Effect::Keyword(
-                    keyword @ KeywordEffect::ExileFaceDownLinkedSeenBy {
+                Effect::Keyword(KeywordEffect::FaceDown(
+                    keyword @ FaceDownEffect::ExileFaceDownLinkedSeenBy {
                         cards: cards @ Objects::Those,
                         viewer: Players::You,
                     },
-                ),
+                )),
             ) => {
                 // A card from each opponent's library is one of "those cards".
                 if let Objects::LibraryTop { players, .. } = looked {
                     self.plural |= matches!(players, Players::EachOpponent | Players::EachPlayer);
                 }
-                vec![self.exile_face_down(keyword, *cards)]
+                vec![self.exile_face_down(*keyword, *cards)]
             }
             (
                 Some(Effect::MayPayUpTo { .. } | Effect::MayPayAnyTimes { .. }),

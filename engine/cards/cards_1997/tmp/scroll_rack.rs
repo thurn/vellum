@@ -22,7 +22,9 @@ pub static CARD: CardDef = Printed::ScrollRack
                     .any_number()
                     .places(Place::Exile, Place::None),
             ),
-            Effect::Keyword(&KeywordEffect::ExileFaceDown(those())),
+            Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+                those(),
+            ))),
             Effect::ReturnToHand(Objects::LibraryTop {
                 players: &Players::You,
                 count: &EXILED,

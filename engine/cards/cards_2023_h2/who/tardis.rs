@@ -29,7 +29,9 @@ pub static CARD: CardDef = Printed::Tardis
                 Amount::Fixed(1),
             ))
             .effect(&sequence(&[
-                Effect::Keyword(&KeywordEffect::NextSpellCascade(Filter::Any)),
+                Effect::Keyword(&KeywordEffect::NextSpell(
+                    NextSpellEffect::NextSpellCascade(Filter::Any),
+                )),
                 Effect::Keyword(&KeywordEffect::MayPlaneswalk(Players::You)),
             ])),
         Ability::crew(2),

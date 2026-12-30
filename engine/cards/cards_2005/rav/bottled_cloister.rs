@@ -13,7 +13,9 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::BottledCloister
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachOpponent)).effect(
-            &Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(hand_of(&Players::You))),
+            &Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownLinked(hand_of(&Players::You)),
+            )),
         ),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
             return_to_hand(Objects::Matching(

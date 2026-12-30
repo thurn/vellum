@@ -25,7 +25,9 @@ pub static CARD: CardDef = Printed::GeneralJarkeld
             Filter::All(&[Filter::Blocked, Filter::Attacking, creature()]),
         ))
         .only_if(&DECLARE_BLOCKERS)
-        .effect(&Effect::Keyword(&KeywordEffect::ExchangeBlockers(target())))])
+        .effect(&Effect::Keyword(&KeywordEffect::Combat(
+            CombatEffect::ExchangeBlockers(target()),
+        )))])
     .card();
 
 #[cfg(feature = "scenarios")]

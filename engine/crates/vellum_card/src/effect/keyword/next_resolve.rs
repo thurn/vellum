@@ -1,7 +1,7 @@
 //! "The next time you cast an instant or sorcery spell from your hand this turn, put that card into
 //! your hand instead of into your graveyard as it resolves" ([`KeywordEffect::NextResolveToHand`]).
 
-use super::KeywordEffect;
+use super::{KeywordEffect, NextSpellEffect};
 use crate::effect::Effect;
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -56,7 +56,7 @@ impl Ability {
         }
     }
 
-    /// The place of the [`KeywordEffect::NextSpellCascade`] `target` (by pointer identity) among
+    /// The place of the [`NextSpellEffect::NextSpellCascade`] `target` (by pointer identity) among
     /// the instructions of this ability that start a lasting replacement.
     pub fn next_cascade_part(&self, target: &KeywordEffect) -> Option<u8> {
         self.lasting_part(
@@ -64,16 +64,16 @@ impl Ability {
         )
     }
 
-    /// The spells of the [`KeywordEffect::NextSpellCascade`] or
-    /// [`KeywordEffect::NextCascadeFor`] at `part` ([`Ability::next_cascade_part`]), or none if
+    /// The spells of the [`NextSpellEffect::NextSpellCascade`] or
+    /// [`NextSpellEffect::NextCascadeFor`] at `part` ([`Ability::next_cascade_part`]), or none if
     /// another lasting replacement is there.
     pub fn next_cascade_at(&self, part: u8) -> Option<&'static Filter> {
         let Effect::Keyword(keyword) = self.lasting_at(part)? else {
             return None;
         };
-        if let KeywordEffect::NextSpellCascade(spells) = keyword {
+        if let KeywordEffect::NextSpell(NextSpellEffect::NextSpellCascade(spells)) = keyword {
             Some(spells)
-        } else if let KeywordEffect::NextCascadeFor(_) = keyword {
+        } else if let KeywordEffect::NextSpell(NextSpellEffect::NextCascadeFor(_)) = keyword {
             Some(&Filter::Any)
         } else {
             None

@@ -15,7 +15,9 @@ pub static CARD: CardDef = Printed::ShorecrasherElemental
     .abilities(&[
         Ability::activated(Cost::mana(mana("{U}"))).effect(&sequence(&[
             exile(this()),
-            Effect::Keyword(&KeywordEffect::ReturnFaceDown(those())),
+            Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ReturnFaceDown(
+                those(),
+            ))),
         ])),
         Ability::activated(Cost::mana(mana("{1}"))).effect(&one_of(&[
             modify(

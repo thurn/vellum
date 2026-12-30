@@ -34,7 +34,14 @@ pub(super) fn attacker_target_recipes(
     // A spell that moves a blocker can target any creature the defending player controls.
     // Try both sides of combat so the defender has creatures even when the caster has none.
     let mut blocking = matches!(ability.body(), Behavior::Data(effect) if effect.any(
-        &|instruction| matches!(instruction, Effect::Keyword(vellum_card::KeywordEffect::MayMoveBlocker { .. }))
+        &|instruction| {
+            matches!(
+                instruction,
+                Effect::Keyword(vellum_card::KeywordEffect::Combat(
+                    vellum_card::CombatEffect::MayMoveBlocker { .. }
+                ))
+            )
+        }
     ));
     let mut attacking = false;
     for target in ability.targets() {

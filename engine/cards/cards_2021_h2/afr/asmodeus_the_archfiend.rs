@@ -15,7 +15,10 @@ pub static CARD: CardDef = Printed::AsmodeusTheArchfiend
     .abilities(&[
         // A draw from an empty library is replaced too, and exiles nothing.
         Ability::replacing(&Replacement::draws(Players::You)).effect(&Effect::Keyword(
-            &KeywordEffect::ExileFaceDownLinked(top_of_library(&you(), 1)),
+            &KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownLinked(top_of_library(
+                &you(),
+                1,
+            ))),
         )),
         Ability::activated(Cost::mana(mana("{B}{B}{B}"))).effect(&draw(you(), 7)),
         Ability::activated(Cost::mana(mana("{B}"))).effect(&sequence(&[

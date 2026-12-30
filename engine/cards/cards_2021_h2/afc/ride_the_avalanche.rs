@@ -13,16 +13,18 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::RideTheAvalanche
     .abilities(&[
         Ability::spell().effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::NextSpellMayFlash(NextSpellFlash {
-                players: you(),
-                flash: &RuleChange {
-                    players: Players::You,
-                    what: Governed::CastSpells(Filter::Any),
-                    when: When::AsInstant,
-                },
-                cant_be_countered: false,
-                enters_with: None,
-            })),
+            Effect::Keyword(&KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellMayFlash(NextSpellFlash {
+                    players: you(),
+                    flash: &RuleChange {
+                        players: Players::You,
+                        what: Governed::CastSpells(Filter::Any),
+                        when: When::AsInstant,
+                    },
+                    cant_be_countered: false,
+                    enters_with: None,
+                }),
+            )),
             delay(1),
         ])),
         Ability::triggered(&Trigger::casts(Players::You, Filter::Any).next_this_turn())

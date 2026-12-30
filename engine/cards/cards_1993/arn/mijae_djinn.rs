@@ -16,7 +16,9 @@ pub static CARD: CardDef = Printed::MijaeDjinn
         if_then(
             if_you_lose_the_flip(),
             &sequence(&[
-                Effect::Keyword(&KeywordEffect::RemoveFromCombat(this())),
+                Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                    this(),
+                ))),
                 Effect::Tap(this()),
             ]),
         ),

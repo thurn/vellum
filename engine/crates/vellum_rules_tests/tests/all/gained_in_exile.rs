@@ -10,8 +10,9 @@ use vellum_card::effect::build::{
 };
 use vellum_card::effect::gain_in_exile;
 use vellum_card::{
-    Ability, CardDef, CastTerms, CounterKind, Effect, Face, Filter, KeywordEffect, Players,
-    Subject, Trigger, TriggerEvent, Types, Zone as CardZone, ZoneSet, mana,
+    Ability, CardDef, CastTerms, CounterKind, Effect, Face, FaceDownEffect, Filter, KeywordEffect,
+    NextSpellEffect, Players, Subject, Trigger, TriggerEvent, Types, Zone as CardZone, ZoneSet,
+    mana,
 };
 
 use super::cast::{Game, ISLAND, cast, index_of};
@@ -69,9 +70,11 @@ static DISCOUNT: CardDef = card(
     "Exile Discount",
     &[Face {
         cost: mana("{0}"),
-        abilities: &[Ability::spell().effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellCostsLess(Players::You, 4),
-        ))],
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellCostsLess(Players::You, 4),
+            ))),
+        ],
         ..INSTANT
     }],
 );
@@ -211,17 +214,18 @@ fn remembering_a_card_does_not_allow_casting_it_as_a_spell_of_a_kind() {
                 &CastTerms::FREE.spells(&Filter::Types(Types::SORCERY)),
             ))])],
     );
-    static HIDE: CardDef = card(
-        "Test Hide",
-        &[INSTANT
-            .cost(mana("{0}"))
-            .abilities(&[Ability::spell().effect(&Effect::Keyword(
-                &KeywordEffect::ExileFaceDownSeenBy {
-                    cards: cards_in(CardZone::Hand, &you(), Filter::Any),
-                    viewer: you(),
-                },
-            ))])],
-    );
+    static HIDE: CardDef =
+        card(
+            "Test Hide",
+            &[INSTANT
+                .cost(mana("{0}"))
+                .abilities(&[Ability::spell().effect(&Effect::Keyword(
+                    &KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownSeenBy {
+                        cards: cards_in(CardZone::Hand, &you(), Filter::Any),
+                        viewer: you(),
+                    }),
+                ))])],
+        );
     static TABLE: CardTable = CardTable::new(&[&ISLAND, &BALM, &OFFER, &HIDE]);
     let mut g = Game::with(
         &TABLE,

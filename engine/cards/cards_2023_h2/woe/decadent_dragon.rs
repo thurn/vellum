@@ -27,10 +27,12 @@ pub static CARD: CardDef = card_with_shape(
         Printed::ExpensiveTaste.abilities(&[Ability::spell()
             .target(&TargetSpec::opponent())
             .effect(&sequence(&[
-                Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                    cards: top_of_library(&Players::Target(SpecIx::new(0)), 2),
-                    viewer: you(),
-                }),
+                Effect::Keyword(&KeywordEffect::FaceDown(
+                    FaceDownEffect::ExileFaceDownSeenBy {
+                        cards: top_of_library(&Players::Target(SpecIx::new(0)), 2),
+                        viewer: you(),
+                    },
+                )),
                 permit_cast(
                     you(),
                     those(),

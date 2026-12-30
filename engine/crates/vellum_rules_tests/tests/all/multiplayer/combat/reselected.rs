@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::facade::reference::verify_all_paths;
-use vellum_card::{KeywordEffect, ObjectAbility};
+use vellum_card::{CombatEffect, KeywordEffect, ObjectAbility};
 
 /// "{0}: You may reselect which player or permanent target attacking creature is attacking." and
 /// "{0}: End the combat phase."
@@ -12,11 +12,15 @@ pub(super) static TACTICIAN: CardDef = vellum_card::card(
     &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
         Ability::activated(Cost::NONE)
             .target(&TargetSpec::permanent(Filter::Attacking))
-            .effect(&Effect::Keyword(&KeywordEffect::ReselectAttackTarget {
-                attackers: Objects::Target(SpecIx::new(0)),
-                optional: true,
-            })),
-        Ability::activated(Cost::NONE).effect(&Effect::Keyword(&KeywordEffect::EndCombatPhase)),
+            .effect(&Effect::Keyword(&KeywordEffect::Combat(
+                CombatEffect::ReselectAttackTarget {
+                    attackers: Objects::Target(SpecIx::new(0)),
+                    optional: true,
+                },
+            ))),
+        Ability::activated(Cost::NONE).effect(&Effect::Keyword(&KeywordEffect::Combat(
+            CombatEffect::EndCombatPhase,
+        ))),
     ])],
 );
 

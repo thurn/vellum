@@ -11,16 +11,18 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Overmaster
     .abilities(&[Ability::spell().effect(&sequence(&[
-        Effect::Keyword(&KeywordEffect::NextSpellMayFlash(NextSpellFlash {
-            players: you(),
-            flash: &RuleChange {
-                players: Players::You,
-                what: Governed::CastSpells(Filter::Types(Types::INSTANT.union(Types::SORCERY))),
-                when: When::AsUsual,
-            },
-            cant_be_countered: true,
-            enters_with: None,
-        })),
+        Effect::Keyword(&KeywordEffect::NextSpell(
+            NextSpellEffect::NextSpellMayFlash(NextSpellFlash {
+                players: you(),
+                flash: &RuleChange {
+                    players: Players::You,
+                    what: Governed::CastSpells(Filter::Types(Types::INSTANT.union(Types::SORCERY))),
+                    when: When::AsUsual,
+                },
+                cant_be_countered: true,
+                enters_with: None,
+            }),
+        )),
         draw(you(), 1),
     ]))])
     .card();

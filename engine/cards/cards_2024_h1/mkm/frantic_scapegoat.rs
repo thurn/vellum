@@ -24,17 +24,23 @@ static PASS_THE_BLAME: Effect = sequence(&[
         Objects::Carried,
         Prompt::new(Purpose::Choose).most(1),
     ),
-    Effect::Keyword(&KeywordEffect::Suspect(those())),
+    Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+        those(),
+    ))),
     if_then(
         if_you_do(),
-        &Effect::Keyword(&KeywordEffect::Unsuspect(this())),
+        &Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Unsuspect(
+            this(),
+        ))),
     ),
 ]);
 
 pub static CARD: CardDef = Printed::FranticScapegoat
     .keywords(Keywords::HASTE)
     .abilities(&[
-        when_enters(&Effect::Keyword(&KeywordEffect::Suspect(this()))),
+        when_enters(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Suspect(this()),
+        ))),
         Ability::triggered(&OTHER_CREATURES_ENTER)
             .only_if(&Condition::Is(this(), Filter::Suspected))
             .effect(&PASS_THE_BLAME),

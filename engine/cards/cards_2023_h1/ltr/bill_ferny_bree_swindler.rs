@@ -25,7 +25,9 @@ static MODES: Modal = Modal::choose_one(&[
             if_then(
                 Condition::Did,
                 &sequence(&[
-                    Effect::Keyword(&KeywordEffect::RemoveFromCombat(this())),
+                    Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                        this(),
+                    ))),
                     create_tokens(you(), &TREASURE, 3),
                 ]),
             ),

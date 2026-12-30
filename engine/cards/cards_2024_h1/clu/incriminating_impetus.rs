@@ -14,8 +14,8 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::IncriminatingImpetus
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
-        Ability::triggered(&Trigger::ENTERS).effect(&Effect::Keyword(&KeywordEffect::Suspect(
-            Objects::AttachedTo,
+        Ability::triggered(&Trigger::ENTERS).effect(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Suspect(Objects::AttachedTo),
         ))),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,

@@ -22,12 +22,12 @@ pub static CARD: CardDef = Printed::RogueClass
             Players::EachPlayer,
             true,
         ))
-        .effect(&Effect::Keyword(
-            &KeywordEffect::ExileFaceDownLinkedSeenBy {
+        .effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownLinkedSeenBy {
                 cards: top_of_library(&Players::ThatPlayer, 1),
                 viewer: Players::You,
             },
-        )),
+        ))),
         Ability::level(2, Cost::mana(mana("{1}{U}{B}"))),
         Ability::static_ability(&LayerSpec {
             affected: permanents(creature_you_control()),

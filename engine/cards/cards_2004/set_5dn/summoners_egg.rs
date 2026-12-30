@@ -20,7 +20,9 @@ pub static CARD: CardDef = Printed::SummonersEgg
                     .most(1)
                     .places(Place::Exile, Place::None),
             ),
-            Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(those())),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownLinked(those()),
+            )),
         ]))
         .imprint(),
         Ability::triggered(&Trigger::DIES).effect(&sequence(&[

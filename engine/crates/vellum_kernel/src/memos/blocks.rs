@@ -49,7 +49,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Has the blocking creature `blocker` stop blocking `from` and block `to`, a blocked attacking
-    /// creature, instead ([`vellum_card::KeywordEffect::ExchangeBlockers`]). It blocks whatever else
+    /// creature, instead ([`vellum_card::CombatEffect::ExchangeBlockers`]). It blocks whatever else
     /// it did. `from` stays blocked, even with no creature left that blocks it (see CR 509.1h).
     #[cold]
     #[inline(never)]

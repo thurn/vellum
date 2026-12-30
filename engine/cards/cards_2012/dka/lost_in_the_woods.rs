@@ -24,7 +24,9 @@ pub static CARD: CardDef = Printed::LostInTheWoods
         reveal(top_of_library(&Players::You, 1)),
         if_then(
             Condition::Is(those(), Filter::Subtype(Subtype::Forest)),
-            &Effect::Keyword(&KeywordEffect::RemoveFromCombat(Objects::TriggeredOn)),
+            &Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                Objects::TriggeredOn,
+            ))),
         ),
         put_into_library(top_of_library(&Players::You, 1), LibraryPosition::Bottom),
     ]))])

@@ -24,7 +24,8 @@ use crate::effect::build::{
     add_counters, exile, if_then, may_cast_free, modify, permit_cast, sequence,
 };
 use crate::effect::{
-    Amount, CastTerms, Comparison, Condition, Effect, KeywordEffect, Objects, Players,
+    Amount, CastTerms, Comparison, Condition, Effect, FaceDownEffect, KeywordEffect, Objects,
+    Players,
 };
 use crate::filter::Filter;
 use crate::ids::{Zone, ZoneSet};
@@ -49,7 +50,9 @@ static PLOT_EFFECT: Effect = sequence(&[
 /// What foretelling does: the card is exiled face down, and while it stays there its owner may
 /// cast it on a later turn for its foretell cost ([`CastTerms::FORETOLD`]).
 static FORETELL_EFFECT: Effect = sequence(&[
-    Effect::Keyword(&KeywordEffect::ExileFaceDown(Objects::This)),
+    Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+        Objects::This,
+    ))),
     permit_cast(
         Players::You,
         Objects::Those,
@@ -61,7 +64,9 @@ static FORETELL_EFFECT: Effect = sequence(&[
 /// [`FORETELL_EFFECT`] of the foretell that Dream Devourer gives a card, whose foretell cost is its
 /// mana cost reduced by {2} ([`CastTerms::FORETOLD_FOR_LESS`]).
 static FORETELL_FOR_LESS_EFFECT: Effect = sequence(&[
-    Effect::Keyword(&KeywordEffect::ExileFaceDown(Objects::This)),
+    Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+        Objects::This,
+    ))),
     permit_cast(
         Players::You,
         Objects::Those,

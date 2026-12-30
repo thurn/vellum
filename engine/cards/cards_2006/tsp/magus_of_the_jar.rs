@@ -14,9 +14,9 @@ pub static CARD: CardDef = Printed::MagusOfTheJar
     .abilities(&[
         Ability::activated(Cost::of_parts(&[CostPart::TAP, CostPart::SACRIFICE])).effect(
             &sequence(&[
-                Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(hand_of(
-                    &Players::EachPlayer,
-                ))),
+                Effect::Keyword(&KeywordEffect::FaceDown(
+                    FaceDownEffect::ExileFaceDownLinked(hand_of(&Players::EachPlayer)),
+                )),
                 draw(Players::EachPlayer, 7),
                 delay(1),
             ]),

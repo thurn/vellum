@@ -25,10 +25,12 @@ pub static CARD: CardDef = Printed::UginTheIneffable
             SpellCost::Less(2),
         )),
         Ability::activated(Cost::loyalty(1)).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: top_of_library(&Players::You, 1),
-                viewer: Players::You,
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: top_of_library(&Players::You, 1),
+                    viewer: Players::You,
+                },
+            )),
             create_tokens(you(), &SPIRIT, 1),
             delay_with(3, Objects::And(&those(), &Objects::ExiledThisWay)),
         ])),

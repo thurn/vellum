@@ -25,7 +25,9 @@ pub static CARD: CardDef = Printed::CaseOfTheStashedSkeleton
     .abilities(&[
         when_enters(&sequence(&[
             create_tokens(you(), &SKELETON, 1),
-            Effect::Keyword(&KeywordEffect::Suspect(those())),
+            Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                those(),
+            ))),
         ])),
         Ability::to_solve(&Condition::Compare(
             Amount::Count(&SUSPECTED_SKELETONS),

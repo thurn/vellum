@@ -140,29 +140,32 @@ impl FaceDownWay {
 impl Effect {
     /// Whether this instruction, not one inside it, puts cards onto the battlefield face down in
     /// a way `asked` accepts: [`Effect::Manifest`], a pile cloaked
-    /// ([`super::KeywordEffect::CloakShuffled`], [`super::KeywordEffect::ManifestShuffled`],
-    /// [`super::KeywordEffect::CloakShuffledTapped`]), or a look that puts the cards chosen onto the battlefield
+    /// ([`super::FaceDownEffect::CloakShuffled`], [`super::FaceDownEffect::ManifestShuffled`],
+    /// [`super::FaceDownEffect::CloakShuffledTapped`]), or a look that puts the cards chosen onto the battlefield
     /// face down ([`crate::PutTo::BattlefieldFaceDown`]). So does one that turns permanents face
-    /// down where they are ([`super::KeywordEffect::TurnFaceDownAs`]) or returns them face down
-    /// and tapped ([`super::KeywordEffect::ReturnFaceDownTappedAs`]), or notes the name of the cards it puts
-    /// ([`super::KeywordEffect::PutFaceDownWithNotedName`]).
+    /// down where they are ([`super::FaceDownEffect::TurnFaceDownAs`]) or returns them face down
+    /// and tapped ([`super::FaceDownEffect::ReturnFaceDownTappedAs`]), or notes the name of the cards it puts
+    /// ([`super::FaceDownEffect::PutFaceDownWithNotedName`]).
     pub fn turns_face_down(&self, asked: impl Fn(FaceDownWay) -> bool) -> bool {
         let puts = |choose: &Choose| choose.to.face_down().is_some_and(&asked);
         if let Effect::Manifest(manifest) = self {
             asked(manifest.way)
-        } else if let Effect::Keyword(
-            super::KeywordEffect::TurnFaceDownAs(_, way)
-            | super::KeywordEffect::ReturnFaceDownTappedAs(_, _, way)
-            | super::KeywordEffect::PutFaceDownWithNotedName { way, .. },
-        ) = self
+        } else if let Effect::Keyword(super::KeywordEffect::FaceDown(
+            super::FaceDownEffect::TurnFaceDownAs(_, way)
+            | super::FaceDownEffect::ReturnFaceDownTappedAs(_, _, way)
+            | super::FaceDownEffect::PutFaceDownWithNotedName { way, .. },
+        )) = self
         {
             asked(*way)
-        } else if let Effect::Keyword(
-            super::KeywordEffect::CloakShuffled(_) | super::KeywordEffect::CloakShuffledTapped(_),
-        ) = self
+        } else if let Effect::Keyword(super::KeywordEffect::FaceDown(
+            super::FaceDownEffect::CloakShuffled(_) | super::FaceDownEffect::CloakShuffledTapped(_),
+        )) = self
         {
             asked(FaceDownWay::Cloak)
-        } else if let Effect::Keyword(super::KeywordEffect::ManifestShuffled(_)) = self {
+        } else if let Effect::Keyword(super::KeywordEffect::FaceDown(
+            super::FaceDownEffect::ManifestShuffled(_),
+        )) = self
+        {
             asked(FaceDownWay::Manifest)
         } else if let Effect::Dig {
             take:

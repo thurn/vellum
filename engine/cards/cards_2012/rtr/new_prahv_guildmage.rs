@@ -26,6 +26,8 @@ pub static CARD: CardDef = Printed::NewPrahvGuildmage
             )),
         Ability::activated(Cost::mana(mana("{3}{W}{U}")))
             .target(&TargetSpec::permanent(THEIRS))
-            .effect(&Effect::Keyword(&KeywordEffect::Detain(target()))),
+            .effect(&Effect::Keyword(&KeywordEffect::Designation(
+                DesignationEffect::Detain(target()),
+            ))),
     ])
     .card();

@@ -19,10 +19,12 @@ pub static CARD: CardDef = Printed::BlightwingBandit
     .triggers_while(&Condition::TurnOf(Players::EachOpponent))
     .effect(&sequence(&[
         look_at(you(), top_of_library(&OPPONENT_WHOSE_TURN_IT_IS, 1)),
-        Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-            cards: those(),
-            viewer: you(),
-        }),
+        Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownSeenBy {
+                cards: those(),
+                viewer: you(),
+            },
+        )),
         permit_cast(
             you(),
             those(),

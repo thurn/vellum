@@ -4,7 +4,7 @@
 
 use vellum_card::effect::build::{destroy, gain_life, permanents, you};
 use vellum_card::prelude::{power_at_most, toughness_at_most};
-use vellum_card::{KeywordEffect, Subject, Subtype, Subtypes, TriggerEvent};
+use vellum_card::{CombatEffect, KeywordEffect, Subject, Subtype, Subtypes, TriggerEvent};
 
 use super::LAND;
 use super::begin;
@@ -154,12 +154,12 @@ static JUGGLER: CardDef = creature!(
     1,
     Keywords::NONE,
     &[
-        Ability::triggered(&Trigger::ENTERS).effect(&Effect::Keyword(
-            &KeywordEffect::SwapWhatTheyBlock(permanents(Filter::All(&[
+        Ability::triggered(&Trigger::ENTERS).effect(&Effect::Keyword(&KeywordEffect::Combat(
+            CombatEffect::SwapWhatTheyBlock(permanents(Filter::All(&[
                 Filter::Blocking,
                 power_at_most(2),
-            ]))),
-        )),
+            ])))
+        ),)),
     ],
 );
 static OGRE: CardDef = creature!("Test Ogre", 3, 3, Keywords::NONE, &[]);

@@ -9,6 +9,8 @@ use crate::effect::{KeywordEffect, Objects, Players};
 use crate::{Filter, Zone};
 
 mod cards;
+mod combat;
+mod designation;
 mod face_down;
 mod keyword_tokens;
 mod next_time;
@@ -65,50 +67,6 @@ impl Ctx {
                 vec![self.clause(Players::You, ("behold", "beholds"), |c| c.beheld(*filter))]
             }
             KeywordEffect::ShuffleIntoTop { card, count } => self.shuffle_into_top(card, count),
-            KeywordEffect::ExileFaceDown(objects)
-            | KeywordEffect::ExileFaceDownLinked(objects)
-            | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. } => {
-                vec![self.exile_face_down(effect, objects)]
-            }
-            KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => {
-                let exile = self.exile_face_down(effect, cards);
-                let that = if self.plural {
-                    ("those cards", "they remain")
-                } else {
-                    ("that card", "it remains")
-                };
-                vec![exile, self.may_look_at_exiled(viewer, that)]
-            }
-            KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::ManifestShuffled(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::ReturnFaceDownUnder(..)
-            | KeywordEffect::ReturnFaceDownLand { .. } => {
-                vec![self.put_face_down(effect)]
-            }
-            KeywordEffect::ReturnFaceDownTappedAs(objects, under, way) => {
-                vec![self.returned_down_tapped(objects, under, way)]
-            }
-            KeywordEffect::PutFaceDownWithNotedName { objects, way } => {
-                self.put_down_noting_name(objects, way)
-            }
-            KeywordEffect::MayCastCopyWithNotedName => vec![
-                "you may create a copy of the card with the noted name".to_owned(),
-                "you may cast the copy without paying its mana cost".to_owned(),
-            ],
-            KeywordEffect::CloakShuffledTapped(objects) => {
-                let what = self.objects(objects);
-                vec![
-                    format!(
-                        "exile {what} in a face-down pile, shuffle that pile, then cloak those cards"
-                    ),
-                    "they enter tapped".to_owned(),
-                ]
-            }
-            KeywordEffect::TurnFaceDownAs(objects, way) => {
-                vec![self.turned_down_as(objects, way)]
-            }
-            KeywordEffect::Detain(objects) => vec![format!("detain {}", self.objects(objects))],
             KeywordEffect::IgnoreThis => {
                 vec!["that player ignores this effect until end of turn".to_owned()]
             }
@@ -147,7 +105,6 @@ impl Ctx {
                 vec![format!("you may pair {this} with {with}")]
             }
             KeywordEffect::Champion { filter } => vec![self.champion_choice(*filter)],
-            KeywordEffect::BecomeRenowned(objects) => vec![self.becomes_state(objects, "renowned")],
             KeywordEffect::Convert(objects) => {
                 vec![self.acts(("convert", "converts"), objects, "")]
             }
@@ -164,113 +121,10 @@ impl Ctx {
             }
             KeywordEffect::RollPlanarDie => vec!["roll the planar die".to_owned()],
             KeywordEffect::ReturnConverted(cards) => self.returned(cards, " converted", None),
-            KeywordEffect::BecomeSaddled(objects) => {
-                vec![self.becomes_state(objects, "saddled until end of turn")]
-            }
-            // "Suspect up to one target creature. (A suspected creature has menace and can't
-            // block.)"
-            KeywordEffect::Suspect(objects) => vec![format!(
-                "suspect {}. (A suspected creature has menace and can't block.)",
-                self.objects(objects)
-            )],
-            // "All suspected creatures are no longer suspected", "it's no longer suspected".
-            KeywordEffect::Unsuspect(objects) => {
-                let what = self.objects(objects);
-                let verb = if self.is_plural(objects) { "are" } else { "is" };
-                vec![format!("{what} {verb} no longer suspected")]
-            }
-            // "Each creature you control is no longer goaded".
-            KeywordEffect::GoadNamedHere => {
-                self.this_named.set(true);
-                let source = self.this_word();
-                vec![format!(
-                    "goad all creatures with a name chosen for {source}"
-                )]
-            }
-            KeywordEffect::Ungoad(objects) => {
-                let what = self.objects(objects);
-                let verb = if self.is_plural(objects) { "are" } else { "is" };
-                vec![format!("{what} {verb} no longer goaded")]
-            }
             KeywordEffect::RepeatDamageWatch(objects, index) => {
                 self.delay(crate::AbilityIx::new(index), Some(objects), None)
             }
             KeywordEffect::DelayForCountersPut(index) => self.per_counter_put(index),
-            KeywordEffect::RemoveFromCombat(objects) => {
-                vec![format!("remove {} from combat", self.objects(objects))]
-            }
-            KeywordEffect::RemoveFromCombatUnblocking(objects) => {
-                vec![format!(
-                    "remove {} from combat, and creatures it was blocking that had become \
-                     blocked by only that creature this combat become unblocked",
-                    self.objects(objects)
-                )]
-            }
-            KeywordEffect::SwapWhatTheyBlock(objects) => {
-                let who = self.objects(objects);
-                vec![
-                    format!("choose {who}"),
-                    "if each of those creatures could block all creatures that the other is \
-                     blocking, remove both of them from combat"
-                        .to_owned(),
-                    "each one then blocks all creatures the other was blocking".to_owned(),
-                ]
-            }
-            KeywordEffect::EndCombatPhase => vec!["end the combat phase".to_owned()],
-            KeywordEffect::ReselectAttackTarget {
-                attackers,
-                optional,
-            } => vec![self.reselects(attackers, optional)],
-            KeywordEffect::ReselectAttackedPlayer(attackers) => vec![format!(
-                "you may reselect which player {} is attacking",
-                self.objects(attackers)
-            )],
-            KeywordEffect::MoveAttackers { attackers, player } => {
-                // The player is named first, as the card's targets are.
-                let who = self.player(player);
-                let what = self.objects(attackers);
-                if matches!(player, Players::Target(_)) {
-                    vec![
-                        format!("choose {who} and {what}"),
-                        "those creatures are now attacking that player".to_owned(),
-                    ]
-                } else {
-                    vec![format!("{what} are now attacking {who}")]
-                }
-            }
-            KeywordEffect::AttackAfterControl { player, .. } => vec![format!(
-                "if you gain control of a creature this way, tap it, and it's attacking {}",
-                self.player(player)
-            )],
-            KeywordEffect::MoveBlocker { blocker } => {
-                vec![format!(
-                    "remove {} from combat. Creatures it was blocking that hadn't become blocked \
-                     by another creature this combat become unblocked, then it blocks an \
-                     attacking creature of your choice",
-                    self.objects(blocker)
-                )]
-            }
-            KeywordEffect::MayMoveBlocker { blocker } => vec![format!(
-                "remove {} from combat. Creatures it was blocking that had become blocked by only \
-                 that creature this combat become unblocked. You may have it block an attacking \
-                 creature of your choice",
-                self.objects(blocker)
-            )],
-            KeywordEffect::BecomeAttacking { objects, with } => {
-                let who = self.player(with);
-                vec![format!(
-                    "choose a player or planeswalker {who} is attacking. {} is attacking that \
-                     player or planeswalker",
-                    self.objects(objects)
-                )]
-            }
-            KeywordEffect::ExchangeBlockers(attackers) => vec![
-                format!("choose {}", self.objects(attackers)),
-                "if each of those creatures could be blocked by all creatures that the other is \
-                 blocked by, each creature that's blocking exactly one of those attacking \
-                 creatures stops blocking it and is blocking the other attacking creature"
-                    .to_owned(),
-            ],
             KeywordEffect::Ante(ante) => vec![self.ante_effect(ante)],
             KeywordEffect::Players(effect) => self.players_effect(effect),
             KeywordEffect::ReflectPrevented => self.reflects_prevented(),
@@ -407,9 +261,6 @@ impl Ctx {
             KeywordEffect::CopyKeywordCounters { from, to, keywords } => {
                 self.copy_keyword_counters(from, to, keywords)
             }
-            KeywordEffect::NextSpellCantBeCountered(player) => {
-                vec![format!("{} can't be countered", self.next_spell(player))]
-            }
             KeywordEffect::CantBeCountered(spells) => {
                 vec![format!("{} can't be countered", self.objects(spells))]
             }
@@ -420,15 +271,6 @@ impl Ctx {
                 clauses
             }
             KeywordEffect::NextTime(next) => self.next_time(next),
-            KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::NextSpellFree(..)
-            | KeywordEffect::NextSpellHasStorm(..)
-            | KeywordEffect::NextSpellMayFlash(_)
-            | KeywordEffect::NextSpellReduction(_)
-            | KeywordEffect::NextSpellLifeCost
-            | KeywordEffect::NextSpellCascade(_)
-            | KeywordEffect::NextCascadeFor(_) => self.next_spell_effect(effect),
             KeywordEffect::MayPlaneswalk(player) => {
                 vec![format!("{} may planeswalk", self.player(player))]
             }
@@ -472,6 +314,10 @@ impl Ctx {
             KeywordEffect::CreateAttached { player, token, to } => {
                 vec![self.create_attached(player, token, to)]
             }
+            KeywordEffect::FaceDown(effect) => self.face_down_effect(effect),
+            KeywordEffect::Combat(effect) => self.combat_effect(effect),
+            KeywordEffect::NextSpell(effect) => self.next_spell_effect(effect),
+            KeywordEffect::Designation(effect) => self.designation_effect(effect),
         }
     }
 }

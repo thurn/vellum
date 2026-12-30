@@ -19,6 +19,8 @@ pub static CARD: CardDef = Printed::AgrusKosSpiritOfJustice
         .effect(&if_else(
             Condition::Is(target(), Filter::Suspected),
             &exile(target()),
-            &Effect::Keyword(&KeywordEffect::Suspect(target())),
+            &Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                target(),
+            ))),
         ))])
     .card();

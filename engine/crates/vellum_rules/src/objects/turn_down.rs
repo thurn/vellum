@@ -70,7 +70,7 @@ fn turn_down<L: Layout>(
 }
 
 /// [`vellum_card::Effect::TurnFaceDown`]: "turn [permanents] face down", and
-/// [`vellum_card::KeywordEffect::TurnFaceDownAs`], whose effect lists the characteristics of
+/// [`vellum_card::FaceDownEffect::TurnFaceDownAs`], whose effect lists the characteristics of
 /// `face`. The outcome is the permanents turned.
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,

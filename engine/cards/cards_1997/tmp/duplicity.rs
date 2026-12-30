@@ -15,13 +15,15 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Duplicity
     .abilities(&[
-        when_enters(&Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(
-            top_of_library(&you(), 5),
+        when_enters(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownLinked(top_of_library(&you(), 5)),
         ))),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&may(
             you(),
             &sequence(&[
-                Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(hand_of(&Players::You))),
+                Effect::Keyword(&KeywordEffect::FaceDown(
+                    FaceDownEffect::ExileFaceDownLinked(hand_of(&Players::You)),
+                )),
                 return_to_hand(matching(
                     &exiled_with_this(),
                     Filter::All(&[

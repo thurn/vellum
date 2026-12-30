@@ -36,10 +36,10 @@ fn an_option_that_takes_a_creature_names_it_once_and_then_has_it_attack() {
                     Prompt::new(Purpose::Choose).most(1),
                 ),
                 modify(those(), &[Modification::Control], Duration::EndOfTurn),
-                Effect::Keyword(&KeywordEffect::AttackAfterControl {
+                Effect::Keyword(&KeywordEffect::Combat(CombatEffect::AttackAfterControl {
                     creatures: those(),
                     player: defending_player(),
-                }),
+                })),
             ]),
         ],
     ));

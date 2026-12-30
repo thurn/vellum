@@ -5,7 +5,9 @@ use super::{Ability, AbilityKind, Behavior, OfKind, Timing};
 use crate::continuous::{LayerSpec, Modification};
 use crate::cost::{Cost, CostAction, Measure};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Comparison, Condition, Effect, KeywordEffect, Objects};
+use crate::effect::{
+    Amount, Comparison, Condition, DesignationEffect, Effect, KeywordEffect, Objects,
+};
 
 /// Which keyword an activated ability with the cost shape of another's is
 /// ([`OfKind::Keyword`]): saddle's cost is crew's, so only this tells them apart.
@@ -22,7 +24,9 @@ pub(super) enum ActivatedKeyword {
 const CHARGE: CounterKind = CounterKind::Charge;
 
 /// Saddle's effect (CR 702.171a): "This permanent becomes saddled until end of turn."
-static BECOME_SADDLED: Effect = Effect::Keyword(&KeywordEffect::BecomeSaddled(Objects::This));
+static BECOME_SADDLED: Effect = Effect::Keyword(&KeywordEffect::Designation(
+    DesignationEffect::BecomeSaddled(Objects::This),
+));
 
 /// Station's effect (CR 702.184a): "Put a number of charge counters on this permanent equal to
 /// the tapped creature's power."

@@ -15,12 +15,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::WallOfMourning
     .keywords(Keywords::DEFENDER)
     .abilities(&[
-        Ability::triggered(&Trigger::ENTERS).effect(&Effect::Keyword(
-            &KeywordEffect::ExileFaceDownLinked(top_of_library_amount(
+        Ability::triggered(&Trigger::ENTERS).effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownLinked(top_of_library_amount(
                 &Players::You,
                 &Amount::PlayerCount(Players::EachOpponent),
             )),
-        )),
+        ))),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
             .only_if(&Condition::Compare(
                 Amount::DifferentPowers(&permanents(Filter::All(&[

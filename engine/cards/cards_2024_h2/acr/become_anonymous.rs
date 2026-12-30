@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::BecomeAnonymous
             nontoken(),
             Filter::Owned(&Players::You),
         ])))
-        .effect(&Effect::Keyword(&KeywordEffect::CloakShuffledTapped(
-            Objects::And(&target(), &TOP_TWO),
+        .effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::CloakShuffledTapped(Objects::And(&target(), &TOP_TWO)),
         )))])
     .card();

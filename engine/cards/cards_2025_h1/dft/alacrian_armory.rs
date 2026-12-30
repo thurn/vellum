@@ -38,7 +38,9 @@ pub static CARD: CardDef = Printed::AlacrianArmory
             .effect(&sequence(&[
                 if_then(
                     Condition::Is(target(), Filter::Subtype(Subtype::Mount)),
-                    &Effect::Keyword(&KeywordEffect::BecomeSaddled(target())),
+                    &Effect::Keyword(&KeywordEffect::Designation(
+                        DesignationEffect::BecomeSaddled(target()),
+                    )),
                 ),
                 if_then(
                     Condition::Is(target(), Filter::Subtype(Subtype::Vehicle)),

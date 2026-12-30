@@ -13,8 +13,8 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ExpertLevelSafe
     .abilities(&[
-        when_enters(&Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(
-            top_of_library(&you(), 2),
+        when_enters(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownLinked(top_of_library(&you(), 2)),
         ))),
         Ability::activated(Cost::of(mana("{1}"), &[CostPart::TAP]))
             .target(&TargetSpec::opponent())
@@ -23,10 +23,9 @@ pub static CARD: CardDef = Printed::ExpertLevelSafe
                 if_else(
                     Condition::Did,
                     &sequence(&[sacrifice(this()), return_to_hand(exiled_with_this())]),
-                    &Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(top_of_library(
-                        &you(),
-                        1,
-                    ))),
+                    &Effect::Keyword(&KeywordEffect::FaceDown(
+                        FaceDownEffect::ExileFaceDownLinked(top_of_library(&you(), 1)),
+                    )),
                 ),
             ])),
     ])

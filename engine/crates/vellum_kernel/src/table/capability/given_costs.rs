@@ -5,7 +5,8 @@
 
 use vellum_card::cost::{CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST};
 use vellum_card::{
-    Ability, CostPart, GIVEN_MADNESS_CAST, Governed, KeywordEffect, LinkedCast, RuleChange, Zone,
+    Ability, CostPart, GIVEN_MADNESS_CAST, Governed, KeywordEffect, LinkedCast, NextSpellEffect,
+    RuleChange, Zone,
 };
 
 use super::{Capabilities, Capability};
@@ -236,11 +237,14 @@ pub(super) fn reduced(keyword: vellum_card::ReducingKeyword) -> Capabilities {
 }
 
 /// What a game needs for an instruction that gives a player's next spell storm
-/// ([`KeywordEffect::NextSpellHasStorm`]): the mark is taken off the player as that spell becomes
+/// ([`NextSpellEffect::NextSpellHasStorm`]): the mark is taken off the player as that spell becomes
 /// cast, and the spell's ability is that of a printed storm (see CR 702.40a).
 pub(super) fn next_spell_storm(keyword: &KeywordEffect) -> Capabilities {
     const STORM: Ability = Ability::storm();
-    if !matches!(keyword, KeywordEffect::NextSpellHasStorm(..)) {
+    if !matches!(
+        keyword,
+        KeywordEffect::NextSpell(NextSpellEffect::NextSpellHasStorm(..))
+    ) {
         return Capabilities::NONE;
     }
     Capability::ProtectsNextSpell.bit()
@@ -249,13 +253,15 @@ pub(super) fn next_spell_storm(keyword: &KeywordEffect) -> Capabilities {
 }
 
 /// What a game needs for an instruction that gives a player's next matching spell cascade
-/// ([`KeywordEffect::NextSpellCascade`]): the mark is taken off the player as that spell becomes
+/// ([`NextSpellEffect::NextSpellCascade`]): the mark is taken off the player as that spell becomes
 /// cast, and the spell's ability is that of a printed cascade (see CR 702.85a).
 pub(super) fn next_spell_cascade(keyword: &KeywordEffect) -> Capabilities {
     const CASCADE: Ability = Ability::cascade();
     if !matches!(
         keyword,
-        KeywordEffect::NextSpellCascade(_) | KeywordEffect::NextCascadeFor(_)
+        KeywordEffect::NextSpell(
+            NextSpellEffect::NextSpellCascade(_) | NextSpellEffect::NextCascadeFor(_)
+        )
     ) {
         return Capabilities::NONE;
     }

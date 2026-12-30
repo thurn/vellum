@@ -13,7 +13,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ClandestineMeddler
     .abilities(&[
-        when_enters(&Effect::Keyword(&KeywordEffect::Suspect(target()))).target(
+        when_enters(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Suspect(target()),
+        )))
+        .target(
             &TargetSpec::up_to_one(TargetKind::Permanent, Filter::All(&[creature(), yours()]))
                 .other(),
         ),

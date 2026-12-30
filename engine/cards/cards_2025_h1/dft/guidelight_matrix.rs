@@ -22,7 +22,9 @@ pub static CARD: CardDef = Printed::GuidelightMatrix
                     Filter::Whose(&Players::You),
                 ]),
             ))
-            .effect(&Effect::Keyword(&KeywordEffect::BecomeSaddled(target())))
+            .effect(&Effect::Keyword(&KeywordEffect::Designation(
+                DesignationEffect::BecomeSaddled(target()),
+            )))
             .as_a_sorcery(),
         Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
             .target(&TargetSpec::one(

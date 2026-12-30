@@ -68,7 +68,8 @@ impl Scope<'_> {
             {
                 Err(Malformed::PreventionRider)
             }
-            Effect::EndTurn | Effect::Keyword(crate::KeywordEffect::EndCombatPhase)
+            Effect::EndTurn
+            | Effect::Keyword(crate::KeywordEffect::Combat(crate::CombatEffect::EndCombatPhase))
                 if matches!(self.ability.kind(), AbilityKind::Replacement) =>
             {
                 Err(Malformed::EndTurn)

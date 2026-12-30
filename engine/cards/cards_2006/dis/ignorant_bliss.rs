@@ -12,7 +12,9 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::IgnorantBliss
     .abilities(&[
         Ability::spell().effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDown(hand_of(&Players::You))),
+            Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+                hand_of(&Players::You),
+            ))),
             // Not "those", so that the card is still drawn when the hand was empty.
             delay_with(1, Objects::ExiledThisWay),
         ])),

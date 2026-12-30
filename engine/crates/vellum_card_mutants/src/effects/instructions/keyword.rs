@@ -1,19 +1,18 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
+mod combat;
+mod designation;
 mod face_down;
 mod given;
 mod helpers;
+mod next_spell;
 mod players;
 
 use vellum_card::{Effect, KeywordEffect, NextTime, Players, Zone};
 
 use super::super::super::operands::{amounts, objects_in, player_count, players};
 use super::super::super::{Kind, leak};
-use face_down::returns_face_down;
-use given::{
-    clash, copied, evidence, exile_face_down, exiles_face_down, next_spell, next_spell_cost,
-    protection, status, suspend,
-};
+use given::{clash, copied, evidence, status, suspend};
 use helpers::{behold, champion, endure, investigate, next_resolve};
 
 #[allow(clippy::too_many_lines, reason = "one arm per keyword instruction")]
@@ -166,7 +165,8 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             );
         }
         KeywordEffect::Harness => add(Kind::Keyword, "no harness".to_owned(), Effect::NOTHING),
-        KeywordEffect::NoteManaSpent | KeywordEffect::NoteManaAmountSpent => {
+        KeywordEffect::NoteManaSpent
+        | KeywordEffect::NoteManaAmountSpent => {
             add(Kind::Keyword, "notes no mana".to_owned(), Effect::NOTHING);
         }
         KeywordEffect::CopyEachAndOfferCast(_) => {
@@ -184,11 +184,6 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             add(Kind::Keyword, "no mobilize".to_owned(), Effect::NOTHING);
         }
         KeywordEffect::Cipher => add(Kind::Keyword, "no cipher".to_owned(), Effect::NOTHING),
-        KeywordEffect::MayCastCopyWithNotedName => add(
-            Kind::Keyword,
-            "no copy of the noted card".to_owned(),
-            Effect::NOTHING,
-        ),
         KeywordEffect::ExileAndGrantCombatCast { .. } => add(
             Kind::Keyword,
             "no exiled combat cast".to_owned(),
@@ -204,7 +199,6 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             );
         }
         KeywordEffect::Haunt => add(Kind::Keyword, "no haunt".to_owned(), Effect::NOTHING),
-        KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
         KeywordEffect::PhaseIn(_) => add(
             Kind::Keyword,
             "stays phased out".to_owned(),
@@ -222,11 +216,6 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             }
         }
         KeywordEffect::Convert(objects) => status(objects, KeywordEffect::Convert, add),
-        KeywordEffect::Unsuspect(objects) => status(objects, KeywordEffect::Unsuspect, add),
-        KeywordEffect::Ungoad(objects) => status(objects, KeywordEffect::Ungoad, add),
-        KeywordEffect::GoadNamedHere => {
-            add(Kind::Keyword, "goads nothing".to_owned(), Effect::NOTHING);
-        }
         KeywordEffect::GainSuspend(objects) => suspend(objects, add),
         KeywordEffect::GainInExile(_) => add(
             Kind::Keyword,
@@ -292,29 +281,8 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::CopyKeywordCounters { from, to, keywords } => {
             copied(from, to, keywords, add);
         }
-        KeywordEffect::NextSpellCantBeCountered(player) => protection(player, add),
         KeywordEffect::CantBeCountered(_) => {
             add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
-        }
-        KeywordEffect::NextSpellHas(player, keyword) => next_spell(player, keyword, add),
-        KeywordEffect::NextSpellCostsLess(player, less) => next_spell_cost(player, less, add),
-        KeywordEffect::NextSpellFree(player, free) => super::next_spell::free(player, free, add),
-        KeywordEffect::NextSpellMayFlash(next) => super::next_spell::flash(next, add),
-        KeywordEffect::NextSpellHasStorm(player, mark) => {
-            super::next_spell::storm(player, mark, add);
-        }
-        KeywordEffect::NextSpellReduction(amount) => {
-            super::next_spell::reduction(amount, add);
-        }
-        KeywordEffect::NextSpellLifeCost | KeywordEffect::NextCascadeFor(_) => {
-            add(
-                Kind::Keyword,
-                "next spell is as any other".to_owned(),
-                Effect::NOTHING,
-            );
-        }
-        KeywordEffect::NextSpellCascade(spells) => {
-            super::next_spell::cascade(spells, add);
         }
         KeywordEffect::Players(effect) => players::neighbours(effect, add),
         KeywordEffect::PairedWith(_) => {
@@ -343,66 +311,10 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::ManaOfMilledSymbols(player) => {
             other_players(player, KeywordEffect::ManaOfMilledSymbols, add);
         }
-        KeywordEffect::CollectEvidenceX(_) | KeywordEffect::ExileAndCollectEvidence { .. } => {
+        KeywordEffect::CollectEvidenceX(_)
+        | KeywordEffect::ExileAndCollectEvidence { .. } => {
             evidence(effect, add);
         }
-        KeywordEffect::ExileFaceDown(_)
-        | KeywordEffect::ExileFaceDownLinked(_)
-        | KeywordEffect::ExileFaceDownSeenBy { .. }
-        | KeywordEffect::ExileFaceDownLinkedSeenBy { .. } => exiles_face_down(effect, add),
-        KeywordEffect::CloakShuffled(objects) => {
-            // Cloaked with no shuffle, so that every player still knows which is which.
-            let cloak = vellum_card::Manifest {
-                player: Players::You,
-                cards: objects,
-                way: vellum_card::FaceDownWay::Cloak,
-            };
-            add(
-                Kind::Keyword,
-                "cloak in place".to_owned(),
-                Effect::Manifest(cloak),
-            );
-            exile_face_down(objects, KeywordEffect::CloakShuffled, Effect::Exile, add);
-        }
-        KeywordEffect::ManifestShuffled(objects) => {
-            // Manifested with no shuffle, so that every player still knows which is which.
-            let manifest = vellum_card::Manifest {
-                player: Players::You,
-                cards: objects,
-                way: vellum_card::FaceDownWay::Manifest,
-            };
-            add(
-                Kind::Keyword,
-                "manifest in place".to_owned(),
-                Effect::Manifest(manifest),
-            );
-            exile_face_down(objects, KeywordEffect::ManifestShuffled, Effect::Exile, add);
-        }
-        KeywordEffect::CloakShuffledTapped(objects) => {
-            add(
-                Kind::Keyword,
-                "enter untapped".to_owned(),
-                Effect::Keyword(leak(KeywordEffect::CloakShuffled(objects))),
-            );
-            exile_face_down(
-                objects,
-                KeywordEffect::CloakShuffledTapped,
-                Effect::Exile,
-                add,
-            );
-        }
-        KeywordEffect::TurnFaceDownAs(objects, way) => {
-            add(
-                Kind::Keyword,
-                "turn face down as a plain 2/2".to_owned(),
-                Effect::TurnFaceDown(objects),
-            );
-            let down = |o| Effect::Keyword(leak(KeywordEffect::TurnFaceDownAs(o, way)));
-            for (name, objects) in objects_in(objects, &down) {
-                add(Kind::EffectObjects, name, down(objects));
-            }
-        }
-        KeywordEffect::Detain(objects) => status(objects, KeywordEffect::Detain, add),
         KeywordEffect::NextTime(NextTime::AdaptAsBare(objects)) => {
             let adapts = |objects| KeywordEffect::NextTime(NextTime::AdaptAsBare(objects));
             status(objects, adapts, add);
@@ -481,11 +393,6 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             spells,
             from,
         } => next_resolve(player, spells, from, add),
-        KeywordEffect::ReturnFaceDown(_)
-        | KeywordEffect::ReturnFaceDownUnder(..)
-        | KeywordEffect::ReturnFaceDownTappedAs(..)
-        | KeywordEffect::PutFaceDownWithNotedName { .. }
-        | KeywordEffect::ReturnFaceDownLand { .. } => returns_face_down(effect, add),
         KeywordEffect::ReturnConverted(cards) => {
             add(
                 Kind::Keyword,
@@ -497,10 +404,6 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add(Kind::EffectObjects, name, converted(cards));
             }
         }
-        KeywordEffect::BecomeRenowned(objects) => {
-            status(objects, KeywordEffect::BecomeRenowned, add);
-        }
-        KeywordEffect::BecomeSaddled(objects) => status(objects, KeywordEffect::BecomeSaddled, add),
         KeywordEffect::RepeatDamageWatch(objects, index) => {
             let watch =
                 |objects| Effect::Keyword(leak(KeywordEffect::RepeatDamageWatch(objects, index)));
@@ -527,119 +430,6 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let to = |player| KeywordEffect::DestroyThenDamageByPower { objects, player };
             other_players(player, to, add);
         }
-        KeywordEffect::RemoveFromCombat(objects) => {
-            status(objects, KeywordEffect::RemoveFromCombat, add);
-        }
-        KeywordEffect::RemoveFromCombatUnblocking(objects) => {
-            add(
-                Kind::EffectObjects,
-                "remove from combat only".to_owned(),
-                Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(objects))),
-            );
-            status(objects, KeywordEffect::RemoveFromCombatUnblocking, add);
-        }
-        KeywordEffect::SwapWhatTheyBlock(objects) => {
-            add(
-                Kind::EffectObjects,
-                "remove from combat only".to_owned(),
-                Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(objects))),
-            );
-            add(
-                Kind::SequenceStep,
-                "omit the exchange of blocks".to_owned(),
-                Effect::NOTHING,
-            );
-        }
-        KeywordEffect::EndCombatPhase => add(
-            Kind::SequenceStep,
-            "omit ending the combat phase".to_owned(),
-            Effect::NOTHING,
-        ),
-        KeywordEffect::ReselectAttackTarget {
-            attackers,
-            optional,
-        } => {
-            add(
-                Kind::SequenceStep,
-                "omit reselecting what it attacks".to_owned(),
-                Effect::NOTHING,
-            );
-            let of = |attackers| {
-                Effect::Keyword(leak(KeywordEffect::ReselectAttackTarget {
-                    attackers,
-                    optional,
-                }))
-            };
-            for (name, attackers) in objects_in(attackers, &of) {
-                add(Kind::EffectObjects, name, of(attackers));
-            }
-        }
-        KeywordEffect::ReselectAttackedPlayer(attackers) => {
-            add(
-                Kind::SequenceStep,
-                "omit reselecting whom it attacks".to_owned(),
-                Effect::NOTHING,
-            );
-            let of = |attackers| {
-                Effect::Keyword(leak(KeywordEffect::ReselectAttackedPlayer(attackers)))
-            };
-            for (name, attackers) in objects_in(attackers, &of) {
-                add(Kind::EffectObjects, name, of(attackers));
-            }
-        }
-        KeywordEffect::MoveAttackers { attackers, player } => {
-            add(
-                Kind::SequenceStep,
-                "omit moving the attackers".to_owned(),
-                Effect::NOTHING,
-            );
-            let of =
-                |attackers| Effect::Keyword(leak(KeywordEffect::MoveAttackers { attackers, player }));
-            for (name, attackers) in objects_in(attackers, &of) {
-                add(Kind::EffectObjects, name, of(attackers));
-            }
-        }
-        KeywordEffect::AttackAfterControl { creatures, .. } => {
-            add(
-                Kind::SequenceStep,
-                "omit tapping it and having it attack".to_owned(),
-                Effect::NOTHING,
-            );
-            add(
-                Kind::EffectObjects,
-                "tap it only".to_owned(),
-                Effect::Tap(creatures),
-            );
-        }
-        KeywordEffect::MoveBlocker { blocker } => {
-            add(
-                Kind::EffectObjects,
-                "remove from combat only".to_owned(),
-                Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(blocker))),
-            );
-        }
-        KeywordEffect::MayMoveBlocker { blocker } => {
-            add(
-                Kind::EffectObjects,
-                "remove from combat only".to_owned(),
-                Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(blocker))),
-            );
-            add(
-                Kind::EffectObjects,
-                "no new block".to_owned(),
-                Effect::Keyword(leak(KeywordEffect::RemoveFromCombatUnblocking(blocker))),
-            );
-        }
-        KeywordEffect::BecomeAttacking { .. } => add(
-            Kind::SequenceStep,
-            "omit joining the attack".to_owned(),
-            Effect::NOTHING,
-        ),
-        KeywordEffect::ExchangeBlockers(_) => add(
-            Kind::SequenceStep,
-            "omit the exchange of blockers".to_owned(),
-            Effect::NOTHING,
-        ),
         KeywordEffect::Populate { player } => {
             other_players(player, |player| KeywordEffect::Populate { player }, add);
         }
@@ -701,6 +491,10 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 );
             }
         }
+        KeywordEffect::FaceDown(effect) => face_down::neighbours(effect, add),
+        KeywordEffect::Combat(effect) => combat::neighbours(effect, add),
+        KeywordEffect::NextSpell(effect) => next_spell::neighbours(effect, add),
+        KeywordEffect::Designation(effect) => designation::neighbours(effect, add),
     }
 }
 

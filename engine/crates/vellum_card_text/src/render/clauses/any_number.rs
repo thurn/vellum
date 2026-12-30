@@ -7,7 +7,9 @@
 use super::super::filters::Kind;
 use super::super::zones::returned::could_attach;
 use super::super::{Ctx, words};
-use crate::effect::{Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players};
+use crate::effect::{
+    Amount, Condition, Effect, FaceDownEffect, KeywordEffect, Objects, PickLimit, Players,
+};
 use crate::{ChosenKind, Duration, Filter, Join, Modification, Subtype, Words, Zone};
 
 /// What an ability's choice of any number of objects ([`Effect::ChooseCards`] with
@@ -44,7 +46,10 @@ impl Ctx {
         };
         // "Exile any number of face-up creatures you control with disguise in a face-down pile,
         // shuffle that pile, then cloak them." It says no "may", as "tap any number" says none.
-        if let Effect::Keyword(KeywordEffect::CloakShuffled(Objects::Those)) = *act {
+        if let Effect::Keyword(KeywordEffect::FaceDown(FaceDownEffect::CloakShuffled(
+            Objects::Those,
+        ))) = *act
+        {
             let said = self.several(among, false);
             self.plural = true;
             return Some(format!(

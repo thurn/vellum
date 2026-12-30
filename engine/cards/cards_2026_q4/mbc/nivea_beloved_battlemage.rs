@@ -52,7 +52,9 @@ pub static CARD: CardDef = Printed::NiveaBelovedBattlemage
             you(),
             &sequence(&[
                 Effect::Untap(that_card()),
-                Effect::Keyword(&KeywordEffect::RemoveFromCombat(that_card())),
+                Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                    that_card(),
+                ))),
             ]),
         )),
         Ability::activated(Cost::of(mana("{5}{W}{W}{W}"), &[CostPart::SACRIFICE]))

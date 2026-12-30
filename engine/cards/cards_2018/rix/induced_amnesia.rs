@@ -14,9 +14,9 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::InducedAmnesia
     .abilities(&[
         when_enters(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(hand_of(
-                &target_player(),
-            ))),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownLinked(hand_of(&target_player())),
+            )),
             Effect::Draw {
                 player: target_player(),
                 count: Amount::ThatMany,

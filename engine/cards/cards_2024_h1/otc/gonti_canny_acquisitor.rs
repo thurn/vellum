@@ -23,10 +23,12 @@ pub static CARD: CardDef = Printed::GontiCannyAcquisitor
         )),
         Ability::triggered(&COMBAT_DAMAGE_TO_PLAYER).effect(&sequence(&[
             look_at(you(), top_of_library(&Players::ThatPlayer, 1)),
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: those(),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: those(),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

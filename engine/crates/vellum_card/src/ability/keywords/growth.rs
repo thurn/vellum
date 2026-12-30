@@ -13,7 +13,8 @@
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
 use crate::effect::{
-    Amount, Comparison, Condition, Effect, KeywordEffect, Objects, PaidAmount, Players,
+    Amount, Comparison, Condition, DesignationEffect, Effect, KeywordEffect, Objects, PaidAmount,
+    Players,
 };
 use crate::filter::{Filter, Stat, StatValue};
 use crate::index::SpecIx;
@@ -111,7 +112,9 @@ static RENOWN_STEPS: [[Effect; 2]; ENTRIES] = {
             kind: CounterKind::PlusOne,
             count: Amount::Fixed(0),
         },
-        Effect::Keyword(&KeywordEffect::BecomeRenowned(Objects::This)),
+        Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::BecomeRenowned(Objects::This),
+        )),
     ]; ENTRIES];
     let mut n: u8 = 1;
     while n <= RENOWN_MOST {

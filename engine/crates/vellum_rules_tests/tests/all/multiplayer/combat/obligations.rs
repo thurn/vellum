@@ -4,7 +4,7 @@
 
 use super::*;
 use vellum_card::effect::build::{add_counters, goad, sequence, target, those};
-use vellum_card::{CounterKind, KeywordEffect};
+use vellum_card::{CounterKind, DesignationEffect, KeywordEffect};
 
 const WHILE_BOUND: Duration = Duration::WhileAffectedHas(CounterKind::Duty);
 
@@ -55,9 +55,10 @@ pub(super) static PROD: CardDef = vellum_card::card(
     &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[GOAD])],
 );
 
-static CALM: Ability = Ability::activated(Cost::NONE).effect(&Effect::Keyword(
-    &KeywordEffect::Ungoad(permanents(Filter::Types(Types::CREATURE))),
-));
+static CALM: Ability =
+    Ability::activated(Cost::NONE).effect(&Effect::Keyword(&KeywordEffect::Designation(
+        DesignationEffect::Ungoad(permanents(Filter::Types(Types::CREATURE))),
+    )));
 pub(super) static BELL: CardDef = vellum_card::card(
     "Test Bell",
     &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[CALM])],

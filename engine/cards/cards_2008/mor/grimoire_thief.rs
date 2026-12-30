@@ -16,8 +16,8 @@ pub static CARD: CardDef = Printed::GrimoireThief
     .abilities(&[
         Ability::triggered(&Trigger::BECOMES_TAPPED)
             .target(&TargetSpec::opponent())
-            .effect(&Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(
-                top_of_library(&target_player(), 3),
+            .effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownLinked(top_of_library(&target_player(), 3)),
             ))),
         Ability::rule_change(&RuleChange {
             players: Players::You,

@@ -8,7 +8,7 @@ use crate::counter::CounterKind;
 use crate::filter::Filter;
 
 /// "The next [kind of] spell [player] casts this turn can be cast as though it had flash", with
-/// what the same card says of that spell ([`crate::KeywordEffect::NextSpellMayFlash`]).
+/// what the same card says of that spell ([`crate::NextSpellEffect::NextSpellMayFlash`]).
 ///
 /// It is a mark on the player until end of turn. The next spell they cast that the rule change
 /// accepts takes the mark as it becomes cast, whether or not it needed the flash
@@ -48,7 +48,7 @@ impl NextSpellFlash {
 }
 
 /// The spells that `rule` lets "you" cast from any zone without paying their mana costs, if that is
-/// all it says, as [`crate::KeywordEffect::NextSpellFree`] needs.
+/// all it says, as [`crate::NextSpellEffect::NextSpellFree`] needs.
 pub const fn free_spells(rule: &'static RuleChange) -> Option<&'static Filter> {
     if let RuleChange {
         players: Players::You,
@@ -71,7 +71,7 @@ pub const fn free_spells(rule: &'static RuleChange) -> Option<&'static Filter> {
     }
 }
 
-/// Whether `rule`, which a [`crate::KeywordEffect::NextSpellFree`] has, is about spells "of the chosen
+/// Whether `rule`, which a [`crate::NextSpellEffect::NextSpellFree`] has, is about spells "of the chosen
 /// type": the card type that the permanent with the ability chose
 /// ([`crate::ChosenKind::CardType`]). It starts the one of [`crate::NEXT_SPELL_OF_TYPE_FREE`] for
 /// that type. Apex Observatory.
@@ -83,7 +83,7 @@ pub const fn names_chosen_card_type(rule: &'static RuleChange) -> bool {
 }
 
 /// "The next [kind of] spell [player] casts this turn has storm"
-/// ([`crate::KeywordEffect::NextSpellHasStorm`]): the spells that `rule` names, if it is the mark
+/// ([`crate::NextSpellEffect::NextSpellHasStorm`]): the spells that `rule` names, if it is the mark
 /// that needs, [`Governed::CastSpells`] of them for "you" with [`When::AsUsual`], which permits
 /// nothing.
 ///

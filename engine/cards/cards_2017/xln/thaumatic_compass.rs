@@ -59,7 +59,9 @@ pub static CARD: CardDef = card_with_shape(
                     ))
                     .effect(&sequence(&[
                         Effect::Untap(target()),
-                        Effect::Keyword(&KeywordEffect::RemoveFromCombat(target())),
+                        Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                            target(),
+                        ))),
                     ])),
             ])
             .wordings(&[Wording::of(1)

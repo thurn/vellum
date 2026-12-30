@@ -14,7 +14,9 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::InverterOfTruth
     .keywords(Keywords::DEVOID.union(Keywords::FLYING))
     .abilities(&[when_enters(&sequence(&[
-        Effect::Keyword(&KeywordEffect::ExileFaceDown(library_of(&Players::You))),
+        Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+            library_of(&Players::You),
+        ))),
         shuffle_into(you(), graveyard_of(&Players::You)),
     ]))])
     .wordings(&[Wording::of(0).joined(&[Join::Then])])

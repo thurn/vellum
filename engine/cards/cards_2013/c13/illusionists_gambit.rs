@@ -34,7 +34,9 @@ pub static CARD: CardDef = Printed::IllusionistsGambit
         point: TurnPoint::Step(TurnStep::DeclareBlockers),
     })
     .abilities(&[Ability::spell().effect(&sequence(&[
-        Effect::Keyword(&KeywordEffect::RemoveFromCombat(ALL_ATTACKERS)),
+        Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+            ALL_ATTACKERS,
+        ))),
         Effect::Untap(those()),
         Effect::AdditionalPhases {
             after: TurnPhase::Combat,

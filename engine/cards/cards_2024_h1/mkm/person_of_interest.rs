@@ -13,7 +13,9 @@ static DETECTIVE: CardDef = Token::DetectiveToken.card();
 
 pub static CARD: CardDef = Printed::PersonOfInterest
     .abilities(&[when_enters(&sequence(&[
-        Effect::Keyword(&KeywordEffect::Suspect(this())),
+        Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+            this(),
+        ))),
         create_tokens(you(), &DETECTIVE, 1),
     ]))])
     .card()

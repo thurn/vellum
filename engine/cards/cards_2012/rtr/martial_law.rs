@@ -18,6 +18,8 @@ pub static CARD: CardDef = Printed::MartialLaw
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
             .target(&TargetSpec::permanent(THEIRS))
-            .effect(&Effect::Keyword(&KeywordEffect::Detain(target()))),
+            .effect(&Effect::Keyword(&KeywordEffect::Designation(
+                DesignationEffect::Detain(target()),
+            ))),
     ])
     .card();

@@ -17,7 +17,9 @@ static CREATURE: Filter = creature();
 static NAME_AND_GOAD: Effect = sequence(&[
     choose_name_among(you(), &CREATURE),
     Effect::LinkChosen,
-    Effect::Keyword(&KeywordEffect::GoadNamedHere),
+    Effect::Keyword(&KeywordEffect::Designation(
+        DesignationEffect::GoadNamedHere,
+    )),
 ]);
 
 pub static CARD: CardDef = Printed::DayOfTheMoon

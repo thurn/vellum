@@ -37,7 +37,9 @@ pub static CARD: CardDef = Printed::Melee
         )
         .effect(&sequence(&[
             Effect::Untap(Objects::TriggeredOn),
-            Effect::Keyword(&KeywordEffect::RemoveFromCombat(Objects::TriggeredOn)),
+            Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                Objects::TriggeredOn,
+            ))),
         ])),
     ])
     .wordings(&[Wording::of(1).joined(&[Join::And])])

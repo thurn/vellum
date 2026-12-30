@@ -52,7 +52,7 @@ static VAULT: CardDef = card(
     &[Face {
         types: Types::ARTIFACT,
         abilities: &[Ability::activated(Cost::NONE).effect(&Effect::Keyword(
-            &KeywordEffect::ExileFaceDown(top_of_library(&you(), 2)),
+            &KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(top_of_library(&you(), 2))),
         ))],
         has_mana_cost: true,
         ..Face::EMPTY

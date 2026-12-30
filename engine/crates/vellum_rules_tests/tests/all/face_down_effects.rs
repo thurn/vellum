@@ -8,10 +8,10 @@ use vellum_card::definition::Shape;
 use vellum_card::effect::build::{destroy, modify, permanents, sequence};
 use vellum_card::phrases::ATTACHED_CANT_BE_TURNED_FACE_UP;
 use vellum_card::prelude::{
-    Ability, CardDef, CastingOption, Condition, Cost, Duration, Effect, Face, Filter, Governed,
-    KeywordEffect, LayerSpec, ManaCost, Modification, Objects, PlayerRules, Players, RuleChange,
-    Subtype, Subtypes, TargetSpec, Trigger, Types, When, card, change_rule, gain_life, if_then,
-    target, top_of_library, turn_face_down, turn_face_up, you,
+    Ability, CardDef, CastingOption, Condition, Cost, Duration, Effect, Face, FaceDownEffect,
+    Filter, Governed, KeywordEffect, LayerSpec, ManaCost, Modification, Objects, PlayerRules,
+    Players, RuleChange, Subtype, Subtypes, TargetSpec, Trigger, Types, When, card, change_rule,
+    gain_life, if_then, target, top_of_library, turn_face_down, turn_face_up, you,
 };
 use vellum_card::{Subject, TriggerEvent, TurnStep, card_with_shape};
 
@@ -169,11 +169,11 @@ static PILE: CardDef = card(
     &[Face {
         types: Types::INSTANT,
         abilities: &[
-            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::CloakShuffled(
-                Objects::All {
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::CloakShuffled(Objects::All {
                     zone: vellum_card::Zone::Battlefield,
                     filter: Filter::All(&[Filter::Whose(&Players::You), Filter::HasDisguise]),
-                },
+                }),
             ))),
         ],
         has_mana_cost: true,
@@ -187,9 +187,11 @@ static TAPPED_PILE: CardDef = card(
     "Test Tapped Pile",
     &[Face {
         types: Types::INSTANT,
-        abilities: &[Ability::spell().effect(&Effect::Keyword(
-            &KeywordEffect::CloakShuffledTapped(Objects::And(&DISGUISED_PERMANENTS, &TOP_TWO)),
-        ))],
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::CloakShuffledTapped(Objects::And(&DISGUISED_PERMANENTS, &TOP_TWO)),
+            ))),
+        ],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
@@ -197,18 +199,19 @@ static TAPPED_PILE: CardDef = card(
 
 /// "Exile each creature you control with disguise in a face-down pile, shuffle that pile, then
 /// manifest those cards."
-static MANIFEST_PILE: CardDef =
-    card(
-        "Test Manifest Pile",
-        &[Face {
-            types: Types::INSTANT,
-            abilities: &[Ability::spell().effect(&Effect::Keyword(
-                &KeywordEffect::ManifestShuffled(DISGUISED_PERMANENTS_PILE),
-            ))],
-            has_mana_cost: true,
-            ..Face::EMPTY
-        }],
-    );
+static MANIFEST_PILE: CardDef = card(
+    "Test Manifest Pile",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ManifestShuffled(DISGUISED_PERMANENTS_PILE),
+            ))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
 
 const DISGUISED_PERMANENTS_PILE: Objects = Objects::All {
     zone: vellum_card::Zone::Battlefield,
@@ -224,22 +227,23 @@ static TOP_TWO: Objects = top_of_library(&Players::You, 2);
 
 /// "Return each creature card in your graveyard to the battlefield face down under its owner's
 /// control."
-static RETURN: CardDef =
-    card(
-        "Test Return",
-        &[Face {
-            types: Types::INSTANT,
-            abilities: &[Ability::spell().effect(&Effect::Keyword(
-                &KeywordEffect::ReturnFaceDown(Objects::InZoneOf {
+static RETURN: CardDef = card(
+    "Test Return",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ReturnFaceDown(Objects::InZoneOf {
                     zone: vellum_card::Zone::Graveyard,
                     players: &Players::You,
                     filter: Filter::Types(Types::CREATURE),
                 }),
-            ))],
-            has_mana_cost: true,
-            ..Face::EMPTY
-        }],
-    );
+            ))),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
 
 /// "Whenever a face-down creature you control dies, you gain 1 life.", on a creature.
 static MOURNER: CardDef = card(
@@ -323,9 +327,8 @@ static UNCOVER: CardDef = card(
     &[Face {
         types: Types::SORCERY,
         abilities: &[Ability::spell().effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDown(top_of_library(
-                &Players::You,
-                1,
+            Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+                top_of_library(&Players::You, 1),
             ))),
             turn_face_up(Objects::Those),
             modify(

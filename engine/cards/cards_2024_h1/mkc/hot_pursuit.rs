@@ -25,7 +25,9 @@ pub static CARD: CardDef = Printed::HotPursuit
                 Filter::Whose(&Players::EachOpponent),
             ])))
             .effect(&sequence(&[
-                Effect::Keyword(&KeywordEffect::Suspect(target())),
+                Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                    target(),
+                ))),
                 change_rule(
                     &RuleChange {
                         players: Players::You,

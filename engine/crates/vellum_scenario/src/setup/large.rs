@@ -47,7 +47,7 @@ pub(super) fn overfills_the_pool(table: &GameTable) -> bool {
 
 /// Whether an ability of a card of the game reads every name chosen for its source, as "goad all
 /// creatures with a name chosen for this enchantment" does: a source with several that leaves while
-/// that ability waits outgrows Small ([`vellum_engine::card::KeywordEffect::GoadNamedHere`]).
+/// that ability waits outgrows Small ([`vellum_engine::card::DesignationEffect::GoadNamedHere`]).
 pub(super) fn keeps_names(table: &GameTable) -> bool {
     table.indices::<LargeCardIx>().any(|card| {
         (table.def(card).faces.iter())

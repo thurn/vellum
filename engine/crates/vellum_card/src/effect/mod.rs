@@ -126,8 +126,9 @@ pub use instruction::Effect;
 pub use joint::JointChoice;
 pub use keep::KeepEffect;
 pub use keyword::{
-    CHOOSE_SECTOR, EMPOWER_JACE_MOST, JACE_TOKEN, KeywordEffect, UpkeepAction, UpkeepLimit,
-    each_player::PlayersEffect, empower_jace,
+    CHOOSE_SECTOR, CombatEffect, DesignationEffect, EMPOWER_JACE_MOST, FaceDownEffect, JACE_TOKEN,
+    KeywordEffect, NextSpellEffect, UpkeepAction, UpkeepLimit, each_player::PlayersEffect,
+    empower_jace,
 };
 pub use linked::LinkedChoice;
 pub use mana_gain::ManaGain;

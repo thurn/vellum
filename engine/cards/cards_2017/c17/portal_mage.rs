@@ -19,8 +19,10 @@ pub static CARD: CardDef = Printed::PortalMage
             TargetKind::Permanent,
             Filter::All(&[creature(), Filter::Attacking]),
         ))
-        .effect(&Effect::Keyword(&KeywordEffect::ReselectAttackTarget {
-            attackers: target(),
-            optional: true,
-        }))])
+        .effect(&Effect::Keyword(&KeywordEffect::Combat(
+            CombatEffect::ReselectAttackTarget {
+                attackers: target(),
+                optional: true,
+            },
+        )))])
     .card();

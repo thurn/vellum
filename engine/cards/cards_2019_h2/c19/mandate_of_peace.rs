@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::MandateOfPeace
             },
             Duration::EndOfTurn,
         ),
-        Effect::Keyword(&KeywordEffect::EndCombatPhase),
+        Effect::Keyword(&KeywordEffect::Combat(CombatEffect::EndCombatPhase)),
     ]))])
     .card();
 

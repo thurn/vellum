@@ -2,7 +2,9 @@
 //! copied, a status, a face-down exile, and what the next spell has or costs.
 
 use vellum_card::prelude::may;
-use vellum_card::{Effect, KeywordEffect, Keywords, Objects, Players};
+use vellum_card::{
+    Effect, FaceDownEffect, KeywordEffect, Keywords, NextSpellEffect, Objects, Players,
+};
 
 use super::super::super::super::operands::{chooser, objects_in};
 use super::super::super::super::{Kind, leak};
@@ -66,32 +68,41 @@ pub(super) fn clash(
 
 /// The neighbours of each way to exile cards face down: linked to nothing for one linked to its
 /// source, and seen by other players for one that some may look at.
-pub(super) fn exiles_face_down(
-    effect: &'static KeywordEffect,
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
-    if let KeywordEffect::ExileFaceDown(which) = *effect {
-        exile_face_down(which, KeywordEffect::ExileFaceDown, Effect::Exile, add);
-    } else if let KeywordEffect::ExileFaceDownLinked(which) = *effect {
+pub(super) fn exiles_face_down(effect: FaceDownEffect, add: &mut impl FnMut(Kind, String, Effect)) {
+    if let FaceDownEffect::ExileFaceDown(which) = effect {
+        exile_face_down(
+            which,
+            |it| KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(it)),
+            Effect::Exile,
+            add,
+        );
+    } else if let FaceDownEffect::ExileFaceDownLinked(which) = effect {
         add(
             Kind::Keyword,
             "not linked".to_owned(),
-            Effect::Keyword(leak(KeywordEffect::ExileFaceDown(which))),
+            Effect::Keyword(leak(KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDown(which),
+            ))),
         );
-        let down = KeywordEffect::ExileFaceDownLinked;
+        let down = |it| KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownLinked(it));
         exile_face_down(which, down, Effect::ExileLinked, add);
-    } else if let KeywordEffect::ExileFaceDownSeenBy { cards, viewer } = *effect {
-        let down = |cards| KeywordEffect::ExileFaceDownSeenBy { cards, viewer };
+    } else if let FaceDownEffect::ExileFaceDownSeenBy { cards, viewer } = effect {
+        let down =
+            |cards| KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownSeenBy { cards, viewer });
         exile_face_down(cards, down, Effect::Exile, add);
-        let seen_by = |viewer| KeywordEffect::ExileFaceDownSeenBy { cards, viewer };
+        let seen_by =
+            |viewer| KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownSeenBy { cards, viewer });
         other_players(viewer, seen_by, add);
-    } else if let KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } = *effect {
+    } else if let FaceDownEffect::ExileFaceDownLinkedSeenBy { cards, viewer } = effect {
         for (name, changed) in [
             (
                 "not linked",
-                KeywordEffect::ExileFaceDownSeenBy { cards, viewer },
+                KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownSeenBy { cards, viewer }),
             ),
-            ("seen by no one", KeywordEffect::ExileFaceDownLinked(cards)),
+            (
+                "seen by no one",
+                KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownLinked(cards)),
+            ),
         ] {
             add(
                 Kind::Keyword,
@@ -99,9 +110,13 @@ pub(super) fn exiles_face_down(
                 Effect::Keyword(leak(changed)),
             );
         }
-        let down = |cards| KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer };
+        let down = |cards| {
+            KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownLinkedSeenBy { cards, viewer })
+        };
         exile_face_down(cards, down, Effect::ExileLinked, add);
-        let seen_by = |viewer| KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer };
+        let seen_by = |viewer| {
+            KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownLinkedSeenBy { cards, viewer })
+        };
         other_players(viewer, seen_by, add);
     }
 }
@@ -148,7 +163,11 @@ pub(super) fn suspend(objects: Objects, add: &mut impl FnMut(Kind, String, Effec
 
 pub(super) fn protection(player: Players, add: &mut impl FnMut(Kind, String, Effect)) {
     add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
-    other_players(player, KeywordEffect::NextSpellCantBeCountered, add);
+    other_players(
+        player,
+        |it| KeywordEffect::NextSpell(NextSpellEffect::NextSpellCantBeCountered(it)),
+        add,
+    );
 }
 
 /// The next spell costs what any other does, another player's next spell costs less, and the next
@@ -163,10 +182,11 @@ pub(super) fn next_spell_cost(
         "next spell costs as any other".to_owned(),
         Effect::NOTHING,
     );
-    let costs = |player| KeywordEffect::NextSpellCostsLess(player, less);
+    let costs =
+        |player| KeywordEffect::NextSpell(NextSpellEffect::NextSpellCostsLess(player, less));
     other_players(player, costs, add);
     for other in [less - 1, less + 1] {
-        let changed = KeywordEffect::NextSpellCostsLess(player, other);
+        let changed = KeywordEffect::NextSpell(NextSpellEffect::NextSpellCostsLess(player, other));
         if changed.check().is_ok() {
             add(
                 Kind::Keyword,
@@ -189,7 +209,7 @@ pub(super) fn next_spell(
         "next spell is as any other".to_owned(),
         Effect::NOTHING,
     );
-    let given = |player| KeywordEffect::NextSpellHas(player, keyword);
+    let given = |player| KeywordEffect::NextSpell(NextSpellEffect::NextSpellHas(player, keyword));
     other_players(player, given, add);
     for (name, other) in [
         ("delve", Keywords::DELVE),
@@ -197,7 +217,9 @@ pub(super) fn next_spell(
         ("improvise", Keywords::IMPROVISE),
     ] {
         if other != keyword {
-            let changed = Effect::Keyword(leak(KeywordEffect::NextSpellHas(player, other)));
+            let changed = Effect::Keyword(leak(KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellHas(player, other),
+            )));
             add(Kind::Keyword, format!("next spell has {name}"), changed);
         }
     }

@@ -1,4 +1,4 @@
-//! What stops the exchange of blockers ([`vellum_card::KeywordEffect::ExchangeBlockers`]), how it
+//! What stops the exchange of blockers ([`vellum_card::CombatEffect::ExchangeBlockers`]), how it
 //! treats a band, and an ability that lasts one combat about a creature that left and returned.
 
 use super::{

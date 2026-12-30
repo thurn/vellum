@@ -26,9 +26,9 @@ pub static CARD: CardDef = Printed::SorrowsPath
                 )
                 .sharing(Quality::Controller),
             )
-            .effect(&Effect::Keyword(
-                &KeywordEffect::SwapWhatTheyBlock(target()),
-            )),
+            .effect(&Effect::Keyword(&KeywordEffect::Combat(
+                CombatEffect::SwapWhatTheyBlock(target()),
+            ))),
         Ability::triggered(&Trigger::BECOMES_TAPPED).effect(&Effect::DealDamage {
             to: Recipients::Both(
                 Players::You,

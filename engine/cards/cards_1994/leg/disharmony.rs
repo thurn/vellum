@@ -23,7 +23,9 @@ pub static CARD: CardDef = Printed::Disharmony
         ))
         .effect(&sequence(&[
             Effect::Untap(target()),
-            Effect::Keyword(&KeywordEffect::RemoveFromCombat(target())),
+            Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                target(),
+            ))),
             modify(target(), &[Modification::Control], Duration::EndOfTurn),
         ]))])
     .wordings(&[Wording::of(0).joined(&[Join::And, Join::Stop]).refers(&[

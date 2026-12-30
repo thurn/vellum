@@ -31,10 +31,10 @@ pub static CARD: CardDef = Printed::TahngarthFirstMate
             ),
             if_then(
                 Condition::Did,
-                &Effect::Keyword(&KeywordEffect::BecomeAttacking {
+                &Effect::Keyword(&KeywordEffect::Combat(CombatEffect::BecomeAttacking {
                     objects: this(),
                     with: that_player(),
-                }),
+                })),
             ),
         ])),
     ])

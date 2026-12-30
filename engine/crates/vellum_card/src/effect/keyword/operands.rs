@@ -1,6 +1,8 @@
 //! The expressions a [`KeywordEffect`] holds ([`Effect::operands`]).
 
-use super::{KeywordEffect, UpkeepLimit};
+use super::{
+    CombatEffect, DesignationEffect, FaceDownEffect, KeywordEffect, NextSpellEffect, UpkeepLimit,
+};
 #[cfg(doc)]
 use crate::effect::Effect;
 use crate::effect::{ByChoice, NextTime, Objects, Operands, Players};
@@ -22,13 +24,9 @@ impl KeywordEffect {
                 | NextTime::KeepTapped(player, _)
                 | NextTime::KeepAllTapped(player, _),
             )
-            | KeywordEffect::NextSpellCantBeCountered(player)
-            | KeywordEffect::NextSpellHas(player, _)
-            | KeywordEffect::NextSpellCostsLess(player, _)
             | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::DiscardSharingNames { player, .. }
             | KeywordEffect::ManaOfMilledSymbols(player)
-            | KeywordEffect::NextCascadeFor(player)
             | KeywordEffect::MayPlaneswalk(player)
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Recruit { player, .. }
@@ -63,9 +61,7 @@ impl KeywordEffect {
                     objects: cards,
                     player: viewer,
                 },
-            )
-            | KeywordEffect::ExileFaceDownSeenBy { cards, viewer }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => Operands {
+            ) => Operands {
                 players: Some(viewer),
                 objects: Some(cards),
                 ..Operands::NONE
@@ -75,56 +71,24 @@ impl KeywordEffect {
                 amount: Some(count),
                 ..Operands::NONE
             },
-            // The player who will control the permanents.
-            KeywordEffect::ReturnFaceDownUnder(objects, under)
-            | KeywordEffect::ReturnFaceDownTappedAs(objects, under, _) => Operands {
-                others: Some(under),
-                objects: Some(objects),
-                ..Operands::NONE
-            },
-            KeywordEffect::ExileFaceDown(objects)
-            | KeywordEffect::CopyEachAndOfferCast(objects)
+            KeywordEffect::CopyEachAndOfferCast(objects)
             | KeywordEffect::PairedWith(objects)
-            | KeywordEffect::ExileFaceDownLinked(objects)
             | KeywordEffect::ExileOnResolve(objects)
-            | KeywordEffect::CloakShuffled(objects)
-            | KeywordEffect::CloakShuffledTapped(objects)
-            | KeywordEffect::ManifestShuffled(objects)
-            | KeywordEffect::Detain(objects)
-            | KeywordEffect::TurnFaceDownAs(objects, _)
             | KeywordEffect::NextTime(
                 NextTime::AdaptAsBare(objects) | NextTime::ReturnAsYouUntap(objects),
             )
-            | KeywordEffect::ReturnFaceDown(objects)
-            | KeywordEffect::PutFaceDownWithNotedName { objects, .. }
-            | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }
-            | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
-            | KeywordEffect::Suspect(objects)
             | KeywordEffect::ModifyAtRandom(ByChoice { objects, .. })
-            | KeywordEffect::Unsuspect(objects)
             | KeywordEffect::Convert(objects)
             | KeywordEffect::PhaseIn(objects)
             | KeywordEffect::CombatOnly(objects)
             | KeywordEffect::ReturnConverted(objects)
-            | KeywordEffect::Ungoad(objects)
             | KeywordEffect::RepeatDamageWatch(objects, _)
-            | KeywordEffect::RemoveFromCombat(objects)
-            | KeywordEffect::RemoveFromCombatUnblocking(objects)
-            | KeywordEffect::SwapWhatTheyBlock(objects)
-            | KeywordEffect::ReselectAttackedPlayer(objects)
-            | KeywordEffect::ReselectAttackTarget {
-                attackers: objects, ..
-            }
-            | KeywordEffect::MoveBlocker { blocker: objects }
-            | KeywordEffect::MayMoveBlocker { blocker: objects }
-            | KeywordEffect::ExchangeBlockers(objects)
             | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::GainInExile(super::super::CardGrant { cards: objects, .. })
             | KeywordEffect::GrantSpellAbility(super::super::CardGrant {
                 cards: objects, ..
             })
-            | KeywordEffect::BecomeSaddled(objects)
             | KeywordEffect::CantBeCountered(objects)
             | KeywordEffect::ExileAndCollectEvidence { card: objects, .. } => Operands {
                 objects: Some(objects),
@@ -164,19 +128,7 @@ impl KeywordEffect {
                 amount: Some(count),
                 ..Operands::NONE
             },
-            KeywordEffect::DestroyThenDamageByPower { objects, player }
-            | KeywordEffect::MoveAttackers {
-                attackers: objects,
-                player,
-            }
-            | KeywordEffect::AttackAfterControl {
-                creatures: objects,
-                player,
-            }
-            | KeywordEffect::BecomeAttacking {
-                objects,
-                with: player,
-            } => Operands {
+            KeywordEffect::DestroyThenDamageByPower { objects, player } => Operands {
                 players: Some(player),
                 objects: Some(objects),
                 ..Operands::NONE
@@ -199,15 +151,11 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::Cipher
-            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad
             | KeywordEffect::DelayForCountersPut(_)
-            | KeywordEffect::EndCombatPhase
             | KeywordEffect::Haunt
             | KeywordEffect::RemoveAllBut { .. }
-            | KeywordEffect::NextSpellLifeCost
-            | KeywordEffect::GoadNamedHere
             | KeywordEffect::ChaosEnsues
             | KeywordEffect::RollPlanarDie
             // Its instructions hold their own.
@@ -244,35 +192,13 @@ impl KeywordEffect {
                 filter: Some(filter),
                 ..Operands::NONE
             },
-            KeywordEffect::NextSpellFree(player, free) => Operands {
-                players: Some(player),
-                filter: super::super::free_spells(free),
-                ..Operands::NONE
-            },
-            KeywordEffect::NextSpellHasStorm(player, spells) => Operands {
-                players: Some(player),
-                filter: super::super::storm_spells(spells),
-                ..Operands::NONE
-            },
-            KeywordEffect::NextSpellReduction(amount) => Operands {
-                amount: Some(amount),
-                ..Operands::NONE
-            },
-            KeywordEffect::NextSpellCascade(spells) => Operands {
-                filter: Some(spells),
-                ..Operands::NONE
-            },
-            KeywordEffect::NextSpellMayFlash(next) => Operands {
-                players: Some(&next.players),
-                filter: next.spells(),
-                ..Operands::NONE
-            },
             KeywordEffect::NextResolveToHand { player, spells, .. } => Operands {
                 players: Some(player),
                 filter: Some(spells),
                 ..Operands::NONE
             },
-            KeywordEffect::Behold { filter } | KeywordEffect::Champion { filter } => Operands {
+            KeywordEffect::Behold { filter }
+            | KeywordEffect::Champion { filter } => Operands {
                 filter: Some(filter),
                 ..Operands::NONE
             },
@@ -288,6 +214,139 @@ impl KeywordEffect {
                 },
                 UpkeepLimit::None | UpkeepLimit::CardsOfOneGraveyard(_) => Operands::NONE,
             },
+            KeywordEffect::FaceDown(effect) => effect.operands(),
+            KeywordEffect::Combat(effect) => effect.operands(),
+            KeywordEffect::NextSpell(effect) => effect.operands(),
+            KeywordEffect::Designation(effect) => effect.operands(),
+        }
+    }
+}
+
+impl FaceDownEffect {
+    /// The expressions it holds ([`KeywordEffect::operands`]).
+    pub(super) const fn operands(&self) -> Operands<'_> {
+        match self {
+            FaceDownEffect::ExileFaceDownSeenBy { cards, viewer }
+            | FaceDownEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => Operands {
+                players: Some(viewer),
+                objects: Some(cards),
+                ..Operands::NONE
+            },
+            // The player who will control the permanents.
+            FaceDownEffect::ReturnFaceDownUnder(objects, under)
+            | FaceDownEffect::ReturnFaceDownTappedAs(objects, under, _) => Operands {
+                others: Some(under),
+                objects: Some(objects),
+                ..Operands::NONE
+            },
+            FaceDownEffect::ExileFaceDown(objects)
+            | FaceDownEffect::ExileFaceDownLinked(objects)
+            | FaceDownEffect::CloakShuffled(objects)
+            | FaceDownEffect::CloakShuffledTapped(objects)
+            | FaceDownEffect::ManifestShuffled(objects)
+            | FaceDownEffect::TurnFaceDownAs(objects, _)
+            | FaceDownEffect::ReturnFaceDown(objects)
+            | FaceDownEffect::PutFaceDownWithNotedName { objects, .. }
+            | FaceDownEffect::ReturnFaceDownLand { cards: objects, .. } => Operands {
+                objects: Some(objects),
+                ..Operands::NONE
+            },
+            FaceDownEffect::MayCastCopyWithNotedName => Operands::NONE,
+        }
+    }
+}
+
+impl CombatEffect {
+    /// The expressions it holds ([`KeywordEffect::operands`]).
+    pub(super) const fn operands(&self) -> Operands<'_> {
+        match self {
+            CombatEffect::RemoveFromCombat(objects)
+            | CombatEffect::RemoveFromCombatUnblocking(objects)
+            | CombatEffect::SwapWhatTheyBlock(objects)
+            | CombatEffect::ReselectAttackedPlayer(objects)
+            | CombatEffect::ReselectAttackTarget {
+                attackers: objects, ..
+            }
+            | CombatEffect::MoveBlocker { blocker: objects }
+            | CombatEffect::MayMoveBlocker { blocker: objects }
+            | CombatEffect::ExchangeBlockers(objects) => Operands {
+                objects: Some(objects),
+                ..Operands::NONE
+            },
+            CombatEffect::MoveAttackers {
+                attackers: objects,
+                player,
+            }
+            | CombatEffect::AttackAfterControl {
+                creatures: objects,
+                player,
+            }
+            | CombatEffect::BecomeAttacking {
+                objects,
+                with: player,
+            } => Operands {
+                players: Some(player),
+                objects: Some(objects),
+                ..Operands::NONE
+            },
+            CombatEffect::EndCombatPhase => Operands::NONE,
+        }
+    }
+}
+
+impl NextSpellEffect {
+    /// The expressions it holds ([`KeywordEffect::operands`]).
+    pub(super) const fn operands(&self) -> Operands<'_> {
+        match self {
+            NextSpellEffect::NextSpellCantBeCountered(player)
+            | NextSpellEffect::NextSpellHas(player, _)
+            | NextSpellEffect::NextSpellCostsLess(player, _)
+            | NextSpellEffect::NextCascadeFor(player) => Operands {
+                players: Some(player),
+                ..Operands::NONE
+            },
+            NextSpellEffect::NextSpellLifeCost => Operands::NONE,
+            NextSpellEffect::NextSpellFree(player, free) => Operands {
+                players: Some(player),
+                filter: super::super::free_spells(free),
+                ..Operands::NONE
+            },
+            NextSpellEffect::NextSpellHasStorm(player, spells) => Operands {
+                players: Some(player),
+                filter: super::super::storm_spells(spells),
+                ..Operands::NONE
+            },
+            NextSpellEffect::NextSpellReduction(amount) => Operands {
+                amount: Some(amount),
+                ..Operands::NONE
+            },
+            NextSpellEffect::NextSpellCascade(spells) => Operands {
+                filter: Some(spells),
+                ..Operands::NONE
+            },
+            NextSpellEffect::NextSpellMayFlash(next) => Operands {
+                players: Some(&next.players),
+                filter: next.spells(),
+                ..Operands::NONE
+            },
+        }
+    }
+}
+
+impl DesignationEffect {
+    /// The expressions it holds ([`KeywordEffect::operands`]).
+    pub(super) const fn operands(&self) -> Operands<'_> {
+        match self {
+            DesignationEffect::Detain(objects)
+            | DesignationEffect::BecomeRenowned(objects)
+            | DesignationEffect::Suspect(objects)
+            | DesignationEffect::Unsuspect(objects)
+            | DesignationEffect::Ungoad(objects)
+            | DesignationEffect::BecomeSaddled(objects) => Operands {
+                objects: Some(objects),
+                ..Operands::NONE
+            },
+            DesignationEffect::GoadNamedHere => Operands::NONE,
         }
     }
 }

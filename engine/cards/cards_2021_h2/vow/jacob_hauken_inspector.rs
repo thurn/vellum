@@ -31,20 +31,24 @@ pub static CARD: CardDef = card_with_shape(
                         .most(1)
                         .places(Place::Exile, Place::None),
                 ),
-                Effect::Keyword(&KeywordEffect::ExileFaceDownLinkedSeenBy {
-                    cards: those(),
-                    viewer: you(),
-                }),
+                Effect::Keyword(&KeywordEffect::FaceDown(
+                    FaceDownEffect::ExileFaceDownLinkedSeenBy {
+                        cards: those(),
+                        viewer: you(),
+                    },
+                )),
                 may_pay(you(), mana("{4}{U}{U}")),
                 if_then(if_you_do(), &transform(this())),
             ]))])
             .wordings(&[Wording::of(0).joined(&[Join::Then])]),
         Printed::HaukensInsight.abilities(&[
             Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(
-                &Effect::Keyword(&KeywordEffect::ExileFaceDownLinkedSeenBy {
-                    cards: top_of_library(&you(), 1),
-                    viewer: you(),
-                }),
+                &Effect::Keyword(&KeywordEffect::FaceDown(
+                    FaceDownEffect::ExileFaceDownLinkedSeenBy {
+                        cards: top_of_library(&you(), 1),
+                        viewer: you(),
+                    },
+                )),
             ),
             Ability::rule_change(&RuleChange {
                 players: Players::You,

@@ -366,7 +366,9 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
             | Effect::LinkChosen
             | Effect::NoteLifeLost
             | Effect::GainLinkedLife
-            | Effect::Keyword(vellum_card::KeywordEffect::MayCastCopyWithNotedName)
+            | Effect::Keyword(vellum_card::KeywordEffect::FaceDown(
+                vellum_card::FaceDownEffect::MayCastCopyWithNotedName
+            ))
     );
     let linked_inner = if let Effect::ForLinkedPlayer(inner) = instruction {
         walked_capabilities(inner)
@@ -422,7 +424,7 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
         || matches!(
             instruction,
             Effect::Keyword(
-                vellum_card::KeywordEffect::EndCombatPhase
+                vellum_card::KeywordEffect::Combat(vellum_card::CombatEffect::EndCombatPhase)
                     | vellum_card::KeywordEffect::NextTime(
                 vellum_card::effect::NextTime::SkipUntapStep(_)
                     | vellum_card::effect::NextTime::SkipDrawStep(_)
@@ -488,14 +490,16 @@ fn exiles_face_down(instruction: &Effect) -> bool {
     matches!(
         instruction,
         Effect::Keyword(
-            vellum_card::KeywordEffect::ExileFaceDown(_)
-                | vellum_card::KeywordEffect::ShuffleIntoTop { .. }
-                | vellum_card::KeywordEffect::ExileFaceDownLinked(_)
-                | vellum_card::KeywordEffect::ExileFaceDownSeenBy { .. }
-                | vellum_card::KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-                | vellum_card::KeywordEffect::CloakShuffled(_)
-                | vellum_card::KeywordEffect::CloakShuffledTapped(_)
-                | vellum_card::KeywordEffect::ManifestShuffled(_)
+            vellum_card::KeywordEffect::ShuffleIntoTop { .. }
+                | vellum_card::KeywordEffect::FaceDown(
+                    vellum_card::FaceDownEffect::ExileFaceDown(_)
+                        | vellum_card::FaceDownEffect::ExileFaceDownLinked(_)
+                        | vellum_card::FaceDownEffect::ExileFaceDownSeenBy { .. }
+                        | vellum_card::FaceDownEffect::ExileFaceDownLinkedSeenBy { .. }
+                        | vellum_card::FaceDownEffect::CloakShuffled(_)
+                        | vellum_card::FaceDownEffect::CloakShuffledTapped(_)
+                        | vellum_card::FaceDownEffect::ManifestShuffled(_)
+                )
                 | vellum_card::KeywordEffect::Players(
                     vellum_card::PlayersEffect::ExileOpponentTopFaceDown(_)
                 )
@@ -521,11 +525,11 @@ fn puts_face_down(instruction: &Effect) -> bool {
             face: vellum_card::CastFace::DownTurnedUpWhenUsed,
             ..
         } | Effect::TurnFaceDown(_)
-            | Effect::Keyword(
-                vellum_card::KeywordEffect::ReturnFaceDown(_)
-                    | vellum_card::KeywordEffect::ReturnFaceDownUnder(..)
-                    | vellum_card::KeywordEffect::ReturnFaceDownLand { .. }
-            )
+            | Effect::Keyword(vellum_card::KeywordEffect::FaceDown(
+                vellum_card::FaceDownEffect::ReturnFaceDown(_)
+                    | vellum_card::FaceDownEffect::ReturnFaceDownUnder(..)
+                    | vellum_card::FaceDownEffect::ReturnFaceDownLand { .. }
+            ))
             | Effect::Choice(vellum_card::ChoiceEffect::ReturnEitherFace(_))
     ) || instruction.turns_face_down(|_| true)
 }

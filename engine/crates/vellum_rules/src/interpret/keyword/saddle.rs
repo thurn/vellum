@@ -15,7 +15,7 @@ use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 
-/// [`KeywordEffect::BecomeSaddled`](vellum_card::KeywordEffect::BecomeSaddled): each of the
+/// [`vellum_card::DesignationEffect::BecomeSaddled`]: each of the
 /// permanents `objects` names becomes saddled ([CR 702.171b]): "Only permanents can be or
 /// become saddled. Once a permanent has become saddled, it stays saddled until the end of the
 /// turn or it leaves the battlefield." An object no longer on the battlefield is not affected,

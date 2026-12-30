@@ -33,7 +33,7 @@ pub static CARD: CardDef = Printed::YarusRoarOfTheOldGods
             &if_then(
                 Condition::Is(IT, Filter::Types(Types::PERMANENT)),
                 &sequence(&[
-                    Effect::Keyword(&KeywordEffect::ReturnFaceDown(IT)),
+                    Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ReturnFaceDown(IT))),
                     turn_face_up(those()),
                 ]),
             ),

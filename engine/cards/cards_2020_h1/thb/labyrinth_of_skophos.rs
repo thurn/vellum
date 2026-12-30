@@ -21,7 +21,9 @@ pub static CARD: CardDef = Printed::LabyrinthOfSkophos
                     Filter::AnyOf(&[Filter::Attacking, Filter::Blocking]),
                 ]),
             ))
-            .effect(&Effect::Keyword(&KeywordEffect::RemoveFromCombat(target()))),
+            .effect(&Effect::Keyword(&KeywordEffect::Combat(
+                CombatEffect::RemoveFromCombat(target()),
+            ))),
     ])
     .card();
 

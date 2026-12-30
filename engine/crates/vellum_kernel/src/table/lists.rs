@@ -407,7 +407,9 @@ fn returns_face_down_land(def: &CardDef, index: usize) -> bool {
     let matches = |e: &Effect| {
         matches!(
             e,
-            Effect::Keyword(vellum_card::KeywordEffect::ReturnFaceDownLand { subtype, .. })
+            Effect::Keyword(vellum_card::KeywordEffect::FaceDown(
+                vellum_card::FaceDownEffect::ReturnFaceDownLand { subtype, .. },
+            ))
                 if FaceIx::down_land(*subtype).and_then(FaceIx::down_land_index) == Some(index)
         )
     };

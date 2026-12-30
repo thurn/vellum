@@ -787,7 +787,7 @@ pub enum Memo<L: Layout = Small> {
     /// 702.132a). Only the spell keeps it. Written only with [`crate::Capability::Assist`].
     AssistedBy(Seat, u8),
     /// The card whose name an effect noted as it put this permanent onto the battlefield
-    /// ([`vellum_card::KeywordEffect::PutFaceDownWithNotedName`]). It is no copiable value (see CR
+    /// ([`vellum_card::FaceDownEffect::PutFaceDownWithNotedName`]). It is no copiable value (see CR
     /// 707.2), so a copy has none. Ends as the permanent leaves (see CR 400.7).
     NotedCardName(L::Card),
     /// An effect of a spell or ability this player controlled exiles the permanent instead of its

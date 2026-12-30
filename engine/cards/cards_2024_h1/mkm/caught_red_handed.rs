@@ -27,7 +27,9 @@ pub static CARD: CardDef = Printed::CaughtRedHanded
                     &[Modification::AddKeywords(Keywords::HASTE)],
                     Duration::EndOfTurn,
                 ),
-                Effect::Keyword(&KeywordEffect::Suspect(target())),
+                Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                    target(),
+                ))),
             ])),
     ])
     .card();

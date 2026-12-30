@@ -27,10 +27,12 @@ pub static CARD: CardDef = Printed::UriangerAugurelt
             look_at(you(), top_of_library(&you(), 1)),
             may(
                 you(),
-                &Effect::Keyword(&KeywordEffect::ExileFaceDownLinkedSeenBy {
-                    cards: those(),
-                    viewer: you(),
-                }),
+                &Effect::Keyword(&KeywordEffect::FaceDown(
+                    FaceDownEffect::ExileFaceDownLinkedSeenBy {
+                        cards: those(),
+                        viewer: you(),
+                    },
+                )),
             ),
         ])),
         Ability::activated(Cost::TAP).effect(&Effect::ChangeRule {

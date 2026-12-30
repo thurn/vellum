@@ -2,7 +2,10 @@
 
 use super::{Checked, Scope};
 use crate::effect::{free_spells, storm_spells};
-use crate::{Ability, Condition, Governed, KeywordEffect, Malformed, Objects, TriggerEvent, When};
+use crate::{
+    Ability, Condition, Governed, KeywordEffect, Malformed, NextSpellEffect, Objects, TriggerEvent,
+    When,
+};
 
 /// "If it's the first time that creature has become tapped this turn" is about the tap that made the
 /// ability trigger: it is the whole intervening "if" of a trigger about each permanent that becomes
@@ -59,15 +62,20 @@ impl Scope<'_> {
     /// The check of an instruction about the next spell of some kind that a player casts, whose rule
     /// change says the kind, or `None` for any other instruction.
     pub(super) const fn next_spell(self, keyword: &KeywordEffect) -> Option<Checked> {
-        let (spells, rule) = if let KeywordEffect::NextSpellMayFlash(next) = keyword {
-            (next.spells(), next.flash)
-        } else if let KeywordEffect::NextSpellFree(_, free) = keyword {
-            (free_spells(free), *free)
-        } else if let KeywordEffect::NextSpellHasStorm(_, mark) = keyword {
-            (storm_spells(mark), *mark)
-        } else {
-            return None;
-        };
+        let (spells, rule) =
+            if let KeywordEffect::NextSpell(NextSpellEffect::NextSpellMayFlash(next)) = keyword {
+                (next.spells(), next.flash)
+            } else if let KeywordEffect::NextSpell(NextSpellEffect::NextSpellFree(_, free)) =
+                keyword
+            {
+                (free_spells(free), *free)
+            } else if let KeywordEffect::NextSpell(NextSpellEffect::NextSpellHasStorm(_, mark)) =
+                keyword
+            {
+                (storm_spells(mark), *mark)
+            } else {
+                return None;
+            };
         let Some(spells) = spells else {
             return Some(Err(Malformed::Rules));
         };

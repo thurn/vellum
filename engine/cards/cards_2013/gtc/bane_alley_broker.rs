@@ -21,7 +21,9 @@ pub static CARD: CardDef = Printed::BaneAlleyBroker
                     .most(1)
                     .places(Place::Exile, Place::None),
             ),
-            Effect::Keyword(&KeywordEffect::ExileFaceDownLinked(those())),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownLinked(those()),
+            )),
         ])),
         Ability::rule_change(&RuleChange {
             players: you(),

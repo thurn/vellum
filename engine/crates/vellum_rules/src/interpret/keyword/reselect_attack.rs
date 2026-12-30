@@ -1,5 +1,5 @@
 //! Reselecting which player or permanent an attacking creature is attacking
-//! ([`vellum_card::KeywordEffect::ReselectAttackTarget`]).
+//! ([`vellum_card::CombatEffect::ReselectAttackTarget`]).
 //!
 //! Implements: CR 508.7
 
@@ -14,7 +14,7 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::state::{AttackTarget, State};
 
-/// [`vellum_card::KeywordEffect::ReselectAttackTarget`]: for each of `attackers` that is
+/// [`vellum_card::CombatEffect::ReselectAttackTarget`]: for each of `attackers` that is
 /// attacking, in game order, the controller of the spell or ability reselects what it attacks.
 /// The creature stays the attacker it was ([CR 508.7a]): "The attacking creature isn’t removed
 /// from combat and it isn’t considered to have attacked a second time." So nothing triggers on
@@ -100,7 +100,7 @@ pub(super) fn instruction<L: Layout>(
     Ok(Outcome::acted_on(run.state(), changed))
 }
 
-/// [`vellum_card::KeywordEffect::MoveAttackers`]: each of `attackers` that is attacking now
+/// [`vellum_card::CombatEffect::MoveAttackers`]: each of `attackers` that is attacking now
 /// attacks `player`, and nobody chooses anything. As with a reselection, it is not attacking
 /// anew ([CR 508.7a]) and restrictions on declaring attackers don't apply ([CR 508.7b]). The
 /// new player must be an opponent of its controller ([CR 508.7c]): "The reselected player,

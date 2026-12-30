@@ -24,12 +24,12 @@ pub static CARD: CardDef = Printed::SmolderingStagecoach
             )))],
         }),
         Ability::triggered(&Trigger::ATTACKS).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::NextSpellCascade(Filter::Types(
-                Types::INSTANT,
-            ))),
-            Effect::Keyword(&KeywordEffect::NextSpellCascade(Filter::Types(
-                Types::SORCERY,
-            ))),
+            Effect::Keyword(&KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellCascade(Filter::Types(Types::INSTANT)),
+            )),
+            Effect::Keyword(&KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellCascade(Filter::Types(Types::SORCERY)),
+            )),
         ])),
         Ability::crew(2),
     ])

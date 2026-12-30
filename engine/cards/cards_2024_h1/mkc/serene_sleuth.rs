@@ -26,7 +26,9 @@ pub static CARD: CardDef = Printed::SereneSleuth
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(
             &sequence(&[
                 Effect::Keyword(&INVESTIGATE),
-                Effect::Keyword(&KeywordEffect::Ungoad(permanents(creature_you_control()))),
+                Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Ungoad(
+                    permanents(creature_you_control()),
+                ))),
             ]),
         ),
     ])

@@ -18,10 +18,12 @@ pub static CARD: CardDef = Printed::PettyLarceny
     .abilities(&[Ability::spell()
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: top_of_library(&target_player(), 2),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: top_of_library(&target_player(), 2),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

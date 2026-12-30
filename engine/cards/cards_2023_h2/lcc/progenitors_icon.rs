@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::ProgenitorsIcon
         Ability::replacing(&Replacement::choose_as_enters(ChosenKind::CreatureType)),
         Ability::tap_for_mana(ManaSet::any_color(1)),
         Ability::activated(Cost::of_parts(&[CostPart::TAP])).effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellMayFlash(NextSpellFlash {
+            &KeywordEffect::NextSpell(NextSpellEffect::NextSpellMayFlash(NextSpellFlash {
                 players: you(),
                 flash: &RuleChange {
                     players: Players::You,
@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::ProgenitorsIcon
                 },
                 cant_be_countered: false,
                 enters_with: None,
-            }),
+            })),
         )),
     ])
     .card();

@@ -9,8 +9,8 @@ use crate::ChosenKind;
 use crate::Duration;
 use crate::continuous::{Modification, PtSigns};
 use crate::effect::{
-    Amount, Comparison, Condition, Effect, Found, KeywordEffect, Objects, PaidAmount, Players,
-    PutOnto,
+    Amount, Comparison, Condition, Effect, FaceDownEffect, Found, KeywordEffect, Objects,
+    PaidAmount, Players, PutOnto,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -621,18 +621,20 @@ impl Ctx {
 fn all_but_bottom(players: Players, effect: &Effect) -> Option<String> {
     let (
         Players::EachPlayer,
-        &Effect::Keyword(&KeywordEffect::ExileFaceDown(Objects::LibraryTop {
-            players: &Players::ThatPlayer,
-            count:
-                &Amount::Difference(
-                    &Amount::Count(&Objects::InZoneOf {
-                        zone: Zone::Library,
-                        players: &Players::ThatPlayer,
-                        filter: Filter::Any,
-                    }),
-                    &Amount::Fixed(bottom),
-                ),
-        })),
+        &Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+            Objects::LibraryTop {
+                players: &Players::ThatPlayer,
+                count:
+                    &Amount::Difference(
+                        &Amount::Count(&Objects::InZoneOf {
+                            zone: Zone::Library,
+                            players: &Players::ThatPlayer,
+                            filter: Filter::Any,
+                        }),
+                        &Amount::Fixed(bottom),
+                    ),
+            },
+        ))),
     ) = (players, effect)
     else {
         return None;

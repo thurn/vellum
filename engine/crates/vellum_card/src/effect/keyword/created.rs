@@ -1,6 +1,6 @@
 //! The predefined tokens that keyword actions create.
 
-use super::KeywordEffect;
+use super::{CombatEffect, DesignationEffect, FaceDownEffect, KeywordEffect, NextSpellEffect};
 use crate::definition::CardDef;
 use crate::effect::{Amount, Effect, Players};
 
@@ -22,23 +22,11 @@ impl KeywordEffect {
             KeywordEffect::EmpowerJace(_) => Some(&super::JACE_TOKEN),
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
-            | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ShuffleIntoTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
-            | KeywordEffect::ExileFaceDownLinked(_)
-            | KeywordEffect::ExileFaceDownSeenBy { .. }
-            | KeywordEffect::ExileFaceDownLinkedSeenBy { .. }
-            | KeywordEffect::CloakShuffled(_)
-            | KeywordEffect::CloakShuffledTapped(_)
-            | KeywordEffect::ManifestShuffled(_)
-            | KeywordEffect::ReturnFaceDown(_)
-            | KeywordEffect::ReturnFaceDownUnder(..)
-            | KeywordEffect::ReturnFaceDownTappedAs(..)
-            | KeywordEffect::PutFaceDownWithNotedName { .. }
-            | KeywordEffect::ReturnFaceDownLand { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
@@ -48,36 +36,17 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::CumulativeUpkeepAction(_)
             | KeywordEffect::Recover
-            | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Champion { .. }
-            | KeywordEffect::Suspect(_)
-            | KeywordEffect::Detain(_)
-            | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::IgnoreThis
             | KeywordEffect::MayPayToEnd(_)
-            | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
             | KeywordEffect::CombatOnly(_)
             | KeywordEffect::RollPlanarDie
             | KeywordEffect::ReturnConverted(_)
-            | KeywordEffect::Ungoad(_)
-            | KeywordEffect::GoadNamedHere
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
-            | KeywordEffect::EndCombatPhase
-            | KeywordEffect::ReselectAttackTarget { .. }
-            | KeywordEffect::ReselectAttackedPlayer(_)
-            | KeywordEffect::MoveAttackers { .. }
-            | KeywordEffect::AttackAfterControl { .. }
-            | KeywordEffect::RemoveFromCombat(_)
-            | KeywordEffect::RemoveFromCombatUnblocking(_)
-            | KeywordEffect::SwapWhatTheyBlock(_)
-            | KeywordEffect::MoveBlocker { .. }
-            | KeywordEffect::MayMoveBlocker { .. }
-            | KeywordEffect::BecomeAttacking { .. }
-            | KeywordEffect::ExchangeBlockers(_)
             | KeywordEffect::LookAgainForLife { .. }
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
@@ -85,7 +54,6 @@ impl KeywordEffect {
             | KeywordEffect::CopyEachAndOfferCast(_)
             | KeywordEffect::ReflectPrevented
             | KeywordEffect::Cipher
-            | KeywordEffect::MayCastCopyWithNotedName
             | KeywordEffect::ExileAndGrantCombatCast { .. }
             | KeywordEffect::Paradigm
             | KeywordEffect::Myriad
@@ -96,27 +64,16 @@ impl KeywordEffect {
             | KeywordEffect::GrantSpellAbility(_)
             | KeywordEffect::LinkExiled { .. }
             | KeywordEffect::DigBothAndFight { .. }
-            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::CantBeCountered(_)
             | KeywordEffect::MoveAllCounters { .. }
             | KeywordEffect::MoveAllCountersOfKind { .. }
             | KeywordEffect::MoveCounters { .. }
             | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::Players(_)
-            | KeywordEffect::NextSpellHas(..)
-            | KeywordEffect::NextSpellCostsLess(..)
-            | KeywordEffect::NextSpellReduction(_)
-            | KeywordEffect::NextSpellLifeCost
-            | KeywordEffect::NextSpellCascade(_)
-            | KeywordEffect::NextCascadeFor(_)
             | KeywordEffect::MayPlaneswalk(_)
             | KeywordEffect::ChaosEnsues
-            | KeywordEffect::NextSpellFree(..)
-            | KeywordEffect::NextSpellHasStorm(..)
-            | KeywordEffect::NextSpellMayFlash(_)
             | KeywordEffect::NextResolveToHand { .. }
             | KeywordEffect::ExileOnResolve(_)
-            | KeywordEffect::BecomeSaddled(_)
             | KeywordEffect::DestroyThenDamageByPower { .. }
             | KeywordEffect::ExtraTurn(_)
             | KeywordEffect::Ante(_)
@@ -132,6 +89,10 @@ impl KeywordEffect {
             | KeywordEffect::ManaOfMilledSymbols(_)
             | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::ExileAndCollectEvidence { .. } => None,
+            KeywordEffect::FaceDown(effect) => effect.token(),
+            KeywordEffect::Combat(effect) => effect.token(),
+            KeywordEffect::NextSpell(effect) => effect.token(),
+            KeywordEffect::Designation(effect) => effect.token(),
         }
     }
 }
@@ -207,6 +168,81 @@ impl Effect {
             Some((player, token, *times))
         } else {
             None
+        }
+    }
+}
+
+impl FaceDownEffect {
+    /// The predefined token it creates ([`KeywordEffect::token`]).
+    pub(super) const fn token(&self) -> Option<&'static CardDef> {
+        match self {
+            FaceDownEffect::ExileFaceDown(_)
+            | FaceDownEffect::ExileFaceDownLinked(_)
+            | FaceDownEffect::ExileFaceDownSeenBy { .. }
+            | FaceDownEffect::ExileFaceDownLinkedSeenBy { .. }
+            | FaceDownEffect::CloakShuffled(_)
+            | FaceDownEffect::CloakShuffledTapped(_)
+            | FaceDownEffect::ManifestShuffled(_)
+            | FaceDownEffect::ReturnFaceDown(_)
+            | FaceDownEffect::ReturnFaceDownUnder(..)
+            | FaceDownEffect::ReturnFaceDownTappedAs(..)
+            | FaceDownEffect::PutFaceDownWithNotedName { .. }
+            | FaceDownEffect::ReturnFaceDownLand { .. }
+            | FaceDownEffect::TurnFaceDownAs(..)
+            | FaceDownEffect::MayCastCopyWithNotedName => None,
+        }
+    }
+}
+
+impl CombatEffect {
+    /// The predefined token it creates ([`KeywordEffect::token`]).
+    pub(super) const fn token(&self) -> Option<&'static CardDef> {
+        match self {
+            CombatEffect::EndCombatPhase
+            | CombatEffect::ReselectAttackTarget { .. }
+            | CombatEffect::ReselectAttackedPlayer(_)
+            | CombatEffect::MoveAttackers { .. }
+            | CombatEffect::AttackAfterControl { .. }
+            | CombatEffect::RemoveFromCombat(_)
+            | CombatEffect::RemoveFromCombatUnblocking(_)
+            | CombatEffect::SwapWhatTheyBlock(_)
+            | CombatEffect::MoveBlocker { .. }
+            | CombatEffect::MayMoveBlocker { .. }
+            | CombatEffect::BecomeAttacking { .. }
+            | CombatEffect::ExchangeBlockers(_) => None,
+        }
+    }
+}
+
+impl NextSpellEffect {
+    /// The predefined token it creates ([`KeywordEffect::token`]).
+    pub(super) const fn token(&self) -> Option<&'static CardDef> {
+        match self {
+            NextSpellEffect::NextSpellCantBeCountered(_)
+            | NextSpellEffect::NextSpellHas(..)
+            | NextSpellEffect::NextSpellCostsLess(..)
+            | NextSpellEffect::NextSpellReduction(_)
+            | NextSpellEffect::NextSpellLifeCost
+            | NextSpellEffect::NextSpellCascade(_)
+            | NextSpellEffect::NextCascadeFor(_)
+            | NextSpellEffect::NextSpellFree(..)
+            | NextSpellEffect::NextSpellHasStorm(..)
+            | NextSpellEffect::NextSpellMayFlash(_) => None,
+        }
+    }
+}
+
+impl DesignationEffect {
+    /// The predefined token it creates ([`KeywordEffect::token`]).
+    pub(super) const fn token(&self) -> Option<&'static CardDef> {
+        match self {
+            DesignationEffect::BecomeRenowned(_)
+            | DesignationEffect::Suspect(_)
+            | DesignationEffect::Detain(_)
+            | DesignationEffect::Unsuspect(_)
+            | DesignationEffect::Ungoad(_)
+            | DesignationEffect::GoadNamedHere
+            | DesignationEffect::BecomeSaddled(_) => None,
         }
     }
 }

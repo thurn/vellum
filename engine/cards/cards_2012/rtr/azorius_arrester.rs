@@ -17,5 +17,7 @@ const THEIRS: Filter = Filter::All(&[
 pub static CARD: CardDef = Printed::AzoriusArrester
     .abilities(&[Ability::triggered(&Trigger::ENTERS)
         .target(&TargetSpec::permanent(THEIRS))
-        .effect(&Effect::Keyword(&KeywordEffect::Detain(target())))])
+        .effect(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Detain(target()),
+        )))])
     .card();

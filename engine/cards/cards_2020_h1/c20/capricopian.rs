@@ -28,7 +28,9 @@ pub static CARD: CardDef = Printed::Capricopian
             ]))
             .effect(&sequence(&[
                 add_counters(this(), CounterKind::PlusOne, 1),
-                Effect::Keyword(&KeywordEffect::ReselectAttackedPlayer(this())),
+                Effect::Keyword(&KeywordEffect::Combat(
+                    CombatEffect::ReselectAttackedPlayer(this()),
+                )),
             ])),
     ])
     .wordings(&[

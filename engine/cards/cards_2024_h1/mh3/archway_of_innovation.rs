@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::ArchwayOfInnovation
         )),
         Ability::tap_for_mana(ManaSet::one(ManaColor::Blue)),
         Ability::activated(Cost::of(mana("{U}"), &[CostPart::TAP])).effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellHas(you(), Keywords::IMPROVISE),
+            &KeywordEffect::NextSpell(NextSpellEffect::NextSpellHas(you(), Keywords::IMPROVISE)),
         )),
     ])
     .card();

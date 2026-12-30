@@ -21,7 +21,9 @@ pub static CARD: CardDef = Printed::TheForetoldSoldier
         }),
         Ability::rule_change(&blocked_by(Objects::This, BlockedBy::AtMost(1))),
         Ability::triggered(&Trigger::DEALS_DAMAGE).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDown(Objects::This)),
+            Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+                Objects::This,
+            ))),
             become_foretold(owner_of(those()), those()),
         ])),
         Ability::foretell(),

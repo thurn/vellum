@@ -4,21 +4,21 @@
 use super::super::{Ctx, words};
 use crate::effect::{Amount, Effect, Objects, PickLimit};
 use crate::filter::Filter;
-use crate::{KeywordEffect, Zone};
+use crate::{FaceDownEffect, KeywordEffect, Zone};
 
 impl Ctx {
     /// "Exile a card from your hand face down. You may look at that card for as long as it remains
     /// exiled": a player chooses the card from their own hand
-    /// ([`KeywordEffect::ExileFaceDownLinkedSeenBy`]).
+    /// ([`FaceDownEffect::ExileFaceDownLinkedSeenBy`]).
     pub(super) fn chosen_exile_face_down(
         &mut self,
         choose: &Effect,
         exile: &KeywordEffect,
     ) -> Option<String> {
-        let KeywordEffect::ExileFaceDownLinkedSeenBy {
+        let KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDownLinkedSeenBy {
             cards: Objects::Those,
             viewer,
-        } = *exile
+        }) = *exile
         else {
             return None;
         };

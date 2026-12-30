@@ -26,7 +26,9 @@ static DEVICE: CardDef = card(
         abilities: &[
             Ability::activated(Cost::NONE)
                 .target(&TargetSpec::creature())
-                .effect(&Effect::Keyword(&KeywordEffect::Suspect(target()))),
+                .effect(&Effect::Keyword(&KeywordEffect::Designation(
+                    DesignationEffect::Suspect(target()),
+                ))),
             Ability::activated(Cost::NONE)
                 .target(&TargetSpec::creature())
                 .effect(&modify(
@@ -57,20 +59,26 @@ static DEVICE: CardDef = card(
             Ability::activated(Cost::NONE)
                 .target(&TargetSpec::creature())
                 .effect(&sequence(&[
-                    Effect::Keyword(&KeywordEffect::Unsuspect(target())),
+                    Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Unsuspect(
+                        target(),
+                    ))),
                     if_then(if_you_do(), &gain_life(Players::You, 7)),
                 ])),
             Ability::activated(Cost::NONE)
                 .target(&TargetSpec::creature())
                 .effect(&sequence(&[
-                    Effect::Keyword(&KeywordEffect::Suspect(target())),
+                    Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                        target(),
+                    ))),
                     if_then(if_you_do(), &gain_life(Players::You, 11)),
                 ])),
             Ability::activated(Cost::NONE)
                 .target(&TargetSpec::creature())
                 .effect(&may(
                     Players::You,
-                    &Effect::Keyword(&KeywordEffect::Suspect(target())),
+                    &Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                        target(),
+                    ))),
                 )),
         ],
         has_mana_cost: true,
@@ -290,8 +298,8 @@ static WARDEN: CardDef = card(
                     Modification::CantHaveKeywords(Keywords::FLYING),
                 ],
             }),
-            Ability::activated(Cost::NONE).effect(&Effect::Keyword(&KeywordEffect::Suspect(
-                permanents(Filter::Types(Types::CREATURE)),
+            Ability::activated(Cost::NONE).effect(&Effect::Keyword(&KeywordEffect::Designation(
+                DesignationEffect::Suspect(permanents(Filter::Types(Types::CREATURE))),
             ))),
         ],
         has_mana_cost: true,

@@ -19,10 +19,12 @@ pub static CARD: CardDef = Printed::IntetTheDreamer
             if_then(
                 if_you_do(),
                 &sequence(&[
-                    Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                        cards: top_of_library(&you(), 1),
-                        viewer: Players::You,
-                    }),
+                    Effect::Keyword(&KeywordEffect::FaceDown(
+                        FaceDownEffect::ExileFaceDownSeenBy {
+                            cards: top_of_library(&you(), 1),
+                            viewer: Players::You,
+                        },
+                    )),
                     permit_cast(
                         you(),
                         those(),

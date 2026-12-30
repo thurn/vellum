@@ -6,8 +6,9 @@ use vellum_card::definition::card;
 use vellum_card::effect::build::{change_rule, gain_life, sequence, you};
 use vellum_card::{
     Ability, AbilityCost, Amount, CardDef, Comparison, Condition, Cost, CostPart, CostedAbilities,
-    Duration, Effect, Face, Filter, KeywordEffect, ManaColor, ManaSet, ObjectAbility, Objects,
-    Players, RuleChange, SpellCost, Subtype, SubtypeWords, Subtypes, Term, Types, mana,
+    Duration, Effect, Face, Filter, KeywordEffect, ManaColor, ManaSet, NextSpellEffect,
+    ObjectAbility, Objects, Players, RuleChange, SpellCost, Subtype, SubtypeWords, Subtypes, Term,
+    Types, mana,
 };
 
 use super::cast::{Game, ISLAND, index_of};
@@ -82,9 +83,11 @@ static DISCOUNT: CardDef = card(
     &[Face {
         cost: mana("{0}"),
         types: Types::INSTANT,
-        abilities: &[Ability::spell().effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellCostsLess(Players::You, 1),
-        ))],
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellCostsLess(Players::You, 1),
+            ))),
+        ],
         ..PERMANENT
     }],
 );

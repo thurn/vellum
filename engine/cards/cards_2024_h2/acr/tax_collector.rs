@@ -23,7 +23,9 @@ static MODES: Modal = Modal::choose_one(&[
     .costed(ManaCost::NONE, Some("Tax")),
     // Arrest
     Mode::new(
-        &Effect::Keyword(&KeywordEffect::Detain(target())),
+        &Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Detain(
+            target(),
+        ))),
         &[TargetSpec::permanent(Filter::All(&[
             Filter::Types(Types::CREATURE),
             Filter::Whose(&Players::EachOpponent),

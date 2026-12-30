@@ -17,6 +17,8 @@ pub static CARD: CardDef = Printed::ReasonableDoubt
         ])
         .effect(&sequence(&[
             unless_its_controller_pays(&counter(target()), mana("{2}")),
-            Effect::Keyword(&KeywordEffect::Suspect(nth_target(1))),
+            Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                nth_target(1),
+            ))),
         ]))])
     .card();

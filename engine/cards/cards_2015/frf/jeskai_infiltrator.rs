@@ -32,10 +32,10 @@ pub static CARD: CardDef = Printed::JeskaiInfiltrator
             Amount::Fixed(0),
         )),
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::Keyword(
-            &KeywordEffect::ManifestShuffled(Objects::And(
+            &KeywordEffect::FaceDown(FaceDownEffect::ManifestShuffled(Objects::And(
                 &Objects::This,
                 &top_of_library(&Players::You, 1),
-            )),
+            ))),
         )),
     ])
     .card();

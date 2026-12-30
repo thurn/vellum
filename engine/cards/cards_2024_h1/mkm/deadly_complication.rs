@@ -13,7 +13,12 @@ use crate::prelude::*;
 
 static COUNTER_AND_CLEAR: Effect = sequence(&[
     add_counters(target(), CounterKind::PlusOne, 1),
-    may(you(), &Effect::Keyword(&KeywordEffect::Unsuspect(target()))),
+    may(
+        you(),
+        &Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Unsuspect(
+            target(),
+        ))),
+    ),
 ]);
 
 pub static CARD: CardDef = Printed::DeadlyComplication

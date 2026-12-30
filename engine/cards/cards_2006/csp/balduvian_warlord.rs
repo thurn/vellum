@@ -15,7 +15,9 @@ static DECLARE_BLOCKERS: Condition = Condition::During {
     point: TurnPoint::Step(TurnStep::DeclareBlockers),
 };
 
-static MOVE_BLOCKER: Effect = Effect::Keyword(&KeywordEffect::MoveBlocker { blocker: target() });
+static MOVE_BLOCKER: Effect = Effect::Keyword(&KeywordEffect::Combat(CombatEffect::MoveBlocker {
+    blocker: target(),
+}));
 
 pub static CARD: CardDef = Printed::BalduvianWarlord
     .abilities(&[Ability::activated(Cost::TAP)

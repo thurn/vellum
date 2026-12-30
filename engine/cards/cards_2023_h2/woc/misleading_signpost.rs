@@ -21,10 +21,12 @@ pub static CARD: CardDef = Printed::MisleadingSignpost
                 TargetKind::Permanent,
                 Filter::All(&[creature(), Filter::Attacking]),
             ))
-            .effect(&Effect::Keyword(&KeywordEffect::ReselectAttackTarget {
-                attackers: target(),
-                optional: true,
-            })),
+            .effect(&Effect::Keyword(&KeywordEffect::Combat(
+                CombatEffect::ReselectAttackTarget {
+                    attackers: target(),
+                    optional: true,
+                },
+            ))),
         Ability::tap_for_mana(ManaSet::one(ManaColor::Blue)),
     ])
     .card();

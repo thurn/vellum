@@ -24,7 +24,9 @@ pub static CARD: CardDef = Printed::GollumSchemingGuide
         guess_land_or_nonland(),
         if_else(
             Condition::Did,
-            &Effect::Keyword(&KeywordEffect::RemoveFromCombat(this())),
+            &Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                this(),
+            ))),
             &sequence(&[
                 draw(you(), 1),
                 change_rule(&UNBLOCKABLE, Duration::EndOfTurn),

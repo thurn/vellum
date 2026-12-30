@@ -13,8 +13,9 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::MarshlandBloodcaster
     .keywords(Keywords::FLYING)
     .abilities(&[
-        Ability::activated(Cost::of(mana("{1}{B}"), &[CostPart::TAP]))
-            .effect(&Effect::Keyword(&KeywordEffect::NextSpellLifeCost)),
+        Ability::activated(Cost::of(mana("{1}{B}"), &[CostPart::TAP])).effect(&Effect::Keyword(
+            &KeywordEffect::NextSpell(NextSpellEffect::NextSpellLifeCost),
+        )),
     ])
     .card();
 

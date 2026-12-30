@@ -18,8 +18,10 @@ mod change_loyalty;
 mod choose_sector;
 mod cipher;
 mod clash;
+mod combat;
 mod combat_only;
 mod connive;
+mod designation;
 mod destroy_then_damage;
 mod detain;
 mod dig_and_fight;
@@ -28,6 +30,7 @@ mod endure;
 mod exchange_blockers;
 mod exploit;
 mod fabricate;
+mod face_down;
 mod fight_paired;
 mod gain_in_exile;
 mod gain_suspend;
@@ -74,16 +77,13 @@ pub(crate) use next_spell::{
 };
 pub(super) use pair::with_soulbond;
 pub(super) use suspect::changing as changing_suspicion;
-use vellum_card::{FaceDownWay, KeywordEffect, Objects, Players, PlayersEffect};
+use vellum_card::{KeywordEffect, PlayersEffect};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
-use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::objects::linked;
-use crate::replacement::event::{Event, Impact, Reason};
-use crate::zones;
+use crate::replacement::event::{Event, Impact};
 
 /// Carries out one keyword-defined instruction. Out of line, so that a game whose cards use
 /// none of them compiles no more into the interpreter's hot match than one call.
@@ -128,57 +128,18 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::CreateAttached { player, token, to } => {
             attached::instruction(run, player, token, to)
         }
-        KeywordEffect::ExileFaceDown(objects) => Ok(exile_face_down(run, objects)?),
         KeywordEffect::ShuffleIntoTop { card, count } => {
             shuffle_into_top::instruction(run, card, count)
-        }
-        KeywordEffect::ExileFaceDownLinked(objects) => Ok(exile_face_down_linked(run, objects)?),
-        KeywordEffect::ExileFaceDownSeenBy { cards, viewer } => {
-            Ok(exile_face_down_seen_by(run, cards, viewer, false)?)
-        }
-        KeywordEffect::ExileFaceDownLinkedSeenBy { cards, viewer } => {
-            Ok(exile_face_down_seen_by(run, cards, viewer, true)?)
-        }
-        KeywordEffect::CloakShuffled(objects) => {
-            crate::actions::cloak_pile::instruction(run, objects, FaceDownWay::Cloak, false)
-        }
-        KeywordEffect::CloakShuffledTapped(objects) => {
-            crate::actions::cloak_pile::instruction(run, objects, FaceDownWay::Cloak, true)
-        }
-        KeywordEffect::ManifestShuffled(objects) => {
-            crate::actions::cloak_pile::instruction(run, objects, FaceDownWay::Manifest, false)
         }
         KeywordEffect::DestroyThenDamageByPower { objects, player } => {
             Ok(destroy_then_damage::instruction(run, objects, player)?)
         }
-        KeywordEffect::TurnFaceDownAs(objects, way) => Ok(crate::objects::turn_down::instruction(
-            run,
-            objects,
-            way.face(),
-        )?),
         KeywordEffect::CombatOnly(objects) => Ok(combat_only::instruction(run, objects)?),
-        KeywordEffect::Detain(objects) => Ok(detain::instruction(run, objects)?),
         KeywordEffect::CopyKeywordCounters { from, to, keywords } => Ok(
             crate::zones::counters::copied_keywords::instruction(run, from, to, keywords)?,
         ),
         KeywordEffect::IgnoreThis => Ok(ignore::instruction(run)?),
         KeywordEffect::MayPayToEnd(rule) => Ok(ignore::may_pay_to_end(run, rule)?),
-        KeywordEffect::ReturnFaceDown(objects) => {
-            crate::actions::return_face_down::instruction(run, objects)
-        }
-        KeywordEffect::ReturnFaceDownUnder(objects, under) => {
-            crate::actions::return_face_down::under(run, objects, under)
-        }
-        KeywordEffect::ReturnFaceDownTappedAs(objects, under, way) => {
-            crate::actions::return_face_down::under_tapped(run, objects, under, way)
-        }
-        KeywordEffect::PutFaceDownWithNotedName { objects, way } => {
-            noted_card::put_face_down(run, objects, way)
-        }
-        KeywordEffect::MayCastCopyWithNotedName => noted_card::may_cast_copy(run),
-        KeywordEffect::ReturnFaceDownLand { cards, subtype } => {
-            crate::actions::return_face_down::as_land(run, cards, subtype)
-        }
         KeywordEffect::Connive { objects, count } => connive::instruction(run, objects, count),
         KeywordEffect::Endure {
             objects,
@@ -194,13 +155,9 @@ pub(crate) fn keyword<L: Layout>(
             crate::zones::library::look_again::instruction(run, n, life)
         }
         KeywordEffect::Fabricate { count, token } => fabricate::instruction(run, count, token),
-        KeywordEffect::BecomeRenowned(objects) => Ok(renown::instruction(run, objects)?),
         KeywordEffect::Pair { with } => pair::instruction(run, with),
         KeywordEffect::Champion { filter } => champion::instruction(run, *filter),
         KeywordEffect::PairedWith(objects) => Ok(pair::partners(run, objects)),
-        KeywordEffect::BecomeSaddled(objects) => Ok(saddle::instruction(run, objects)?),
-        KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
-        KeywordEffect::Unsuspect(objects) => Ok(suspect::end(run, objects)?),
         // Converting follows the rules of transforming (see CR 701.28a).
         KeywordEffect::Convert(objects) => crate::actions::transform::instruction(run, objects),
         // The definition check takes only the permanents the ability carries.
@@ -213,8 +170,6 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ReturnConverted(cards) => Ok(crate::actions::transform::return_instruction(
             run, cards, false, None, None,
         )?),
-        KeywordEffect::Ungoad(objects) => Ok(crate::actions::goad::end(run, objects)),
-        KeywordEffect::GoadNamedHere => Ok(crate::actions::goad::named_here(run)?),
         KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
         KeywordEffect::GainInExile(given) => Ok(gain_in_exile::instruction(run, given)?),
         KeywordEffect::GrantSpellAbility(given) => Ok(gain_in_exile::grant_spell(run, given)?),
@@ -240,39 +195,6 @@ pub(crate) fn keyword<L: Layout>(
                 vellum_card::AbilityIx::new(index),
             )?)
         }
-        KeywordEffect::RemoveFromCombat(objects) => Ok(remove_from_combat(run, objects)?),
-        KeywordEffect::MoveBlocker { blocker } => move_blocker::instruction(run, blocker, false),
-        KeywordEffect::MayMoveBlocker { blocker } => move_blocker::instruction(run, blocker, true),
-        KeywordEffect::BecomeAttacking { objects, with } => {
-            become_attacking::instruction(run, objects, with)
-        }
-        KeywordEffect::ExchangeBlockers(attackers) => {
-            Ok(exchange_blockers::instruction(run, attackers)?)
-        }
-        KeywordEffect::RemoveFromCombatUnblocking(objects) => {
-            Ok(move_blocker::remove_unblocking(run, objects)?)
-        }
-        KeywordEffect::SwapWhatTheyBlock(objects) => Ok(swap_blocks::instruction(run, objects)?),
-        KeywordEffect::EndCombatPhase => {
-            let (game, resolving) = run.resolving();
-            if crate::turn::end_the_combat_phase(game, resolving)? {
-                return Err(Stop::EndCombatPhase);
-            }
-            Ok(Outcome::NOTHING)
-        }
-        KeywordEffect::ReselectAttackTarget {
-            attackers,
-            optional,
-        } => reselect_attack::instruction(run, attackers, optional, false),
-        KeywordEffect::ReselectAttackedPlayer(attackers) => {
-            reselect_attack::instruction(run, attackers, true, true)
-        }
-        KeywordEffect::MoveAttackers { attackers, player } => {
-            reselect_attack::move_to(run, attackers, player)
-        }
-        KeywordEffect::AttackAfterControl { creatures, player } => {
-            Ok(attack_after_control::instruction(run, creatures, player)?)
-        }
         KeywordEffect::MoveAllCounters { from, to } => {
             Ok(crate::zones::counters::moved::all(run, from, to)?)
         }
@@ -287,19 +209,7 @@ pub(crate) fn keyword<L: Layout>(
         } => Ok(crate::zones::counters::moved::up_to(
             run, from, to, kind, count,
         )?),
-        KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
         KeywordEffect::CantBeCountered(spells) => next_spell::protect_now(run, spells),
-        KeywordEffect::NextSpellHas(players, keyword) => next_spell::give(run, players, keyword),
-        KeywordEffect::NextSpellCostsLess(players, less) => {
-            next_spell::costs_less(run, players, less)
-        }
-        KeywordEffect::NextSpellFree(players, free) => next_spell::free(run, players, free),
-        KeywordEffect::NextSpellMayFlash(next) => next_spell::may_flash(run, next),
-        KeywordEffect::NextSpellHasStorm(players, mark) => next_spell::storm(run, players, mark),
-        KeywordEffect::NextSpellReduction(amount) => next_spell::reduction(run, amount),
-        KeywordEffect::NextSpellLifeCost => next_spell::life_cost(run),
-        KeywordEffect::NextSpellCascade(_) => Ok(next_spell::cascade(run, effect, Players::You)?),
-        KeywordEffect::NextCascadeFor(players) => Ok(next_spell::cascade(run, effect, players)?),
         // No format supplies a planar deck or an active plane.
         KeywordEffect::MayPlaneswalk(_) | KeywordEffect::ChaosEnsues => {
             Ok(planechase::nothing_happens(run))
@@ -406,25 +316,11 @@ pub(crate) fn keyword<L: Layout>(
             crate::keywords::recover::instruction(run)?;
             Ok(run.outcome())
         }
+        KeywordEffect::FaceDown(effect) => face_down::face_down(run, effect),
+        KeywordEffect::Combat(effect) => combat::combat(run, effect),
+        KeywordEffect::NextSpell(next) => next_spell::next_spell(run, effect, next),
+        KeywordEffect::Designation(effect) => designation::designation(run, effect),
     }
-}
-
-/// [`KeywordEffect::RemoveFromCombat`]: "Remove [objects] from combat" (see CR 506.4). One that
-/// is neither attacking nor blocking is left as it is. The outcome is those removed.
-fn remove_from_combat<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    objects: Objects,
-) -> Result<Outcome<L>, Full> {
-    let mut left = run.permanents(objects);
-    let mut removed = Bitboard::EMPTY;
-    while let Some(permanent) = run.state().next_permanent(&mut left) {
-        run.game().state.remove_from_combat(permanent);
-        removed.insert(permanent.slot());
-    }
-    let game = run.game();
-    // What a layer gives an attacking or blocking creature ends here.
-    crate::continuous::layers::refresh(game.state, game.table, game.sink)?;
-    Ok(Outcome::acted_on(run.state(), removed))
 }
 
 /// Tells a player who watches that the resolving instruction changed what the permanents in
@@ -450,63 +346,4 @@ fn note_affected<L: Layout>(
         });
     }
     game.sink.apart();
-}
-
-/// [`KeywordEffect::ExileFaceDown`]: "Exile [objects] face down" (see CR 406.3). The outcome is
-/// the cards that are in exile, as an exile's is.
-fn exile_face_down<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    objects: Objects,
-) -> Result<Outcome<L>, Full> {
-    let objects = run.to_exile(objects);
-    if objects.is_empty() {
-        return Ok(Outcome::NOTHING);
-    }
-    run.remember(objects)?;
-    let found = run.with_piles(objects);
-    let taker = run.taker();
-    zones::exile_face_down_by(run.game(), taker, objects, Reason::Exile)?;
-    let outcome = run.now_exiled(found)?;
-    // "Cards exiled this way" includes a card exiled face down.
-    run.keep_exiled(outcome.objects);
-    Ok(outcome)
-}
-
-/// [`KeywordEffect::ExileFaceDownLinked`]: [`exile_face_down`], with the cards linked to the
-/// object whose ability it is ([`linked::link`], see CR 607.2a). An ability with no source links
-/// them to nothing.
-fn exile_face_down_linked<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    objects: Objects,
-) -> Result<Outcome<L>, Full> {
-    let source = run.resolution().source();
-    let outcome = exile_face_down(run, objects)?;
-    if let Some(source) = source {
-        let by = run.resolution().text().0;
-        linked::link_by(run.game(), outcome.objects, source, by)?;
-    }
-    Ok(outcome)
-}
-
-/// [`KeywordEffect::ExileFaceDownSeenBy`]: [`exile_face_down`], after which each of `viewer` may
-/// look at the cards while they stay exiled (see CR 406.3). With `linked`, they are also linked as
-/// [`exile_face_down_linked`] says ([`KeywordEffect::ExileFaceDownLinkedSeenBy`]).
-fn exile_face_down_seen_by<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    objects: Objects,
-    viewer: Players,
-    linked: bool,
-) -> Result<Outcome<L>, Full> {
-    let viewers = run.scene().players(viewer);
-    let outcome = if linked {
-        exile_face_down_linked(run, objects)?
-    } else {
-        exile_face_down(run, objects)?
-    };
-    let exiled = outcome.objects;
-    run.game().state.allow_exile_look(exiled, viewers)?;
-    for player in viewers.in_seat_order() {
-        zones::look_at(run.game(), player, exiled);
-    }
-    Ok(outcome)
 }

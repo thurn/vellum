@@ -20,7 +20,9 @@ pub static CARD: CardDef = Printed::ObservedStasis
             Filter::Whose(&Players::EachOpponent),
         ]))),
         Ability::triggered(&Trigger::ENTERS).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::RemoveFromCombat(Objects::AttachedTo)),
+            Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                Objects::AttachedTo,
+            ))),
             Effect::Draw {
                 player: you(),
                 count: Amount::Count(&permanents(Filter::All(&[

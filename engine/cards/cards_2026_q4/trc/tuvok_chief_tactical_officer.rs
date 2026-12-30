@@ -22,10 +22,12 @@ pub static CARD: CardDef = Printed::TuvokChiefTacticalOfficer
             )
             .range(0, 2),
         )
-        .effect(&Effect::Keyword(&KeywordEffect::ReselectAttackTarget {
-            attackers: target(),
-            optional: true,
-        }))])
+        .effect(&Effect::Keyword(&KeywordEffect::Combat(
+            CombatEffect::ReselectAttackTarget {
+                attackers: target(),
+                optional: true,
+            },
+        )))])
     .card();
 
 #[cfg(feature = "scenarios")]

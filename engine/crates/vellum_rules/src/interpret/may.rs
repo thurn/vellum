@@ -5,8 +5,8 @@
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
 use vellum_card::{
-    Amount, ChoiceEffect, CounterChoice, CounterKind, Effect, KeywordEffect, Modification, Objects,
-    Place, Players, Zone,
+    Amount, ChoiceEffect, CounterChoice, CounterKind, DesignationEffect, Effect, FaceDownEffect,
+    KeywordEffect, Modification, Objects, Place, Players, Zone,
 };
 use vellum_kernel::Number as _;
 
@@ -330,7 +330,7 @@ pub(super) fn instruction<L: Layout>(
             (MAY, turning)
         }
         Effect::TurnFaceDown(objects)
-        | Effect::Keyword(&KeywordEffect::TurnFaceDownAs(objects, _)) => {
+        | Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::TurnFaceDownAs(objects, _))) => {
             let turning = run.permanents(objects).slots();
             let game = run.game();
             let turning = turning.filter(|slot| {
@@ -513,9 +513,14 @@ pub(super) fn instruction<L: Layout>(
         }
         // Nor about a creature that can't become suspected, or that isn't: the question is about
         // those whose status would change.
-        Effect::Keyword(&(KeywordEffect::Suspect(objects) | KeywordEffect::Unsuspect(objects))) => {
+        Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Suspect(objects) | DesignationEffect::Unsuspect(objects),
+        )) => {
             let permanents = run.permanents(objects).slots();
-            let suspecting = matches!(effect, Effect::Keyword(KeywordEffect::Suspect(_)));
+            let suspecting = matches!(
+                effect,
+                Effect::Keyword(KeywordEffect::Designation(DesignationEffect::Suspect(_)))
+            );
             let changing = super::keyword::changing_suspicion(run, permanents, suspecting);
             if changing.is_empty() {
                 return run.carry_out_or_nothing(None);

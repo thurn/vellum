@@ -22,7 +22,9 @@ pub static CARD: CardDef = Printed::Necropotence
         Ability::triggered(&Trigger::discards(Players::You))
             .effect(&exile(Objects::TriggeredOnIn(Zone::Graveyard))),
         Ability::activated(Cost::of_parts(&[CostPart::Life(1)])).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDown(top_of_library(&you(), 1))),
+            Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+                top_of_library(&you(), 1),
+            ))),
             delay_with(3, Objects::ExiledThisWay),
         ])),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You).next())

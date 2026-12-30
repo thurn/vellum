@@ -23,10 +23,12 @@ pub static CARD: CardDef = Printed::Mindleecher
             ])))
             .effect(&Effect::Mutate(target())),
         Ability::triggered(&Trigger::MUTATES).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: top_of_library(&Players::EachOpponent, 1),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: top_of_library(&Players::EachOpponent, 1),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

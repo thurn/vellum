@@ -8,8 +8,8 @@ use crate::TargetKind;
 use crate::Types;
 use crate::continuous::{Duration, Modification};
 use crate::effect::{
-    Amount, Comparison, Condition, Effect, KeywordEffect, LibraryPosition, Objects, Players,
-    PutOnto,
+    Amount, Comparison, Condition, Effect, FaceDownEffect, KeywordEffect, LibraryPosition, Objects,
+    Players, PutOnto,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -82,7 +82,9 @@ impl Ctx {
                     },
                 ..
             },
-            Effect::Keyword(&KeywordEffect::ExileFaceDown(Objects::Those)),
+            Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+                Objects::Those,
+            ))),
             Effect::ReturnToHand(Objects::LibraryTop {
                 players: Players::You,
                 count: &Amount::Count(&EXILED),

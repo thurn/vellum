@@ -10,6 +10,6 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::HardenedBerserker
     .abilities(&[whenever_attacks(&Effect::Keyword(
-        &KeywordEffect::NextSpellCostsLess(you(), 1),
+        &KeywordEffect::NextSpell(NextSpellEffect::NextSpellCostsLess(you(), 1)),
     ))])
     .card();

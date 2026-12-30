@@ -31,7 +31,9 @@ pub static CARD: CardDef = Printed::BiggerOnTheInside
         .target(&TargetSpec::player())
         .effect(&sequence(&[
             TWO_OF_ONE_COLOR,
-            Effect::Keyword(&KeywordEffect::NextCascadeFor(target_player())),
+            Effect::Keyword(&KeywordEffect::NextSpell(NextSpellEffect::NextCascadeFor(
+                target_player(),
+            ))),
         ]))])
     .card();
 

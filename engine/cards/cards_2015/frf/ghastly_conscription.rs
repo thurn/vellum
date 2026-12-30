@@ -13,8 +13,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::GhastlyConscription
     .abilities(&[Ability::spell()
         .target(&TargetSpec::player())
-        .effect(&Effect::Keyword(&KeywordEffect::ManifestShuffled(
-            cards_in(Zone::Graveyard, &target_player(), creature()),
+        .effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ManifestShuffled(cards_in(
+                Zone::Graveyard,
+                &target_player(),
+                creature(),
+            )),
         )))])
     .card();
 

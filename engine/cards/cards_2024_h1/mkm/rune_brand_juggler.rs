@@ -12,9 +12,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::RuneBrandJuggler
     .abilities(&[
-        when_enters(&Effect::Keyword(&KeywordEffect::Suspect(target()))).target(
-            &TargetSpec::up_to_one(TargetKind::Permanent, Filter::All(&[creature(), yours()])),
-        ),
+        when_enters(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Suspect(target()),
+        )))
+        .target(&TargetSpec::up_to_one(
+            TargetKind::Permanent,
+            Filter::All(&[creature(), yours()]),
+        )),
         Ability::activated(Cost::of(
             mana("{3}{B}{R}"),
             &[CostPart::sacrifice(Filter::All(&[

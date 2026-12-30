@@ -11,8 +11,8 @@ use vellum_card::effect::build::{
 };
 use vellum_card::{
     Ability, Amount, Arrival, CardDef, CopyChange, CopyException, Cost, Duration, Effect, ExceptIx,
-    Face, Filter, Governed, GrantIx, KeywordEffect, Modification, Objects, Players, RuleChange,
-    Subject, TargetSpec, Trigger, TriggerEvent, Types, When, Zone as CardZone, mana,
+    Face, FaceDownEffect, Filter, Governed, GrantIx, KeywordEffect, Modification, Objects, Players,
+    RuleChange, Subject, TargetSpec, Trigger, TriggerEvent, Types, When, Zone as CardZone, mana,
 };
 
 use super::cast::{Game, ISLAND, cast};
@@ -109,9 +109,9 @@ static BROKER: CardDef = card(
         power: Some(0),
         toughness: Some(3),
         abilities: &[
-            Ability::activated(Cost::NONE).effect(&Effect::Keyword(
-                &KeywordEffect::ExileFaceDownLinked(top_of_library(&Players::You, 1)),
-            )),
+            Ability::activated(Cost::NONE).effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownLinked(top_of_library(&Players::You, 1)),
+            ))),
             Ability::rule_change(&RuleChange {
                 players: you(),
                 when: When::AsUsual,

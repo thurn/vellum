@@ -28,7 +28,9 @@ pub static CARD: CardDef = Printed::EliminateTheImpossible
             &[Modification::ModifyPt(-2, 0)],
             Duration::EndOfTurn,
         ),
-        Effect::Keyword(&KeywordEffect::Unsuspect(those())),
+        Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Unsuspect(
+            those(),
+        ))),
     ]))])
     .card()
     .creating(&[&CLUE]);

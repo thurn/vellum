@@ -339,15 +339,15 @@ impl FaceIx {
     /// [`crate::FaceDownWay::ArtifactCreature5_5`]. Its characteristics are
     /// [`FACE_DOWN_ARTIFACT_5_5`]'s, and [`FaceIx::is_face_down`] holds of it too.
     pub const DOWN_ARTIFACT_5_5: FaceIx = FaceIx(u8::MAX - 2);
-    /// Face down as a Plains land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    /// Face down as a Plains land ([`crate::FaceDownEffect::ReturnFaceDownLand`]).
     pub const DOWN_PLAINS: FaceIx = FaceIx(u8::MAX - 3);
-    /// Face down as an Island land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    /// Face down as an Island land ([`crate::FaceDownEffect::ReturnFaceDownLand`]).
     pub const DOWN_ISLAND: FaceIx = FaceIx(u8::MAX - 4);
-    /// Face down as a Swamp land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    /// Face down as a Swamp land ([`crate::FaceDownEffect::ReturnFaceDownLand`]).
     pub const DOWN_SWAMP: FaceIx = FaceIx(u8::MAX - 5);
-    /// Face down as a Mountain land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    /// Face down as a Mountain land ([`crate::FaceDownEffect::ReturnFaceDownLand`]).
     pub const DOWN_MOUNTAIN: FaceIx = FaceIx(u8::MAX - 6);
-    /// Face down as a Forest land ([`crate::KeywordEffect::ReturnFaceDownLand`]).
+    /// Face down as a Forest land ([`crate::FaceDownEffect::ReturnFaceDownLand`]).
     pub const DOWN_FOREST: FaceIx = FaceIx(u8::MAX - 7);
 
     /// Face down as a 2/2 Cyberman artifact creature, the first of

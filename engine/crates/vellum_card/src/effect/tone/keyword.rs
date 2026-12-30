@@ -4,7 +4,10 @@ use super::{
     ToneAcc, attached_face_tone, is_target_obj, is_target_recipient, modifications_tone, next_time,
     tone_if,
 };
-use crate::effect::{AnteEffect, KeywordEffect, Recipients};
+use crate::effect::{
+    AnteEffect, CombatEffect, DesignationEffect, FaceDownEffect, KeywordEffect, NextSpellEffect,
+    Recipients,
+};
 use crate::index::SpecIx;
 use crate::target::TargetTone;
 
@@ -12,46 +15,16 @@ use crate::target::TargetTone;
 pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
     match *kw {
         // It can no longer block.
-        KeywordEffect::ExileFaceDown(objects)
-        | KeywordEffect::ShuffleIntoTop { card: objects, .. }
-        | KeywordEffect::ExileFaceDownLinked(objects)
-        | KeywordEffect::ExileFaceDownSeenBy { cards: objects, .. }
-        | KeywordEffect::ExileFaceDownLinkedSeenBy { cards: objects, .. }
-        | KeywordEffect::CloakShuffled(objects)
-        | KeywordEffect::CloakShuffledTapped(objects)
-        | KeywordEffect::ManifestShuffled(objects)
-        | KeywordEffect::Detain(objects)
+        KeywordEffect::ShuffleIntoTop { card: objects, .. }
         | KeywordEffect::Ante(&AnteEffect::Ante(objects))
-        | KeywordEffect::ExcessToController { to: objects, .. }
-        | KeywordEffect::Suspect(objects) => {
+        | KeywordEffect::ExcessToController { to: objects, .. } => {
             tone_if(is_target_obj(objects, target), TargetTone::Harmful)
         }
         KeywordEffect::Connive { objects, .. }
         | KeywordEffect::Endure { objects, .. }
-        | KeywordEffect::ReturnFaceDown(objects)
-        | KeywordEffect::ReturnFaceDownUnder(objects, _)
-        | KeywordEffect::ReturnFaceDownTappedAs(objects, ..)
-        | KeywordEffect::PutFaceDownWithNotedName { objects, .. }
         | KeywordEffect::ReturnConverted(objects)
-        | KeywordEffect::ReturnFaceDownLand { cards: objects, .. }
-        | KeywordEffect::Unsuspect(objects)
-        | KeywordEffect::Ungoad(objects)
         | KeywordEffect::CombatOnly(objects)
-        | KeywordEffect::RepeatDamageWatch(objects, _)
-        | KeywordEffect::RemoveFromCombat(objects)
-        | KeywordEffect::RemoveFromCombatUnblocking(objects)
-        | KeywordEffect::SwapWhatTheyBlock(objects)
-        | KeywordEffect::MoveBlocker { blocker: objects }
-        | KeywordEffect::MayMoveBlocker { blocker: objects }
-        | KeywordEffect::BecomeAttacking { objects, .. }
-        | KeywordEffect::ReselectAttackedPlayer(objects)
-        | KeywordEffect::ReselectAttackTarget {
-            attackers: objects, ..
-        }
-        | KeywordEffect::MoveAttackers {
-            attackers: objects, ..
-        }
-        | KeywordEffect::BecomeRenowned(objects) => {
+        | KeywordEffect::RepeatDamageWatch(objects, _) => {
             if is_target_obj(objects, target) {
                 ToneAcc::One(TargetTone::Beneficial)
             } else {
@@ -67,12 +40,6 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         }
         KeywordEffect::DestroyThenDamageByPower { objects, player } => tone_if(
             is_target_obj(objects, target)
-                || is_target_recipient(Recipients::Players(player), target),
-            TargetTone::Harmful,
-        ),
-        // The player whose creature it was is attacked with it.
-        KeywordEffect::AttackAfterControl { creatures, player } => tone_if(
-            is_target_obj(creatures, target)
                 || is_target_recipient(Recipients::Players(player), target),
             TargetTone::Harmful,
         ),
@@ -96,14 +63,10 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
             | AnteEffect::ExchangeOwnership { .. }),
         )
         // Whether losing its text helps or harms depends on the creature.
-        | KeywordEffect::TurnFaceDownAs(..)
         | KeywordEffect::Bolster { .. }
         | KeywordEffect::Recruit { .. }
         | KeywordEffect::RemoveAllBut { .. }
         | KeywordEffect::Learn(_)
-        | KeywordEffect::EndCombatPhase
-        // It helps whichever attacker gets the weaker blockers.
-        | KeywordEffect::ExchangeBlockers(_)
         | KeywordEffect::Clash { .. }
         | KeywordEffect::Fabricate { .. }
         | KeywordEffect::Exploit
@@ -134,9 +97,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Convert(_)
         | KeywordEffect::PhaseIn(_)
         | KeywordEffect::RollPlanarDie
-        | KeywordEffect::GoadNamedHere
         | KeywordEffect::Cipher
-        | KeywordEffect::MayCastCopyWithNotedName
         | KeywordEffect::ExileAndGrantCombatCast { .. }
         | KeywordEffect::Paradigm
         | KeywordEffect::Myriad
@@ -150,24 +111,16 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::GrantSpellAbility(_)
         | KeywordEffect::LinkExiled { .. }
         | KeywordEffect::DigBothAndFight { .. }
-        | KeywordEffect::NextSpellCantBeCountered(_)
         | KeywordEffect::CantBeCountered(_)
         | KeywordEffect::MoveAllCounters { .. }
         | KeywordEffect::MoveAllCountersOfKind { .. }
         | KeywordEffect::MoveCounters { .. }
         | KeywordEffect::CopyKeywordCounters { .. }
         | KeywordEffect::Players(_)
-        | KeywordEffect::NextSpellHas(..)
-        | KeywordEffect::NextSpellCostsLess(..)
-        | KeywordEffect::NextSpellReduction(_)
-        | KeywordEffect::NextSpellLifeCost
-        | KeywordEffect::NextSpellCascade(_) | KeywordEffect::NextCascadeFor(_) | KeywordEffect::MayPlaneswalk(_) | KeywordEffect::ChaosEnsues
-        | KeywordEffect::NextSpellFree(..)
-        | KeywordEffect::NextSpellHasStorm(..)
-        | KeywordEffect::NextSpellMayFlash(_)
+        | KeywordEffect::MayPlaneswalk(_)
+        | KeywordEffect::ChaosEnsues
         | KeywordEffect::NextResolveToHand { .. }
         | KeywordEffect::ExileOnResolve(_)
-        | KeywordEffect::BecomeSaddled(_)
         | KeywordEffect::Behold { .. }
         | KeywordEffect::WishUnrevealed { .. }
         | KeywordEffect::ChooseRandomNumber { .. }
@@ -176,5 +129,107 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::DiscardSharingNames { .. }
         | KeywordEffect::ManaOfMilledSymbols(_)
         | KeywordEffect::ExileAndCollectEvidence { .. } => ToneAcc::None,
+        KeywordEffect::FaceDown(effect) => face_down_tone(effect, target),
+        KeywordEffect::Combat(effect) => combat_tone(effect, target),
+        KeywordEffect::NextSpell(effect) => next_spell_tone(effect),
+        KeywordEffect::Designation(effect) => designation_tone(effect, target),
+    }
+}
+
+/// [`keyword_tone`] of a [`FaceDownEffect`].
+fn face_down_tone(effect: FaceDownEffect, target: SpecIx) -> ToneAcc {
+    match effect {
+        FaceDownEffect::ExileFaceDown(objects)
+        | FaceDownEffect::ExileFaceDownLinked(objects)
+        | FaceDownEffect::ExileFaceDownSeenBy { cards: objects, .. }
+        | FaceDownEffect::ExileFaceDownLinkedSeenBy { cards: objects, .. }
+        | FaceDownEffect::CloakShuffled(objects)
+        | FaceDownEffect::CloakShuffledTapped(objects)
+        | FaceDownEffect::ManifestShuffled(objects) => {
+            tone_if(is_target_obj(objects, target), TargetTone::Harmful)
+        }
+        FaceDownEffect::ReturnFaceDown(objects)
+        | FaceDownEffect::ReturnFaceDownUnder(objects, _)
+        | FaceDownEffect::ReturnFaceDownTappedAs(objects, ..)
+        | FaceDownEffect::PutFaceDownWithNotedName { objects, .. }
+        | FaceDownEffect::ReturnFaceDownLand { cards: objects, .. } => {
+            if is_target_obj(objects, target) {
+                ToneAcc::One(TargetTone::Beneficial)
+            } else {
+                ToneAcc::None
+            }
+        }
+        FaceDownEffect::TurnFaceDownAs(..) | FaceDownEffect::MayCastCopyWithNotedName => {
+            ToneAcc::None
+        }
+    }
+}
+
+/// [`keyword_tone`] of a [`CombatEffect`].
+fn combat_tone(effect: CombatEffect, target: SpecIx) -> ToneAcc {
+    match effect {
+        CombatEffect::RemoveFromCombat(objects)
+        | CombatEffect::RemoveFromCombatUnblocking(objects)
+        | CombatEffect::SwapWhatTheyBlock(objects)
+        | CombatEffect::MoveBlocker { blocker: objects }
+        | CombatEffect::MayMoveBlocker { blocker: objects }
+        | CombatEffect::BecomeAttacking { objects, .. }
+        | CombatEffect::ReselectAttackedPlayer(objects)
+        | CombatEffect::ReselectAttackTarget {
+            attackers: objects, ..
+        }
+        | CombatEffect::MoveAttackers {
+            attackers: objects, ..
+        } => {
+            if is_target_obj(objects, target) {
+                ToneAcc::One(TargetTone::Beneficial)
+            } else {
+                ToneAcc::None
+            }
+        }
+        // The player whose creature it was is attacked with it.
+        CombatEffect::AttackAfterControl { creatures, player } => tone_if(
+            is_target_obj(creatures, target)
+                || is_target_recipient(Recipients::Players(player), target),
+            TargetTone::Harmful,
+        ),
+        CombatEffect::EndCombatPhase
+        // It helps whichever attacker gets the weaker blockers.
+        | CombatEffect::ExchangeBlockers(_) => ToneAcc::None,
+    }
+}
+
+/// [`keyword_tone`] of a [`NextSpellEffect`].
+fn next_spell_tone(effect: NextSpellEffect) -> ToneAcc {
+    match effect {
+        NextSpellEffect::NextSpellCantBeCountered(_)
+        | NextSpellEffect::NextSpellHas(..)
+        | NextSpellEffect::NextSpellCostsLess(..)
+        | NextSpellEffect::NextSpellReduction(_)
+        | NextSpellEffect::NextSpellLifeCost
+        | NextSpellEffect::NextSpellCascade(_)
+        | NextSpellEffect::NextCascadeFor(_)
+        | NextSpellEffect::NextSpellFree(..)
+        | NextSpellEffect::NextSpellHasStorm(..)
+        | NextSpellEffect::NextSpellMayFlash(_) => ToneAcc::None,
+    }
+}
+
+/// [`keyword_tone`] of a [`DesignationEffect`].
+fn designation_tone(effect: DesignationEffect, target: SpecIx) -> ToneAcc {
+    match effect {
+        DesignationEffect::Detain(objects) | DesignationEffect::Suspect(objects) => {
+            tone_if(is_target_obj(objects, target), TargetTone::Harmful)
+        }
+        DesignationEffect::Unsuspect(objects)
+        | DesignationEffect::Ungoad(objects)
+        | DesignationEffect::BecomeRenowned(objects) => {
+            if is_target_obj(objects, target) {
+                ToneAcc::One(TargetTone::Beneficial)
+            } else {
+                ToneAcc::None
+            }
+        }
+        DesignationEffect::GoadNamedHere | DesignationEffect::BecomeSaddled(_) => ToneAcc::None,
     }
 }

@@ -18,9 +18,9 @@ pub static CARD: CardDef = Printed::FalseOrders
             creature(),
             Filter::Whose(&DEFENDING_PLAYERS),
         ])))
-        .effect(&Effect::Keyword(&KeywordEffect::MayMoveBlocker {
-            blocker: target(),
-        }))])
+        .effect(&Effect::Keyword(&KeywordEffect::Combat(
+            CombatEffect::MayMoveBlocker { blocker: target() },
+        )))])
     .card();
 
 #[cfg(feature = "scenarios")]

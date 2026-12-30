@@ -38,8 +38,9 @@ pub static CARD: CardDef = Printed::KolodinTriumphCaster
             condition: None,
             modifications: &[Modification::AddKeywords(Keywords::HASTE)],
         }),
-        Ability::triggered(&MOUNT_ENTERS)
-            .effect(&Effect::Keyword(&KeywordEffect::BecomeSaddled(that_card()))),
+        Ability::triggered(&MOUNT_ENTERS).effect(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::BecomeSaddled(that_card()),
+        ))),
         Ability::triggered(&VEHICLE_ENTERS).effect(&modify(
             that_card(),
             &[Modification::AddTypes(

@@ -263,8 +263,10 @@ const fn starts_a_lasting_replacement(instruction: &Effect) -> bool {
         Effect::ReplaceUntil { .. }
             | Effect::Keyword(
                 crate::KeywordEffect::NextResolveToHand { .. }
-                    | crate::KeywordEffect::NextSpellCascade(_)
-                    | crate::KeywordEffect::NextCascadeFor(_)
+                    | crate::KeywordEffect::NextSpell(
+                        crate::NextSpellEffect::NextSpellCascade(_)
+                            | crate::NextSpellEffect::NextCascadeFor(_)
+                    )
             )
     )
 }

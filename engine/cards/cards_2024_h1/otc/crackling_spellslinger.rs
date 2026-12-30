@@ -13,17 +13,17 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CracklingSpellslinger
     .keywords(Keywords::FLASH)
-    .abilities(&[
-        when_enters(&Effect::Keyword(&KeywordEffect::NextSpellHasStorm(
+    .abilities(&[when_enters(&Effect::Keyword(&KeywordEffect::NextSpell(
+        NextSpellEffect::NextSpellHasStorm(
             you(),
             &RuleChange {
                 players: Players::You,
                 what: Governed::CastSpells(instant_or_sorcery()),
                 when: When::AsUsual,
             },
-        )))
-        .only_if(&Condition::Cast(Objects::This)),
-    ])
+        ),
+    )))
+    .only_if(&Condition::Cast(Objects::This))])
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -28,10 +28,12 @@ pub static CARD: CardDef = Printed::HeadlinerScarlett
         ))
         .target(&TargetSpec::player()),
         Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: top_of_library(&you(), 1),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: top_of_library(&you(), 1),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

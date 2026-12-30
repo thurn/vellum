@@ -15,14 +15,14 @@ pub static CARD: CardDef = Printed::StormForceOfNature
     .keywords(Keywords::FLYING.union(Keywords::VIGILANCE))
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellHasStorm(
+            &KeywordEffect::NextSpell(NextSpellEffect::NextSpellHasStorm(
                 you(),
                 &RuleChange {
                     players: Players::You,
                     what: Governed::CastSpells(instant_or_sorcery()),
                     when: When::AsUsual,
                 },
-            ),
+            )),
         )),
     ])
     .flavor_words(&[FlavorWord::new(0, "Ceaseless Tempest")])

@@ -397,13 +397,15 @@ impl Ability {
     }
 
     /// Whether its effect reads the card name noted for its source
-    /// ([`super::KeywordEffect::MayCastCopyWithNotedName`]), so that it must know the name even once
+    /// ([`super::FaceDownEffect::MayCastCopyWithNotedName`]), so that it must know the name even once
     /// that source has left.
     pub fn reads_noted_card(&self) -> bool {
         self.runs_effect(&|effect| {
             matches!(
                 effect,
-                Effect::Keyword(super::KeywordEffect::MayCastCopyWithNotedName)
+                Effect::Keyword(super::KeywordEffect::FaceDown(
+                    super::FaceDownEffect::MayCastCopyWithNotedName
+                ))
             )
         })
     }
@@ -445,11 +447,16 @@ impl Ability {
     }
 
     /// Whether its effect goads the creatures with a name chosen for its source
-    /// ([`crate::KeywordEffect::GoadNamedHere`]), so that the names must be known even once the source
+    /// ([`crate::DesignationEffect::GoadNamedHere`]), so that the names must be known even once the source
     /// has left.
     pub fn goads_named_here(&self) -> bool {
         self.runs_effect(&|effect| {
-            matches!(effect, Effect::Keyword(crate::KeywordEffect::GoadNamedHere))
+            matches!(
+                effect,
+                Effect::Keyword(crate::KeywordEffect::Designation(
+                    crate::DesignationEffect::GoadNamedHere
+                ))
+            )
         })
     }
 

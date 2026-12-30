@@ -11,8 +11,10 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::CyberConversion
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
-        .effect(&Effect::Keyword(&KeywordEffect::TurnFaceDownAs(
-            target(),
-            FaceDownWay::TypedArtifactCreature(Subtype::Cyberman),
+        .effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::TurnFaceDownAs(
+                target(),
+                FaceDownWay::TypedArtifactCreature(Subtype::Cyberman),
+            ),
         )))])
     .card();

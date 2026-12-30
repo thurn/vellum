@@ -16,7 +16,9 @@ pub static CARD: CardDef = Printed::YdwenEfreet
         if_then(
             if_you_lose_the_flip(),
             &sequence(&[
-                Effect::Keyword(&KeywordEffect::RemoveFromCombatUnblocking(this())),
+                Effect::Keyword(&KeywordEffect::Combat(
+                    CombatEffect::RemoveFromCombatUnblocking(this()),
+                )),
                 Effect::ChangeRule {
                     rule: &RuleChange {
                         players: Players::You,

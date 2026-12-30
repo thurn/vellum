@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::TheoristsProxy
     .abilities(&[
         when_enters(&empower_jace(Amount::Fixed(3))),
         Ability::activated(Cost::of(mana("{U}"), &[CostPart::SACRIFICE])).effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellCantBeCountered(you()),
+            &KeywordEffect::NextSpell(NextSpellEffect::NextSpellCantBeCountered(you())),
         )),
     ])
     .card()

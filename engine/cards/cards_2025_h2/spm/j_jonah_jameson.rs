@@ -22,9 +22,13 @@ const ATTACKS_WITH_MENACE: Trigger = Trigger::of(
 
 pub static CARD: CardDef = Printed::JJonahJameson
     .abilities(&[
-        when_enters(&Effect::Keyword(&KeywordEffect::Suspect(target()))).target(
-            &TargetSpec::up_to_one(TargetKind::Permanent, Filter::Types(Types::CREATURE)),
-        ),
+        when_enters(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Suspect(target()),
+        )))
+        .target(&TargetSpec::up_to_one(
+            TargetKind::Permanent,
+            Filter::Types(Types::CREATURE),
+        )),
         Ability::triggered(&ATTACKS_WITH_MENACE).effect(&create_tokens(you(), &TREASURE, 1)),
     ])
     .card()

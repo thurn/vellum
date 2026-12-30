@@ -21,10 +21,12 @@ pub static CARD: CardDef = Printed::KaylasMusicBox
     .abilities(&[
         Ability::activated(Cost::of(mana("{W}"), &[CostPart::TAP])).effect(&sequence(&[
             look_at(you(), top_of_library(&you(), 1)),
-            Effect::Keyword(&KeywordEffect::ExileFaceDownLinkedSeenBy {
-                cards: those(),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownLinkedSeenBy {
+                    cards: those(),
+                    viewer: you(),
+                },
+            )),
         ])),
         Ability::activated(Cost::TAP).effect(&Effect::ChangeRule {
             rule: &PLAY_YOURS,

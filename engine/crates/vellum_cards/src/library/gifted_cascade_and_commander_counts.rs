@@ -1,6 +1,6 @@
 //! Cascade that a static ability gives to spells with a mana value up to an amount
 //! ([`vellum_card::Governed::GrantCastAbility`]), cascade for the next creature or noncreature
-//! spell ([`vellum_card::KeywordEffect::NextSpellCascade`]), counters for each cast of a commander
+//! spell ([`vellum_card::NextSpellEffect::NextSpellCascade`]), counters for each cast of a commander
 //! ([`vellum_card::Amount::CommanderCasts`]) and convoke for multicolored spells
 //! ([`vellum_card::Governed::GrantPayment`]).
 

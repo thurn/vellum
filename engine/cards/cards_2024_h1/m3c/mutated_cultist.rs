@@ -21,7 +21,9 @@ pub static CARD: CardDef = Printed::MutatedCultist
         ))
         .effect(&sequence(&[
             Effect::RemoveAllCountersFrom(Recipients::Both(target_player(), target())),
-            Effect::Keyword(&KeywordEffect::NextSpellReduction(Amount::ThatMany)),
+            Effect::Keyword(&KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellReduction(Amount::ThatMany),
+            )),
         ]))])
     .card();
 

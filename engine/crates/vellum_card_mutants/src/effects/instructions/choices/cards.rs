@@ -1,7 +1,9 @@
 //! Neighbours of the choices among cards in a hand, library, graveyard or exile, and of those
 //! that move a card between zones.
 
-use vellum_card::{ChoiceEffect, Effect, Filter, KeywordEffect, LinkedChoice, Players, ZoneSet};
+use vellum_card::{
+    ChoiceEffect, Effect, FaceDownEffect, Filter, KeywordEffect, LinkedChoice, Players, ZoneSet,
+};
 
 use super::super::super::super::leak;
 use super::super::super::super::operands::objects;
@@ -264,7 +266,9 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         }
         // Each way up without the choice, and the choice for other cards.
         ChoiceEffect::ReturnEitherFace(cards) => {
-            let down = Effect::Keyword(leak(KeywordEffect::ReturnFaceDown(cards)));
+            let down = Effect::Keyword(leak(KeywordEffect::FaceDown(
+                FaceDownEffect::ReturnFaceDown(cards),
+            )));
             let halves = [
                 ("face up only", Effect::ReturnToBattlefield(cards)),
                 ("face down only", down),

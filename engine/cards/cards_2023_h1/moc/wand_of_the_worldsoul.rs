@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::WandOfTheWorldsoul
         Ability::replacing(&Replacement::ENTERS_TAPPED),
         Ability::tap_for_mana(ManaSet::one(ManaColor::White)),
         Ability::activated(Cost::of_parts(&[CostPart::TAP])).effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellHas(you(), Keywords::CONVOKE),
+            &KeywordEffect::NextSpell(NextSpellEffect::NextSpellHas(you(), Keywords::CONVOKE)),
         )),
     ])
     .card();

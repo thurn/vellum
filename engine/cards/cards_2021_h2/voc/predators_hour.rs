@@ -22,10 +22,12 @@ pub static CARD: CardDef = Printed::PredatorsHour
     ))])
     .grants(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: top_of_library(&Players::ThatPlayer, 1),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: top_of_library(&Players::ThatPlayer, 1),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

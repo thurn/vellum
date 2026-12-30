@@ -19,8 +19,8 @@ pub static CARD: CardDef = Printed::SloppityBilepiper
             CostPart::sacrifice(Filter::Types(Types::CREATURE)),
         ],
     ))
-    .effect(&Effect::Keyword(&KeywordEffect::NextSpellCascade(
-        Filter::Types(Types::CREATURE),
+    .effect(&Effect::Keyword(&KeywordEffect::NextSpell(
+        NextSpellEffect::NextSpellCascade(Filter::Types(Types::CREATURE)),
     )))])
     .flavor_words(&[FlavorWord::new(0, "Jolly Gutpipes")])
     .card();

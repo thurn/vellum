@@ -15,9 +15,9 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::BomatCourier
     .keywords(Keywords::HASTE)
     .abilities(&[
-        Ability::triggered(&Trigger::ATTACKS).effect(&Effect::Keyword(
-            &KeywordEffect::ExileFaceDownLinked(top_of_library(&you(), 1)),
-        )),
+        Ability::triggered(&Trigger::ATTACKS).effect(&Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ExileFaceDownLinked(top_of_library(&you(), 1)),
+        ))),
         Ability::activated(Cost::of(
             mana("{R}"),
             &[CostPart::DiscardHand, CostPart::SACRIFICE],

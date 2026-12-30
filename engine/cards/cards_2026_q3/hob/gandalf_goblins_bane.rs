@@ -37,10 +37,12 @@ pub static CARD: CardDef = card_with_shape(
             deal_damage_to(each_opponent(), 1),
         ]))]),
         Printed::Flameshape.abilities(&[Ability::spell().effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: top_of_library(&Players::You, 2),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: top_of_library(&Players::You, 2),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

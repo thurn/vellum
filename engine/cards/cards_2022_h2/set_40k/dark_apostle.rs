@@ -14,7 +14,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::DarkApostle
     .abilities(&[
         Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP])).effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellCascade(noncreature()),
+            &KeywordEffect::NextSpell(NextSpellEffect::NextSpellCascade(noncreature())),
         )),
     ])
     .flavor_words(&[FlavorWord::new(0, "Gift of Chaos")])

@@ -16,10 +16,12 @@ pub static CARD: CardDef = Printed::LobeliaDefenderOfBagEnd
     .abilities(&[
         when_enters(&sequence(&[
             look_at(you(), top_of_library(&Players::EachOpponent, 1)),
-            Effect::Keyword(&KeywordEffect::ExileFaceDownLinkedSeenBy {
-                cards: those(),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownLinkedSeenBy {
+                    cards: those(),
+                    viewer: you(),
+                },
+            )),
         ])),
         Ability::activated_modal(
             Cost::of_parts(&[

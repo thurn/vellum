@@ -22,7 +22,9 @@ pub static CARD: CardDef = Printed::GustcloakCavalier
             you(),
             &sequence(&[
                 Effect::Untap(this()),
-                Effect::Keyword(&KeywordEffect::RemoveFromCombat(this())),
+                Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(
+                    this(),
+                ))),
             ]),
         )),
         Ability::flanking(),

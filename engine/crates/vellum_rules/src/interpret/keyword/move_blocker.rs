@@ -1,5 +1,5 @@
 //! Moving a blocking creature to block an attacking creature of your choice
-//! ([`vellum_card::KeywordEffect::MoveBlocker`]).
+//! ([`vellum_card::CombatEffect::MoveBlocker`]).
 //!
 //! Implements: none. Uses the combat module's blocking and trigger rules (see CR 509.1h, CR 509.3c).
 
@@ -17,14 +17,14 @@ use crate::replacement::event::{Event, Sink};
 use crate::state::State;
 use crate::table::GameTable;
 
-/// [`vellum_card::KeywordEffect::MoveBlocker`]: removes `blocker` from combat, makes any
+/// [`vellum_card::CombatEffect::MoveBlocker`]: removes `blocker` from combat, makes any
 /// attacking creature it was blocking that hadn't become blocked by another creature this combat
 /// unblocked (see [CR 509.1h]), then has the ability's controller choose an attacking creature
 /// that `blocker` could block, which it then blocks without being declared, so it "blocks" (see CR 509.3a) and the attacker becomes blocked if it was
 /// unblocked (see [CR 509.3c]). That
 /// may be the one it was blocking. A creature that can't block blocks nothing. Being tapped keeps a
 /// creature only from being declared as a blocker (see CR 509.1a), and nothing is declared here. With `optional`
-/// ([`vellum_card::KeywordEffect::MayMoveBlocker`]) the controller may have it block nothing, and it
+/// ([`vellum_card::CombatEffect::MayMoveBlocker`]) the controller may have it block nothing, and it
 /// need not have been blocking.
 ///
 /// [CR 509.1h]: https://yawgatog.com/resources/magic-rules/#R5091h
@@ -134,7 +134,7 @@ fn unblock<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>, blocker: Permanent<L
     }
 }
 
-/// [`vellum_card::KeywordEffect::RemoveFromCombatUnblocking`]: removes each of `objects` from
+/// [`vellum_card::CombatEffect::RemoveFromCombatUnblocking`]: removes each of `objects` from
 /// combat and unblocks what it alone had blocked. The outcome is those removed.
 #[cold]
 #[inline(never)]

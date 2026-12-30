@@ -42,12 +42,12 @@ def candidates(entry: Json) -> draft.PhaseCandidates:
         ("Aura Thief", "&[Modification::Control], Duration::Indefinite)"),
         (
             "Labyrinth of Skophos",
-            "Effect::Keyword(&KeywordEffect::RemoveFromCombat(",
+            "Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(",
         ),
         (
             "Gustcloak Harrier",
             "may(you(), &sequence(&[Effect::Untap(this()), "
-            "Effect::Keyword(&KeywordEffect::RemoveFromCombat(this()))]))",
+            "Effect::Keyword(&KeywordEffect::Combat(CombatEffect::RemoveFromCombat(this())))]))",
         ),
     ],
 )

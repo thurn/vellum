@@ -10,7 +10,9 @@ use vellum_card::effect::build::{
     lose_life, sequence, target, those,
 };
 use vellum_card::prelude::mana_value_at_least;
-use vellum_card::{Effect, Governed, KeywordEffect, Players, Replacement, RuleChange, When, mana};
+use vellum_card::{
+    Effect, Governed, KeywordEffect, NextSpellEffect, Players, Replacement, RuleChange, When, mana,
+};
 use vellum_kernel::memos::ObjectMarks;
 
 use super::LAND;
@@ -82,9 +84,11 @@ static COUNTER: CardDef = vellum_card::card(
 static PROTECT: CardDef = vellum_card::card(
     "Grants Protection",
     &[Face {
-        abilities: &[Ability::spell().effect(&Effect::Keyword(
-            &KeywordEffect::NextSpellCantBeCountered(Players::You),
-        ))],
+        abilities: &[
+            Ability::spell().effect(&Effect::Keyword(&KeywordEffect::NextSpell(
+                NextSpellEffect::NextSpellCantBeCountered(Players::You),
+            ))),
+        ],
         ..FREE_INSTANT
     }],
 );

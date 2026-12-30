@@ -25,10 +25,12 @@ pub static CARD: CardDef = Printed::ScarletWitchChaoticAvenger
     .keywords(Keywords::FLYING)
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownLinkedSeenBy {
-                cards: top_of_library(&you(), 2),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownLinkedSeenBy {
+                    cards: top_of_library(&you(), 2),
+                    viewer: you(),
+                },
+            )),
             may_cast_on(you(), exiled_with_this(), &CAST_HERO_OR_NONCREATURE),
         ])),
     ])

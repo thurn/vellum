@@ -27,10 +27,12 @@ pub static CARD: CardDef = Printed::IxhelScionOfAtraxa
     .abilities(&[
         Ability::toxic(2),
         Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(&sequence(&[
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: top_of_library(&CORRUPTED_OPPONENTS, 1),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: top_of_library(&CORRUPTED_OPPONENTS, 1),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

@@ -18,9 +18,11 @@ pub static CARD: CardDef = Printed::YedoraGraveGardener
     ))
     .effect(&may(
         you(),
-        &Effect::Keyword(&KeywordEffect::ReturnFaceDownLand {
-            cards: Objects::TriggeredOnIn(Zone::Graveyard),
-            subtype: Subtype::Forest,
-        }),
+        &Effect::Keyword(&KeywordEffect::FaceDown(
+            FaceDownEffect::ReturnFaceDownLand {
+                cards: Objects::TriggeredOnIn(Zone::Graveyard),
+                subtype: Subtype::Forest,
+            },
+        )),
     ))])
     .card();

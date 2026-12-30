@@ -20,10 +20,12 @@ pub static CARD: CardDef = Printed::DreamThiefsBandana
     .abilities(&[
         Ability::triggered(&EQUIPPED_HITS).effect(&sequence(&[
             look_at(you(), top_of_library(&Players::ThatPlayer, 1)),
-            Effect::Keyword(&KeywordEffect::ExileFaceDownSeenBy {
-                cards: those(),
-                viewer: you(),
-            }),
+            Effect::Keyword(&KeywordEffect::FaceDown(
+                FaceDownEffect::ExileFaceDownSeenBy {
+                    cards: those(),
+                    viewer: you(),
+                },
+            )),
             permit_cast(
                 you(),
                 those(),

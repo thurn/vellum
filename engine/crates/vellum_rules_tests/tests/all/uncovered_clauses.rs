@@ -10,9 +10,9 @@ use vellum_card::effect::build::{
 use vellum_card::phrases::power_is;
 use vellum_card::{
     Ability, Amount, CardDef, CastNumber, ChosenKind, Cost, CostPart, CounterKind, Effect,
-    ExileMatch, Face, Filter, Governed, KeywordEffect, LayerSpec, ManaCost, NextSpellFlash,
-    Objects, Players, Recipients, Replacement, RuleChange, Stat, Subject, Subtype, Subtypes,
-    TargetSpec, Trigger, TurnStep, Types, When, Zone,
+    ExileMatch, Face, Filter, Governed, KeywordEffect, LayerSpec, ManaCost, NextSpellEffect,
+    NextSpellFlash, Objects, Players, Recipients, Replacement, RuleChange, Stat, Subject, Subtype,
+    Subtypes, TargetSpec, Trigger, TurnStep, Types, When, Zone,
 };
 
 use super::LAND;
@@ -310,7 +310,7 @@ static CHOSEN_FLASH: CardDef = card(
         .abilities(&[
             Ability::replacing(&Replacement::choose_as_enters(ChosenKind::CreatureType)),
             Ability::activated(Cost::of_parts(&[CostPart::TAP])).effect(&Effect::Keyword(
-                &KeywordEffect::NextSpellMayFlash(NextSpellFlash {
+                &KeywordEffect::NextSpell(NextSpellEffect::NextSpellMayFlash(NextSpellFlash {
                     players: you(),
                     flash: &RuleChange {
                         players: Players::You,
@@ -319,7 +319,7 @@ static CHOSEN_FLASH: CardDef = card(
                     },
                     cant_be_countered: false,
                     enters_with: None,
-                }),
+                })),
             )),
         ]),
 );

@@ -62,9 +62,8 @@ pub static CARD: CardDef = card_with_shape(
             .abilities(&[
                 Ability::living_metal(),
                 Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&sequence(&[
-                    Effect::Keyword(&KeywordEffect::ExileFaceDown(top_of_library_amount(
-                        &you(),
-                        &Amount::Carried,
+                    Effect::Keyword(&KeywordEffect::FaceDown(FaceDownEffect::ExileFaceDown(
+                        top_of_library_amount(&you(), &Amount::Carried),
                     ))),
                     add_counters(those(), CounterKind::Intel, 1),
                     CONVERT,

@@ -5,7 +5,7 @@ use super::super::clauses::subject_of;
 use super::super::filters::Kind;
 use super::super::words::list;
 use super::joined_by_then;
-use crate::effect::{Amount, Effect, KeywordEffect, Objects, Players};
+use crate::effect::{Amount, Effect, KeywordEffect, NextSpellEffect, Objects, Players};
 use crate::{Duration, Governed, RuleChange, When};
 use crate::{Keywords, Modification, TargetSpec};
 use vellum_card::ManaGain;
@@ -25,8 +25,8 @@ impl Ctx {
             return Some((clause, 2));
         }
         if let [
-            Effect::Keyword(KeywordEffect::NextSpellCascade(first)),
-            Effect::Keyword(KeywordEffect::NextSpellCascade(second)),
+            Effect::Keyword(KeywordEffect::NextSpell(NextSpellEffect::NextSpellCascade(first))),
+            Effect::Keyword(KeywordEffect::NextSpell(NextSpellEffect::NextSpellCascade(second))),
             ..,
         ] = effects
         {
@@ -38,7 +38,7 @@ impl Ctx {
             ));
         }
         if let [
-            Effect::Keyword(KeywordEffect::NextSpellCascade(spells)),
+            Effect::Keyword(KeywordEffect::NextSpell(NextSpellEffect::NextSpellCascade(spells))),
             Effect::Keyword(KeywordEffect::MayPlaneswalk(Players::You)),
             ..,
         ] = effects

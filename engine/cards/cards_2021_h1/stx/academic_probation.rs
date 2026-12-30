@@ -28,7 +28,9 @@ static MODES: Modal = Modal::choose_one(&[
         &[],
     ),
     Mode::new(
-        &Effect::Keyword(&KeywordEffect::Detain(target())),
+        &Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Detain(
+            target(),
+        ))),
         &[TargetSpec::permanent(nonland())],
     ),
 ]);

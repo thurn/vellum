@@ -18,13 +18,13 @@ pub static CARD: CardDef = Printed::LaviniaOfTheTenth
             condition: None,
             modifications: &[Modification::AddProtection(Protection::Colors(Colors::RED))],
         }),
-        when_enters(&Effect::Keyword(&KeywordEffect::Detain(permanents(
-            Filter::All(&[
+        when_enters(&Effect::Keyword(&KeywordEffect::Designation(
+            DesignationEffect::Detain(permanents(Filter::All(&[
                 Filter::Not(&Filter::Types(Types::LAND)),
                 Filter::Whose(&Players::EachOpponent),
                 mana_value_at_most(4),
-            ]),
-        )))),
+            ]))),
+        ))),
     ])
     .card();
 

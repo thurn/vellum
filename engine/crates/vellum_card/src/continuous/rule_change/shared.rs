@@ -36,7 +36,7 @@ impl RuleChange {
     }
 }
 
-/// What [`crate::KeywordEffect::Detain`] starts on each permanent it detains
+/// What [`crate::DesignationEffect::Detain`] starts on each permanent it detains
 /// ([CR 701.35a](https://yawgatog.com/resources/magic-rules/#R70135a)): "that permanent can’t
 /// attack or block and its activated abilities can’t be activated." Mana abilities are activated
 /// abilities too.
@@ -85,7 +85,7 @@ const fn never(players: Players, what: Governed) -> RuleChange {
 }
 
 /// "[Spell] can't be countered", said of one spell ([`Governed::Counter`]): what
-/// [`crate::KeywordEffect::NextSpellCantBeCountered`] marks a player with, and then starts on the
+/// [`crate::NextSpellEffect::NextSpellCantBeCountered`] marks a player with, and then starts on the
 /// spell they cast, and what [`crate::KeywordEffect::CantBeCountered`] starts on a spell at once.
 pub static CANT_BE_COUNTERED: RuleChange = RuleChange {
     players: Players::EachPlayer,
@@ -94,7 +94,7 @@ pub static CANT_BE_COUNTERED: RuleChange = RuleChange {
 };
 
 /// "The next spell you cast this turn has delve" (or convoke, or improvise): what
-/// [`crate::KeywordEffect::NextSpellHas`] starts on a player, in this order. The player keeps it
+/// [`crate::NextSpellEffect::NextSpellHas`] starts on a player, in this order. The player keeps it
 /// until their next spell becomes cast. Its filter is every spell.
 pub static NEXT_SPELL_HAS: [RuleChange; 3] = [
     next_spell_has(Keywords::DELVE),
@@ -114,7 +114,7 @@ const fn next_spell_has(keyword: Keywords) -> RuleChange {
 }
 
 /// "The next spell you cast this turn costs {N} less to cast", for each N from 1 to 5: what
-/// [`crate::KeywordEffect::NextSpellCostsLess`] starts on a player, in this order. The player
+/// [`crate::NextSpellEffect::NextSpellCostsLess`] starts on a player, in this order. The player
 /// keeps it until their next spell becomes cast. Its filter is every spell.
 pub static NEXT_SPELL_COSTS_LESS: [RuleChange; 5] = [
     next_spell_costs_less(1),
@@ -129,7 +129,7 @@ const fn next_spell_costs_less(less: u8) -> RuleChange {
 }
 
 /// "The next spell you cast this turn costs {1} less to cast for each ...": what
-/// [`crate::KeywordEffect::NextSpellReduction`] starts on a player with the resolved amount as its
+/// [`crate::NextSpellEffect::NextSpellReduction`] starts on a player with the resolved amount as its
 /// number, without capping at 5. The player keeps it until their next spell becomes cast.
 pub static NEXT_SPELL_REDUCTION: RuleChange = RuleChange::spell_costs(
     Players::You,
@@ -138,7 +138,7 @@ pub static NEXT_SPELL_REDUCTION: RuleChange = RuleChange::spell_costs(
 );
 
 /// "Rather than pay the mana cost of the next spell you cast this turn, you may pay life equal to
-/// that spell's mana value": what [`crate::KeywordEffect::NextSpellLifeCost`] starts on a player
+/// that spell's mana value": what [`crate::NextSpellEffect::NextSpellLifeCost`] starts on a player
 /// until end of turn or until their next spell becomes cast.
 pub static NEXT_SPELL_LIFE_COST: RuleChange = RuleChange {
     players: Players::You,
@@ -150,7 +150,7 @@ pub static NEXT_SPELL_LIFE_COST: RuleChange = RuleChange {
 };
 
 /// "The next spell you cast this turn of the chosen type can be cast without paying its mana cost",
-/// for each card type: what [`crate::KeywordEffect::NextSpellFree`] starts on a player where its
+/// for each card type: what [`crate::NextSpellEffect::NextSpellFree`] starts on a player where its
 /// rule change names [`crate::ChosenKind::CardType`]. The type is the one that the ability's source
 /// chose, read as the ability resolves, so the player keeps the offer whatever becomes of the source.
 pub static NEXT_SPELL_OF_TYPE_FREE: [RuleChange; 9] = [

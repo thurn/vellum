@@ -14,7 +14,9 @@ pub static CARD: CardDef = Printed::RepeatOffender
         Ability::activated(Cost::mana(mana("{2}{B}"))).effect(&if_else(
             Condition::Is(this(), Filter::Suspected),
             &add_counters(this(), CounterKind::PlusOne, 1),
-            &Effect::Keyword(&KeywordEffect::Suspect(this())),
+            &Effect::Keyword(&KeywordEffect::Designation(DesignationEffect::Suspect(
+                this(),
+            ))),
         )),
     ])
     .card();

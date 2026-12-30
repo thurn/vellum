@@ -89,7 +89,10 @@ impl Ctx {
             self.state_you =
                 subject_of(step) == Some(Players::You) && !matches!(step, Effect::Destroy { .. });
             let said = self.effect(step);
-            if let Effect::Keyword(crate::KeywordEffect::AttackAfterControl { .. }) = step {
+            if let Effect::Keyword(crate::KeywordEffect::Combat(
+                crate::CombatEffect::AttackAfterControl { .. },
+            )) = step
+            {
                 then = format!(". {}", capitalized(&said.concat()));
             } else {
                 clauses.extend(said);

@@ -16,10 +16,10 @@ use vellum_card::FaceDownSpecIx;
 /// "Note the name of target instant or sorcery card in your graveyard and put it onto the battlefield
 /// face down. It's a 3/3 creature with ...", whose abilities are the face-down characteristics that
 /// [`FaceDownSpecIx::NOTED_NAME_3_3`] lists.
-static ANIMATE: KeywordEffect = KeywordEffect::PutFaceDownWithNotedName {
+static ANIMATE: KeywordEffect = KeywordEffect::FaceDown(FaceDownEffect::PutFaceDownWithNotedName {
     objects: target(),
     way: FaceDownWay::CreatureWithAbilities(FaceDownSpecIx::NOTED_NAME_3_3),
-};
+});
 
 pub static CARD: CardDef = Printed::MagarOfTheMagicStrings
     .abilities(&[Ability::activated(Cost::mana(mana("{1}{B}{R}")))
