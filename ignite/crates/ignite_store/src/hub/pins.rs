@@ -7,9 +7,11 @@ use rusqlite::{Connection, OptionalExtension};
 
 use ignite_core::pins::{ModelLabels, Pins, from_labels};
 
+use crate::hub::batch::ancestors::{VERIFIER_FLEET_LABEL, VERIFIES_ACCEPTANCE};
 use crate::{Result, StoreError};
 
 /// Finds each pin on the ticket or its closest ancestor with a label of that kind.
+/// A generated acceptance verifier that needs the fleet bypasses an inherited cloud pin.
 pub fn of(conn: &Connection, ticket: &str) -> Result<Pins> {
     of_excluding(conn, ticket, None)
 }
@@ -17,18 +19,38 @@ pub fn of(conn: &Connection, ticket: &str) -> Result<Pins> {
 /// Finds the pins while ignoring one routing label on the ticket itself.
 pub fn of_excluding(conn: &Connection, ticket: &str, label: Option<&str>) -> Result<Pins> {
     let mut pins = Pins::default();
-    let mut label = label;
-    walk(conn, ticket, |mut labels| {
-        if let Some(label) = label.take() {
+    let mut fleet_without_machine_pin = false;
+    walk(conn, ticket, |is_ticket, mut labels| {
+        if is_ticket && let Some(label) = label {
             labels.retain(|value| value != label);
         }
         let own = from_labels(&labels);
+        if is_ticket {
+            fleet_without_machine_pin =
+                own.machine.is_none() && labels.iter().any(|label| label == VERIFIER_FLEET_LABEL);
+        }
         pins.machine = pins.machine.take().or(own.machine);
         pins.provider = pins.provider.take().or(own.provider);
         // A more distant ancestor may exclude a provider even after both pins are known.
         pins.excluded.extend(own.excluded);
         false
     })?;
+    if fleet_without_machine_pin
+        && pins
+            .machine
+            .as_deref()
+            .is_some_and(|machine| machine.eq_ignore_ascii_case("cloud"))
+        && conn.query_row(
+            "SELECT EXISTS (
+                 SELECT 1 FROM tickets
+                 WHERE id = ?1 AND json_extract(metadata, '$.' || ?2) = parent
+             )",
+            [ticket, VERIFIES_ACCEPTANCE],
+            |row| row.get::<_, bool>(0),
+        )?
+    {
+        pins.machine = None;
+    }
     Ok(pins)
 }
 
@@ -36,7 +58,7 @@ pub fn of_excluding(conn: &Connection, ticket: &str, label: Option<&str>) -> Res
 /// that kind, so that an untiered ticket under a tiered epic runs on the epic's tier.
 pub fn model_labels(conn: &Connection, ticket: &str) -> Result<ModelLabels> {
     let mut found = ModelLabels::default();
-    walk(conn, ticket, |labels| {
+    walk(conn, ticket, |_, labels| {
         let own = ModelLabels::from_labels(&labels);
         found.tier = found.tier.take().or(own.tier);
         found.effort = found.effort.take().or(own.effort);
@@ -45,9 +67,14 @@ pub fn model_labels(conn: &Connection, ticket: &str) -> Result<ModelLabels> {
     Ok(found)
 }
 
-/// Calls `visit` with the labels of the ticket and then of each ancestor, nearest first, until
-/// `visit` returns true, the chain ends, or it reaches a ticket it has already visited.
-fn walk(conn: &Connection, ticket: &str, mut visit: impl FnMut(Vec<String>) -> bool) -> Result<()> {
+/// Visits labels from the ticket and then from its ancestors, nearest first.
+/// The first argument to `visit` marks the ticket itself. The walk stops when `visit` returns
+/// true, the chain ends, or a ticket is visited twice.
+fn walk(
+    conn: &Connection,
+    ticket: &str,
+    mut visit: impl FnMut(bool, Vec<String>) -> bool,
+) -> Result<()> {
     let mut seen = HashSet::new();
     let mut current = Some(ticket.to_owned());
     let mut lookup = conn.prepare_cached("SELECT parent, labels FROM tickets WHERE id = ?1")?;
@@ -60,7 +87,7 @@ fn walk(conn: &Connection, ticket: &str, mut visit: impl FnMut(Vec<String>) -> b
         };
         let labels: Vec<String> = serde_json::from_str(&labels)
             .map_err(|error| StoreError::Invalid(format!("labels on {id}: {error}")))?;
-        if visit(labels) || !seen.insert(id) {
+        if visit(seen.is_empty(), labels) || !seen.insert(id) {
             break;
         }
         current = parent;

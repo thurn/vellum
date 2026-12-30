@@ -20,6 +20,7 @@ use crate::hub::tickets;
 
 /// The metadata key that marks a verify child, holding the ID of the epic it verifies.
 pub(crate) const VERIFIES_ACCEPTANCE: &str = "verifies_acceptance";
+pub(crate) const VERIFIER_FLEET_LABEL: &str = "needs:fleet";
 
 /// The label prefix that gives a ticket its model tier.
 const TIER_PREFIX: &str = "tier:";
@@ -126,7 +127,7 @@ impl Run<'_> {
             labels: Some(
                 self.sibling_tier(id)?
                     .into_iter()
-                    .chain([ignite_core::needs::Capability::new("fleet").label()])
+                    .chain([VERIFIER_FLEET_LABEL.to_owned()])
                     .collect(),
             ),
             metadata: Some([(VERIFIES_ACCEPTANCE.to_owned(), json!(id))].into()),
