@@ -126,7 +126,7 @@ def test_paid_teamwork_stops_after_the_creature_pick_that_follows_a_target() -> 
     }
     face = {
         "name": card,
-        "abilities": [{"kind": "Spell", "targets": [{"kind": "Creature"}]}],
+        "abilities": [{"kind": "Spell", "targets": [{"kind": "Creature", "count": 1}]}],
         "casting": [{"bit": 0, "keyword": "Teamwork", "alternative": False}],
     }
     entry: keyword_costs.Json = {
