@@ -15,6 +15,7 @@
 //! Formidable — Whenever Ultra Magnus attacks, attacking creatures you control gain indestructible
 //! until end of turn. If those creatures have total power 8 or greater, convert Ultra Magnus.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Defenders, KeywordEffect, PutOnto};
