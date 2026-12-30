@@ -939,6 +939,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Verdant Crescendo",
+    "scenario": "Verdant Crescendo returns Nissa from the graveyard",
+    "gap": "Vellum picks the one Nissa in the graveyard without asking. Because the card's text also says \"Search your library for\", the exporter queues that pick as a target, and XMage asks its graveyard pick, from 0 cards, as a choice, so it takes nothing. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Wildfire Devils",
     "scenario": "Wildfire Devils copies a card the opponent drawn at random exiles",
     "gap": "XMage draws the player chosen at random from its own random source, and its test player has no command that fixes the draw, so it cannot replay Vellum's die roll. Forge plays the scenario."
