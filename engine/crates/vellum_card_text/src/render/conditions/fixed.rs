@@ -5,7 +5,7 @@ use super::super::words::{how_many, with_article};
 use super::{Ctx, whole_zone};
 use crate::Condition;
 use crate::effect::{Amount, Comparison, Objects, Players, Quality};
-use crate::filter::Filter;
+use crate::filter::{Filter, Subtype};
 use crate::ids::Zone;
 
 impl Ctx {
@@ -96,6 +96,11 @@ impl Ctx {
                 Some(format!(
                     "{many} of those creatures {are} attacking you and/or planeswalkers you control"
                 ))
+            }
+            // "As long as this creature is enchanted by exactly two Auras".
+            Amount::Count(objects) if counts_auras_on_this(*objects) => {
+                let auras = if n == 1 { "Aura" } else { "Auras" };
+                Some(format!("it's enchanted by {many} {auras}"))
             }
             Amount::Count(objects) => {
                 if let Some((players, zone)) = whole_zone(*objects)
@@ -482,6 +487,25 @@ impl Ctx {
             | Amount::ManaSpentOnEntrants => None,
         }
     }
+}
+
+/// Whether `objects` is every Aura attached to the source and nothing narrower, such as an
+/// Aura you control.
+fn counts_auras_on_this(objects: Objects) -> bool {
+    let Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::All(parts),
+    } = objects
+    else {
+        return false;
+    };
+    let aura = Filter::Subtype(Subtype::Aura);
+    let attached = Filter::AttachedTo(&Objects::This);
+    parts.contains(&aura)
+        && parts.contains(&attached)
+        && (parts.iter()).all(|&part| {
+            part == aura || part == attached || part == Filter::Types(Types::ENCHANTMENT)
+        })
 }
 
 /// `said`, the words of `condition`, as a spell's own cost reduction says them: "This spell costs
