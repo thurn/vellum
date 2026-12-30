@@ -16293,5 +16293,65 @@
     "card": "Dream Cache",
     "scenario": "Two cards go together to the bottom of the library",
     "gap": "Forge never asks for Vellum's choice between the top and the bottom as separate effects, so the script's later answers do not match what Forge asks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Orcish Lumberjack",
+    "scenario": "generated 3: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage asks once how much mana of each color to add. The exporter doesn't answer that for an ability activated by hand that adds mana in any combination of two colors, so XMage's test player refuses the amounts it is given. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rain of Filth",
+    "scenario": "generated 1: spend Black mana from the recipient of grant 0 from hand",
+    "gap": "The payment can't name which land's granted ability makes the {B}, so XMage's test player sacrifices the Swamp where the scenario sacrifices the Island."
+  },
+  {
+    "oracle": "forge",
+    "card": "Rain of Filth",
+    "scenario": "generated 1: spend Black mana from the recipient of grant 0 from hand",
+    "gap": "The payment can't name which land's granted ability makes the {B}, so Forge sacrifices the Swamp where the scenario sacrifices the Island."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forsaken City",
+    "scenario": "generated 8: begin your turn with the source tapped on the battlefield",
+    "gap": "XMage asks whether to exile a card and then which one. The exporter queues only the choice of card, so XMage's test player leaves a choice unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forsaken City",
+    "scenario": "generated 10: begin your turn with the source tapped on the battlefield",
+    "gap": "XMage asks whether to exile a card and then which one. The exporter queues only the card's name, so XMage's test player exiles nothing. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forsaken City",
+    "scenario": "generated 17: spend White mana on the battlefield",
+    "gap": "XMage's test player can't activate the spell it should pay for with mana of any color after the upkeep choice: it reports that it can't find the ability to cast Abu Ja'far."
+  },
+  {
+    "oracle": "forge",
+    "card": "Forsaken City",
+    "scenario": "generated 17: spend White mana on the battlefield",
+    "gap": "The script answers the upkeep's optional choice of a card to exile at a step Forge does not reach: Forge's game ends before the answer is read."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eye of Doom",
+    "scenario": "generated 21: cast from hand with a shield counter",
+    "gap": "XMage asks each player for a target as the enters ability resolves, and the exporter queues no answer for it in this scenario (\"Missing TARGET def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Prismatic Geoscope",
+    "scenario": "generated 3: cast Wetland Sambar paying beside Island",
+    "gap": "XMage asks once how much mana of each color to add. The exporter doesn't line its answers up with that question for X mana in any combination of colors, so XMage's test player leaves them unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Forsaken City",
+    "scenario": "exiling a card at upkeep untaps Forsaken City",
+    "gap": "XMage asks whether to exile a card and then which one. The exporter queues only the yes answer, so XMage's test player exiles nothing. Forge plays the scenario."
   }
 ]

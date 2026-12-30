@@ -24552,5 +24552,37 @@
       "swamp",
       "swampwalk"
     ]
+  },
+  "Acorn Catapult": {
+    "reason": "wording",
+    "note": "\"That player or that planeswalker's controller\" creates the token for the targeted player or for the targeted permanent's controller, as the card says.",
+    "missing": [],
+    "extra": [
+      "planeswalker"
+    ]
+  },
+  "Angel's Trumpet": {
+    "reason": "wording",
+    "note": "\"Creatures that didn't attack this turn that player controls\" and \"the number of the permanents tapped this way\" name the same creatures as the card.",
+    "missing": [],
+    "extra": [
+      "permanent"
+    ]
+  },
+  "Draco": {
+    "reason": "wording",
+    "note": "{X} as twice the number of basic land types is {2} for each, and the upkeep's X is the difference between {10} and that reduction.",
+    "missing": [
+      "reduced",
+      "{10}",
+      "{2}",
+      "{2}"
+    ],
+    "extra": [
+      "difference",
+      "twice",
+      "{x}",
+      "{x}"
+    ]
   }
 }
