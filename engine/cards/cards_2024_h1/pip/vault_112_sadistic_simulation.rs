@@ -14,24 +14,21 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Vault112SadisticSimulation
-    .abilities(&[Ability::chapters::<1, 2>()
-        .target(&TargetSpec::up_to_one(
-            TargetKind::Permanent,
-            Filter::Types(Types::CREATURE),
-        ))
-        .effect(&sequence(&[
-            Effect::Tap(target()),
-            add_counters(target(), CounterKind::Stun, 1),
-            add_player_counters(you(), CounterKind::Energy, 2),
-        ])),
+    .abilities(&[
+        Ability::chapters::<1, 2>()
+            .target(&TargetSpec::up_to_one(
+                TargetKind::Permanent,
+                Filter::Types(Types::CREATURE),
+            ))
+            .effect(&sequence(&[
+                Effect::Tap(target()),
+                add_counters(target(), CounterKind::Stun, 1),
+                add_player_counters(you(), CounterKind::Energy, 2),
+            ])),
         Ability::chapters::<3, 3>().effect(&sequence(&[
             may_pay_any_counters(you(), CounterKind::Energy),
             if_then(
-                Condition::Compare(
-                    Amount::CountersPaid,
-                    Comparison::AtLeast,
-                    Amount::Fixed(1),
-                ),
+                Condition::Compare(Amount::CountersPaid, Comparison::AtLeast, Amount::Fixed(1)),
                 &sequence(&[
                     shuffle(you()),
                     exile(top_of_library_amount(&Players::You, &Amount::CountersPaid)),
