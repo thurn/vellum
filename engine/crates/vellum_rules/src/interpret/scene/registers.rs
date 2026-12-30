@@ -309,7 +309,7 @@ impl<L: Layout> Scene<'_, L> {
             VoteChoice::Player(voted) => Some(voted) == self.registers.that_player,
             VoteChoice::Option(_) => false,
         });
-        received.count() as i64
+        i64::try_from(received.count()).unwrap_or(i64::MAX)
     }
 
     /// The players who received no vote of the enclosing ballot

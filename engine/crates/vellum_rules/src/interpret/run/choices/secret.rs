@@ -403,9 +403,10 @@ pub(super) fn vote_for_creatures<L: Layout>(
             Decision::objects(asked, DecisionKind::ChooseObject, candidates, prompt)
         };
         let answer = resolution.described_by(among, |resolution| resolution.answer(game, &d))?;
-        let voted = match d.candidates.option(answer) {
-            Some(Opt::Object(slot)) => Some(slot),
-            _ => d.candidates.object(answer),
+        let voted = if let Some(Opt::Object(slot)) = d.candidates.option(answer) {
+            Some(slot)
+        } else {
+            d.candidates.object(answer)
         };
         if let Some(slot) = voted {
             voters.push(one.voter);
@@ -413,7 +414,7 @@ pub(super) fn vote_for_creatures<L: Layout>(
         }
     }
     let revealed = reveal_permanents(run, chosen)?;
-    let votes = voters
+    let recorded = voters
         .into_iter()
         .zip(&revealed)
         .map(|(voter, &slot)| vote::VoteRecord {
@@ -423,7 +424,7 @@ pub(super) fn vote_for_creatures<L: Layout>(
         .collect();
     let voted = revealed.into_iter().collect();
     run.registers.outcome = Outcome::acted_on(run.state(), voted);
-    vote::carry_out_after(run, vote::Ballot::from_votes(votes), then)
+    vote::carry_out_after(run, vote::Ballot::from_votes(recorded), then)
 }
 
 /// Has each player secretly vote for up to one creature on the battlefield, in turn order

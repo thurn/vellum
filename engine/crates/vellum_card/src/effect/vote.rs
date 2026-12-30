@@ -305,10 +305,12 @@ impl Effect {
     /// What receives the votes that the body of this instruction may count
     /// ([`crate::Amount::VotesReceived`]).
     pub(crate) const fn votes_for(&self) -> VotedFor {
-        match self {
-            Effect::Choice(ChoiceEffect::SecretVoteForPlayers { .. }) => VotedFor::Players,
-            Effect::Choice(ChoiceEffect::SecretVoteForCreatures { .. }) => VotedFor::Creatures,
-            _ => VotedFor::Nothing,
+        if let Effect::Choice(ChoiceEffect::SecretVoteForPlayers { .. }) = self {
+            VotedFor::Players
+        } else if let Effect::Choice(ChoiceEffect::SecretVoteForCreatures { .. }) = self {
+            VotedFor::Creatures
+        } else {
+            VotedFor::Nothing
         }
     }
 
