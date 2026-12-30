@@ -184,7 +184,9 @@ class File:
         self.path: Path = Path(name)
         self.changed: int = self.path.stat().st_mtime_ns
         self.text: str = self.path.read_text(encoding="utf-8")
-        self.sizes: list[int] = [len(line.encode()) + 1 for line in self.text.split("\n")]
+        self.sizes: list[int] = [
+            len(line.encode()) + 1 for line in self.text.split("\n")
+        ]
         self.ranges: list[list[int]] = []
 
     def add(self, first: int, last: int | None) -> None:
