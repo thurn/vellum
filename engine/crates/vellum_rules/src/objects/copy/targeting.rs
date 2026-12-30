@@ -6,7 +6,7 @@
 //!
 //! Implements: none. Applies the parent module's rules to copies with their targets given.
 
-use vellum_card::{Amount, ModePicks, Objects};
+use vellum_card::{Amount, ManaCost, ModePicks, Objects, Prompt, Purpose, StackEffect};
 
 use super::order::NextAim;
 use super::{Copies, departed_original, refuses_copies};
@@ -16,10 +16,10 @@ use crate::card::Stop;
 use crate::casting;
 use crate::continuous::rule_change;
 use crate::ids::Seat;
-use crate::interpret::{Outcome, Run, Scene};
+use crate::interpret::{Outcome, Run, Scene, choices};
 use crate::layout::{Layout, Queue as _};
 use crate::query::Copiable;
-use crate::state::{Shares, StackEntry, StackItem, State, Target, TargetPlace};
+use crate::state::{Shares, StackEntry, StackItem, State, Target, TargetPlace, Zone};
 use crate::table::{Capability, GameTable};
 
 /// Who puts the copies on the stack, controls them and orders them.
@@ -48,6 +48,9 @@ pub(crate) enum AimedAt {
     Permanents(Objects),
     /// "Each other permanent or player the spell could target".
     EveryOther,
+    /// Those of [`StackEffect::PAID_COPY_AMONG`] the controller chooses and pays this much for,
+    /// each.
+    Paid(ManaCost),
 }
 
 /// `original` as a spell or ability that `controller` controls and that is not the one on the stack, which
@@ -179,6 +182,7 @@ pub(crate) fn instruction<L: Layout>(
             run.permanents(to),
             !matches!(to, Objects::This | Objects::Those),
         ),
+        AimedAt::Paid(_) => (run.permanents(StackEffect::PAID_COPY_AMONG), true),
         AimedAt::EveryOther => (run.state().permanents_in(Bitboard::EMPTY), true),
     };
     let Some(found) = Original::find(run, of) else {
@@ -198,7 +202,7 @@ pub(crate) fn instruction<L: Layout>(
     let t = run.game().table;
     // EveryOther checks the original separately in every_other. Its probe checks the
     // copy's targets under the player who will control it (CR 707.10d).
-    let judge = if every && matches!(to, AimedAt::Permanents(_)) {
+    let judge = if every && !matches!(to, AimedAt::EveryOther) {
         original.controller()
     } else {
         controller
@@ -242,6 +246,9 @@ pub(crate) fn instruction<L: Layout>(
             break;
         }
     }
+    if let AimedAt::Paid(cost) = to {
+        left = paid_for(run, controller, left, cost)?;
+    }
     let copies = Copies {
         count: run.scene().amount(Amount::Fixed(1))?,
         controller,
@@ -258,6 +265,37 @@ pub(crate) fn instruction<L: Layout>(
         players,
     )?;
     Ok(Outcome::acted_on(run.state(), made))
+}
+
+/// Asks `player` which of `legal` to copy the spell for, and to pay `cost` for each
+/// ([`StackEffect::CopyForPaidTargets`]). Only as many can be chosen as the player can pay for,
+/// and declining the payment copies for none. What the payment's mana abilities removed from the
+/// battlefield gets no copy.
+#[cold]
+#[inline(never)]
+fn paid_for<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    legal: Bitboard<L::Slot>,
+    cost: ManaCost,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let (game, resolution) = run.resolving();
+    let (s, t) = (&*game.state, game.table);
+    let most = casting::payment::most_times(s, t, player, cost, legal.count())?;
+    if most == 0 {
+        return Ok(Bitboard::EMPTY);
+    }
+    let prompt = Prompt::new(Purpose::Choose).most(u16::try_from(most).unwrap_or(u16::MAX));
+    let chosen = choices::pick_up_to(game, resolution, player, legal, 0, most, prompt)?;
+    if chosen.is_empty() {
+        return Ok(chosen);
+    }
+    let total = (0..chosen.count()).fold(ManaCost::NONE, |total, _| total.plus(cost));
+    let prompt = Prompt::new(Purpose::MayPay);
+    if !casting::payment::may_pay(game, resolution, player, total, prompt, chosen)? {
+        return Ok(Bitboard::EMPTY);
+    }
+    Ok(chosen.filter(|slot| run.state().object(slot).zone() == Zone::Battlefield))
 }
 
 /// Puts one of `copies` of the spell on the stack for each permanent of `left` and each of
@@ -341,6 +379,7 @@ fn targeted_already<L: Layout>(
     let others = match to {
         AimedAt::EveryOther => true,
         AimedAt::Permanents(to) => by == CopiedBy::Caster && !matches!(to, Objects::Other(_)),
+        AimedAt::Paid(_) => false,
     };
     if !others {
         return Bitboard::EMPTY;

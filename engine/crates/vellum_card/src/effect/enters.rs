@@ -199,6 +199,7 @@ impl Effect {
     pub fn enters_itself(&self) -> bool {
         match *self {
             Effect::Keyword(keyword) => keyword.enters_itself(),
+            Effect::OnStack(stack) => stack.enters_itself(),
             Effect::Bring(
                 super::Bring::ExileUntilCastOne { .. }
                 | super::Bring::ReturnCountedByType { .. }
@@ -422,7 +423,6 @@ impl Effect {
             | Effect::AdditionalPhases { .. }
             | Effect::PhasesAfterSecondMain(_)
             | Effect::CumulativeUpkeep
-            | Effect::OnStack(_)
             | Effect::EndTurn => false,
         }
     }

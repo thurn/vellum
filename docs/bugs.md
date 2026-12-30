@@ -20,6 +20,17 @@ was not found and fixed in the same session. Newest first.
   card where it is. Review found it before the card landed. Guard: the scenario
   "a land made basic in the library is no nonbasic land to Cornered Market" in
   `vellum_cards::library::unchosen_and_basic`.
+- A Clone that Desertion put onto the battlefield was not asked what to copy.
+  The resolution is only asked choices when an instruction says it may put a
+  permanent onto the battlefield, and a catch-all arm said no instruction about
+  the stack does. Guard: `StackEffect::enters_itself` matches every variant, so
+  a new one has to say.
+
+- A free cast limited by card type or mana value read the card and not the face
+  being cast (CR 601.3e), so a split card with a cheap half was not offered and
+  a double-faced card with a costlier back face was. Guard: none for the class,
+  since a filter on the cards a cast may choose among is often right. The limit
+  belongs in `CastTerms::spell` or `free_below`.
 
 - A target limited both by a player that a trigger carries ("that player
   controls") and by an amount ("with power less than or equal to the tapped

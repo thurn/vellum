@@ -13,7 +13,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue as _};
-use crate::replacement::event::{Event, EventKind, Reason, ReplacementKind};
+use crate::replacement::event::{self, Entry, Event, EventKind, Reason, ReplacementKind};
 use crate::state::{Count, ObjectRef, StackEntry, State, Zone};
 use crate::table::GameTable;
 use crate::zone::Place;
@@ -46,6 +46,40 @@ pub fn counter<L: Layout>(
     };
     let reason = Reason::Counter;
     casting::leave_stack(game.state, game.table, game.sink, &entry, to, reason)?;
+    Ok(true)
+}
+
+/// [`counter`], for an effect that puts the card onto the battlefield under `you`'s control
+/// instead of into its owner's graveyard.
+#[cold]
+#[inline(never)]
+fn counter_onto_battlefield<L: Layout>(
+    game: &mut Game<'_, L>,
+    spell: Spell<L>,
+    you: Seat,
+    by: Option<Spell<L>>,
+) -> Result<bool, Full> {
+    if game.state.current(spell).is_none()
+        || rule_change::cant_be_countered(game.state, game.table, spell, by)
+    {
+        return Ok(false);
+    }
+    let spell = one_copy(game, spell)?;
+    if game
+        .state
+        .take_off_stack(game.table, game.sink, spell)?
+        .is_none()
+    {
+        return Ok(false);
+    }
+    let entry = Entry {
+        controller: Some(you),
+        ..Entry::default()
+    };
+    let cards = Bitboard::single(spell.slot());
+    let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    let (to, reason) = (Zone::Battlefield, Reason::Counter);
+    event::move_batch_by(s, t, sink, you, cards, to, reason, entry)?;
     Ok(true)
 }
 
@@ -94,7 +128,11 @@ pub(crate) fn counter_by<L: Layout>(
     } else {
         None
     };
-    let countered = counter(game, spell, to, by)?;
+    let countered = if to == Zone::Battlefield {
+        counter_onto_battlefield(game, spell, you, by)?
+    } else {
+        counter(game, spell, to, by)?
+    };
     if countered && let Some(caster) = thwarted {
         let count = Count::CreatureSpellsCounteredByOpponents;
         game.state.count(game.table, count, caster)?;
@@ -228,6 +266,33 @@ pub(crate) fn into_instruction<L: Layout>(
     objects: Objects,
     zone: Zone,
 ) -> Result<Outcome<L>, Stop> {
+    counter_each(run, objects, zone, Types::NONE)
+}
+
+/// [`StackEffect::CounterOntoBattlefield`](vellum_card::StackEffect): "Counter [spell]. If [a
+/// spell of one of `types`] is countered this way, put that card onto the battlefield under your
+/// control instead of into its owner's graveyard" (see [CR 608.2c]). The outcome is the spells
+/// countered.
+///
+/// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+#[cold]
+#[inline(never)]
+pub(crate) fn onto_battlefield_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    types: Types,
+) -> Result<Outcome<L>, Stop> {
+    counter_each(run, objects, Zone::Graveyard, types)
+}
+
+/// Counters what `objects` names, putting a countered card into `zone`, or onto the battlefield
+/// where it is a card of one of the types `onto`.
+fn counter_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    zone: Zone,
+    onto: Types,
+) -> Result<Outcome<L>, Stop> {
     let mut spells = run.scene().objects(objects);
     let mut abilities = run.scene().abilities(objects);
     run.remember(spells)?;
@@ -243,7 +308,14 @@ pub(crate) fn into_instruction<L: Layout>(
                 .state()
                 .spell(spell)
                 .expect("a spell entry's object is on the stack");
-            if counter_by(run, spell, zone)? {
+            // Read before it leaves the stack. A copy of a spell has no card to put anywhere.
+            let slot = spell.slot();
+            let table = run.game().table;
+            let enters = !onto.is_empty()
+                && run.state().card_behind(slot).is_some()
+                && run.state().types(table, slot).intersects(onto);
+            let to = if enters { Zone::Battlefield } else { zone };
+            if counter_by(run, spell, to)? {
                 countered.insert(spell.slot());
             }
         } else {

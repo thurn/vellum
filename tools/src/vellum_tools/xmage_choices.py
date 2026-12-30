@@ -181,9 +181,14 @@ def top_or_bottom_answered(
     if kind != "YesNo" or purpose != "top-or-bottom":
         return False
     if clash:
-        if not clashing and p.stack:
+        chooses = (
+            "clash with defending player"
+            not in exporter.faces.oracle.get(resolving, "").lower()
+        )
+        if chooses and not clashing and p.stack:
             # XMage's `ClashEffect` first has the controller choose an opponent, by name,
-            # from the choice queue, though it has only one.
+            # from the choice queue, though it has only one. `ClashTargetEffect`, which
+            # clashes with a player already named, asks nobody.
             variable = exporter.opponent(cast(int, p.stack[-1]["controller"]))
             name = variable[0].upper() + variable[1:]
             exporter.emit(

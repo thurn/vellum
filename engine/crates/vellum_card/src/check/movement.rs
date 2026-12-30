@@ -59,7 +59,8 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         Effect::Counter(objects)
         | Effect::OnStack(
             crate::StackEffect::CounterThenMayCopy { spell: objects, .. }
-            | crate::StackEffect::CounterToLibraryEnd(objects),
+            | crate::StackEffect::CounterToLibraryEnd(objects)
+            | crate::StackEffect::CounterOntoBattlefield(objects, _),
         )
         | Effect::CounterInto {
             spells: objects, ..
@@ -121,6 +122,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
             | crate::StackEffect::CopyTargeting { .. }
             | crate::StackEffect::CopyForEachLegal { .. }
             | crate::StackEffect::CopyForEachPermanentOrPlayer(_)
+            | crate::StackEffect::CopyForPaidTargets(_)
             | crate::StackEffect::CopyControlledExceptSelf
             | crate::StackEffect::ExileOtherSpellsAndCounterAbilities,
         )

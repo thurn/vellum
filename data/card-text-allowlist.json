@@ -21374,5 +21374,25 @@
       "not",
       "permanent"
     ]
+  },
+  "Counterpoint": {
+    "reason": "wording",
+    "note": "The limit is on the spell being cast, so the renderer says \"if the spell's mana value is less than the countered spell's plus 1\", which is \"less than or equal to that spell's mana value\".",
+    "missing": [
+      "most"
+    ],
+    "extra": [
+      "1",
+      "less",
+      "plu"
+    ]
+  },
+  "Memory Vampire": {
+    "reason": "wording",
+    "note": "The player dealt the combat damage is the defending player.",
+    "missing": [
+      "defending"
+    ],
+    "extra": []
   }
 }

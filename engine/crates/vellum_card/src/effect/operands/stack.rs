@@ -39,7 +39,11 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
         | StackEffect::CopyForEachPermanentOrPlayer(spells)
         | StackEffect::DoubleX(spells)
         | StackEffect::SetX { target: spells, .. }
-        | StackEffect::CounterToLibraryEnd(spells) => Operands::of_objects(spells),
+        | StackEffect::CounterToLibraryEnd(spells)
+        | StackEffect::CounterOntoBattlefield(spells, _) => Operands::of_objects(spells),
+        StackEffect::CopyForPaidTargets(_) => {
+            Operands::of_objects(&crate::effect::Objects::TriggeredOn)
+        }
         StackEffect::CounterThenMayCopy { spell, condition } => Operands {
             condition: Some(condition),
             ..Operands::of_objects(spell)
