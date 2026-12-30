@@ -93,6 +93,7 @@ pub mod scenarios {
             .battlefield(P0, &[MAGNUS])
             .hand(P0, &[THOPTER])
             .actions(&[
+                ME.passes(),
                 ME.attacks_with(MAGNUS),
                 ME.done_attacking(),
                 Resolve,
@@ -111,6 +112,7 @@ pub mod scenarios {
             .battlefield(P0, &[MAGNUS, WURM])
             .hand(P0, &[THOPTER])
             .actions(&[
+                ME.passes(),
                 ME.attacks_with(MAGNUS),
                 ME.done_attacking(),
                 Resolve,

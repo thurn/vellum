@@ -22373,19 +22373,6 @@
     ],
     "order": "draw, lose 1, draw 7, lose 7 -> draw 7, lose 7, draw, lose 1"
   },
-  "Slicer, Hired Muscle // Slicer, High-Speed Antagonist": {
-    "reason": "wording",
-    "note": "\"Otherwise\" is \"If you don't\", and \"you can't sacrifice those creatures this turn\" is how the effect on the one Slicer handed over renders: no player can sacrifice it.",
-    "missing": [
-      "not",
-      "sacrificed"
-    ],
-    "extra": [
-      "otherwise",
-      "sacrifice"
-    ],
-    "order": "untap, goad, convert -> untap, goad, sacrifice, convert"
-  },
   "Ultra Magnus, Tactician // Ultra Magnus, Armored Carrier": {
     "reason": "wording",
     "note": "\"Their power is 8 or greater\" reads the total power of the attacking creatures, as \"those creatures have total power 8 or greater\" does.",
