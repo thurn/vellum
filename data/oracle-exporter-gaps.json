@@ -15186,5 +15186,11 @@
     "card": "The Face of Boe",
     "scenario": "The Face of Boe offers no spell whose suspend cost can't be paid",
     "gap": "XMage asks which card with suspend to cast even when the player cannot pay its suspend cost. The exporter has no answer to this extra choice, since Vellum offers no such cast (CR 118.3). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Archelos, Lagoon Mystic",
+    "scenario": "an untapped Archelos has a land that enters tapped enter untapped",
+    "gap": "XMage asks the land's controller whether the land's own effect or Archelos's applies first, and the exporter writes no answer, so XMage fails with \"Missing CHOICE def\". Vellum has the land enter untapped without asking. Forge plays the scenario."
   }
 ]

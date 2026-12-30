@@ -119,6 +119,18 @@ impl Scope<'_> {
                  with `TargetSpec::that_player_controls`",
             ));
         }
+        // The reader passes the source as X, so no other part may compare a number or a player.
+        if filter.reads_source_name()
+            && (filter.stat_values() > 0
+                || filter.chosen_values() > 0
+                || filter.reads_carried_player()
+                || filter.reads_other_auras())
+        {
+            return Err(Malformed::NotYet(
+                "a target with the source's name beside a number, a player or an Aura it is \
+                 compared with",
+            ));
+        }
         let Filter::All(filters) = filter else {
             return self.sourced_target_filter(filter);
         };

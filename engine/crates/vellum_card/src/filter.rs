@@ -677,6 +677,7 @@ mod past;
 mod printed;
 mod queries;
 mod shared_quality;
+mod source_name;
 mod source_quality;
 pub mod stat;
 mod triggering_power;

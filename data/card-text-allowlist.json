@@ -22163,5 +22163,15 @@
     "extra": [
       "own"
     ]
+  },
+  "Out of the Tombs": {
+    "reason": "wording",
+    "note": "The game is lost exactly when no creature card was returned, which the renderer says as \"if you don't\".",
+    "missing": [
+      "can't"
+    ],
+    "extra": [
+      "not"
+    ]
   }
 }

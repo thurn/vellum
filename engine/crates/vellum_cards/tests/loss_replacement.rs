@@ -7,12 +7,13 @@ use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Zone};
 use vellum_scenario::{
     Counters, Pick, Slots,
-    prelude::{ME, P0, P1, Resolve, Scenario, THEM},
+    prelude::{ME, P0, P1, P2, Resolve, Scenario, THEM},
 };
-use vellum_scenario_types::{ends_in_draw, stack};
+use vellum_scenario_types::{Player, ends_in_draw, stack, wins};
 
 const ANGEL: &str = names::EXQUISITE_ARCHANGEL;
 const MIRROR: &str = names::LICHS_MIRROR;
+const THRONE: &str = names::THE_GOLDEN_THRONE;
 const BEARS: &str = names::GRIZZLY_BEARS;
 
 fn check(scenario: &Scenario) {
@@ -149,6 +150,79 @@ fn a_borrowed_mirror_and_ten_poison_counters_make_the_game_a_draw() {
             ME.casts(names::PROLOGUE_TO_PHYRESIS),
             Resolve,
             ends_in_draw(),
+        ]);
+    check(&GAME);
+}
+
+/// Each source says what its own controller's life total becomes. The Throne makes it 1 and the
+/// Archangel the starting life total, though one spell would have both players lose at once.
+#[test]
+fn two_players_saved_at_once_each_get_the_life_total_their_own_source_says() {
+    const GAME: Scenario = Scenario::new("two opponents lose at once, one with the Throne")
+        .seats(3)
+        .interaction(&[names::FLAME_RIFT])
+        .life(P1, 3)
+        .life(P2, 3)
+        .battlefield(P0, &[names::MOUNTAIN; 2])
+        .battlefield(P1, &[THRONE])
+        .battlefield(P2, &[ANGEL])
+        .hand(P0, &[names::FLAME_RIFT])
+        .actions(&[
+            ME.casts(names::FLAME_RIFT),
+            Resolve,
+            THEM.life(1),
+            THEM.has(Zone::Exile, THRONE, 1),
+            Player(P2).life(20),
+            Player(P2).has(Zone::Exile, ANGEL, 1),
+        ]);
+    check(&GAME);
+}
+
+/// The ruling says "your life total becomes 1, but you will lose the game immediately afterward
+/// because you still have ten or more poison counters."
+#[test]
+fn the_throne_does_not_save_a_player_with_ten_poison_counters() {
+    const NINE_POISON: &[Counters] = &[Counters {
+        kind: CounterKind::Poison,
+        count: 9,
+    }];
+    const GAME: Scenario = Scenario::new("ten poison counters still lose after the Throne")
+        .interaction(&[names::PROLOGUE_TO_PHYRESIS])
+        .player_counters(P1, NINE_POISON)
+        .battlefield(P0, &[names::ISLAND; 2])
+        .battlefield(P1, &[THRONE])
+        .hand(P0, &[names::PROLOGUE_TO_PHYRESIS])
+        .actions(&[ME.casts(names::PROLOGUE_TO_PHYRESIS), Resolve, wins(ME)]);
+    check(&GAME);
+}
+
+/// The controller of a stolen Throne is the one it saves, and it goes to its owner's exile.
+#[test]
+fn a_borrowed_throne_saves_the_player_who_controls_it() {
+    const GAME: Scenario = Scenario::new("a borrowed Throne saves its controller")
+        .interaction(&[names::HARMLESS_OFFERING, names::LIGHTNING_BOLT])
+        .life(P1, 3)
+        .battlefield(
+            P0,
+            &[
+                THRONE,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[names::HARMLESS_OFFERING, names::LIGHTNING_BOLT])
+        .actions(&[
+            ME.casts(names::HARMLESS_OFFERING),
+            ME.targets(THRONE),
+            Resolve,
+            THEM.controls(THRONE, 1),
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(1),
+            ME.has(Zone::Exile, THRONE, 1),
         ]);
     check(&GAME);
 }

@@ -15,7 +15,8 @@ pub(super) fn departed_characteristics(node: Node<'_>, works_on_stack: bool) -> 
         return if works_on_stack {
             Capability::ReadsDepartedSpell.bit()
         } else {
-            Capability::ReadsSourceStats.bit()
+            // The filter of a target has the source passed to it.
+            Capability::ReadsSourceStats.bit() | Capability::ManaValueAmount.bit()
         };
     }
     if let Node::Condition(Condition::StrictlyGreatestPower(objects)) = node {

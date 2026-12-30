@@ -17,7 +17,7 @@ use crate::replacement::event::{LossCause, Reason, ReplacementKind, Sink};
 use crate::state::{CounterKind, RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones;
-use vellum_card::{PlayerRules, Prompt, Replaced, Rewrite, prompt::Purpose};
+use vellum_card::{Amount, PlayerRules, Prompt, Replaced, Rewrite, prompt::Purpose};
 
 /// Ends the game if a player has lost.
 ///
@@ -192,6 +192,20 @@ pub(super) fn sources<L: Layout>(
     Ok(options)
 }
 
+/// What the life total of the controller of the permanent in `slot` becomes as it is exiled
+/// instead of their losing the game ([`Rewrite::ExileSourceAndSetLife`]): the fixed number its
+/// ability says, or their starting life total.
+fn life_after<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> i64 {
+    let fixed = replacement::replacements(s, t, ReplacementKind::LosingGame, |p, _, r| {
+        match r.rewrite {
+            Rewrite::ExileSourceAndSetLife(&Amount::Fixed(n)) if p == slot => Some(i64::from(n)),
+            _ => None,
+        }
+    })
+    .next();
+    fixed.map_or_else(|| i64::from(t.format().starting_life()), |(.., n)| n)
+}
+
 /// The source may itself be dealt lethal damage at the same time (see CR 704.5g–h).
 /// Its controller chooses whether to exile it or let it go to the graveyard (see CR 400.6).
 fn also_dies<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Result<bool, Full> {
@@ -254,10 +268,11 @@ pub(crate) fn explicit<L: Layout>(
 
 /// Each affected player has one loss, even for several simultaneous reasons. Replacing
 /// it leaves no loss for a second source (see [CR 614.5]: "it gets only one opportunity
-/// to affect an event"). The table admits only the controller's starting life total,
-/// which the format supplies even after the source has left (see CR 103.4), or instructions of the
-/// ability ([`instead_of_losing`]), whose source stays unless they move it. An effect of a resolved
-/// spell or ability ([`vellum_card::NextTime::LoseGame`]) also gives instructions, and is used up.
+/// to affect an event"). The table admits only the controller's starting life total, which the
+/// format supplies (see CR 103.4), or a fixed number, both read before the source leaves, or
+/// instructions of the ability ([`instead_of_losing`]), whose source stays unless they move it. An
+/// effect of a resolved spell or ability ([`vellum_card::NextTime::LoseGame`]) also gives
+/// instructions, and is used up.
 ///
 /// A failed draw expires at the check that finds it (see CR 704.5b), before those instructions draw
 /// any card. Poison and commander damage are still there when state-based actions are checked again.
@@ -270,7 +285,7 @@ fn replace<L: Layout>(
 ) -> Result<PlayerSet, Full> {
     let mut saved = PlayerSet::NOBODY;
     let mut exile = Bitboard::EMPTY;
-    let mut restored = PlayerSet::NOBODY;
+    let mut restored: Vec<(Seat, i64)> = Vec::new();
     let mut instructed = Vec::new();
     // Those whose permanent gives the instructions, which may move their other permanents.
     let mut by_permanent = PlayerSet::NOBODY;
@@ -294,7 +309,7 @@ fn replace<L: Layout>(
             by_permanent.insert(player);
             continue;
         }
-        restored.insert(player);
+        restored.push((player, life_after(game.state, game.table, slot)));
         if state_based && also_dies(game.state, game.table, slot)? {
             let mut destinations = L::Queue::<Opt<L>, OPTIONS>::default();
             destinations.push_bounded(Opt::Object(slot));
@@ -338,8 +353,7 @@ fn replace<L: Layout>(
     } else {
         zones::move_all(game, exile, Zone::Exile, Reason::Exile)?;
     }
-    let total = i64::from(game.table.format().starting_life());
-    for player in game.state.players_in_turn_order(restored) {
+    for (player, total) in restored {
         // The ability of their own permanent sets it, whatever would have had them lose.
         let outer = game.sink.resolving_for.replace(player);
         let done = life::set_total(game, player, total);

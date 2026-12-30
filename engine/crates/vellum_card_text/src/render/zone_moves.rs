@@ -58,9 +58,17 @@ impl Ctx {
     }
 
     /// "Put onto the battlefield under your control all creature cards in all graveyards that were
-    /// put there from the battlefield this turn" (Thrilling Encore). Or the card a permanent that died
-    /// became ([`Ctx::puts_the_dead_card`]).
+    /// put there from the battlefield this turn" (Thrilling Encore). Or "return to the battlefield
+    /// tapped all artifact cards in your graveyard that were put there", or the card a permanent that
+    /// died became ([`Ctx::puts_the_dead_card`]).
     pub(super) fn puts_what_was_put_there(&mut self, onto: &PutOnto) -> Option<String> {
+        let tapped = PutOnto {
+            tapped: true,
+            ..crate::effect::build::onto_battlefield(onto.objects)
+        };
+        if *onto == tapped {
+            return self.returns_what_was_put_there(onto.objects, "to the battlefield tapped");
+        }
         let plain = !onto.tapped
             && onto.attacking.is_none()
             && onto.counters.is_empty()

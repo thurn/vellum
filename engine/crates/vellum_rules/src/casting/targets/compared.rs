@@ -62,6 +62,13 @@ pub(super) fn compared_with<L: Layout>(
         // ([`vellum_card::Filter::EnchantedByAnother`]).
         Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
     } else if t.can(Capability::ManaValueAmount)
+        && t.can(Capability::SameName)
+        && spec.filter.reads_source_name()
+    {
+        // "Target creature with the same name as this creature" reads the ability's source, on the
+        // battlefield or as it last was (see CR 608.2h).
+        Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
+    } else if t.can(Capability::ManaValueAmount)
         && t.can(Capability::ReadsMountedBy)
         && spec.filter.reads_mounted_by()
     {

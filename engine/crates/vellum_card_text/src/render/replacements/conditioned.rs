@@ -54,6 +54,23 @@ impl Ctx {
                 }
                 return;
             }
+            // "As long as Archelos is tapped, other permanents enter tapped": the permanents are
+            // told apart from the one whose status is read.
+            if matches!(replaces, Replaced::Enters { .. })
+                && matches!(rewrite, Rewrite::EntersTapped | Rewrite::EntersUntapped)
+                && matches!(condition, Condition::Is(Objects::This, _))
+            {
+                let condition = self.condition(condition);
+                if let Some(first) = clauses.first_mut() {
+                    let other = if first.starts_with("permanents ") {
+                        "other "
+                    } else {
+                        ""
+                    };
+                    *first = format!("as long as {condition}, {other}{first}");
+                }
+                return;
+            }
             if let Some(first) = clauses.first_mut()
                 && let Some(clause) = self.worded_after(replaces, rewrite, condition, first)
             {

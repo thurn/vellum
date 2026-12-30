@@ -18,7 +18,7 @@ use super::filters::Kind;
 use super::words::{number, with_article};
 use crate::ability::Ability;
 use crate::continuous::{ChosenKind, Duration, Replaced, Replacement, Rewrite};
-use crate::effect::Players;
+use crate::effect::{Amount, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -112,6 +112,12 @@ impl Ctx {
                  put one on the bottom of your planar deck and the other on top, then planeswalk"
                     .to_owned(),
             ],
+            (
+                Replaced::LosingGame(Players::You),
+                Rewrite::ExileSourceAndSetLife(Amount::Fixed(n)),
+            ) => vec![format!(
+                "if you would lose the game, instead exile {this} and your life total becomes {n}"
+            )],
             (Replaced::LosingGame(Players::You), Rewrite::ExileSourceAndSetLife(amount)) => {
                 vec![format!(
                     "if you would lose the game, instead exile {this} and your life total becomes equal to {}",
