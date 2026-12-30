@@ -560,7 +560,7 @@ pub(super) fn batch<L: Layout>(
             };
             pair_count(source, object, &trigger.subject, ms, me).saturating_mul(base)
         }
-        MatchedEvent::Block { blocker } => {
+        MatchedEvent::Block { blocker, .. } => {
             pair_count(source, blocker, &trigger.subject, ms, members(blocker)).saturating_mul(base)
         }
         // Each token of a stack that the event happened to is a permanent of its own.

@@ -119,6 +119,28 @@ pub(super) fn shares_type_with_chosen<L: Layout>(
         .is_none_or(|types| s.types(t, object).intersects(types))
 }
 
+/// Whether the permanent chosen for the spec `of` blocked the creature `object` this turn
+/// ([`TargetSpec::blocked_this_turn_by_target`]). `or_gone` if that permanent has left, which took
+/// what it blocked with it: a creature chosen before that was blocked by it all the same (see
+/// CR 608.2b), and one that is chosen only now is not known to have been.
+#[cold]
+#[inline(never)]
+pub(super) fn blocked_by_chosen<L: Layout>(
+    s: &State<L>,
+    entry: &StackEntry<L>,
+    of: u8,
+    object: L::Slot,
+    or_gone: bool,
+) -> bool {
+    chosen_object(s, entry, of).map_or(or_gone, |blocker| blocked(s, blocker, object))
+}
+
+/// Whether the permanent in `blocker` blocked the creature in `attacker` this turn.
+pub(super) fn blocked<L: Layout>(s: &State<L>, blocker: L::Slot, attacker: L::Slot) -> bool {
+    s.blocked_this_turn_by(s.object_ref(blocker))
+        .contains(attacker)
+}
+
 /// The card types that `object` has, or had as it last existed once it has left (see CR 608.2h).
 fn types_now_or_last<L: Layout>(
     s: &State<L>,
@@ -221,7 +243,8 @@ fn controls_all<L: Layout>(
 
 /// Whether `others`, the options of `spec`, has a permanent that `spec` can choose once the
 /// spec it follows ([`TargetSpec::follows`]) has chosen `slot`: one with the same controller,
-/// one that shares a card type with it or one with at most its mana value, and a different one where it says "another target".
+/// one that shares a card type with it, one with at most its mana value or one that it blocked this
+/// turn, and a different one where it says "another target".
 fn pairs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -235,6 +258,8 @@ fn pairs<L: Layout>(
     } else if let Some((stat, _)) = spec.at_most_target {
         let most = s.filter_stat(t, slot, stat);
         others.filter(|other| s.filter_stat(t, other, stat) <= most)
+    } else if spec.blocked_this_turn_by_target.is_some() {
+        others & s.blocked_this_turn_by(s.object_ref(slot))
     } else {
         others.filter(|other| s.controller(other) == s.controller(slot))
     };
@@ -323,6 +348,8 @@ pub(super) fn narrow_host<L: Layout>(
                     set.objects = set
                         .objects
                         .filter(|slot| s.filter_stat(t, slot, stat) >= least);
+                } else if spec.blocked_this_turn_by_target.is_some() {
+                    set.objects = set.objects.filter(|slot| blocked(s, slot, object.slot));
                 } else {
                     let theirs = s.controller(object.slot);
                     set.objects = set.objects.filter(|slot| s.controller(slot) == theirs);
@@ -536,6 +563,11 @@ pub(super) fn narrow<L: Layout>(
             .objects
             .filter(|slot| at_most_chosen(s, t, entry, of, slot));
     }
+    if let Some(of) = spec.blocked_this_turn_by_target {
+        set.objects = set
+            .objects
+            .filter(|slot| blocked_by_chosen(s, entry, of, slot, false));
+    }
     if spec.per != PerPlayer::No {
         // A changed target stays with its player, "that player" (see CR 608.2b).
         let own = except
@@ -665,6 +697,12 @@ pub(crate) fn may_keep<L: Layout>(
             .as_object()
             .filter(|&object| s.is_current(object))
             .is_none_or(|object| at_most_chosen(s, t, entry, of, object.slot));
+    }
+    if let Some(of) = spec.blocked_this_turn_by_target {
+        return kept
+            .as_object()
+            .filter(|&object| s.is_current(object))
+            .is_none_or(|object| blocked_by_chosen(s, entry, of, object.slot, true));
     }
     let Some(own) = owner(kept).filter(|_| spec.same_owner) else {
         return true;

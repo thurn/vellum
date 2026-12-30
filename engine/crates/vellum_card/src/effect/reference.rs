@@ -256,6 +256,11 @@ pub enum Objects {
     /// time this turn, also in an earlier combat and once the block or these creatures are gone:
     /// "all creatures that blocked or were blocked by it this turn". Gaze of the Gorgon.
     BlockedOrWasBlockedByThisTurn(&'static Objects),
+    /// "All creatures that were blocked by [these creatures] this turn": the attackers alone, where
+    /// [`Objects::BlockedOrWasBlockedByThisTurn`] also names what blocked these creatures. An
+    /// earlier combat counts, and so does a block that has ended. Nothing once the blocker has left
+    /// the battlefield. Glyph of Reincarnation.
+    BlockedThisTurnBy(&'static Objects),
     /// Objects in the set except those the preceding instruction acted on.
     ///
     /// In an amount of a static ability, "those" is each permanent the ability affects: "gets +X/+0,
@@ -714,6 +719,19 @@ pub enum Players {
     /// "Player who lost life this turn", a target's restriction: damage and life paid are life
     /// lost too (see [CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)).
     LostLifeThisTurn,
+    /// "Who attacked this turn", a target's restriction: a player who declared at least one creature
+    /// as an attacker this turn, whatever it attacked, as [`crate::Condition::AttackedThisTurn`]
+    /// says. A creature put onto the battlefield attacking doesn't count (see CR 508.4). The caster
+    /// is a legal target too. Fire and Brimstone.
+    AttackedThisTurn,
+    /// "The player who controlled that creature the last time it became blocked by that Wall": the
+    /// player who controlled `attacker` when `blocker` last blocked it this turn. `attacker` may have
+    /// left the battlefield since. Nobody if `blocker` has left, or never blocked it this turn.
+    /// Glyph of Reincarnation.
+    ControllerWhenBlockedBy {
+        attacker: &'static Objects,
+        blocker: &'static Objects,
+    },
     /// "That player or that planeswalker's controller", as last known once it has left
     /// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
     TargetOrController(SpecIx),

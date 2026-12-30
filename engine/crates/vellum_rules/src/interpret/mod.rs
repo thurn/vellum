@@ -429,21 +429,32 @@ pub(crate) fn static_condition_holds_against<L: Layout>(
     let (card, face, index) = match ability {
         ObjectAbility::Own(index) => {
             let (card, face) = s.definition(slot).record(t);
-            (card, face, index)
+            (card, face, TriggeredAbility::own(index))
         }
         ObjectAbility::Merged(..) => {
             let Some((card, face, index, _)) = s.merged_ability(t, slot, ability) else {
                 return false;
             };
-            (card, face, index)
+            (card, face, TriggeredAbility::own(index))
         }
-        ObjectAbility::Granted(_) | ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
-            unreachable!(
-                "the card table refuses a condition on a granted replacement or rule change"
+        // "This creature doesn't untap during your untap step if it has a glyph counter on it",
+        // which another card gave this permanent.
+        ObjectAbility::Granted(k) => {
+            let Some(grant) = s.granted_ability(slot, k) else {
+                return false;
+            };
+            let (face, index) = grant.printed(t);
+            (
+                grant.card,
+                face,
+                TriggeredAbility::of(vellum_card::FaceAbility::Grant(index)),
             )
         }
+        ObjectAbility::Lent(..) | ObjectAbility::CardGrant(_) => {
+            unreachable!("the card table refuses a condition on a lent replacement or rule change")
+        }
     };
-    let mut subject = ability_of(s, slot, card, face, TriggeredAbility::own(index));
+    let mut subject = ability_of(s, slot, card, face, index);
     if let Some(player) = attacked {
         // Recorded as an attack trigger records it, with the creature as its object.
         subject.info = TriggerInfo::new(

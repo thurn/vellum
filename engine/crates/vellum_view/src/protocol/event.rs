@@ -184,6 +184,7 @@ fn block_event<L: Layout>(obs: Observation<'_, L>, e: &Event<L>) -> GameEvent {
         player,
         blocker,
         attacker,
+        ..
     } = *e
     else {
         unreachable!("a block")

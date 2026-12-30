@@ -87,6 +87,7 @@ pub(super) fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::Matching(..)
         | Objects::ExceptThose(_)
         | Objects::BlockedEarlierBy(_)
+        | Objects::BlockedThisTurnBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis

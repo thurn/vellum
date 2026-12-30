@@ -306,7 +306,10 @@ pub(crate) fn step_actions<L: Layout>(
                 s.begin_added_combat();
             }
         }
-        TurnStep::DeclareAttackers => combat::begin_attackers(s, t),
+        TurnStep::DeclareAttackers => {
+            combat::attackable::note_possible_attackers(s, t)?;
+            combat::begin_attackers(s, t);
+        }
         TurnStep::DeclareBlockers => combat::begin_blockers(s, t, sink)?,
         TurnStep::FirstStrikeDamage | TurnStep::CombatDamage => {
             combat::begin_damage(s, t, sink)?;

@@ -26,6 +26,12 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         Players::Target(i) => format!("Target {}", i.get()),
         Players::YouAndTarget(i) => format!("YouAndTarget {}", i.get()),
         Players::LostLifeThisTurn => "LostLifeThisTurn".to_owned(),
+        Players::AttackedThisTurn => "AttackedThisTurn".to_owned(),
+        Players::ControllerWhenBlockedBy { attacker, blocker } => format!(
+            "ControllerWhenBlockedBy {} {}",
+            objects_name(attacker),
+            objects_name(blocker)
+        ),
         Players::TargetOrController(i) => format!("TargetOrController {}", i.get()),
         Players::ControllerOf(objects) => format!("ControllerOf {}", objects_name(&objects)),
         Players::OpponentsOfController(objects) => {

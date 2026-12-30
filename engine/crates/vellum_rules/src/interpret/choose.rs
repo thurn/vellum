@@ -238,6 +238,7 @@ fn described_filter(among: Objects, purpose: Purpose) -> Filter {
         | Objects::TopOfYourGraveyard(_)
         | Objects::ExceptThose(_)
         | Objects::BlockedEarlierBy(_)
+        | Objects::BlockedThisTurnBy(_)
         | Objects::BlockedOrWasBlockedByThisTurn(_)
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis

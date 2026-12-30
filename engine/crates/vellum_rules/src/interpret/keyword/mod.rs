@@ -56,6 +56,7 @@ mod reorder_graveyard;
 mod reselect_attack;
 mod saddle;
 mod suspect;
+mod swap_blocks;
 
 pub(super) use ante::antable;
 pub(super) use behold::candidates as beholdable;
@@ -217,6 +218,7 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::RemoveFromCombatUnblocking(objects) => {
             Ok(move_blocker::remove_unblocking(run, objects)?)
         }
+        KeywordEffect::SwapWhatTheyBlock(objects) => Ok(swap_blocks::instruction(run, objects)?),
         KeywordEffect::EndCombatPhase => {
             let (game, resolving) = run.resolving();
             if crate::turn::end_the_combat_phase(game, resolving)? {

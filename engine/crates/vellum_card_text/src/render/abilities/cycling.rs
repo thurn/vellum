@@ -88,6 +88,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep

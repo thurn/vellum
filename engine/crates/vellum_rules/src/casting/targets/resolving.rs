@@ -76,6 +76,9 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         && spec
             .at_most_target
             .is_none_or(|of| restricted::at_most_chosen(s, t, entry, of, r.slot))
+        && spec
+            .blocked_this_turn_by_target
+            .is_none_or(|of| restricted::blocked_by_chosen(s, entry, of, r.slot, true))
         && (!together::compared(spec) || together::still_legal(s, t, entry, spec, target))
         && spec
             .different

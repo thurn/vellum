@@ -31,6 +31,7 @@ impl Ctx {
                 noun.suffix(format!("{who} was dealt combat damage by {this} this turn"));
             }
             Players::LostLifeThisTurn => noun.suffix("who lost life this turn".to_owned()),
+            Players::AttackedThisTurn => noun.suffix("who attacked this turn".to_owned()),
             _ => return false,
         }
         true
@@ -105,6 +106,8 @@ impl Ctx {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::AttackedThisTurn
+            | Players::ControllerWhenBlockedBy { .. }
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
@@ -161,6 +164,8 @@ impl Ctx {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::AttackedThisTurn
+            | Players::ControllerWhenBlockedBy { .. }
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents

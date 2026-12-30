@@ -88,6 +88,7 @@ impl KeywordEffect {
             | KeywordEffect::EndCombatPhase
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::RemoveFromCombatUnblocking(_)
+            | KeywordEffect::SwapWhatTheyBlock(_)
             | KeywordEffect::Harness
             | KeywordEffect::NoteManaSpent
             | KeywordEffect::ReflectPrevented

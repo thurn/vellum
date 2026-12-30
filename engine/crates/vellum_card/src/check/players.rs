@@ -71,7 +71,11 @@ impl Scope<'_> {
             | Players::Chosen
             | Players::MostLife
             | Players::LeastLife
+            | Players::AttackedThisTurn
             | Players::LostLifeThisTurn => Ok(()),
+            Players::ControllerWhenBlockedBy { attacker, blocker } => {
+                both(self.objects(attacker), self.objects(blocker))
+            }
             // Only an ability that triggered once for all of them carries them. What it carries
             // takes the place of the controller of the sources, whom its targets would read, and
             // is added to while the event goes on, so it must have triggered on each such event.

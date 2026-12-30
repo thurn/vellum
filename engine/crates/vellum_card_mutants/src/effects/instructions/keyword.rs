@@ -540,6 +540,18 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             );
             status(objects, KeywordEffect::RemoveFromCombatUnblocking, add);
         }
+        KeywordEffect::SwapWhatTheyBlock(objects) => {
+            add(
+                Kind::EffectObjects,
+                "remove from combat only".to_owned(),
+                Effect::Keyword(leak(KeywordEffect::RemoveFromCombat(objects))),
+            );
+            add(
+                Kind::SequenceStep,
+                "omit the exchange of blocks".to_owned(),
+                Effect::NOTHING,
+            );
+        }
         KeywordEffect::EndCombatPhase => add(
             Kind::SequenceStep,
             "omit ending the combat phase".to_owned(),

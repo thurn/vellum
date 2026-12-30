@@ -35,6 +35,7 @@ fn says_where(filter: Filter) -> bool {
                 | Filter::AttackedThisCombat
                 | Filter::EnlistedThisCombat
                 | Filter::ActivatedThisTurn
+                | Filter::CouldHaveAttackedThisTurn
                 | Filter::BlockedThisTurn
                 | Filter::AttackedThisTurn
                 | Filter::AttackedOrBlockedSinceYourLastUpkeep
@@ -286,6 +287,7 @@ impl Ctx {
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::PutOntoBattlefieldWithThis

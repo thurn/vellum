@@ -485,6 +485,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::AttackedOrBlockedSinceYourLastUpkeep

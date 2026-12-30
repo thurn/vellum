@@ -400,6 +400,7 @@ impl Filter {
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::AttackedOrBlockedSinceYourLastUpkeep

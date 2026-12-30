@@ -77,6 +77,8 @@ impl Ctx {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::AttackedThisTurn
+            | Players::ControllerWhenBlockedBy { .. }
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
@@ -124,6 +126,12 @@ impl Ctx {
                 )
             }
             Objects::BlockedOrWasBlockedByThisTurn(&of) => self.one_in_a_block_with(of),
+            Objects::BlockedThisTurnBy(&of) => {
+                format!(
+                    "a creature that was blocked by {} this turn",
+                    self.objects(of)
+                )
+            }
             Objects::WasAttachedToThis(&filter) => {
                 let noun = self
                     .noun(filter, Kind::Permanent)

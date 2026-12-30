@@ -7,6 +7,7 @@
 
 use vellum_card::{CounterKind, Filter, Players, Trigger, Words};
 use vellum_kernel::Number as _;
+use vellum_kernel::event::BlockMade;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::listener::{BlockedTrigger, ClassifiedTrigger};
 
@@ -26,8 +27,7 @@ pub(super) struct Pair<L: Layout> {
     pub(super) blocker: ObjectRef<L>,
     pub(super) first_for_attacker: bool,
     pub(super) first_for_blocker: bool,
-    /// False of a creature put onto the battlefield blocking, which never "blocked".
-    pub(super) declared: bool,
+    pub(super) block: BlockMade<L>,
 }
 
 /// What a blocking trigger of the subject's source triggers with on one pair, if it does: the
@@ -85,7 +85,7 @@ pub(super) fn blocked<L: Layout>(
             (by, pair.blocker, false)
         }
         BlockedTrigger::Blocks { what } => {
-            if !pair.declared || !subject.matches(pair.blocker, &words) {
+            if !pair.block.blocks() || !subject.matches(pair.blocker, &words) {
                 return None;
             }
             (Some(what), pair.attacker, false)
@@ -93,7 +93,7 @@ pub(super) fn blocked<L: Layout>(
         // Matched on an unblocked attacker's own event ([`unblocked`]), never on a pair.
         BlockedTrigger::Unblocked => return None,
         BlockedTrigger::BlocksOrBecomesBlocked { by } => {
-            if pair.declared && subject.matches(pair.blocker, &words) {
+            if pair.block.blocks() && subject.matches(pair.blocker, &words) {
                 (by, pair.attacker, pair.first_for_blocker)
             } else if subject.matches(pair.attacker, &words) {
                 (by, pair.blocker, pair.first_for_attacker)
@@ -141,18 +141,31 @@ fn reaches<L: Layout>(s: &State<L>, pair: Pair<L>, n: u8) -> bool {
     if !enough(blockers) {
         return false;
     }
-    if pair.declared {
+    if pair.block == BlockMade::Declared {
         return pair.first_for_attacker;
     }
     blockers.remove(pair.blocker.slot);
+    if let BlockMade::Again { beside } = pair.block {
+        // Both were removed from combat first, and the first of them to block it triggers for both.
+        if blockers.contains(beside) && comes_before(s, beside, pair.blocker.slot) {
+            return false;
+        }
+        blockers.remove(beside);
+    }
     !enough(blockers)
+}
+
+/// Whether the permanent in `one` comes before the one in `other` in battlefield order.
+fn comes_before<L: Layout>(s: &State<L>, one: L::Slot, other: L::Slot) -> bool {
+    (s.battlefield().iter()).find(|&&slot| slot == one || slot == other) == Some(&one)
 }
 
 /// Whether `pair` is the one on which "becomes blocked by one or more [filter] creatures"
 /// triggers, once for all of them ([CR 603.2c]): "An ability triggers only once each time its
 /// trigger event occurs." The whole declaration is made before the first pair is matched, so a
 /// declared pair is that one if it is the attacker's first and any of its blockers passes. A
-/// creature put onto the battlefield blocking triggers it only if no other blocker passes.
+/// creature put onto the battlefield blocking triggers it only if no other blocker passes, and so does
+/// one that an effect has block again.
 ///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
@@ -169,10 +182,17 @@ fn first_of_the_blockers<L: Layout>(
             && filter.matches(s, subject.table, slot, subject.controller, &words())
     };
     let mut blockers = s.battlefield().iter().copied();
-    if pair.declared {
+    if pair.block == BlockMade::Declared {
         pair.first_for_attacker && blockers.any(passes)
     } else {
-        passes(pair.blocker.slot) && !blockers.any(|slot| slot != pair.blocker.slot && passes(slot))
+        // Of two that block again, both were removed from combat first, and the first that passes
+        // triggers for both.
+        let left_too = |slot| {
+            matches!(pair.block, BlockMade::Again { beside }
+                if slot == beside && !comes_before(s, beside, pair.blocker.slot))
+        };
+        passes(pair.blocker.slot)
+            && !blockers.any(|slot| slot != pair.blocker.slot && !left_too(slot) && passes(slot))
     }
 }
 
@@ -364,7 +384,7 @@ pub(super) fn counters_removed<L: Layout>(
 pub(super) fn declares<L: Layout>(
     subject: &MatchSubject<'_, L>,
     batched: bool,
-    blocker: ObjectRef<L>,
+    (blocker, block): (ObjectRef<L>, BlockMade<L>),
     words: &dyn Fn() -> Words,
 ) -> bool {
     let s = subject.state;
@@ -373,5 +393,7 @@ pub(super) fn declares<L: Layout>(
         && (!batched
             || (s.battlefield().iter().copied())
                 .take_while(|&slot| slot != blocker.slot)
+                // Of two that an effect has block again, only those two block now.
+                .filter(|&slot| !matches!(block, BlockMade::Again { beside } if beside != slot))
                 .all(|slot| !accepts(slot)))
 }

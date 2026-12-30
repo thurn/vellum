@@ -152,7 +152,11 @@ impl<'a, 'p, L: Layout> Completions<'a, 'p, L> {
             }
         }
         let restricted = needs.iter().any(|need| beside::restricts(need.spec));
-        let hosts = (needs.iter()).any(|need| need.spec.attached_to_target.is_some());
+        // Neither what is attached to what nor what blocked what is told by a class.
+        let hosts = (needs.iter()).any(|need| {
+            need.spec.attached_to_target.is_some()
+                || need.spec.blocked_this_turn_by_target.is_some()
+        });
         let compared = needs.iter().any(|need| {
             need.spec.shares_card_type_with.is_some() || need.spec.at_most_target.is_some()
         });

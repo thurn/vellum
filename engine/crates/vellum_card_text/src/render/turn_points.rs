@@ -19,6 +19,15 @@ pub fn render_flash_permission(face: &'static crate::Face, name: &str) -> Option
         .map(|condition| Ctx::of_face(face, name).flash_permission(*condition))
 }
 
+/// Whether `condition` is the part of a turn after its combat phase: the postcombat main phase or
+/// the ending phase.
+fn is_after_combat(condition: Condition) -> bool {
+    let point = |part: &Condition, at| matches!(part, Condition::During { turn: None, point } if *point == at);
+    matches!(condition, Condition::Any([main, ending])
+        if point(main, TurnPoint::Step(TurnStep::PostcombatMain))
+            && point(ending, TurnPoint::Phase(TurnPhase::Ending)))
+}
+
 impl Ctx {
     /// "If there are three or more Lesson cards in your graveyard, you may cast this spell as
     /// though it had flash." ([`crate::Face::flash_if`]).
@@ -48,7 +57,9 @@ impl Ctx {
                 self.name
             );
         }
-        let phrase = if let Some(when) = self.turn_point(condition) {
+        let phrase = if is_after_combat(condition) {
+            "after combat".to_owned()
+        } else if let Some(when) = self.turn_point(condition) {
             when
         } else if let Condition::All(parts) = condition {
             parts

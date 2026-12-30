@@ -97,6 +97,7 @@ impl KeywordEffect {
             | KeywordEffect::RepeatDamageWatch(objects, _)
             | KeywordEffect::RemoveFromCombat(objects)
             | KeywordEffect::RemoveFromCombatUnblocking(objects)
+            | KeywordEffect::SwapWhatTheyBlock(objects)
             | KeywordEffect::ReselectAttackTarget {
                 attackers: objects, ..
             }

@@ -87,10 +87,13 @@ pub(super) fn casts_counted_by(node: Node<'_>) -> Option<&'static Filter> {
 
 /// What a filter about what an object did in an earlier combat, in the combat in progress or since
 /// a turn ended needs a game to keep: which creatures blocked, which cards were put into a
-/// graveyard, or which permanents entered. None for any other filter.
+/// graveyard, which permanents entered, or which creatures could have attacked. None for any other
+/// filter.
 pub(super) fn object_history(filter: &Filter) -> Capabilities {
     if *filter == Filter::BlockedThisTurn {
         Capability::ReadsBlockedThisTurn.bit() | Capability::BlockDeclarationRules.bit()
+    } else if *filter == Filter::CouldHaveAttackedThisTurn {
+        Capability::ReadsPossibleAttackers.bit()
     } else if *filter == Filter::PutIntoGraveyardThisCombat {
         Capability::ReadsCombatArrivals.bit()
     } else if *filter == Filter::EnteredSinceYourLastTurnEnded {
@@ -105,6 +108,8 @@ pub(super) fn object_history(filter: &Filter) -> Capabilities {
 pub(super) fn blocks_read(objects: &Objects) -> Capabilities {
     let kept = if let Objects::BlockedOrWasBlockedByThisTurn(_) = objects {
         Capability::ReadsBlocksThisTurn
+    } else if let Objects::BlockedThisTurnBy(_) = objects {
+        Capability::ReadsWhatBlocked
     } else {
         Capability::ReadsEarlierBlocks
     };

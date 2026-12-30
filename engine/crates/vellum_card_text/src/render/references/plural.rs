@@ -56,6 +56,7 @@ impl Ctx {
             | Objects::And(..)
             | Objects::ExceptThose(_)
             | Objects::BlockedEarlierBy(_)
+            | Objects::BlockedThisTurnBy(_)
             | Objects::BlockedOrWasBlockedByThisTurn(_)
             | Objects::ExceptThoseOf(..)
             | Objects::WasAttachedToTarget(..) => true,

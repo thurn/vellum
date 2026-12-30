@@ -2,8 +2,9 @@
 //! 509.3c), "becomes blocked by a creature" once for each blocker (CR 509.3d), and "blocks or
 //! becomes blocked" on either side of a pair, each shown with test cards.
 
-use vellum_card::effect::build::{destroy, gain_life, you};
-use vellum_card::{Subject, Subtype, Subtypes, TriggerEvent};
+use vellum_card::effect::build::{destroy, gain_life, permanents, you};
+use vellum_card::prelude::{power_at_most, toughness_at_most};
+use vellum_card::{KeywordEffect, Subject, Subtype, Subtypes, TriggerEvent};
 
 use super::LAND;
 use super::begin;
@@ -121,6 +122,47 @@ static SPECTATOR: CardDef = creature!(
     )
     .effect(&gain_life(you(), 1))],
 );
+/// "Whenever one or more creatures block, you gain 1 life."
+static HERALD: CardDef = creature!(
+    "Test Herald",
+    1,
+    1,
+    Keywords::NONE,
+    &[
+        Ability::triggered(&const { Trigger::one_or_more_block(Subject::A(CREATURE)) })
+            .effect(&gain_life(you(), 1)),
+    ],
+);
+/// "Whenever this creature becomes blocked by one or more creatures with toughness 1 or less, you
+/// gain 1 life."
+static SENTRY: CardDef = creature!(
+    "Test Sentry",
+    2,
+    2,
+    Keywords::NONE,
+    &[Ability::triggered(
+        &const { Trigger::becomes_blocked_by_one_or_more(Subject::This, &SMALL) }
+    )
+    .effect(&gain_life(you(), 1))],
+);
+const SMALL: Filter = Filter::All(&[CREATURE, toughness_at_most(1)]);
+/// "When this creature enters, two blocking creatures exchange what they block", of all of them with
+/// power 2 or less.
+static JUGGLER: CardDef = creature!(
+    "Test Juggler",
+    1,
+    1,
+    Keywords::NONE,
+    &[
+        Ability::triggered(&Trigger::ENTERS).effect(&Effect::Keyword(
+            &KeywordEffect::SwapWhatTheyBlock(permanents(Filter::All(&[
+                Filter::Blocking,
+                power_at_most(2),
+            ]))),
+        )),
+    ],
+);
+static OGRE: CardDef = creature!("Test Ogre", 3, 3, Keywords::NONE, &[]);
 static BEAR: CardDef = creature!("Test Bear", 2, 2, Keywords::NONE, &[]);
 static SQUIRE: CardDef = creature!("Test Squire", 1, 1, Keywords::NONE, &[]);
 static BANDER: CardDef = creature!("Test Bander", 1, 1, Keywords::BANDING, &[]);
@@ -130,11 +172,11 @@ static MENACER: CardDef = creature!("Test Menacer", 1, 1, Keywords::MENACE, &[])
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &WARRIOR, &SOWER, &FENCER, &HOUND, &SWEEPER, &BLADE, &BEAR, &SQUIRE, &BANDER, &MENACER,
-    &SPECTATOR,
+    &SPECTATOR, &SENTRY, &JUGGLER, &HERALD, &OGRE,
 ]);
 
 const DECK: &Decklist = &[
-    (30, LAND.name),
+    (22, LAND.name),
     (2, WARRIOR.name),
     (2, SOWER.name),
     (2, FENCER.name),
@@ -144,14 +186,19 @@ const DECK: &Decklist = &[
     (4, BEAR.name),
     (4, SQUIRE.name),
     (2, SPECTATOR.name),
+    (2, SENTRY.name),
+    (2, JUGGLER.name),
+    (2, HERALD.name),
+    (2, OGRE.name),
 ];
 
 const BANDING_DECK: &Decklist = &[
-    (30, LAND.name),
+    (28, LAND.name),
     (2, WARRIOR.name),
     (4, BEAR.name),
     (2, BANDER.name),
     (2, MENACER.name),
+    (2, JUGGLER.name),
 ];
 
 fn game_of(deck: &'static Decklist) -> (GameTable, State, Seat, Scratch) {
@@ -450,6 +497,161 @@ fn a_block_banding_spreads_triggers_after_the_final_assignment() {
     assert!(s.object(warrior).is_blocked(), "see CR 702.22h");
     assert_eq!(s.triggers().len(), 1);
     assert_eq!(s.triggers()[0].of.source, Some(s.object_ref(warrior)));
+}
+
+/// Has each of the pairs, an attacker of `me` and its one blocker, be declared, and then the two
+/// blockers exchange what they block. The attackers in the order of the pairs.
+fn exchange(
+    t: &GameTable,
+    s: &mut State,
+    x: &mut Scratch,
+    me: Seat,
+    pairs: [(&str, &str); 2],
+) -> [crate::facade::ids::Slot; 2] {
+    let them = me.other();
+    let attackers = pairs.map(|(attacker, blocker)| {
+        let slot = put(t, s, x, me, attacker);
+        let attacker = s.permanent_at(slot).unwrap();
+        s.declare_attacker(attacker, them);
+        let blocker = put(t, s, x, them, blocker);
+        let blocker = s.permanent_at(blocker).unwrap();
+        s.declare_blocker(blocker);
+        s.block(blocker, attacker).unwrap();
+        slot
+    });
+    crate::facade::combat::finish_blocks(s, t, &mut Sink::off()).unwrap();
+    resolve_all(t, s, x);
+    put(t, s, x, me, JUGGLER.name);
+    resolve_all(t, s, x);
+    attackers
+}
+
+/// The names of the creatures that block the one in `attacker`.
+fn blockers(t: &GameTable, s: &State, attacker: crate::facade::ids::Slot) -> Vec<&'static str> {
+    (s.battlefield().iter())
+        .filter(|&&slot| s.object(slot).blocks(attacker))
+        .map(|&slot| s.definition_name(t, slot))
+        .collect()
+}
+
+#[test]
+fn creatures_that_exchange_what_they_block_block_again() {
+    let (t, mut s, me, mut x) = game();
+    let pairs = [(WARRIOR.name, FENCER.name), (SOWER.name, BEAR.name)];
+    let [warrior, sower] = exchange(&t, &mut s, &mut x, me, pairs);
+    assert_eq!(blockers(&t, &s, warrior), [BEAR.name]);
+    assert_eq!(blockers(&t, &s, sower), [FENCER.name]);
+    assert!(s.object(warrior).is_blocked() && s.object(sower).is_blocked());
+    // "Becomes blocked" once, and "becomes blocked by a creature" twice (see CR 509.3c, 509.3d).
+    assert_eq!(s.player(me).life(), 23);
+    // "Blocks" twice (see CR 509.3a).
+    assert_eq!(s.player(me.other()).life(), 22);
+}
+
+#[test]
+fn an_exchange_may_make_a_creature_blocked_by_one_or_more_of_a_kind() {
+    for (first, second, life) in [
+        (BEAR.name, SQUIRE.name, 21),
+        // It was blocked by such a creature, and is blocked by another now.
+        (SQUIRE.name, SQUIRE.name, 22),
+        (SQUIRE.name, BEAR.name, 21),
+    ] {
+        let (t, mut s, me, mut x) = game();
+        let pairs = [(SENTRY.name, first), (BEAR.name, second)];
+        let [sentry, _] = exchange(&t, &mut s, &mut x, me, pairs);
+        assert_eq!(blockers(&t, &s, sentry), [second]);
+        assert_eq!(s.player(me).life(), life, "{first} and then {second}");
+    }
+}
+
+#[test]
+fn one_or_more_creatures_block_as_two_exchange_what_they_block_beside_a_third() {
+    let (t, mut s, me, mut x) = game();
+    let them = me.other();
+    put(&t, &mut s, &mut x, me, HERALD.name);
+    // The first blocker in battlefield order has power 3, so the exchange leaves it out.
+    let third = put(&t, &mut s, &mut x, them, OGRE.name);
+    let attackers = [BEAR.name, BEAR.name, SQUIRE.name].map(|name| {
+        let slot = put(&t, &mut s, &mut x, me, name);
+        s.declare_attacker(s.permanent_at(slot).unwrap(), them);
+        slot
+    });
+    let first = put(&t, &mut s, &mut x, them, BEAR.name);
+    let second = put(&t, &mut s, &mut x, them, SQUIRE.name);
+    for (blocker, attacker) in [third, first, second].into_iter().zip(attackers) {
+        let blocker = s.permanent_at(blocker).unwrap();
+        s.declare_blocker(blocker);
+        s.block(blocker, s.permanent_at(attacker).unwrap()).unwrap();
+    }
+    crate::facade::combat::finish_blocks(&mut s, &t, &mut Sink::off()).unwrap();
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(s.player(me).life(), 21);
+    put(&t, &mut s, &mut x, me, JUGGLER.name);
+    resolve_all(&t, &mut s, &mut x);
+    assert!(s.object(second).blocks(attackers[1]));
+    assert_eq!(s.player(me).life(), 22);
+}
+
+#[test]
+fn two_that_exchange_one_attacker_block_it_together() {
+    // "By two or more creatures", and "by one or more creatures with toughness 1 or less".
+    for (watcher, attacker) in [(SPECTATOR.name, BEAR.name), (LAND.name, SENTRY.name)] {
+        let (t, mut s, me, mut x) = game();
+        put(&t, &mut s, &mut x, me, watcher);
+        let blocked_by = [SQUIRE.name, SQUIRE.name];
+        attack_into(&t, &mut s, &mut x, me, attacker, &blocked_by);
+        resolve_all(&t, &mut s, &mut x);
+        assert_eq!(s.player(me).life(), 21, "{attacker}");
+        put(&t, &mut s, &mut x, me, JUGGLER.name);
+        resolve_all(&t, &mut s, &mut x);
+        assert_eq!(s.player(me).life(), 22, "{attacker}, once for both");
+    }
+}
+
+#[test]
+fn a_band_takes_one_block_of_a_creature_that_exchanges_what_it_blocks() {
+    let (t, mut s, me, mut x) = game_of(BANDING_DECK);
+    let them = me.other();
+    let [bander, warrior, bear] = [BANDER.name, WARRIOR.name, BEAR.name].map(|name| {
+        let slot = put(&t, &mut s, &mut x, me, name);
+        s.declare_attacker(s.permanent_at(slot).unwrap(), them);
+        slot
+    });
+    for slot in [bander, warrior] {
+        s.remember(slot, Memo::CombatBand(bander)).unwrap();
+    }
+    let [of_the_band, of_the_bear] = [bander, bear].map(|attacker| {
+        let blocker = put(&t, &mut s, &mut x, them, BEAR.name);
+        let permanent = s.permanent_at(blocker).unwrap();
+        s.declare_blocker(permanent);
+        s.block(permanent, s.permanent_at(attacker).unwrap())
+            .unwrap();
+        blocker
+    });
+    crate::facade::combat::finish_blocks(&mut s, &t, &mut Sink::off()).unwrap();
+    put(&t, &mut s, &mut x, me, JUGGLER.name);
+    resolve_all(&t, &mut s, &mut x);
+    assert!(s.object(of_the_band).blocks(bear));
+    assert!(s.object(of_the_bear).blocks(bander) && s.object(of_the_bear).blocks(warrior));
+}
+
+#[test]
+fn nothing_is_exchanged_while_a_blocker_is_tapped() {
+    let (t, mut s, me, mut x) = game();
+    let them = me.other();
+    let warrior = attack_into(&t, &mut s, &mut x, me, WARRIOR.name, &[BEAR.name]);
+    let bear = put(&t, &mut s, &mut x, me, BEAR.name);
+    let bear = s.permanent_at(bear).unwrap();
+    s.declare_attacker(bear, them);
+    let squire = put(&t, &mut s, &mut x, them, SQUIRE.name);
+    let squire = s.permanent_at(squire).unwrap();
+    s.declare_blocker(squire);
+    s.block(squire, bear).unwrap();
+    s.board().set_tapped(squire.slot(), true);
+    put(&t, &mut s, &mut x, me, JUGGLER.name);
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(blockers(&t, &s, warrior), [BEAR.name]);
+    assert_eq!(blockers(&t, &s, bear.slot()), [SQUIRE.name]);
 }
 
 #[test]

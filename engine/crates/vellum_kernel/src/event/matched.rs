@@ -10,7 +10,7 @@
 
 use vellum_card::{Act, Castings, CounterKind, Door, PlayerDesignation, TurnStep, Zone};
 
-use super::{Dealers, Event, EventKind, Reason, Recipient};
+use super::{BlockMade, Dealers, Event, EventKind, Reason, Recipient};
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -39,6 +39,8 @@ pub enum MatchedEvent<L: Layout> {
     },
     Block {
         blocker: ObjectRef<L>,
+        /// How the creature came to block.
+        block: BlockMade<L>,
     },
     Damage {
         source: ObjectRef<L>,
@@ -164,9 +166,8 @@ pub enum MatchedEvent<L: Layout> {
         blocker: ObjectRef<L>,
         first_for_attacker: bool,
         first_for_blocker: bool,
-        /// Whether the block was declared. A creature put onto the battlefield blocking never
-        /// "blocked", though the attacker becomes blocked by it (see CR 509.3d, see CR 509.4).
-        declared: bool,
+        /// How the creature came to block.
+        block: BlockMade<L>,
     },
     Unblocked {
         attacker: ObjectRef<L>,

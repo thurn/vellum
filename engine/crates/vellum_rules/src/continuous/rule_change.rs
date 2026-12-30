@@ -91,7 +91,7 @@ pub(crate) use makers::{
     each_maker, library_makers, makers, permissions, unused_ability, unused_by,
     unused_library_maker, unused_library_makers, unused_this_turn,
 };
-pub(crate) use more_blocks::{more_blocks, multiple_blocks_possible};
+pub(crate) use more_blocks::{more_blocks, most_blocks, multiple_blocks_possible};
 pub(crate) use named::plays_a_prohibited_name;
 use opponent_rules::cant_search_own_library;
 pub(crate) use opponent_rules::{
@@ -344,6 +344,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep

@@ -422,6 +422,9 @@ impl<L: Layout> Scene<'_, L> {
             Objects::BlockedOrWasBlockedByThisTurn(&named) => {
                 self.met_in_blocks(named, &|creature| s.in_block_this_turn_with(creature))
             }
+            Objects::BlockedThisTurnBy(&named) => {
+                self.met_in_blocks(named, &|creature| s.blocked_this_turn_by(creature))
+            }
             Objects::WasAttachedToThis(&filter) => {
                 let named = (self.subject.of.source)
                     .map_or(Bitboard::EMPTY, |s0| s.linked(LinkKind::WasAttachedTo, s0));

@@ -13,7 +13,7 @@ use crate::facade::card::{
     Trigger, Types,
 };
 use crate::facade::filter::Filter;
-use crate::facade::replacement::event::{Event, Reason, Recipient, Tag};
+use crate::facade::replacement::event::{BlockMade, Event, Reason, Recipient, Tag};
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, Scratch};
 
@@ -399,6 +399,7 @@ fn a_declaration_is_one_event_and_so_is_the_combat_damage() {
     let ogre = g.give(me, "Group Ogre", Zone::Battlefield);
     let blocker = g.give(them, "Group Bear", Zone::Battlefield);
     let declared = Event::Block {
+        block: BlockMade::Declared,
         player: them,
         blocker: g.s.object_ref(blocker),
         attacker: g.s.object_ref(bear),

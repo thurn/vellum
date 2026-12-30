@@ -671,6 +671,7 @@ fn spell_combat_step(ability: &Ability) -> Option<TurnStep> {
             Node::Filter(Filter::Attacking) => attacking = true,
             Node::Objects(
                 vellum_card::Objects::BlockedEarlierBy(_)
+                | vellum_card::Objects::BlockedThisTurnBy(_)
                 | vellum_card::Objects::BlockedOrWasBlockedByThisTurn(_),
             )
             | Node::Filter(Filter::Blocking | Filter::Blocked | Filter::InCombatWith(..)) => {

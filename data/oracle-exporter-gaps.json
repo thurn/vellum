@@ -14597,5 +14597,29 @@
     "card": "Hakbal of the Surging Soul",
     "scenario": "generated 110: choose from a hand without a match after drawing on the battlefield",
     "gap": "XMage asks whether to choose the order in which the Merfolk explore, even with one Merfolk. The exporter has no answer to this extra question, so the later explore and land answers go to the wrong prompts. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glyph of Reincarnation",
+    "scenario": "A creature the Wall blocked makes way for another from its controller's graveyard",
+    "gap": "XMage asks for the creature card to put onto the battlefield through a target prompt (TargetCardInGraveyard, marked as no target), and the exporter scripts a choice for it, so the harness stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glyph of Reincarnation",
+    "scenario": "The creature just destroyed may be the one put onto the battlefield",
+    "gap": "XMage asks for the creature card to put onto the battlefield through a target prompt (TargetCardInGraveyard, marked as no target), and the exporter scripts a choice for it, so the harness stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Glyph of Reincarnation",
+    "scenario": "Two creatures are chosen before either enters, and neither twice",
+    "gap": "XMage asks for the creature card to put onto the battlefield through a target prompt (TargetCardInGraveyard, marked as no target), and the exporter scripts a choice for it, so the harness stops with a missing TARGET definition."
+  },
+  {
+    "oracle": "forge",
+    "card": "Glyph of Reincarnation",
+    "scenario": "Two creatures are chosen before either enters, and neither twice",
+    "gap": "Forge asks for both cards in one ChooseCard, and asks nothing where the graveyard holds only those two, so the answer that the scenario gives to the first of Vellum's two choices is never read and the harness reports that the game ended before it."
   }
 ]

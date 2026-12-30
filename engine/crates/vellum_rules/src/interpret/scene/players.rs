@@ -381,6 +381,15 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 who
             }
+            // See CR 508.4: a creature put onto the battlefield attacking is not in the tally.
+            Players::AttackedThisTurn => (self.s.players()).filter(|player| {
+                !(self.s)
+                    .counted(self.t, Count::AttackersDeclared, Span::ThisTurn, player)
+                    .is_zero()
+            }),
+            Players::ControllerWhenBlockedBy { attacker, blocker } => {
+                self.controllers_when_blocked(*attacker, *blocker)
+            }
             // A target is either a player or a permanent, so one of the two reads names it
             // (see CR 608.2h for a permanent that has left).
             Players::TargetOrController(spec) => {

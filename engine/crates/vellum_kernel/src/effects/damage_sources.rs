@@ -20,7 +20,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Number as _, Queue as _};
 use crate::object::ObjectRef;
 use crate::state::State;
-use crate::store::Duration;
+use crate::store::{Duration, Ended};
 use crate::table::GameTable;
 
 use super::{Affects, Continuous, Effects, Kinds, Payload};
@@ -163,6 +163,10 @@ impl<L: Layout> Effects<L> {
             format!("{name} cast this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::Enlisted(_))) {
             format!("a creature enlisted by {name} this combat")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::Blocked(..))) {
+            format!("{name} blocked this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::CouldAttack(_))) {
+            format!("{name} could have attacked this turn")
         } else {
             format!("damage dealt by {name} this turn")
         })
@@ -179,12 +183,13 @@ impl<L: Layout> Effects<L> {
     }
 
     /// Ends the notes of what dealt damage and of which spells were cast ([`super::spell_names`]), as
-    /// the next turn begins. With none, one AND. They are on players or the game and change no
-    /// layer, so the state has nothing to settle.
+    /// the next turn begins. With none, one AND. They change no layer, but a note on a permanent
+    /// ([`TurnFact::Blocked`], [`TurnFact::EnteredWithAbility`]) may have been all that a store knew
+    /// of it, so the caller settles what ended ([`State::settle_ended`]).
     #[inline]
-    pub(crate) fn forget_turn_notes(&mut self) {
+    pub(crate) fn forget_turn_notes(&mut self) -> Ended {
         if self.kinds.0 & (Kinds::DAMAGE_SOURCE | Kinds::SPELL_CAST) != 0 {
-            self.end(|e| {
+            return self.end(|e| {
                 !matches!(
                     e.payload,
                     Payload::DamageSource(_)
@@ -195,6 +200,7 @@ impl<L: Layout> Effects<L> {
                 )
             });
         }
+        Ended::default()
     }
 
     /// Notes of `to`, the tokens split off the stack `from`, what is noted of the stack: each
@@ -223,6 +229,12 @@ impl<L: Layout> Effects<L> {
                 entry.payload = Payload::DamageBy(to, dealt);
             } else if entry.payload == Payload::TurnFact(TurnFact::Enlisted(from)) {
                 entry.payload = Payload::TurnFact(TurnFact::Enlisted(to));
+            } else if let Payload::TurnFact(TurnFact::Blocked(attacker, player)) = entry.payload
+                && attacker == from
+            {
+                entry.payload = Payload::TurnFact(TurnFact::Blocked(to, player));
+            } else if entry.payload == Payload::TurnFact(TurnFact::CouldAttack(from)) {
+                entry.payload = Payload::TurnFact(TurnFact::CouldAttack(to));
             } else {
                 continue;
             }
@@ -242,6 +254,13 @@ pub enum TurnFact<L: Layout> {
     /// This attacker, which the affected player controlled, enlisted a creature in the combat
     /// phase in progress. Unlike the other facts, it ends with that phase.
     Enlisted(ObjectRef<L>),
+    /// The affected creature blocked this attacker this turn, and this player controlled the attacker
+    /// when it last did ([`State::note_blocked`]). It ends early if the affected creature leaves the
+    /// battlefield, and outlives the attacker.
+    Blocked(ObjectRef<L>, Seat),
+    /// This creature, which the affected player controlled, could have been declared as an attacker
+    /// this turn ([`State::note_could_attack`]).
+    CouldAttack(ObjectRef<L>),
 }
 
 impl<L: Layout> TurnFact<L> {
@@ -251,7 +270,9 @@ impl<L: Layout> TurnFact<L> {
         match self {
             TurnFact::DamageTakenFrom(object, _)
             | TurnFact::EnteredWithAbility(object, ..)
-            | TurnFact::Enlisted(object) => object,
+            | TurnFact::Enlisted(object)
+            | TurnFact::Blocked(object, _)
+            | TurnFact::CouldAttack(object) => object,
         }
     }
 
@@ -276,6 +297,17 @@ impl<L: Layout> TurnFact<L> {
             TurnFact::Enlisted(attacker) => TurnFact::Enlisted(ObjectRef {
                 slot: crate::relayout::slot(attacker.slot),
                 incarnation: attacker.incarnation,
+            }),
+            TurnFact::Blocked(attacker, player) => TurnFact::Blocked(
+                ObjectRef {
+                    slot: crate::relayout::slot(attacker.slot),
+                    incarnation: attacker.incarnation,
+                },
+                player,
+            ),
+            TurnFact::CouldAttack(creature) => TurnFact::CouldAttack(ObjectRef {
+                slot: crate::relayout::slot(creature.slot),
+                incarnation: creature.incarnation,
             }),
         }
     }

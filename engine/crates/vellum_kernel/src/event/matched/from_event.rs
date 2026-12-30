@@ -52,7 +52,7 @@ impl<L: Layout> Event<L> {
                 multiplicity,
             },
             &Event::Attack { player, attackers } => MatchedEvent::Attack { player, attackers },
-            &Event::Block { blocker, .. } => MatchedEvent::Block { blocker },
+            &Event::Block { blocker, block, .. } => MatchedEvent::Block { blocker, block },
             &Event::Damage {
                 source,
                 to,
@@ -139,13 +139,13 @@ impl<L: Layout> Event<L> {
                 blocker,
                 first_for_attacker,
                 first_for_blocker,
-                declared,
+                block,
             } => MatchedEvent::Blocked {
                 attacker,
                 blocker,
                 first_for_attacker,
                 first_for_blocker,
-                declared,
+                block,
             },
             &Event::Unblocked { attacker } => MatchedEvent::Unblocked { attacker },
             &Event::CountersRemoved {

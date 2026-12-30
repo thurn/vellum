@@ -5,6 +5,7 @@
 use vellum_card::{Filter, Objects, Types};
 
 use super::Scene;
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::layout::Layout;
 use crate::state::ObjectRef;
@@ -38,5 +39,29 @@ impl<L: Layout> Scene<'_, L> {
             creatures & s.permanents().slots(),
             Filter::Types(Types::CREATURE),
         )
+    }
+
+    /// The players who controlled the creatures `attacker` names when `blocker` last blocked each
+    /// this turn ([`vellum_card::Players::ControllerWhenBlockedBy`]). An attacker is found though it
+    /// has left the battlefield, by the slot it was in.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn controllers_when_blocked(
+        &self,
+        attacker: Objects,
+        blocker: Objects,
+    ) -> PlayerSet {
+        let mut who = PlayerSet::NOBODY;
+        for blocker in self.objects(blocker).sorted(|slot| slot) {
+            let blocker = self.s.object_ref(blocker);
+            for attacker in self.objects(attacker).sorted(|slot| slot) {
+                if let Some(player) = self.s.controller_when_blocked(attacker, blocker)
+                    && self.s.players().contains(player)
+                {
+                    who.insert(player);
+                }
+            }
+        }
+        who
     }
 }

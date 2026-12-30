@@ -1,5 +1,6 @@
 //! A creature that comes to block an attacking creature without being declared as a blocker: one put
-//! onto the battlefield blocking (see [CR 509.4]), or a blocking creature moved to another attacker.
+//! onto the battlefield blocking (see [CR 509.4]), a blocking creature moved to another attacker, or
+//! two that exchange what they block.
 //! An effect can also make an attacking creature blocked with no blocker at all.
 //!
 //! [CR 509.4]: https://yawgatog.com/resources/magic-rules/#R5094
@@ -9,13 +10,13 @@
 use vellum_card::Objects;
 use vellum_kernel::reference::Permanent;
 
-use super::banding;
+use super::{banding, blocks};
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
-use crate::replacement::event::{Event, EventKind, Sink};
+use crate::replacement::event::{BlockMade, Event, EventKind, Sink};
 use crate::stack::trigger;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -67,7 +68,7 @@ pub(crate) fn block_undeclared<L: Layout>(
             blocker: s.object_ref(blocker.slot()),
             first_for_attacker: !blocked_before.contains(attacker.slot()),
             first_for_blocker: false,
-            declared: false,
+            block: BlockMade::Undeclared,
         };
         trigger::match_event(s, t, &event)?;
     }
@@ -93,6 +94,90 @@ pub(crate) fn block_instead<L: Layout>(
     s.block_instead(blocker, from, to)?;
     if t.can(Capability::Banding) {
         banding::spread_block(s, blocker, to)?;
+    }
+    // Glyph of Delusion's ruling counts a creature that an ability switched into the block.
+    if t.can(Capability::ReadsWhatBlocked) {
+        for attacker in s.object(blocker.slot()).blocked_attackers().iter() {
+            s.note_blocked(blocker.slot(), attacker)?;
+        }
+    }
+    Ok(())
+}
+
+/// Has each of `blockers`, creatures that an effect has just removed from combat, block all the
+/// attackers beside it, which stayed blocked creatures ([`vellum_card::KeywordEffect::SwapWhatTheyBlock`]).
+/// One with none blocks nothing and stays out of combat. Unlike [`block_undeclared`], the creature
+/// blocks as a declared one does: abilities of "whenever this creature blocks" trigger once for it
+/// (see [CR 509.3a]), and those of "becomes blocked by a creature" once for each attacker (see
+/// [CR 509.3d]). Nothing becomes blocked that wasn't, so abilities of "becomes blocked" don't
+/// trigger (see [CR 509.3c]). Both creatures block before anything is matched. A creature that had
+/// first strike as the first combat damage step began keeps that (see CR 510.4).
+///
+/// [CR 509.3a]: https://yawgatog.com/resources/magic-rules/#R5093a
+/// [CR 509.3c]: https://yawgatog.com/resources/magic-rules/#R5093c
+/// [CR 509.3d]: https://yawgatog.com/resources/magic-rules/#R5093d
+#[cold]
+#[inline(never)]
+pub(crate) fn block_again<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    blockers: [(L::Slot, Bitboard<L::Slot>, bool); 2],
+) -> Result<(), Full> {
+    for (slot, attackers, struck_first) in blockers {
+        let Some(blocker) = s.permanent_at(slot).filter(|_| !attackers.is_empty()) else {
+            continue;
+        };
+        s.declare_blocker(blocker);
+        if struck_first {
+            s.mark_struck_first(blocker);
+        }
+        let mut attackers = s.permanents_in(attackers);
+        while let Some(attacker) = s.next_permanent(&mut attackers) {
+            s.block(blocker, attacker)?;
+        }
+        if t.can(Capability::Banding) {
+            for attacker in s.object(slot).blocked_attackers().iter() {
+                if let Some(attacker) = s.permanent_at(attacker) {
+                    banding::spread_block(s, blocker, attacker)?;
+                }
+            }
+        }
+    }
+    // A static ability may ask which creatures are blocking.
+    layers::refresh(s, t, sink)?;
+    for (slot, ..) in blockers {
+        blocks::remember_blocker(s, t, slot)?;
+    }
+    let [(one, ..), (other, ..)] = blockers;
+    for (slot, beside) in [(one, other), (other, one)] {
+        let block = BlockMade::Again { beside };
+        let attackers: Bitboard<L::Slot> = s.object(slot).blocked_attackers().iter().collect();
+        let mut left = s.permanents_in(attackers);
+        let mut first = true;
+        while let Some(attacker) = s.next_permanent(&mut left) {
+            let (blocker, attacker) = (s.object_ref(slot), s.object_ref(attacker.slot()));
+            if first && t.listens_anywhere().hears(EventKind::Block) {
+                let event = Event::Block {
+                    player: s.controller(slot),
+                    blocker,
+                    attacker,
+                    block,
+                };
+                trigger::match_event(s, t, &event)?;
+            }
+            if t.listens_anywhere().hears(EventKind::Blocked) {
+                let event = Event::Blocked {
+                    attacker,
+                    blocker,
+                    first_for_attacker: false,
+                    first_for_blocker: first,
+                    block,
+                };
+                trigger::match_event(s, t, &event)?;
+            }
+            first = false;
+        }
     }
     Ok(())
 }
@@ -135,7 +220,7 @@ pub(crate) fn become_blocked_instruction<L: Layout>(
                 blocker: attacker,
                 first_for_attacker: true,
                 first_for_blocker: false,
-                declared: false,
+                block: BlockMade::Undeclared,
             };
             trigger::match_event(game.state, game.table, &event)?;
         }

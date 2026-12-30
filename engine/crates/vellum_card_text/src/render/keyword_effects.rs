@@ -175,6 +175,16 @@ impl Ctx {
                     self.objects(objects)
                 )]
             }
+            KeywordEffect::SwapWhatTheyBlock(objects) => {
+                let who = self.objects(objects);
+                vec![
+                    format!("choose {who}"),
+                    "if each of those creatures could block all creatures that the other is \
+                     blocking, remove both of them from combat"
+                        .to_owned(),
+                    "each one then blocks all creatures the other was blocking".to_owned(),
+                ]
+            }
             KeywordEffect::EndCombatPhase => vec!["end the combat phase".to_owned()],
             KeywordEffect::ReselectAttackTarget {
                 attackers,

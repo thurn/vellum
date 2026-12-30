@@ -193,6 +193,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttackedThisCombat
         | Filter::EnlistedThisCombat
         | Filter::ActivatedThisTurn
+        | Filter::CouldHaveAttackedThisTurn
         | Filter::BlockedThisTurn
         | Filter::AttackedOrBlockedSinceYourLastUpkeep => false,
         Filter::Not(filter) | Filter::EquippedWith(filter) | Filter::ControllerHasAtMost(_, filter) => read_when(*filter, settled),

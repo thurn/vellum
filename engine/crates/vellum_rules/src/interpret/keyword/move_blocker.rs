@@ -64,6 +64,11 @@ pub(super) fn instruction<L: Layout>(
                     s.remember_block_this_turn(blocker_slot, attacker)?;
                 }
             }
+            if t.can(Capability::ReadsWhatBlocked) {
+                for attacker in s.object(blocker_slot).blocked_attackers().iter() {
+                    s.note_blocked(blocker_slot, attacker)?;
+                }
+            }
         }
     }
     Ok(Outcome::acted_on(

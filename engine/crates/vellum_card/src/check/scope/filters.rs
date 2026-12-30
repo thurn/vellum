@@ -227,14 +227,25 @@ impl Scope<'_> {
         match filter {
             Filter::Whose(Players::DealtCombatDamageByThisThisTurn)
             | Filter::ChosenNumberIs([Stat::PowerParity]) => Ok(()),
-            // Only a player target reads the life lost, which the targets check allows itself.
-            Filter::Whose(Players::LostLifeThisTurn | Players::TargetOrController(_))
-            | Filter::Owned(Players::LostLifeThisTurn | Players::TargetOrController(_))
-            | Filter::ProtectedBy(Players::LostLifeThisTurn | Players::TargetOrController(_)) => {
-                Err(Malformed::NotYet(
-                    "the players who lost life other than as targets, and a target's controller",
-                ))
-            }
+            // Only a player target reads the life lost or the attacks, which the targets check allows
+            // itself.
+            Filter::Whose(
+                Players::LostLifeThisTurn
+                | Players::AttackedThisTurn
+                | Players::TargetOrController(_),
+            )
+            | Filter::Owned(
+                Players::LostLifeThisTurn
+                | Players::AttackedThisTurn
+                | Players::TargetOrController(_),
+            )
+            | Filter::ProtectedBy(
+                Players::LostLifeThisTurn
+                | Players::AttackedThisTurn
+                | Players::TargetOrController(_),
+            ) => Err(Malformed::NotYet(
+                "the players who lost life or attacked other than as targets, and a target's controller",
+            )),
             // No resolution finds the player for a static ability.
             Filter::Whose(Players::ControllerOf(_))
             | Filter::AttackingPlayer(
@@ -402,6 +413,7 @@ impl Scope<'_> {
             | Filter::AttackedThisCombat
             | Filter::EnlistedThisCombat
             | Filter::ActivatedThisTurn
+            | Filter::CouldHaveAttackedThisTurn
             | Filter::BlockedThisTurn
             | Filter::AttackedThisTurn
             | Filter::AttackedOrBlockedSinceYourLastUpkeep

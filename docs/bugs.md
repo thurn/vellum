@@ -84,6 +84,14 @@ was not found and fixed in the same session. Newest first.
   recorded an ability. Review found it in new code. Guard: the rules library's
   scenario "Agrus Kos copies an ability of a spell still on the stack".
 
+- A game stopped with "the keyed slots disagree with the stores" as a turn began
+  after a permanent had a note of the last turn on it, such as which ability put
+  it onto the battlefield. `Effects::forget_turn_notes` ended the notes and told
+  nobody, although a note on a permanent may be the only thing that a store
+  keeps about it. It now returns what ended, and the turn settles it
+  (`State::settle_ended`). Guard: the invariant check itself, which the
+  scenarios of `Glyph of Reincarnation` reach.
+
 - "When The Pandorica becomes untapped or leaves the battlefield" triggered
   twice as it left. The definition marked only the first of the two events as
   delayed, so the permanent also had "when this leaves the battlefield" as an

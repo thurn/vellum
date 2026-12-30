@@ -140,6 +140,12 @@ impl Ctx {
                 self.target(n).unwrap_or_else(|| "that player".to_owned())
             ),
             Players::LostLifeThisTurn => "each player who lost life this turn".to_owned(),
+            Players::AttackedThisTurn => "each player who attacked this turn".to_owned(),
+            Players::ControllerWhenBlockedBy { .. } => {
+                "the player who controlled that creature the last time it became blocked by that \
+                 creature"
+                    .to_owned()
+            }
             Players::TargetOrController(_) => {
                 "that player or that planeswalker's controller".to_owned()
             }
@@ -208,6 +214,8 @@ impl Ctx {
                 | Players::Unable
                 | Players::OpponentsUnable
                 | Players::SacrificedThisWay
+                | Players::AttackedThisTurn
+                | Players::ControllerWhenBlockedBy { .. }
                 | Players::LostLifeThisTurn
                 | Players::TargetOrController(_)
                 | Players::DamagedOpponents
@@ -361,6 +369,8 @@ impl Ctx {
             | Players::Unable
             | Players::OpponentsUnable
             | Players::SacrificedThisWay
+            | Players::AttackedThisTurn
+            | Players::ControllerWhenBlockedBy { .. }
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents

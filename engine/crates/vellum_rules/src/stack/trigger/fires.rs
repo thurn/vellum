@@ -212,11 +212,11 @@ pub(super) fn fires<L: Layout>(
             };
             attack::attack_trigger(&subject, of, trigger, kind, you, player, attackers, words)?
         }
-        MatchedEvent::Block { blocker } => {
+        MatchedEvent::Block { blocker, block } => {
             let ClassifiedTrigger::Block = classified else {
                 return Ok(None);
             };
-            blocked::declares(&subject, trigger.batched, blocker, &words)
+            blocked::declares(&subject, trigger.batched, (blocker, block), &words)
                 .then(|| info(Some(blocker), you, L::Count::ZERO))
         }
         MatchedEvent::Damage {
@@ -603,7 +603,7 @@ pub(super) fn fires<L: Layout>(
             blocker,
             first_for_attacker,
             first_for_blocker,
-            declared,
+            block,
         } => {
             let ClassifiedTrigger::Blocked(kind) = classified else {
                 return Ok(None);
@@ -613,7 +613,7 @@ pub(super) fn fires<L: Layout>(
                 blocker,
                 first_for_attacker,
                 first_for_blocker,
-                declared,
+                block,
             };
             blocked::blocked(&subject, kind, trigger.batched, pair, words)
         }

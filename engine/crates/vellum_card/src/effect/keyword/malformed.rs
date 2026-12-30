@@ -68,6 +68,7 @@ impl KeywordEffect {
             | KeywordEffect::ReselectAttackTarget { .. }
             | KeywordEffect::RemoveFromCombat(_)
             | KeywordEffect::RemoveFromCombatUnblocking(_)
+            | KeywordEffect::SwapWhatTheyBlock(_)
             | KeywordEffect::MoveBlocker { .. }
             | KeywordEffect::ExchangeBlockers(_)
             | KeywordEffect::LookAgainForLife { .. }

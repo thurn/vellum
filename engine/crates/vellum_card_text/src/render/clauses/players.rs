@@ -145,6 +145,8 @@ impl Ctx {
             | Players::YouAndThatPlayer
             | Players::YouAndAttacked
             | Players::SacrificedThisWay
+            | Players::AttackedThisTurn
+            | Players::ControllerWhenBlockedBy { .. }
             | Players::LostLifeThisTurn
             | Players::TargetOrController(_)
             | Players::DamagedOpponents
