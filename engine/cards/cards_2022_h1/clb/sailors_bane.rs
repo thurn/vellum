@@ -10,10 +10,8 @@
 
 use crate::prelude::*;
 
-const INSTANT_SORCERY_OR_ADVENTURE: Filter = Filter::AnyOf(&[
-    instant_or_sorcery(),
-    Filter::HasAdventure,
-]);
+const INSTANT_SORCERY_OR_ADVENTURE: Filter =
+    Filter::AnyOf(&[instant_or_sorcery(), Filter::HasAdventure]);
 
 const OWNED_CARDS: Objects = Objects::And(
     &Objects::All {

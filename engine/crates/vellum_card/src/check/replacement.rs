@@ -124,13 +124,10 @@ impl Scope<'_> {
                         | Objects::Other(Objects::All {
                             zone: Zone::Battlefield,
                             ..
-                        }),
-                    )
-                    // "The greatest power among creatures you control and creature cards in
-                    // your graveyard": both are read before the permanent enters.
-                    | Amount::Greatest(
-                        _,
-                        Objects::And(
+                        })
+                        // "The greatest power among creatures you control and creature cards
+                        // in your graveyard": both are read before the permanent enters.
+                        | Objects::And(
                             Objects::All {
                                 zone: Zone::Battlefield,
                                 ..
