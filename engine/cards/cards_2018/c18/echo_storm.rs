@@ -10,17 +10,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::EchoStorm
-    .abilities(&[Ability::spell()
-        .target(&TargetSpec::one(
-            TargetKind::Permanent,
-            Filter::Types(Types::ARTIFACT),
-        ))
-        .effect(&create_copy(you(), target()))])
+    .abilities(&[
+        Ability::triggered(&Trigger::CAST)
+            .on_the_stack()
+            .effect(&copy_spell_times(this(), Amount::CommanderCasts(Players::You))),
+        Ability::spell()
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::Types(Types::ARTIFACT),
+            ))
+            .effect(&create_copy(you(), target())),
+    ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

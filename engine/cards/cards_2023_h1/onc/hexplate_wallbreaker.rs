@@ -11,21 +11,31 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use crate::tokens::{REBEL, for_mirrodin};
+use vellum_card::Subject;
 
 pub static CARD: CardDef = Printed::HexplateWallbreaker
     .abilities(&[
+        for_mirrodin(),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
             condition: None,
             modifications: &[Modification::ModifyPt(2, 2)],
         }),
+        Ability::triggered(&Trigger::of(TriggerEvent::Attacks, Subject::AttachedTo))
+            .only_if(&Condition::FirstOfTurn(TurnStep::BeginningOfCombat))
+            .effect(&sequence(&[
+                Effect::Untap(permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Attacking,
+                ]))),
+                Effect::AdditionalPhases {
+                    after: TurnPhase::Combat,
+                    phases: &[TurnPhase::Combat],
+                    only: None,
+                },
+            ])),
         Ability::equip(mana("{3}{R}")),
     ])
-    .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+    .card()
+    .creating(&[&REBEL]);

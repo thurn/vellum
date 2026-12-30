@@ -9,8 +9,17 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::{Act, Acts, Subject};
+
 // Token printings as made by: Elspeth's Talent
 static SOLDIER: CardDef = Token::SoldierToken.card();
+
+/// "Whenever you activate a loyalty ability of enchanted planeswalker".
+static LOYALTY: Trigger = Trigger::of(
+    TriggerEvent::Acts(Acts::of(Act::ActivatesLoyalty)),
+    Subject::AttachedTo,
+)
+.whose(Players::You);
 
 pub static CARD: CardDef = Printed::ElspethsTalent
     .abilities(&[
@@ -20,14 +29,15 @@ pub static CARD: CardDef = Printed::ElspethsTalent
             condition: None,
             modifications: &[Modification::grant(0)],
         }),
+        Ability::triggered(&LOYALTY).effect(&modify(
+            permanents(creature_you_control()),
+            &[
+                Modification::ModifyPt(2, 2),
+                Modification::AddKeywords(Keywords::VIGILANCE),
+            ],
+            Duration::EndOfTurn,
+        )),
     ])
     .grants(&[Ability::activated(Cost::loyalty(1)).effect(&create_tokens(you(), &SOLDIER, 3))])
     .card()
     .creating(&[&SOLDIER]);
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

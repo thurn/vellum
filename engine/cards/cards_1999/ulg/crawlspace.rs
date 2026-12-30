@@ -7,11 +7,10 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Crawlspace.card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::Crawlspace
+    .abilities(&[Ability::rule_change(&RuleChange {
+        players: Players::EachPlayer,
+        what: Governed::AttackLimitAgainst(Players::You, 2),
+        when: When::AsUsual,
+    })])
+    .card();

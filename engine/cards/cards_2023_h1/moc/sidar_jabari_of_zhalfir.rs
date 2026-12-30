@@ -10,10 +10,22 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::Declared;
 
 pub static CARD: CardDef = Printed::SidarJabariOfZhalfir
     .keywords(Keywords::FIRST_STRIKE.union(Keywords::FLYING))
     .abilities(&[
+        Ability::triggered(
+            &const {
+                Trigger::attack_with(
+                    Players::You,
+                    Filter::Subtype(Subtype::Knight),
+                    Declared::ANY,
+                )
+            },
+        )
+        .effect(&sequence(&[draw(you(), 1), discard(you(), 1)]))
+        .eminence(),
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
             .target(&TargetSpec::one(
                 TargetKind::GraveyardCard,
@@ -25,11 +37,6 @@ pub static CARD: CardDef = Printed::SidarJabariOfZhalfir
             ))
             .effect(&return_to_battlefield(target())),
     ])
+    .flavor_words(&[FlavorWord::new(0, "Eminence")])
+    .wordings(&[Wording::of(0).short_name(), Wording::of(1).short_name()])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

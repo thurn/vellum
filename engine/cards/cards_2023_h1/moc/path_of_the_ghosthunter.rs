@@ -12,19 +12,21 @@ use crate::prelude::*;
 // Token printings as made by: Path of the Ghosthunter
 static SPIRIT: CardDef = Token::SpiritTokenW.keywords(Keywords::FLYING).card();
 
+/// "Planeswalk" moves no card: no format has a planar deck.
+const WILL: Effect = Effect::vote(
+    &["planeswalk", "chaos"],
+    &if_else(
+        Condition::Compare(Amount::Votes(0), Comparison::MoreThan, Amount::Votes(1)),
+        &Effect::Keyword(&KeywordEffect::MayPlaneswalk(Players::You)),
+        &Effect::Keyword(&KeywordEffect::ChaosEnsues),
+    ),
+);
+
 pub static CARD: CardDef = Printed::PathOfTheGhosthunter
-    .abilities(&[Ability::spell().effect(&create_tokens_arriving(
-        you(),
-        &SPIRIT,
-        Amount::X,
-        Arrival::NONE,
-    ))])
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        create_tokens_arriving(you(), &SPIRIT, Amount::X, Arrival::NONE),
+        WILL,
+    ]))])
+    .flavor_words(&[FlavorWord::last(0, "Will of the Planeswalkers")])
     .card()
     .creating(&[&SPIRIT]);
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

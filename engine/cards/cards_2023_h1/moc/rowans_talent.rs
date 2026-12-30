@@ -10,6 +10,14 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::{Act, Acts, Subject};
+
+/// "Whenever you activate a loyalty ability of enchanted planeswalker".
+static LOYALTY: Trigger = Trigger::of(
+    TriggerEvent::Acts(Acts::of(Act::ActivatesLoyalty)),
+    Subject::AttachedTo,
+)
+.whose(Players::You);
 
 pub static CARD: CardDef = Printed::RowansTalent
     .abilities(&[
@@ -19,6 +27,7 @@ pub static CARD: CardDef = Printed::RowansTalent
             condition: None,
             modifications: &[Modification::grant(0)],
         }),
+        Ability::triggered(&LOYALTY).effect(&copy_spell(Objects::TriggeredOn)),
     ])
     .grants(&[Ability::activated(Cost::loyalty(1))
         .target(&TargetSpec::up_to_one(
@@ -34,10 +43,3 @@ pub static CARD: CardDef = Printed::RowansTalent
             Duration::EndOfTurn,
         ))])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

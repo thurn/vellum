@@ -11,21 +11,28 @@
 
 use crate::prelude::*;
 
+/// "Planeswalk" moves no card: no format has a planar deck.
+const WILL: Effect = Effect::vote(
+    &["planeswalk", "chaos"],
+    &if_else(
+        Condition::Compare(Amount::Votes(0), Comparison::MoreThan, Amount::Votes(1)),
+        &Effect::Keyword(&KeywordEffect::MayPlaneswalk(Players::You)),
+        &Effect::Keyword(&KeywordEffect::ChaosEnsues),
+    ),
+);
+
 pub static CARD: CardDef = Printed::PathOfTheAnimist
-    .abilities(&[Ability::spell().effect(&Effect::Search {
-        player: Players::You,
-        filter: Filter::All(&[
-            Filter::Types(Types::LAND),
-            Filter::Supertypes(Supertypes::BASIC),
-        ]),
-        count: Amount::Fixed(2),
-        found: Found::OntoBattlefieldTapped,
-    })])
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        Effect::Search {
+            player: Players::You,
+            filter: Filter::All(&[
+                Filter::Types(Types::LAND),
+                Filter::Supertypes(Supertypes::BASIC),
+            ]),
+            count: Amount::Fixed(2),
+            found: Found::OntoBattlefieldTapped,
+        },
+        WILL,
+    ]))])
+    .flavor_words(&[FlavorWord::last(0, "Will of the Planeswalkers")])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

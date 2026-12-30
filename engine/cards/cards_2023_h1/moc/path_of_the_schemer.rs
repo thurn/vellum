@@ -10,12 +10,35 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::PutOnto;
 
-pub static CARD: CardDef = Printed::PathOfTheSchemer.card();
+/// "Planeswalk" moves no card: no format has a planar deck.
+const WILL: Effect = Effect::vote(
+    &["planeswalk", "chaos"],
+    &if_else(
+        Condition::Compare(Amount::Votes(0), Comparison::MoreThan, Amount::Votes(1)),
+        &Effect::Keyword(&KeywordEffect::MayPlaneswalk(Players::You)),
+        &Effect::Keyword(&KeywordEffect::ChaosEnsues),
+    ),
+);
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::PathOfTheSchemer
+    .abilities(&[Ability::spell().effect(&sequence(&[
+        mill(each_player(), 2),
+        choose(
+            you(),
+            cards_in(
+                Zone::Graveyard,
+                &Players::EachPlayer,
+                Filter::Types(Types::CREATURE),
+            ),
+            Prompt::new(Purpose::Choose).most(1),
+        ),
+        put_onto_battlefield(&PutOnto {
+            changed: &[Modification::AddTypes(Types::ARTIFACT)],
+            ..onto_battlefield_under(those(), you())
+        }),
+        WILL,
+    ]))])
+    .flavor_words(&[FlavorWord::last(0, "Will of the Planeswalkers")])
+    .card();

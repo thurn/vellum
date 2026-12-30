@@ -8,12 +8,22 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use crate::tokens::TREASURE;
 
-pub static CARD: CardDef = Printed::CutthroatNegotiator.card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::CutthroatNegotiator
+    .abilities(&[whenever_attacks(&sequence(&[
+        reveal(top_of_library(&Players::EachPlayer, 1)),
+        create_tokens_arriving(
+            you(),
+            &TREASURE,
+            NONLAND_REVEALED_COUNT,
+            Arrival {
+                tapped: true,
+                ..Arrival::NONE
+            },
+        ),
+        draw(each_player(), 1),
+    ]))])
+    .flavor_words(&[FlavorWord::new(0, "Parley")])
+    .card()
+    .creating(&[&TREASURE]);

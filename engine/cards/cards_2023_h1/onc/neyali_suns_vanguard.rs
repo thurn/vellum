@@ -8,12 +8,37 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+use vellum_card::Declared;
 
-pub static CARD: CardDef = Printed::NeyaliSunsVanguard.card();
+/// "Attacking tokens you control".
+const ATTACKING_TOKENS: Objects = permanents(Filter::All(&[
+    Filter::Token,
+    Filter::Attacking,
+    Filter::Whose(&Players::You),
+]));
 
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
+pub static CARD: CardDef = Printed::NeyaliSunsVanguard
+    .abilities(&[
+        Ability::static_ability(&LayerSpec {
+            affected: ATTACKING_TOKENS,
+            condition: None,
+            modifications: &[Modification::AddKeywords(Keywords::DOUBLE_STRIKE)],
+        }),
+        Ability::triggered(
+            &const {
+                Trigger::attack_with(Players::You, Filter::Token, Declared::ANY.at_player())
+            },
+        )
+        .effect(&sequence(&[
+            exile(top_of_library(&Players::You, 1)),
+            permit_cast(
+                you(),
+                those(),
+                Duration::Indefinite,
+                CastTerms::PLAIN
+                    .played()
+                    .only_if(&Condition::AttackedWith(Players::You, &Filter::Token)),
+            ),
+        ])),
+    ])
+    .card();

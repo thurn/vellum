@@ -10,15 +10,20 @@
 
 use crate::prelude::*;
 
+/// "Planeswalk" moves no card: no format has a planar deck.
+const WILL: Effect = Effect::vote(
+    &["planeswalk", "chaos"],
+    &if_else(
+        Condition::Compare(Amount::Votes(0), Comparison::MoreThan, Amount::Votes(1)),
+        &Effect::Keyword(&KeywordEffect::MayPlaneswalk(Players::You)),
+        &Effect::Keyword(&KeywordEffect::ChaosEnsues),
+    ),
+);
+
 pub static CARD: CardDef = Printed::PathOfTheEnigma
-    .abilities(&[Ability::spell()
-        .target(&TargetSpec::player())
-        .effect(&draw(target_player(), 4))])
+    .abilities(&[Ability::spell().target(&TargetSpec::player()).effect(&sequence(&[
+        draw(target_player(), 4),
+        WILL,
+    ]))])
+    .flavor_words(&[FlavorWord::last(0, "Will of the Planeswalkers")])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
