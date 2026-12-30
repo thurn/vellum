@@ -22471,5 +22471,59 @@
       "long"
     ],
     "extra": []
+  },
+  "Bite of the Black Rose": {
+    "reason": "wording",
+    "note": "\"Otherwise\" after the check for more votes covers the other choice getting more votes and a tied vote.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "vote, vote, vote, vote, discard 2 -> vote, vote, discard 2"
+  },
+  "Diminishing Returns": {
+    "reason": "wording",
+    "note": "\"You exile\" and a bare \"exile\" both have the spell's controller exile the top ten cards of their own library.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Spoils of Victory": {
+    "reason": "wording",
+    "note": "\"Card with a basic land type\" is any card with one of the five basic land types, which are Plains, Island, Swamp, Mountain and Forest.",
+    "missing": [
+      "forest",
+      "island",
+      "mountain",
+      "plain",
+      "swamp"
+    ],
+    "extra": [
+      "basic",
+      "land",
+      "type"
+    ]
+  },
+  "Void": {
+    "reason": "wording",
+    "note": "\"The chosen number\" is the number the spell had its controller choose.",
+    "missing": [],
+    "extra": [
+      "chosen"
+    ]
+  },
+  "Tyrant's Choice": {
+    "reason": "wording",
+    "note": "\"Otherwise\" after the check for more votes covers the other choice getting more votes and a tied vote.",
+    "missing": [
+      "tied"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "vote, vote, sacrifice, vote, vote, lose 4 -> vote, vote, sacrifice, lose 4"
   }
 }
