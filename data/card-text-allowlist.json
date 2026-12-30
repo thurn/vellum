@@ -24909,5 +24909,14 @@
       "controller",
       "enter"
     ]
+  },
+  "Abandon Hope": {
+    "reason": "wording",
+    "note": "The cards are chosen from the target opponent's hand, so \"the owners of them discard those cards\" is that player discarding them.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
   }
 }

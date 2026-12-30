@@ -157,6 +157,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Choking Vines",
+    "scenario": "generated 24: deal 1 to an attacker that survives from hand",
+    "gap": "Forge's script for Choking Vines reads X from the number of targets chosen, so it never asks for X on its own, and our exporter's answer for X leaves the recorded target answer with no question to meet."
+  },
+  {
+    "oracle": "forge",
     "card": "Collision of Realms",
     "scenario": "generated 1: cast from hand",
     "gap": "The card puts whichever creature its shuffled library shows first onto the battlefield. Forge shuffles from its own random source, which the exporter cannot set, so it reveals another creature."
@@ -598,6 +604,12 @@
     "card": "Lavabrink Floodgates",
     "scenario": "generated 43: wait for a step twice on the battlefield",
     "gap": "Forge asks one question for \"may put a doom counter or remove one\", where Vellum asks whether to and then which. The harness has no answer for Vellum's second question that Forge never asks."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lava Storm",
+    "scenario": "generated 10: use ability 0 after blocks from hand",
+    "gap": "XMage asks which creatures Lava Storm damages as a yes-or-no question as it resolves. Our exporter does not answer it from the recorded choice between two instructions, so XMage damages the blockers."
   },
   {
     "oracle": "xmage",
@@ -1259,6 +1271,12 @@
     "card": "Romana II",
     "scenario": "generated 3: activate ability 0 on the battlefield with a creature token",
     "gap": "The script puts the starting token onto the battlefield without marking it as having entered this turn, so Forge finds no legal target for Romana II. Vellum counts it as entered this turn, and XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scapegoat",
+    "scenario": "generated 2: cast from hand with filter partners",
+    "gap": "The only target is the creature sacrificed for the additional cost. Forge's AI (forge-ai), which casts for the harness, will not put the spell on the stack with that target."
   },
   {
     "oracle": "xmage",
