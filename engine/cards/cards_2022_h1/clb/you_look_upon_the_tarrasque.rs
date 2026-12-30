@@ -60,9 +60,15 @@ pub mod scenarios {
         Scenario::new("The opponent's creatures must block the creature that gets +5/+5")
             .battlefield(
                 P0,
-                &[Card::Forest, Card::Forest, Card::Forest, Card::Forest, Card::Forest],
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Prop::Vanilla,
+                ],
             )
-            .battlefield(P0, &[Prop::Vanilla])
             .hand(P0, &[Card::YouLookUponTheTarrasque])
             .battlefield(P1, &[Card::WindDrake])
             .at(1, P0, TurnStep::PrecombatMain)

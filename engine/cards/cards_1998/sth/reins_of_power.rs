@@ -55,8 +55,10 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("An opponent with no creatures still gets all of yours")
-            .battlefield(P0, &[Card::Island, Card::Island, Card::Island, Card::Island])
-            .battlefield(P0, &[Prop::Vanilla])
+            .battlefield(
+                P0,
+                &[Card::Island, Card::Island, Card::Island, Card::Island, Prop::Vanilla],
+            )
             .hand(P0, &[Card::ReinsOfPower])
             .at(1, P0, TurnStep::PrecombatMain)
             .actions(&[
