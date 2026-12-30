@@ -98,20 +98,8 @@ impl Ctx {
         } else {
             (("remove", "removes"), "from")
         };
-        // "For each player, put a contested counter on target land that player controls": one
-        // target is required of each.
-        if on
-            && let Objects::Target(spec) = objects
-            && self
-                .targets
-                .get(spec.index())
-                .is_some_and(|spec| !spec.optional)
-            && !self.per_lead(objects).is_empty()
-        {
-            let lead = self.per_lead(objects);
-            let what = self.objects(objects);
-            let clause = self.clause(Players::You, verb, |_| format!("{counters} on {what}"));
-            return vec![format!("{lead}{clause}")];
+        if on && let Some(clauses) = self.counters_on_one_of_each(objects, &counters, verb) {
+            return clauses;
         }
         let on_what = format!("{word} {}{each}", self.each_counted_on(objects));
         // "Put a +1/+1 counter on this creature for each creature that left the battlefield under
@@ -140,6 +128,27 @@ impl Ctx {
             },
         };
         vec![self.clause(Players::You, verb, |_| rest.clone())]
+    }
+
+    /// "For each player, put a contested counter on target land that player controls": one
+    /// target is required of each. Nothing for any other instruction.
+    fn counters_on_one_of_each(
+        &mut self,
+        objects: Objects,
+        counters: &str,
+        verb: (&str, &str),
+    ) -> Option<Vec<String>> {
+        let Objects::Target(spec) = objects else {
+            return None;
+        };
+        let required = self.targets.get(spec.index()).is_some_and(|s| !s.optional);
+        let lead = self.per_lead(objects);
+        if !required || lead.is_empty() {
+            return None;
+        }
+        let what = self.objects(objects);
+        let clause = self.clause(Players::You, verb, |_| format!("{counters} on {what}"));
+        Some(vec![format!("{lead}{clause}")])
     }
 
     /// Who the counters go on. Each permanent gets its own, so those that a player controls
