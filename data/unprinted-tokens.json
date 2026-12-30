@@ -317,6 +317,64 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Haunted Angel"
+      ],
+      "record": {
+        "name": "Angel Token",
+        "oracle_id": "94b2fa28-0e39-5d2f-a556-50d73148a1b1",
+        "scryfall_id": "bf53daf0-289a-5fb1-b44a-a45ce92ef884",
+        "set": "apc",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [],
+        "faces": [
+          {
+            "name": "Angel Token",
+            "mana_cost": "",
+            "type_line": "Token Creature — Angel",
+            "oracle_text": "",
+            "power": "3",
+            "toughness": "3",
+            "colors": [
+              "B"
+            ],
+            "side": "front"
+          }
+        ]
+      }
+    },
+    {
+      "makers": [
+        "Pure Reflection"
+      ],
+      "record": {
+        "name": "Reflection Token",
+        "oracle_id": "8477f6b9-61cc-5016-b37f-36ee4184370d",
+        "scryfall_id": "0c2d9904-677f-5354-a02b-1d83e6341c54",
+        "set": "inv",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [],
+        "faces": [
+          {
+            "name": "Reflection Token",
+            "mana_cost": "",
+            "type_line": "Token Creature — Reflection",
+            "oracle_text": "",
+            "power": "*",
+            "toughness": "*",
+            "colors": [
+              "W"
+            ],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {

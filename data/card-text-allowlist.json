@@ -25278,5 +25278,58 @@
       "continuously",
       "controller"
     ]
+  },
+  "Elkin Bottle": {
+    "reason": "wording",
+    "note": "\"Until the beginning of your next upkeep\" and \"until your next upkeep\" end the permission to play the card at the same moment.",
+    "missing": [
+      "beginning"
+    ],
+    "extra": []
+  },
+  "Storm Cauldron": {
+    "reason": "wording",
+    "note": "\"Each of their turns\" and \"on each player's turns\" give each player the same extra land play, and \"a land is tapped for mana\" happens exactly when a player taps a land for mana.",
+    "missing": [
+      "during",
+      "tapped"
+    ],
+    "extra": [
+      "tap"
+    ],
+    "order": "play -> play, tap"
+  },
+  "Collapsing Borders": {
+    "reason": "wording",
+    "note": "\"1 life for each basic land type\" and \"life equal to the number of basic land types\" are the same amount.",
+    "missing": [
+      "1"
+    ],
+    "extra": []
+  },
+  "Seer's Vision": {
+    "reason": "wording",
+    "note": "The controller of the ability chooses the card in both texts; the renderer names them.",
+    "missing": [],
+    "extra": [
+      "you"
+    ]
+  },
+  "Turf Wound": {
+    "reason": "wording",
+    "note": "\"This turn\" and \"until end of turn\" are the same duration for a ban on playing lands.",
+    "missing": [],
+    "extra": [
+      "end",
+      "until"
+    ]
+  },
+  "Hobble": {
+    "reason": "wording",
+    "note": "\"Can't block if it's black\" and \"as long as enchanted creature is black\" restrict blocking under the same condition, checked as blocks are declared.",
+    "missing": [],
+    "extra": [
+      "long"
+    ]
   }
 }
