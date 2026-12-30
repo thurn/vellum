@@ -126,7 +126,7 @@ pub mod scenarios {
                     Card::Mountain,
                     Card::Swamp,
                     Card::Swamp,
-                    Card::Swamp,
+                    Card::Plains,
                 ],
             )
             .hand(P0, &[BOLT, Prop::Artifact])
