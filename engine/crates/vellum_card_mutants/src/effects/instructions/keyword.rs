@@ -144,6 +144,9 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::IgnoreThis => {
             add(Kind::Keyword, "ignores nothing".to_owned(), Effect::NOTHING);
         }
+        KeywordEffect::MayPayToEnd(_) => {
+            add(Kind::Keyword, "never ended".to_owned(), Effect::NOTHING);
+        }
         KeywordEffect::ReflectPrevented => {
             add(
                 Kind::Keyword,

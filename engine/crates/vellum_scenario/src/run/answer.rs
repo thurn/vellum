@@ -232,6 +232,9 @@ fn takes<L: Layout>(t: &GameTable, s: &State<L>, action: &Action, o: Opt<L>) -> 
         Action::CancelDelayed { card, .. } => {
             matches!(o, Opt::CancelDelayed(at) if s.delayed_card(t, at) == card)
         }
+        Action::EndEffect { card, .. } => {
+            matches!(o, Opt::EndEffect(at) if s.effect_card(t, at) == card)
+        }
         _ => false,
     }
 }
@@ -254,6 +257,7 @@ pub(super) fn taking(action: &Action) -> String {
         Action::Unlock { card, door, .. } => format!("unlocking {door} of {card}"),
         Action::PlotTop { card, .. } => format!("plotting {card} from the library"),
         Action::CancelDelayed { card, .. } => format!("paying to stop {card}"),
+        Action::EndEffect { card, .. } => format!("paying to end the effect of {card}"),
         Action::PayLifeForMana { life, color, .. } => {
             format!("paying {life} life for {color:?} mana")
         }

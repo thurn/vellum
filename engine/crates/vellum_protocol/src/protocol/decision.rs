@@ -618,4 +618,9 @@ pub enum Candidate {
     CancelDelayed {
         index: u16,
     },
+    /// Pay to end a continuous effect: the one whose mark is at place `index` among the game's
+    /// effects. The candidate's label names its card and its cost.
+    EndEffect {
+        index: u16,
+    },
 }

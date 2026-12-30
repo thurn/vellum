@@ -111,21 +111,56 @@ impl Ctx {
     }
 
     /// "Becomes an Aura with enchant creature": the subtype and the enchant ability that one effect
-    /// gives a permanent, said together. `None` for any other parts.
-    pub(super) fn becomes_aura(&mut self, modifications: &[Modification]) -> Option<String> {
-        let [
-            Modification::SetSubtypeWord(_),
-            Modification::Grant(enchant),
-        ] = modifications
-        else {
-            return None;
+    /// gives a permanent, said together. "Loses this ability and becomes an Aura enchantment with
+    /// enchant creature" where it also loses the ability that says so and its other card types.
+    /// `None` for any other parts.
+    pub(super) fn becomes_aura(
+        &mut self,
+        modifications: &[Modification],
+        plural: bool,
+    ) -> Option<String> {
+        let (loses, enchant) = match modifications {
+            [
+                Modification::SetSubtypeWord(_),
+                Modification::Grant(enchant),
+            ] => (false, enchant),
+            &[
+                Modification::LoseAbility(lost),
+                Modification::SetTypes(Types::ENCHANTMENT),
+                Modification::SetSubtypeWord(_),
+                Modification::Grant(ref enchant),
+            ] if self.is_said_by(lost, modifications) => (true, enchant),
+            _ => return None,
         };
         if !crate::enters_as_aura(modifications) {
             return None;
         }
         let ability = self.face?.grants.get(enchant.index())?;
         let enchant = super::words::uncapitalized(&self.enchant(ability)?);
-        Some(format!("an Aura with {enchant}"))
+        Some(match (loses, plural) {
+            (false, false) => format!("becomes an Aura with {enchant}"),
+            (false, true) => format!("become an Aura with {enchant}"),
+            (true, false) => {
+                format!("loses this ability and becomes an Aura enchantment with {enchant}")
+            }
+            (true, true) => {
+                format!("lose this ability and become an Aura enchantment with {enchant}")
+            }
+        })
+    }
+
+    /// Whether the ability at `ix` of the face being rendered is one with an instruction that makes
+    /// these `modifications`, so that they call it "this ability".
+    fn is_said_by(&self, ix: crate::AbilityIx, modifications: &[Modification]) -> bool {
+        let ability = self.face.and_then(|face| face.abilities.get(ix.index()));
+        ability.is_some_and(|ability| {
+            ability.data_effects().any(|effect| {
+                effect.any(&|instruction| {
+                    matches!(instruction, Effect::Modify { modifications: these, .. }
+                        if *these == modifications)
+                })
+            })
+        })
     }
 
     /// "Return any number of Aura cards from your graveyard to the battlefield attached to

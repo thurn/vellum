@@ -121,6 +121,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::SearchLibraries
         | Governed::ControlSearchAndExileFound
         | Governed::Ignored
+        | Governed::EndedFor(_)
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)

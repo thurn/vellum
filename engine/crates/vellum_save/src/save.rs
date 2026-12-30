@@ -342,7 +342,7 @@ fn in_order<L: Layout>(
         return None;
     }
     let place = |c: Choice| {
-        if let Some(Opt::CancelDelayed(at)) = d.candidates.option(c) {
+        if let Some(Opt::CancelDelayed(at) | Opt::EndEffect(at)) = d.candidates.option(c) {
             return Some((0, at.into()));
         }
         let slot = d
@@ -573,6 +573,13 @@ pub enum Act {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         about: Option<Obj>,
     },
+    /// Pay to end the continuous effect on the permanent `on` that the card named `card` started.
+    /// Several alike are told apart by their place among the effects ([`Described::nth`]).
+    EndEffect {
+        card: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        on: Option<Obj>,
+    },
     /// Plot the top card of the library for its mana cost.
     PlotTop {
         card: Obj,
@@ -696,6 +703,7 @@ impl Act {
     }
 
     /// Older saves named face-down cards by the card behind them.
+    #[allow(clippy::too_many_lines, reason = "one arm per option")]
     fn of_named<L: Layout>(
         t: &GameTable,
         s: &State<L>,
@@ -800,6 +808,11 @@ impl Act {
             Opt::CancelDelayed(at) => Act::CancelDelayed {
                 card: s.delayed_card(t, at).to_owned(),
                 about: (s.delayed()[Into::<usize>::into(at)].info.object)
+                    .map(|object| obj(object.slot)),
+            },
+            Opt::EndEffect(at) => Act::EndEffect {
+                card: s.effect_card(t, at).to_owned(),
+                on: (s.effects()[Into::<usize>::into(at)].affected.as_object())
                     .map(|object| obj(object.slot)),
             },
             Opt::PlotTop(slot) => Act::PlotTop { card: obj(slot) },

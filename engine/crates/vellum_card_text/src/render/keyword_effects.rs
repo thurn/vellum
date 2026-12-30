@@ -100,6 +100,7 @@ impl Ctx {
             KeywordEffect::IgnoreThis => {
                 vec!["that player ignores this effect until end of turn".to_owned()]
             }
+            KeywordEffect::MayPayToEnd(rule) => vec![super::rules::steps::paid_to_end(rule)],
             KeywordEffect::Fabricate { count, .. } => {
                 vec![super::abilities::fabricate_choice(count)]
             }

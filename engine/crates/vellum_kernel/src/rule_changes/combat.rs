@@ -622,6 +622,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::EchoCostZero
         | Governed::LandDuringCascade
         | Governed::Ignored
+        | Governed::EndedFor(_)
         | Governed::CantCauseDiscardOrSacrifice
         | Governed::CantCauseSacrifice
         | Governed::CantBeTargetedByOpponents(_)

@@ -380,6 +380,7 @@ impl Ctx {
             | Governed::EchoCostZero
             | Governed::LandDuringCascade
             | Governed::Ignored
+            | Governed::EndedFor(_)
             | Governed::CantCauseDiscardOrSacrifice
             | Governed::CantCauseSacrifice
             | Governed::CantBeTargetedByOpponents(_)

@@ -217,6 +217,7 @@ fn swap_seats(scenario: &mut Scenario) {
             | Action::Companion { player }
             | Action::PlotTop { player, .. }
             | Action::CancelDelayed { player, .. }
+            | Action::EndEffect { player, .. }
             | Action::PayLifeForMana { player, .. }
             | Action::Concede { player } => *player = other_seat(*player),
             Action::Answer { player, pick, .. } => {

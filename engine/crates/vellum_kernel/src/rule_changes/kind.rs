@@ -832,6 +832,10 @@ pub enum RuleKind {
     /// are sacrificed (see CR 601.2f). Only a static ability makes it. Asked of the permanents that
     /// say it as an ability is offered and as its activation begins.
     AbilityCostPart,
+    /// A player may pay a cost to end the effect on the permanent this is on that began with it (see
+    /// CR 116.2c). Only a resolving effect starts it, with the seat of that player as its number
+    /// ([`crate::State::let_latest_be_ended`]).
+    EndedFor,
 }
 
 impl RuleKind {
@@ -839,5 +843,5 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AbilityCostPart as usize + 1;
+    pub(super) const COUNT: usize = Self::EndedFor as usize + 1;
 }

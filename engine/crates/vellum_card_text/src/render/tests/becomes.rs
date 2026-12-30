@@ -273,6 +273,39 @@ fn an_enchantment_becomes_an_aura_with_the_enchant_ability_it_grants_itself() {
     );
 }
 
+#[test]
+fn a_creature_that_loses_the_ability_and_becomes_an_aura_says_so_of_this_ability() {
+    static LEECH: [Ability; 1] = [
+        Ability::activated(crate::Cost::mana(crate::mana::mana("{1}")))
+            .target(&TargetSpec::creature())
+            .effect(&sequence(&[
+                modify(
+                    this(),
+                    crate::phrases::LOSES_THIS_AND_BECOMES_AURA,
+                    Duration::Indefinite,
+                ),
+                attach(this(), target()),
+                Effect::Keyword(&crate::KeywordEffect::MayPayToEnd(
+                    &crate::RuleChange::ended_for(crate::mana::mana("{2}")),
+                )),
+            ])),
+    ];
+    static ENCHANT: [Ability; 1] = [Ability::spell().target(&TargetSpec::creature())];
+    let face = Face::EMPTY
+        .types(Types::CREATURE)
+        .abilities(&LEECH)
+        .grants(&ENCHANT);
+    let faces = Box::leak(Box::new([face]));
+    let text = render(Box::leak(Box::new(one_face("Test Leech", faces))));
+    assert!(
+        text.contains(
+            "This creature loses this ability and becomes an Aura enchantment with enchant \
+             creature. Attach it to target creature. You may pay {2} to end this effect."
+        ),
+        "{text}"
+    );
+}
+
 /// Dance of the Skywise.
 #[test]
 fn a_creature_that_becomes_two_other_types_keeps_its_color_and_size_in_one_phrase() {

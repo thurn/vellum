@@ -14,6 +14,7 @@ pub(super) fn names_card(action: Action, def: &CardDef) -> bool {
         | Action::TurnFaceUp { card, .. }
         | Action::PlotTop { card, .. }
         | Action::CancelDelayed { card, .. }
+        | Action::EndEffect { card, .. }
         | Action::Unlock { card, .. } => is(def, card),
         _ => false,
     }
@@ -72,6 +73,7 @@ pub(super) fn label(action: Action, def: &CardDef, top: Option<&str>) -> Option<
         },
         Action::TurnFaceUp { card: c, .. } if card(c) => "turn face up".to_owned(),
         Action::CancelDelayed { card: c, .. } if card(c) => "pay to stop its trigger".to_owned(),
+        Action::EndEffect { card: c, .. } if card(c) => "pay to end its effect".to_owned(),
         Action::PlotTop { card: c, .. } if card(c) => "plot from the library".to_owned(),
         Action::Unlock { card: c, door, .. } if card(c) => format!("unlock {door}"),
         // A face-down partner the position holds beside the card (`with_face_down_partner`).

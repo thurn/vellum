@@ -352,6 +352,11 @@ pub(crate) enum ActionDef {
         player: Seat,
         card: &'static str,
     },
+    EndEffect {
+        #[serde(serialize_with = "seat")]
+        player: Seat,
+        card: &'static str,
+    },
     PayLifeForMana {
         #[serde(serialize_with = "seat")]
         player: Seat,

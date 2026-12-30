@@ -8,6 +8,7 @@ pub(crate) mod commander_color;
 pub(crate) mod companion;
 pub mod designations;
 pub(crate) mod dungeon;
+pub(crate) mod end_effect;
 pub mod ending;
 pub(crate) mod ignoring;
 pub(crate) mod leave;

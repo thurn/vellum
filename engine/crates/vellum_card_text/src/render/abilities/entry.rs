@@ -85,6 +85,7 @@ impl Ctx {
             | KeywordEffect::TurnFaceDownAs(..)
             | KeywordEffect::CopyKeywordCounters { .. }
             | KeywordEffect::IgnoreThis
+            | KeywordEffect::MayPayToEnd(_)
             | KeywordEffect::ReturnFaceDown(_)
             | KeywordEffect::ReturnFaceDownUnder(..)
             | KeywordEffect::ReturnFaceDownLand { .. }

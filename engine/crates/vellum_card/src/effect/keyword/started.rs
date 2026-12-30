@@ -13,6 +13,8 @@ impl KeywordEffect {
             &crate::DETAINED
         } else if let KeywordEffect::IgnoreThis = self {
             core::slice::from_ref(&crate::IGNORED)
+        } else if let KeywordEffect::MayPayToEnd(rule) = self {
+            core::slice::from_ref(rule)
         } else if let KeywordEffect::ExtraTurn(extra) = self {
             core::slice::from_ref(extra.rule)
         } else if let KeywordEffect::NextSpellMayFlash(next) = self {

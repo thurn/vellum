@@ -132,6 +132,15 @@ impl<L: Layout> Relayout for Pending<L> {
                 delayed: index::<M>(Into::<usize>::into(delayed)),
                 remaining,
             },
+            &Pending::EndEffectPayment {
+                player,
+                effect,
+                remaining,
+            } => Pending::EndEffectPayment {
+                player,
+                effect: index::<M>(Into::<usize>::into(effect)),
+                remaining,
+            },
             &Pending::UnlockingDoor {
                 player,
                 slot: s,

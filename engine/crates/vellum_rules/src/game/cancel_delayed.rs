@@ -50,12 +50,26 @@ fn may_stop<L: Layout>(
     d: &DelayedTrigger<L>,
 ) -> Result<bool, Full> {
     match cost(t, d) {
-        Some(cost) if payer(s, d) == Some(player) => {
-            let paying = payment::Paying::NOTHING;
-            payment::payable(s, t, player, cost, Bitboard::EMPTY, paying)
-        }
+        Some(cost) if payer(s, d) == Some(player) => payable(s, t, player, cost),
         _ => Ok(false),
     }
+}
+
+/// Whether `player` can pay `cost` for a special action that ends or stops something.
+pub(super) fn payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost,
+) -> Result<bool, Full> {
+    payment::payable(
+        s,
+        t,
+        player,
+        cost,
+        Bitboard::EMPTY,
+        payment::Paying::NOTHING,
+    )
 }
 
 /// Appends to `player`'s priority options each delayed ability that they can pay to stop
@@ -130,7 +144,21 @@ pub(crate) fn begin<L: Layout>(
 ) -> Result<(), Full> {
     s.give_priority(player);
     let stopped = s.delayed()[Into::<usize>::into(at)];
-    let mut cost = cost(t, &stopped).expect("the action is offered only for one that has a cost");
+    let cost = cost(t, &stopped).expect("the action is offered only for one that has a cost");
+    let remaining = pay_at_once(s, t, sink, player, cost)?;
+    go_on(s, player, &stopped, remaining);
+    Ok(())
+}
+
+/// Pays the `cost` of a special action by the one payment plan there is, and returns what is still
+/// to pay: all of it where `player` is to be asked how.
+pub(super) fn pay_at_once<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    cost: ManaCost,
+) -> Result<ManaCost, Full> {
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let paying = payment::Paying::NOTHING;
@@ -141,11 +169,10 @@ pub(crate) fn begin<L: Layout>(
             && !crate::turn::stops::asks_payment(s, player)
         {
             face_down::pay_plan(s, t, sink, player, as_paid, plan, paying)?;
-            cost = ManaCost::NONE;
+            return Ok(ManaCost::NONE);
         }
     }
-    go_on(s, player, &stopped, cost);
-    Ok(())
+    Ok(cost)
 }
 
 /// The question of paying for the special action.

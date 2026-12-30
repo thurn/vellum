@@ -251,8 +251,23 @@ impl Ctx {
                 } | Effect::Tap(Objects::This)
             )
         };
-        if previous.is_some_and(on_this)
-            && on_this(current)
+        // "This creature loses this ability and becomes an Aura enchantment with enchant creature.
+        // Attach it to target creature."
+        let attaches_what_it_became = matches!(
+            (previous, current),
+            (
+                Some(Effect::Modify {
+                    objects: Objects::This,
+                    modifications: [Modification::LoseAbility(_), ..],
+                    ..
+                }),
+                Effect::Attach {
+                    objects: Objects::This,
+                    ..
+                }
+            )
+        );
+        if (attaches_what_it_became || previous.is_some_and(on_this) && on_this(current))
             && !self.mentioned.iter().any(|&said| said)
         {
             self.it_next.set(true);
