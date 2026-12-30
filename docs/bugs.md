@@ -214,6 +214,7 @@ was not found and fixed in the same session. Newest first.
   stale. It now refreshes them first. Found by the first scenario of the new
   code. Guard: the debug assertion that reported it, which every scenario of
   `library/turn_up_events.rs` that turns a permanent up now reaches.
+
 - A Dog given unleash by Tesak, Judith's Hellhound stopped the game with a panic
   as blockers were declared. Unleash's second ability is a rule change with a
   condition ("can't block as long as it has a +1/+1 counter on it"), and
