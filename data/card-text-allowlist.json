@@ -11826,9 +11826,7 @@
     "missing": [
       "choice"
     ],
-    "extra": [
-      "chosen"
-    ]
+    "extra": []
   },
   "Scarscale Ritual": {
     "reason": "wording",
