@@ -38,6 +38,7 @@ was not found and fixed in the same session. Newest first.
   answered no for every `ChoiceEffect`, so nothing expected the question. It now
   names the two draw offers. No guard: a new `ChoiceEffect` that draws must
   still be added there by hand, because its match has one arm for them all.
+
 - The game table refused Hall of Gemstone, so no game with it could start. The
   table lists by hand the changes to mana that a resolving effect may make, and
   the new `ManaChange::ChosenColorInstead` was missing from the list. Guard: the
@@ -137,11 +138,12 @@ was not found and fixed in the same session. Newest first.
   the card landed. Guard: the scenario "The mode is chosen, then an X that only
   white mana pays for" in the card file.
 
-- A static ability that gave control to anyone but its own controller would
-  have left the creature with that controller: as layer 2 applied, `apply::settle`
-  replaced the listed player with "you". Found while writing Fealty to the Realm,
-  whose creature stayed put when the crown moved to a third player. Guard: the
-  three-player Fealty to the Realm scenario in `library/monarch.rs`.
+- A static ability that gave control to anyone but its own controller would have
+  left the creature with that controller: as layer 2 applied, `apply::settle`
+  replaced the listed player with "you". Found while writing Fealty to the
+  Realm, whose creature stayed put when the crown moved to a third player.
+  Guard: the three-player Fealty to the Realm scenario in `library/monarch.rs`.
+
 - A static ability that gave control to anyone but its own controller would have
   left the creature with that controller: as layer 2 applied, `apply::settle`
   replaced the listed player with "you". Found while writing Fealty to the
