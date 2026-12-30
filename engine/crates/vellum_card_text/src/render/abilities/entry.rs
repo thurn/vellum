@@ -487,50 +487,36 @@ impl Ctx {
     }
 }
 
-/// The permanents whose counters `face` removes as it enters
-/// ([`crate::EntryAction::RemoveAllCounters`]), in the plural for its prompt: "artifacts, creatures,
-/// and enchantments". `None` for a face that removes none.
-pub fn render_uncountered(face: &crate::Face) -> Option<String> {
-    let filter = face.abilities.iter().find_map(|ability| {
+/// The permanents that `face` acts on as it enters, in the plural for its prompt. These are those
+/// whose counters it removes ([`crate::EntryAction::RemoveAllCounters`]), "artifacts, creatures,
+/// and enchantments", or those it devours ([`crate::Replacement::devour`]), "Foods". `None` for
+/// any other face, and for devour of creatures or artifacts, whose prompt a card type's count
+/// names.
+pub fn render_entry_nouns(face: &crate::Face) -> Option<String> {
+    let (action, filter) = face.abilities.iter().find_map(|ability| {
         if let Rewrite::ForEach {
-            action: crate::EntryAction::RemoveAllCounters,
+            action:
+                action @ (crate::EntryAction::RemoveAllCounters
+                | crate::EntryAction::Sacrifice
+                | crate::EntryAction::SacrificeForThatMany),
             filter,
             ..
         } = ability.replacement()?.rewrite
         {
-            Some(*filter)
+            Some((action, *filter))
         } else {
             None
         }
     })?;
     let mut ctx = Ctx::bare(crate::ability::AbilityKind::Replacement);
-    Some(ctx.uncountered_nouns(filter))
-}
-
-/// The permanents `face` devours as it enters, in the plural for its prompt, "Foods": only for
-/// devour of a quality that is neither creatures nor artifacts
-/// ([`crate::Replacement::devour`]), whose prompt a card type's count can't name.
-pub fn render_devoured_quality(face: &crate::Face) -> Option<String> {
-    let filter = face.abilities.iter().find_map(|ability| {
-        if let Rewrite::ForEach {
-            action: crate::EntryAction::Sacrifice | crate::EntryAction::SacrificeForThatMany,
-            filter,
-            ..
-        } = ability.replacement()?.rewrite
-        {
-            Some(*filter)
-        } else {
-            None
-        }
-    })?;
-    if matches!(
+    if let crate::EntryAction::RemoveAllCounters = action {
+        return Some(ctx.uncountered_nouns(filter));
+    }
+    (!matches!(
         filter,
         Filter::Types(crate::Types::CREATURE | crate::Types::ARTIFACT)
-    ) {
-        return None;
-    }
-    let mut ctx = Ctx::bare(crate::ability::AbilityKind::Replacement);
-    Some(ctx.devoured_nouns(&filter).1)
+    ))
+    .then(|| ctx.devoured_nouns(&filter).1)
 }
 
 /// The cards of which `face` discards any number as it enters

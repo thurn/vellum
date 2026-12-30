@@ -296,7 +296,7 @@ pub(super) fn any_number_what<L: Layout>(
     if d.prompt.removes_all_counters() {
         let slot = d.about.sole()?;
         let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
-        return vellum_card_text::render_uncountered(face);
+        return vellum_card_text::render_entry_nouns(face);
     }
     let any_number = d.kind == DecisionKind::ChooseUpTo
         && matches!(
@@ -320,7 +320,7 @@ fn devoured_quality<L: Layout>(
     }
     let slot = d.about.sole()?;
     let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
-    vellum_card_text::render_devoured_quality(face)
+    vellum_card_text::render_entry_nouns(face)
 }
 
 /// The cards that the permanent `d` is about discards any number of as it enters, "creature cards"
