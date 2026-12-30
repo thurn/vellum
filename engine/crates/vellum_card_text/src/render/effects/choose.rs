@@ -7,7 +7,7 @@ use super::super::filters::Kind;
 use super::super::words::{list, number, types as type_words, with_article};
 use crate::Cost;
 use crate::characteristics::Types;
-use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players};
+use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players, Recipients};
 use crate::filter::Filter;
 use vellum_card::KeepEffect;
 
@@ -574,6 +574,29 @@ impl Ctx {
         accept: &'static Effect,
         decline: &'static Effect,
     ) -> Vec<String> {
+        // "... unless that creature's controller has ~ deal that much damage to them."
+        if let (
+            Players::ControllerOf(_),
+            &Effect::DealDamage {
+                to: Recipients::Players(Players::ThatPlayer),
+                amount,
+            },
+            &Effect::DealDamage {
+                to: Recipients::Permanents(_),
+                amount: declined,
+            },
+        ) = (players, accept, decline)
+            && amount == declined
+            && !matches!(amount, Amount::Fixed(_))
+        {
+            let mut clauses = self.effect(decline);
+            if let Some(last) = clauses.last_mut() {
+                last.push_str(
+                    " unless that creature's controller has ~ deal that much damage to them",
+                );
+            }
+            return clauses;
+        }
         let who = match players {
             Players::EachOpponent => "any opponent".to_owned(),
             Players::EachPlayer => "any player".to_owned(),

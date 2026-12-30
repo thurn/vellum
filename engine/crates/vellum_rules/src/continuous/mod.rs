@@ -270,9 +270,11 @@ pub(crate) fn instruction<L: Layout>(
     }
     // "Gain control of": each permanent's own effect, which says it has a new controller
     // (see CR 302.6).
-    if !control::change_control(run, permanents, modifications, (duration, holder))? {
+    let lasting = (duration, holder);
+    let Some(changed_hands) = control::change_control(run, permanents, modifications, lasting)?
+    else {
         return Ok(Outcome::NOTHING);
-    }
+    };
     // Each permanent's power and toughness change by its own numbers.
     if modifications
         .iter()
@@ -427,7 +429,12 @@ pub(crate) fn instruction<L: Layout>(
     if let Some(borrowed) = borrowed {
         borrowed_at_once::start(run, &borrowed, permanents, duration)?;
     }
-    Ok(Outcome::acted_on(run.state(), permanents.slots()))
+    let mut outcome = Outcome::acted_on(run.state(), permanents.slots());
+    // "When they do": a player who controlled them already has not gained control of anything.
+    if matches!(modifications, [Modification::ControlBy(_)]) && !changed_hands {
+        outcome.did = false;
+    }
+    Ok(outcome)
 }
 
 /// Records the layer results of a resolving group modifier in battlefield order.

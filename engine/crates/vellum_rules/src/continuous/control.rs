@@ -47,6 +47,7 @@ pub fn gain_control<L: Layout>(
         resolution.entry.controller(),
         (duration, None),
     )
+    .map(|_| ())
 }
 
 /// [`gain_control`] for `player`, whom the effect names: "target opponent gains control of
@@ -63,10 +64,10 @@ fn give_control<L: Layout>(
     permanent: Permanent<L>,
     player: Seat,
     (duration, holder): (Duration, Option<Permanent<L>>),
-) -> Result<(), Full> {
+) -> Result<bool, Full> {
     let object = permanent.into();
     if game.state.has_departures() && !game.state.players().contains(player) {
-        return Ok(());
+        return Ok(false);
     }
     // Taking the permanent before this one may have left the layer results out of date.
     layers::refresh(game.state, game.table, game.sink)?;
@@ -81,7 +82,7 @@ fn give_control<L: Layout>(
     // attack as it was (see CR 302.6): "unless the creature has been under its controller's
     // control continuously since their most recent turn began."
     if kept {
-        return Ok(());
+        return Ok(false);
     }
     game.state.set_summoning_sick(permanent, true);
     // See CR 702.30a: a permanent with echo now owes its echo cost to its new controller.
@@ -91,19 +92,21 @@ fn give_control<L: Layout>(
     if game.table.can(Capability::ReadsControlTurn) {
         game.state.remember_came_under_control(permanent.slot())?;
     }
-    game.settle(Event::GainControl { object, player })
+    game.settle(Event::GainControl { object, player })?;
+    Ok(true)
 }
 
 /// "Gain control of [permanents]" ([`Modification::Control`]) and "[player] gains control of
 /// [permanents]" ([`Modification::ControlBy`]), for each part of a resolving effect that says
-/// so. False when one names no player, as a target that has become illegal does, so the effect
-/// does nothing.
+/// so. `None` when one names no player, as a target that has become illegal does, so the effect
+/// does nothing. Otherwise whether any permanent came under a new controller.
 pub(crate) fn change_control<L: Layout>(
     run: &mut Run<'_, '_, L>,
     permanents: Permanents<L>,
     modifications: &[Modification],
     lasting: (Duration, Option<Permanent<L>>),
-) -> Result<bool, Full> {
+) -> Result<Option<bool>, Full> {
+    let mut changed_hands = false;
     for modification in modifications {
         let player = if let Modification::ControlBy(player) = modification {
             run.one(**player)
@@ -113,16 +116,16 @@ pub(crate) fn change_control<L: Layout>(
             continue;
         };
         let Some(player) = player else {
-            return Ok(false);
+            return Ok(None);
         };
         let mut left = permanents;
         while let Some(permanent) = run.state().next_permanent(&mut left) {
             let (game, resolution) = run.resolving();
-            give_control(game, resolution, permanent, player, lasting)?;
+            changed_hands |= give_control(game, resolution, permanent, player, lasting)?;
         }
         control_changes::changed(run.game())?;
     }
-    Ok(true)
+    Ok(Some(changed_hands))
 }
 
 /// [`ChoiceEffect::ControlAtRandom`](vellum_card::ChoiceEffect::ControlAtRandom): "for each
