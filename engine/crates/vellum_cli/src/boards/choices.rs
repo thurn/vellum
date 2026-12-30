@@ -17,8 +17,8 @@ use vellum_card_names::names::{
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
 use vellum_scenario::prelude::Player;
+use vellum_scenario::{Action, P0, P1, P2, P3, P4, P5, Permanent, Pick, Scenario};
 
 use super::shorthand::{AJANI_NACATL_AVENGER, ISLAND_, LANDS, MAP_TOKEN, PLAINS_};
 
