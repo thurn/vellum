@@ -236,7 +236,9 @@ impl Malformed {
             Malformed::CycledThis => {
                 "\"when you cycle this card\" works in the graveyard and in exile, as `Ability::when_cycled` writes it"
             }
-            Malformed::Expends => "an expend trigger's amount must be 1 or more",
+            Malformed::Expends => {
+                "the mana that an expend trigger or `Trigger::activates_spending` asks for must be 1 or more"
+            }
             Malformed::DealtAtLeast => {
                 "a trigger on being dealt N or more damage must say an N of 1 or more"
             }

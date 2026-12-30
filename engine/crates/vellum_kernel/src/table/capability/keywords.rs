@@ -209,7 +209,7 @@ fn loan_capabilities(lent: &Lent) -> Capabilities {
     Capability::Grants.bit()
         | Capability::GrantsMana.bit()
         | Capabilities::when(lent.which.triggered(), Capability::LendsTriggers)
-        | Capabilities::when(lent.which.any_color(), Capability::LentAnyColor)
+        | Capabilities::when(lent.which.spending().is_some(), Capability::LentAnyColor)
         | Capabilities::when(
             matches!(lent.from, LentFrom::LibraryTop(_)),
             Capability::LendsLibraryTop,

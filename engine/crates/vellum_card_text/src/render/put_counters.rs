@@ -27,6 +27,11 @@ impl Ctx {
                 "a permanent or player".to_owned(),
                 "that permanent or player".to_owned(),
             ),
+            // "On a creature or planeswalker you control or on yourself".
+            Some(Players::You) => (
+                format!("{} or on yourself", noun.indefinite(Kind::Permanent)),
+                "that permanent or player".to_owned(),
+            ),
             Some(_) => (
                 format!("{} or player", noun.indefinite(Kind::Permanent)),
                 format!("{} or player", noun.that_permanent()),

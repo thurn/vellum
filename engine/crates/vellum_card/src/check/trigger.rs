@@ -107,7 +107,10 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     if let Err(malformed) = super::triggering_power::check(trigger) {
         return Err(malformed);
     }
-    if matches!(trigger.event, TriggerEvent::Mana(ManaEvent::Expends(0))) {
+    if matches!(
+        trigger.event,
+        TriggerEvent::Mana(ManaEvent::Expends(0) | ManaEvent::ActivatesSpending(0))
+    ) {
         return Err(Malformed::Expends);
     }
     if matches!(trigger.event, TriggerEvent::IsDealtDamageAtLeast(0)) {

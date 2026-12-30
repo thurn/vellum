@@ -3,8 +3,28 @@
 use super::super::Ctx;
 use super::super::acts;
 use super::super::filters::Kind;
+use super::super::words::number;
 use crate::effect::Players;
 use crate::trigger::{ManaEvent, Subject, Trigger};
+
+/// "Whenever you activate an ability that isn't a mana ability by spending four or more mana to
+/// activate it", or of a delayed ability "when you next activate an ability that isn't a mana ability
+/// this turn by spending four or more mana to activate it" ([`ManaEvent::ActivatesSpending`]).
+fn activates_spending_text(trigger: &Trigger, n: u8, who: &str, third: bool) -> String {
+    let next = trigger.delayed && trigger.until.is_none();
+    let (when, next) = if next {
+        ("when", " next")
+    } else {
+        ("whenever", "")
+    };
+    let activate = if third { "activates" } else { "activate" };
+    let this_turn = if trigger.this_turn { " this turn" } else { "" };
+    let n = number(n);
+    format!(
+        "{when} {who}{next} {activate} an ability that isn't a mana ability{this_turn} by spending \
+         {n} or more mana to activate it"
+    )
+}
 
 impl Ctx {
     /// When a trigger on `event` triggers. `who` is the player, with whether they take a verb in the
@@ -21,6 +41,7 @@ impl Ctx {
             ManaEvent::PaidFromSubtype(subtype) => {
                 acts::paid_from_trigger_text(subtype, who, third)
             }
+            ManaEvent::ActivatesSpending(n) => activates_spending_text(trigger, n, who, third),
             ManaEvent::TappedForMana => self.tapped_for_mana_text(trigger, player_taps),
             ManaEvent::AbilityResolves => self.mana_ability_resolves_text(trigger),
         }

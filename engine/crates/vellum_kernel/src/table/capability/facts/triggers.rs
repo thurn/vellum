@@ -99,10 +99,14 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
         if acts.has(Act::ActivatesAbility)
             || acts.has(Act::ActivatesBySacrifice)
             || acts.has(Act::ActivatesLoyalty));
+    let spending = matches!(event, TriggerEvent::Mana(ManaEvent::ActivatesSpending(_)));
     Capabilities::when(
         matches!(event, TriggerEvent::AbilityTriggers { .. }),
         Capability::AbilityTriggers,
-    ) | Capabilities::when(activations, Capability::WatchesActivations)
+    ) | Capabilities::when(
+        activations || spending,
+        Capability::WatchesActivations,
+    ) | Capabilities::when(spending, Capability::CountsActivationMana)
         // The counters of a permanent that left before its ability was put on the stack are read
         // from its last-known information, which this second capability has the rules keep.
         | Capabilities::when(
@@ -178,15 +182,26 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
 /// Whether an ability of `def`, one it has or one it gives, triggers on what mana paid for
 /// ([`ManaEvent::PaidFromSubtype`]).
 pub(super) fn watches_payments(def: &vellum_card::CardDef) -> bool {
+    triggers_on(def, |event| {
+        matches!(event, TriggerEvent::Mana(ManaEvent::PaidFromSubtype(_)))
+    })
+}
+
+/// Whether an ability of `def`, one it has or one it gives, triggers on how much mana was spent to
+/// activate another ([`ManaEvent::ActivatesSpending`]).
+pub(super) fn counts_activation_mana(def: &vellum_card::CardDef) -> bool {
+    triggers_on(def, |event| {
+        matches!(event, TriggerEvent::Mana(ManaEvent::ActivatesSpending(_)))
+    })
+}
+
+/// Whether an ability of `def`, one it has or one it gives, triggers on an event that `asks`
+/// accepts.
+fn triggers_on(def: &vellum_card::CardDef, asks: impl Fn(TriggerEvent) -> bool) -> bool {
     (def.faces.iter())
         .flat_map(|face| face.abilities.iter().chain(face.grants))
         .filter_map(Ability::trigger)
-        .any(|trigger| {
-            matches!(
-                trigger.event,
-                TriggerEvent::Mana(ManaEvent::PaidFromSubtype(_))
-            )
-        })
+        .any(|trigger| trigger.events().any(|trigger| asks(trigger.event)))
 }
 
 /// What a trigger on casting a spell reads: the number of the cast this turn, and the name its

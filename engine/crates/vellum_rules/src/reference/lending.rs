@@ -270,7 +270,10 @@ fn is_lent(which: Lends, a: &Ability) -> bool {
             matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana) && !a.is_loyalty()
         }
         Lends::ActivatedNonMana => a.kind() == AbilityKind::Activated,
-        Lends::Activated | Lends::ActivatedOnceEachTurn | Lends::ActivatedAnyColor => {
+        Lends::Activated
+        | Lends::ActivatedOnceEachTurn
+        | Lends::ActivatedColorAsAny(_)
+        | Lends::ActivatedAnyColor => {
             matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana)
         }
         Lends::ActivatedAndTriggered => matches!(

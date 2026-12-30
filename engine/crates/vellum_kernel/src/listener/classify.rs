@@ -411,6 +411,9 @@ pub enum ClassifiedTrigger {
     /// A player casts a spell or activates an ability with mana from a permanent of the subtype
     /// ([`ManaEvent::PaidFromSubtype`]).
     PaidFrom(vellum_card::Subtype),
+    /// A player activates an ability by spending N or more mana
+    /// ([`ManaEvent::ActivatesSpending`]).
+    ActivatedSpending(u8),
     /// A player plays a land or casts a spell from one of some zones
     /// ([`TriggerEvent::PlaysFrom`]). It is indexed under a kind of its own, so that a game
     /// with no such trigger matches no cast or entry twice.
@@ -702,6 +705,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Acts(acts) => Self::Acted(acts),
             TriggerEvent::Mana(ManaEvent::Expends(n)) => Self::Expended(n),
             TriggerEvent::Mana(ManaEvent::PaidFromSubtype(from)) => Self::PaidFrom(from),
+            TriggerEvent::Mana(ManaEvent::ActivatesSpending(n)) => Self::ActivatedSpending(n),
             TriggerEvent::Mana(ManaEvent::TappedForMana) => Self::TappedForMana,
             TriggerEvent::Mana(ManaEvent::AbilityResolves) => Self::ManaAbilityResolved,
             TriggerEvent::ControlChanges { from } => Self::ControlChanged { from },
@@ -817,6 +821,7 @@ impl ClassifiedTrigger {
             Self::Acted(_)
             | Self::Expended(_)
             | Self::PaidFrom(_)
+            | Self::ActivatedSpending(_)
             | Self::MillsBatch
             | Self::VotingFinished => EventKind::Acted,
             Self::TappedForMana => EventKind::TappedForMana,

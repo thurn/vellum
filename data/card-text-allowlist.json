@@ -16500,6 +16500,16 @@
       "Jett Reno, Problem Solver: whenever ~ becomes tapped , [-surveil 1 .-] {+draw a card+} if its power is 4 or greater {+. otherwise+} , [-draw a card instead-] {+surveil 1+} ."
     ]
   },
+  "Bane, Lord of Darkness": {
+    "reason": "wording",
+    "note": "The renderer drops \"have you\"; the definition has the target opponent decide and Bane's controller draw the card. \"Toughness less than or equal to that creature's toughness\" is \"equal or lesser toughness\".",
+    "missing": [
+      "lesser"
+    ],
+    "extra": [
+      "most"
+    ]
+  },
   "Tell Me What You See": {
     "reason": "wording",
     "note": "The renderer drops \"have you\"; the definition has the target opponent decide and the enchantment's controller draw the card.",

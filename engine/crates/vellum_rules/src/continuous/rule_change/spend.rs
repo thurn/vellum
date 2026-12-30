@@ -4,7 +4,7 @@
 //! Implements: none. It reads the rule changes in force.
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_card::{Governed, ManaColor, ManaCost, Objects};
+use vellum_card::{Governed, LentSpending, ManaColor, ManaCost, Objects};
 
 use super::{maker_of, player_rules_of};
 use crate::filter::{self, Evaluate};
@@ -37,6 +37,18 @@ pub enum SpendsToActivate {
 }
 
 impl SpendsToActivate {
+    /// The wider of this and what the effect that lent the ability lets the player spend
+    /// ([`vellum_card::Lends::spending`]).
+    #[inline]
+    #[must_use]
+    pub(crate) fn or_lent(self, lent: Option<LentSpending>) -> Self {
+        match lent {
+            Some(LentSpending::AnyMana) => self.max(SpendsToActivate::AnyColor),
+            Some(LentSpending::Mana(color)) => self.max(SpendsToActivate::FromColor(color)),
+            None => self,
+        }
+    }
+
     /// Whether some symbol may be paid with mana of another kind.
     #[inline]
     #[must_use]
@@ -281,7 +293,7 @@ pub(crate) fn unpaid<N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
 
 /// How `player` may spend mana to activate `ability` of `slot`: under the rule changes in force
 /// ([`spends_to_activate`]), or as mana of any color where the ability was lent so
-/// ([`vellum_card::Lends::ActivatedAnyColor`]).
+/// ([`vellum_card::Lends::spending`]).
 #[inline]
 pub(crate) fn spends_on_ability<L: Layout>(
     s: &State<L>,
@@ -290,12 +302,7 @@ pub(crate) fn spends_on_ability<L: Layout>(
     slot: L::Slot,
     ability: vellum_card::ObjectAbility,
 ) -> SpendsToActivate {
-    let spends = spends_to_activate(s, t, player, slot);
-    if s.lent_any_color(t, ability) {
-        spends.max(SpendsToActivate::AnyColor)
-    } else {
-        spends
-    }
+    spends_to_activate(s, t, player, slot).or_lent(s.lent_spending(t, ability))
 }
 
 /// How `player` may spend mana to activate abilities of `source` under the rule changes in force:

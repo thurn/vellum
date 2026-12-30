@@ -4,7 +4,8 @@
 
 use super::Settled;
 use super::attached::attached_to_a;
-use vellum_card::{Comparison, Filter, Objects, PastFact, Stat, StatValue};
+use super::mentions::affected_mentions;
+use vellum_card::{Comparison, Filter, LayerSpec, Objects, PastFact, Stat, StatValue};
 
 /// Whether the layers can read `filter` of a permanent as they apply: it asks what the layers before
 /// have settled (its characteristics, its controller) or what none changes (whether it is tapped, its
@@ -14,11 +15,30 @@ pub fn read_by_the_layers(filter: Filter) -> bool {
     read_when(filter, Settled::Some)
 }
 
+/// Whether the effect of `spec` is on the permanents with a mana ability: "each creature you control
+/// with a mana ability gets +2/+2". Which those are is settled once layer 6 has applied, and the
+/// layers then make every ability readable ([`crate::derive::Rederive::settle_abilities`]).
+pub(crate) fn reads_mana_abilities(spec: &LayerSpec) -> bool {
+    affected_mentions(spec, mentions_mana_ability)
+}
+
+/// Whether some part of `filter` asks for a mana ability.
+fn mentions_mana_ability(filter: Filter) -> bool {
+    let mut found = false;
+    filter.walk(&mut |node| {
+        found |= matches!(node, vellum_card::Node::Filter(Filter::HasManaAbility));
+    });
+    found
+}
+
 /// [`read_by_the_layers`] for an effect that finds its set once `settled` is final.
 #[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
     match filter {
-        Filter::NoAbilities => matches!(settled, Settled::Keywords | Settled::BasePt),
+        // Layer 6 has given and taken every ability before layer 7 ([`reads_mana_abilities`]).
+        Filter::NoAbilities | Filter::HasManaAbility => {
+            matches!(settled, Settled::Keywords | Settled::BasePt)
+        }
         Filter::Keywords(_) | Filter::WithToxic => settled != Settled::Some,
         Filter::Stat {
             stat: Stat::BasePower | Stat::BaseToughness,
@@ -131,7 +151,6 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::HasUnearth | Filter::HasLevelUp | Filter::HasModular | Filter::HasFading | Filter::HasSuspend | Filter::CommanderKeyword(_)
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
-        | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::HasWarp
         | Filter::WasKicked

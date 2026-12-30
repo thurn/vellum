@@ -6,18 +6,23 @@
 //!
 //! [CR 106.3]: https://yawgatog.com/resources/magic-rules/#R1063
 //!
+//! And what triggers on an ability activated by spending some amount of mana
+//! ([`vellum_card::ManaEvent::ActivatesSpending`]).
+//!
 //! Implements: none. The mana module notes the marks, and others own casting and activating.
 
-use vellum_card::{Act, Subtype};
+use vellum_card::{Act, Acts};
 use vellum_kernel::Number as _;
+use vellum_kernel::listener::ClassifiedTrigger;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
+use super::subject::MatchSubject;
 use super::{MatchedEvent, TriggerInfo, match_built};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{EventKind, Sink};
-use crate::state::State;
+use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
 
 /// Matches `player` having cast a spell or activated an ability with mana that has each of `marks`,
@@ -76,14 +81,27 @@ fn match_marks<L: Layout>(
     Ok(())
 }
 
-/// Whether an ability that triggers on mana from a permanent of the subtype `from` fires on `act`
-/// of `player`, a payment with mana whose mark has the number `mark`, and with what.
+/// Whether an ability that triggers on what paid for something fires on `act` of `player`, and with
+/// what. One about mana from a permanent of a subtype asks for a payment with mana whose mark has the
+/// number `amount`. One about how much mana was spent to activate an ability asks for an activation
+/// that `spent` at least so much, and records the ability, which is on top of the stack and has its
+/// source in `object`.
 pub(super) fn fires<L: Layout>(
-    t: &GameTable,
-    from: Subtype,
-    (act, player, mark): (Act, Seat, L::Count),
+    subject: &MatchSubject<'_, L>,
+    classified: &ClassifiedTrigger,
+    (act, player, object): (Act, Seat, Option<ObjectRef<L>>),
+    (spent, amount): (L::Count, L::Count),
 ) -> Option<TriggerInfo<L>> {
-    let asked = t.mana_mark(ManaMark::Subtype(from))?;
-    (act == Act::PaysFromSubtype && mark == L::Count::from(asked))
+    if let ClassifiedTrigger::ActivatedSpending(n) = *classified {
+        return (Acts::ACTIVATIONS.has(act) && spent >= L::Count::from(n)).then(|| {
+            TriggerInfo::new(object, player, L::Count::ZERO)
+                .with_stack_entry(subject.state.stack().len() - 1)
+        });
+    }
+    let ClassifiedTrigger::PaidFrom(from) = *classified else {
+        return None;
+    };
+    let asked = subject.table.mana_mark(ManaMark::Subtype(from))?;
+    (act == Act::PaysFromSubtype && amount == L::Count::from(asked))
         .then(|| TriggerInfo::new(None, player, L::Count::ZERO))
 }

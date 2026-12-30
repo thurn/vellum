@@ -182,6 +182,7 @@ impl TriggerEvent {
                     | Self::Mana(
                         ManaEvent::Expends(_)
                             | ManaEvent::PaidFromSubtype(_)
+                            | ManaEvent::ActivatesSpending(_)
                             | ManaEvent::TappedForMana
                     )
                     // The player who tapped the permanent.

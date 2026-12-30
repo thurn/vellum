@@ -34,6 +34,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     split_draws::BY_CARD,
     former_attachments::BY_CARD,
     treasure_grants::BY_CARD,
+    lasting_permissions::BY_CARD,
     treasure_payments::BY_CARD,
     ability_costs::BY_CARD,
     crowned_and_consecrated::BY_CARD,

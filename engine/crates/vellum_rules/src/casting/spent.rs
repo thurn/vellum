@@ -10,6 +10,9 @@
 //! Modernity's "If exactly three colors of mana were spent to activate this ability". And the types
 //! of that mana, colorless among them, which `KeywordEffect::NoteManaSpent` notes: Jeweled Amulet.
 //!
+//! And how much mana was spent to activate an ability, which others trigger on
+//! (`ManaEvent::ActivatesSpending`): Dynaheir, Invoker Adept.
+//!
 //! Implements: none. Records the mana an activation spent and compares a mana cost with it.
 //!
 //! The record is kept only in a game with such a card ([`Capability::SpentOnX`]), only for an
@@ -127,6 +130,7 @@ pub(super) fn record<L: Layout>(
                 Capability::ColorsSpent,
                 Capability::ManaSpent,
                 Capability::ManaSpentOnAnySpell,
+                Capability::CountsActivationMana,
             ])
         },
     ) && t
@@ -196,6 +200,18 @@ fn record_read<L: Layout>(
         }
         return Ok(());
     }
+    if t.can(Capability::CountsActivationMana)
+        && c.kind == CastKind::Activation
+        // A special action, such as foretelling a card, is no activated ability (see CR 116.2).
+        && !crate::game::special::is_special_action(s, t, entry)
+    {
+        let total = spent.iter().map(|&n| n.to_u64()).sum();
+        s.note_activation_mana(t, c.player, total)?;
+    }
+    let entry = s
+        .stack()
+        .last()
+        .expect("the spell or ability being paid for");
     if t.can(Capability::ColorsSpent)
         && c.kind == CastKind::Activation
         && let Some(ability) = entry.ability_in(t)

@@ -10,10 +10,55 @@ use crate::effect::{
     PutTo,
 };
 use crate::filter::Filter;
+use crate::{Duration, Modification, Subject};
 
 impl Ctx {
+    /// "Draw a card and reveal it. The creature gets +X/+X until end of turn and you lose X life,
+    /// where X is that card's mana value", of the equipped creature that attacks. Pact Weapon.
+    fn draw_and_reveal_for_x(&self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Draw {
+                player: Players::You,
+                count: Amount::Fixed(1),
+            },
+            Effect::Reveal(Objects::Those),
+            Effect::WithSavedCount(
+                Amount::ManaValue(Objects::Those),
+                Effect::Sequence(
+                    [
+                        Effect::Modify {
+                            objects: Objects::TriggeredOn,
+                            modifications,
+                            duration: Duration::EndOfTurn,
+                        },
+                        Effect::LoseLife {
+                            player: Players::You,
+                            amount: Amount::Carried,
+                        },
+                    ],
+                ),
+            ),
+        ] = effects
+        else {
+            return None;
+        };
+        let of_the_host = matches!(self.trigger?.subject, Subject::AttachedTo);
+        let raised = [Modification::plus_pt_by(&Amount::Carried, &Amount::Carried)];
+        (of_the_host && **modifications == raised).then(|| {
+            vec![
+                "draw a card and reveal it".to_owned(),
+                "the creature gets +X/+X until end of turn and you lose X life, where X is that \
+                 card's mana value"
+                    .to_owned(),
+            ]
+        })
+    }
+
     /// Reveal the card drawn and remove counters according to its mana value.
     pub(super) fn draw_and_reveal(&self, effects: &[Effect]) -> Option<Vec<String>> {
+        if let Some(clauses) = self.draw_and_reveal_for_x(effects) {
+            return Some(clauses);
+        }
         let [
             Effect::Draw {
                 player: Players::You,

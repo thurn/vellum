@@ -564,7 +564,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
                 .with_x(x)
                 .choosing(choice)
                 .adding(added.clone())
-                .with_lent_any_color(s.lent_any_color(t, ability))
+                .with_lent_spending(s.lent_spending(t, ability))
             });
             if let Some((_, action, chosen, most)) = substitute {
                 let words = s.ability_words(t, slot, ability);

@@ -4,7 +4,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::damage;
-use crate::trigger::{DamageTaker, PlayKind, Subject, Trigger, TriggerEvent};
+use crate::trigger::{DamageTaker, ManaEvent, PlayKind, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// The noun the trigger's event gives what it is about, before [`Ctx::triggered_on`]
@@ -42,7 +42,9 @@ impl Ctx {
             }
             TriggerEvent::AbilityTriggers { .. }
             | TriggerEvent::BecomesTargetOfBackupAbility
-            | TriggerEvent::AbilityTargetingOnly => "that ability",
+            | TriggerEvent::AbilityTargetingOnly
+            // "Copy that ability": the one a player activated.
+            | TriggerEvent::Mana(ManaEvent::ActivatesSpending(_)) => "that ability",
             TriggerEvent::Enters if self.names_equipment(trigger.subject) => "that Equipment",
             TriggerEvent::Casts if trigger.this_turn && !self.names_that_spell() => "it",
             TriggerEvent::Discards
@@ -203,7 +205,12 @@ impl Ctx {
             | TriggerEvent::RingTempts
             | TriggerEvent::UnlocksDoor
             | TriggerEvent::FullyUnlocksRoom
-            | TriggerEvent::Mana(_)
+            | TriggerEvent::Mana(
+                ManaEvent::Expends(_)
+                | ManaEvent::PaidFromSubtype(_)
+                | ManaEvent::TappedForMana
+                | ManaEvent::AbilityResolves,
+            )
             // "Whenever one or more counters are put on this creature, tap it."
             | TriggerEvent::CountersPut(_)
             | TriggerEvent::CountersPutOnAny(_)

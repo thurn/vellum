@@ -19,7 +19,7 @@ use super::mentions::{
     affected_mentions, mentions_attacking, mentions_block, mentions_counter, mentions_entered,
     mentions_library_top, mentions_tapped,
 };
-use super::{LifeThreshold, exiled_you_own, reads_counters, state_condition};
+use super::{LifeThreshold, exiled_you_own, reads_counters, reads_mana_abilities, state_condition};
 use linked::linked_inputs;
 pub(crate) use monarch::reads_monarch;
 use player_rules::player_rule_condition;
@@ -319,7 +319,8 @@ impl Inputs {
         if affected_mentions(spec, mentions_counter) {
             inputs = inputs.union(Inputs::ANY_COUNTERS);
         }
-        if affected_mentions(spec, mentions_library_top) {
+        // The top card of a library may lend a permanent a mana ability (`LentFrom::LibraryTop`).
+        if affected_mentions(spec, mentions_library_top) || reads_mana_abilities(spec) {
             inputs = inputs.union(Inputs::LIBRARY);
         }
         if reads_attackers(spec) {

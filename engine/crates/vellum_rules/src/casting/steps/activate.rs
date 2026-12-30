@@ -95,7 +95,7 @@ pub(crate) fn begin_activate<L: Layout>(
     // {0}, the player says later whether they pay {0}.
     let pays_nothing =
         rule_change::pays_nothing(s, t, player, slot, a) && !cost_choice::says_whether_free(a);
-    let lent_any_color = s.lent_any_color(t, ability);
+    let lent_spending = s.lent_spending(t, ability);
     rule_change::equip_begun(s, t, player, a)?;
     if !a.is_special_action() {
         crate::continuous::ability_cost::artifact_ability_begun(s, t, player, slot)?;
@@ -155,8 +155,8 @@ pub(crate) fn begin_activate<L: Layout>(
     if let Some(owed) = Owed::of(s, t, player, slot, a) {
         c.add_parts(owed.count());
     }
-    if lent_any_color {
-        c.set_lent_any_color();
+    if let Some(spending) = lent_spending {
+        c.lend_spending(spending);
     }
     if t.can(Capability::AbilityCostReduction) {
         lock_activation_changes(s, t, slot, a, &mut c)?;

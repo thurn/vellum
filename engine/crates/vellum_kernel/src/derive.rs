@@ -201,6 +201,30 @@ impl<L: Layout> Rederive<'_, L> {
         self.0.grant_rows().iter().any(|row| row.is_lent()) && self.lend_land_mana_of(t)
     }
 
+    /// Makes the abilities that layer 6 left each permanent readable as they will be once the
+    /// results are stored (see [CR 613.1f]), for the effects of layer 7 that ask for a mana ability
+    /// ([`State::has_mana_ability`]). [`Rederive::resume`] ends it, before the results are read as
+    /// anything but the abilities and what the layers before gave.
+    ///
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    #[cold]
+    #[inline(never)]
+    pub fn settle_abilities(&mut self, t: &crate::table::GameTable) {
+        self.0.flags.abilities_lost = true;
+        self.0.flags.mana_changed = ManaChanges::new(true, true);
+        if self.0.grant_rows().iter().any(|row| row.is_lent()) {
+            self.0.index_lent_abilities(t);
+            self.lend_land_mana_of(t);
+        }
+        self.0.flags.derived_dirty = false;
+    }
+
+    /// Goes on with the layers after [`Rederive::settle_abilities`]: the results are stale again
+    /// until they are stored.
+    pub fn resume(&mut self) {
+        self.0.flags.derived_dirty = true;
+    }
+
     #[cold]
     #[inline(never)]
     fn lend_land_mana_of(&mut self, t: &crate::table::GameTable) -> bool {

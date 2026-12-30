@@ -19,6 +19,9 @@ pub enum ManaEvent {
     /// "Whenever [whose] cast a spell or activate an ability, if mana from a [subtype] was spent to
     /// cast it or activate it" ([`Trigger::pays_with_mana_from`]).
     PaidFromSubtype(crate::Subtype),
+    /// "Whenever [whose] activate an ability that isn't a mana ability by spending N or more mana to
+    /// activate it" ([`Trigger::activates_spending`]).
+    ActivatesSpending(u8),
     /// "Whenever [whose] tap(s) [subject] for mana"
     /// ([CR 106.12a](https://yawgatog.com/resources/magic-rules/#R10612a),
     /// [CR 605.5a](https://yawgatog.com/resources/magic-rules/#R6055a)): a triggered ability
@@ -37,6 +40,27 @@ pub enum ManaEvent {
 }
 
 impl Trigger {
+    /// "Whenever [whose] activate an ability that isn't a mana ability by spending `n` or more mana
+    /// to activate it" ([`ManaEvent::ActivatesSpending`]), with `n` 1 or more (the card check
+    /// refuses 0). "That ability" is [`crate::Objects::TriggeredOn`]. Dynaheir, Invoker Adept.
+    ///
+    /// It triggers as the ability becomes activated, once its whole cost is paid ([CR 602.2b],
+    /// [CR 601.2h]), and counts the mana that was spent on it: the mana announced for {X} with the
+    /// rest, and neither what a reduction took off nor what was paid with life or by tapping
+    /// permanents. Mana spent on a mana ability that helped to pay was not spent to activate this
+    /// ability. A copy of an ability isn't activated ([CR 707.10]).
+    ///
+    /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+    /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    pub const fn activates_spending(whose: Players, n: u8) -> Trigger {
+        Trigger::of(
+            TriggerEvent::Mana(ManaEvent::ActivatesSpending(n)),
+            Subject::A(crate::Filter::Any),
+        )
+        .whose(whose)
+    }
+
     /// "Whenever [whose] tap(s) [subject] for mana" ([`ManaEvent::TappedForMana`]): a
     /// non-mana triggered ability that triggers when a `{T}` mana ability of `subject` resolves
     /// and produces mana ([CR 106.12a](https://yawgatog.com/resources/magic-rules/#R10612a),

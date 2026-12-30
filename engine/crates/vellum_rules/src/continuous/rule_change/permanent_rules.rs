@@ -50,9 +50,11 @@ fn said_to_be_hasty<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bo
     makers(s, t, RuleKind::ActivatesAsThoughHasty).any(|(maker, id, you)| {
         you == controller
             && matches!(t.rule(id).what, Governed::OfPermanents {
-                permanents: Objects::All { filter, .. },
+                permanents: permanents @ (Objects::All { filter, .. }
+                    | Objects::Other(&Objects::All { filter, .. })),
                 rule: PermanentRule::ActivateAsThoughHasty,
-            } if filter.matches(s, t, slot, you, &s.words_of(maker)))
+            } if (maker != slot || !matches!(permanents, Objects::Other(_)))
+                && filter.matches(s, t, slot, you, &s.words_of(maker)))
     })
 }
 

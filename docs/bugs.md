@@ -64,6 +64,7 @@ was not found and fixed in the same session. Newest first.
   review found it before any card asked from a static ability. Guard: none, as
   nothing ties a filter that reads a memo of the turn to the inputs that make
   layer results stale.
+
 - "Must attack with at least one creature each combat if able" (Seeker of
   Slaanesh) could force a player to pay to attack. With room for one attacker
   against one opponent, and a cost to attack the other, two creatures that can't

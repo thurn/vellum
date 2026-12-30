@@ -64,6 +64,9 @@ pub(super) enum Counted {
     /// The starting life total of that player, 20 or, in a Commander game, 40: "as long as your
     /// life total is greater than your starting life total".
     StartingLife,
+    /// A multiple of the life total of the controller of the permanent with the ability: "as long as
+    /// your life total is less than or equal to half your starting life total" compares twice it.
+    LifeTimes(u8),
     /// Another amount and a number more: "at least 10 greater than your starting life total".
     Plus(u8, &'static Amount),
     /// The unspent mana of the controller of the permanent with the ability, or of their
@@ -232,6 +235,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         Amount::Most(Players::EachOpponent, Amount::PlayerCounters(Players::You, kind)) => {
             Some(Counted::MostOpposingCounters(*kind))
         }
+        Amount::Times(times, Amount::Life(Players::You)) => Some(Counted::LifeTimes(*times)),
         Amount::StartingLife(Players::You) => Some(Counted::StartingLife),
         Amount::PlayersWho(..) => LifeThreshold::of(amount).map(Counted::AtLife),
         Amount::Plus(more, amount) => counted_plus(*more, amount),
