@@ -42,10 +42,7 @@ pub mod scenarios {
         // Ertai's trigger counters the opponent's Strip Mine ability, and they draw the card.
         Scenario::new("Ertai Resurrected counters an ability and its controller draws")
             .interaction(&[Card::StripMine])
-            .battlefield(
-                P0,
-                &[Card::Island, Card::Plains, Card::Swamp, Card::Island],
-            )
+            .battlefield(P0, &[Card::Island, Card::Plains, Card::Swamp, Card::Island])
             .hand(P0, &[Card::ErtaiResurrected])
             .battlefield(P1, &[Card::StripMine])
             .at(2, P1, TurnStep::PrecombatMain)

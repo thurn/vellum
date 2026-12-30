@@ -18,10 +18,12 @@ static BATTERY: CardDef = card(
     "Test Battery",
     &[Face {
         types: Types::ARTIFACT,
-        abilities: &[Ability::activated(Cost::of_parts(&[CostPart::discard(
-            Filter::Types(Types::LAND),
-        )]))
-        .effect(&gain_life(you(), 1))],
+        abilities: &[
+            Ability::activated(Cost::of_parts(&[CostPart::discard(Filter::Types(
+                Types::LAND,
+            ))]))
+            .effect(&gain_life(you(), 1)),
+        ],
         has_mana_cost: true,
         ..Face::EMPTY
     }],
