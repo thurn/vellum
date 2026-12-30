@@ -72,10 +72,12 @@ struct ScratchRoom {
     before_reclaim: u64,
     /// Free once the lint cache is gone, which a test moves as other files come and go.
     remaining: AtomicU64,
-    reader: Mutex<Option<File>>,
+    reader: Mutex<Option<Box<dyn Send>>>,
     /// How long the builds wait before the reader ends, if it does.
     reader_ends_after: Option<Duration>,
     paused: Mutex<Duration>,
+    /// The longest that the builds may wait.
+    longest: Duration,
     /// Each reading takes a second, and pauses advance by their requested duration.
     clock: Arc<FakeClock>,
 }
@@ -94,8 +96,8 @@ impl DiskRoom for ScratchRoom {
         let mut paused = self.paused.lock().unwrap();
         *paused += how_long;
         assert!(
-            *paused <= Duration::from_secs(30 + 240),
-            "cleanup kept waiting after a deferral of four minutes"
+            *paused <= self.longest,
+            "the build kept waiting after its reader should have ended"
         );
         self.clock.advance(how_long.as_secs_f64());
         if self.reader_ends_after.is_some_and(|after| *paused >= after)
@@ -145,7 +147,7 @@ impl RebasingGate {
         let reader = held.then(|| {
             let lock = crate::trees::command_lock(&build_tree.repo).unwrap();
             lock.lock_shared().unwrap();
-            lock
+            Box::new(lock) as Box<dyn Send>
         });
         let room = Arc::new(ScratchRoom {
             lint_cache,
@@ -154,6 +156,9 @@ impl RebasingGate {
             reader: Mutex::new(reader),
             reader_ends_after,
             paused: Mutex::default(),
+            longest: reader_ends_after
+                .unwrap_or_default()
+                .max(Duration::from_secs(30 + 240)),
             clock: build_tree.clock.clone(),
         });
         Self {
@@ -325,6 +330,37 @@ fn a_gate_waits_for_a_reader_that_outlasts_the_first_cleanup_wait() {
     assert!(records.iter().all(|record| record.verb != "disk-refusal"));
     let waits = f.waits();
     assert!(waits["land:tree-cleanup"].0 >= 90.0, "{waits:?}");
+}
+
+/// One gate used to report the build as not started when the landing's Clippy check used the
+/// checkout for more than 270 seconds, and the landing ran every check again.
+#[test]
+fn a_gate_waits_for_its_own_compiling_check_and_then_builds_in_the_same_attempt() {
+    let ends = Some(Duration::from_mins(15));
+    let f = RebasingGate::with_headroom(4_800_000_000, false, ends, 0);
+    let steps = Steps::new(f.room.clock.clone());
+    let work = Work {
+        session: Some(ignite_core::ids::SessionId::new("s-1").unwrap()),
+        ..Work::default()
+    };
+    let land = steps.begin(Kind::Verb("land".to_owned()), work);
+    land.attach_handle(&ignite_core::ids::Handle::new("L-2").unwrap());
+    let clippy = crate::checks::RunningAdapter::start(
+        &f.build_tree.repo,
+        "clippy",
+        "target/clippy",
+        land.clone(),
+    );
+    *f.room.reader.lock().unwrap() = Some(Box::new(clippy));
+
+    let gate = f.run();
+
+    assert!(gate.run.passed(), "{gate:?}");
+    assert_eq!(outcome(&gate.run, "rust:tests"), Outcome::Pass);
+    assert!(gate.run.build_failures.is_empty());
+    assert_eq!(f.world.launcher.commands("make").len(), 1);
+    let waits = f.waits();
+    assert!(waits["land:tree-cleanup"].0 >= 900.0, "{waits:?}");
 }
 
 #[test]

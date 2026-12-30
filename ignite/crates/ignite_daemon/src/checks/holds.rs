@@ -705,6 +705,47 @@ pub(crate) fn adapter(root: &Path, name: &str, own: &str) -> Products {
     held_for_test(root, name, &access, true)
 }
 
+/// An [`adapter`] of a verb, held on a thread of its own until this is dropped.
+#[cfg(test)]
+pub(crate) struct RunningAdapter {
+    ends: Option<std::sync::mpsc::Sender<()>>,
+    thread: Option<std::thread::JoinHandle<()>>,
+}
+
+#[cfg(test)]
+impl RunningAdapter {
+    pub(crate) fn start(
+        root: &Path,
+        name: &'static str,
+        own: &'static str,
+        verb: std::sync::Arc<crate::steps::Activity>,
+    ) -> Self {
+        let root = root.to_owned();
+        let (ends, ended) = std::sync::mpsc::channel::<()>();
+        let (holds, held) = std::sync::mpsc::channel();
+        let thread = std::thread::spawn(move || {
+            let _entered = verb.enter();
+            let _products = adapter(&root, name, own);
+            holds.send(()).unwrap();
+            // Fails once the sender is dropped.
+            let _ = ended.recv();
+        });
+        held.recv().unwrap();
+        Self {
+            ends: Some(ends),
+            thread: Some(thread),
+        }
+    }
+}
+
+#[cfg(test)]
+impl Drop for RunningAdapter {
+    fn drop(&mut self) {
+        self.ends.take();
+        let _ = self.thread.take().map(std::thread::JoinHandle::join);
+    }
+}
+
 #[cfg(test)]
 fn held_for_test(root: &Path, name: &str, access: &Access, current: bool) -> Products {
     let mut products = hold_build_products(

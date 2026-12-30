@@ -66,6 +66,12 @@ impl Record {
     fn name(&self) -> String {
         format!("{} {} ({})", self.verb, self.handle, self.what)
     }
+
+    /// Whether this is a check or a build, which ends by itself or at its hang limit. A raw
+    /// `ignite run` may be a program that someone keeps open.
+    fn ends(&self) -> bool {
+        self.verb != "run"
+    }
 }
 
 /// A record that stands until this is dropped.
@@ -172,16 +178,26 @@ fn write_record(
     Some(holding)
 }
 
-/// The commands that use `tree` for its outputs, such as `land L-1 (rust)`, joined by `and`.
-/// A cleanup of the tree waits for all of them. `None` when none left a record. The calling
-/// thread's own build is left out, because it may be what asks for the cleanup.
-pub(crate) fn users(tree: &Path) -> Option<String> {
+/// The commands that use a tree for its outputs.
+pub(crate) struct Users {
+    /// Their names, such as `land L-1 (rust)`, joined by `and`.
+    pub(crate) names: String,
+    /// Whether one of them is a check or a build.
+    pub(crate) working: bool,
+}
+
+/// The commands that use `tree` for its outputs. A cleanup of the tree waits for all of them.
+/// `None` when none left a record. The calling thread's own build is left out, because it may
+/// be what asks for the cleanup.
+pub(crate) fn users(tree: &Path) -> Option<Users> {
     let me = steps::current().and_then(|activity| activity.handle());
     let me = me.map(|handle| handle.to_string());
     let mut users = records(tree);
     users.retain(|record| !(record.builds && Some(&record.handle) == me.as_ref()));
-    let names = names(&users);
-    (!names.is_empty()).then(|| names.join(" and "))
+    (!users.is_empty()).then(|| Users {
+        names: names(&users).join(" and "),
+        working: users.iter().any(Record::ends),
+    })
 }
 
 fn names(records: &[Record]) -> Vec<String> {

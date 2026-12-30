@@ -546,6 +546,7 @@ impl Trees {
         let path = Path::new(&row.path);
         let legacy = Self::legacy_command(&self.lock(), path).cloned();
         let mut command = None;
+        let mut working = false;
         let blocker = if Seeding::involves(path) {
             "a build directory copy".to_owned()
         } else if let Some(run) = legacy {
@@ -554,11 +555,15 @@ impl Trees {
             let guard = try_exclusive(path)?;
             if guard.is_none() {
                 command = self.command_owner(path);
+                working = self
+                    .directory_holder(path)
+                    .is_some_and(|holder| holder.building);
             }
             // A check's record says which family holds the tree. Its processes do not.
             let users = guard.is_none().then(|| crate::build::holders::users(path));
             if let Some(users) = users.flatten() {
-                users
+                working |= users.working;
+                users.names
             } else if let Some(command) = &command {
                 command.description.clone()
             } else {
@@ -577,11 +582,14 @@ impl Trees {
         Ok(CleanupLock::Busy {
             reason: format!("{blocker} before cleaning build outputs in {tree}{lease_owner}"),
             progress: command.map(|command| command.progress),
+            working,
         })
     }
 
-    /// Waits until no command uses `tree`, for at most `limit` seconds, for a deferred build that
-    /// needs outputs there deleted. Holds nothing afterwards.
+    /// Waits until no command uses `tree`, for a deferred build that needs outputs there deleted.
+    /// Holds nothing afterwards. The wait lasts at most `limit` seconds beyond the last moment
+    /// when one of Ignite's own checks or builds used the tree: those end by themselves or at
+    /// their hang limit, and a gate needs their results before it can finish anyway.
     pub(crate) fn wait_for_readers(
         &self,
         tree: &TreeId,
@@ -596,7 +604,7 @@ impl Trees {
 
     /// Waits until an over-ceiling tree is safe to clean, naming the command in its way. Refuses
     /// after `limit` seconds, if there is one. The wait's text says whether the build is
-    /// `deferred`.
+    /// `deferred`, and the limit of a deferred build does not run during a check or a build.
     fn lock_for_cleanup(
         &self,
         tree: &TreeId,
@@ -619,8 +627,14 @@ impl Trees {
             }
             match self.probe_cleanup_lock(tree, row, &lease_owner)? {
                 CleanupLock::Acquired(guard) => return Ok(guard),
-                CleanupLock::Busy { reason, progress } => {
-                    if let Some(limit) = limit {
+                CleanupLock::Busy {
+                    reason,
+                    progress,
+                    working,
+                } => {
+                    if deferred && working {
+                        blocked_since = None;
+                    } else if let Some(limit) = limit {
                         let now = self.inner.clock.now();
                         let since = *blocked_since.get_or_insert(now);
                         if now.seconds_since(since) >= limit {
@@ -731,6 +745,8 @@ pub(in crate::trees) enum CleanupLock {
     Busy {
         reason: String,
         progress: Option<std::sync::Arc<crate::build::BuildProgress>>,
+        /// Whether one of Ignite's checks or builds uses the tree.
+        working: bool,
     },
 }
 

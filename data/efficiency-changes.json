@@ -1,5 +1,10 @@
 [
   {
+    "label": "A landing's build that is short of disk space waits for the checks and builds that use its checkout, where it gave up after 4.5 minutes and the landing ran its whole gate again. In a test with a Clippy check of 15 minutes, both checks pass in one gate attempt.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
+  },
+  {
     "label": "A cloud landing of an Ignite change keeps its first pass's build when the tip moves, unless a newer build pack saves compiling a crate. In a test of two passes over a change outside the build's inputs, the builds started fell from 2 to 1. Clippy no longer compiles Ignite again for a landed change to a check manifest.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"

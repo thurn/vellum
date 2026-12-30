@@ -1721,10 +1721,13 @@ Rules for trees:
   disk headroom, the build waits for the tree to clear before cleaning. A cloud
   container waits only when less than 5 GB would be free (see
   [Cloud workers](#cloud-workers)). If the tree is still busy there after 30
-  seconds, the build gives up its slot, room and outputs, waits up to four more
-  minutes for the commands to end, and asks for room once more. A landing that
-  holds the `staging` lease meanwhile frees it. The build is refused if the
-  commands outlast that wait or the disk is still too full. A process that only
+  seconds, the build gives up its slot, room and outputs, waits for the commands
+  to end, and asks for room again. A landing that holds the `staging` lease
+  meanwhile frees it. The wait lasts as long as one of Ignite's checks or builds
+  uses the tree, because those end by themselves or at their hang limit. Beside
+  any other command, such as `ignite run`, it lasts up to four minutes, and the
+  build is refused if the command outlasts it. The build is also refused if the
+  disk is still too full once the commands have ended. A process that only
   waits on Ignite does not count as using it: an `ignite` client inside the
   tree, its ancestors, the other processes of its command line (its process
   group), and the same for the caller of the command that needs the cleanup. A

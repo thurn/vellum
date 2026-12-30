@@ -6,9 +6,14 @@
 //! a check with 4.8 GB free, reported 90 checks without a verdict, and lost a pass of 93 minutes.
 //!
 //! So a refusal says whether a reader caused it ([`Refusal::Busy`]). Such a build gives up its
-//! slot, room and outputs, so that other builds and checks go on. It waits until the reader ends,
-//! for at most [`READER_WAIT_S`], and asks for room once more. A shortage that outlasts the
-//! reader, or a reader that outlasts the wait, refuses the build as before.
+//! slot, room and outputs, so that other builds and checks go on. It waits until the reader ends
+//! and asks for room again. A shortage that outlasts the reader refuses the build.
+//!
+//! When the reader is one of Ignite's checks or builds, the wait lasts as long as that does. The
+//! wait used to end after [`READER_WAIT_S`] in every case: on December 30, 2026 a landing's
+//! Clippy check used the checkout for longer than that, so the build of Ignite's tests was
+//! refused, and the landing lost a pass for which it had waited 1,473 seconds. Any other reader,
+//! such as a program left open in the checkout, still refuses the build after that time.
 //!
 //! A landing that holds the `staging` lease for its checks frees it when it sees the wait
 //! ([`awaits_reader`]), because no other landing should wait for a reader in this checkout.
@@ -24,9 +29,13 @@ use super::super::flight::FlightGuard;
 use super::super::{BuildManager, NOT_STARTED, Plan};
 use super::PreparedBuild;
 
-/// How long a deferred build waits for the readers of its checkout: no longer than a landing may
-/// hold the `staging` lease.
+/// How long a deferred build waits for readers of its checkout that are not checks or builds: no
+/// longer than a landing may hold the `staging` lease.
 const READER_WAIT_S: f64 = TURN_LIMIT_S;
+
+/// How many times one build may be deferred. Another check can start to use the checkout after
+/// one reader has ended and before the build has cleaned it.
+const DEFERRALS: u8 = 3;
 
 /// Starts the text of a deferred build's wait. The text also reaches the landing's own process,
 /// which has no other sign that a build is deferred.
@@ -93,23 +102,39 @@ impl fmt::Display for Refusal {
 impl BuildManager {
     /// Prepares the build of `plan`, which holds none of its outputs, as
     /// [`BuildManager::prepare_space`] does. When a reader of the checkout is in the way, the
-    /// build stands aside until the reader ends and then asks once more.
+    /// build stands aside until the reader ends and then asks again, up to [`DEFERRALS`] times.
     pub(in crate::build) fn prepare_or_defer(
         &self,
         plan: &Plan,
         guard: &FlightGuard<'_>,
         stopped: &dyn Fn() -> bool,
     ) -> Result<Option<PreparedBuild>, BuildResult> {
-        let refusal = match self.try_space(plan, guard, stopped) {
-            Err(refusal @ Refusal::Busy { .. }) => refusal,
-            other => return self.admitted(plan, other),
-        };
+        for _ in 0..DEFERRALS {
+            match self.try_space(plan, guard, stopped) {
+                Err(refusal @ Refusal::Busy { .. }) => {
+                    self.wait_aside(plan, guard, refusal, stopped)?;
+                }
+                other => return self.admitted(plan, other),
+            }
+        }
+        self.prepare_space(plan, guard, stopped)
+    }
+
+    /// Gives up what the build of `plan` holds until the readers that caused `refusal` have ended
+    /// and it is the build's turn for its outputs again.
+    fn wait_aside(
+        &self,
+        plan: &Plan,
+        guard: &FlightGuard<'_>,
+        refusal: Refusal,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<(), BuildResult> {
         let trees = self
             .tree_control
             .get()
             .and_then(crate::trees::TreeBuildControl::trees);
         let Some(trees) = trees else {
-            return self.admitted(plan, Err(refusal));
+            return self.admitted(plan, Err(refusal)).map(drop);
         };
         let (tree, product) = (&plan.request.tree, &plan.request.product);
         eprintln!("ignite: {product} in {tree} is deferred until a reader ends: {refusal}");
@@ -133,7 +158,6 @@ impl BuildManager {
             return Err(self.failure(product, &text));
         }
         // Another build may have taken the outputs meanwhile.
-        self.wait_for_turn(plan, guard, stopped)?;
-        self.prepare_space(plan, guard, stopped)
+        self.wait_for_turn(plan, guard, stopped)
     }
 }
