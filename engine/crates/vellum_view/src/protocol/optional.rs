@@ -77,6 +77,7 @@ pub(super) fn does(ability: &Ability) -> Option<Does> {
         return Some(Does::AnteTopCard);
     }
     match *only_optional_effect(ability)? {
+        Effect::Keyword(&KeywordEffect::Convert(_)) => Some(Does::Convert),
         Effect::AddCounters {
             objects: Objects::This,
             count: Amount::Fixed(_),

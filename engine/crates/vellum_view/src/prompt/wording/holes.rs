@@ -106,6 +106,8 @@ pub enum Does {
     AnyNumber,
     /// The question offers a transform in place, for a cost or for nothing.
     Transform,
+    /// The question offers to convert a permanent in place.
+    Convert,
     /// A station cost that can tap a creature which stations with another number than its power.
     StationNotByPower,
     /// A spell is being cast for creatures with a total power, any of its caster's.

@@ -2376,6 +2376,7 @@ control-magic/s-creature-cant-attack-until-its-new-controllers-turn-0
 control-magic/s-stolen-dandn-is-sacrificed-when-its-new-controller-has-no-island
 control-magic/the-creature-returns-when-control-magic-leaves
 control-magic/when-control-magic-leaves-in-a-shared-game-dandn-returns-to-the-player-who-cast-it
+conversion-duplicate-trigger
 converter-choose
 converter-exiled
 converter-may-exile
@@ -10224,6 +10225,9 @@ waxing-moon/it-transforms-a-werewolf-you-control
 waxing-moon/it-transforms-a-werewolf-you-control-0
 waxing-moon/with-no-target-creatures-gain-trample-until-end-of-turn
 ways-adventure
+ways-cast-converted
+ways-cast-converted-offer
+ways-cast-converted-only
 ways-channel-reduced
 ways-class
 ways-daze

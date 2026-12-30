@@ -55,6 +55,10 @@ const CASTS: &[Scenario] = &[
             advance_to(3, TurnStep::Upkeep),
             ME.creature(SCOUT, true),
         ]),
+    Scenario::new("a card is cast converted when both faces are affordable")
+        .battlefield(P0, &[PLAINS, ISLAND, ISLAND])
+        .hand(P0, &[ALLY])
+        .actions(&[CAST_CONVERTED, Resolve, ME.controls(SCOUT, 1)]),
     Scenario::new("a card is cast converted from a graveyard that it may be cast from")
         .interaction(&[names::MULDROTHA_THE_GRAVETIDE])
         .battlefield(P0, &[names::MULDROTHA_THE_GRAVETIDE, PLAINS, ISLAND])

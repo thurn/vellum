@@ -433,6 +433,29 @@ const FIRST_FRIEND: Scenario = Scenario::setup()
     )
     .battlefield(P1, &[COURSER, BEARS]);
 
+const VINCENT_ATTACKS: &[Scenario] =
+    &[
+        Scenario::new("an attacker may transform while keeping its counters and place in combat")
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(names::VINCENT_VALENTINE).counters(CounterKind::PlusOne, 1),
+                    Permanent::new(BEARS),
+                ],
+            )
+            .battlefield(P1, &[COURSER])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(names::VINCENT_VALENTINE),
+                ME.attacks_with(BEARS),
+                ME.yes(),
+                ME.tapped(names::GALIAN_BEAST, 1),
+                ME.counters(names::GALIAN_BEAST, CounterKind::PlusOne, 1),
+                ME.tapped(BEARS, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -444,4 +467,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SORCERESS, COPY_OF_THE_BACK_FACE),
     (COURT_MAGE, DISCARDED_BY_EACH_PLAYER),
     (ZENOS, WAITS_FOR_THE_CHOSEN),
+    (names::VINCENT_VALENTINE, VINCENT_ATTACKS),
 ];

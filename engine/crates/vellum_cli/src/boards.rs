@@ -7,6 +7,7 @@ mod behold;
 mod choices;
 mod combat;
 mod commander;
+mod conversion;
 mod copies;
 mod costs;
 mod designations;
@@ -38,6 +39,7 @@ pub use self::script::{Scripted, Shared, lock};
 pub const BOARDS: &[&[Scenario]] = &[
     combat::COMBAT,
     commander::COMMANDER,
+    conversion::CONVERSION,
     stack::STACK,
     saga::SAGA,
     reconfigure::RECONFIGURE,
