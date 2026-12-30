@@ -40,6 +40,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, Table};
 use crate::state::{Derived, State};
 use crate::table::{Capability, FaceFacts, GameTable};
+use vellum_kernel::CardId;
 use vellum_kernel::mana_memory::REMEMBERED_MANA;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -384,6 +385,10 @@ impl<L: Layout> Sources<L> {
         };
         let alternatives = t.can(Capability::SacrificeAlternative);
         let scan = SourceScan::new(s, t, player, paying);
+        let card_name = |key: crate::query::DefinitionKey<L::Card>| {
+            let card = L::Card::try_from_index(key.index()).expect("the source has a card index");
+            t.def(card).name
+        };
         let mut restricted_slots: L::Queue<_, 16> = Default::default();
         let mut twins = false;
         let mut any_costly = false;
@@ -564,7 +569,10 @@ impl<L: Layout> Sources<L> {
                 let c = &mut classes.as_mut_slice()[i];
                 c.members.insert(slot);
                 c.count += u8::try_from(stack).expect("`has_room` bounds the count");
-                c.least = c.least.min(s.definition(slot).key());
+                let card = s.definition(slot).key();
+                if card_name(card) < card_name(c.least) {
+                    c.least = card;
+                }
             } else {
                 let mut members = Bitboard::EMPTY;
                 members.insert(slot);
@@ -609,12 +617,11 @@ impl<L: Layout> Sources<L> {
         if let Some(watched) = watched {
             watched::rank_first(out.classes.as_mut_slice(), watched);
         }
-        // Classes of one rank by card, never by slot, which the game's randomness chose as it
-        // dealt the cards to their slots: by the least card of each, as a class may hold
-        // several, such as Islands and a modal double-faced card's land face.
+        // A class may hold several cards that make the same mana. Sort by its first
+        // name so the order in which the table registered the decks cannot choose a plan.
         out.classes
             .as_mut_slice()
-            .sort_by_key(|c| (c.rank, c.least));
+            .sort_by_key(|c| (c.rank, card_name(c.least)));
         if out.restricted || twins {
             link_twins(out.classes.as_mut_slice());
         }
