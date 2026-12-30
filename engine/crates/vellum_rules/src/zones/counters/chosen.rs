@@ -4,7 +4,7 @@
 //! Implements: none. The questions are those of CR 608.2d, the moves those of CR 122.5 and the
 //! counters those of CR 122.1.
 
-use vellum_card::{CounterChoice, Objects, Players, Prompt, Purpose};
+use vellum_card::{Objects, Players, Prompt, Purpose};
 use vellum_kernel::Number as _;
 use vellum_kernel::reference::Permanent;
 
@@ -20,32 +20,6 @@ use crate::replacement::event::CounterAction;
 use crate::state::CounterKind;
 use crate::zones::tokens::stack::split_one;
 
-/// The instructions of [`CounterChoice`] that this module carries out.
-#[cold]
-#[inline(never)]
-pub(crate) fn instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    choice: CounterChoice,
-) -> Result<Outcome<L>, Stop> {
-    let Some(you) = run.one(Players::You) else {
-        return Ok(Outcome::NOTHING);
-    };
-    match choice {
-        CounterChoice::MoveChosenCounters { from, to, one } => move_chosen(run, you, from, to, one),
-        CounterChoice::SpreadChosenKind {
-            from,
-            to,
-            absent_only,
-        } => spread(run, you, from, to, absent_only),
-        CounterChoice::SubstituteEachKind {
-            among,
-            onto,
-            instead,
-        } => substitute(run, you, among, onto, instead),
-        _ => unreachable!("the interpreter sends the other choices elsewhere"),
-    }
-}
-
 /// Whether the permanent in `slot` can be given a counter of `kind`.
 fn can_get<L: Layout>(run: &mut Run<'_, '_, L>, slot: L::Slot, kind: CounterKind) -> bool {
     let game = run.game();
@@ -58,15 +32,20 @@ fn first<L: Layout>(run: &mut Run<'_, '_, L>, objects: Objects) -> Option<Perman
     run.state().next_permanent(&mut named)
 }
 
+/// [`CounterChoice::MoveChosenCounters`](vellum_card::CounterChoice::MoveChosenCounters):
 /// "Move a counter from [from] onto [to]" with `one`, else any number of them (see CR 122.5 and
 /// CR 608.2d).
-fn move_chosen<L: Layout>(
+#[cold]
+#[inline(never)]
+pub(crate) fn move_chosen<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    you: Seat,
     from: Objects,
     to: Objects,
     one: bool,
 ) -> Result<Outcome<L>, Stop> {
+    let Some(you) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
     let Some(onto) = first(run, to) else {
         return Ok(Outcome::NOTHING);
     };
@@ -200,15 +179,20 @@ fn put_together<L: Layout>(
     Ok(put)
 }
 
+/// [`CounterChoice::SpreadChosenKind`](vellum_card::CounterChoice::SpreadChosenKind):
 /// "Choose a counter on [from]. Put a counter of that kind on each other [to]" (see CR 608.2d).
 /// The counter is chosen first, and only then is it asked which of `to` lack its kind.
-fn spread<L: Layout>(
+#[cold]
+#[inline(never)]
+pub(crate) fn spread<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    you: Seat,
     from: Objects,
     to: Objects,
     absent_only: bool,
 ) -> Result<Outcome<L>, Stop> {
+    let Some(you) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
     let having = run.permanents(from).slots();
     let state = run.state();
     let having = having.filter(|slot| any::on(state, slot, None) > 0);
@@ -256,15 +240,20 @@ fn spread<L: Layout>(
     Ok(Outcome::of(given, put)?)
 }
 
+/// [`CounterChoice::SubstituteEachKind`](vellum_card::CounterChoice::SubstituteEachKind):
 /// "For each kind of counter on [among], you may put your choice of [an `instead` counter] or a
 /// counter of that kind on [onto]" (see CR 608.2d). The kinds are read once, as this applies.
-fn substitute<L: Layout>(
+#[cold]
+#[inline(never)]
+pub(crate) fn substitute<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    you: Seat,
     among: Objects,
     onto: Objects,
     instead: CounterKind,
 ) -> Result<Outcome<L>, Stop> {
+    let Some(you) = run.one(Players::You) else {
+        return Ok(Outcome::NOTHING);
+    };
     let Some(onto) = first(run, onto) else {
         return Ok(Outcome::NOTHING);
     };
