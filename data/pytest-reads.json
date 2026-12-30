@@ -359,6 +359,7 @@
       "tools/src/vellum_tools/client/type_literals.py"
     ],
     "tools/tests/test_client_source.py": [
+      "Cargo.toml",
       "rust-toolchain.toml"
     ],
     "tools/tests/test_client_spec.py": [
@@ -395,8 +396,6 @@
       "tools/src/vellum_tools/ignite/clippy_iteration.py",
       "tools/src/vellum_tools/ignite/gate_targets.py",
       "tools/src/vellum_tools/ignite/rust.py",
-      "tools/src/vellum_tools/paths.py",
-      "tools/src/vellum_tools/system.py",
       "tools/src/vellum_tools/workspace.py"
     ],
     "tools/tests/test_cloud_report.py": [

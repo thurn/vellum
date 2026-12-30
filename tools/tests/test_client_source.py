@@ -4,13 +4,28 @@ import shutil
 import subprocess
 import sys
 import threading
+import tomllib
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from vellum_tools import count_build, paths
 from vellum_tools.client import counts, gpu, source
+
+
+def test_sources_hold_every_workspace_member() -> None:
+    """Cargo loads every member's manifest, so a member left out of a guest's copy of the
+    sources stops every build there."""
+    manifest = tomllib.loads((paths.REPO / "Cargo.toml").read_text(encoding="utf-8"))
+    for sent in (source.SOURCES, count_build.COUNT_SOURCES):
+        missing = [
+            member
+            for member in manifest["workspace"]["members"]
+            if not any(member.startswith(f"{root}/") for root in sent)
+        ]
+        assert not missing
 
 
 def test_sources_lists_the_files_the_builds_read(

@@ -115,6 +115,9 @@ needs = ["python-env"]
 # failed them. These two variants run in the gate, outside the budget, for such an edit; the
 # family's other tests keep their scores.
 #
+# So does the test that the sources sent to a guest hold every workspace member, which an edit to
+# that `Cargo.toml` can break: a new top-level member directory stopped the Linux startup count.
+#
 # So do the tests of the translator that turns Phase's card data into card definitions. Most of
 # them are hours old and have no record, so they score too low for the budget: on December 24,
 # 2026 a change that seven of them failed with landed at 12:35 AM Pacific, and two later
@@ -139,6 +142,7 @@ inputs = [
 
 [family.pytest.gate_inputs]
 "pytest:tools/tests/test_client_profiles.py::test_native_profiles_relink" = ["Cargo.toml"]
+"pytest:tools/tests/test_client_source.py::test_sources_hold_every_workspace_member" = ["Cargo.toml"]
 "pytest:tools/tests/test_draft" = [
   "data/phase-data.json",
   "tools/src/vellum_tools/draft*.py",
