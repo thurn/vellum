@@ -108,7 +108,7 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
     (directory / "demo/rules/build.rs").unlink()
     (tmp_path / "data").mkdir()
     (tmp_path / "data/modules.json").write_text(
-        '{"legacy_built_in":[],"core":["demo"],"main_menu":[],"on_by_default":[],'
+        '{"legacy_built_in":[],"core":[],"main_menu":[],"on_by_default":[],'
         '"switched_off":[]}'
     )
     modules.commands.run_cargo(["cargo", "generate-lockfile", "--offline"], tmp_path, None)

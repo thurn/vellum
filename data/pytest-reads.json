@@ -703,6 +703,7 @@
       "rust-toolchain.toml"
     ],
     "tools/tests/test_module_replay.py": [
+      "Cargo.lock",
       "ignite/checks/modules.toml",
       "rust-toolchain.toml",
       "tools/src/vellum_tools/modules"
