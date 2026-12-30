@@ -5975,5 +5975,10 @@
     "label": "An express landing keys a passing Markdown check on `uv --version` and the lock file instead of running `uv run --project tools mdformat --version`, so each pass no longer discovers and syncs the tools project a second time: a cold pass starts 3 programs for that check instead of 4, and a pass that reuses it starts 1 instead of 2.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A card edit compiles 31 functions in the card registry instead of 53: listing abilities and gathering the scenario tables moved to crates that the edit does not compile again.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
