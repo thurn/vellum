@@ -114,18 +114,50 @@ fn the_python_families_block_only_changes_to_what_they_read() {
     assert!(manifest.families["pyre"].family.early);
 }
 
+/// The packages of Ignite's workspace that `filterset` cannot select a test from, for a
+/// filterset that is a union of terms which each start by naming one binary. Panics on any
+/// other term, since that term could select from every package.
+fn packages_no_term_names(filterset: &str) -> Vec<String> {
+    let mut depth = 0i32;
+    let terms = filterset.split(|c: char| {
+        depth += i32::from(c == '(') - i32::from(c == ')');
+        depth == 0 && c == '|'
+    });
+    let named: Vec<&str> = terms
+        .map(|term| {
+            term.trim_start_matches('(')
+                .strip_prefix("binary_id(=")
+                .and_then(|rest| rest.split([':', ')']).next())
+                .unwrap_or_else(|| panic!("`{term}` does not start with `binary_id(=`"))
+        })
+        .collect();
+    let mut left_out: Vec<String> = ignite_core::test_files::read_dir("ignite/crates")
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|package| !named.contains(&package.as_str()))
+        .collect();
+    left_out.sort();
+    left_out
+}
+
 /// `listing_excludes` lets a gate skip a listing without running its filterset, so the two must
-/// name the same packages: a filterset that leaves whole packages out writes them first, as
-/// `!(package(a)|package(b))`.
+/// name the same packages. A filterset leaves whole packages out in one of two ways: it writes
+/// them first, as `!(package(a)|package(b))`, or it selects only the binaries that it names.
 #[test]
 fn listing_excludes_names_the_packages_each_filterset_leaves_out() {
     for (name, declared) in &manifests().families {
         let family = &declared.family;
         let list = family.list.as_deref().unwrap_or_default();
-        let left_out: Vec<&str> = list
-            .split_once(" -E !(package(")
-            .and_then(|(_, rest)| rest.split_once("))"))
-            .map_or_default(|(group, _)| group.split(")|package(").collect());
+        let left_out: Vec<String> = match list.split_once(" -E !(package(") {
+            Some((_, rest)) => rest
+                .split_once("))")
+                .map_or_default(|(group, _)| group.split(")|package(").map(Into::into).collect()),
+            None if family.listing_excludes.is_empty() => Vec::new(),
+            None => {
+                let (_, filterset) = list.split_once(" -E ").expect(name);
+                packages_no_term_names(filterset)
+            }
+        };
         assert_eq!(family.listing_excludes, left_out, "{name}");
     }
 }
