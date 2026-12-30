@@ -10,16 +10,20 @@
 //! [`super::progress`]). It was once taken from the time between the handle's start and the
 //! run's, so every landing reported the 1 to 5 seconds that its verb process took to start.
 //!
-//! A cloud session's landing also posts each pass that ended without landing as a comment on
-//! its ticket. On 2026-12-18 a cloud landing gated 11 times in 6 hours without landing, and its
-//! reply, the only place that said why, never came: the fleet saw only passing records. The
-//! comments let the vizier and the delivery patrol read why a landing is still running.
+//! A cloud session's landing comments on its ticket during long release queue waits and after
+//! each pass that ends without landing. On 2026-12-18 a cloud landing gated 11 times in 6 hours
+//! without landing, and its reply, the only place that said why, never came: the fleet saw only
+//! passing records. The comments show why a landing is still running.
+
+use std::sync::Arc;
+use std::thread;
 
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::tickets::{BatchRequest, Operation};
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::TrainId;
+use ignite_core::traits::Hub;
 use serde_json::{Value, json};
 
 use super::env::LandGate;
@@ -53,7 +57,7 @@ pub(super) struct Timeline {
     pass_began: Option<Timestamp>,
     /// Each pass that ended without landing: its seconds and why it ended.
     ended: Vec<(f64, String)>,
-    /// The ticket that a cloud session's landing comments on as each pass ends.
+    /// The ticket that a cloud session's landing posts progress to.
     ticket: Option<TicketId>,
     /// How the landing judges the change, which each comment names: [`Mode::ExactTip`] or
     /// [`Mode::ByVerdict`].
@@ -68,6 +72,30 @@ pub(super) struct Timeline {
     queued_s: f64,
     /// What to add to the comment on the pass running now when it waited in that queue first.
     queued: String,
+}
+
+struct Comment {
+    hub: Arc<dyn Hub>,
+    ticket: TicketId,
+    text: String,
+}
+
+impl Comment {
+    fn post(self) {
+        let request = BatchRequest {
+            preconditions: Vec::new(),
+            ops: vec![Operation::Comment {
+                id: self.ticket.to_string(),
+                text: self.text,
+            }],
+        };
+        if let Err(error) = self.hub.batch(&request) {
+            eprintln!(
+                "ignite: landing progress for {} was not posted: {error}",
+                self.ticket
+            );
+        }
+    }
 }
 
 /// How a landing judges its change, as its pass comments say. On 2026-12-22 the comments of
@@ -222,12 +250,28 @@ impl Timeline {
             }
             let seconds = now.seconds_since(began).max(0.0);
             self.ended.push((seconds, cause.to_owned()));
-            self.post(ctx, seconds, cause, &longest(began));
+            self.post_pass(ctx, seconds, cause, &longest(began));
         }
         self.pass_began = Some(now);
         self.turn.clear();
         self.queued.clear();
         self.checked = None;
+    }
+
+    /// Reports the current wait without updating the completed queue time.
+    pub(super) fn waiting_in_queue(&self, ctx: &Context, seconds: f64, step: &str) {
+        let Some(comment) = self.comment(ctx, |handle| {
+            format!("Landing{handle} has waited {seconds:.0} s in {step}.")
+        }) else {
+            return;
+        };
+        // A slow comment request could otherwise keep the landing from renewing its queue place.
+        if let Err(error) = thread::Builder::new()
+            .name("ignite-queue-progress".to_owned())
+            .spawn(|| comment.post())
+        {
+            eprintln!("ignite: could not start the release queue progress report: {error}");
+        }
     }
 
     /// The pass running now first waited `seconds` in the release queue, for the landings
@@ -277,46 +321,45 @@ impl Timeline {
             format!(", without a turn, because {why} and a turn lasts at most {limit_s:.0} s");
     }
 
-    /// Posts the pass that just ended as a comment on the ticket, from a cloud session only: a
-    /// fleet machine's landing shows in `ignite status`, and a cloud session's does not.
-    fn post(&self, ctx: &Context, seconds: f64, cause: &str, steps: &str) {
-        let Some(ticket) = self
+    /// Prepares a progress comment for a cloud session. Fleet landings show in `ignite status`.
+    fn comment(&self, ctx: &Context, describe: impl FnOnce(&str) -> String) -> Option<Comment> {
+        let ticket = self
             .ticket
             .as_ref()
-            .filter(|_| super::publish::is_cloud(ctx))
-        else {
-            return;
-        };
+            .filter(|_| super::publish::is_cloud(ctx))?;
         let handle = steps::current()
             .and_then(|activity| activity.handle())
             .map_or_else(String::new, |handle| format!(" ({handle})"));
+        Some(Comment {
+            hub: ctx.hub.clone(),
+            ticket: ticket.clone(),
+            text: describe(&handle),
+        })
+    }
+
+    /// Posts the pass that just ended as a comment on the ticket.
+    fn post_pass(&self, ctx: &Context, seconds: f64, cause: &str, steps: &str) {
         let pass = self.ended.len();
-        let text = format!(
-            "Landing{handle} pass {pass} ({}{}{}) took {seconds:.0} s and ended without landing: \
-             {cause}. {}{}Pass {} starts now.",
-            self.mode.words(),
-            self.turn,
-            self.queued,
-            self.checked
-                .map_or_else(String::new, |(reused, ran)| format!(
-                    "It reused {reused} check results and ran {ran} checks. "
-                )),
-            if steps.is_empty() {
-                String::new()
-            } else {
-                format!("Its longest steps outside checks and waits: {steps}. ")
-            },
-            pass + 1
-        );
-        let request = BatchRequest {
-            preconditions: Vec::new(),
-            ops: vec![Operation::Comment {
-                id: ticket.to_string(),
-                text,
-            }],
-        };
-        if let Err(error) = ctx.hub.batch(&request) {
-            eprintln!("ignite: landing pass {pass} of {ticket} was not posted: {error}");
+        if let Some(comment) = self.comment(ctx, |handle| {
+            format!(
+                "Landing{handle} pass {pass} ({}{}{}) took {seconds:.0} s and ended without landing: \
+                 {cause}. {}{}Pass {} starts now.",
+                self.mode.words(),
+                self.turn,
+                self.queued,
+                self.checked
+                    .map_or_else(String::new, |(reused, ran)| format!(
+                        "It reused {reused} check results and ran {ran} checks. "
+                    )),
+                if steps.is_empty() {
+                    String::new()
+                } else {
+                    format!("Its longest steps outside checks and waits: {steps}. ")
+                },
+                pass + 1
+            )
+        }) {
+            comment.post();
         }
     }
 

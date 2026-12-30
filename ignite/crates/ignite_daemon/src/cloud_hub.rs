@@ -488,8 +488,8 @@ fn local_only(what: &str) -> Error {
 }
 
 impl Hub for CloudHub {
-    /// One comment, the only batch a cloud session's daemon writes (`POST /cloud/v1/comments`):
-    /// a landing's account of each pass that ended without landing (see `land::timeline`).
+    /// One comment, the only batch a cloud session's daemon writes (`POST /cloud/v1/comments`).
+    /// These comments report a landing's progress (see `land::timeline`).
     fn batch(&self, request: &BatchRequest) -> Result<BatchReply> {
         match (request.preconditions.as_slice(), request.ops.as_slice()) {
             ([], [Operation::Comment { id, text }]) => self.post(

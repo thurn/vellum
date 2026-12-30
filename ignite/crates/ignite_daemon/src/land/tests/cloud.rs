@@ -4,13 +4,12 @@
 //! commit than the one the checkout holds, and the checkout must come back on the ticket's
 //! branch, clean.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use ignite_core::config::{Config, LandMode};
-use ignite_core::fakes::{FakeBuilds, FakeClock, FakeHub, FakeLauncher};
+use ignite_core::fakes::{FakeBuilds, FakeClock, FakeLauncher};
 use ignite_core::ids::{MachineId, SessionId, TreeId};
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::time::Timestamp;
@@ -85,35 +84,8 @@ impl Container {
         config.land.recheck_on_overlap = Vec::new();
         let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
         let hub = Arc::new(LeaseHub {
-            hub: FakeHub::default(),
-            pending_stack: Mutex::default(),
-            clock: clock.clone(),
-            gate_reader: Mutex::default(),
             regression_db: Mutex::new(Some(ignite_store::hub::open_in_memory().unwrap())),
-            comparison_db: Mutex::default(),
-            protection_db: Mutex::default(),
-            protection_asks: Mutex::default(),
-            leases: Mutex::new(HashMap::new()),
-            acquired: Mutex::default(),
-            position: Mutex::default(),
-            left: Mutex::default(),
-            released: Mutex::default(),
-            acquire_hook: Mutex::default(),
-            unanswered: Mutex::default(),
-            landed_down: AtomicBool::new(false),
-            landed_conflict: Mutex::new(None),
-            landed_attempts: Mutex::default(),
-            landing_regression_down: AtomicBool::new(false),
-            cloud_baselines: Mutex::new(None),
-            baseline_reports: Mutex::default(),
-            fleet_answer: Mutex::default(),
-            verifies_superseded: AtomicBool::new(false),
-            attribution_status_down: AtomicBool::new(false),
-            steal_after_acquire: AtomicBool::new(false),
-            moves_to: Mutex::new(None),
-            emergency_down: AtomicBool::new(false),
-            restored: Mutex::default(),
-            restore_conflicts: Mutex::default(),
+            ..LeaseHub::new(clock.clone())
         });
         let gate = Arc::new(CacheGate {
             checks,

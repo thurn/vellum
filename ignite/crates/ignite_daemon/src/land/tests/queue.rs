@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use ignite_core::config::LandMode;
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::leases::RELEASE_QUEUE;
-use ignite_core::protocol::tickets::{LeaseOp, LeaseReply};
+use ignite_core::protocol::tickets::{LeaseOp, LeaseReply, Operation};
 
 use super::protection::in_each_pause;
 use super::races::{CORE, IGNITE_B, cloud_ignite_change_with, comments, judged};
@@ -104,6 +104,69 @@ fn a_dead_holder_of_the_release_queue_is_waited_out_until_its_lease_expires() {
         reply.text
     );
     assert_eq!(world.hub.holder(RELEASE_QUEUE), None);
+}
+
+#[test]
+fn a_cloud_landing_reports_a_long_release_queue_wait_while_the_holder_is_live() {
+    let mut world = ignite_change();
+    let hub = world.hub.clone();
+    assert!(other_asks(&hub));
+    let (applied, posted) = mpsc::channel();
+    *hub.batch_applied.lock().unwrap() = Some(applied);
+    let posted = Mutex::new(posted);
+    in_each_pause(&mut world, move |n| {
+        // With ten-second pauses, renew at 100, 200 and 300 seconds to keep the holder live.
+        if matches!(n, 9 | 19 | 29) {
+            assert!(other_asks(&hub));
+        }
+        if matches!(n, 6 | 36) {
+            // The poll loop has reached the next pause even if the comment is still in flight.
+            posted.lock().unwrap().recv().unwrap();
+        }
+        if n == 36 {
+            assert_eq!(hub.holder(RELEASE_QUEUE).as_deref(), Some("m-2:t.9"));
+            let posted: Vec<_> = hub
+                .hub
+                .batches()
+                .into_iter()
+                .flat_map(|batch| batch.ops)
+                .filter_map(|op| match op {
+                    Operation::Comment { id, text } => Some((id, text)),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(posted.len(), 2, "{posted:?}");
+            for ((id, text), seconds) in posted.iter().zip([60, 360]) {
+                assert_eq!(id, "t.1");
+                assert!(
+                    text.contains(&format!(
+                        "has waited {seconds} s in the release queue, in which it is the turn of t.9"
+                    )),
+                    "{text}"
+                );
+            }
+            other_ends(&hub);
+        }
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(reply.json.unwrap()["landing"]["release_queue_s"], 370.0);
+}
+
+#[test]
+fn a_cloud_landing_posts_no_comment_for_a_short_release_queue_wait() {
+    let mut world = ignite_change();
+    let hub = world.hub.clone();
+    assert!(other_asks(&hub));
+    in_each_pause(&mut world, move |_| other_ends(&hub));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(comments(&world).is_empty());
+    assert_eq!(reply.json.unwrap()["landing"]["release_queue_s"], 10.0);
 }
 
 #[test]
