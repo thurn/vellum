@@ -6105,5 +6105,10 @@
     "label": "Landings that change Ignite's own source gate side by side again instead of going one after another. In the 6 hours to 10:33 AM Pacific on December 30, 2026, 25 of them took a median of 91 minutes, 1,668 minutes of it in the release queue, which let fewer through than arrived.",
     "metric": "ignite.gate-wait-seconds",
     "expect": "down"
+  },
+  {
+    "label": "A tip round's listings build the client's test programs before the engine's programs and the Rust tests, by a new `round_turn` of each product, instead of whichever asks first. In release trains 66, 68 and 69 the client's builds queued 11 to 18 minutes behind a nine-minute build of the engine's programs.",
+    "metric": "ignite.cycle-minutes",
+    "expect": "down"
   }
 ]

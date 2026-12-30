@@ -6678,6 +6678,17 @@ listing of `oracle` took the rest. A round's listings now let its builds go
 first. `client-boundary` also builds in `client/target/boundary`, a target and
 build directory of its own, so no test build waits for its `cargo check`.
 
+The listings also ask for their builds at once, so whichever thread came first
+took the shared `target`. In the first rounds of trains 66, 68 and 69 (December
+29 and 30) that was the build of the engine's programs, which ran for about nine
+minutes, and the builds of the Rust tests and the client queued 10 to 18 minutes
+behind it. A product may now set `round_turn`. A tip round's listings say which
+families are going to build before any of them asks, and a listing that needs a
+product with a later turn first waits, holding nothing, for the other families
+whose turns are all earlier and who write the same directories. The client's
+builds keep turn 0, the engine's programs have turn 1 and the Rust tests turn 2.
+A landing's listings ignore the turns.
+
 A round posts the passes of its early build checks when the listing ends,
 because only then does it know its obligations.
 
