@@ -4045,8 +4045,16 @@ The steps, in order:
    `[land] recheck_builds` off. A busy staging branch can advance several times
    during a replay build. A clean replay keeps the ticket's gate verdict and the
    release train checks the combined builds before promotion. Conflicts,
-   explicit replay checks and repairs still need resolution. With the setting
-   on, a replay onto any commit but the gated base also runs, in the landing
+   explicit replay checks and repairs still need resolution. It sets
+   `[land] recheck_shared_packages = ["clippy"]` instead: a replay runs the
+   Clippy check of each package in which both the change and the commits landed
+   since its gated base edit a file, if the gate judged Clippy. On December 30,
+   2026 two landings each added the same `match` arm to one package, and
+   `staging` did not compile for 56 minutes. A replay whose sides share no
+   package builds nothing and takes no landing tree. Two edits of different
+   packages that do not compile together are still left to the tip. The setting
+   takes families declared `builds = true` and has no effect when
+   `recheck_builds` is on. With `recheck_builds` on, a replay onto any commit but the gated base also runs, in the landing
    tree that built the most of their products, the checks of every family
    declared `builds = true` that the gate judged whose inputs both the change
    and the commits landed since its gated base touch. The gate compiled the

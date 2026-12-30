@@ -363,6 +363,55 @@ fn a_replay_recheck_runs_only_the_packages_both_sides_touch() {
     assert_eq!(runners, ["clippy:other"]);
 }
 
+/// `recheck_shared_packages` lints on the replay only the package that both sides edit, and not
+/// one that depends on it or reads another input that a landed commit changed.
+#[test]
+fn a_replay_of_shared_packages_runs_only_the_packages_both_sides_edit() {
+    let recheck = |change: &[&str], landed: &str| {
+        let mut world = clippy_world();
+        world.ctx.config.land.recheck_shared_packages = vec!["clippy".to_owned()];
+        write_workspace(&world, "pub fn leaf() -> i32 { 2 }\n", 'b');
+        let gate = ChecksGate {
+            checks: daemon(&world, memory(), trees(&world, change)),
+        };
+        let gate_tree = GateTree {
+            tree: TreeId::new("tree-01").unwrap(),
+            path: world.dir.clone(),
+        };
+        let sides = Sides {
+            change: change.iter().map(|path| (*path).to_owned()).collect(),
+            landed: vec![landed.to_owned()],
+            ..Sides::default()
+        };
+        let verdicts = gate.run_checks_and_families(
+            &world.ctx,
+            &gate_tree,
+            &[],
+            &["clippy".to_owned()],
+            Some(&sides),
+            &gate_options("replay"),
+        );
+        let ran: Vec<String> = verdicts.iter().map(|v| v.check.to_string()).collect();
+        (ran, clippy_builds(&world.builds.requests()))
+    };
+    let leaf = "rust/leaf/src/lib.rs";
+
+    let (ran, builds) = recheck(&[leaf], leaf);
+    assert_eq!(ran, ["clippy:leaf"]);
+    assert_eq!(builds, [vec!["leaf".to_owned()]]);
+
+    // An edit outside the packages, which every check reads, widens nothing.
+    let (ran, builds) = recheck(&[leaf, "rust/Cargo.toml"], leaf);
+    assert_eq!(ran, ["clippy:leaf"]);
+    assert_eq!(builds, [vec!["leaf".to_owned()]]);
+
+    for landed in ["rust/dep/src/lib.rs", "data/embedded.txt"] {
+        let (ran, builds) = recheck(&[leaf], landed);
+        assert!(ran.is_empty(), "{landed}: {ran:?}");
+        assert!(builds.is_empty(), "{landed}: {builds:?}");
+    }
+}
+
 /// A landing that lost the race for the tip gates again on the commits landed since. A check is
 /// run again only when those commits and the change both reach it: the others have the result of
 /// the pass before, or that of the tip.

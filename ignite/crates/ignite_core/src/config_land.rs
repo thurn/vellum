@@ -46,6 +46,13 @@ pub struct Land {
     /// of the tip.
     #[serde(default)]
     pub recheck_builds: bool,
+    /// In verdict mode with `recheck_builds` off, the families declared `builds = true` whose
+    /// checks run again on the replayed commit for each package that both the change and the
+    /// commits landed since its gated base edit. Two edits of one package can each compile alone
+    /// and not together, such as the same `match` arm added twice. A replay whose sides share no
+    /// package builds nothing and takes no landing tree.
+    #[serde(default)]
+    pub recheck_shared_packages: Vec<String>,
     /// In verdict mode, a base older than `max_base_age_hours` is kept when the ticket tree
     /// already holds a fresh verdict for it, so that the tree is not rebased and rebuilt for
     /// age alone. `false` rebases every aged base, as before.
@@ -72,6 +79,7 @@ impl Default for Land {
             max_base_age_hours: default_max_base_age_hours(),
             recheck_on_overlap: Vec::new(),
             recheck_builds: false,
+            recheck_shared_packages: Vec::new(),
             keep_aged_base_with_verdict: false,
             keep_base_on_sync: false,
             recheck_failures_first: default_recheck_failures_first(),
@@ -430,6 +438,7 @@ threshold = 0.004
         assert!((config.land.max_base_age_hours - 12.0).abs() < f64::EPSILON);
         assert!(config.land.recheck_on_overlap.is_empty());
         assert!(!config.land.recheck_builds);
+        assert!(config.land.recheck_shared_packages.is_empty());
         assert!(!config.land.keep_base_on_sync);
         assert!(config.land.recheck_failures_first);
         assert!(!config.revert.broken_build);

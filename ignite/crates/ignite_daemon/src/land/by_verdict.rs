@@ -57,7 +57,6 @@ use ignite_core::traits::{Error, Push};
 
 use super::args::LandArgs;
 use super::base::{MovedTip, partial_passed, without_failed_families};
-use super::both_sides::Sides;
 use super::env::{GateTree, TicketTree};
 use super::passes::Passed;
 use super::possibly_fixed::Doubted;
@@ -584,27 +583,9 @@ impl Landing {
             // The gate never compiled the change together with the commits landed since its
             // base, so a build family it judged runs again on the replay, where both touch it.
             // So do the checks the change names for its replay.
-            let families: &[String] = if gated_on == onto {
-                &[]
-            } else {
-                &replay_families
-            };
-            let sides = if families.is_empty() {
-                Sides::default()
-            } else {
-                let mut sides = Sides {
-                    change: ctx.git.changed(&onto, &replayed).map_err(io)?,
-                    landed: ctx.git.changed(&gated_on, &onto).map_err(io)?,
-                    ..Sides::default()
-                };
-                sides.compare_locks(
-                    ctx.git.as_ref(),
-                    &onto,
-                    (gated_on == at.onto).then_some(&at.head),
-                    &replayed,
-                );
-                sides
-            };
+            let (families, sides) = self
+                .replayed_builds(ctx, &replay_families, &gated_on, &at, (&onto, &replayed))
+                .map_err(io)?;
             // The gate passed the held checks on its own base only (see `held`).
             let rechecks_held = gated_on != onto;
             let recheck = recheck::Recheck {
@@ -613,8 +594,8 @@ impl Landing {
                 repairs: &repairs,
                 checks: &named,
                 left: &left_to_replay,
-                families,
-                tree_families: families,
+                families: &families,
+                tree_families: &families,
                 sides: &sides,
                 known: &[],
                 gated_on: &gated_on,

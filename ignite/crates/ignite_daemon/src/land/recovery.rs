@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use super::args::LandArgs;
+use super::both_sides::Sides;
 use super::by_verdict::Judged;
 use super::env::{CheckVerdict, GateTree};
 use super::replies::{is_conflict, refused_by, stopped};
@@ -200,10 +201,11 @@ impl Landing {
     }
 
     /// The families the verdict's gate judged that a replay runs again: with `[land]
-    /// recheck_builds`, those declared `builds = true`, and whatever that setting says, those
-    /// with checks that the change to `changed` names for its replay. A verdict once let a change that added an argument to
-    /// a kernel function land over a commit that added a call with the old arguments in
-    /// another crate: the gate had compiled only the change on its own base, and the replay
+    /// recheck_builds`, those declared `builds = true`, otherwise those of them that `[land]
+    /// recheck_shared_packages` names, and whatever these settings say, those with checks that
+    /// the change to `changed` names for its replay. A verdict once let a change that added an
+    /// argument to a kernel function land over a commit that added a call with the old arguments
+    /// in another crate: the gate had compiled only the change on its own base, and the replay
     /// onto the tip compiled nothing, so the tip stopped compiling until a tip round reverted
     /// the landing.
     pub(super) fn replay_families(
@@ -215,6 +217,8 @@ impl Landing {
         let mut again: BTreeSet<String> = BTreeSet::new();
         if ctx.config.land.recheck_builds {
             again.extend(self.gate.build_families().into_keys());
+        } else {
+            again.extend(self.shared_package_families(ctx));
         }
         again.extend(self.gate.replayed_gate_families(changed));
         let deferred = judged.deferred_builds();
@@ -227,6 +231,57 @@ impl Landing {
             .filter(|family| again.contains(*family) && !deferred.contains(*family))
             .cloned()
             .collect()
+    }
+
+    /// The `builds = true` families that `[land] recheck_shared_packages` names.
+    fn shared_package_families(&self, ctx: &Context) -> Vec<String> {
+        let named = &ctx.config.land.recheck_shared_packages;
+        if named.is_empty() {
+            return Vec::new();
+        }
+        let builds = self.gate.build_families();
+        named
+            .iter()
+            .filter(|family| builds.contains_key(*family))
+            .cloned()
+            .collect()
+    }
+
+    /// Of `families`, those that the replay `replayed` onto `onto` runs again, with what each
+    /// side of it edits. None do when the replay is onto the gated base. The families of
+    /// `recheck_shared_packages` are left out when no package holds edits of both sides, before
+    /// the landing waits for a tree to list them in.
+    pub(super) fn replayed_builds(
+        &self,
+        ctx: &Context,
+        families: &[String],
+        gated_on: &Commit,
+        at: &Rebased,
+        (onto, replayed): (&Commit, &Commit),
+    ) -> ignite_core::traits::Result<(Vec<String>, Sides)> {
+        if families.is_empty() || gated_on == onto {
+            return Ok((Vec::new(), Sides::default()));
+        }
+        let mut sides = Sides {
+            change: ctx.git.changed(onto, replayed)?,
+            landed: ctx.git.changed(gated_on, onto)?,
+            ..Sides::default()
+        };
+        let mut families = families.to_vec();
+        if !ctx.config.land.recheck_builds {
+            let shared = self.shared_package_families(ctx);
+            if families.iter().any(|family| shared.contains(family))
+                && !sides.share_a_package(ctx.git.as_ref(), replayed)
+            {
+                families.retain(|family| !shared.contains(family));
+            }
+        }
+        if families.is_empty() {
+            return Ok((families, Sides::default()));
+        }
+        let gated = (*gated_on == at.onto).then_some(&at.head);
+        sides.compare_locks(ctx.git.as_ref(), onto, gated, replayed);
+        Ok((families, sides))
     }
 
     /// Read ownership after resolving any previous push, so even a retry that

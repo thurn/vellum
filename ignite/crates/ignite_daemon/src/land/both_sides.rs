@@ -62,6 +62,38 @@ impl Sides {
         self.gated = gated.cloned();
     }
 
+    /// Whether a landed commit edits a file below the directory of a package that the change
+    /// edits. A path's package is the nearest directory above it whose `Cargo.toml` at `replay`
+    /// declares one. This needs no checkout, unlike Cargo's metadata, so it does not see a target
+    /// that compiles another package's source. A manifest that cannot be read counts as shared.
+    pub(super) fn share_a_package(&self, git: &dyn Git, replay: &Commit) -> bool {
+        let mut seen: HashSet<&str> = HashSet::new();
+        for path in &self.change {
+            let mut below = path.as_str();
+            while let Some((dir, _)) = below.rsplit_once('/') {
+                // Another path of the change already went up from here.
+                if !seen.insert(dir) {
+                    break;
+                }
+                let Ok(manifest) = git.read_file(replay, &format!("{dir}/Cargo.toml")) else {
+                    return true;
+                };
+                if manifest.is_some_and(|text| text.lines().any(|l| l.trim() == "[package]")) {
+                    let inside = |path: &String| {
+                        path.strip_prefix(dir)
+                            .is_some_and(|rest| rest.starts_with('/'))
+                    };
+                    if self.landed.iter().any(inside) {
+                        return true;
+                    }
+                    break;
+                }
+                below = dir;
+            }
+        }
+        false
+    }
+
     /// The sides measured against a replayed tree whose tracked files are `tracked`.
     pub fn at<'a>(&self, tracked: impl IntoIterator<Item = &'a str>) -> Touching {
         let tracked: HashSet<&str> = tracked.into_iter().collect();
@@ -178,6 +210,37 @@ mod tests {
         // A whole directory gone: the nearest one left is the root, which every check reads.
         let tree = sides(&["other/src/lib.rs"], &["removed/src/lib.rs"]);
         assert!(both(&tree, OTHER));
+    }
+
+    #[test]
+    fn sides_share_a_package_only_when_both_edit_below_its_manifest() {
+        let git = ignite_core::fakes::FakeGit::default();
+        let replay = Commit::new("cccc").unwrap();
+        git.set_file(&replay, "Cargo.toml", "[workspace]\n");
+        git.set_file(&replay, "crates/Cargo.toml", "[workspace]\n");
+        for package in ["text", "text_tests", "rules"] {
+            git.set_file(
+                &replay,
+                &format!("crates/{package}/Cargo.toml"),
+                "[package]\n",
+            );
+        }
+        let share = |change: &[&str], landed: &[&str]| {
+            sides(change, landed).share_a_package(&git, &replay)
+        };
+        assert!(share(
+            &["docs/a.md", "crates/text/src/render/lead.rs"],
+            &["crates/text/src/modify.rs"]
+        ));
+        assert!(!share(
+            &["crates/text/src/lib.rs"],
+            &["crates/rules/src/lib.rs", "crates/text_tests/src/lib.rs"]
+        ));
+        // Files of no package, such as documentation and a workspace's own manifest.
+        assert!(!share(
+            &["docs/a.md", "Cargo.toml", "crates/Cargo.toml"],
+            &["docs/a.md", "crates/Cargo.toml"]
+        ));
     }
 
     #[test]

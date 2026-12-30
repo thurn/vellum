@@ -208,6 +208,12 @@ rules = [
   # Trust the ticket's passing gate on clean replays. Keep overlap and repair checks,
   # and validate the combined builds on the release train before master moves.
   recheck_builds = false
+  # In the 24 hours to 8:20 AM Pacific on December 30, 2026, two pairs of landings each compiled
+  # alone and not together: both edited `vellum_card_text`, one pair also `vellum_rules`. `staging`
+  # did not compile for 11 and 56 minutes, and several agents wrote the same fix. So a replay
+  # lints the packages that both the change and the commits landed since its gated base edit, and
+  # only those. Of 48 landings of that day, 18 had such a package. An empty list lints none.
+  recheck_shared_packages = ["clippy"]
   # In the week of December 10 to 16, 2026, 63 failed gates on jarvis followed an earlier failed
   # gate of the same landing session (21.2 core-hours), because every gate starts every family at
   # once and builds every product, even when the check that just failed fails again first. So a

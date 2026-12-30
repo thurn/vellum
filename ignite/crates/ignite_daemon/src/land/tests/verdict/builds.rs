@@ -173,6 +173,55 @@ fn without_the_setting_a_replay_compiles_nothing() {
     assert!(world.gate.checks_runs.lock().unwrap().is_empty());
 }
 
+/// With `recheck_shared_packages`, a replay over a commit that edits the change's own package is
+/// refused when the two do not compile together, and one over any other commit runs nothing.
+#[test]
+fn a_replay_compiles_a_package_that_both_sides_edit() {
+    for (landed, refused) in [("text/modify.rs", true), ("rules/lib.rs", false)] {
+        let mut world = in_verdict_mode(super::super::world_with_checks(vec![(
+            "unit:text",
+            vec!["text/lead.rs", "text/modify.rs", "rules/lib.rs"],
+        )]));
+        world.ctx.config.land.recheck_shared_packages = vec!["unit".to_owned()];
+        world.gate.builds.lock().unwrap().push("unit");
+        let manifests = [
+            ("text/Cargo.toml", "[package]"),
+            ("rules/Cargo.toml", "[package]"),
+        ];
+        world.git.land_other(&manifests);
+        for blob in super::super::repo::edits(&manifests).into_values() {
+            let text = "[package]".to_owned();
+            world.git.texts.lock().unwrap().insert(blob, text);
+        }
+        world.hold(
+            "tree-01",
+            "t.1",
+            "local_a",
+            &[("text/lead.rs", NEW_SIGNATURE)],
+        );
+        store_verdict(&world, &base_of(&world));
+        world.git.land_other(&[(landed, OLD_CALL)]);
+        world.gate.unbuildable_with.lock().unwrap().push((
+            "unit:text",
+            vec![("text/lead.rs", NEW_SIGNATURE), (landed, OLD_CALL)],
+        ));
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        if refused {
+            assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+            assert_eq!(
+                reply.json.as_ref().unwrap()["failures"][0]["check"],
+                "unit:text"
+            );
+            assert!(world.git.pushes().is_empty());
+        } else {
+            assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+            assert!(world.gate.checks_runs.lock().unwrap().is_empty());
+        }
+    }
+}
+
 fn enable_candidate(world: &mut World) {
     world.ctx.config.candidate.enabled = true;
     world.ctx.config.candidate.revert_first = true;

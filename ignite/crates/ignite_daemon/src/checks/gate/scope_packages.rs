@@ -272,6 +272,9 @@ impl Checks {
     ///
     /// A change that edits an input outside the packages keeps every check, as in the gate. Such
     /// an edit among the landed commits does not: the gates of those commits built every package.
+    ///
+    /// A family that runs only because `[land] recheck_shared_packages` names it keeps the
+    /// packages that compile an edited file of each side, and no other whatever else changed.
     pub(crate) fn narrow_replay_packages(
         &self,
         ctx: &Context,
@@ -281,12 +284,25 @@ impl Checks {
         named: &[CheckName],
         whole: &[&str],
     ) {
-        if !ctx.config.gate.zero_extra_builds {
-            return;
-        }
+        let land = &ctx.config.land;
         let edited = compiling_packages(&sides.change, &tree.graph);
+        let landed = compiling_packages(&sides.landed, &tree.graph);
         for listed in prepared {
             let name = listed.family.as_str();
+            if whole.contains(&name)
+                && !land.recheck_builds
+                && land.recheck_shared_packages.iter().any(|f| f == name)
+            {
+                listed.keyed.retain(|keyed| {
+                    let package = keyed.listed.package.as_ref();
+                    named.contains(&keyed.listed.check)
+                        || package.is_some_and(|p| edited.contains(p) && landed.contains(p))
+                });
+                continue;
+            }
+            if !ctx.config.gate.zero_extra_builds {
+                continue;
+            }
             let Some(family) = self.settings.manifest.families.get(name).map(|d| &d.family) else {
                 continue;
             };
