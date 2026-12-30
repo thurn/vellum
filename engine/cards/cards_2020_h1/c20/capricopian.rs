@@ -11,10 +11,25 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Capricopian
-    .abilities(&[Ability::replacing(&Replacement::enters_with_counters(
-        CounterKind::PlusOne,
-        &Amount::X,
-    ))])
+    .abilities(&[
+        Ability::replacing(&Replacement::enters_with_counters(
+            CounterKind::PlusOne,
+            &Amount::X,
+        )),
+        Ability::activated(Cost::mana(mana("{2}")))
+            .any_player()
+            .only_if(&Condition::All(&[
+                Condition::During {
+                    turn: None,
+                    point: TurnPoint::DeclareAttackers,
+                },
+                Condition::Is(this(), Filter::AttackingPlayer(&Players::You)),
+            ]))
+            .effect(&sequence(&[
+                add_counters(CounterKind::PlusOne, 1, this()),
+                Effect::Keyword(&KeywordEffect::ReselectAttackedPlayer(this())),
+            ])),
+    ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();
 

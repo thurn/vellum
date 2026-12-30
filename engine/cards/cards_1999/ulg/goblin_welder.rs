@@ -9,7 +9,18 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::GoblinWelder.card();
+pub static CARD: CardDef = Printed::GoblinWelder
+    .abilities(&[Ability::activated(Cost::TAP)
+        .targeting(&[
+            TargetSpec::permanent(Filter::Types(Types::ARTIFACT)),
+            TargetSpec::one(TargetKind::GraveyardCard, Filter::Types(Types::ARTIFACT))
+                .owned_by_controller_of_target(0),
+        ])
+        .effect(&Effect::SacrificeAndReturn {
+            sacrifice: target(),
+            give_back: nth_target(1),
+        })])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

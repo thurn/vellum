@@ -8,7 +8,24 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::RuhanOfTheFomori.card();
+static ATTACKS_THE_CHOSEN_PLAYER: RuleChange = RuleChange {
+    players: Players::Chosen,
+    what: Governed::AttacksPlayerIfAble(this()),
+    when: When::AsUsual,
+};
+
+pub static CARD: CardDef = Printed::RuhanOfTheFomori
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You)).effect(
+            &sequence(&[
+                Effect::Choice(ChoiceEffect::OpponentAtRandom {
+                    not_attacked_last_combat: false,
+                }),
+                change_rule(&ATTACKS_THE_CHOSEN_PLAYER, Duration::EndOfCombat),
+            ]),
+        ),
+    ])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {

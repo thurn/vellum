@@ -394,6 +394,13 @@ impl Effect {
                 to: Some(to),
                 ..Operands::of_objects(objects)
             },
+            Effect::SacrificeAndReturn {
+                sacrifice,
+                give_back,
+            } => Operands {
+                to: Some(give_back),
+                ..Operands::of_objects(sacrifice)
+            },
             Effect::EquipPlaneswalker(to) => Operands {
                 to: Some(to),
                 ..Operands::of_objects(&Objects::This)

@@ -10,6 +10,11 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::KadenasSilencer
+    .abilities(&[
+        Ability::triggered(&Trigger::when_this(TriggerEvent::TurnedFaceUp)).effect(
+            &Effect::OnStack(StackEffect::CounterAbilities(Players::EachOpponent)),
+        ),
+    ])
     .casting(&[CastingOption::Megamorph(Cost::mana(mana("{1}{U}")))])
     .card();
 

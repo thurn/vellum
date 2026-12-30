@@ -59,6 +59,7 @@ pub(super) const fn held(effect: &Effect) -> Operands<'_> {
                 | Taken::RevealMayCastFreeAtMost(_)
                 | Taken::OneOfEach(..)
                 | Taken::OneOfEachLooked(_)
+                | Taken::OneOfEachThenOne { .. }
                 | Taken::OneOfEachType
                 | Taken::OneOfEachColorPair
                 | Taken::OneOfEachCastNoncreatureType

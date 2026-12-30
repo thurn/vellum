@@ -221,6 +221,7 @@ impl Effect {
             )
             | Effect::ExileUntil { .. }
             | Effect::ReturnToBattlefield(_)
+            | Effect::SacrificeAndReturn { .. }
             | Effect::Choice(
                 super::ChoiceEffect::ReturnEitherFace(_)
                 | super::ChoiceEffect::ReturnOneOf { .. }

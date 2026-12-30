@@ -11,7 +11,21 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SuddenSubstitution
-    .abilities(&[Ability::split_second()])
+    .abilities(&[
+        Ability::split_second(),
+        Ability::spell()
+            .targeting(&[
+                TargetSpec::one(TargetKind::Spell, Filter::Not(&Filter::Types(Types::CREATURE))),
+                TargetSpec::creature(),
+            ])
+            .effect(&sequence(&[
+                exchange_control(target(), nth_target(1)),
+                Effect::OnStack(StackEffect::ChangeTargets {
+                    of: target(),
+                    how: TargetChange::ChooseNewBy(Players::ControllerOf(target())),
+                }),
+            ])),
+    ])
     .card();
 
 #[cfg(feature = "scenarios")]

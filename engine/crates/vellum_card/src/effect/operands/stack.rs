@@ -12,13 +12,20 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
         | StackEffect::CopyControlledExceptSelf
         | StackEffect::RetargetAnyOthers
         | StackEffect::ExileOtherSpellsAndCounterAbilities => Operands::NONE,
+        StackEffect::CounterAbilities(players) => Operands::of_players(players),
         StackEffect::ChangeTargets { of, how } => Operands {
+            players: if let TargetChange::ChooseNewBy(by) = how {
+                Some(by)
+            } else {
+                None
+            },
             to: match how {
                 TargetChange::ChangeOneTo(to) | TargetChange::ChangeAllTo(to) => Some(to),
                 TargetChange::ChangeTheTarget
                 | TargetChange::ChangeSingleTargetToAnotherCreature { .. }
                 | TargetChange::ChangeEveryTarget
                 | TargetChange::ChooseNew
+                | TargetChange::ChooseNewBy(_)
                 | TargetChange::ReselectAtRandom
                 | TargetChange::ReselectAtRandomExcluding(_) => None,
             },

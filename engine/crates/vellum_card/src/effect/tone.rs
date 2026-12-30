@@ -466,6 +466,7 @@ impl Effect {
             | Effect::ExchangeLifeBetween(_)
             | Effect::SetLife { .. }
             | Effect::ExchangeControl(..)
+            | Effect::SacrificeAndReturn { .. }
             | Effect::ExchangeRulesText(..)
             | Effect::DealDamageFromExcess { .. }
             | Effect::DealDamageFrom { .. }

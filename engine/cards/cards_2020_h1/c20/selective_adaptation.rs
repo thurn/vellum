@@ -10,7 +10,36 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SelectiveAdaptation.card();
+static KINDS: Filter = Filter::AnyOf(&[
+    Filter::Keywords(Keywords::FLYING),
+    Filter::Keywords(Keywords::FIRST_STRIKE),
+    Filter::Keywords(Keywords::DOUBLE_STRIKE),
+    Filter::Keywords(Keywords::DEATHTOUCH),
+    Filter::Keywords(Keywords::HASTE),
+    Filter::Keywords(Keywords::HEXPROOF),
+    Filter::Keywords(Keywords::INDESTRUCTIBLE),
+    Filter::Keywords(Keywords::LIFELINK),
+    Filter::Keywords(Keywords::MENACE),
+    Filter::Keywords(Keywords::REACH),
+    Filter::Keywords(Keywords::TRAMPLE),
+    Filter::Keywords(Keywords::VIGILANCE),
+]);
+
+pub static CARD: CardDef = Printed::SelectiveAdaptation
+    .abilities(&[Ability::spell().effect(&Effect::Dig {
+        player: you(),
+        library: None,
+        look: Amount::Fixed(7),
+        take: Taken::OneOfEachThenOne {
+            kinds: &KINDS,
+            first: PutTo::Battlefield { tapped: false },
+            others: PutTo::Hand { reveal: false },
+        },
+        top: 0,
+        top_optional: false,
+        rest: LibraryRest::Graveyard,
+    })])
+    .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
