@@ -5,7 +5,8 @@ use super::super::words::{how_many, with_article};
 use super::{Ctx, whole_zone};
 use crate::Condition;
 use crate::effect::{Amount, Comparison, Objects, Players, Quality};
-use crate::filter::{Filter, Subtype};
+use crate::Subtype;
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
