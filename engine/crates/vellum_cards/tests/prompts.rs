@@ -280,7 +280,8 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         // An attachment entering attached names itself in `about` and offers the chooser's
         // permanents that can host it.
         (Shape::Pick, Part::Pick)
-            if d.prompt.purpose == Purpose::Choose && enters_attached_to_chosen(table, state, d) =>
+            if d.prompt.purpose == Purpose::Choose
+                && enters_attached_to_chosen(table, state, d) =>
         {
             assert_battlefield_candidates_exclude_subject(state, d, "entering attachment", at);
         }
@@ -350,14 +351,23 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
 
 /// Whether the question is about a card not yet on the battlefield whose replacement
 /// effect makes it enter attached to a chosen permanent.
-fn enters_attached_to_chosen<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision<L>) -> bool {
+fn enters_attached_to_chosen<L: Layout>(
+    table: &GameTable,
+    state: &State<L>,
+    d: &Decision<L>,
+) -> bool {
     d.about.sole().is_some_and(|slot| {
         state.object(slot).zone() != Zone::Battlefield
-            && state.definition(slot).face(table).abilities.iter().any(|ability| {
-                ability.replacement().is_some_and(|replacement| {
-                    matches!(replacement.rewrite, Rewrite::EntersAttachedToChosen(_))
+            && state
+                .definition(slot)
+                .face(table)
+                .abilities
+                .iter()
+                .any(|ability| {
+                    ability.replacement().is_some_and(|replacement| {
+                        matches!(replacement.rewrite, Rewrite::EntersAttachedToChosen(_))
+                    })
                 })
-            })
     })
 }
 
