@@ -31,8 +31,11 @@ pub static CARD: CardDef = Printed::SonicTheHedgehog
             CounterKind::PlusOne,
             1,
         )),
-        Ability::triggered(&Trigger::is_dealt_damage(vellum_card::Subject::A(FAST), false))
-            .effect(&create_tapped_tokens(you(), &TREASURE, 1)),
+        Ability::triggered(&Trigger::is_dealt_damage(
+            vellum_card::Subject::A(FAST),
+            false,
+        ))
+        .effect(&create_tapped_tokens(you(), &TREASURE, 1)),
     ])
     .flavor_words(&[FlavorWord::new(0, "Gotta Go Fast")])
     .card()

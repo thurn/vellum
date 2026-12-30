@@ -15,11 +15,11 @@ pub static CARD: CardDef = Printed::KalemnesCaptain
     .keywords(Keywords::VIGILANCE)
     .abilities(&[
         Ability::activated(Cost::mana(mana("{5}{W}{W}"))).effect(&monstrosity(3)),
-        Ability::triggered(&Trigger::BECOMES_MONSTROUS).effect(&exile(permanents(
-            Filter::AnyOf(&[
+        Ability::triggered(&Trigger::BECOMES_MONSTROUS).effect(&exile(permanents(Filter::AnyOf(
+            &[
                 Filter::Types(Types::ARTIFACT),
                 Filter::Types(Types::ENCHANTMENT),
-            ]),
-        ))),
+            ],
+        )))),
     ])
     .card();
