@@ -246,7 +246,6 @@ impl Scope<'_> {
             ),
             Condition::EnteredThisTurn(objects)
             | Condition::WasCastWith(objects, _)
-            | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
             | Condition::CastFrom(objects, _)
@@ -267,6 +266,10 @@ impl Scope<'_> {
             | Condition::Paired(objects)
             | Condition::PairedWithSoulbond(objects)
             | Condition::Renowned(objects) => both(self.unmoved(objects), self.objects(objects)),
+            // Whether what the ability triggered on was a token is read from its last-known
+            // information once it has left, so an earlier move changes nothing.
+            Condition::Token(objects @ Objects::TriggeredOn) => self.objects(objects),
+            Condition::Token(objects) => both(self.unmoved(objects), self.objects(objects)),
             Condition::EnteredOrCastFromYour(_) | Condition::EnteredUncast => both(
                 trigger::entered_or_cast(self.ability),
                 self.objects(&Objects::TriggeredOn),
