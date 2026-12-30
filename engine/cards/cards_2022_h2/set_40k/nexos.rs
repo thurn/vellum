@@ -26,9 +26,9 @@ pub static CARD: CardDef = Printed::Nexos
         condition: None,
         modifications: &[Modification::grant(0)],
     })])
-    .grants(&[
-        Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 2)).spent_only(&COSTS_WITH_X),
-    ])
+    .grants(
+        &[Ability::tap_for_mana(ManaSet::of(ManaColor::Colorless, 2)).spent_only(&COSTS_WITH_X)],
+    )
     .flavor_words(&[FlavorWord::new(0, "Strategic Coordinator")])
     .card();
 
@@ -38,17 +38,18 @@ pub mod scenarios {
 
     const NEXOS: &str = Card::Nexos;
 
-    pub const SCENARIOS: &[Scenario] = &[
-        Scenario::new("a basic land pays a cost with X with two colorless mana")
-            .interaction(&[Card::Blaze])
-            .battlefield(P0, &[NEXOS, Card::Forest, Card::Mountain])
-            .hand(P0, &[Card::Blaze])
-            .actions(&[
-                ME.casts(Card::Blaze),
-                ME.x(2),
-                ME.targets_player(THEM),
-                Resolve,
-                THEM.life(18),
-            ]),
-    ];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("a basic land pays a cost with X with two colorless mana")
+                .interaction(&[Card::Blaze])
+                .battlefield(P0, &[NEXOS, Card::Forest, Card::Mountain])
+                .hand(P0, &[Card::Blaze])
+                .actions(&[
+                    ME.casts(Card::Blaze),
+                    ME.x(2),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    THEM.life(18),
+                ]),
+        ];
 }
