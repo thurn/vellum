@@ -301,6 +301,10 @@ pub(super) fn cast_during_combat(condition: &vellum_card::Condition) -> Option<s
             c,
             Condition::BeenAttackedThisStep(_)
                 | Condition::During {
+                    point: TurnPoint::Phase(TurnPhase::Combat),
+                    turn: Some(Players::EachOpponent),
+                }
+                | Condition::During {
                     point: TurnPoint::Step(TurnStep::DeclareAttackers),
                     ..
                 }
