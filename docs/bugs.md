@@ -6,11 +6,18 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Eight-and-a-Half-Tails's "target spell or permanent becomes white until end of
+  turn" did nothing to a spell. A change until a time started on a spell only
+  when a trigger or an earlier instruction was about it, not when it was a
+  target. No type ties a duration to the objects it reaches. Guard: a scenario
+  on Eight-and-a-Half-Tails that whitens a spell on the stack.
+
 - With Rest in Peace on the battlefield, Shadow Kin's controller could choose a
   milled creature card, but Shadow Kin did not become a copy of it. Every
   instruction to exile skipped a card already in exile, so "if you do" was false
   (CR 406.7 makes it a new object that has just been exiled). Guard:
   `a_milled_card_already_in_exile_can_be_exiled_again` in `vellum_cards`.
+
 - A copy of an X/X token that had left the battlefield (Cleaver Skaab
   sacrificing Stitcher Geralf's Zombie) entered as a 0/0 and died. The token's X
   is a memo that ends as it leaves, and its last-known row did not keep it, so
@@ -18,6 +25,7 @@ was not found and fixed in the same session. Newest first.
   now keeps what a copy takes (`LastKnown::inherited`). No type makes a copy
   path pass it. Guard: scenarios on Cleaver Skaab and Mirage Phalanx that copy a
   departed token.
+
 - Embiggen gave +2/+2 instead of +3/+3 to a legendary creature that Unnatural
   Selection had made a creature type no card of the game names. The set of a
   permanent's subtypes numbers only the types that the game's cards name, so
@@ -27,6 +35,7 @@ was not found and fixed in the same session. Newest first.
   `an_unnamed_creature_type_counts_and_matches_nothing` in `vellum_kernel` and
   the scenarios of Embiggen in
   `engine/crates/vellum_cards/src/library/type_words.rs`.
+
 - When Stumpsquall Hydra left the battlefield with its enters trigger on the
   stack, all X counters went to an opponent's lone commander without a question,
   though the player may choose none. The last recipient of a distribution takes
@@ -40,6 +49,7 @@ was not found and fixed in the same session. Newest first.
   order the rules leave to a player from one the engine picks. Guard:
   `a_board_wipe_leaves_a_card_that_counts_the_cards_above_it_at_the_bottom` in
   `vellum_rules_tests`.
+
 - With several identical tokens sharing one slot, "whenever you gain control of
   a creature, put a +1/+1 counter on it" gave each of three tokens three
   counters. So did the same ability for a creature that you tap, becomes
@@ -73,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   a key sorts by. Guards: `a_saved_answer_names_the_ability_it_stopped`,
   `every_frozen_save_still_plays` and
   `swapping_seats_preserves_the_payment_decision`. Introduced by `fb086649d3`.
+
 - An Equipment that had phased out by itself waited for the creature it was
   attached to when that creature phased out after it, instead of phasing in
   during its own controller's untap step. The engine told an attachment that
@@ -14932,6 +14943,7 @@ was not found and fixed in the same session. Newest first.
   was asked about a card now orders it. Guard:
   `a_player_orders_the_creatures_aetherspouts_put_into_the_shared_library` in
   `vellum_cards`.
+
 - With three identical Blasted Landscapes in the graveyard, Herald of the
   Forgotten could ask which of the two others to return after one had been
   chosen, depending on which internal slot each copy had. The one candidate

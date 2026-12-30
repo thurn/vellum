@@ -32,3 +32,31 @@ pub static CARD: CardDef = Printed::EightAndAHalfTails
             )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Eight-and-a-Half-Tails turns its controller's creature spell white")
+                .battlefield(
+                    P0,
+                    &[
+                        Card::EightAndAHalfTails,
+                        Card::Island,
+                        Card::Island,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[Prop::Vanilla])
+                .actions(&[
+                    ME.casts(Prop::Vanilla),
+                    ME.activates(Card::EightAndAHalfTails, 1),
+                    ME.targets(Prop::Vanilla),
+                    Resolve,
+                    ME.colored(Zone::Stack, Prop::Vanilla, Colors::WHITE),
+                ]),
+        ];
+}
