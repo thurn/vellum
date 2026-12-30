@@ -22982,5 +22982,36 @@
     "extra": [
       "card"
     ]
+  },
+  "Midnight Arsonist": {
+    "reason": "wording",
+    "note": "\"Artifacts that aren't permanents with a mana ability\" are the artifacts without mana abilities.",
+    "missing": [
+      "without"
+    ],
+    "extra": [
+      "not",
+      "permanent"
+    ]
+  },
+  "Wilhelt, the Rotcleaver": {
+    "reason": "wording",
+    "note": "\"It isn't a card with decayed\" asks whether the Zombie that died lacked decayed as it last existed, which is \"it didn't have decayed\".",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
+  "Willowdusk, Essence Seer": {
+    "reason": "wording",
+    "note": "Taking the life gained if it is at least the life lost, and the life lost otherwise, is taking whichever is greater.",
+    "missing": [
+      "greater",
+      "whichever"
+    ],
+    "extra": [
+      "least",
+      "otherwise"
+    ]
   }
 }

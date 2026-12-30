@@ -9,11 +9,10 @@
 
 use crate::prelude::*;
 
-const THEIR_EXILED: Amount = Amount::Count(&cards_in(
-    Zone::Exile,
-    &Players::EachOpponent,
-    Filter::Any,
-));
+const THEIR_EXILED: Amount = Amount::Count(&permanents(Filter::All(&[
+    Filter::InZone(Zone::Exile),
+    Filter::Owned(&Players::EachOpponent),
+])));
 
 const NIGHTMARE_ENTERS: Trigger = Trigger::of(
     vellum_card::TriggerEvent::Enters,

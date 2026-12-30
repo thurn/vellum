@@ -15,7 +15,7 @@ pub static CARD: CardDef = Printed::CrimsonHonorGuard
         Ability::triggered(&Trigger::step(TurnStep::End, Players::EachPlayer)).effect(&if_then(
             Condition::Not(&exists(&permanents(Filter::All(&[
                 Filter::Commander,
-                Filter::Whose(&Players::ThatPlayer),
+                Filter::Whose(&ACTIVE_PLAYER),
             ])))),
             &Effect::DealDamage {
                 to: Recipients::Players(Players::ThatPlayer),

@@ -24,7 +24,6 @@ pub static CARD: CardDef = Printed::KylerSigardianEmissary
         .effect(&add_counters(this(), CounterKind::PlusOne, 1)),
         Ability::static_ability(&LayerSpec {
             affected: Objects::Other(&permanents(Filter::All(&[
-                Filter::Types(Types::CREATURE),
                 Filter::Subtype(Subtype::Human),
                 Filter::Whose(&Players::You),
             ]))),
