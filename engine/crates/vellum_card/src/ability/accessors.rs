@@ -293,6 +293,27 @@ impl Ability {
         }))
     }
 
+    /// Whether its intervening "if" is that another player spent mana to cast the spell it triggered on
+    /// ([`Condition::AnotherPlayerSpentManaToCast`]), or the opposite, beside a condition on whose turn
+    /// it is in an [`Ability::triggers_while`]. Its trigger records that player.
+    pub const fn asks_who_assisted(&self) -> bool {
+        let asked = match self.condition {
+            Some(Condition::All([Condition::TurnOf(_), rest]))
+                if self.condition_at_trigger_only() =>
+            {
+                Some(rest)
+            }
+            other => other,
+        };
+        matches!(
+            asked,
+            Some(
+                Condition::AnotherPlayerSpentManaToCast
+                    | Condition::Not(Condition::AnotherPlayerSpentManaToCast)
+            )
+        )
+    }
+
     /// Whether its card's rules text says it in the paragraph of the ability before it
     /// ([`Ability::in_paragraph_before`]). The rules make a paragraph one ability
     /// ([CR 113.2c](https://yawgatog.com/resources/magic-rules/#R1132c)): "each paragraph

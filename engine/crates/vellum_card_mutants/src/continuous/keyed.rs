@@ -378,6 +378,12 @@ pub(super) fn first_cast_keyword_neighbours(
     keyword: FirstKeyword,
 ) -> Neighbours<Governed> {
     let (every, of_every) = match keyword {
+        // No rule gives assist to every matching spell.
+        FirstKeyword::Assist => {
+            return (filters(spells).into_iter())
+                .map(|(name, spells)| (name, G::GrantFirstCastKeyword { spells, keyword }))
+                .collect();
+        }
         FirstKeyword::Payment(keyword) => (
             G::GrantPayment { spells, keyword },
             granted_payment_neighbours(spells, keyword),

@@ -286,6 +286,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::ReturnedLandHadNonbasicType
         | Condition::ActivationCostHasX
         | Condition::ActivationCostHasTap
+        | Condition::AnotherPlayerSpentManaToCast
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility

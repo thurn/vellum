@@ -782,4 +782,7 @@ pub enum Memo<L: Layout = Small> {
     /// did. It outlives that object, and ends as the permanent leaves the battlefield. Written only
     /// in a game with [`crate::Capability::LinksCountersPut`].
     CounterPutBy(Link<L>),
+    /// This player spent mana to cast this spell, whose caster chose them for assist (see CR 702.132a).
+    /// Only the spell keeps it. Written only with [`crate::Capability::Assist`].
+    AssistedBy(Seat),
 }

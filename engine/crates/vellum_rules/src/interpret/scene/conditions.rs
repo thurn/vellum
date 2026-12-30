@@ -75,6 +75,8 @@ impl<L: Layout> Scene<'_, L> {
             Condition::UnattachedFrom(_) => self.x != L::Count::ZERO,
             Condition::ActivationCostHasX => self.triggering_cost_has_x(),
             Condition::ActivationCostHasTap => self.triggering_cost_has_tap(),
+            // The trigger on your cast recorded the player who helped (`entered::cast_player`).
+            Condition::AnotherPlayerSpentManaToCast => self.event_player() != self.you(),
             // The exploit ability noted it on the trigger (`State::note_exploited`).
             Condition::ExploitedByThis => self.subject.info.by_own_exploit(),
             // Noted on arrival (`arrive::arrive`), before enters triggers check their condition.

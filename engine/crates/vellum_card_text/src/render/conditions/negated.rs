@@ -62,6 +62,9 @@ impl Ctx {
             Condition::ActivationCostHasX => {
                 format!("{} doesn't contain {{X}}", self.triggering_costs())
             }
+            Condition::AnotherPlayerSpentManaToCast => {
+                "no other player spent mana to cast it".to_owned()
+            }
             Condition::ActivationCostHasTap => {
                 "it doesn't have {T} in its activation cost".to_owned()
             }

@@ -27,6 +27,7 @@ impl Condition {
                 | Condition::ReturnedLandHadNonbasicType
                 | Condition::ActivationCostHasX
                 | Condition::ActivationCostHasTap
+                | Condition::AnotherPlayerSpentManaToCast
                 | Condition::RemovedLoyaltyAtLeast(_)
                 | Condition::ExploitedByThis
                 | Condition::EnteredWithThisAbility

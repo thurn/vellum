@@ -70,6 +70,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ReturnedLandHadNonbasicType
         | Condition::ActivationCostHasX
         | Condition::ActivationCostHasTap
+        | Condition::AnotherPlayerSpentManaToCast
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility
@@ -219,6 +220,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ReturnedLandHadNonbasicType
         | Condition::ActivationCostHasX
         | Condition::ActivationCostHasTap
+        | Condition::AnotherPlayerSpentManaToCast
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility
@@ -615,6 +617,7 @@ pub fn holds<L: Layout>(
         | Condition::ReturnedLandHadNonbasicType
         | Condition::ActivationCostHasX
         | Condition::ActivationCostHasTap
+        | Condition::AnotherPlayerSpentManaToCast
         | Condition::RemovedLoyaltyAtLeast(_)
         | Condition::ExploitedByThis
         | Condition::EnteredWithThisAbility

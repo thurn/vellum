@@ -2,9 +2,10 @@
 //! prints and those a rule change in force gives it, as "Spells you cast have delve." does
 //! ([`vellum_card::Governed::GrantPayment`]).
 //!
-//! Implements: none. Finds the keywords that `casting::delve` and `casting::convoke` carry out.
+//! Implements: none. Finds the keywords that delve, convoke and assist's modules carry out.
 
-use vellum_card::Castings;
+use vellum_card::{Castings, Filter};
+use vellum_kernel::rule_changes::RuleId;
 
 use crate::card::{Face, Keywords, Words};
 use crate::continuous::rule_change::{self, Spelled};
@@ -60,24 +61,59 @@ fn granted<L: Layout>(
     face: &Face,
     is_cast: bool,
 ) -> Keywords {
+    in_force(s, t, player)
+        .iter()
+        .fold(Keywords::NONE, |given, id| {
+            // One that gives assist is of the same kind.
+            let Some((spells, keyword)) = t.rule(id).what.given_payment() else {
+                return given;
+            };
+            if gives(s, t, player, spell, face, is_cast, (id, spells)) {
+                given.union(keyword)
+            } else {
+                given
+            }
+        })
+}
+
+/// Whether a rule change in force gives assist to the spell of `face` that `player` casts or may cast
+/// ([`vellum_card::FirstKeyword::Assist`]), read as [`of`] reads the keywords.
+#[inline]
+pub(super) fn gives_assist<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+) -> bool {
+    !t.rules_of(RuleKind::GrantPayment).is_empty()
+        && in_force(s, t, player).iter().any(|id| {
+            (t.rule(id).what.given_assist())
+                .is_some_and(|spells| gives(s, t, player, spell, face, false, (id, spells)))
+        })
+}
+
+/// The rule changes in force that give the spells of `player` a way to pay for them.
+fn in_force<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Rules {
+    s.rules_for(player)
+        .common(t.rules_of(RuleKind::GrantPayment))
+}
+
+/// Whether the rule change `id`, about the spells that `spells` accepts, is about the spell of `face`
+/// that `player` casts, which `is_cast` says has become cast.
+fn gives<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+    is_cast: bool,
+    (id, spells): (RuleId, Filter),
+) -> bool {
     let spelled = Spelled::of(s, t, player, spell, face, Castings::NONE);
-    (s.rules_for(player)
-        .common(t.rules_of(RuleKind::GrantPayment)))
-    .iter()
-    .fold(Keywords::NONE, |given, id| {
-        let (spells, keyword) =
-            (t.rule(id).what.given_payment()).expect("a rule of kind GrantPayment");
-        let gives = |_, words: &Words| {
-            rule_change::accepts_through(spells, face, spelled.as_ref(), 0, words)
-        };
-        let accepted = rule_change::any_accepts(s, t, player, Rules::NONE.with(id), &gives);
-        if accepted
-            && is_the_first(s, t, id, player, is_cast)
-            && cast_from_its_zone(s, t, player, spell, spells)
-        {
-            given.union(keyword)
-        } else {
-            given
-        }
-    })
+    let accepts =
+        |_, words: &Words| rule_change::accepts_through(spells, face, spelled.as_ref(), 0, words);
+    rule_change::any_accepts(s, t, player, Rules::NONE.with(id), &accepts)
+        && is_the_first(s, t, id, player, is_cast)
+        && cast_from_its_zone(s, t, player, spell, spells)
 }

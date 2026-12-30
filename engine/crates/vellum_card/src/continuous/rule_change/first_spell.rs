@@ -12,6 +12,8 @@ pub enum FirstKeyword {
     Payment(Keywords),
     /// Casualty with this number, as [`Governed::GrantCasualty`] gives.
     Casualty(u8),
+    /// Assist ([`crate::CastingOption::Assist`]).
+    Assist,
 }
 
 impl Governed {
@@ -45,6 +47,19 @@ impl Governed {
         }
     }
 
+    /// The spells to the first of which each turn this gives assist.
+    pub const fn given_assist(&self) -> Option<Filter> {
+        if let Governed::GrantFirstCastKeyword {
+            spells,
+            keyword: FirstKeyword::Assist,
+        } = *self
+        {
+            Some(spells)
+        } else {
+            None
+        }
+    }
+
     /// The spells of which this gives only the first that a player casts each turn something.
     pub const fn first_cast_of(&self) -> Option<Filter> {
         if let Governed::GrantFirstCastAbility { spells, .. }
@@ -70,6 +85,13 @@ impl RuleChange {
     /// each turn has casualty 2."
     pub const fn first_spell_has_casualty(spells: Filter, minimum: u8) -> RuleChange {
         first_spell_has(spells, FirstKeyword::Casualty(minimum))
+    }
+
+    /// "The first [spell] you cast each turn has assist" ([`Governed::GrantFirstCastKeyword`]). With
+    /// [`crate::Ability::only_if`] of [`crate::Condition::TurnOf`] you, "The first spell you cast during
+    /// each of your turns has assist." Yume, Chronicler of Valor.
+    pub const fn first_spell_has_assist(spells: Filter) -> RuleChange {
+        first_spell_has(spells, FirstKeyword::Assist)
     }
 }
 

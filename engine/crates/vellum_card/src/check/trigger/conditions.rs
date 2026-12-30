@@ -154,6 +154,28 @@ pub(in crate::check) const fn activation_cost_has_tap(ability: &Ability) -> Chec
     }
 }
 
+/// "If another player spent mana to cast it" is about the spell whose casting made the ability
+/// trigger: it is the whole intervening "if" of a trigger on your casting a spell, beside whose turn
+/// it is ([`Ability::asks_who_assisted`]).
+pub(in crate::check) const fn assisted_cast(ability: &Ability) -> Checked {
+    let cast = match ability.trigger() {
+        Some(trigger) => {
+            matches!(trigger.event, TriggerEvent::Casts)
+                && matches!(trigger.whose, crate::Players::You)
+                && trigger.alternative.is_none()
+                && !trigger.delayed
+        }
+        None => false,
+    };
+    if cast && ability.asks_who_assisted() {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "Condition::AnotherPlayerSpentManaToCast anywhere but as the whole `only_if` of a trigger on you casting a spell, or the second of two in a `triggers_while` after `Condition::TurnOf`",
+        ))
+    }
+}
+
 /// "Double the value of X" is of the spell whose casting made the ability trigger.
 pub(in crate::check) const fn doubles_x(ability: &Ability, spells: &Objects) -> Checked {
     let cast = match ability.trigger() {

@@ -1,9 +1,12 @@
-//! That the cast of a card with assist was undone ([`Memo::AssistUndone`]).
-//! Implements: none. Stores what keeps a player from proposing the same cast again at once.
+//! That the cast of a card with assist was undone ([`Memo::AssistUndone`]), and who helped to pay for
+//! a spell ([`Memo::AssistedBy`]).
+//!
+//! Implements: none. Stores what offers of casts and triggered abilities ask of assist.
 
 use super::Memo;
 use super::kinds::Kinds;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
 
@@ -27,6 +30,30 @@ impl<L: Layout> State<L> {
         self.memos.find(Kinds::DRAWN, slot, |memo| {
             if let Memo::AssistUndone(mana) = memo {
                 Some(mana)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Notes that `player` spent mana to cast the spell in `slot`, as the player its caster chose for
+    /// assist.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_assisted_by(&mut self, slot: L::Slot, player: Seat) -> Result<(), Full> {
+        self.remember(slot, Memo::AssistedBy(player))
+    }
+
+    /// The player other than its caster who spent mana to cast the spell in `slot`, if one did.
+    #[inline]
+    pub fn assisted_by(&self, slot: L::Slot) -> Option<Seat> {
+        self.memos.find(Kinds::MANA_SPENT, slot, |memo| {
+            if let Memo::AssistedBy(player) = memo {
+                Some(player)
             } else {
                 None
             }
