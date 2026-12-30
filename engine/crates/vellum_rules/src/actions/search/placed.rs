@@ -37,8 +37,15 @@ pub(super) fn split<L: Layout>(
     player: Seat,
     cards: Bitboard<L::Slot>,
     count: u8,
-    (first, rest): (PutTo, PutTo),
+    (first, mut rest): (PutTo, PutTo),
 ) -> Result<(), Stop> {
+    // "Reveal those cards" comes before they are divided (see CR 701.20a).
+    if rest == (PutTo::Hand { reveal: true }) {
+        for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+            reveal::reveal(game, player, slot);
+        }
+        rest = PutTo::Hand { reveal: false };
+    }
     let to_first = if cards.count() > u32::from(count) {
         let prompt = Prompt::new(Purpose::Choose)
             .most(count.into())

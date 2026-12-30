@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A search that reveals its cards and divides them, as Cultivate's, revealed
+  only the card going to the hand, and did so after the other had entered the
+  battlefield. A search that found one card revealed none. The destination that
+  says "revealed" belonged to the second group alone, and no type makes a reveal
+  of every card found part of the split. Guard: the test
+  `a_split_search_that_reveals_shows_every_card_found_before_dividing_them`.
+
 - Creatures told to connive at once connived in the order they entered, so their
   controller could not choose which got the first nonland discard's counter (CR
   701.50c). No type can require an instruction over several permanents to ask
@@ -87,6 +94,7 @@ was not found and fixed in the same session. Newest first.
   remembers who held each card. Guard: the debug assertion in
   `arrange_in_place`, and the test
   `a_player_orders_the_hand_they_put_into_the_shared_library`.
+
 - Swapping seats could remove a mana payment question after casting Capashen
   Standard with Orzhov Basilica. The payment planner broke ties between source
   classes by their per-game definition indices, which changed with deck order.

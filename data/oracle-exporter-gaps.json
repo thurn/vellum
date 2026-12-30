@@ -15843,5 +15843,11 @@
     "card": "Leviathan",
     "scenario": "generated 42: wait for a step twice on the battlefield",
     "gap": "Forge asks which two Islands to sacrifice as a cost of Leviathan's, and the Forge script has no pick for that question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Nine-Fingers Keene",
+    "scenario": "generated 2: target the source with removal on the battlefield",
+    "gap": "The script queues no answer for XMage's question whether to pay the ward cost of 9 life. Vellum has the opponent pay it and Sink into Stupor resolve, and XMage is left with nothing to resolve after the ward trigger. Forge plays the scenario."
   }
 ]

@@ -23711,5 +23711,60 @@
       "+x/+x",
       "among"
     ]
+  },
+  "Arjun, the Shifting Flame": {
+    "reason": "wording",
+    "note": "The ability moves every card in your hand to the bottom of your library, ordered by you, then draws that many. The renderer leaves out \"in any order\", which the position BottomAnyOrder does.",
+    "missing": [
+      "any",
+      "order"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Druidic Ritual": {
+    "reason": "wording",
+    "note": "The choice takes at most one creature card and at most one land card from your graveyard, none included, and returns those to your hand.",
+    "missing": [
+      "1",
+      "1",
+      "up"
+    ],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Lantern of Revealing": {
+    "reason": "wording",
+    "note": "A land may enter tapped and, if it doesn't, may go to the bottom; any other card may go to the bottom. The renderer spells the second case out as \"otherwise\".",
+    "missing": [],
+    "extra": [
+      "control",
+      "otherwise",
+      "owner"
+    ]
+  },
+  "Nine-Fingers Keene": {
+    "reason": "wording",
+    "note": "The rest of the nine cards go to your hand with nine or more Gates and to the bottom at random without.",
+    "missing": [],
+    "extra": [
+      "9",
+      "owner"
+    ]
+  },
+  "Owlbear Cub": {
+    "reason": "wording",
+    "note": "A player this creature attacks is an opponent, and the defending player's lands are counted as the ability triggers.",
+    "missing": [],
+    "extra": [
+      "8",
+      "defending",
+      "opponent",
+      "owner",
+      "while"
+    ]
   }
 }
