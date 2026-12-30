@@ -16455,5 +16455,35 @@
     "card": "Cannibalize",
     "scenario": "with one target gone, the caster may give the other the counters",
     "gap": "Forge asks no question when one target is left, so the script's answer finds none and the run ends."
+  },
+  {
+    "oracle": "forge",
+    "card": "Deepwood Elder",
+    "scenario": "generated 18: activate ability 0 and on to the next upkeep on the battlefield",
+    "gap": "Forge reads X as the number of lands targeted instead of asking for it first, so the answers the scenario gives are never read and the harness reports that the game ended before the first target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Deepwood Elder",
+    "scenario": "generated 36: activate ability 0 on the battlefield with filter partners",
+    "gap": "Forge reads X as the number of lands targeted instead of asking for it first, so the answers the scenario gives are never read and the harness reports that the game ended before the first target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Volcanic Wind",
+    "scenario": "generated 16: cast from hand with a creature of toughness 10",
+    "gap": "Forge asks for a divided damage share where Vellum asks nothing, and the exporter has no share to give."
+  },
+  {
+    "oracle": "forge",
+    "card": "Volcanic Wind",
+    "scenario": "Volcanic Wind divides damage equal to the number of creatures",
+    "gap": "Forge never plays the cast that the exporter scripts for this divided spell, whose total is the number of creatures, so the stack stays empty. XMage's export cannot work the total out either."
+  },
+  {
+    "oracle": "forge",
+    "card": "Volcanic Wind",
+    "scenario": "generated 10: cast from hand with a shield counter",
+    "gap": "Forge never plays the cast that the exporter scripts for this divided spell, whose total is the number of creatures, so the stack stays empty. XMage's export cannot work the total out either."
   }
 ]

@@ -24612,5 +24612,23 @@
       "time"
     ],
     "order": "lose 3 -> lose"
+  },
+  "Venomous Breath": {
+    "reason": "wording",
+    "note": "\"Choose target creature\" only announces the target, which the rest of the text calls it; the delayed destroy reads that one creature.",
+    "missing": [
+      "target"
+    ],
+    "extra": []
+  },
+  "Mageta the Lion": {
+    "reason": "wording",
+    "note": "Every creature other than Mageta itself is all creatures except for Mageta, and both destroy them in one event without regeneration.",
+    "missing": [
+      "except"
+    ],
+    "extra": [
+      "other"
+    ]
   }
 }

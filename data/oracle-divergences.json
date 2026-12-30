@@ -23311,5 +23311,27 @@
       "multiple combat phases, the creature attacks if able during each ",
       "declare attackers step in that turn.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Word of Blasting",
+    "scenario": [
+      "generated 4: cast from hand with a regeneration shield on a filter ",
+      "partner"
+    ],
+    "reason": [
+      "Forge's script for Word of Blasting destroys the Wall without NoRegen, ",
+      "so a regeneration shield saves it."
+    ],
+    "code": "forge-gui/res/cardsfolder/w/word_of_blasting.txt#A:SP$ Destroy",
+    "cr": [
+      "CR 701.19c (https://yawgatog.com/resources/magic-rules/#R70119c): ",
+      "\"Neither activating an ability that creates a regeneration shield nor ",
+      "casting a spell that creates a regeneration shield is the same as ",
+      "regenerating a permanent. Effects that say that a permanent can't be ",
+      "regenerated don't preclude such abilities from being activated or such ",
+      "spells from being cast; rather, they cause regeneration shields to not ",
+      "be applied.\""
+    ]
   }
 ]
