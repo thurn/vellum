@@ -3,6 +3,7 @@ what it reads, and must fail when that commit breaks a module."""
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -62,7 +63,7 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
         '{"legacy_built_in":[],"core":[],"main_menu":[],"on_by_default":[],'
         '"switched_off":[]}'
     )
-    modules.commands.run_cargo(["cargo", "generate-lockfile", "--offline"], tmp_path, None)
+    modules.commands.run_cargo(["cargo", "generate-lockfile", "--offline"], tmp_path, dict(os.environ))
 
     def commit(message: str) -> str:
         modules.git(tmp_path, "add", ".")
