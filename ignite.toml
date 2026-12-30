@@ -107,7 +107,8 @@ commands = [
   "cargo clippy --locked --all-targets --jobs default -- -D warnings",
   # The `express` profile (ignite/.config/nextest.toml) kills a test after 120 s, so a hung test
   # fails in about two minutes with its name instead of holding the landing to the verb limit.
-  # Use the gate's Cargo target selector so nextest does not link the CLI integration suite.
+  # Use the gate's Cargo target selector so nextest skips the CLI integration suite and
+  # honors Cargo's test flags, including the simulator's disabled binary harness.
   # The profile still leaves out the few tests that take over 3 s, which the two test families run in tip
   # verification: with them the test run took 90 to 96 s under load whatever the thread count.
   # `--test-threads=num-cpus` runs as many tests at once as the machine has cores, whatever the

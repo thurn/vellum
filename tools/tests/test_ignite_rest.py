@@ -88,6 +88,13 @@ def test_ignite_tip_lists_exactly_the_tests_left_out_of_the_release() -> None:
     assert "binary_id(=ignite_cli::integration)" in selection
     assert release["list"].split(" -E ")[1] == f"!({selection})"
 
+    # Even when the selector falls back to Cargo's default test targets,
+    # express leaves the CLI integration tests to tip verification.
+    nextest = tomllib.loads((CHECKS.parent / ".config/nextest.toml").read_text())
+    express = nextest["profile"]["express"]["default-filter"]
+    assert express.lstrip().startswith("not (")
+    assert "binary_id(=ignite_cli::integration)" in express
+
 
 def card(name: str) -> str:
     return (

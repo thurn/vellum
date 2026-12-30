@@ -499,6 +499,7 @@
       "engine/crates",
       "ignite.toml",
       "ignite/checks",
+      "ignite/crates/ignite_sim/Cargo.toml",
       "tools/src/vellum_tools/ignite/rest.py"
     ],
     "tools/tests/test_ignite_inputs.py": [
@@ -558,6 +559,7 @@
       "data/pytest-reads.json"
     ],
     "tools/tests/test_ignite_rest.py": [
+      "ignite/.config/nextest.toml",
       "ignite/checks"
     ],
     "tools/tests/test_ignite_rules.py": [

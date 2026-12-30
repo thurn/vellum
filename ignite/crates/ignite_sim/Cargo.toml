@@ -8,6 +8,10 @@ version.workspace = true
 [[bin]]
 name = "ignite-sim"
 path = "src/main.rs"
+# The simulator's command-line tests in tests/ run the regular executable.
+# The binary has no unit tests or benchmarks.
+test = false
+bench = false
 
 [dependencies]
 clap.workspace = true

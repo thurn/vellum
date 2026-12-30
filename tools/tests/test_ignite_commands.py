@@ -134,10 +134,21 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
             ],
         }
 
+    sim_manifest = tomllib.loads(
+        (REPO / "ignite/crates/ignite_sim/Cargo.toml").read_text()
+    )
+    (sim_bin,) = sim_manifest["bin"]
+    assert sim_bin["test"] is False
+    assert sim_bin["bench"] is False
+    sim = package("ignite_sim", ("lib", "ignite_sim"), ("test", "builds"))
+    sim["targets"].append(
+        {"kind": ["bin"], "name": sim_bin["name"], "test": sim_bin["test"]}
+    )
     packages = [
         package("ignite_cli", ("bin", "ignite"), ("test", "integration")),
         package("ignite_daemon", ("lib", "ignite_daemon")),
         package("ignite_git", ("lib", "ignite_git"), ("test", "trees")),
+        sim,
     ]
 
     def args(family: dict[str, Any], verb: str, scope: str) -> list[str]:
@@ -158,8 +169,13 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
         ),
         (cli, "--bin ignite", "--test integration -p ignite_cli"),
         (
+            f"-p ignite_sim {cli}",
+            "--bin ignite --lib --test builds",
+            "--test integration -p ignite_cli",
+        ),
+        (
             "--workspace",
-            "--bin ignite --lib --test trees",
+            "--bin ignite --lib --test trees --test builds",
             "--lib --test integration -p ignite_daemon -p ignite_cli",
         ),
     )
@@ -224,6 +240,15 @@ def test_ignite_gate_and_tip_select_the_same_packages_but_different_targets() ->
     )
     assert len(metadata_files) == 1
     assert not metadata_files[0].exists()
+
+    # An unfamiliar target uses Cargo's --tests selection, which also
+    # respects test = false on the simulator binary.
+    unknown = package("ignite_unknown", ("unknown-kind", "future-test"))
+    assert gate_targets.command(["--", *wrapped], [*packages, unknown]) == [
+        *wrapped[:3],
+        "--tests",
+        *wrapped[3:],
+    ]
 
     # Every gate verb of both families shares one query with nextest, so each
     # invocation runs one `cargo metadata` and passes it on, where it used to
