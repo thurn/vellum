@@ -23951,5 +23951,42 @@
       "many",
       "much"
     ]
+  },
+  "Font of Magic": {
+    "reason": "wording",
+    "note": "\"A commander\" you cast from the command zone is always your own commander.",
+    "missing": [],
+    "extra": [
+      "your"
+    ]
+  },
+  "Gnoll War Band": {
+    "reason": "wording",
+    "note": "The renderer says \"opponent who were dealt damage\"; it counts each opponent dealt damage this turn once.",
+    "missing": [
+      "wa"
+    ],
+    "extra": [
+      "were"
+    ]
+  },
+  "Battle Angels of Tyr": {
+    "reason": "wording",
+    "note": "Each condition counts that player among those with strictly more than every other player, which is one exactly when that player has more than each other player.",
+    "missing": [
+      "more"
+    ],
+    "extra": [
+      "1",
+      "1",
+      "1",
+      "among",
+      "greater",
+      "greatest",
+      "least",
+      "total",
+      "whom",
+      "your"
+    ]
   }
 }
