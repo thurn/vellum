@@ -7,6 +7,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Aeon Engine",
+    "scenario": "the reversed turn order skips a player who has left",
+    "gap": "The exporter has no concession for a player in the middle of a game, so XMage does not play the scenario. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
     "card": "Agent Frank Horrigan",
     "scenario": "Agent Frank Horrigan put onto the battlefield attacking is not indestructible",
     "gap": "XMage asks which player or planeswalker the creature Ilharg puts onto the battlefield attacks. The exporter has no answer to this choice during the declare attackers step. Forge plays the scenario."
@@ -214,6 +220,12 @@
     "card": "Drain Power",
     "scenario": "The player says which mana their land with two abilities makes",
     "gap": "XMage asks the targeted player which land is next and then, for each mana ability of a land with several, whether to activate it. The exporter names the land that Vellum's answer picks, but not which of its abilities."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ertai's Meddling",
+    "scenario": "a returned face-down spell that Desertion takes is its own card again",
+    "gap": "The spell that Ertai's Meddling puts back is a face-up creature spell with no name. The harness finds a target by its card's name, and Forge lists this one by its own text (\"You may cast this card face down as a 2/2 creature for {3}.\"), so it cannot choose it for Desertion."
   },
   {
     "oracle": "xmage",

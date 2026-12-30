@@ -326,6 +326,7 @@ impl Effect {
             | Effect::AdditionalPhases { .. }
             | Effect::PhasesAfterSecondMain(_)
             | Effect::RollAgain
+            | Effect::ReverseTurnOrder
             | Effect::ExtraTurn(..) => Branches::Single,
         }
     }
@@ -534,6 +535,7 @@ impl Effect {
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::RollAgain
+            | Effect::ReverseTurnOrder
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }

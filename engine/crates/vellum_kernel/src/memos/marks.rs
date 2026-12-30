@@ -68,7 +68,8 @@ impl ObjectMarks {
     /// The card has suspend by an effect (see CR 702.62a), while it stays in the exile zone it
     /// was given it in: it has the abilities of [`vellum_card::designations::SUSPEND`] there, and
     /// the only other statuses of a card in exile are [`ObjectMarks::RETURNS_TO_HAND`],
-    /// [`ObjectMarks::RETURNS_TO_GRAVEYARD`] and [`ObjectMarks::RETURNING`]. Written only in a game with
+    /// [`ObjectMarks::RETURNS_TO_GRAVEYARD`], [`ObjectMarks::RETURNING`] and
+    /// [`ObjectMarks::EXILED_LEAVING_STACK`]. Written only in a game with
     /// [`crate::Capability::GivesSuspend`].
     pub const SUSPEND: ObjectMarks = ObjectMarks::of(1 << 11);
 
@@ -90,6 +91,12 @@ impl ObjectMarks {
     /// [`ObjectMarks::PLUS_ONE_PUT`], which only a permanent has, so [`State::returning`] reads it
     /// of the cards in exile alone.
     pub const RETURNING: ObjectMarks = ObjectMarks::of(1 << 14);
+
+    /// The card in exile was a spell whose flashback cost, or another cost with the same rider, was
+    /// paid, and it will go back on the stack as that spell ([`State::keep_exiled_spell`]), to be
+    /// exiled whenever it leaves it (see CR 702.34a). It shares its bit with
+    /// [`ObjectMarks::SKIPS_NEXT_UNTAP`], which only a permanent has.
+    pub const EXILED_LEAVING_STACK: ObjectMarks = ObjectMarks::of(1 << 0);
 
     /// The creature was declared as an attacker in the combat phase in progress
     /// ([`vellum_card::Filter::AttackedThisCombat`]), until that phase ends. Written only in a game

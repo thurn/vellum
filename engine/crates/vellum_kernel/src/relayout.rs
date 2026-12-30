@@ -748,6 +748,9 @@ fn relayout_seating<L: Layout, M: Layout>(from: L::Seating) -> M::Seating {
         to.leave(player);
     }
     to.set_began_with(from.began_with());
+    if from.reversed() {
+        to.reverse();
+    }
     if let Some(cards) = from.starting_decks() {
         to.record_starting_decks(cards)
             .expect("starting decks, which only a layout that records them holds");

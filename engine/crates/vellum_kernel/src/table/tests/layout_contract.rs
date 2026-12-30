@@ -458,6 +458,7 @@ fn store_bits() {
         (ObjectMarks::ACTIVATED_THIS_TURN, 15),
         (ObjectMarks::LOYALTY_AGAIN, 11),
         (ObjectMarks::RETURNING, 14),
+        (ObjectMarks::EXILED_LEAVING_STACK, 0),
     ];
     for (mark, bit) in marks {
         assert_eq!(mark.bits(), 1 << bit, "{mark:?}");

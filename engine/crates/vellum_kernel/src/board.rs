@@ -61,7 +61,10 @@ impl<L: Layout> State<L> {
         if self.turn.step != TurnStep::Upkeep {
             return Some(format!("the {:?} step, not the upkeep", self.turn.step));
         }
-        if self.turn.after_extra.is_some() || self.turn.starting_draw_later {
+        if self.turn.after_extra.is_some()
+            || self.turn.starting_draw_later
+            || self.turn_order_is_reversed()
+        {
             return Some("a changed turn order".to_owned());
         }
         if self.pending != Pending::None {

@@ -15,6 +15,7 @@ mod changed;
 pub(in crate::render) mod choose;
 mod chosen_exactly;
 mod control;
+pub(super) use control::name_exiled_spell;
 mod counters;
 mod damage_from;
 mod gains;
@@ -590,6 +591,7 @@ impl Ctx {
             Effect::AdditionalPhases { .. } => self.added_phases(effect),
             Effect::PhasesAfterSecondMain(added) => super::phases::after_second_main(added),
             Effect::EndTurn | Effect::RestartGame { .. } => self.end_or_restart(effect),
+            Effect::ReverseTurnOrder => vec!["reverse the game's turn order".to_owned()],
             // The keyword line says the whole ability; this is its reminder's effect.
             Effect::CumulativeUpkeep => vec![
                 format!("put an age counter on {}", self.this),

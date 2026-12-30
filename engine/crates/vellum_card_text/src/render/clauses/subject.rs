@@ -258,6 +258,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Reflexive { .. }
         | Effect::Throw(_)
         | Effect::GainLinkedLife
-        | Effect::RollAgain => Some(Players::You),
+        | Effect::RollAgain
+        | Effect::ReverseTurnOrder => Some(Players::You),
     }
 }

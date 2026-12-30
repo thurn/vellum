@@ -88,6 +88,12 @@ impl<L: Layout> DamagedAndBearer<L> {
     }
 }
 
+/// The seat as far from the last seat as `seat` is from the first, so that walking clockwise
+/// through the mirrored seats walks counterclockwise through the seats.
+const fn mirror(seat: Seat) -> Seat {
+    Seat::ALL[Seat::MAX - 1 - seat.index()]
+}
+
 impl PlayerSet {
     pub const NOBODY: PlayerSet = PlayerSet(0);
     /// Every seat there is ([`Seat::ALL`]), whether or not anyone sits in it.
@@ -191,26 +197,45 @@ impl PlayerSet {
         }
     }
 
-    /// The players in turn order from `first`
+    /// The players clockwise from `first`: the default turn order, which an effect can reverse, so
+    /// a rule about turn order asks [`crate::State::players_in_turn_order_from`] instead
     /// (see [CR 103.1](https://yawgatog.com/resources/magic-rules/#R1031)): "The game's default
     /// turn order begins with the starting player and proceeds clockwise." Clockwise is
     /// ascending seat order, so this is the members from `first`'s seat up, then from the first
     /// seat up to `first`'s. `first` need not be a member.
     #[inline]
-    pub(crate) fn in_turn_order(self, first: Seat) -> impl Iterator<Item = Seat> + Clone {
+    pub(crate) fn clockwise_from(self, first: Seat) -> impl Iterator<Item = Seat> + Clone {
+        self.in_order(first, false)
+    }
+
+    /// [`PlayerSet::clockwise_from`], counterclockwise if `reversed`: the turn order of a game
+    /// whose order an effect reversed ([`crate::State::reverse_turn_order`]).
+    #[inline]
+    pub(crate) fn in_order(
+        self,
+        first: Seat,
+        reversed: bool,
+    ) -> impl Iterator<Item = Seat> + Clone {
+        // Counterclockwise from a seat is clockwise from its mirror image in the mirrored set.
+        let (members, first) = if reversed {
+            (self.mirrored(), mirror(first))
+        } else {
+            (self, first)
+        };
         // The members at `first`'s seat and after it, then those before it: a rotation of the
         // bits, so the walk is one pass over the set bits.
         let shift = u32::from(first.get());
-        let from = u16::from(self.0) >> shift;
-        let before = u16::from(self.0) & ((1 << shift) - 1);
+        let from = u16::from(members.0) >> shift;
+        let before = u16::from(members.0) & ((1 << shift) - 1);
         let rotated = from | (before << (u32::from(Seat::P5.get()) + 1 - shift));
         OneAtATime(Members(rotated).map(move |i| {
             let seat = i + first.index();
-            Seat::ALL[if seat < Seat::MAX {
+            let seat = Seat::ALL[if seat < Seat::MAX {
                 seat
             } else {
                 seat - Seat::MAX
-            }]
+            }];
+            if reversed { mirror(seat) } else { seat }
         }))
     }
 
@@ -223,6 +248,17 @@ impl PlayerSet {
         let later = u32::from(self.0) >> shift << shift;
         let next = if later == 0 { u32::from(self.0) } else { later };
         (next != 0).then(|| Seat::ALL[next.trailing_zeros() as usize])
+    }
+
+    /// The first member counterclockwise from `player`, as [`PlayerSet::after`] is the first
+    /// clockwise.
+    pub(crate) fn before(self, player: Seat) -> Option<Seat> {
+        self.mirrored().after(mirror(player)).map(mirror)
+    }
+
+    /// The set with each member's seat replaced by its [`mirror`].
+    const fn mirrored(self) -> PlayerSet {
+        PlayerSet(self.0.reverse_bits() >> (u8::BITS as usize - Seat::MAX))
     }
 
     /// The set by seat, the order a decision lists players in and a record keeps them in.
@@ -288,7 +324,7 @@ mod tests {
 
     #[test]
     fn players_act_in_turn_order_from_the_first() {
-        let order = |who: PlayerSet, first| who.in_turn_order(first).collect::<Vec<_>>();
+        let order = |who: PlayerSet, first| who.clockwise_from(first).collect::<Vec<_>>();
         let everyone = PlayerSet::seats(2);
         assert_eq!(order(everyone, Seat::P1), [Seat::P1, Seat::P0]);
         assert_eq!(order(everyone.without(Seat::P1), Seat::P1), [Seat::P0]);
@@ -301,7 +337,7 @@ mod tests {
 
     #[test]
     fn turn_order_wraps_around_every_seat_from_the_first() {
-        let order = |who: PlayerSet, first| who.in_turn_order(first).collect::<Vec<_>>();
+        let order = |who: PlayerSet, first| who.clockwise_from(first).collect::<Vec<_>>();
         let four = PlayerSet::seats(4);
         assert_eq!(
             order(four, Seat::P2),

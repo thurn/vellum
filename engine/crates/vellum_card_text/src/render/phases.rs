@@ -150,6 +150,10 @@ impl Ctx {
                 }
                 return clauses;
             }
+            if object == Some(Objects::ExiledThisWay) {
+                super::effects::name_exiled_spell(&mut clauses);
+                return clauses;
+            }
             let puts = "that player puts this card from its owner's graveyard onto the battlefield";
             if let Some(first) = clauses.first_mut() {
                 for words in [

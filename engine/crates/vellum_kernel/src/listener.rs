@@ -409,6 +409,15 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         {
             Ok(())
         }
+        // "At the beginning of each of that player's upkeeps, if that card is exiled": the
+        // delayed-trigger store compares the active player with the one the ability carries.
+        Players::ThatPlayer
+            if matches!(classified, ClassifiedTrigger::Step(_))
+                && trigger.delayed
+                && trigger.until == Some(vellum_card::Duration::WhileAnyCarriedExiled) =>
+        {
+            Ok(())
+        }
         // "When the chosen player loses the game" or "At the beginning of the chosen player's
         // [step or phase]": the player a permanent remembers choosing.
         Players::Chosen

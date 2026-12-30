@@ -289,7 +289,7 @@ impl Table {
         }
     }
 
-    /// Each seated player's side, the viewer's first, then in turn order.
+    /// Each seated player's side, the viewer's first, then clockwise.
     pub fn sides(&self) -> impl Iterator<Item = Side> + use<> {
         (0..u8::try_from(self.players.len()).expect("a seat fits in u8")).map(Side::new)
     }

@@ -251,13 +251,39 @@ impl<L: Layout> Memo<L> {
                         .union(ObjectMarks::RETURNS_TO_HAND)
                         .union(ObjectMarks::RETURNS_TO_GRAVEYARD)
                         .union(ObjectMarks::RETURNING)
+                        .union(ObjectMarks::EXILED_LEAVING_STACK)
                         .contains(marks)))
             || (matches!(self, Memo::LorePutBy(_) | Memo::Attacks(..)) && zone == Zone::Exile)
+            // A card that will go back on the stack as the spell it was.
+            || (zone == Zone::Exile && self.is_choice_of_spell())
+            // A card that is a copy of another spell than its own.
+            || (zone == Zone::Stack && matches!(self, Memo::Really(_)))
             // A card in exile holds an effect until it is cast, and the spell while it is being cast.
             || (matches!(self, Memo::Holds(_)) && matches!(zone, Zone::Exile | Zone::Stack))
             // A card discarded is wherever the discard put it.
             || matches!(self, Memo::Marks(marks)
                 if marks.contains(ObjectMarks::DISCARDED_IN_CLEANUP))
+    }
+
+    /// Whether it says what was chosen, or what paid, as the spell that has it was cast, which a
+    /// copy of the spell has too (see CR 707.10). What only a cast spell has, such as the mana spent
+    /// on it, is none.
+    pub(crate) fn is_choice_of_spell(self) -> bool {
+        matches!(
+            self,
+            Memo::Modes(_)
+                | Memo::Chosen(ChosenValue::CreatureType(_))
+                | Memo::Kicked(_)
+                | Memo::TimesPaid(..)
+                | Memo::PaidCounters(..)
+                | Memo::Spliced(_)
+                | Memo::GiftTo(_)
+                | Memo::ConvokedBy(_)
+                | Memo::ConvokerLeft(_)
+                | Memo::EmergeToughness(_)
+                | Memo::DelvedKeywords(_)
+                | Memo::DelvedHexproof(_)
+        )
     }
 
     /// Whether `other` duplicates this memo on the same object. A permanent can use

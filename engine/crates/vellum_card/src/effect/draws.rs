@@ -251,6 +251,7 @@ impl Effect {
             | Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::RollAgain
+            | Effect::ReverseTurnOrder
             | Effect::SetPrepared { .. }
             | Effect::Shuffle { .. }
             | Effect::ChangeSpeed { .. }

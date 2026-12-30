@@ -274,6 +274,7 @@ impl<L: Layout> State<L> {
                         || e.info().is_some_and(|info| info.object == spell)
                 })
                 || self.copied_each_upkeep(row)
+                || self.waits_in_exile(row)
             {
                 // A subset of a queue of the same capacity.
                 kept.push_bounded(row.clone());

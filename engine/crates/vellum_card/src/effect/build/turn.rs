@@ -41,6 +41,19 @@ pub const fn end_turn() -> Effect {
     Effect::EndTurn
 }
 
+/// [`Effect::ReverseTurnOrder`]: "Reverse the game's turn order." ([CR 103.1]): "The game's default
+/// turn order begins with the starting player and proceeds clockwise." From then on the turn order
+/// runs the other way around the table, and so does everything that follows it: who takes the next
+/// turn that is not an extra turn, who receives priority next and in which order players choose (see
+/// CR 101.4). Nobody changes seats, so "the player to your right" is the same player. A second
+/// reversal restores the default order, and in a game of two players it changes nothing. Aeon
+/// Engine.
+///
+/// [CR 103.1]: https://yawgatog.com/resources/magic-rules/#R1031
+pub const fn reverse_turn_order() -> Effect {
+    Effect::ReverseTurnOrder
+}
+
 /// [`Effect::RestartGame`]: restart the game, keeping the linked exiled cards matching
 /// `filter` for the ability's controller to put onto the battlefield after mulligans.
 pub const fn restart_game(filter: Filter) -> Effect {

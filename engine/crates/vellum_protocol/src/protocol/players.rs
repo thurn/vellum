@@ -74,7 +74,8 @@ impl PlayerView {
 }
 
 /// Every seated player's public state, indexed by [`Side`]: the viewer first, then each
-/// other player in turn order after them. A player who left the game keeps their place, with
+/// other player clockwise around the table from them, which is the default turn order. A reversed
+/// turn order moves nobody. A player who left the game keeps their place, with
 /// [`PlayerState::left`] set.
 ///
 /// A game of two is written as `{"you": .., "opponent": ..}`, as it always was, so every
@@ -120,7 +121,7 @@ impl Players {
         self.at_mut(Side::YOU)
     }
 
-    /// Each seated player with their side, the viewer first, then in turn order.
+    /// Each seated player with their side, the viewer first, then clockwise.
     pub fn sides(&self) -> impl Iterator<Item = (Side, &PlayerState)> {
         self.seats
             .iter()
@@ -128,7 +129,7 @@ impl Players {
             .map(|(i, p)| (Side::new(u8::try_from(i).expect("a seat fits in u8")), p))
     }
 
-    /// The viewer's opponents with their sides, in turn order after the viewer.
+    /// The viewer's opponents with their sides, clockwise from the viewer.
     pub fn opponents(&self) -> impl Iterator<Item = (Side, &PlayerState)> {
         self.sides().skip(1)
     }

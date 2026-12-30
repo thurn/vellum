@@ -6,13 +6,14 @@ use vellum_card::effect::build::{draw, you};
 use vellum_card::{Ability, AbilityIx, CardDef, Condition, Cost, Face, FaceIx, Types, Zone};
 
 use crate::bitboard::Bitboard;
+use crate::effects::Continuous;
 use crate::fit::Misfit;
 use crate::format::Format;
-use crate::ids::{LargeCardIx, LargeSlot, Seat, Slot, SlotId, SlotPlace};
+use crate::ids::{CardId as _, LargeCardIx, LargeSlot, Seat, Slot, SlotId, SlotPlace};
 use crate::layout::{Large, Small};
 use crate::player_set::PlayerSet;
 use crate::profile::Profile;
-use crate::state::{AbilityController, AbilityRef, State, TriggerInfo, TriggeredAbility};
+use crate::state::{AbilityController, AbilityRef, Duration, State, TriggerInfo, TriggeredAbility};
 use crate::table::{CardTable, Decklist, GameTable, TableError};
 
 static BEAR: CardDef = CardDef {
@@ -382,4 +383,102 @@ fn a_restart_that_keeps_starting_decks_needs_large() {
         let back = wide.try_relayout::<Small>(&t);
         assert_eq!(back.err(), (!fits).then_some(Misfit::StartingDecks));
     }
+}
+
+/// Everyone in turn order from `first`.
+fn order_from(s: &State<Large>, first: Seat) -> Vec<Seat> {
+    s.players_in_turn_order_from(first, s.players()).collect()
+}
+
+/// See CR 103.1: the order that every "next player" follows runs the other way, the seats and who
+/// sits to whose left stay, and a second reversal restores the order.
+#[test]
+fn a_reversed_turn_order_runs_counterclockwise_and_moves_nobody() {
+    for seats in 3..=Seat::MAX {
+        let (t, mut s) = dealt(seats);
+        s.board()
+            .begin_at(1, Seat::P0, vellum_card::TurnStep::Upkeep);
+        let clockwise = s.clone();
+        s.reverse_turn_order();
+        assert!(s.turn_order_is_reversed());
+        for seat in s.players().in_seat_order() {
+            let next = s.next_player(seat);
+            assert_eq!(clockwise.next_player(next), seat, "{seats} seats, {seat:?}");
+            let mut backward = order_from(&s, seat);
+            backward[1..].reverse();
+            assert_eq!(backward, order_from(&clockwise, seat));
+            assert!(
+                s.seated_clockwise_from(seat)
+                    .eq(clockwise.seated_clockwise_from(seat))
+            );
+            for left in [true, false] {
+                assert_eq!(
+                    s.seated_beside(seat, left),
+                    clockwise.seated_beside(seat, left)
+                );
+            }
+            assert_eq!(s.seated_beside(seat, false), Some(next));
+        }
+        assert_ne!(s.canonical_hash(), clockwise.canonical_hash());
+        assert_eq!(s.off_board(&t).as_deref(), Some("a changed turn order"));
+        s.check_invariants(&t).unwrap();
+        s.reverse_turn_order();
+        assert_eq!(s.first_difference(&clockwise), None);
+    }
+}
+
+#[test]
+fn a_reversed_turn_order_skips_a_player_who_has_left() {
+    let (_, mut s) = dealt(4);
+    s.reverse_turn_order();
+    s.mark_left(Seat::P1);
+    assert_eq!(s.next_player(Seat::P2), Seat::P0);
+    // Defined for the player who left too: who comes after their seat.
+    assert_eq!(s.next_player(Seat::P1), Seat::P0);
+    assert_eq!(order_from(&s, Seat::P0), [Seat::P0, Seat::P3, Seat::P2]);
+    assert_eq!(s.seated_beside(Seat::P0, true), Some(Seat::P2));
+    assert_eq!(s.seated_beside(Seat::P0, false), Some(Seat::P3));
+}
+
+/// An extra turn is taken first, by the player it was made for, and the order then goes on, the new
+/// way, from the last turn that was not extra.
+#[test]
+fn a_waiting_extra_turn_comes_before_the_reversed_order() {
+    let (t, mut s) = dealt(4);
+    s.board()
+        .begin_at(1, Seat::P1, vellum_card::TurnStep::PrecombatMain);
+    let extra = Continuous::ExtraTurn(Seat::P3, None, None);
+    s.start_effect(LargeCardIx::FIRST, extra, Duration::Indefinite)
+        .unwrap();
+    assert_eq!(s.next_regular_turn_player(), Seat::P2);
+    s.reverse_turn_order();
+    assert_eq!(s.next_turn_player(), Seat::P3);
+    let turns: Vec<Seat> = (0..4).map(|_| s.begin_turn(&t).unwrap()).collect();
+    assert_eq!(turns, [Seat::P3, Seat::P0, Seat::P3, Seat::P2]);
+}
+
+/// A game of two seats has one order, so a reversal leaves no trace in either layout.
+#[test]
+fn a_game_of_two_has_no_order_to_reverse() {
+    let t = table(2);
+    let mut small = State::<Small>::deal(&t, 3, Profile::EXACT).unwrap();
+    let mut large = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+    let before = (small, large.clone());
+    small.reverse_turn_order();
+    large.reverse_turn_order();
+    assert!(!small.turn_order_is_reversed() && !large.turn_order_is_reversed());
+    assert_eq!((small, large), before);
+}
+
+/// See CR 726.4: the next player in turn order after a leaving active player becomes the monarch.
+#[test]
+fn the_monarchs_heir_follows_the_reversed_order() {
+    use vellum_card::PlayerDesignation::Monarch;
+    let (_, mut s) = dealt(4);
+    s.board()
+        .begin_at(1, Seat::P0, vellum_card::TurnStep::PrecombatMain);
+    s.player_marks.set_holder(Monarch, Some(Seat::P0));
+    s.reverse_turn_order();
+    let _ = s.designations_leave(PlayerSet::only(Seat::P0));
+    assert_eq!(s.holder(Monarch), Some(Seat::P3));
 }

@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- When the active player left a game whose turn order had been reversed, the
+  monarchy and the initiative passed to the player on the wrong side.
+  `designations_leave` walked the seats clockwise itself instead of asking the
+  state for the turn order. The clockwise walk is now named
+  `PlayerSet::clockwise_from`, so a rule about turn order can't call it by
+  mistake. Guard: `the_monarchs_heir_follows_the_reversed_order` in
+  `vellum_kernel`.
+
 - Shriekwood Devourer's "the greatest power among those creatures" read 0 when
   the attacker left with the trigger on the stack. Departed attackers keep their
   last known information only for the amounts `asks_of_attackers` lists, and

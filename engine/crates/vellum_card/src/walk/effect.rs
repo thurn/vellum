@@ -68,6 +68,7 @@ impl Effect {
                 | Effect::Sequence(_)
                 | Effect::RollDie(crate::Roll { .. })
                 | Effect::RollAgain
+                | Effect::ReverseTurnOrder
                 | Effect::If { .. }
                 | Effect::May { .. }
                 | Effect::Unless { .. }
@@ -378,6 +379,7 @@ impl Effect {
             | Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::RollAgain
+            | Effect::ReverseTurnOrder
             | Effect::If { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }

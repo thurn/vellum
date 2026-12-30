@@ -118,6 +118,7 @@ pub(super) fn discards_of<L: Layout>(
         Effect::Sequence(_)
         | Effect::RollDie(vellum_card::Roll { .. })
         | Effect::RollAgain
+        | Effect::ReverseTurnOrder
         | Effect::If { .. }
         | Effect::May { .. }
         | Effect::Unless { .. }

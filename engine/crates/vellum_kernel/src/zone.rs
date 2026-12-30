@@ -141,7 +141,7 @@ impl<L: Layout> State<L> {
         let (carried, pile) = if o.flags.has(Flag::Copy) {
             // A token that leaves the game takes no copy effect with it: its slot is free for
             // the next token, which the effect must not reach.
-            let carried = self.leaving_copy(slot).filter(|_| to != Zone::Nowhere);
+            let carried = self.leaving_copy(slot, to).filter(|_| to != Zone::Nowhere);
             (carried, self.leaving_pile(slot, from)?)
         } else {
             (None, None)

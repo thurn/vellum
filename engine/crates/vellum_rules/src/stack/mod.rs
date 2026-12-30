@@ -160,6 +160,16 @@ pub(crate) fn of_a_spell<L: crate::layout::Layout>(
             let of = vellum_card::Objects::TriggeredOn;
             return crate::objects::copy::targeting_instruction(run, of, to, by).map(Some);
         }
+        StackEffect::ExileRemembered { spell, kind, count } => {
+            return crate::objects::remembered::exile_instruction(run, spell, kind, *count)
+                .map(Some)
+                .map_err(Into::into);
+        }
+        StackEffect::PutRemembered { card, player } => {
+            return crate::objects::remembered::put_instruction(run, card, player)
+                .map(Some)
+                .map_err(Into::into);
+        }
         StackEffect::ExileOtherSpellsAndCounterAbilities => {
             crate::actions::counter::dismiss_instruction(run)?;
         }

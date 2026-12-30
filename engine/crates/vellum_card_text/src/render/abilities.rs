@@ -150,7 +150,12 @@ impl Ctx {
                     clauses.insert(0, "This spell can't be copied".to_owned());
                 }
                 if ability.least_x() > 0 {
-                    clauses.push("X can't be 0".to_owned());
+                    // What a spell does at later steps is a paragraph of its own at the end, and
+                    // the limit on X then opens the text.
+                    let later = matches!(ability.body(), Behavior::Data(Effect::Sequence([.., last]))
+                        if matches!(last, Effect::Delay { .. }));
+                    let place = if later { 0 } else { clauses.len() };
+                    clauses.insert(place, "X can't be 0".to_owned());
                 }
                 clauses
             }

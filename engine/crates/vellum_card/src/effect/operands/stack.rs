@@ -52,6 +52,14 @@ pub(super) const fn on_stack(instruction: &StackEffect) -> Operands<'_> {
             condition: Some(condition),
             ..Operands::of_objects(spell)
         },
+        StackEffect::ExileRemembered { spell, count, .. } => Operands {
+            amount: Some(count),
+            ..Operands::of_objects(spell)
+        },
+        StackEffect::PutRemembered { card, player } => Operands {
+            players: Some(player),
+            ..Operands::of_objects(card)
+        },
         StackEffect::CopyTargeting { of, to } => Operands {
             to: Some(to),
             ..Operands::of_objects(of)

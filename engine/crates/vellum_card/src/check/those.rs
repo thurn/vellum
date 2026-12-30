@@ -49,6 +49,7 @@ impl Those {
                         | crate::StackEffect::CounterToLibraryEnd(_)
                         | crate::StackEffect::CounterOntoBattlefield(..)
                         | crate::StackEffect::CounterOpposingEntries
+                        | crate::StackEffect::ExileRemembered { .. }
                 )
                 | Effect::Destroy { .. }
                 | Effect::Keyword(crate::KeywordEffect::DestroyThenDamageByPower { .. })

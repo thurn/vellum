@@ -61,7 +61,9 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::OnStack(
             crate::StackEffect::CounterThenMayCopy { spell: objects, .. }
             | crate::StackEffect::CounterToLibraryEnd(objects)
-            | crate::StackEffect::CounterOntoBattlefield(objects, _),
+            | crate::StackEffect::CounterOntoBattlefield(objects, _)
+            | crate::StackEffect::ExileRemembered { spell: objects, .. }
+            | crate::StackEffect::PutRemembered { card: objects, .. },
         )
         | Effect::CounterInto {
             spells: objects, ..
@@ -132,6 +134,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Sequence(_)
         | Effect::RollDie(crate::Roll { .. })
         | Effect::RollAgain
+        | Effect::ReverseTurnOrder
         | Effect::If { .. }
         | Effect::May { .. }
         | Effect::Unless { .. }

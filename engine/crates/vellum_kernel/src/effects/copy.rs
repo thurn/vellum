@@ -121,7 +121,8 @@ impl<L: Layout> State<L> {
             .collect()
     }
 
-    /// The copy effect a token keeps as it changes zones, read before the move ends what the
+    /// The copy effect a token keeps as it changes zones, or a card as the spell it is becomes a
+    /// permanent, read before the move ends what the
     /// stores hold about it: a token copy is a copy wherever it is until it ceases to exist
     /// (see [CR 111.3]), which is what its values were defined as. The static ability of an
     /// attachment ([`Duration::WhileStaticApplies`]) made none of its values, and stays behind.
@@ -130,7 +131,6 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn carried_copy(&self, slot: L::Slot) -> Option<Carried<L>> {
-        debug_assert!(self.object(slot).is_token());
         let e = (self.effects)
             .latest_copy_of(slot, &|duration| duration != Duration::WhileStaticApplies)?;
         let Payload::Copy(values) = e.payload else {
@@ -146,13 +146,23 @@ impl<L: Layout> State<L> {
 
     /// What the zone move keeps of the copy effect on the object in `slot` as it leaves: a
     /// token's effect to carry to its next incarnation ([`State::carried_copy`]). A card under
-    /// the effect is made the card it really is again ([`Memo::Really`]) and keeps nothing: the
+    /// the effect is made the card it really is again ([`Memo::Really`]) and keeps nothing, unless it
+    /// is a spell that becomes a permanent, `to` the battlefield, which stays a copy (see [CR
+    /// 400.7a]): "Effects from spells, activated abilities, and triggered abilities that change the
+    /// characteristics or controller of a permanent spell on the stack continue to apply to the
+    /// permanent that spell becomes." The
     /// move then ends the effect and the memo with the rest of what the stores hold. Neither
     /// is read by the move before then. Out of line, so a move of an object that is no copy
     /// pays only the test of its flag.
+    ///
+    /// [CR 400.7a]: https://yawgatog.com/resources/magic-rules/#R4007a
     #[cold]
     #[inline(never)]
-    pub(crate) fn leaving_copy(&mut self, slot: L::Slot) -> Option<Carried<L>> {
+    pub(crate) fn leaving_copy(
+        &mut self,
+        slot: L::Slot,
+        to: vellum_card::Zone,
+    ) -> Option<Carried<L>> {
         if self.object(slot).is_token() {
             let carried = self.carried_copy(slot);
             // A token that only an attachment made a copy is what it was made as again.
@@ -162,11 +172,29 @@ impl<L: Layout> State<L> {
             o.flags.set(Flag::Copy, false);
             return carried;
         }
+        let carried = if self.object(slot).zone == vellum_card::Zone::Stack
+            && to == vellum_card::Zone::Battlefield
+        {
+            self.carried_copy(slot)
+        } else {
+            None
+        };
         let card = self.really_is(slot);
         let o = self.object_mut(slot);
         o.card = card;
         o.flags.set(Flag::Copy, false);
-        None
+        carried
+    }
+
+    /// Makes the card that is `spell` the card it really is again, before an effect moves it to the
+    /// battlefield without its resolving ([`State::leaving_copy`]). A copy of a spell stays what it is.
+    #[cold]
+    #[inline(never)]
+    pub fn end_card_copy(&mut self, spell: crate::reference::Spell<L>) {
+        let o = self.object(spell.slot());
+        if o.flags.has(Flag::Copy) && !o.is_token() {
+            self.leaving_copy(spell.slot(), vellum_card::Zone::Nowhere);
+        }
     }
 
     /// Puts a carried copy effect back on the object now in `slot`, with the timestamp it
