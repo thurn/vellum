@@ -14,7 +14,8 @@ const CREATURE: Filter = Filter::Types(Types::CREATURE);
 
 pub static CARD: CardDef = Printed::DreamFighter
     .abilities(&[
-        Ability::triggered(&const { Trigger::blocks_or_becomes_blocked_by(&CREATURE) })
-            .effect(&phase_out(Objects::And(&Objects::This, &Objects::TriggeredOn))),
+        Ability::triggered(&const { Trigger::blocks_or_becomes_blocked_by(&CREATURE) }).effect(
+            &phase_out(Objects::And(&Objects::This, &Objects::TriggeredOn)),
+        ),
     ])
     .card();
