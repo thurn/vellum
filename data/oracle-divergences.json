@@ -23025,5 +23025,29 @@
       "order. Additional rules applying to sanctioned tournaments may allow a ",
       "player to change the order of cards in their graveyard.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Profane Transfusion",
+    "scenario": [
+      "generated 3: cast with Glorious Anthem for 0/0 token from hand"
+    ],
+    "reason": [
+      "XMage creates Phyrexian Rebirth's Phyrexian Horror token, but the card ",
+      "creates a Horror, so the token has another name and an extra creature ",
+      "type"
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/p/ProfaneTransfusion.java",
+      "#ProfaneTransfusionEffect.apply"
+    ],
+    "cr": [
+      "CR 111.4 (https://yawgatog.com/resources/magic-rules/#R1114): \"A ",
+      "spell or ability that creates a token sets both its name and its ",
+      "subtype(s). If the spell or ability doesn't specify the name of the ",
+      "token, its name is the same as its subtype(s) plus the word 'Token.' ",
+      "Once a token is on the battlefield, changing its name doesn't change ",
+      "its subtype(s), and vice versa.\""
+    ]
   }
 ]

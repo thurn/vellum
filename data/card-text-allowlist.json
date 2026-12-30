@@ -24067,5 +24067,52 @@
     "extra": [
       "amount"
     ]
+  },
+  "Profane Transfusion": {
+    "reason": "wording",
+    "note": "X is the difference between the two targets' life totals, which the renderer says as \"the difference\" after naming both players; a sorcery's controller creates the token, so leaving out \"you\" changes nothing.",
+    "missing": [
+      "between",
+      "you"
+    ],
+    "extra": []
+  },
+  "Seraphic Greatsword": {
+    "reason": "wording",
+    "note": "The renderer says \"for each defending player\": one creature attacks one player, so it is that one player and one token.",
+    "missing": [],
+    "extra": [
+      "defending"
+    ]
+  },
+  "Slash the Ranks": {
+    "reason": "wording",
+    "note": "\"Noncommander creatures and planeswalkers\" are the creatures and planeswalkers except for commanders.",
+    "missing": [
+      "commander",
+      "except"
+    ],
+    "extra": [
+      "noncommander"
+    ]
+  },
+  "Toggo, Goblin Weaponsmith": {
+    "reason": "wording",
+    "note": "The renderer does not spell out an ability a token grants; the Rock's grant is {1}, {T}, sacrifice the Rock: the equipped creature deals 2 damage to any target.",
+    "missing": [
+      "2",
+      "any",
+      "damage",
+      "deal",
+      "sacrifice",
+      "target",
+      "{1}",
+      "{t}"
+    ],
+    "extra": [
+      "ability",
+      "granted"
+    ],
+    "order": "create, sacrifice, deal -> create"
   }
 }
