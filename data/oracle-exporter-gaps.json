@@ -15669,5 +15669,23 @@
     "card": "Audacious Swap",
     "scenario": "generated 16: cast with options 1 from hand with a stolen creature",
     "gap": "Each engine shuffles the library in its own order, and the opponent's holds different cards, so which card is exiled from its top after the permanent is shuffled in differs from Vellum's. The exporter has no way to script the order a shuffle gives. The card's hand-written scenarios use libraries of one card name."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Component Pouch",
+    "scenario": "generated 10: cast Wetland Sambar paying beside Island rolling 9",
+    "gap": "The exporter can't script a payment with a source of two mana of different colors, so it leaves the payment to XMage, which taps the Island as well as the Pouch and floats a mana."
+  },
+  {
+    "oracle": "forge",
+    "card": "Component Pouch",
+    "scenario": "generated 10: cast Wetland Sambar paying beside Island rolling 9",
+    "gap": "The exporter can't script a payment with a source of two mana of different colors, so it leaves the payment to Forge, which taps the Island as well as the Pouch and floats a mana."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sword of Hours",
+    "scenario": "generated 16: attack with the attached creature on the battlefield",
+    "gap": "The scenario ends at the attack trigger, and XMage plays on into the combat damage step, where the second ability asks for a die result that the exporter never scripted."
   }
 ]

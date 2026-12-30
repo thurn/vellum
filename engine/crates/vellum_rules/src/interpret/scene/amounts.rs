@@ -434,6 +434,11 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::ColorsOf(Objects::Sacrificed)
             | Amount::Counters(Objects::Sacrificed, _)
             | Amount::AllCounters(Objects::Sacrificed) => self.sacrificed_number(amount),
+            // "The toughness of the creature you sacrificed this way": those of the sacrificed
+            // permanents the filter matched, as each last was (see CR 608.2h).
+            Amount::Toughness(Objects::Matching(Objects::Sacrificed, filter)) => {
+                self.toughness_sacrificed_matching(filter)
+            }
             // See CR 702.184c: a creature may station with its toughness instead.
             Amount::Power(Objects::Paid(CostAction::Tap)) if self.stations_otherwise() => {
                 self.stationed()

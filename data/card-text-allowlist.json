@@ -23366,5 +23366,88 @@
     "extra": [
       "much"
     ]
+  },
+  "Bag of Devouring": {
+    "reason": "wording",
+    "note": "\"Choose up to that many, then return them\" is the same choice and move as \"return up to X cards\", with X the result.",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Bag of Tricks": {
+    "reason": "wording",
+    "note": "\"That many\" is the number just rolled, as \"the result\" says.",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Bucknard's Everfull Purse": {
+    "reason": "wording",
+    "note": "\"Create that many Treasure tokens\" after the roll makes a number equal to the result.",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
+  },
+  "Danse Macabre": {
+    "reason": "wording",
+    "note": "The sacrificed creature cards are the ones put into graveyards this way, so choosing among them and putting them onto the battlefield is the same return.",
+    "missing": [
+      "graveyard"
+    ],
+    "extra": [
+      "among"
+    ]
+  },
+  "Ebony Fly": {
+    "reason": "wording",
+    "note": "Setting base power and toughness to the number rolled and adding the types and flying is what becoming an X/X Insect artifact creature with flying does.",
+    "missing": [
+      "result",
+      "x/x"
+    ],
+    "extra": [
+      "many",
+      "power",
+      "toughness"
+    ]
+  },
+  "Song of Inspiration": {
+    "reason": "wording",
+    "note": "The targets' mana value is their total mana value, added to the roll and then gained as life.",
+    "missing": [
+      "total"
+    ],
+    "extra": []
+  },
+  "Sword of Hours": {
+    "reason": "wording",
+    "note": "\"That many\" is the number rolled and \"that amount\" the damage dealt.",
+    "missing": [
+      "dealt",
+      "result"
+    ],
+    "extra": [
+      "amount",
+      "many"
+    ]
+  },
+  "Underdark Rift": {
+    "reason": "wording",
+    "note": "\"That many\" is the number just rolled, as \"the result\" says.",
+    "missing": [
+      "result"
+    ],
+    "extra": [
+      "many"
+    ]
   }
 }

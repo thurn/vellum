@@ -6,7 +6,7 @@ use super::Ctx;
 use super::conditions::controls::another_declined;
 use super::filters::Kind;
 use super::words::mana_text;
-use crate::Zone;
+use crate::{Filter, Zone};
 use crate::effect::{
     Amount, Condition, Effect, Objects, PickLimit, Players, PreventSide, Prevention, Recipients,
 };
@@ -229,6 +229,9 @@ impl Ctx {
     /// "[Its] toughness", and "that creature's toughness" of an attacking or blocking creature
     /// that another player sacrificed.
     pub(super) fn toughness_of(&mut self, objects: Objects) -> String {
+        if let Objects::Matching(Objects::Sacrificed, Filter::Whose(&Players::You)) = objects {
+            return "the toughness of the creature you sacrificed this way".to_owned();
+        }
         let mut whose = self.objects_possessive(objects);
         if objects == Objects::Sacrificed && self.sacrificed_by_another() {
             for chosen in ["attacking", "blocking"] {

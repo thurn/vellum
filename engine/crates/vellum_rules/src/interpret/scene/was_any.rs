@@ -51,6 +51,25 @@ impl<L: Layout> Scene<'_, L> {
             })
     }
 
+    /// The total toughness of the permanents the last instruction to sacrifice anything
+    /// sacrificed that `filter` matched as they last existed, its
+    /// [`vellum_card::Filter::Whose`] asking who controlled each then (see CR 608.2h): "the
+    /// effect uses the object's last known information." Each token of a stack counts.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn toughness_sacrificed_matching(&self, filter: Filter) -> i64 {
+        let Some(kept) = self.registers.sacrificed.as_ref() else {
+            return 0;
+        };
+        (kept.refs.iter())
+            .filter_map(|&(object, tokens)| Some((self.s.last_known(object)?, tokens)))
+            .filter(|&(row, _)| self.was_kind(row, filter))
+            .fold(0i64, |sum, (row, tokens)| {
+                let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
+                sum.saturating_add(row.derived.toughness.to_i64().saturating_mul(tokens))
+            })
+    }
+
     /// The total power of what was exiled for `players` and is still in exile
     /// ([`vellum_card::Objects::MovedForPlayer`]), each permanent's as it last was on the
     /// battlefield (see CR 608.2h): "the effect uses the object's last known information."
