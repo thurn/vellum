@@ -541,7 +541,25 @@ impl OpenTree {
     }
 }
 
+/// Whether a family's `run` command is `cargo nextest run`, alone or after a wrapper that
+/// starts it (the client's families run it through a program that finds the recordings).
+/// The wrapper passes the target flags on, so Cargo builds the same targets in every step.
+pub(super) fn wraps_nextest_run(run: &str) -> bool {
+    let words: Vec<&str> = run.split_whitespace().collect();
+    words.windows(3).any(|w| w == ["cargo", "nextest", "run"])
+}
+
 impl Checks {
+    /// The product whose build, the family's listing and its run compile the same test
+    /// targets: the first product the family needs, which `list_needs` must also start
+    /// with when the listing needs fewer products. The other products a family needs are
+    /// programs or environments that no package selection reaches.
+    fn test_build_product(family: &Family) -> Option<&String> {
+        let product = family.needs.first()?;
+        let listed = family.list_needs.as_ref().unwrap_or(&family.needs);
+        (listed.first() == Some(product)).then_some(product)
+    }
+
     pub(crate) fn select_comparison_tests(
         &self,
         tree: &mut OpenTree,
@@ -568,19 +586,13 @@ impl Checks {
     ) -> Option<ComparisonTests> {
         let manifest = &self.settings.manifest;
         let family = &manifest.families.get(name)?.family;
-        let [product] = family.needs.as_slice() else {
-            return None;
-        };
+        let product = Self::test_build_product(family)?;
         let build = manifest.products.get(product)?;
         let list = family.list.as_deref()?;
         let run = family.run.as_deref()?;
         if !Self::lists_packages(family)
-            || family
-                .list_needs
-                .as_ref()
-                .is_some_and(|needs| needs != &family.needs)
             || !crate::build::can_share_listing_packages(build, list)
-            || !run.starts_with("cargo nextest run ")
+            || !wraps_nextest_run(run)
             || !run.split_whitespace().any(|arg| arg == "{packages}")
             || ![&build.build, list, run]
                 .iter()

@@ -392,3 +392,17 @@ fn a_comparison_cannot_use_a_target_whose_crate_root_differs_on_the_host() {
     assert!(matches!(stale, BuildResult::Failed { .. }), "{stale:?}");
     assert_eq!(compiler.builds.lock().unwrap().len(), 1);
 }
+
+#[test]
+fn a_wrapped_nextest_run_selects_the_same_targets_as_a_bare_one() {
+    use crate::checks::package_listings::wraps_nextest_run;
+    assert!(wraps_nextest_run("cargo nextest run {packages} --tests"));
+    assert!(wraps_nextest_run(
+        "uv run --quiet --project ../tools python -m vellum_tools.ignite.client tests cargo nextest run {packages} --tests"
+    ));
+    // A wrapper that picks its own targets cannot take the flags this selection adds.
+    assert!(!wraps_nextest_run(
+        "python gate_targets.py run --locked {packages} --profile ignite"
+    ));
+    assert!(!wraps_nextest_run("cargo nextest list {packages} --tests"));
+}

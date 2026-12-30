@@ -5855,5 +5855,10 @@
     "label": "A landing whose rebase or replay conflicts reads `staging` again before it answers. When a newer tip has no conflict, the landing goes on there in the same run instead of sending the worker to resolve a conflict that is gone. Otherwise the reply names the newest tip and its conflicting files, and tells the worker to fetch before the rebase. Between 8:44 and 10:30 PM Pacific on December 29, 2026, waits before a retried landing cost 273 agent minutes and repair commands 174.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's comparison of one named `client-test` check builds, lists and runs only that check's test binary in its package (`--test <binary>`), as it already did for the `rs` families. Before, the families that start `cargo nextest run` through a wrapper or need more than one product compiled and linked every test binary of the package: for `app_client_tests` that is `frame_allocation` and `play_allocation` beside `all`.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]
