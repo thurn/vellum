@@ -103,6 +103,22 @@ class Phrases(unittest.TestCase):
             " activate only as a sorcery .",
         )
 
+    def test_lands_that_are_still_lands(self) -> None:
+        self.assert_same_words(
+            "all lands you control become 1/1 creatures until end of turn ."
+            " they're still lands .",
+            "lands you control become creatures in addition to their other types and"
+            " have base power and toughness 1/1 until end of turn .",
+        )
+
+    def test_cards_from_your_hand_to_the_bottom(self) -> None:
+        self.assert_same_words(
+            "draw two cards , then put two cards from your hand on the bottom of your"
+            " library .",
+            "draw two cards . choose two cards from among your hand . put them on the"
+            " bottom of their owners' libraries .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

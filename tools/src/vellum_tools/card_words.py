@@ -739,6 +739,20 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
     (r"\bother than a basic land card\b", "that is not a basic land card"),
     # "Roll a six-sided die" and "roll a d6" are the same instruction (CR 706.1a).
     (r"\bsix-sided die\b", "d6"),
+    # "They're still lands" adds the creature type to what the lands already are (CR 205.1b),
+    # which the renderer says beside their base power and toughness.
+    (
+        r"\b(become) creatures in addition to their other types and have base power and"
+        r" toughness (\d+/\d+) until end of turn\b",
+        r"\1 \2 creatures until end of turn . still lands",
+    ),
+    # A card put from your hand on the bottom of a library goes to yours, which you own
+    # (CR 400.3). The renderer chooses the cards, then moves them.
+    (
+        r"(?:, then| ?\.) choose (a|two) cards? from among your hand ?\. put (?:it|them) on"
+        r" the bottom of (?:its|their) owners? librar(?:y|ies)\b",
+        r", then put \1 cards from your hand on the bottom of your library",
+    ),
 ]
 PHRASES += card_offers.PHRASES + card_phrases.PHRASES
 

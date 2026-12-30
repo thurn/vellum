@@ -236,6 +236,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Lotus Blossom",
+    "scenario": "generated 19: spend the multi-term mana from ability 1 on the battlefield",
+    "gap": "The exporter casts a spell with the mana of a Lotus Blossom that is tapped and sacrificed for it, and XMage's test player finds no such cast to activate."
+  },
+  {
+    "oracle": "xmage",
     "card": "Overencumbered",
     "scenario": "generated 10: cast from hand with filter partners",
     "gap": "The enchanted player controls four artifacts and three lands, so Vellum asks nothing. XMage opens the mana payment anyway, and its test player taps all three lands toward a cost it can't finish."
@@ -614,6 +620,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Sawtooth Loon",
+    "scenario": "generated 10: cast from hand",
+    "gap": "XMage asks for the two cards to put on the bottom in one target choice, and the exporter answers one card at a time, so one of them stays in hand. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sawtooth Loon",
+    "scenario": "generated 27: cast from hand with filter partners",
+    "gap": "XMage asks for the two cards to put on the bottom in one target choice, and the exporter answers one card at a time, so one of them stays in hand."
+  },
+  {
+    "oracle": "xmage",
     "card": "Snowfall",
     "scenario": "A snow Island adds {U}{U} instead, so one pays for three counters",
     "gap": "XMage asks which of three texts to follow as the snow Island is tapped, and the exporter answers only whether to pay the upkeep, with a Yes that is none of the three."
@@ -683,6 +701,12 @@
     "card": "The Wrath of Khan",
     "scenario": "generated 28: reach chapter 2 on the battlefield",
     "gap": "Forge's game ends before it asks the question the script answers, the card chosen to exile for chapter II, so the script's answer has no decision to meet. XMage plays the same scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Umbilicus",
+    "scenario": "generated 10: to Upkeep of turn 4 on the battlefield",
+    "gap": "XMage's Umbilicus asks the player who does not pay to target the permanent to return, and the exporter does not supply that target."
   },
   {
     "oracle": "forge",
