@@ -610,6 +610,7 @@ impl Ctx {
                     || self.add_all_with_subtype_union(noun, filters, kind)
                     || self.add_both_colors(noun, filters, kind)
                     || self.add_another_opponents(noun, filters, kind)
+                    || self.add_base_power_and_toughness(noun, filters, kind)
                 {
                     return;
                 }

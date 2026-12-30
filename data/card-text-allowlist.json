@@ -21084,20 +21084,6 @@
     ],
     "extra": []
   },
-  "Duskana, the Rage Mother": {
-    "reason": "wording",
-    "note": "\"Base power 2 with base toughness 2\" selects the same creatures as \"base power and toughness 2/2\".",
-    "missing": [
-      "2/2",
-      "2/2"
-    ],
-    "extra": [
-      "2",
-      "2",
-      "2",
-      "2"
-    ]
-  },
   "Showstopping Surprise": {
     "reason": "wording",
     "note": "Turning a creature face up does nothing unless it is face down, and \"all creatures other than it\" is \"each other creature\".",

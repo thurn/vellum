@@ -7,7 +7,8 @@ use vellum_card::effect::build::{
     flip_coin, for_each_player, gain_life, get_emblem, if_then, if_you_lose_the_flip, lose_life,
     sequence, that_player, this, you,
 };
-use vellum_card::{Amount, Comparison, CopyException, Effect, ExceptIx};
+use vellum_card::filter::stat::{base_power_is, base_toughness_is};
+use vellum_card::{Amount, Comparison, CopyException, Effect, ExceptIx, Subject, TriggerEvent};
 use vellum_kernel::memos::LinkKind;
 
 use crate::Other as _;
@@ -480,6 +481,43 @@ static ICEBERG: CardDef = CardDef {
     tokens: &[],
 };
 
+/// A creature you control with base power and toughness 1/1.
+const OTHER_BASE_1_1: Filter = Filter::All(&[
+    Filter::Types(Types::CREATURE),
+    Filter::Whose(&Players::You),
+    base_power_is(1),
+    base_toughness_is(1),
+]);
+
+/// "Whenever one or more other creatures you control with base power and toughness 1/1 enter,
+/// put a +1/+1 counter on this."
+static NOURISHER: CardDef = CardDef {
+    name: "Test Nourisher",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities:
+            &[
+                Ability::triggered(
+                    &const {
+                        Trigger::of(TriggerEvent::Enters, Subject::Another(OTHER_BASE_1_1))
+                            .batched()
+                    },
+                )
+                .effect(&add_counters(
+                    this(),
+                    vellum_card::CounterKind::PlusOne,
+                    1,
+                )),
+            ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[&HUMAN],
+};
+
 pub(super) static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &GAIN_LAND,
@@ -501,6 +539,7 @@ pub(super) static CARDS: CardTable = CardTable::new(&[
     &WALKER,
     &RECONFIG,
     &ICEBERG,
+    &NOURISHER,
 ]);
 
 /// Every card once, then lands: every test finds what it needs in either library.
@@ -524,7 +563,8 @@ pub(super) const DECK: &Decklist = &[
     (1, "Test Walker"),
     (1, "Test Reconfiguration"),
     (1, "Test Iceberg"),
-    (15, "Test Land"),
+    (1, "Test Nourisher"),
+    (14, "Test Land"),
 ];
 
 /// A game in the starting player's first main phase, with that player and the table.
@@ -1002,6 +1042,19 @@ fn lethal_damage_zero_toughness_and_zero_loyalty_are_state_based() {
         assert_eq!(s.object(slot).zone(), Zone::Graveyard);
     }
     assert_eq!(s.object(healthy).zone(), Zone::Battlefield);
+}
+
+#[test]
+fn base_1_1_creatures_entering_together_trigger_once() {
+    let (t, mut s, p) = game();
+    let mut x = Scratch::new();
+    let nourisher = put(&t, &mut s, &mut x, p, "Test Nourisher");
+    with_game(&t, &mut s, &mut x, nourisher, |game, resolution| {
+        create_tokens(game, resolution, &HUMAN, 2, TokenEntry::default());
+    });
+    assert_eq!(s.triggers().len(), 1);
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(s.derived(nourisher).power, 2);
 }
 
 #[test]
