@@ -30,6 +30,15 @@ qualify a ticket on their own. If evidence is missing, file the bounded work of
 reproducing or measuring the problem at light. Classify the repair when the
 evidence identifies what it must do.
 
+## When the user asks for a tier
+
+Add the label `operator-tier` to a ticket when the user explicitly asks for its
+tier, and quote the request in its body. When the request covers a whole epic,
+label the epic too: there it covers every `tier:high` ticket inside, including
+those filed later. Only the user's own words count. An agent never adds the
+label for its own choice of tier, and nobody changes a tier that the label
+covers without asking the user.
+
 ## Set verification and repairs
 
 File routine verification at `tier:light`. This covers checking what a set still
@@ -192,8 +201,8 @@ tickets hold up.
 
 ## Changing the tier of a filed ticket
 
-Anyone who holds or triages a ticket may correct its tier while nobody has
-claimed it. Update the sentence in the body that gives the reason for high, add
+Anyone who triages a ticket may correct its tier while nobody has claimed it,
+unless `operator-tier` covers it. When in doubt, leave the tier as it is. Update the sentence in the body that gives the reason for high, add
 or remove `review:inline` to match, and say in a comment which criterion decided
 it. When a worker releases a light ticket because the work met a criterion for
 high, name that criterion and raise the ticket. A release for any other reason,
