@@ -8,6 +8,7 @@ import sys
 import tarfile
 import tempfile
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -128,7 +129,7 @@ def test_relative_counts_rebuild_only_what_differs(
     repo, compiled = native_workspace(tmp_path, monkeypatch)
     crates = repo / "engine/crates"
     commands: list[list[str]] = []
-    run = subprocess.run
+    run: Callable[..., Any] = subprocess.run
 
     def recording(cmd: list[str], *args: Any, **kwargs: Any) -> Any:
         commands.append(cmd)
