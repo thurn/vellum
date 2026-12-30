@@ -308,10 +308,6 @@ impl Scope<'_> {
     /// attacking, it gets +X/+0, where X is the number of lands defending player controls" reads
     /// the player this creature attacks (see CR 508.5), so a bonus to this creature alone may
     /// count for that player where `layer` applies only while it attacks.
-    #[expect(
-        clippy::wildcard_enum_match_arm,
-        reason = "only a bonus may count for the defending player"
-    )]
     pub(super) const fn static_modification(
         self,
         layer: &crate::LayerSpec,
