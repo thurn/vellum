@@ -566,7 +566,7 @@ impl Ctx {
             }
             Effect::Venture { player } => self.ventures(player, false),
             Effect::VentureIntoUndercity { player } => self.ventures(player, true),
-            Effect::AdditionalStep(step) => super::phases::additional_step(step),
+            Effect::AdditionalStep(step) => self.additional_step(step),
             Effect::AdditionalStepPhases(step, n) => self.additional_step_phases(step, *n),
             Effect::AdditionalPhases { .. } => self.added_phases(effect),
             Effect::PhasesAfterSecondMain(added) => super::phases::after_second_main(added),

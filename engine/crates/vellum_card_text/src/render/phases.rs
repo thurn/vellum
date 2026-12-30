@@ -471,16 +471,31 @@ const YOUR_MAIN_PHASE: crate::Condition = crate::Condition::During {
     point: crate::TurnPoint::Phase(TurnPhase::Main),
 };
 
-/// "That player gets an additional combat step after this step", or for an end step, "there is
-/// an additional end step after this step".
-pub(super) fn additional_step(step: crate::TurnStep) -> Vec<String> {
-    if step == crate::TurnStep::End {
-        return vec!["there is an additional end step after this step".to_owned()];
+impl Ctx {
+    /// "That player gets an additional combat step after this step", or for an end step, "there
+    /// is an additional end step after this step". An ability that triggers only during your own
+    /// turn's steps says "you get".
+    pub(super) fn additional_step(&self, step: crate::TurnStep) -> Vec<String> {
+        if step == crate::TurnStep::End {
+            return vec!["there is an additional end step after this step".to_owned()];
+        }
+        let during_yours = matches!(
+            self.ability.and_then(|ability| ability.condition()),
+            Some(crate::Condition::During {
+                turn: Some(crate::Players::You),
+                ..
+            })
+        );
+        let who = if during_yours {
+            "you get"
+        } else {
+            "that player gets"
+        };
+        vec![format!(
+            "{who} an additional {} after this step",
+            super::words::step_noun(step),
+        )]
     }
-    vec![format!(
-        "that player gets an additional {} after this step",
-        super::words::step_noun(step),
-    )]
 }
 
 /// "After this main phase, there is an additional combat phase followed by an additional
