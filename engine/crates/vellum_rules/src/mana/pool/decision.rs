@@ -149,7 +149,9 @@ impl<L: Layout> Funds<L> {
                 .unwrap_or_else(|_| approximate::assumed_payable())
     }
 
-    /// Whether the rich path can't pay `cost` even with every source.
+    /// Whether the rich path is known not to pay `cost` even with every source. It reads only the
+    /// sources that a spell of the decision found: finding them for this costs as much as the
+    /// payment's own scan, and few decisions check more than one ability so far.
     #[cold]
     #[inline(never)]
     fn beyond_every_source(
@@ -159,9 +161,10 @@ impl<L: Layout> Funds<L> {
         cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
         shared: &DecisionSources<L>,
     ) -> bool {
-        shared.out_of_reach(self, s, t, cost)
-            || shared.sources(self, s, t).is_some_and(|sources| {
+        shared.sources.get().is_some_and(|sources| {
+            (sources.as_deref()).is_some_and(|sources| {
                 rich::pays_with_sources(s, t, self.player, cost, sources) == Ok(false)
             })
+        })
     }
 }

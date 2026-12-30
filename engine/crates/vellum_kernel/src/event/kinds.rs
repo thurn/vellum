@@ -553,6 +553,20 @@ impl Replaces {
         Replaces(kind.bit())
     }
 
+    /// What both this and `other` have.
+    #[inline]
+    #[must_use]
+    pub const fn common(self, other: Replaces) -> Replaces {
+        Replaces(self.0 & other.0)
+    }
+
+    /// These but those of `other`.
+    #[inline]
+    #[must_use]
+    pub const fn without(self, other: Replaces) -> Replaces {
+        Replaces(self.0 & !other.0)
+    }
+
     /// Whether it replaces events of `kind`.
     #[inline]
     pub const fn replaces(self, kind: ReplacementKind) -> bool {

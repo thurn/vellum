@@ -520,12 +520,27 @@ struct Suspects<L: Layout> {
 
 impl<L: Layout> Suspects<L> {
     fn of(s: &State<L>, t: &GameTable) -> Self {
-        let (aura, saga) = (t.subtypes().has(Subtype::Aura), t.subtypes().has(Subtype::Saga));
         let mut found = Suspects {
             deathtouched: Bitboard::EMPTY,
             attached: Bitboard::EMPTY,
             sagas: Bitboard::EMPTY,
         };
+        let deathtouch = t.can(Capability::Deathtouch);
+        // Apart from the walk below, which few games need for more than deathtouch.
+        if !t.can_either(Capability::AttachmentStateChecks, Capability::Saga) {
+            if deathtouch {
+                for (slot, _) in s.permanents_with_derived() {
+                    if s.object(slot).took_deathtouch_damage() {
+                        found.deathtouched.insert(slot);
+                    }
+                }
+            }
+            return found;
+        }
+        let (aura, saga) = (
+            t.subtypes().has(Subtype::Aura),
+            t.subtypes().has(Subtype::Saga),
+        );
         for (slot, d) in s.permanents_with_derived() {
             let object = s.object(slot);
             if object.took_deathtouch_damage() {
