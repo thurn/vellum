@@ -83,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   creatures it damaged died. The path for a creature that leaves the battlefield
   removed the ability even when it had a stated duration (CR 603.7b). Guard: the
   Ghired's Belligerence scenario in which two damaged creatures die at once.
+
 - A cost that takes cards from any graveyard, as Thelon of Havenwood's "Exile a
   Fungus card from a graveyard", was offered only while its payer's own
   graveyard held the cards. The legality check counted the payer's zone for
