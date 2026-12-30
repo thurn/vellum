@@ -5920,5 +5920,10 @@
     "label": "The `module` check lints every selected module crate in one Clippy run instead of one per crate, so a run of both modules starts Cargo three times instead of four (N+1 instead of 2N). A failure runs each crate alone as before. Warm, each Cargo start cost 0.35 s on a cloud container.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`just set check` skips the interface checks for cards rejected by the oracles or the text check that needs their result, so a fake mixed batch followed by a failing XMage retry and a corrected retry takes two client builds instead of three and checks two cards in the interface instead of four.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

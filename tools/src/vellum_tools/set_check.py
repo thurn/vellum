@@ -23,8 +23,8 @@ and those two steps cost far more than the three before them. That is a card tha
 `render` or `play`, one edited without recording that someone read it, and one that had passed
 before and is now unproven. The edited one is still built, because a file that does not compile
 would stop the other cards, but it is not rendered or played. The other cards of the batch go on.
-The command line client, which only `ui` needs, is built when a card gets that far. A batch of only
-unread edits runs no step.
+Only cards that pass the oracle step and its text check go on to `ui`. The command line client
+is built when a card reaches `ui`. A batch of only unread edits runs no step.
 
 What a run finds is a failure or a debt. A failure means the card is wrong. A debt means that
 something is not settled yet (`provisional.DEBTS`), and `--mark` writes the debts on the
@@ -131,6 +131,7 @@ class Verdicts:
     moments: list[str] = field(default_factory=list)
     # The cards that failed before `oracles` and `ui`, so those steps did not run them.
     skipped: list[str] = field(default_factory=list)
+    skipped_ui: list[str] = field(default_factory=list)
     # The cards that built but were not rendered or played, being edited drafts.
     unplayed: list[str] = field(default_factory=list)
     # The batch, when every card failed on its file alone and no step ran.
@@ -407,10 +408,13 @@ def check_outside(
     with begin("oracles", len(cards)):
         Oracles(found).run(cards, found.report, True)
     unconfirmed_texts(cards, differing, found)
-    with begin("ui", len(cards)), ExitStack() as resources:
-        # The scenario binary is current, so this builds what else `ui` runs.
-        build.STEP.run(cards, found.report, True)
-        look(cards, found, moments, resources)
+    found.skipped_ui = [c.name for c in cards if found.report.failures[c.name]]
+    ready = [c for c in cards if not found.report.failures[c.name]]
+    if ready:
+        with begin("ui", len(ready)), ExitStack() as resources:
+            # The scenario binary is current, so this builds what else `ui` runs.
+            build.STEP.run(ready, found.report, True)
+            look(ready, found, moments, resources)
 
 
 def unrecorded(cards: Iterable[driver.Card], ledger_path: Path) -> dict[str, int]:
@@ -616,6 +620,12 @@ def lines(
             f"Not run through `oracles` or `ui`, having failed first: {', '.join(found.skipped)}.",
             "The full check, which they still need, may find more.",
         ]
+    if found.skipped_ui:
+        out += [
+            "",
+            f"Skipped UI after oracle or text failure: {', '.join(found.skipped_ui)}.",
+            "These cards still need the full check.",
+        ]
     if found.unbuilt:
         out += [
             "",
@@ -693,7 +703,10 @@ def retry_command(
         c
         for c in failed
         if fast
-        or any(f["outcome"] in early for f in found.report.failures.get(c.name, ()))
+        or any(
+            f["outcome"] in early and f["bucket"] != "render:unconfirmed"
+            for f in found.report.failures.get(c.name, ())
+        )
     ]
 
     def command(flags: list[str], cards: list[HandCard]) -> str:
