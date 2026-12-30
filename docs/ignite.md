@@ -1727,14 +1727,14 @@ Rules for trees:
   uses the tree, because those end by themselves or at their hang limit. Beside
   any other command, such as `ignite run`, it lasts up to four minutes, and the
   build is refused if the command outlasts it. The build is also refused if the
-  disk is still too full once the commands have ended. A process that only
-  waits on Ignite does not count as using it: an `ignite` client inside the
-  tree, its ancestors, the other processes of its command line (its process
-  group), and the same for the caller of the command that needs the cleanup. A
-  process running an executable from inside the tree always counts. On
-  2026-11-28 a landing waited ten minutes to clean a tree because the agent
-  waited on it with `cd <tree> && ignite wait <handle> | tail`, and the cleanup
-  went ahead only when the agent's shell timed out.
+  disk is still too full once the commands have ended. A process that only waits
+  on Ignite does not count as using it: an `ignite` client inside the tree, its
+  ancestors, the other processes of its command line (its process group), and
+  the same for the caller of the command that needs the cleanup. A process
+  running an executable from inside the tree always counts. On 2026-11-28 a
+  landing waited ten minutes to clean a tree because the agent waited on it with
+  `cd <tree> && ignite wait <handle> | tail`, and the cleanup went ahead only
+  when the agent's shell timed out.
 - The hub receives a `tree-create` record when Ignite creates or adopts a tree,
   a `seed` record when it installs a clone or a build pack (family `clone` or
   `pack`), and a `clean` record when it enforces a tree's build ceiling. The
