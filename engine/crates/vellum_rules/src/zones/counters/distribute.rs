@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The question is one of CR 608.2d and the counters are those of CR 122.6.
 
-use vellum_card::{Effect, Objects, Prompt, Purpose};
+use vellum_card::{Effect, Filter, Objects, Prompt, Purpose, Zone};
 
 use super::Putter;
 use super::together::{Together, listened};
@@ -40,6 +40,12 @@ pub(crate) fn counted<L: Layout>(
 /// turn, and none is the share of one they do not choose. The last object gets what is left, and
 /// nothing is asked once none is. The outcome is the counters put.
 ///
+/// "Among it and any number of [others]" whose "it" is gone leaves only the others, of which
+/// none need be chosen (see [CR 107.1c]): "If a rule or ability instructs a player to choose
+/// 'any number,' that player may choose any positive number or zero." The controller is then
+/// asked first whether to distribute at all.
+///
+/// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 #[cold]
 #[inline(never)]
@@ -50,6 +56,13 @@ pub(crate) fn instruction<L: Layout>(
     count: u8,
 ) -> Result<Outcome<L>, Stop> {
     let named = run.scene().objects(objects);
+    let may_choose_none = matches!(
+        objects,
+        Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::AnyOf(&[Filter::OneOf(&Objects::This), _]),
+        }
+    ) && (named & run.scene().objects(Objects::This)).is_empty();
     let (game, resolution) = run.resolving();
     let player = resolution.controller();
     // Tokens of one stack are recipients apart, and no more of them than there are counters
@@ -65,6 +78,19 @@ pub(crate) fn instruction<L: Layout>(
                 game.state, game.sink, slot,
             )?);
         }
+    }
+    if may_choose_none
+        && count > 0
+        && !recipients.is_empty()
+        && !choices::yes_no(
+            game,
+            resolution,
+            player,
+            Prompt::new(Purpose::May),
+            recipients,
+        )?
+    {
+        return Ok(Outcome::NOTHING);
     }
     let mut left = count;
     let mut affected = Bitboard::EMPTY;
