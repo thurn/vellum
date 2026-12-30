@@ -143,7 +143,8 @@ const COST_WITH_X: &[Scenario] = &[
         .library(P0, &[ISLAND; 3])
         .library(P1, &[ISLAND; 3])
         .actions(&[
-            advance_to(2, TurnStep::DeclareAttackers),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
             THEM.done_attacking(),
             advance_to(3, TurnStep::PrecombatMain),
             Resolve,
@@ -160,7 +161,8 @@ const COST_WITH_X: &[Scenario] = &[
         .library(P0, &[ISLAND; 3])
         .library(P1, &[ISLAND; 3])
         .actions(&[
-            advance_to(2, TurnStep::DeclareAttackers),
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
             THEM.done_attacking(),
             advance_to(3, TurnStep::PrecombatMain),
             Resolve,
