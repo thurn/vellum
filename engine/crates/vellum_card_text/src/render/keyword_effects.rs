@@ -190,11 +190,19 @@ impl Ctx {
                 attackers,
                 optional,
             } => vec![self.reselects(attackers, optional)],
-            KeywordEffect::MoveAttackers { attackers, player } => vec![format!(
-                "{} are now attacking {}",
-                self.objects(attackers),
-                self.player(player)
-            )],
+            KeywordEffect::MoveAttackers { attackers, player } => {
+                // The player is named first, as the card's targets are.
+                let who = self.player(player);
+                let what = self.objects(attackers);
+                if matches!(player, Players::Target(_)) {
+                    vec![
+                        format!("choose {who} and {what}"),
+                        "those creatures are now attacking that player".to_owned(),
+                    ]
+                } else {
+                    vec![format!("{what} are now attacking {who}")]
+                }
+            }
             KeywordEffect::MoveBlocker { blocker } => {
                 vec![format!(
                     "remove {} from combat. Creatures it was blocking that hadn't become blocked \
