@@ -86,7 +86,9 @@ def sections(path: Path) -> dict[str, str]:
                 name = heading.group(1)
                 found[name] = []
             elif name is not None:
-                text = line.removeprefix("//!").strip() if line.startswith("//!") else ""
+                text = (
+                    line.removeprefix("//!").strip() if line.startswith("//!") else ""
+                )
                 if text:
                     found[name].append(text)
                 elif found[name]:
