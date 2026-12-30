@@ -155,7 +155,7 @@ pub(super) fn of_permanents(
                 return Err(Unchecked::Filter);
             }
             Ok(if rule == PermanentRule::LethalDamageByPower {
-                RuleKind::LethalByPower
+                RuleKind::LethalDamage
             } else if rule == PermanentRule::SurvivesZeroLoyalty {
                 RuleKind::SurvivesZeroLoyalty
             } else {
@@ -170,6 +170,8 @@ pub(super) fn of_permanents(
                 Err(Unchecked::Filter)
             }
         }
+        // Asked of the creature itself, as damage would destroy it.
+        (PermanentRule::LethalDamageFromOneSource, Objects::This) => Ok(RuleKind::LethalDamage),
         // Asked of the creature, as an Equipment is attached to it and while one is.
         (PermanentRule::CantBeEquipped, Objects::This) => Ok(RuleKind::CantBeEquipped),
         // Asked of the Auras on the permanent, as another is attached to it and while one is.
@@ -225,6 +227,7 @@ pub(super) fn of_permanents(
             | PermanentRule::AttackedByAtMost(_)
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
+            | PermanentRule::LethalDamageFromOneSource
             | PermanentRule::SurvivesZeroLoyalty
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)

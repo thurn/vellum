@@ -251,6 +251,7 @@ impl<L: Layout> State<L> {
         if !self.phased_out.is_empty() {
             self.clear_phased_out_damage();
         }
+        self.forget_marked_by(&|_| true);
     }
 
     /// [`State::clear_damage`] but for the permanents in `kept`, whose own ability says that
@@ -266,6 +267,7 @@ impl<L: Layout> State<L> {
             }
         }
         self.clear_phased_out_damage();
+        self.forget_marked_by(&|slot| !kept.contains(slot));
     }
 
     /// Clears damage from the permanents kept outside the battlefield list during phasing.
@@ -284,6 +286,7 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn remove_damage(&mut self, permanent: Permanent<L>) {
         self.object_mut(permanent.slot()).clear_damage();
+        self.forget_marked_by(&|slot| slot == permanent.slot());
     }
 
     /// Heals a permanent of the damage marked on it, for an effect that heals it without
@@ -297,6 +300,7 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn heal_damage(&mut self, permanent: Permanent<L>) {
         self.object_mut(permanent.slot()).damage = L::Count::ZERO;
+        self.forget_marked_by(&|slot| slot == permanent.slot());
     }
 
     /// Turns the face-down permanent in `slot` face up. It stays the same object, with its

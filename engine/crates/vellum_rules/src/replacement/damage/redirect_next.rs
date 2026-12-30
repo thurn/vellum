@@ -206,7 +206,8 @@ pub(super) fn apply<L: Layout>(
 
 /// "The next time an instant or sorcery spell would deal damage to you this turn, that spell deals that
 /// damage to its controller instead" ([`Rewrite::RedirectNextToController`]): the redirection `at`,
-/// whose player `p` would be dealt to. None where the source has no controller, or one who has left
+/// whose player `p` would be dealt to, or the same of a source of the controller's choice, whatever it
+/// would deal `p` to. None where the source has no controller, or one who has left
 /// the game (see CR 614.9).
 ///
 /// [`Rewrite::RedirectNextToController`]: vellum_card::Rewrite::RedirectNextToController

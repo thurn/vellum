@@ -65,7 +65,9 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
                 | vellum_card::Rewrite::RedirectNext { .. }
                 | vellum_card::Rewrite::RedirectNextEvent { .. }
                 | vellum_card::Rewrite::RedirectAllFrom { .. }
-                | vellum_card::Rewrite::RedirectNextToController
+                | vellum_card::Rewrite::RedirectNextToController { .. }
+                | vellum_card::Rewrite::AlsoDealtToController
+                | vellum_card::Rewrite::RemoveCountersInstead(_)
                 | vellum_card::Rewrite::DestroyInsteadOnce,
             ..
         } = instruction
@@ -79,6 +81,15 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             );
         } else if let Effect::ReplaceDamage {
             rewrite: vellum_card::Rewrite::SetDamage(_) | vellum_card::Rewrite::MultiplyNext { .. },
+            ..
+        }
+        | Effect::ReplaceDamage {
+            matching:
+                vellum_card::DamageMatch {
+                    to: Some(vellum_card::Recipients::Permanents(_)),
+                    ..
+                },
+            rewrite: vellum_card::Rewrite::Multiply(_),
             ..
         } = instruction
         {

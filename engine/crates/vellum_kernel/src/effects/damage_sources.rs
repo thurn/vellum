@@ -200,6 +200,10 @@ impl<L: Layout> Effects<L> {
     pub(crate) fn forget_turn_notes(&mut self) -> Ended {
         if self.kinds.0 & (Kinds::DAMAGE_SOURCE | Kinds::SPELL_CAST) != 0 {
             return self.end(|e| {
+                // What marked the damage on a creature lasts as long as that damage does.
+                if matches!(e.payload, Payload::TurnFact(TurnFact::MarkedBy(..))) {
+                    return true;
+                }
                 !matches!(
                     e.payload,
                     Payload::DamageSource(_)
@@ -253,6 +257,10 @@ impl<L: Layout> Effects<L> {
                 entry.payload = Payload::TurnFact(TurnFact::Regenerated(to, times));
             } else if entry.payload == Payload::TurnFact(TurnFact::WasBlocked(from)) {
                 entry.payload = Payload::TurnFact(TurnFact::WasBlocked(to));
+            } else if let Payload::TurnFact(TurnFact::MarkedBy(source, amount)) = entry.payload
+                && source == from
+            {
+                entry.payload = Payload::TurnFact(TurnFact::MarkedBy(to, amount));
             } else if entry.payload == Payload::TurnFact(TurnFact::Damaged(from)) {
                 entry.payload = Payload::TurnFact(TurnFact::Damaged(to));
             } else {
@@ -302,6 +310,10 @@ pub enum TurnFact<L: Layout> {
     /// question with this number accepts ([`crate::memos::Met::SpellDamage`]), and this player
     /// controlled it then ([`State::note_spell_damage`]).
     SpellDamage(ObjectRef<L>, Seat, u8),
+    /// This source dealt the affected creature this much, never 0, of the damage marked on it
+    /// ([`State::note_marked_by`]). It ends as that damage is removed, not with the turn, and outlives
+    /// the source.
+    MarkedBy(ObjectRef<L>, L::Count),
 }
 
 impl<L: Layout> TurnFact<L> {
@@ -320,7 +332,8 @@ impl<L: Layout> TurnFact<L> {
             | TurnFact::Regenerated(object, _)
             | TurnFact::WasBlocked(object)
             | TurnFact::Damaged(object)
-            | TurnFact::SpellDamage(object, ..) => object,
+            | TurnFact::SpellDamage(object, ..)
+            | TurnFact::MarkedBy(object, _) => object,
         }
     }
 
@@ -349,6 +362,9 @@ impl<L: Layout> TurnFact<L> {
             TurnFact::SpellDamage(spell, player, number) => {
                 TurnFact::SpellDamage(object(spell), player, number)
             }
+            TurnFact::MarkedBy(source, amount) => {
+                TurnFact::MarkedBy(object(source), crate::relayout::number(amount))
+            }
             TurnFact::GreatestExiled(noter, value) => {
                 TurnFact::GreatestExiled(object(noter), crate::relayout::number(value))
             }
@@ -360,6 +376,74 @@ impl<L: Layout> TurnFact<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// Adds `amount`, more than 0, to the damage marked on the creature in `slot` that `source` dealt
+    /// it ([`vellum_card::PermanentRule::LethalDamageFromOneSource`]). A source that left and came back
+    /// is another object (see CR 400.7). Without `adds` it is the damage of another token of a stack
+    /// than dealt the damage before, and only the most that one token dealt is kept.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room for a first entry, or the sum is past what `L`
+    /// counts.
+    #[cold]
+    #[inline(never)]
+    pub fn note_marked_by(
+        &mut self,
+        slot: L::Slot,
+        source: ObjectRef<L>,
+        amount: L::Count,
+        adds: bool,
+    ) -> Result<(), Full> {
+        let ObjectRef { slot, incarnation } = self.object_ref(slot);
+        let affected = Affects::Object { slot, incarnation };
+        for e in self.effects.entries.as_mut_slice() {
+            if let Payload::TurnFact(TurnFact::MarkedBy(dealer, dealt)) = &mut e.payload
+                && *dealer == source
+                && e.affected == affected
+            {
+                *dealt = if adds {
+                    dealt.checked_add(amount).ok_or(Full::here())?
+                } else {
+                    amount.max(*dealt)
+                };
+                return Ok(());
+            }
+        }
+        self.start_effect(
+            self.card(source.slot),
+            Continuous::TurnFact(affected, TurnFact::MarkedBy(source, amount)),
+            Duration::Indefinite,
+        )
+    }
+
+    /// The most of the damage marked on the creature in `slot` that a single source dealt it.
+    pub fn most_marked_by_one(&self, slot: L::Slot) -> L::Count {
+        (self.effects.of(Kinds::MARKED_BY).iter())
+            .filter(|e| e.affected.as_object().is_some_and(|on| on.slot == slot))
+            .filter_map(|e| {
+                if let Payload::TurnFact(TurnFact::MarkedBy(_, dealt)) = e.payload {
+                    Some(dealt)
+                } else {
+                    None
+                }
+            })
+            .max()
+            .unwrap_or(L::Count::ZERO)
+    }
+
+    /// Forgets what dealt the damage marked on the permanents that `healed` accepts, as that damage is
+    /// removed. With no such note, one AND.
+    #[inline]
+    pub(crate) fn forget_marked_by(&mut self, healed: &dyn Fn(L::Slot) -> bool) {
+        if self.effects.kinds.0 & Kinds::MARKED_BY != 0 {
+            let done = self.effects.end(|e| {
+                !matches!(e.payload, Payload::TurnFact(TurnFact::MarkedBy(..)))
+                    || !e.affected.as_object().is_some_and(|on| healed(on.slot))
+            });
+            self.settle_ended(done);
+        }
+    }
+
     /// Adds `amount` to the damage that `victim` was dealt this turn by sources `by` controlled
     /// at damage time ([`vellum_card::Amount::DamageTakenFromThisTurn`]). Outlives `victim`
     /// leaving the battlefield and ends as the next turn begins.

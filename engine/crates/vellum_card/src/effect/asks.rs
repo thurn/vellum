@@ -292,7 +292,10 @@ impl Effect {
                 } | crate::Rewrite::RedirectNextEvent {
                     choose_source: true,
                     ..
-                } | crate::Rewrite::RedirectAllFrom { .. }
+                } | crate::Rewrite::RedirectNextToController {
+                    choose_source: true,
+                } | crate::Rewrite::AlsoDealtToController
+                    | crate::Rewrite::RedirectAllFrom { .. }
             ),
             Effect::Modify { modifications, .. } => Modification::any_asks(modifications),
             Effect::ChooseAtRandom(_)

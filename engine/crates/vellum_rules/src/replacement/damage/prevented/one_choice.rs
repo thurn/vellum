@@ -10,7 +10,8 @@ use crate::state::State;
 
 impl<L: Layout> Prevented<L> {
     /// Leaves out of `found` each ability that would put counters on its own permanent instead of the
-    /// damage ([`Change::AsCountersOnThis`]), once another of them has done so for damage dealt
+    /// damage ([`Change::AsCountersOnThis`]), and each effect that would remove counters from the
+    /// permanent that began it ([`Change::RemoveCounters`]), once another of them has done so for damage dealt
     /// at the same time. That damage is one event (see CR 510.2), so the player who is dealt it
     /// chooses among them once.
     pub(in crate::replacement::damage) fn keep_choice(
@@ -20,13 +21,16 @@ impl<L: Layout> Prevented<L> {
     ) {
         let on_this = |c: &Candidate<L::Slot>| match (c.change, c.key) {
             (Change::AsCountersOnThis { .. }, Key::Ability(by, ability)) => {
-                Some((s.object_ref(by), ability))
+                Some((s.object_ref(by), Some(ability)))
+            }
+            (Change::RemoveCounters { .. }, Key::Shield(began)) => {
+                super::super::by_maker::maker(s, began).map(|maker| (maker, None))
             }
             _ => None,
         };
         let chosen = (found.iter().flatten().filter_map(on_this)).find(|&(by, ability)| {
             (self.rows.iter().flatten())
-                .any(|row| row.on == by && row.ability == Some(ability) && row.instead.is_some())
+                .any(|row| row.on == by && row.ability == ability && row.instead.is_some())
         });
         if chosen.is_none() {
             return;
@@ -44,7 +48,8 @@ impl<L: Layout> Prevented<L> {
 }
 
 /// The abilities that put counters on their own permanents instead of the damage
-/// ([`Change::AsCountersOnThis`]), but for the first that puts counters: each puts them somewhere else.
+/// ([`Change::AsCountersOnThis`]) and the effects that remove counters from theirs
+/// ([`Change::RemoveCounters`]), but for the first of all: each changes those of another permanent.
 pub(in crate::replacement::damage) fn others_on_this<S: Copy>(
     found: &[Option<Candidate<S>>],
 ) -> Vec<Candidate<S>> {
@@ -52,10 +57,12 @@ pub(in crate::replacement::damage) fn others_on_this<S: Copy>(
         .filter(|c| {
             matches!(
                 c.change,
-                Change::AsCounters { .. } | Change::AsCountersOnThis { .. }
+                Change::AsCounters { .. }
+                    | Change::AsCountersOnThis { .. }
+                    | Change::RemoveCounters { .. }
             )
         })
         .skip(1)
-        .filter(|c| matches!(c.change, Change::AsCountersOnThis { .. }))
+        .filter(|c| !matches!(c.change, Change::AsCounters { .. }))
         .collect()
 }

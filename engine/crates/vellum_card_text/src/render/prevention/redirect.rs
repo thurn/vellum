@@ -4,6 +4,47 @@ use super::{Ctx, DamageMatch, Duration, Filter, Kind, Objects, Players, Recipien
 use crate::RedirectedAmount;
 
 impl Ctx {
+    /// "The next time a source of your choice would deal damage this turn, that damage is dealt to that
+    /// source's controller instead" ([`Rewrite::RedirectNextToController`]), or what the card that
+    /// began the effect does with the damage ([`Rewrite::AlsoDealtToController`],
+    /// [`Rewrite::RemoveCountersInstead`]), or nothing for another rewrite.
+    fn damage_of_its_maker(
+        &mut self,
+        matching: DamageMatch,
+        rewrite: Rewrite,
+        duration: Duration,
+    ) -> Option<String> {
+        if let Rewrite::RedirectNextToController {
+            choose_source: true,
+        } = rewrite
+        {
+            let source = (self.noun(matching.source, Kind::Source)).indefinite(Kind::Source);
+            return Some(format!(
+                "the next time {source} of your choice would deal damage this turn, that damage is dealt to that source's controller instead"
+            ));
+        }
+        if rewrite == Rewrite::AlsoDealtToController {
+            let source = (self.noun(matching.source, Kind::Source)).indefinite(Kind::Source);
+            let whom = (matching.to).map_or_else(String::new, |to| self.recipients(to));
+            let this = self.this_word();
+            return Some(format!(
+                "the next time {source} of your choice would deal damage to {whom} this turn, instead that source deals that much damage to {whom} and {this} deals that much damage to that source's controller"
+            ));
+        }
+        // "For each 1 damage that would be dealt to you until your next upkeep, you remove an echo
+        // counter from this enchantment instead."
+        if let Rewrite::RemoveCountersInstead(kind) = rewrite {
+            let whom = (matching.to).map_or_else(String::new, |to| self.recipients(to));
+            let counter = super::super::words::with_article(&format!("{} counter", kind.name()));
+            let until = super::super::words::duration_suffix(duration, &self.this);
+            let this = self.objects(Objects::This);
+            return Some(format!(
+                "for each 1 damage that would be dealt to {whom}{until}, you remove {counter} from {this} instead"
+            ));
+        }
+        None
+    }
+
     /// "All damage that would be dealt to you and other permanents you control is dealt to this
     /// creature instead" ([`crate::Rewrite::DealtTo`]).
     pub(in crate::render) fn redirected_damage(
@@ -76,7 +117,10 @@ impl Ctx {
         }
         // "The next time an instant or sorcery spell would deal damage to you this turn, that spell
         // deals that damage to its controller instead."
-        if let Rewrite::RedirectNextToController = rewrite {
+        if let Some(clause) = self.damage_of_its_maker(matching, rewrite, duration) {
+            return clause;
+        }
+        if let Rewrite::RedirectNextToController { .. } = rewrite {
             let source = (self.noun(matching.source, Kind::Spell)).indefinite(Kind::Spell);
             let whom = matching
                 .to

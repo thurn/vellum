@@ -80,7 +80,7 @@ mod prevention_tokens;
 mod random_opponent;
 mod regeneration;
 pub(crate) use prevention::{
-    deals_to_spells_target, gains_prevented_life, puts_prevented_counters,
+    deals_to_spells_target, exiles_prevented_cards, gains_prevented_life, puts_prevented_counters,
 };
 pub(crate) use prevention_tokens::creates_prevented_tokens;
 mod protections;

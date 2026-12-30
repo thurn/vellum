@@ -76,6 +76,7 @@ impl<L: Layout> Policy<'_, L> {
                     // an addition before it would make more.
                     | Rewrite::AsCounters(_)
                     | Rewrite::AsCountersOnThis(_)
+                    | Rewrite::RemoveCountersInstead(_)
                     // Or it leaves half of what is there, so a multiplier after it has less to
                     // multiply, or exiles cards as one that mills does.
                     | Rewrite::PreventHalfRoundedUp
@@ -95,6 +96,8 @@ impl<L: Layout> Policy<'_, L> {
                 ) => 2,
                 // It deals nothing, and the player draws.
                 Some(Rewrite::PreventAndBothDrawHalf) => 4,
+                // The source's controller is dealt what is there now, before anything prevents it.
+                Some(Rewrite::AlsoDealtToController) => 5,
                 Some(Rewrite::Multiply(_) | Rewrite::MultiplyNext { .. }) => 1,
                 Some(_) => 0,
             })
@@ -179,7 +182,7 @@ impl<L: Layout> Policy<'_, L> {
                 _ => None,
             })
             // An effect that an activated or triggered ability of the object started, for this turn, or
-            // a spell that sets the damage, whose card is shown.
+            // a spell that sets or multiplies the damage or has as much dealt back, whose card is shown.
             .or_else(|| {
                 (face.abilities.iter())
                     .filter(|a| matches!(a.kind(), AbilityKind::Activated | AbilityKind::Triggered))
@@ -191,7 +194,14 @@ impl<L: Layout> Policy<'_, L> {
                     .filter(|a| a.kind() == AbilityKind::Spell)
                     .find_map(|a| a.damage_change_at(0))
                     .map(|(_, rewrite)| rewrite)
-                    .filter(|rewrite| matches!(rewrite, Rewrite::SetDamage(_)))
+                    .filter(|rewrite| {
+                        matches!(
+                            rewrite,
+                            Rewrite::SetDamage(_)
+                                | Rewrite::AlsoDealtToController
+                                | Rewrite::Multiply(_)
+                        )
+                    })
             })
     }
 }

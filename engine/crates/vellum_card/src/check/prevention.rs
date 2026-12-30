@@ -173,7 +173,8 @@ pub(super) const fn rider(scope: super::Scope<'_>, effect: &Effect) -> Checked {
                         || matches!(from, Some(Filter::Any))
                             && !*combat_only
                             && then.index() < face.abilities.len()
-                            && gains_prevented_life(&face.abilities[then.index()]))
+                            && (gains_prevented_life(&face.abilities[then.index()])
+                                || exiles_prevented_cards(&face.abilities[then.index()])))
             {
                 Ok(())
             } else {
@@ -426,6 +427,24 @@ const fn if_prevented(face: &Face, ability: AbilityIx) -> bool {
             })
         )
         && matches!(face.abilities[ability.index()].body(), Behavior::Data(effect) if !effect.asks())
+}
+
+/// Whether `ability` is "exile cards from the top of your library equal to the damage prevented this
+/// way" ([`crate::effect::build::exile_prevented_from_library`]).
+pub(crate) const fn exiles_prevented_cards(ability: &crate::Ability) -> bool {
+    matches!(
+        ability.replacement(),
+        Some(Replacement {
+            replaces: Replaced::None,
+            rewrite: Rewrite::Also,
+        })
+    ) && matches!(
+        ability.body(),
+        Behavior::Data(Effect::Exile(Objects::LibraryTop {
+            players: Players::You,
+            count: Amount::Carried,
+        }))
+    )
 }
 
 /// Whether `ability` is "you gain life equal to the damage prevented this way"

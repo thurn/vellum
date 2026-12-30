@@ -515,4 +515,8 @@ with_first_capabilities! {
     /// A card grants "If this permanent would leave the battlefield, exile it instead"
     /// ([`crate::listener::replaces_own_leaving`]).
     GrantsLeavingExiled = 396,
+    /// A creature is destroyed by the damage marked on it only once a single source dealt enough
+    /// ([`vellum_card::PermanentRule::LethalDamageFromOneSource`]), so damage marked on a creature
+    /// records [`crate::effects::damage_sources::TurnFact::MarkedBy`].
+    MarksDamageBySource = 397,
 }

@@ -168,6 +168,28 @@ fn from_source<L: Layout>(
             line: Msg::hud_inspector_damage_attacker(card, by, to, permanent_name(t, obs, target)),
         });
     }
+    if let Rewrite::RedirectNextToController {
+        choose_source: true,
+    }
+    | Rewrite::AlsoDealtToController = rewrite
+    {
+        let (source, by) = public_source(t, obs, from);
+        let controller = (s.is_current(from).then(|| obs.controller(from.slot)))
+            .or_else(|| s.last_known(from).map(|row| row.derived.controller))?;
+        let (_, target) = recipient(t, obs, Some(Affects::Player(controller)));
+        let to_you = matching.to.map(|_| Affects::Player(damage.controller));
+        let (protected, to) = recipient(t, obs, to_you);
+        let line = if rewrite == Rewrite::AlsoDealtToController {
+            Msg::hud_inspector_damage_also(card, by, to, target)
+        } else {
+            Msg::hud_inspector_damage_redirect(card, by, to, target)
+        };
+        return Some(WaitingDamage {
+            source,
+            protected,
+            line,
+        });
+    }
     if !matches!(
         rewrite,
         Rewrite::RedirectAllFrom { .. }

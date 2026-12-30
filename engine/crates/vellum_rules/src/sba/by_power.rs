@@ -18,7 +18,7 @@ use crate::table::GameTable;
 /// card.
 #[inline]
 pub(super) fn judge<L: Layout>(s: &State<L>, t: &GameTable, graveyard: &mut Bitboard<L::Slot>) {
-    if !t.rules_of(RuleKind::LethalByPower).is_empty() {
+    if !t.rules_of(RuleKind::LethalDamage).is_empty() {
         judge_again(s, t, graveyard);
     }
 }
@@ -48,10 +48,14 @@ fn judge_again<L: Layout>(s: &State<L>, t: &GameTable, graveyard: &mut Bitboard<
     }
 }
 
-/// [`super::lethal_damage`] of the creature in `slot`, by its power where a rule change says so.
+/// [`super::lethal_damage`] of the creature in `slot`, by its power where a rule change says so, and of
+/// one source where its own ability asks for that ([`super::one_source`]).
 pub(super) fn lethal<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    if super::one_source::protects(s, t, slot) {
+        return false;
+    }
     let (d, o) = (s.derived(slot), s.object(slot));
-    if t.rules_of(RuleKind::LethalByPower).is_empty() {
+    if t.rules_of(RuleKind::LethalDamage).is_empty() {
         return super::lethal_damage(d, o);
     }
     d.types.contains(Types::CREATURE)

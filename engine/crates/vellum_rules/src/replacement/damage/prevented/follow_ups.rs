@@ -675,3 +675,24 @@ pub(super) fn deal_prevented<L: Layout>(
     }
     spell_deals(game, spell, to, row.amount)
 }
+
+/// Has a spell deal `damage`, to which every effect has applied, because of the damage another source
+/// deals at the same time ([`Prevented::aside`]).
+pub(super) fn deal_aside<L: Layout>(
+    game: &mut Game<'_, L>,
+    damage: &super::super::Damage<L>,
+) -> Result<(), Full> {
+    if damage.amount.is_zero() {
+        return Ok(());
+    }
+    let together = game.state.deals_at_once();
+    game.state.set_dealing_at_once(false);
+    game.sink.enter_source(|| damage.source);
+    let dealt = crate::combat::damage::deal_replaced(game, damage);
+    game.sink.leave();
+    game.state.set_dealing_at_once(together);
+    dealt?;
+    let mut total = crate::stack::trigger::damage::SourceTotal::new(damage.source);
+    total.add(damage.to, damage.amount, Dealers::ONE)?;
+    crate::combat::damage::dealt_in_all(game, &total)
+}

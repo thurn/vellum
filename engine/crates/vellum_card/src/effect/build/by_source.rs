@@ -3,6 +3,7 @@
 
 use super::{prevent_all_damage_from, prevent_damage};
 use crate::continuous::{DamageMatch, Duration, Rewrite};
+use crate::counter::CounterKind;
 use crate::effect::{Effect, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::filter::Filter;
 use crate::index::SpecIx;
@@ -23,7 +24,74 @@ pub const fn redirect_next_spell_to_its_controller() -> Effect {
     };
     Effect::ReplaceDamage {
         matching: SPELL_TO_YOU,
-        rewrite: Rewrite::RedirectNextToController,
+        rewrite: Rewrite::RedirectNextToController {
+            choose_source: false,
+        },
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// "The next time a source of your choice would deal damage this turn, that damage is dealt to that
+/// source's controller instead" ([`Rewrite::RedirectNextToController`]), as Reflect Damage says: all the
+/// damage that the source deals at one time, to however many recipients. The source is chosen as the
+/// effect begins (see CR 609.7a). It is no prevention, and the same source deals the damage.
+pub const fn redirect_next_from_chosen_source_to_its_controller() -> Effect {
+    Effect::ReplaceDamage {
+        matching: &DamageMatch::ANY,
+        rewrite: Rewrite::RedirectNextToController {
+            choose_source: true,
+        },
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// Damage from any source to you.
+const TO_YOU: &DamageMatch = &DamageMatch {
+    source: Filter::Any,
+    to: Some(Recipients::Players(Players::You)),
+    combat: None,
+};
+
+/// "The next time a source of your choice would deal damage to you this turn, instead that source deals
+/// that much damage to you and [this] deals that much damage to that source's controller"
+/// ([`Rewrite::AlsoDealtToController`]), as Eye for an Eye says.
+pub const fn next_damage_to_you_also_to_its_controller() -> Effect {
+    Effect::ReplaceDamage {
+        matching: TO_YOU,
+        rewrite: Rewrite::AlsoDealtToController,
+        duration: Duration::EndOfTurn,
+    }
+}
+
+/// "For each 1 damage that would be dealt to you [until your next upkeep], you remove [an echo] counter
+/// from this permanent instead" ([`Rewrite::RemoveCountersInstead`]), as Soul Echo says. "You" is the
+/// controller of the ability that starts it, also where another player decides whether it starts.
+pub const fn remove_counters_instead_of_damage_to_you(
+    kind: CounterKind,
+    duration: Duration,
+) -> Effect {
+    Effect::ReplaceDamage {
+        matching: TO_YOU,
+        rewrite: Rewrite::RemoveCountersInstead(kind),
+        duration,
+    }
+}
+
+/// "If a creature would deal combat damage to a creature this turn, it deals double that damage to that
+/// creature instead" ([`Rewrite::Multiply`]), as Blind Fury says: also of creatures that arrive later
+/// this turn, since the effect changes no object (see CR 611.2c).
+pub const fn multiply_combat_damage_between_creatures(times: u8) -> Effect {
+    const CREATURE: Filter = Filter::Types(crate::Types::CREATURE);
+    Effect::ReplaceDamage {
+        matching: &DamageMatch {
+            source: CREATURE,
+            to: Some(Recipients::Permanents(Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter: CREATURE,
+            })),
+            combat: Some(true),
+        },
+        rewrite: Rewrite::Multiply(times),
         duration: Duration::EndOfTurn,
     }
 }

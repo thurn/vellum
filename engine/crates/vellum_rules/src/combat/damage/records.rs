@@ -248,6 +248,28 @@ pub(super) fn note_permanent<L: Layout>(
     Ok(())
 }
 
+/// Notes that `source` dealt the creature in `slot` as much of the damage marked on it as `amount`, for
+/// a creature that asks what a single source dealt it ([`Capability::MarksDamageBySource`]). Each token
+/// of a stack is a source of its own, so of theirs, `dealers`, only what one of them dealt is noted.
+#[cold]
+#[inline(never)]
+pub(super) fn note_marked_by<L: Layout>(
+    s: &mut State<L>,
+    source: ObjectRef<L>,
+    slot: L::Slot,
+    (amount, dealers): (L::Count, Dealers<L>),
+    combat: bool,
+) -> Result<(), Full> {
+    let each = dealers.each(amount.to_u64()).min(amount.to_u64());
+    if each == 0 || !s.derived(slot).types.contains(Types::CREATURE) {
+        return Ok(());
+    }
+    let each = L::Count::try_from_u64(each).ok_or_else(Full::here)?;
+    // The tokens of a stack deal combat damage together each time, and noncombat damage one by one.
+    let adds = combat || !s.is_current(source) || s.multiplicity(source.slot) <= 1;
+    s.note_marked_by(slot, source, each, adds)
+}
+
 /// Has the permanent in `slot`, dealt damage by `source`, remember which object that was and of
 /// which kinds, as far as a card of the game asks.
 #[inline]

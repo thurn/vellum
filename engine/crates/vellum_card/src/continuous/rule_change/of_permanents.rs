@@ -65,6 +65,17 @@ pub enum PermanentRule {
     ///
     /// [CR 704.5g]: https://yawgatog.com/resources/magic-rules/#R7045g
     LethalDamageByPower,
+    /// "This can't be destroyed by lethal damage unless lethal damage dealt by a single source is
+    /// marked on it.": state-based actions destroy the creature for the damage marked on it
+    /// ([CR 704.5g]) only once one object dealt as much of that as is lethal, in one event or in
+    /// several. Damage from a source that has left still counts, and one that left and came back is
+    /// another source (see CR 400.7). A source with deathtouch destroys the creature all the same
+    /// (see CR 704.5h), as do toughness 0 and effects that destroy it. What a player must assign to
+    /// it as lethal combat damage stays the same (see CR 510.1c). Only a static ability of the creature
+    /// says it, of itself. Ogre Enforcer.
+    ///
+    /// [CR 704.5g]: https://yawgatog.com/resources/magic-rules/#R7045g
+    LethalDamageFromOneSource,
     /// "Planeswalkers you control aren't put into their owners' graveyards for having 0 loyalty.":
     /// the state-based action of [CR 704.5i] passes over them: "If a planeswalker has loyalty 0,
     /// it's put into its owner's graveyard." One that is also a creature still goes there for its
@@ -136,6 +147,7 @@ impl PermanentRule {
             | PermanentRule::AttackedByAtMost(_)
             | PermanentRule::ActivateLoyaltyTwice
             | PermanentRule::LethalDamageByPower
+            | PermanentRule::LethalDamageFromOneSource
             | PermanentRule::SurvivesZeroLoyalty
             | PermanentRule::BoastTwice
             | PermanentRule::AttachedOnlyTo(_)
@@ -167,6 +179,9 @@ impl PermanentRule {
             }
             PermanentRule::LethalDamageByPower => {
                 "with creatures whose power says what damage is lethal".to_owned()
+            }
+            PermanentRule::LethalDamageFromOneSource => {
+                "with creatures that only the damage of a single source destroys".to_owned()
             }
             PermanentRule::SurvivesZeroLoyalty => {
                 "with planeswalkers that stay with 0 loyalty".to_owned()

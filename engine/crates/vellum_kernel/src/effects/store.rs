@@ -145,7 +145,10 @@ impl<L: Layout> Store<L> for Effects<L> {
                     fits_number::<M::Count>("damage dealt to a player", amount.to_i64())?;
                 }
                 Payload::DamageBy(_, amount)
-                | Payload::TurnFact(super::damage_sources::TurnFact::DamageTakenFrom(_, amount)) => {
+                | Payload::TurnFact(
+                    super::damage_sources::TurnFact::DamageTakenFrom(_, amount)
+                    | super::damage_sources::TurnFact::MarkedBy(_, amount),
+                ) => {
                     fits_number::<M::Count>("damage dealt this turn", amount.to_i64())?;
                 }
                 Payload::TurnFact(

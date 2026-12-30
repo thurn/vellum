@@ -58,7 +58,9 @@ pub(super) fn instead<L: Layout>(
     first(&|c| {
         matches!(
             c,
-            Change::AsCounters { .. } | Change::AsCountersOnThis { .. }
+            Change::AsCounters { .. }
+                | Change::AsCountersOnThis { .. }
+                | Change::RemoveCounters { .. }
         )
     })
     .or_else(|| first(&|c| c == Change::DestroyInstead))

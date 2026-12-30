@@ -54,7 +54,7 @@ mod rows;
 mod shield;
 mod shuffled;
 mod to_players;
-use follow_ups::{change_counters, follow_ups, sacrifices, sources_draw};
+use follow_ups::{change_counters, deal_aside, follow_ups, sacrifices, sources_draw};
 pub(super) use one_choice::others_on_this;
 pub(super) use shield::lethal_to_each;
 
@@ -195,6 +195,9 @@ pub(crate) struct Prevented<L: Layout> {
     /// Parts of the damage that go to another recipient than the rest of it does, once every
     /// effect applied to them ([`super::redirect_next`]).
     parted: Vec<super::Damage<L>>,
+    /// The damage that spells deal because of this damage, each at the same time as it and with every
+    /// effect applied to it ([`super::by_maker`]).
+    aside: Vec<super::Damage<L>>,
     /// When each shield, redirection or other change of damage for the next time began that applied to
     /// some of this damage. It applies to all of it, and ends once that is done.
     used_up: Vec<u16>,
@@ -227,6 +230,7 @@ impl<L: Layout> Prevented<L> {
             shielded: Bitboard::EMPTY,
             healed: Bitboard::EMPTY,
             parted: Vec::new(),
+            aside: Vec::new(),
             used_up: Vec::new(),
             destroyed: Vec::new(),
             shuffled: Vec::new(),
@@ -296,6 +300,26 @@ impl<L: Layout> Prevented<L> {
         if !self.used_up.contains(&timestamp) {
             self.used_up.push(timestamp);
         }
+    }
+
+    /// Begins replacing the damage that a spell deals because of the damage being replaced
+    /// ([`super::by_maker`]). It is that of one source. Returns what [`Prevented::end_aside`] takes back.
+    pub(super) fn begin_aside(&mut self) -> (u64, Dealers<L>, usize) {
+        let before = (self.tokens, self.dealing, self.parted.len());
+        self.of_stack(Dealers::ONE);
+        before
+    }
+
+    /// Keeps `damage`, with every part of it that was parted from it since `before`, to deal with the
+    /// damage that is being replaced ([`Prevented::put`]).
+    pub(super) fn end_aside(
+        &mut self,
+        (tokens, dealing, parted): (u64, Dealers<L>, usize),
+        damage: super::Damage<L>,
+    ) {
+        (self.tokens, self.dealing) = (tokens, dealing);
+        self.aside.push(damage);
+        self.aside.extend(self.parted.drain(parted..));
     }
 
     /// Keeps `part` of the damage, which goes to a recipient of its own, for it to be dealt at the
@@ -540,6 +564,9 @@ impl<L: Layout> Prevented<L> {
         self.offer_prevented(game)?;
         for part in &self.parted {
             crate::combat::damage::deal_replaced(game, part)?;
+        }
+        for damage in &self.aside {
+            deal_aside(game, damage)?;
         }
         shield::destroy(game, &self.destroyed)?;
         for row in self.rows.iter().flatten() {

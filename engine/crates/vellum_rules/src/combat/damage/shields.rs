@@ -197,10 +197,11 @@ pub(crate) fn prevent_instruction<L: Layout>(
                 if prevention == Prevention::NextTime
                     && matches!(to, Recipients::Players(Players::You))
                     && inline_player_rider
-                    && let Some(spell) = run.resolution().entry.spell() =>
+                    && let entry = &run.resolution().entry
+                    && let Some(maker) = entry.spell().or_else(|| entry.object()) =>
             {
                 ShieldFilter::SourceDealsToPlayer(SourcePlayerRider::new(
-                    spell,
+                    maker,
                     source,
                     run.resolution().controller(),
                 ))
@@ -636,7 +637,7 @@ fn all_but_one<L: Layout>(
 }
 
 /// Whether `then` is an `IF_PREVENTED` rider handled by [`ShieldFilter::SourceDealsToPlayer`]
-/// (`gains_prevented` or `deals_prevented`), rather than a reflexive trigger that waits via
+/// (`gains_or_exiles_prevented` or `deals_prevented`), rather than a reflexive trigger that waits via
 /// [`wait_for_prevention`].
 fn is_inline_player_rider<L: Layout>(run: &mut Run<'_, '_, L>, then: Option<AbilityIx>) -> bool {
     let Some(ability) = then else {
@@ -646,7 +647,7 @@ fn is_inline_player_rider<L: Layout>(run: &mut Run<'_, '_, L>, then: Option<Abil
     let (card, face, _) = resolution.text();
     let def = game.table.def(card);
     let key = (face, ability);
-    def.gains_prevented() == Some(key) || def.deals_prevented() == Some(key)
+    def.gains_or_exiles_prevented() == Some(key) || def.deals_prevented() == Some(key)
 }
 
 /// Where the ability that is resolving is among its face's own abilities: a spell's too, which

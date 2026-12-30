@@ -351,6 +351,13 @@ fn resolve_linear<L: Layout>(
                 return Ok(BatchOutcome::Resolved);
             }
             let source = source.expect("checked above");
+            // Each token of a stack is a source of its own.
+            if t.can(Capability::MarksDamageBySource)
+                && s.is_current(source)
+                && s.multiplicity(source.slot) > 1
+            {
+                return Ok(BatchOutcome::PeelOne);
+            }
             let (keywords, lifelink_controller) = damage::source_abilities(s, t, source);
             // The damage of a source with infect or wither puts counters, each copy's apart.
             // So does any source's where the rules have damage dealt as though it had one of them.

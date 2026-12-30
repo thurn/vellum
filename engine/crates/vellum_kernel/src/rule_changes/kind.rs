@@ -632,10 +632,10 @@ pub enum RuleKind {
     /// counters (see CR 606.4). Asked of each permanent that says it, since two of them add up, as
     /// a loyalty ability is offered and as it is paid for.
     LoyaltyCost,
-    /// The damage that is lethal to the creatures a filter accepts is their power rather than their
-    /// toughness (see CR 704.5g). Asked of the permanents that say it, wherever damage is compared
-    /// with what is lethal.
-    LethalByPower,
+    /// The damage that is lethal to the creatures a filter accepts is their power, not toughness, or
+    /// that to the creature with the ability must be of one source (see CR 704.5g). Asked of the
+    /// permanents that say it, wherever damage is compared with what is lethal.
+    LethalDamage,
     /// The planeswalkers a filter accepts aren't put into graveyards for having 0 loyalty (see CR
     /// 704.5i). Asked of the permanents that say it, once such a planeswalker is found.
     SurvivesZeroLoyalty,

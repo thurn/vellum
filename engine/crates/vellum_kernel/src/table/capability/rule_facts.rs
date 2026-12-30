@@ -302,6 +302,16 @@ fn ability_cost_facts(rule: &RuleChange) -> Capabilities {
     }
     // The mana that lands of other players make remembers that it only casts spells. Their
     // controllers choose the type of what an Aura adds as the activation runs.
+    found |= Capabilities::when(
+        matches!(
+            rule.what,
+            Governed::OfPermanents {
+                rule: vellum_card::PermanentRule::LethalDamageFromOneSource,
+                ..
+            }
+        ),
+        Capability::MarksDamageBySource,
+    );
     if matches!(rule.what, Governed::TapOthersLandsForMana) {
         found |= Capability::RemembersMana.bit() | Capability::ManaReplacementOrder.bit();
     }

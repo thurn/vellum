@@ -342,6 +342,18 @@ impl Ctx {
         {
             return clauses;
         }
+        // "Target opponent may choose that for each 1 damage that would be dealt to you ..., you remove
+        // an echo counter from this enchantment instead."
+        if let Effect::ReplaceDamage {
+            matching,
+            rewrite: rewrite @ crate::Rewrite::RemoveCountersInstead(_),
+            duration,
+        } = *effect
+        {
+            let who = self.player(player);
+            let clause = self.lasting_damage(matching, rewrite, duration);
+            return vec![format!("{who} may choose that {clause}")];
+        }
         self.may = true;
         let mut clauses = self.effect(effect);
         if std::mem::take(&mut self.may) {

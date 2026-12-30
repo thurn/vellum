@@ -26,7 +26,10 @@ impl Scope<'_> {
     /// damage of the next event ([`crate::Rewrite::RedirectNextEvent`]), or that of the next spell to
     /// its controller ([`crate::Rewrite::RedirectNextToController`]). Or it makes all damage one
     /// amount ([`crate::Rewrite::SetDamage`]), or multiplies the next damage of a permanent
-    /// ([`crate::Rewrite::MultiplyNext`]).
+    /// ([`crate::Rewrite::MultiplyNext`]), or the combat damage to the permanents of a kind. Or the
+    /// ability's source deals the next damage from a chosen source to that source's controller too
+    /// ([`crate::Rewrite::AlsoDealtToController`]), or loses counters instead of damage to you
+    /// ([`crate::Rewrite::RemoveCountersInstead`]).
     #[expect(
         clippy::wildcard_enum_match_arm,
         reason = "every other rewrite changes something else than how much damage is dealt"
@@ -42,6 +45,7 @@ impl Scope<'_> {
             Duration::EndOfTurn
                 | Duration::UntilYourNextTurn
                 | Duration::UntilYourNextEndStep
+                | Duration::UntilYourNextUpkeep
                 | Duration::EndOfYourNextTurn
                 | Duration::Indefinite
         ) {
@@ -60,21 +64,7 @@ impl Scope<'_> {
         // attacking creature instead". Or "all damage that would be dealt to it this turn is dealt
         // to target creature instead", of the permanent with the ability.
         if let crate::Rewrite::DealtTo(to) = rewrite {
-            return if (matches!(to, Objects::Those | Objects::Target(_))
-                && (to_permanents_of_a_kind(matching) || to_you_and_yours(matching)))
-                || (matches!(to, Objects::AttachedTo) && to_you_and_yours(matching))
-                || (matches!(to, Objects::This | Objects::Target(_))
-                    && matches!(matching.to, Some(Recipients::Players(Players::You))))
-                || (matches!(to, Objects::Target(_))
-                    && matches!(duration, Duration::EndOfTurn)
-                    && matches!(matching.to, Some(Recipients::Permanents(Objects::This))))
-            {
-                Ok(())
-            } else {
-                Err(Malformed::NotYet(
-                    "a lasting redirection of damage other than of permanents of a kind to those chosen, of yours to this creature or a target, or of this permanent to a target this turn",
-                ))
-            };
+            return dealt_to(matching, to, duration);
         }
         // "All damage that would be dealt this turn to target creature you control by a source of
         // your choice is dealt to another target creature instead", or "... is dealt to this creature
@@ -121,9 +111,17 @@ impl Scope<'_> {
         }
         if matches!(
             rewrite,
-            crate::Rewrite::RedirectNextToController | crate::Rewrite::MultiplyNext { .. }
+            crate::Rewrite::RedirectNextToController { .. }
+                | crate::Rewrite::AlsoDealtToController
+                | crate::Rewrite::RemoveCountersInstead(_)
+                | crate::Rewrite::MultiplyNext { .. }
         ) {
             return next_time(matching, rewrite, duration);
+        }
+        // "If a creature would deal combat damage to a creature this turn, it deals double that
+        // damage to that creature instead."
+        if let Some(Recipients::Permanents(_)) = matching.to {
+            return multiplied_among_permanents(matching, rewrite);
         }
         let of_a_kind = match matching.players_and_kind() {
             Some(filter) => about_the_object(&filter, false),
@@ -171,6 +169,26 @@ const fn to_each_opponent(matching: &crate::DamageMatch) -> bool {
                 )
         )
     )
+}
+
+/// All of the damage dealt to `to` instead: to a target or the permanent chosen before, to the enchanted
+/// creature, or to this permanent.
+const fn dealt_to(matching: &crate::DamageMatch, to: &Objects, duration: Duration) -> Checked {
+    if (matches!(to, Objects::Those | Objects::Target(_))
+        && (to_permanents_of_a_kind(matching) || to_you_and_yours(matching)))
+        || (matches!(to, Objects::AttachedTo) && to_you_and_yours(matching))
+        || (matches!(to, Objects::This | Objects::Target(_))
+            && matches!(matching.to, Some(Recipients::Players(Players::You))))
+        || (matches!(to, Objects::Target(_))
+            && matches!(duration, Duration::EndOfTurn)
+            && matches!(matching.to, Some(Recipients::Permanents(Objects::This))))
+    {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "a lasting redirection of damage other than of permanents of a kind to those chosen, of yours to this creature or a target, or of this permanent to a target this turn",
+        ))
+    }
 }
 
 /// "The next 2 damage that a source of your choice would deal to you and/or permanents you
@@ -263,7 +281,42 @@ const fn next_time(
 ) -> Checked {
     // "The next time an instant or sorcery spell would deal damage to you this turn, that spell
     // deals that damage to its controller instead."
-    if matches!(rewrite, crate::Rewrite::RedirectNextToController) {
+    if let crate::Rewrite::RedirectNextToController {
+        choose_source: true,
+    } = rewrite
+    {
+        // "The next time a source of your choice would deal damage this turn, that damage is dealt to
+        // that source's controller instead."
+        return if matches!(duration, Duration::EndOfTurn)
+            && matching.to.is_none()
+            && matching.combat.is_none()
+            && matches!(matching.source, Filter::Any)
+        {
+            Ok(())
+        } else {
+            Err(Malformed::NotYet(
+                "a redirection of the next damage of a chosen source to its controller other than of any source, from anything, this turn",
+            ))
+        };
+    }
+    if matches!(
+        rewrite,
+        crate::Rewrite::AlsoDealtToController | crate::Rewrite::RemoveCountersInstead(_)
+    ) {
+        let this_turn = matches!(duration, Duration::EndOfTurn);
+        return if (this_turn || matches!(rewrite, crate::Rewrite::RemoveCountersInstead(_)))
+            && matches!(matching.to, Some(Recipients::Players(Players::You)))
+            && matching.combat.is_none()
+            && matches!(matching.source, Filter::Any)
+        {
+            Ok(())
+        } else {
+            Err(Malformed::NotYet(
+                "damage dealt to its source's controller too, or counters removed instead of it, other than of any damage to you",
+            ))
+        };
+    }
+    if matches!(rewrite, crate::Rewrite::RedirectNextToController { .. }) {
         return if matches!(duration, Duration::EndOfTurn)
             && matches!(matching.to, Some(Recipients::Players(Players::You)))
             && matches!(
@@ -293,6 +346,32 @@ const fn next_time(
         };
     }
     Ok(())
+}
+
+/// Combat damage multiplied, that anything deals to the permanents of a kind. The effect outlasts its
+/// controller's leaving the game, so the filter of those permanents must not say "you".
+const fn multiplied_among_permanents(
+    matching: &crate::DamageMatch,
+    rewrite: &crate::Rewrite,
+) -> Checked {
+    let of_a_kind = match &matching.to {
+        Some(Recipients::Permanents(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        })) => about_the_object(filter, false),
+        _ => false,
+    };
+    if of_a_kind
+        && matches!(matching.combat, Some(true))
+        && about_the_object(&matching.source, false)
+        && matches!(rewrite, crate::Rewrite::Multiply(2..))
+    {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "a lasting change of damage to permanents alone other than multiplying the combat damage to those of a kind",
+        ))
+    }
 }
 
 /// Whether `matching` is damage to you and the permanents of a kind.

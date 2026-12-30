@@ -7,6 +7,7 @@ mod by_power;
 mod instead_of_losing;
 pub(crate) mod losses;
 pub(crate) mod moves;
+mod one_source;
 pub(crate) mod replaced;
 mod roles;
 pub(crate) mod sectors;
@@ -437,6 +438,7 @@ fn doomed<L: Layout>(s: &State<L>, t: &GameTable) -> Doomed<L> {
         }
     }
     by_power::judge(s, t, &mut graveyard);
+    one_source::spare(s, t, &mut graveyard);
     zero_loyalty::spare(s, t, &mut graveyard);
     rule_change::exempt_legends(s, t, &mut legendary);
     // The zones' memberships hold everything off the battlefield and in a zone, so the
