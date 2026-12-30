@@ -123,35 +123,7 @@ impl Ctx {
             let noun = self.noun(*filter, kind).singular(kind);
             return format!("that {noun}");
         }
-        let filter = self.ability.and_then(|ability| {
-            // A replacement as a spell's permanent enters reads what the spell's own keyword
-            // cost took: web-slinging's "the returned creature".
-            let keyed = self
-                .face
-                .filter(|_| ability.replacement().is_some())
-                .into_iter()
-                .flat_map(|face| face.casting)
-                .flat_map(|option| option.parts());
-            let taken = |part: &crate::cost::CostPart| {
-                if let crate::cost::CostPart::Chosen(taken, chosen) = part
-                    && *taken == action
-                {
-                    Some(chosen.filter)
-                } else {
-                    None
-                }
-            };
-            // A spell's own additional cost: "As an additional cost to cast this spell,
-            // sacrifice a creature."
-            let additional = (self.face)
-                .filter(|_| ability.kind() == crate::AbilityKind::Spell)
-                .into_iter()
-                .flat_map(|face| face.additional_cost);
-            // Only the card type of the keyword's object is said, not that it was tapped.
-            (ability.cost().parts().iter().find_map(taken))
-                .or_else(|| additional.into_iter().find_map(taken))
-                .or_else(|| keyed.filter_map(taken).find_map(card_type))
-        });
+        let filter = self.paid_noun_filter(action);
         // "Sacrifice enchanted creature": afterwards "the sacrificed creature".
         if let (Some(verb), Some(Filter::OneOf(Objects::AttachedTo))) =
             (base.strip_suffix(" permanent"), filter)
@@ -187,6 +159,42 @@ impl Ctx {
             }
             _ => base.to_owned(),
         }
+    }
+
+    fn paid_noun_filter(&self, action: CostAction) -> Option<Filter> {
+        let ability = self.ability?;
+        let taken = |part: &CostPart| {
+            if let CostPart::Chosen(taken, chosen) = part
+                && *taken == action
+            {
+                Some(chosen.filter)
+            } else {
+                None
+            }
+        };
+        // A spell's own additional cost: "As an additional cost to cast this spell,
+        // sacrifice a creature."
+        let mut additional = self
+            .face
+            .filter(|_| ability.kind() == AbilityKind::Spell)
+            .into_iter()
+            .flat_map(|face| face.additional_cost);
+        // A replacement as a spell's permanent enters reads what the spell's own keyword
+        // cost took: web-slinging's "the returned creature".
+        let keyed = self
+            .face
+            .filter(|_| ability.replacement().is_some())
+            .into_iter()
+            .flat_map(|face| face.casting)
+            .flat_map(|option| option.parts());
+        // Only the card type of the keyword's object is said, not that it was tapped.
+        ability
+            .cost()
+            .parts()
+            .iter()
+            .find_map(taken)
+            .or_else(|| additional.find_map(taken))
+            .or_else(|| keyed.filter_map(taken).find_map(card_type))
     }
 }
 
