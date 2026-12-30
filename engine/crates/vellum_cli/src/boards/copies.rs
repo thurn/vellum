@@ -28,9 +28,7 @@ pub(super) const COPIES: &[Scenario] = &[
             P0,
             &[
                 IRAXXA_EMPRESS_OF_MARS,
-                BEAST_WHISPERER,
                 DOUBLE_VISION,
-                DROWNYARD_BEHEMOTH,
                 MOUNTAIN,
                 MOUNTAIN,
                 MOUNTAIN,
