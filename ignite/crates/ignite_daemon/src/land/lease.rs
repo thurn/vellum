@@ -10,7 +10,9 @@ use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Hub, Result};
 
-use super::kept_tree::{Kept, round_holds};
+use super::by_verdict::ahead::Ahead;
+use super::kept_tree::round_holds;
+use super::turn::Turns;
 use crate::server::Context;
 
 /// How long the hub keeps the integration branch's lease without a renewal.
@@ -40,7 +42,7 @@ pub(crate) fn try_acquire(
 /// [`try_acquire`] for a landing that has lost `lost` passes. With `queue` the caller joins the
 /// hub's queue for the lease when another holder has it. Tip rounds and trains, for which `lost`
 /// is `None`, go ahead of every landing, whether they queue ([`acquire_ahead`]) or not.
-fn ask(
+pub(super) fn ask(
     ctx: &Context,
     holder: &str,
     payload: serde_json::Value,
@@ -74,11 +76,7 @@ pub(crate) fn acquire_ahead(
     limit_s: f64,
 ) -> Result<Option<HeldLease>> {
     let began = ctx.clock.now();
-    let mut queued = Queued {
-        ctx,
-        holder,
-        waiting: false,
-    };
+    let mut queued = Queued::new(ctx, holder);
     loop {
         match ask(ctx, holder, payload.clone(), None, true)? {
             Ok(held) => {
@@ -128,7 +126,7 @@ const HEAD_WAIT_S: f64 = 2.0;
 
 /// The landing whose turn `busy` says it is (see `super::turn`): its ticket and the
 /// passes it has lost. `None` when the lease is held only for a push.
-fn turn_of(busy: &LeaseBusy) -> Option<String> {
+pub(super) fn turn_of(busy: &LeaseBusy) -> Option<String> {
     if busy.payload["turn"] != true {
         return None;
     }
@@ -160,7 +158,7 @@ pub(crate) struct HeldLease {
     stop: Arc<(Mutex<bool>, Condvar)>,
     renewer: Option<JoinHandle<()>>,
     /// The landings whose turn this one waited for before it got the lease.
-    waited_for: Vec<String>,
+    pub(super) waited_for: Vec<String>,
 }
 
 /// Renews the lease once.
@@ -314,53 +312,83 @@ impl Drop for HeldLease {
 
 /// Takes a landing out of the hub's queue for the lease when it stops waiting without it, so
 /// that the lease is not kept for it.
-struct Queued<'a> {
-    ctx: &'a Context,
-    holder: &'a str,
+pub(super) struct Queued {
+    hub: Arc<dyn Hub>,
+    name: String,
+    holder: String,
     waiting: bool,
 }
 
-impl Drop for Queued<'_> {
-    fn drop(&mut self) {
-        if self.waiting {
-            let name = ignite_core::refname::local_branch(&self.ctx.config.repository.staging);
-            let op = LeaseOp::Release {
-                holder: self.holder.to_owned(),
-                if_revision: None,
-            };
-            let _ = self.ctx.hub.lease(&name, op);
+impl Queued {
+    fn new(ctx: &Context, holder: &str) -> Queued {
+        Queued {
+            hub: ctx.hub.clone(),
+            name: ignite_core::refname::local_branch(&ctx.config.repository.staging),
+            holder: holder.to_owned(),
+            waiting: false,
         }
     }
 }
 
-/// What a landing asks for the lease for, with the landing tree it keeps meanwhile.
-pub(super) enum Want<'a> {
-    /// Only its push, which needs no tree. With a [`Pass`] it leaves the queue once the tip moves.
-    Push(&'a mut Kept, Option<&'a mut Pass>),
-    /// Its turn: it means to hold the lease through its checks (see `super::turn`).
-    Turn(&'a mut Kept),
+impl Drop for Queued {
+    fn drop(&mut self) {
+        if self.waiting {
+            let op = LeaseOp::Release {
+                holder: self.holder.clone(),
+                if_revision: None,
+            };
+            let _ = self.hub.lease(&self.name, op);
+        }
+    }
 }
+
+/// What a landing asks for the lease for.
+pub(super) enum Want<'a> {
+    /// Only its push. With a [`Pass`] it stops waiting to push once the tip moves.
+    Push(Option<&'a mut Pass>),
+    /// Its turn: it means to hold the lease through its checks (see `super::turn`), and may run
+    /// those of [`Ahead`] while it waits.
+    Turn(Option<&'a Ahead<'a>>),
+}
+
+/// The last place in the queue from which a landing runs its checks ahead of its turn. The tip moves
+/// with nearly every landing ahead of it, so a build from further back would go stale.
+const NEAR: u32 = 2;
 
 /// How often a landing in the queue reads the tip from the remote. In between it reads the one
 /// that this checkout last fetched.
 const FETCH_TIP_S: f64 = 30.0;
 
-/// A pass that is worth nothing once `staging` has moved from `tip`, because the landing would
-/// not keep the lease for its next pass (see `super::turn`).
+/// A pass that waits to push, and is lost once `staging` has moved from `tip`.
 pub(super) struct Pass {
     tip: Commit,
+    /// Whether the landing would not keep the lease for its next pass (see `super::turn`), so
+    /// that waiting on is worth nothing.
+    long: bool,
     fetched: Timestamp,
     /// Why the pass ended, once the tip has moved.
     pub(super) ended: Option<String>,
 }
 
 impl Pass {
-    pub(super) fn on(tip: &Commit, now: Timestamp) -> Pass {
+    pub(super) fn on(tip: &Commit, now: Timestamp, long: bool) -> Pass {
         Pass {
             tip: tip.clone(),
+            long,
             fetched: now,
             ended: None,
         }
+    }
+
+    /// The newest tip, unless `built` says that the landing has run its checks on it. `None` too
+    /// when it cannot be read.
+    fn unbuilt(ctx: &Context, built: &mut Option<Pass>) -> Option<Commit> {
+        if built.as_mut().is_some_and(|built| !built.ends(ctx, &[])) {
+            return None;
+        }
+        let tip = ctx.git.tip(&ctx.config.repository.staging).ok()?;
+        *built = Some(Pass::on(&tip, ctx.clock.now(), false));
+        Some(tip)
     }
 
     /// Whether the tip has moved while the landing waited for the turns of `waited_for`. A tip
@@ -383,7 +411,7 @@ impl Pass {
 }
 
 /// What a landing says of itself when it asks for the lease.
-fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
+pub(super) fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
     serde_json::json!({ "ticket": ticket, "machine": ctx.machine, "turn": turn })
 }
 
@@ -408,11 +436,9 @@ impl super::Landing {
                     "ignite: no turn, as the hub did not answer for the {name} lease: {error}"
                 );
                 // The hub may have granted the lease before its answer was lost.
-                drop(Queued {
-                    ctx,
-                    holder,
-                    waiting: true,
-                });
+                let mut queued = Queued::new(ctx, holder);
+                queued.waiting = true;
+                drop(queued);
                 Ok(None)
             }
             asked => Ok(asked?.ok()),
@@ -432,6 +458,13 @@ impl super::Landing {
     /// `None` also when it wants the lease for the push of a [`Pass`] that has ended. Such a
     /// landing once stayed in the queue: on December 25, 2026 three of them waited through 5 or 6
     /// turns of other landings, and only then found that the first turn had moved the tip.
+    /// A landing that would keep the lease for its turn stays in the queue, until it is near the
+    /// front and can build for that turn. Its place is then in [`Turns::place`].
+    ///
+    /// A landing that wants its turn and is near the front runs the turn's checks while it waits
+    /// (see `super::turn::ahead`). When the lease is granted during that, the turn is in `turns`
+    /// and this returns `None`. It also returns `None`, out of the queue, when those checks
+    /// did not pass, because the pass has to compare them with `staging` without the lease.
     ///
     /// No usable answer from the hub says nothing about who has the lease. A cloud session's
     /// landing then asks again with a growing pause, and goes on without the lease only after
@@ -439,18 +472,22 @@ impl super::Landing {
     /// such answer for a grant: at 4:30:52 PM Pacific on 2026-12-23 nine landings that waited for
     /// the lease left the queue together, found that another landing had it, and threw away
     /// rechecks of 872 to 2,725 seconds.
+    #[allow(clippy::too_many_lines)]
     pub(super) fn acquire(
         &self,
         ctx: &Context,
         holder: &str,
         ticket: &TicketId,
         lost: u32,
+        turns: &mut Turns,
         want: Want<'_>,
     ) -> Result<Option<HeldLease>> {
-        let (kept, turn, mut pass) = match want {
-            Want::Push(kept, pass) => (kept, false, pass),
-            Want::Turn(kept) => (kept, true, None),
+        let (turn, mut pass, ahead) = match want {
+            Want::Push(pass) => (false, pass, None),
+            Want::Turn(ahead) => (true, None, ahead),
         };
+        // The newest tip that the landing has run its checks on ahead of its turn.
+        let mut built: Option<Pass> = None;
         let name = &ctx.config.repository.staging;
         crate::steps::step(if turn {
             format!("taking the {name} lease for this landing's turn, after {lost} lost passes")
@@ -458,11 +495,8 @@ impl super::Landing {
             format!("taking the {name} lease")
         });
         let mut waited_for: Vec<String> = Vec::new();
-        let mut queued = Queued {
-            ctx,
-            holder,
-            waiting: false,
-        };
+        let place = turns.place.take();
+        let mut queued = place.unwrap_or_else(|| Queued::new(ctx, holder));
         // When the hub's first unusable answer in a row came, and the pause before the next try.
         let mut unanswered: Option<(Timestamp, f64)> = None;
         // The wait for the present holder, held while the landing asks again.
@@ -500,7 +534,7 @@ impl super::Landing {
                 Err(error) => return Err(error),
                 Ok(Ok(mut held)) => {
                     queued.waiting = false;
-                    if turn && kept.gave_up() {
+                    if turn && turns.kept.gave_up() {
                         return Ok(None);
                     }
                     held.waited_for = waited_for;
@@ -509,13 +543,39 @@ impl super::Landing {
                 Ok(Err(busy)) => {
                     unanswered = None;
                     queued.waiting = true;
-                    kept.give_way(&busy, &ctx.machine);
-                    if pass.as_mut().is_some_and(|p| p.ends(ctx, &waited_for)) {
-                        return Ok(None);
+                    turns.kept.give_way(&busy, &ctx.machine);
+                    let near = busy.position.is_some_and(|position| position <= NEAR)
+                        && !round_holds(&busy, &ctx.machine);
+                    if let Some(pass) = pass.as_mut()
+                        && pass.ends(ctx, &waited_for)
+                    {
+                        if pass.long {
+                            return Ok(None);
+                        }
+                        if near && turns.keeps_place() {
+                            turns.place = Some(queued);
+                            return Ok(None);
+                        }
                     }
                     let next = busy.position == Some(1) && !round_holds(&busy, &ctx.machine);
-                    if turn && kept.gave_up() && next {
+                    if turn && turns.kept.gave_up() && next {
                         return Ok(None);
+                    }
+                    if near
+                        && let Some(ahead) = ahead.filter(|_| turns.may_build_ahead())
+                        && let Some(tip) = Pass::unbuilt(ctx, &mut built)
+                    {
+                        waiting = None;
+                        let waits = self.waits_for(holder, ticket, lost, &tip, &waited_for);
+                        let goes_on = self.check_ahead(ctx, holder, ahead, waits, turns);
+                        let granted = turns.granted_ahead();
+                        if granted {
+                            queued.waiting = false;
+                        }
+                        if granted || !goes_on && !crate::steps::stop_requested() {
+                            return Ok(None);
+                        }
+                        continue;
                     }
                     let whose = turn_of(&busy);
                     let what = match &whose {

@@ -409,7 +409,7 @@ impl Landing {
                 let asks = turns.deferred.take();
                 let asks = asks.filter(|_| !turns.kept.was_freed());
                 let Some(asks) = asks else { break };
-                let taken = self.take_turn(ctx, holder, ticket, turns, timeline, asks);
+                let taken = self.take_turn(ctx, holder, ticket, turns, timeline, asks, None);
                 if !taken.map_err(io)? {
                     break;
                 }

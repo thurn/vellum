@@ -1,9 +1,14 @@
 //! How a pass begins, and how it takes the lease for a landing's turn.
 
+use std::sync::{Arc, Mutex};
+
+use rusqlite::Connection;
+
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::leases::TURN_LIMIT_S;
 use ignite_core::traits::Result;
 
+use super::super::by_verdict::ahead::Ahead;
 use super::super::lease::{HeldLease, Want};
 use super::super::timeline::Timeline;
 use super::super::turn_cores;
@@ -21,6 +26,16 @@ impl Turns {
             Asks::Queues
         }
     }
+
+    /// Notes that this pass has the landing's turn, or had it until just now.
+    fn turn_begins(&mut self) {
+        self.kept.may_give_again();
+        self.since_turn = 0;
+        self.forgone = 0;
+        let began = self.turn().as_ref().map(|turn| turn.began);
+        self.began = began.or(self.began);
+        self.had_turn = true;
+    }
 }
 
 impl Landing {
@@ -32,17 +47,20 @@ impl Landing {
     /// When `limit` says that this pass may not be a turn, the next one that may be is. So it is
     /// when the landing gave its tree up while it waited for the lease. When a protected landing
     /// held up the last pass ([`Turns::lost_to_protected`]), this one takes a turn it is due only
-    /// after its own wait for that landing ([`Turns::deferred`]).
+    /// after its own wait for that landing ([`Turns::deferred`]). A landing that kept its place in
+    /// the queue from the lost pass ([`Turns::place`]) waits for its turn there, or gives the place
+    /// up. While it waits it may run the checks of `ahead` (see [`super::ahead`]).
     pub(in crate::land) fn begin_pass(
         &self,
         ctx: &Context,
-        holder: &str,
-        ticket: &TicketId,
+        (holder, ticket): (&str, &TicketId),
         turns: &mut Turns,
         timeline: &mut Timeline,
         limit: Limit,
+        ahead: Option<&Ahead<'_>>,
     ) -> Result<()> {
         turns.end();
+        let place = turns.place.take();
         turns.deferred = None;
         let rechecks_first = turns.kept.begins_recheck();
         let kept = turns.kept_lease.take();
@@ -91,14 +109,21 @@ impl Landing {
             self.start_turn(ctx, ticket, turns, timeline, lease);
             return Ok(());
         }
-        let asks = turns.asks();
-        if !self.take_turn(ctx, holder, ticket, turns, timeline, asks)? {
+        let asks = if place.is_some() {
+            Asks::Queues
+        } else {
+            turns.asks()
+        };
+        turns.place = place;
+        if !self.take_turn(ctx, holder, ticket, turns, timeline, asks, ahead)? {
             turns.since_turn += 1;
         }
         Ok(())
     }
 
-    /// Takes the lease for this landing's turn, as `asks` says. False when it did not get it.
+    /// Takes the lease for this landing's turn, as `asks` says. False when it did not get it, or
+    /// when the turn began during the checks of `ahead` and has ended.
+    #[allow(clippy::too_many_arguments)]
     pub(in crate::land) fn take_turn(
         &self,
         ctx: &Context,
@@ -107,13 +132,20 @@ impl Landing {
         turns: &mut Turns,
         timeline: &mut Timeline,
         asks: Asks,
+        ahead: Option<&Ahead<'_>>,
     ) -> Result<bool> {
         let lost = turns.passes - 1;
         let lease = match asks {
             Asks::IfFree => Self::acquire_free_turn(ctx, holder, ticket, lost)?,
             Asks::Queues => {
-                let want = Want::Turn(&mut turns.kept);
-                let lease = self.acquire(ctx, holder, ticket, lost, want)?;
+                let want = Want::Turn(ahead);
+                let lease = self.acquire(ctx, holder, ticket, lost, turns, want)?;
+                let has_turn = turns.has_turn();
+                if has_turn || std::mem::take(&mut turns.ahead.spent) {
+                    turns.turn_begins();
+                    timeline.takes_turn();
+                    return Ok(has_turn);
+                }
                 if lease.is_none() {
                     turns.kept.begins_recheck();
                 }
@@ -134,21 +166,26 @@ impl Landing {
         timeline: &mut Timeline,
         lease: HeldLease,
     ) {
-        turns.kept.may_give_again();
-        turns.since_turn = 0;
-        turns.forgone = 0;
+        let turn = Turn::new(ctx, lease, ticket, self.emergency_db.as_ref());
+        *turns.turn() = Some(turn);
+        turns.turn_begins();
+        timeline.takes_turn();
+    }
+}
+
+impl Turn {
+    pub(super) fn new(
+        ctx: &Context,
+        lease: HeldLease,
+        ticket: &TicketId,
+        db: Option<&Arc<Mutex<Connection>>>,
+    ) -> Turn {
         let began = ctx.clock.now();
         let until = began.plus_seconds(TURN_LIMIT_S);
-        turns.began = Some(began);
-        turns.had_turn = true;
-        *turns.turn() = Some(Turn {
+        Turn {
             lease,
             began,
-            _cores: self
-                .emergency_db
-                .as_ref()
-                .map(|db| turn_cores::mark(db, ticket, until)),
-        });
-        timeline.takes_turn();
+            _cores: db.map(|db| turn_cores::mark(db, ticket, until)),
+        }
     }
 }

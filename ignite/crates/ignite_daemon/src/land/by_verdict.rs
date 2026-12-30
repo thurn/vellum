@@ -43,8 +43,6 @@
 //! source with files outside the `[express] paths` is refused, by `ignite land` and by
 //! `ignite check` ([`refuse_mixed`]), so that every change to Ignite stays an express landing.
 
-use std::collections::HashSet;
-
 use serde_json::json;
 
 use ignite_core::config::LandMode;
@@ -71,6 +69,7 @@ use crate::checks::{Excused, GateRun, RunOptions};
 use crate::server::{Context, error_reply};
 use crate::steps;
 
+pub(in crate::land) mod ahead;
 mod cleared;
 mod held;
 pub(super) mod in_tree;
@@ -519,16 +518,19 @@ impl Landing {
         let switch_on = settled.switch_on;
         let retire = settled.retire;
         let still_failing = settled.still_failing;
-        let replay_checks = &ctx.config.land.recheck_on_overlap;
-        let ticket_paths: HashSet<&str> = if replay_checks.is_empty() {
-            HashSet::new()
-        } else {
-            changed.iter().map(String::as_str).collect()
-        };
         let replay_families = self.replay_families(ctx, &judged, &changed);
         // The base the change was judged on: the branch's own, or a reused verdict's earlier one.
         let gated_on = judged.gated_on(&at.onto).clone();
         // Step 4: replay, check overlapping edits, then take the lease and push.
+        let planner = planned::Planner {
+            source: &source,
+            at: &at,
+            gated_on: &gated_on,
+            changed: &changed,
+            repairs: &repairs,
+            held: &switch_on,
+            families: &replay_families,
+        };
         let gate_s = match &judged {
             Judged::Ran { gated, .. } => gated.seconds,
             Judged::Reused { .. } => 0.0,
@@ -547,7 +549,13 @@ impl Landing {
             Self::refuse_if_policy_changed(ctx)?;
             turns.weigh(ctx, gate);
             let limit = turns.recheck_limit();
-            self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
+            let ahead = ahead::Ahead {
+                planner: &planner,
+                left: &left_to_replay,
+                options: &options,
+            };
+            let who = (&*holder, &ticket);
+            self.begin_pass(ctx, who, &mut turns, &mut timeline, limit, Some(&ahead))
                 .map_err(io)?;
             let tip = Self::staging_tip(ctx, Stage::BeforeChecks)?;
             Self::refuse_if_policy_changed(ctx)?;
@@ -562,70 +570,30 @@ impl Landing {
             } else {
                 (tip, candidate)
             };
+            let plan = planner.plan(self, ctx, candidate, &left_to_replay)?;
             let Rebased {
                 onto,
                 head: replayed,
                 landed_since,
-            } = candidate;
+            } = &plan.candidate;
             let (mut replay_lines, mut replay_passes) = (Vec::new(), Vec::new());
-            let overlaps = gated_on != onto
-                && !ticket_paths.is_empty()
-                && ctx
-                    .git
-                    .changed(&gated_on, &onto)
-                    .map_err(io)?
-                    .iter()
-                    .any(|path| ticket_paths.contains(path.as_str()));
-            let mut named = if overlaps {
-                replay_checks.clone()
-            } else {
-                Vec::new()
-            };
-            let required = repairs.iter().filter(|_| at.head != replayed);
-            for check in required.chain(&left_to_replay) {
-                if !named.contains(check) {
-                    named.push(check.clone());
-                }
-            }
-            // The gate never compiled the change together with the commits landed since its
-            // base, so a build family it judged runs again on the replay, where both touch it.
-            // So do the checks the change names for its replay.
-            // Text merged from both sides' additions is linted whatever the settings say.
-            let merged = source.merged(ctx, &tip).map_err(io)?;
-            let linted = Self::with_lint(ctx, &replay_families, merged.is_some());
-            let (families, sides) = self
-                .replayed_builds(ctx, &linted, &gated_on, &at, (&onto, &replayed))
-                .map_err(io)?;
-            // The gate passed the held checks on its own base only (see `held`).
-            let rechecks_held = gated_on != onto;
-            let recheck = recheck::Recheck {
-                source: &source,
-                held: if rechecks_held { &switch_on } else { &[] },
-                repairs: &repairs,
-                checks: &named,
-                left: &left_to_replay,
-                families: &families,
-                tree_families: &families,
-                sides: &sides,
-                known: &[],
-                merged: merged.as_deref(),
-                gated_on: &gated_on,
-            };
+            let recheck = planner.recheck(&plan, &left_to_replay);
             // With no family to run, nothing would look at merged text.
-            if families.is_empty()
-                && let Some(refusal) = recheck.unlinted(ctx, &onto, &[])
+            if plan.families.is_empty()
+                && let Some(refusal) = recheck.unlinted(ctx, onto, &[])
             {
                 return Err(refusal);
             }
             if !recheck.is_empty() {
-                let candidate = Rebased {
-                    onto: onto.clone(),
-                    head: replayed.clone(),
-                    landed_since,
-                };
                 match self
                     .check_replay(
-                        ctx, &holder, &candidate, &recheck, &options, &switch_on, &mut turns,
+                        ctx,
+                        &holder,
+                        &plan.candidate,
+                        &recheck,
+                        &options,
+                        &switch_on,
+                        &mut turns,
                     )
                     .map_err(|failure| {
                         if failure.exit == Exit::CheckFailed {
@@ -650,8 +618,8 @@ impl Landing {
                     }
                 }
             }
-            replay_lines.extend(merged.as_deref().map(lines::merged_line));
-            let commit = (&*held.path, &replayed, &tip);
+            replay_lines.extend(plan.merged.as_deref().map(lines::merged_line));
+            let commit = (&*held.path, replayed, &tip);
             let taken = self.push_lease(ctx, &holder, &ticket, commit, &mut turns);
             let lease = match taken.map_err(io)? {
                 Ok(lease) => lease,
@@ -673,24 +641,21 @@ impl Landing {
                 Some(note) => note.clone(),
                 None => self
                     .trees
-                    .subjects(&held.path, &onto, &replayed)
+                    .subjects(&held.path, onto, replayed)
                     .map_err(io)?
                     .join("\n"),
             };
-            let files = ctx.git.changed(&onto, &replayed).map_err(io)?;
+            let files = ctx.git.changed(onto, replayed).map_err(io)?;
             Self::check_scope(ctx, &ticket, &files, Some(&lease))?;
             let mut work = LandedWork {
                 bundle: Vec::new(),
-                commits: self
-                    .trees
-                    .commits(&held.path, &onto, &replayed)
-                    .map_err(io)?,
+                commits: self.trees.commits(&held.path, onto, replayed).map_err(io)?,
                 files,
                 note: note.clone(),
                 // The full gate passed on `gated_on`. A tip round may revert the combination
                 // with newer commits for a check that was not run on the replay
                 // (`[revert] replayed`).
-                gated_base: (gated_on != onto).then(|| gated_on.clone()),
+                gated_base: (gated_on != *onto).then(|| gated_on.clone()),
                 displaced_catches: judged.displaced_catches().to_vec(),
                 repair_passes: match &judged {
                     Judged::Ran { gated, .. } => off.repair_passes(&gated.run),
@@ -699,14 +664,14 @@ impl Landing {
                 replay_passes,
                 emergency_heard: Some(heard),
             };
-            self.bundle(ctx, held, &onto, &replayed, &mut work)?;
+            self.bundle(ctx, held, onto, replayed, &mut work)?;
             let mut record = LandingRecord {
                 landed: super::message::landed_message(
                     ctx,
                     ticket.clone(),
                     session.clone(),
-                    &onto,
-                    &replayed,
+                    onto,
+                    replayed,
                     work,
                     args.fresh,
                     switch_on.clone(),
@@ -726,8 +691,8 @@ impl Landing {
             }
             let critical = steps::critical();
             self.records.write(&record).map_err(io)?;
-            steps::step(format!("pushing {} to {staging}", short(&replayed)));
-            match self.push_once(ctx, &held.path, &replayed) {
+            steps::step(format!("pushing {} to {staging}", short(replayed)));
+            match self.push_once(ctx, &held.path, replayed) {
                 Ok(Push::Pushed { .. }) => {
                     record.pushed(ctx.clock.now());
                     self.records.write(&record).map_err(io)?;
@@ -749,7 +714,7 @@ impl Landing {
                 }
                 // The push may have reached the remote: the record stays `pushing` for the next
                 // landing or the daemon's sender to settle.
-                Err(error) => return Err(super::unanswered::push(ctx, &replayed, &error)),
+                Err(error) => return Err(super::unanswered::push(ctx, replayed, &error)),
             }
             drop(lease);
             turns.kept.free();
@@ -759,7 +724,7 @@ impl Landing {
                 "rebased",
                 format!(
                     "onto {staging} {} without a checkout: {landed_since} commits landed since {}",
-                    short(&onto),
+                    short(onto),
                     short(&at.onto)
                 ),
             ));

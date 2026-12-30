@@ -43,7 +43,7 @@ impl Landing {
     /// check passed. It is what `reused`, the verdicts of earlier passes, leaves of `full`.
     /// `Ok(Err)` is a pass that ended first.
     #[allow(clippy::too_many_arguments)]
-    fn replay_verdicts(
+    pub(super) fn replay_verdicts(
         &self,
         ctx: &Context,
         holder: &str,
@@ -75,7 +75,7 @@ impl Landing {
                 &mut ran.reads,
             );
             // A turn may still end before its push, for a protected landing, and is then due again.
-            let kept_for_turn = turns.has_turn() || turns.keeps_tree();
+            let kept_for_turn = turns.has_turn() || turns.keeps_tree() || turns.is_ahead();
             let keep = more || kept_for_turn || self.trees.lends_only_tree();
             let passed = held::unproven(recheck.held, &ran.held).is_empty()
                 && all_cleared(&full.judged(&ran.verdicts), full.left, &ran.verdicts);
@@ -85,8 +85,9 @@ impl Landing {
                 turns.forget_reads();
             }
             // The comparison of a failure with `staging`, and the pass after it, use the only tree
-            // next, so a failure does not free it either.
-            if (keep && passed) || self.trees.lends_only_tree() {
+            // next, so a failure does not free it either. After a failure ahead of a turn, the
+            // pass runs the check again in the same tree.
+            if (keep && passed) || self.trees.lends_only_tree() || turns.is_ahead() {
                 turns.kept.set(ran.tree);
             }
             (ran.verdicts, ran.held)

@@ -86,6 +86,7 @@ impl Turns {
         Turns {
             doubted,
             landing_began: Some(began),
+            ahead: super::ahead::Runs::allowed(),
             ..Turns::default()
         }
     }

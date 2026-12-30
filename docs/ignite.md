@@ -4318,6 +4318,39 @@ sees that the tip has moved. After a recheck of at most 4 minutes it keeps that
 lease as its turn. It used to give the lease back and ask for it again, and
 another landing could take it in between.
 
+A landing by verdict that waits for its turn builds before it. While it is first
+or second in the queue for the lease and keeps a landing tree, it replays its
+change onto the newest `staging` in that tree and runs the recheck there, once
+for each tip. Its turn then takes the results from there, and runs only the
+checks whose inputs a commit has changed since. What a push needs stays the
+same: every check of the recheck has a result that holds for the commit pushed.
+From 12:40 to 2:33 PM Pacific on December 30, 2026, 57 landings waited about 535
+minutes in all for another landing's turn. In 35 of them the turn that followed
+the wait ran `clippy` for 17 to 205 seconds, and none had built anything while
+it waited.
+
+- The landing goes on asking for the lease during the run, because the hub drops
+  a waiter that has not asked for 60 seconds.
+- When it gets the lease during the run, its turn begins at that moment. A run
+  on the present tip goes on as part of the turn and counts towards its 4
+  minutes. A run on an older tip is stopped. The turn continues in the same
+  tree, where the crates that Cargo had compiled are kept.
+- When a check does not pass in the run, the landing leaves the queue, or gives
+  the lease back. Its next pass runs that check again without the lease and
+  compares it with `staging`. A check known to fail on `staging` too is left to
+  the turn, which can file it.
+- A landing that waits to push, and whose tip moves meanwhile, ends its pass
+  once it is first or second. It keeps its place, asks for its turn there and
+  runs its checks as above. Further back it waits on, and keeps the lease for
+  its turn as before.
+- These runs count as no pass, so they bring a landing no nearer to its turn or
+  to giving up.
+- A landing further back in the queue, or one that gave its tree up, builds
+  nothing while it waits, because `staging` would move again before its turn. A
+  run is also stopped when a tip round or release train on the same machine has
+  the lease and waits for a tree. A landing on the exact tip builds nothing
+  ahead of its turn.
+
 A longer recheck does not rule a turn out when the commits landed since it
 change nothing that it read. All of its results then still hold, so the next
 pass finds them in the result cache and may be the landing's turn. If more has
@@ -4554,20 +4587,21 @@ about every two minutes.
   first to those that have passed their checks and only push, and then to those
   that want a turn. Among each it goes to the one that has lost the most passes,
   then to the one that has waited longest. A push takes about 2 seconds, and a
-  turn that goes ahead of it and lands makes its checks stale, while a landing
-  that waits for its turn has begun no checks yet. Until December 2026 a turn
-  went first when its landing had lost more passes. On December 23 a change of
-  three lines passed its checks at 8:58 PM Pacific and then waited 31 minutes
-  for the lease, 1,788 seconds of them for 12 turns of other landings. A replay
-  of that evening's holds from 8 to 10 PM compared the two orders. With pushes
-  first, landings with no lost pass waited a median of 46 seconds instead of 619
-  and at most 578 instead of 1,141. Landings that waited to push lost 22 passes
-  instead of 25. Turns waited longer, at most 1,191 seconds instead of 692. A
-  tip round's revert and a release train's writer go before every landing, and
-  the landing of an open `train-adaptation` ticket goes before every other
-  landing, because no train reaches `master` without it. A landing that waits
-  for a turn names that landing's ticket in what `ignite wait` prints, in its
-  reply's `pass` line and in a cloud session's pass comment.
+  turn that goes ahead of it and lands makes its checks stale. Of the landings
+  that wait for a turn, only the first two may have run checks, and only those
+  that the push touches run again. Until December 2026 a turn went first when
+  its landing had lost more passes. On December 23 a change of three lines
+  passed its checks at 8:58 PM Pacific and then waited 31 minutes for the lease,
+  1,788 seconds of them for 12 turns of other landings. A replay of that
+  evening's holds from 8 to 10 PM compared the two orders. With pushes first,
+  landings with no lost pass waited a median of 46 seconds instead of 619 and at
+  most 578 instead of 1,141. Landings that waited to push lost 22 passes instead
+  of 25. Turns waited longer, at most 1,191 seconds instead of 692. A tip
+  round's revert and a release train's writer go before every landing, and the
+  landing of an open `train-adaptation` ticket goes before every other landing,
+  because no train reaches `master` without it. A landing that waits for a turn
+  names that landing's ticket in what `ignite wait` prints, in its reply's
+  `pass` line and in a cloud session's pass comment.
 - A push that finds the tip moved does not keep the lease as its turn while a
   landing that has lost more passes waits. The hub frees the lease for that one,
   and the push's landing rechecks without it.

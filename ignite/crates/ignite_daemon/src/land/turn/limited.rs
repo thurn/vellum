@@ -7,7 +7,8 @@ use std::thread;
 use ignite_core::protocol::leases::TURN_LIMIT_S;
 
 use super::super::stale::Heeds;
-use super::{POLL, Turns};
+use super::ahead::Asked;
+use super::{ASK, POLL, Turns};
 use crate::server::Context;
 use crate::steps;
 
@@ -43,7 +44,9 @@ impl Turns {
     /// Runs `work`, part of a landing's checks, stopping its commands when the turn reaches its
     /// limit, or freeing only the lease then, as `at_limit` says. `Ok(None)` when it was stopped
     /// so; the turn has then ended. Without a turn, or on a thread no activity runs, which cannot
-    /// be stopped, `work` just runs. The turn also ends, and `work` goes on, when a build is
+    /// be stopped, `work` just runs. Work that runs ahead of the landing's turn goes on asking for
+    /// the lease meanwhile, and is stopped when it has become useless (see [`super::ahead`]). Once
+    /// the lease is granted, the rest of `work` is part of the turn. The turn also ends, and `work` goes on, when a build is
     /// deferred until a reader of the checkout ends (see `crate::build`). Work that ends the turn itself (see [`Turns::end`]) is not
     /// stopped after that.
     pub(in crate::land) fn limited<T, E>(
@@ -52,7 +55,7 @@ impl Turns {
         at_limit: AtLimit,
         work: impl FnOnce() -> std::result::Result<T, E>,
     ) -> std::result::Result<Option<T>, E> {
-        let Some(activity) = steps::current().filter(|_| self.has_turn()) else {
+        let Some(activity) = steps::current().filter(|_| self.has_turn() || self.is_ahead()) else {
             return work().map(Some);
         };
         let over = AtomicBool::new(false);
@@ -60,9 +63,24 @@ impl Turns {
         let (watched, slot) = (&*activity, &over);
         let result = thread::scope(|scope| {
             scope.spawn(move || {
-                while matches!(ended.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
-                    if watched.stop_requested() {
+                let mut asks = self.ahead.now.as_ref();
+                loop {
+                    let pause = if asks.is_some() { ASK } else { POLL };
+                    if !matches!(ended.recv_timeout(pause), Err(RecvTimeoutError::Timeout))
+                        || watched.stop_requested()
+                    {
                         return;
+                    }
+                    if let Some(ahead) = asks {
+                        match ahead.ask(ctx, self, at_limit == AtLimit::Stops) {
+                            Asked::Waits => {}
+                            Asked::Granted => asks = None,
+                            Asked::Useless => {
+                                slot.store(watched.stop_itself(), Ordering::SeqCst);
+                                return;
+                            }
+                        }
+                        continue;
                     }
                     // No other landing should wait for a reader in this landing's checkout.
                     if watched
@@ -95,7 +113,10 @@ impl Turns {
         // A stop that someone else asked for stays, and the landing answers as stopped. Work
         // that finished before it saw the stop counts.
         if over.load(Ordering::SeqCst) && activity.withdraw_own_stop() && result.is_err() {
-            self.end();
+            // A build for an older tip was stopped because the turn has just begun.
+            if self.ahead_stopped().is_none() {
+                self.end();
+            }
             return Ok(None);
         }
         result.map(Some)

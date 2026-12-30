@@ -193,10 +193,9 @@ impl Landing {
                 partial_verdicts.clear();
             }
             turns.remember_verdicts(&candidate.onto, &partial_verdicts, 0.0);
-            return Ok(Err(Ended::new(
-                turns.over_limit("recheck"),
-                &partial_verdicts,
-            )));
+            let why = turns.ahead_stopped();
+            let why = why.unwrap_or_else(|| turns.over_limit("recheck"));
+            return Ok(Err(Ended::new(why, &partial_verdicts)));
         };
         self.finish_verdicts(ctx, candidate, recheck, on_replay, limit_s, turns, ran)
     }
