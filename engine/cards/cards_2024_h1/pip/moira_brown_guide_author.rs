@@ -9,6 +9,7 @@
 // End of the generated card header.
 
 use crate::prelude::*;
+
 static WASTELAND_SURVIVAL_GUIDE: CardDef = unprinted_token(
     "Wasteland Survival Guide",
     Supertypes::NONE,
@@ -23,11 +24,11 @@ static WASTELAND_SURVIVAL_GUIDE: CardDef = unprinted_token(
         condition: None,
         modifications: &[Modification::pt_by(
             &Amount::Counters(
-                permanents_controlled_by(&Players::You, Filter::Any),
+                permanents(Filter::Whose(&Players::You)),
                 CounterKind::Quest,
             ),
             &Amount::Counters(
-                permanents_controlled_by(&Players::You, Filter::Any),
+                permanents(Filter::Whose(&Players::You)),
                 CounterKind::Quest,
             ),
             PtSigns::Plus,

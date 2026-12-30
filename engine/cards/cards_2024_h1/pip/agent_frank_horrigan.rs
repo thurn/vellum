@@ -9,7 +9,8 @@
 // End of the generated card header.
 
 use crate::prelude::*;
-static PAIRED_EFFECT_0: Effect = sequence(&[Effect::Proliferate, Effect::Proliferate]);
+
+static PROLIFERATE_TWICE: Effect = sequence(&[Effect::Proliferate, Effect::Proliferate]);
 
 pub static CARD: CardDef = Printed::AgentFrankHorrigan
     .keywords(Keywords::TRAMPLE)
@@ -19,8 +20,8 @@ pub static CARD: CardDef = Printed::AgentFrankHorrigan
             condition: Some(Condition::Is(this(), Filter::AttackedThisTurn)),
             modifications: &[Modification::AddKeywords(Keywords::INDESTRUCTIBLE)],
         }),
-        when_enters(&PAIRED_EFFECT_0),
-        whenever_attacks(&PAIRED_EFFECT_0).in_paragraph_before(),
+        when_enters(&PROLIFERATE_TWICE),
+        whenever_attacks(&PROLIFERATE_TWICE).in_paragraph_before(),
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();

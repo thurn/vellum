@@ -51,7 +51,6 @@ const INDESTRUCTIBLE_ONCE_IT_ATTACKED: &[Scenario] = &[
             ME.attacks_with(HORRIGAN),
             TO_MAIN,
             ME.casts(MURDER),
-            ME.targets(HORRIGAN),
             Resolve,
             ME.controls(HORRIGAN, 1),
         ]),
@@ -61,7 +60,6 @@ const INDESTRUCTIBLE_ONCE_IT_ATTACKED: &[Scenario] = &[
         .hand(P0, &[MURDER])
         .actions(&[
             ME.casts(MURDER),
-            ME.targets(HORRIGAN),
             Resolve,
             ME.has(Zone::Graveyard, HORRIGAN, 1),
         ]),
@@ -69,15 +67,13 @@ const INDESTRUCTIBLE_ONCE_IT_ATTACKED: &[Scenario] = &[
         .interaction(&[MURDER])
         .battlefield(P0, &[HORRIGAN])
         .battlefield(P1, &[SWAMP, SWAMP, SWAMP])
-        .hand(P1, &[MURDER])
-        .library(P1, &[SWAMP, SWAMP])
+        .library(P1, &[MURDER])
         .actions(&[
             TO_COMBAT,
             ME.passes(),
             ME.attacks_with(HORRIGAN),
             advance_to(2, TurnStep::PrecombatMain),
             THEM.casts(MURDER),
-            THEM.targets(HORRIGAN),
             Resolve,
             ME.has(Zone::Graveyard, HORRIGAN, 1),
         ]),
@@ -90,13 +86,11 @@ const INDESTRUCTIBLE_ONCE_IT_ATTACKED: &[Scenario] = &[
             TO_COMBAT,
             ME.passes(),
             ME.attacks_with(ILHARG),
-            ME.done_attacking(),
             Resolve,
             ME.picks_up_to(HORRIGAN),
             ME.attacking(HORRIGAN, 1),
             Resolve,
             ME.casts(MURDER),
-            ME.targets(HORRIGAN),
             Resolve,
             ME.has(Zone::Graveyard, HORRIGAN, 1),
         ]),
@@ -111,11 +105,9 @@ const INDESTRUCTIBLE_ONCE_IT_ATTACKED: &[Scenario] = &[
             ME.attacks_with(HORRIGAN),
             TO_MAIN,
             ME.casts(CLOUDSHIFT),
-            ME.targets(HORRIGAN),
             Resolve,
             Resolve,
             ME.casts(MURDER),
-            ME.targets(HORRIGAN),
             Resolve,
             ME.has(Zone::Graveyard, HORRIGAN, 1),
         ]),
@@ -155,7 +147,7 @@ const COUNTERS_ON_THIS: &[Scenario] = &[
         .permanents(
             P0,
             &[
-                Permanent::new(HANCOCK).counters(PlusOne, 1).counters(Oil, 1),
+                Permanent::new(HANCOCK).counters(Oil, 2),
                 Permanent::new(GLOWING_ONE),
                 Permanent::new(WALKING_CORPSE),
                 Permanent::new(BEARS),
@@ -165,7 +157,7 @@ const COUNTERS_ON_THIS: &[Scenario] = &[
         .battlefield(P1, &[WALKING_CORPSE])
         .hand(P0, &[GROWTH])
         .actions(&[
-            ME.pt(HANCOCK, 3, 2),
+            ME.pt(HANCOCK, 2, 1),
             ME.pt(GLOWING_ONE, 4, 4),
             ME.pt(WALKING_CORPSE, 4, 4),
             ME.pt(BEARS, 2, 2),

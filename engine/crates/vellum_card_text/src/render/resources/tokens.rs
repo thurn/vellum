@@ -450,7 +450,9 @@ impl Ctx {
                 said.pop();
                 said.push(format!("\"{both}\""));
             } else {
+                self.recorded = face.wording_of(ability);
                 said.push(self.quoted(ability));
+                self.recorded = None;
             }
             previous = Some(ability);
         }

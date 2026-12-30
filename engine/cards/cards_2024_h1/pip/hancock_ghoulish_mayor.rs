@@ -27,7 +27,9 @@ pub static CARD: CardDef = Printed::HancockGhoulishMayor
                 &Amount::AllCounters(&Objects::This),
                 PtSigns::Plus,
             )],
-        }),
+        })
+        .where_x(),
         Ability::undying(),
     ])
+    .wordings(&[Wording::of(0).says_each()])
     .card();
