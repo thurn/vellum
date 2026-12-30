@@ -45,6 +45,10 @@ pub mod scenarios {
         Scenario::new("mana spent on an artifact spell adds no counter")
             .battlefield(P0, &[BIOPHAGUS, Card::Forest])
             .hand(P0, &[Prop::Artifact])
-            .actions(&[ME.casts(Prop::Artifact), Resolve, ME.controls(Prop::Artifact, 1)]),
+            .actions(&[
+                ME.casts(Prop::Artifact),
+                Resolve,
+                ME.controls(Prop::Artifact, 1),
+            ]),
     ];
 }

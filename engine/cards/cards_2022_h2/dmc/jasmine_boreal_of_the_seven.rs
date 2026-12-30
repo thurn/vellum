@@ -47,7 +47,12 @@ pub mod scenarios {
         Scenario::new("Jasmine's mana casts a creature spell with no abilities")
             .battlefield(P0, &[JASMINE])
             .hand(P0, &[BEAR])
-            .actions(&[ME.casts(BEAR), Resolve, ME.controls(BEAR, 1), ME.tapped(JASMINE, 1)]),
+            .actions(&[
+                ME.casts(BEAR),
+                Resolve,
+                ME.controls(BEAR, 1),
+                ME.tapped(JASMINE, 1),
+            ]),
         Scenario::new("a creature with abilities cannot block a creature with none")
             .battlefield(P0, &[JASMINE, BEAR])
             .battlefield(P1, &[Prop::Flier])

@@ -28,17 +28,17 @@ const fn can_cast(card: &'static str, available: bool) -> Action {
     })
 }
 
-const BARE_SPELLS: &[Scenario] = &[Scenario::new(
-    "Jasmine Boreal's mana pays only for a creature spell with no abilities",
-)
-.battlefield(P0, &[JASMINE, names::PLAINS])
-.hand(P0, &[BARE, FLIER])
-.actions(&[can_cast(BARE, true), can_cast(FLIER, false)]),
-Scenario::new("Jasmine Boreal's mana doesn't pay for a spell that is given convoke")
-    .interaction(&[EIRDU])
-    .battlefield(P0, &[JASMINE, EIRDU])
-    // Ornithopter costs nothing, so that player 0 keeps priority.
-    .hand(P0, &[THREE_DROP, names::ORNITHOPTER])
-    .actions(&[can_cast(THREE_DROP, false)])];
+const BARE_SPELLS: &[Scenario] = &[
+    Scenario::new("Jasmine Boreal's mana pays only for a creature spell with no abilities")
+        .battlefield(P0, &[JASMINE, names::PLAINS])
+        .hand(P0, &[BARE, FLIER])
+        .actions(&[can_cast(BARE, true), can_cast(FLIER, false)]),
+    Scenario::new("Jasmine Boreal's mana doesn't pay for a spell that is given convoke")
+        .interaction(&[EIRDU])
+        .battlefield(P0, &[JASMINE, EIRDU])
+        // Ornithopter costs nothing, so that player 0 keeps priority.
+        .hand(P0, &[THREE_DROP, names::ORNITHOPTER])
+        .actions(&[can_cast(THREE_DROP, false)]),
+];
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(JASMINE, BARE_SPELLS)];
