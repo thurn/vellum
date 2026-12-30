@@ -1,5 +1,6 @@
 //! Uses up a resolved one-play permission to play a card exiled with a permanent
-//! ([`vellum_card::Governed::PlayOneExiledWithThis`]).
+//! ([`vellum_card::Governed::PlayOneExiledWithThis`]), or to cast one spell from among them
+//! ([`vellum_card::Governed::CastOneExiledWithThis`]).
 //!
 //! Implements: none. A permission to cast is the casting module's (see CR 601.3).
 
@@ -114,18 +115,22 @@ fn consume_one_play<L: Layout>(
     slot: L::Slot,
     face: Option<FaceIx>,
 ) -> bool {
+    let face = face.map(|face| s.copiable(slot).turned(t, face).face(t));
     let used = s
         .started_group_rules(player, t.rules_of(RuleKind::CastExiledWithThis))
         .find_map(|(id, _, source)| {
             let source = source?;
-            let one = (t.rule(id).what.exiled_casts()).is_some_and(|terms| terms.one_play);
-            (one && s.linked(LinkKind::ExiledWith, source).contains(slot)).then_some((id, source))
+            let terms = (t.rule(id).what.exiled_casts()).filter(|terms| terms.one_play)?;
+            // A permission for some spells plays no land, and is kept by a spell it refuses.
+            let allows = terms.spells.is_none_or(|spells| {
+                face.is_some_and(|face| crate::continuous::rule_change::accepts(spells, face, 0))
+            });
+            (allows && s.linked(LinkKind::ExiledWith, source).contains(slot)).then_some((id, source))
         });
     let Some((id, source)) = used else {
         return false;
     };
     let freely = if let Some(face) = face {
-        let face = s.copiable(slot).turned(t, face).face(t);
         printed(s, t, player, slot, Some(face))
             || any_number(s, t, player, Some(face)).any(|(cards, terms)| {
                 cards.contains(slot)

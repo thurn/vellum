@@ -264,6 +264,22 @@ pub(super) fn played_linked(what: Governed) -> Vec<(String, Governed)> {
             ("whoever owns them".to_owned(), with(true)),
             ("cast only".to_owned(), with(false)),
         ]
+    } else if let Governed::CastOneExiledWithThis(_) = what {
+        vec![
+            (
+                "any spell".to_owned(),
+                Governed::CastOneExiledWithThis(Filter::Any),
+            ),
+            (
+                "any number of spells".to_owned(),
+                Governed::CastExiledWithThis {
+                    flash: false,
+                    any_mana: false,
+                    lands: false,
+                    pay_life: false,
+                },
+            ),
+        ]
     } else if let Governed::PlayOneExiledWithThis = what {
         vec![
             (

@@ -268,8 +268,28 @@ fn started<L: Layout>(
             if let Some(spells) = terms.owned {
                 cards = owned_by(s, t, cards, player, spells, face);
             }
+            if terms.one_play
+                && let Some(spells) = terms.spells
+            {
+                cards = cards.filter(|slot| accepted_as(s, t, slot, spells, face));
+            }
             Some((cards, terms))
         })
+}
+
+/// Whether the card in `slot` can be cast as a spell that `spells` accepts: as `face`, or as any of
+/// its faces if none is given.
+fn accepted_as<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    spells: Filter,
+    face: Option<&Face>,
+) -> bool {
+    face.map_or_else(
+        || castable_faces(s, t, slot).any(|face| rule_change::accepts(spells, face, 0)),
+        |face| rule_change::accepts(spells, face, 0),
+    )
 }
 
 /// The cards of `cards` that `player` owns and that can be cast as `face`, or as any of their faces
@@ -285,11 +305,7 @@ fn owned_by<L: Layout>(
 ) -> Bitboard<L::Slot> {
     cards.filter(|slot| {
         s.object(slot).owner() == Some(player)
-            && (spells == Filter::Any
-                || face.map_or_else(
-                    || castable_faces(s, t, slot).any(|face| rule_change::accepts(spells, face, 0)),
-                    |face| rule_change::accepts(spells, face, 0),
-                ))
+            && (spells == Filter::Any || accepted_as(s, t, slot, spells, face))
     })
 }
 

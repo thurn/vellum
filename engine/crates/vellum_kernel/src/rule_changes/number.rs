@@ -228,6 +228,7 @@ const fn of_a_resolved_effect(rule: &RuleChange) -> bool {
             | Governed::CastOnceFromGraveyardOf { .. }
             | Governed::PlayExiledWithThisForLess(_)
             | Governed::PlayOneExiledWithThis
+            | Governed::CastOneExiledWithThis(_)
             | Governed::PlayOwnedExiledWithThis
             | Governed::CastOncePerType(_)
             | Governed::IgnoreOpponentHexproofFor(_)
@@ -666,6 +667,7 @@ fn number_for(
                 rule.what,
                 Governed::PlayExiledWithThisForLess(_)
                     | Governed::PlayOneExiledWithThis
+                    | Governed::CastOneExiledWithThis(_)
                     | Governed::PlayOwnedExiledWithThis
                     | Governed::CastOncePerType(_)
             ) =>

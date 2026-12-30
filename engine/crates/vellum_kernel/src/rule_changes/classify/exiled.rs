@@ -18,6 +18,12 @@ pub(super) fn kind(what: Governed) -> Result<RuleKind, Unchecked> {
             RuleKind::CastExiledWithThis,
             of_a_spells_characteristics(spells),
         )
+    } else if let Governed::CastOneExiledWithThis(spells) = what {
+        // Of the face being cast, so of what a spell is alone.
+        (
+            RuleKind::CastExiledWithThis,
+            of_a_spells_characteristics(spells),
+        )
     } else if let Governed::LinkedCast(linked) = what {
         if !is_read(linked) {
             return Err(Unchecked::Rule);

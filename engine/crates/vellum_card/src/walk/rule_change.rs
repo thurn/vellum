@@ -37,6 +37,7 @@ impl crate::RuleChange {
                     max.walk(visit);
                 }
             }
+            Governed::CastOneExiledWithThis(spells) => spells.walk(visit),
             Governed::CastTopWithCounter { spells, counter } => {
                 spells.walk(visit);
                 visit(Node::PlacedCounter(*counter));

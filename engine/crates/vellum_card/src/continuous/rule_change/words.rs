@@ -666,6 +666,7 @@ impl RuleChange {
                 | Governed::LinkedCast(_)
                 | Governed::PlayExiledWithThisForLess(_)
                 | Governed::PlayOneExiledWithThis
+                | Governed::CastOneExiledWithThis(_)
                 | Governed::PlayOwnedExiledWithThis
                 | Governed::CastOncePerType(_)
                 | Governed::PlayOwnExiledWithThis
