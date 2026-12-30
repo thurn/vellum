@@ -12,6 +12,7 @@ from .keyword_bits import CHOSEN_KEYWORDS
 from .oracle_choices import chooses_color_set
 from .oracle_errors import Unsupported
 from .trace_answers import COLOR_COUNT, color_set
+from .xmage_commander import seat_count
 from .xmage_java import COLORS, java_string
 
 if TYPE_CHECKING:
@@ -72,6 +73,20 @@ def choose_player(exporter: Exporter, who: str, player: object) -> None:
     variable = exporter.player(player)
     name = variable[0].upper() + variable[1:]
     exporter.emit(f"setChoice({who}, {java_string(name)});")
+
+
+def lone_opponent_after_may(
+    exporter: Exporter, who: str, seat: int, resolving: str, what: str
+) -> None:
+    """XMage's class for "you may have an opponent gain control of it" (Vislor Turlough) asks
+    which opponent after the yes, even with one, where Vellum asks nothing. With more
+    opponents Vellum asks too, and that answer is exported as its own."""
+    text = exporter.faces.oracle.get(resolving, "").lower()
+    if what == "Yes" and "may have an opponent gain control of" in text:
+        if seat_count(exporter.setup) == 2:
+            name = exporter.opponent(seat)
+            name = name[0].upper() + name[1:]
+            exporter.emit(f"setChoice({who}, {java_string(name)});")
 
 
 def combination(

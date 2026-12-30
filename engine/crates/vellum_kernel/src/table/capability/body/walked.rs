@@ -368,6 +368,7 @@ fn duration_capabilities(duration: vellum_card::Duration, changes_control: bool)
             duration,
             Duration::WhileControlled
                 | Duration::WhileSource(_)
+                | Duration::WhileSameController
                 | Duration::WhileAffectedHas(_)
                 | Duration::WhileAffectedTapped
                 | Duration::WhileAffectedMatches(_)

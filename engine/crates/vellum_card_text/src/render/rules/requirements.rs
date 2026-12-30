@@ -159,6 +159,10 @@ impl Ctx {
             let all = if group.other { "" } else { "all " };
             return format!("{all}{} are goaded", self.banned_creatures(objects));
         }
+        // The subject of the sentence, not its object.
+        if objects == Objects::Those {
+            return "they are goaded".to_owned();
+        }
         let verb = if self.is_plural(objects) { "are" } else { "is" };
         format!("{} {verb} goaded", self.objects(objects))
     }

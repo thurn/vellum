@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Starts resolved rule changes for their stated duration (see CR 611.2a).
 
+use vellum_kernel::store::{SeatBound, SeatBoundKind};
 use vellum_card::{Governed, Named, Objects, Players, Protection, RuleChange, SpecIx};
 
 use crate::PlayerSet;
@@ -86,12 +87,11 @@ fn started<L: Layout>(
     if duration == vellum_card::Duration::WhileTopOfLibrary {
         return about_top_card(run, rule);
     }
-    let duration = if let vellum_card::Duration::UntilTheirNextTurn(players) = duration {
-        // The player is found once, as the effect begins (see CR 611.2a).
-        let Some(player) = run.one(*players) else {
+    let duration = if duration.names_who_as_it_begins() {
+        let Some(duration) = of_who_it_names(run, duration) else {
             return Ok(Outcome::NOTHING);
         };
-        Duration::until_your_next_turn(player)
+        duration
     } else if !matches!(duration, vellum_card::Duration::DuringTheirNextTurn) {
         lasting(duration, run.resolution().entry.controller())
     } else if rule.what.awaits_controllers_turn() {
@@ -176,6 +176,26 @@ fn started<L: Layout>(
         return Ok(Outcome::acted_on(run.state(), about));
     }
     on_players(run, rule, duration)
+}
+
+/// The duration of a rule change that names a player found once, as the effect begins (see
+/// CR 611.2a): that of the player's next turn, and that of their control of the source, the
+/// player being whoever controls it then (see CR 611.2b at `bound_source`). `None` if there is
+/// no such player or source, so that nothing starts.
+fn of_who_it_names<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    duration: vellum_card::Duration,
+) -> Option<Duration> {
+    if let vellum_card::Duration::UntilTheirNextTurn(players) = duration {
+        return run.one(*players).map(Duration::until_your_next_turn);
+    }
+    let source = run.resolution().entry.source()?;
+    if !run.state().is_current(source) {
+        return None;
+    }
+    let they = run.state().controller(source.slot);
+    let bound = SeatBound::new(SeatBoundKind::YouControlSource, they);
+    Some(Duration::Seated(bound))
 }
 
 /// Starts `rule` on each of the players it is for, as an effect of no permanent.

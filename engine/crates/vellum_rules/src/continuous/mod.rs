@@ -587,6 +587,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // So does "that combat", whose phase is found as the rule change starts (`that_combat`).
         | vellum_card::Duration::ThatCombat
         | vellum_card::Duration::WhileAnyCarriedExiled
+        // Who "they" are is read from the source as a rule change starts (`rule_instruction`).
+        | vellum_card::Duration::WhileSameController
         | vellum_card::Duration::WhilePlayerHas(_) => crate::interpret::no_primitive(&duration),
         vellum_card::Duration::EndOfNextTurn => Duration::EndOfNextTurn,
         vellum_card::Duration::Indefinite => Duration::Indefinite,

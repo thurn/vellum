@@ -245,6 +245,8 @@ pub(super) fn modify_neighbours(
         | Duration::UntilAnotherExiledWithThis
         | Duration::UntilThisCardCastFromExile
         | Duration::UntilTurnedFaceDown
+        // Lasting for good shows once control has changed again.
+        | Duration::WhileSameController
         // Lasting for good shows once a player has cast such a spell.
         | Duration::UntilPlayerCasts(_) => &[Duration::Indefinite],
         // Lasting the turn shows in the end step.

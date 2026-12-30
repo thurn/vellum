@@ -701,6 +701,9 @@ pub(super) fn duration_suffix(duration: crate::continuous::Duration, this: &str)
         crate::continuous::Duration::WhileSource(bound) => {
             format!(" {}", source_bound(bound, this))
         }
+        crate::continuous::Duration::WhileSameController => {
+            " for as long as they control it".to_owned()
+        }
         crate::continuous::Duration::WhileAffectedHas(kind) => {
             format!(" {}", while_it_has(kind, "it"))
         }

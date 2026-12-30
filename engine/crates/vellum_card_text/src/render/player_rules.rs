@@ -436,6 +436,9 @@ fn lasting(clause: String, duration: Option<Duration>) -> String {
         Some(Duration::UntilTheirNextTurn(_)) => format!("until that player's next turn, {clause}"),
         Some(Duration::DuringTheirNextTurn) => format!("{clause} during that player's next turn"),
         Some(Duration::WhileMonarch(_)) => format!("{}, {clause}", super::words::WHILE_MONARCH),
+        Some(Duration::WhileSameController) => {
+            format!("{clause} for as long as they control it")
+        }
         Some(Duration::WhileControlled) => {
             format!("until you lose control of the spell or the permanent it becomes, {clause}")
         }

@@ -75,7 +75,7 @@ impl Scope<'_> {
                 ..
             })
             | Effect::ChangeRule {
-                duration: Duration::WhileSource(_),
+                duration: Duration::WhileSource(_) | Duration::WhileSameController,
                 ..
             }
             | Effect::BecomeCopy {
@@ -117,20 +117,25 @@ impl Scope<'_> {
             {
                 Err(Malformed::WhileSource)
             }
-            Effect::ChangeText {
+            // "For as long as they control it" is of a rule change alone.
+            Effect::Modify {
+                duration: Duration::WhileSameController,
+                ..
+            }
+            | Effect::ChangeText {
                 duration: Duration::WhileSource(_),
                 ..
             }
             | Effect::ChangeMana {
-                duration: Duration::WhileSource(_),
+                duration: Duration::WhileSource(_) | Duration::WhileSameController,
                 ..
             }
             | Effect::PermitCast {
-                duration: Duration::EndOfCombat,
+                duration: Duration::EndOfCombat | Duration::WhileSameController,
                 ..
             }
             | Effect::PermitCastFreeFor {
-                duration: Duration::EndOfCombat,
+                duration: Duration::EndOfCombat | Duration::WhileSameController,
                 ..
             } => Err(Malformed::WhileSource),
             // "Until you lose control of" or "until it becomes unattached" one object: a rule of
