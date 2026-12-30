@@ -271,6 +271,10 @@ fn source_filter(
 }
 
 /// The colors of a source whose prevented damage gains its shield's player life.
+#[allow(
+    clippy::wildcard_enum_match_arm,
+    reason = "only one follow names colors"
+)]
 fn life_colors(
     _: &'static Recipients,
     _: Option<&'static Filter>,
