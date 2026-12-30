@@ -1,6 +1,9 @@
 //! The instructions that each instruction holds, and the record of those a card changes.
 
-use super::*;
+use super::{
+    ChoiceEffect, CoinFlips, DieResult, Effect, JointChoice, Kind, Rc, Rebuild, accepted, at_node,
+    checking, effect_neighbours, leak, leak_slice, local, nested, noted, operands,
+};
 
 pub(super) fn branches(
     condition: vellum_card::Condition,
