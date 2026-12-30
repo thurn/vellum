@@ -5,8 +5,6 @@ mod names;
 mod resolution;
 
 use super::{Filter, Stat, StatValue};
-use crate::ChosenKind;
-use crate::effect::Players;
 
 impl Filter {
     /// Whether everything that passes this passes `part` because this says it outright: it is
