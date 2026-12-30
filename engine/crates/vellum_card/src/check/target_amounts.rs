@@ -26,6 +26,8 @@ impl Scope<'_> {
     /// - "With power less than or equal to the amassed Army's power" or "with equal or lesser
     ///   mana value than that spell", in a reflexive or delayed ability that carries the number
     ///   or the object ([`Amount::Carried`], [`Objects::Carried`]; see CR 603.12).
+    /// - "With mana value X or less ..., where X is the number of players you attacked this combat",
+    ///   which an attack trigger carries.
     /// - "With power greater than or equal to your life total", of the controller of the spell or
     ///   ability.
     /// - "With mana value less than or equal to the number of counters among permanents you
@@ -57,7 +59,10 @@ impl Scope<'_> {
             true
         } else if matches!(
             amount,
-            Amount::Carried | Amount::ManaValue(Objects::Carried) | Amount::Power(Objects::Carried)
+            Amount::Carried
+                | Amount::PlayersAttacked
+                | Amount::ManaValue(Objects::Carried)
+                | Amount::Power(Objects::Carried)
         ) {
             self.amount(amount).is_ok()
         } else if let Amount::WerePermanents(_) = amount {

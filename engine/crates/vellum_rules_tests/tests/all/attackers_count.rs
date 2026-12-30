@@ -9,7 +9,7 @@ use vellum_card::effect::build::{
     sequence, this, those, you,
 };
 use vellum_card::phrases::battalion;
-use vellum_card::{Declared, Duration, Effect, Modification, Subtype, Subtypes};
+use vellum_card::{Amount, Declared, Duration, Effect, Modification, Subtype, Subtypes};
 
 use super::LAND;
 use super::attack_keywords::Game;
@@ -101,10 +101,26 @@ static HERO: CardDef = creature_card!(
 );
 static SOLDIERS: Effect = create_attacking_tokens(Players::You, &SOLDIER, 2, defending_player());
 static SOLDIER: CardDef = creature_card!("Test Soldier", 1, 1, &[], &[]);
+/// Custodi Soulcaller's count with a life gain for its return: "Whenever this creature attacks, you
+/// gain life equal to the number of players you attacked this combat."
+static CALLER: CardDef = creature_card!(
+    "Test Caller",
+    1,
+    2,
+    &[
+        Ability::MELEE,
+        Ability::triggered(&Trigger::ATTACKS).effect(&Effect::GainLife {
+            player: Players::You,
+            amount: Amount::PlayersAttacked,
+        }),
+    ],
+    &[],
+);
 static BEAR: CardDef = creature_card!("Test Bear", 2, 2, &[], &[]);
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &ELITE, &GUIDE, &LENS, &REBEL, &HERO, &SOLDIER, &BEAR]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &ELITE, &GUIDE, &LENS, &REBEL, &HERO, &SOLDIER, &CALLER, &BEAR,
+]);
 
 const DECK: &Decklist = &[
     (30, LAND.name),
@@ -112,7 +128,8 @@ const DECK: &Decklist = &[
     (4, GUIDE.name),
     (4, LENS.name),
     (4, HERO.name),
-    (14, BEAR.name),
+    (4, CALLER.name),
+    (10, BEAR.name),
 ];
 
 fn game() -> Game {
@@ -297,4 +314,34 @@ fn an_equipment_moved_before_attacks_follows_its_new_host() {
     assert_eq!(g.attack(&[bears[0], rebel]), 1);
     g.resolve(None);
     assert_eq!(hand(&g), cards + 1);
+}
+
+/// An attack trigger that is not melee counts the players attacked too: one, however many creatures
+/// attack them, and still one when the creature has left the battlefield before it resolves.
+#[test]
+fn an_attack_trigger_counts_the_players_attacked() {
+    for leaves in [false, true] {
+        let mut g = game();
+        let me = g.me;
+        let caller = g.put(me, CALLER.name);
+        let bear = g.put(me, BEAR.name);
+        let life = g.s.player(me).life();
+        assert_eq!(g.attack(&[caller, bear]), 2, "melee and the count");
+        if leaves {
+            event::move_one(
+                &mut g.s,
+                &g.t,
+                &mut g.x.events,
+                caller,
+                Zone::Graveyard,
+                Reason::Effect,
+            )
+            .unwrap();
+        }
+        g.resolve(None);
+        assert_eq!(g.s.player(me).life(), life + 1);
+        if !leaves {
+            assert_eq!(g.pt(caller), (2, 3), "melee counts the same player");
+        }
+    }
 }

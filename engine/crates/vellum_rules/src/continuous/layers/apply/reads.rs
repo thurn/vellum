@@ -199,6 +199,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedMatching(_)
+            | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay | Amount::ManaValueDestroyed
@@ -239,6 +240,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::PlayersWithMore(..)
+            | Amount::PlayersWithAtLeastMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::ManaSymbols { .. }

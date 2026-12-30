@@ -87,6 +87,9 @@ pub enum Amount {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     DestroyedMatching(&'static crate::Filter),
+    /// "For each land sacrificed this way, its controller": [`Amount::DestroyedMatching`] of what
+    /// the last instruction to sacrifice anything sacrificed. Wave of Vitriol.
+    SacrificedMatching(&'static crate::Filter),
     /// "The total power of creatures they controlled that were exiled this way": the powers,
     /// added together, that the permanents this resolution's instructions exiled had as they last
     /// were on the battlefield, of those the filter matched then, as for
@@ -521,6 +524,9 @@ pub enum Amount {
     /// in your place and compared with your own. Unlike [`Amount::PlayersWho`], "you" stays
     /// you: "for each opponent who has more cards in their hand than you".
     PlayersWithMore(Players, &'static Amount),
+    /// [`Amount::PlayersWithMore`] by at least this many: "the number of players who control at
+    /// least two more lands than you". Surveyor's Scope.
+    PlayersWithAtLeastMore(Players, u8, &'static Amount),
     /// "Your speed" ([CR 702.179f]): "If that player has no speed, their speed is 0 for the
     /// purpose of an effect that refers to speed." Of several players, their total. Walking
     /// Sarcophagus's max speed compares it with 4, and Point the Way and Samut, the Driving
@@ -634,8 +640,8 @@ pub enum Amount {
     /// The number of distinct opponents you attacked with a creature this combat, read from
     /// an attack trigger's recorded count ([CR 702.121a]): "Whenever this creature attacks, it
     /// gets +1/+1 until end of turn for each opponent you attacked with a creature this
-    /// combat." Deputized Protester, Adriana, Captain of the Guard and Wings of the Guard read
-    /// it through melee.
+    /// combat." Deputized Protester and Adriana, Captain of the Guard read it through melee, and
+    /// Custodi Soulcaller as "the number of players you attacked this combat".
     ///
     /// [CR 702.121a]: https://yawgatog.com/resources/magic-rules/#R702121a
     PlayersAttacked,

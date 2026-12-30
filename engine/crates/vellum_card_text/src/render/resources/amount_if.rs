@@ -54,6 +54,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedMatching(_)
+            | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
@@ -155,6 +156,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)
             | Amount::PlayersWithMore(..)
+            | Amount::PlayersWithAtLeastMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::ManaSymbols { .. }

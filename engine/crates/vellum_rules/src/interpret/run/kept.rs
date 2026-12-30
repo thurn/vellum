@@ -35,13 +35,15 @@ impl<L: Layout> Run<'_, '_, L> {
         // Paying the mana may have tapped or removed what a layer reads.
         layers::refresh(game.state, game.table, game.sink)?;
         let mut permanents = game.state.permanents_in(slots);
-        let mut departed = Vec::new();
+        let (mut departed, mut refs) = (Vec::new(), Vec::new());
         while let Some(permanent) = game.state.next_permanent(&mut permanents) {
             departed.push((permanent.into(), game.state.x_of(permanent.slot())));
+            refs.push((permanent.into(), game.state.multiplicity(permanent.slot())));
             game.state.record_last_known(permanent)?;
         }
         let mut sacrificed = self.scene().sacrificing(slots);
         sacrificed.departed = departed;
+        sacrificed.refs = refs;
         Ok(Some(sacrificed))
     }
 

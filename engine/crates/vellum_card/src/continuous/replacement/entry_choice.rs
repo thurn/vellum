@@ -20,14 +20,24 @@ pub enum EntryAction {
     /// number of creatures. This permanent enters with N +1/+1 counters on it for each
     /// creature sacrificed this way.”" Devour [quality] sacrifices the permanents its filter
     /// accepts instead ([CR 702.82c]), and the number sacrificed is what the permanent
-    /// "devoured" ([CR 702.82b], [`crate::Amount::Devoured`]). Mycoloth and Thromok the
-    /// Insatiable have devour, Caprichrome has devour artifact and Feasting Hobbit has devour
+    /// "devoured" ([CR 702.82b], [`crate::Amount::Devoured`]). Mycoloth has
+    /// devour, Caprichrome has devour artifact and Feasting Hobbit has devour
     /// Food.
     ///
     /// [CR 702.82a]: https://yawgatog.com/resources/magic-rules/#R70282a
     /// [CR 702.82b]: https://yawgatog.com/resources/magic-rules/#R70282b
     /// [CR 702.82c]: https://yawgatog.com/resources/magic-rules/#R70282c
     Sacrifice,
+    /// Devour X, where X is the number of creatures devoured this way: [`EntryAction::Sacrifice`],
+    /// but each object sacrificed gives `per` +1/+1 counters for each one sacrificed, so three
+    /// creatures give nine. The number devoured is still the number sacrificed. Thromok the
+    /// Insatiable.
+    SacrificeForThatMany,
+    /// Remove every counter from every permanent on the battlefield that the filter accepts,
+    /// whoever controls it, with nothing to choose: "As this creature enters, remove all counters
+    /// from all permanents." The permanent enters with `per` +1/+1 counters for each counter
+    /// removed, of any kind. The counters that players have stay. Thief of Blood.
+    RemoveEveryCounter,
     /// Reveal each chosen card from its controller's hand: amplify ([CR 702.38a]): "“Amplify
     /// N” means “As this object enters, reveal any number of cards from your hand that share a
     /// creature type with it. This permanent enters with N +1/+1 counters on it for each card
@@ -373,6 +383,27 @@ impl Replacement {
     pub const fn devour(per: u8, filter: &'static Filter) -> Replacement {
         Replacement::this_enters(Rewrite::ForEach {
             action: EntryAction::Sacrifice,
+            per,
+            filter,
+        })
+    }
+
+    /// Devour X, where X is the number of [permanents `filter` accepts] devoured this way
+    /// ([`EntryAction::SacrificeForThatMany`]), for [`crate::Ability::replacing`].
+    pub const fn devour_that_many(filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::SacrificeForThatMany,
+            per: 1,
+            filter,
+        })
+    }
+
+    /// "As this enters, remove all counters from all [permanents `filter` accepts]. This enters
+    /// with `per` +1/+1 counters on it for each counter removed this way"
+    /// ([`EntryAction::RemoveEveryCounter`]).
+    pub const fn remove_every_counter_as_enters(per: u8, filter: &'static Filter) -> Replacement {
+        Replacement::this_enters(Rewrite::ForEach {
+            action: EntryAction::RemoveEveryCounter,
             per,
             filter,
         })

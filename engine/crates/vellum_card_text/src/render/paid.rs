@@ -635,6 +635,7 @@ impl Ctx {
                 | Amount::KeptOnTop
                 | Amount::NontokensExiledThisWay
                 | Amount::DestroyedMatching(_)
+                | Amount::SacrificedMatching(_)
                 | Amount::PowerExiledMatching(_)
                 | Amount::Votes(_)
                 | Amount::DestroyedThisWay

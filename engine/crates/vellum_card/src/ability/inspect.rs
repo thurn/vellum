@@ -543,6 +543,16 @@ impl Ability {
         reads
     }
 
+    /// Whether it counts the players attacked this combat ([`crate::Amount::PlayersAttacked`]), in
+    /// its effect or in what it may target, as melee and Custodi Soulcaller do.
+    pub fn counts_players_attacked(&self) -> bool {
+        let mut counts = false;
+        self.walk(&mut |node| {
+            counts |= matches!(node, crate::Node::Amount(crate::Amount::PlayersAttacked));
+        });
+        counts
+    }
+
     /// Which of the permanents attached to the one whose death it triggers on its effect or its
     /// intervening "if" counts ([`crate::Amount::WereAttached`], with true), or which permanents
     /// its effect or targets count as it left ([`crate::Amount::WerePermanents`], with false).

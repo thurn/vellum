@@ -188,14 +188,14 @@ impl<L: Layout> Scene<'_, L> {
         read(&theirs)
     }
 
-    /// How many of `players` have more of `amount` than you do.
+    /// How many of `players` have at least `by` more of `amount` than you do.
     #[cold]
     #[inline(never)]
-    fn players_with_more(&self, players: Players, amount: Amount) -> Result<i64, Full> {
-        let yours = self.value(amount)?;
+    fn players_with_more(&self, players: Players, by: u8, amount: Amount) -> Result<i64, Full> {
+        let enough = self.value(amount)?.saturating_add(by.into());
         let mut more = 0;
         for player in self.players(players).in_seat_order() {
-            if self.value_for(player, amount)? > yours {
+            if self.value_for(player, amount)? >= enough {
                 more += 1;
             }
         }
@@ -265,6 +265,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::CountersPaid => self.registers.counters_paid.to_i64(),
             Amount::DestroyedThisWay => self.registers.destroyed_count,
             Amount::DestroyedMatching(_)
+            | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::ManaValueDestroyed => self.left_matching(amount),
             Amount::NontokensExiledThisWay => self.registers.outcome.exiled_nontokens.to_i64(),
@@ -499,7 +500,12 @@ impl<L: Layout> Scene<'_, L> {
             // The mirror of `Amount::Most`: the fewest any of the players has.
             Amount::Fewest(players, amount) => self.extreme(players, *amount, i64::min)?,
             // Each is read in your place; yours is read as it stands.
-            Amount::PlayersWithMore(players, amount) => self.players_with_more(players, *amount)?,
+            Amount::PlayersWithMore(players, amount) => {
+                self.players_with_more(players, 1, *amount)?
+            }
+            Amount::PlayersWithAtLeastMore(players, by, amount) => {
+                self.players_with_more(players, by, *amount)?
+            }
             // The players the condition holds for, each read as "you", as `Amount::Most` reads
             // its amount.
             Amount::PlayersWho(players, condition) => {

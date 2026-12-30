@@ -106,6 +106,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
         | Amount::DestroyedMatching(_)
+        | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
@@ -156,6 +157,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::Most(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
+        | Amount::PlayersWithAtLeastMore(..)
         | Amount::PlayersWho(..)
         | Amount::Devotion { .. }
         | Amount::ManaSymbols { .. }

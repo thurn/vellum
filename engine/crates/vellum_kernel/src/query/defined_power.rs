@@ -499,6 +499,7 @@ impl<L: Layout> State<L> {
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedMatching(_)
+            | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
@@ -539,6 +540,7 @@ impl<L: Layout> State<L> {
             | Amount::Most(..)
             | Amount::Fewest(..)
             | Amount::PlayersWithMore(..)
+            | Amount::PlayersWithAtLeastMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::If { .. }

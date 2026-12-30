@@ -303,6 +303,7 @@ pub(super) fn entering<L: Layout>(
                 kind,
                 &amount @ (Amount::Tally(..)
                 | Amount::PlayersWithMore(..)
+                | Amount::PlayersWithAtLeastMore(..)
                 | Amount::PlayersWho(..)
                 | Amount::Greatest(..)
                 | Amount::Least(..)

@@ -3,7 +3,7 @@
 use vellum_card::{Amount, CounterKind, ManaColor, Players, Span, Tally};
 
 use super::super::super::targets::{Scope, filters_in};
-use super::super::super::{Neighbours, leak};
+use super::super::super::{Neighbours, costs, leak};
 use super::super::chooser;
 use super::{amounts, zone_moves};
 
@@ -222,6 +222,22 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 amounts(*of)
                     .into_iter()
                     .map(|(name, of)| (name, Amount::PlayersWithMore(who, leak(of)))),
+            );
+            out
+        }
+        Amount::PlayersWithAtLeastMore(who, by, of) => {
+            let mut out: Neighbours<Amount> = chooser(who)
+                .into_iter()
+                .map(|(name, who)| (name, Amount::PlayersWithAtLeastMore(who, by, of)))
+                .collect();
+            out.extend((costs::unsigned(by).filter(|&by| by >= 1)).map(|by| {
+                let changed = Amount::PlayersWithAtLeastMore(who, by, of);
+                (format!("by {by}"), changed)
+            }));
+            out.extend(
+                amounts(*of)
+                    .into_iter()
+                    .map(|(name, of)| (name, Amount::PlayersWithAtLeastMore(who, by, leak(of)))),
             );
             out
         }

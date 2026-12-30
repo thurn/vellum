@@ -365,6 +365,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::KeptOnTop
             | Amount::NontokensExiledThisWay
             | Amount::DestroyedMatching(_)
+            | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::Votes(_)
             | Amount::DestroyedThisWay
@@ -410,6 +411,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::ChosenNumber
             | Amount::PlayerCounters(..)
             | Amount::PlayersWithMore(..)
+            | Amount::PlayersWithAtLeastMore(..)
             | Amount::PlayersWho(..)
             | Amount::Devotion { .. }
             | Amount::ManaSymbols { .. }
@@ -528,6 +530,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::KeptOnTop
         | Amount::NontokensExiledThisWay
         | Amount::DestroyedMatching(_)
+        | Amount::SacrificedMatching(_)
         | Amount::PowerExiledMatching(_)
         | Amount::Votes(_)
         | Amount::DestroyedThisWay
@@ -567,6 +570,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::PlayerCounters(..)
         | Amount::Fewest(..)
         | Amount::PlayersWithMore(..)
+        | Amount::PlayersWithAtLeastMore(..)
         | Amount::Devotion { .. }
         | Amount::ManaSymbols { .. }
         | Amount::If { .. }

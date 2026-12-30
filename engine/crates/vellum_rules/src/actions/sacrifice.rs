@@ -95,6 +95,9 @@ pub(crate) fn carry_out<L: Layout>(
         let state = run.state();
         let stayed = slots & state.in_zone(Zone::Battlefield);
         sacrificed.count = sacrificed.count.saturating_sub(state.count_objects(stayed));
+        sacrificed
+            .refs
+            .retain(|&(object, _)| !state.is_current(object));
         sacrificed.objects = outcome.objects;
         run.keep_sacrificed(sacrificed);
     }

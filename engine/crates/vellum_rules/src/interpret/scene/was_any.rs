@@ -19,8 +19,9 @@ impl<L: Layout> Scene<'_, L> {
         })
     }
 
-    /// [`Amount::DestroyedMatching`] and [`Amount::PowerExiledMatching`]: of the permanents this
-    /// resolution destroyed or exiled that the filter matched as they last existed, how many there
+    /// [`Amount::DestroyedMatching`], [`Amount::SacrificedMatching`] and
+    /// [`Amount::PowerExiledMatching`]: of the permanents this resolution destroyed or exiled, or
+    /// that its last instruction to sacrifice anything sacrificed, that the filter matched as they last existed, how many there
     /// were or their total power, each token of a stack for itself (see CR 608.2h).
     #[cold]
     #[inline(never)]
@@ -30,6 +31,11 @@ impl<L: Layout> Scene<'_, L> {
         }
         let (refs, filter, power) = if let Amount::DestroyedMatching(filter) = amount {
             (&self.registers.destroyed_refs, filter, false)
+        } else if let Amount::SacrificedMatching(filter) = amount {
+            let Some(kept) = self.registers.sacrificed.as_ref() else {
+                return 0;
+            };
+            (&kept.refs, filter, false)
         } else if let Amount::PowerExiledMatching(filter) = amount {
             (&self.registers.exiled_permanents, filter, true)
         } else {

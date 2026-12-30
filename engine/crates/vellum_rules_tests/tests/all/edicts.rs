@@ -3,15 +3,18 @@
 //! permanents" and Barter in Blood's "Each player sacrifices two creatures of their choice".
 
 use vellum_card::definition::Shape;
-use vellum_card::effect::build::sacrifice_chosen;
-use vellum_card::{Ability, CardDef, Cost, Face, Filter, ObjectAbility, Players, Purpose, Types};
+use vellum_card::effect::build::{for_each_player, may, permanents, sacrifice_chosen, sequence};
+use vellum_card::{
+    Ability, Amount, CardDef, Cost, Effect, Face, Filter, Found, ObjectAbility, Players, Purpose,
+    Supertypes, Types,
+};
 
 use super::LAND;
 use super::cast::Game;
 use crate::facade::ids::{Seat, Slot};
 use crate::facade::replacement::event::Event;
 use crate::facade::state::{Zone, ZoneKey};
-use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile, Scratch};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, Scratch};
 
 /// "{0}: Each opponent sacrifices six permanents of their choice." and "{0}: Each player
 /// sacrifices two creatures of their choice."
@@ -33,6 +36,58 @@ static EDICT: CardDef = CardDef {
             )),
         ],
         has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static NOT_BASIC: Filter = Filter::Not(&Filter::Supertypes(Supertypes::BASIC));
+static GOES: Filter = Filter::AnyOf(&[
+    Filter::Types(Types::ARTIFACT),
+    Filter::All(&[Filter::Types(Types::LAND), NOT_BASIC]),
+]);
+static LAND_THEY_CONTROLLED: Filter = Filter::All(&[
+    Filter::Types(Types::LAND),
+    Filter::Whose(&Players::ThatPlayer),
+]);
+
+/// "{0}: Each player sacrifices all artifacts and nonbasic lands they control. For each land
+/// sacrificed this way, its controller may search their library for a basic land card and put it
+/// onto the battlefield tapped. Then each player who searched their library this way shuffles."
+static WAVE: CardDef = CardDef {
+    name: "Test Wave",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::activated(Cost::NONE).effect(&sequence(&[
+            Effect::Sacrifice(permanents(GOES)),
+            for_each_player(
+                Players::EachPlayer,
+                &may(
+                    Players::ThatPlayer,
+                    &Effect::Search {
+                        player: Players::ThatPlayer,
+                        filter: Filter::All(&[
+                            Filter::Types(Types::LAND),
+                            Filter::Supertypes(Supertypes::BASIC),
+                        ]),
+                        count: Amount::SacrificedMatching(&LAND_THEY_CONTROLLED),
+                        found: Found::OntoBattlefieldTapped,
+                    },
+                ),
+            ),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+/// An artifact land.
+static SEAT: CardDef = CardDef {
+    name: "Test Seat",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT.union(Types::LAND),
         ..Face::EMPTY
     }],
     tokens: &[],
@@ -61,10 +116,12 @@ static WOLF: CardDef = creature("Test Wolf");
 static ELK: CardDef = creature("Test Elk");
 static OWL: CardDef = creature("Test Owl");
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &EDICT, &BEAR, &WOLF, &ELK, &OWL]);
+static CARDS: CardTable = CardTable::new(&[&LAND, &EDICT, &WAVE, &SEAT, &BEAR, &WOLF, &ELK, &OWL]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
     (1, "Test Edict"),
+    (1, "Test Wave"),
+    (3, "Test Seat"),
     (2, "Test Bear"),
     (2, "Test Wolf"),
     (2, "Test Elk"),
@@ -213,4 +270,57 @@ fn each_player_chooses_in_turn_order_before_any_is_sacrificed() {
 
     assert_eq!(controlled(&game, me), ["Test Edict", "Test Land"]);
     assert_eq!(controlled(&game, them), ["Test Land", "Test Wolf"]);
+}
+
+/// Lands count for the player who controlled them as they were sacrificed, not for their owner, and
+/// an artifact land is a land. A player who sacrificed no land is not asked. The first player's
+/// finds wait in the library until every player has searched, and all enter together, tapped.
+#[test]
+fn each_player_searches_for_the_lands_they_sacrificed_and_all_enter_together() {
+    for both in [false, true] {
+        let mut game = Game::with(&CARDS, DECK, Profile::EXACT);
+        game.x = Scratch::recording();
+        let (me, them) = (game.me, game.them);
+        let wave = game.give(me, WAVE.name, Zone::Battlefield);
+        game.give(me, EDICT.name, Zone::Battlefield);
+        if both {
+            game.give(me, SEAT.name, Zone::Battlefield);
+        }
+        game.give(them, SEAT.name, Zone::Battlefield);
+        let lent = game.give(me, SEAT.name, Zone::Battlefield);
+        game.s.board().set_controller(lent, them);
+        activate(&mut game, wave, 0);
+
+        let searchers: &[(Seat, u16)] = if both {
+            &[(me, 1), (them, 2)]
+        } else {
+            &[(them, 2)]
+        };
+        for &(player, most) in searchers {
+            let d = game.current();
+            assert_eq!((d.player, d.prompt.purpose), (player, Purpose::MaySearch));
+            assert!(!controlled(&game, me).contains(&LAND.name), "mine waits");
+            game.pick(Opt::Yes);
+            for _ in 0..most {
+                let d = game.current();
+                assert_eq!((d.player, d.prompt.most), (player, most), "{d:?}");
+                let land = (0..d.len())
+                    .filter_map(|i| d.candidates.option(Choice::at(i)))
+                    .find(|opt| matches!(opt, Opt::Object(_)));
+                game.pick(land.expect("a basic land"));
+            }
+        }
+        assert_eq!(game.current().kind, DecisionKind::Priority);
+        assert_eq!(controlled(&game, them), ["Test Land"; 2]);
+        let mine: &[&str] = if both {
+            &["Test Land", "Test Wave"]
+        } else {
+            &["Test Wave"]
+        };
+        assert_eq!(controlled(&game, me), mine);
+        let entered = super::fixture_slots(game.s.in_zone(Zone::Battlefield))
+            .filter(|&slot| slot != wave)
+            .all(|slot| game.s.object(slot).is_tapped());
+        assert!(entered, "each enters tapped");
+    }
 }

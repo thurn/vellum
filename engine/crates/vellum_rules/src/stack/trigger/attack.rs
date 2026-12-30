@@ -3,7 +3,7 @@
 //! alone" or "and at least two other creatures attack", and "whenever [subject] and at least
 //! one other creature [filter] attack".
 //!
-//! Implements: CR 506.5, CR 508.3b, CR 508.3d, CR 508.3e, CR 702.83b, CR 702.105a, CR 702.121a, CR 702.149a
+//! Implements: CR 506.5, CR 508.3b, CR 508.3d, CR 508.3e, CR 702.83b, CR 702.105a, CR 702.149a
 
 use crate::card::{Comparison, Filter, Players, Subject, Trigger, TriggerEvent, Words};
 use vellum_card::{Declared, Node, Objects, Stat, StatValue};
@@ -73,13 +73,7 @@ pub(super) fn attack_trigger<L: Layout>(
             // that player stays "the player that creature was attacking before it was removed
             // from combat".
             let defending = defending(s, slot, you);
-            // CR 702.121a: "'Melee' means 'Whenever this creature attacks, it gets +1/+1 until
-            // end of turn for each opponent you attacked with a creature this combat.'"
-            let amount = if super::ability(subject.table, of).is_melee() {
-                players_attacked(s, you, attackers)?
-            } else {
-                L::Count::ZERO
-            };
+            let amount = super::attacked::counted(subject, of, you, attackers)?;
             Some(TriggerInfo::new(
                 Some(s.object_ref(slot)),
                 defending,
@@ -763,29 +757,6 @@ pub(super) fn attacks_one_of<L: Layout>(
         s.object(attacker).attack_target(),
         Some(AttackTarget::Player(target)) if is_for(whose, target, you)
     )
-}
-
-/// How many distinct opponents `you` attacked with a creature in `attackers` (CR 702.121a).
-/// Creatures attacking planeswalkers or battles are not attacking a player and do not count.
-#[cold]
-#[inline(never)]
-fn players_attacked<L: Layout>(
-    s: &State<L>,
-    you: Seat,
-    attackers: Bitboard<L::Slot>,
-) -> Result<L::Count, Full> {
-    let attacked = attackers.fold(PlayerSet::NOBODY, |mut set, slot| {
-        if let Some(AttackTarget::Player(target)) = s.object(slot).attack_target()
-            && is_an_opponent(target, you)
-        {
-            set.insert(target);
-        }
-        set
-    });
-    i64::try_from(attacked.in_seat_order().count())
-        .ok()
-        .and_then(L::Count::try_from_i64)
-        .ok_or(Full::here())
 }
 
 /// The creature that "whenever [subject] and ... attack" is about: the one the ability's source is

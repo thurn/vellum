@@ -35,6 +35,7 @@ mod dealing;
 mod discarded;
 mod each_object;
 mod each_player_may;
+mod each_search;
 mod exchanged;
 mod exiled;
 mod exiled_source;
@@ -478,6 +479,11 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             && may::asks_plainly(offered)
         {
             return self.for_each_player_may(players, starting_with_you, offered);
+        }
+        if let Some(tapped) = each_search::enters(effect)
+            && self.in_turn_order(players).nth(1).is_some()
+        {
+            return self.search_together(players, starting_with_you, effect, tapped);
         }
         let together = self.game.sink.records() && instructions::at_once(effect);
         if together {

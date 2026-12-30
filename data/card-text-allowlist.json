@@ -21272,5 +21272,17 @@
     "extra": [
       "blocked"
     ]
+  },
+  "Wave of Vitriol": {
+    "reason": "wording",
+    "note": "The renderer says \"sacrifice all\" without naming each player, whose permanents their controllers sacrifice, and words the search per player: each may find as many basic lands as they controlled among the lands sacrificed. Each player who searches shuffles as part of that search.",
+    "missing": [
+      "control",
+      "searched"
+    ],
+    "extra": [
+      "controlled",
+      "was"
+    ]
   }
 }

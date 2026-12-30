@@ -115,14 +115,21 @@ impl Ctx {
     pub(in crate::render) fn players_with_more(
         &mut self,
         players: Players,
+        by: u8,
         amount: Amount,
     ) -> (String, String) {
         let (one, many) = self.players_who(players, Condition::All(&[]));
+        // "At least two more lands than you."
+        let margin = if by > 1 {
+            format!("at least {} ", crate::render::words::number(by))
+        } else {
+            String::new()
+        };
         // "Opponents who control more creatures than you."
         if let Some(("control", noun)) = self.holding(amount) {
             return (
-                format!("{one} who controls more {noun} than you"),
-                format!("{many} who control more {noun} than you"),
+                format!("{one} who controls {margin}more {noun} than you"),
+                format!("{many} who control {margin}more {noun} than you"),
             );
         }
         let more = match amount {
@@ -130,8 +137,11 @@ impl Ctx {
                 zone: Zone::Hand,
                 players: Players::You,
                 filter: Filter::Any,
-            }) => "more cards in their hand than you".to_owned(),
-            Amount::Life(Players::You) => "more life than you".to_owned(),
+            }) => format!("{margin}more cards in their hand than you"),
+            Amount::Life(Players::You) => format!("{margin}more life than you"),
+            other if by > 1 => {
+                format!("a {} at least {by} greater than yours", self.amount(other))
+            }
             other => format!("a greater {} than you", self.amount(other)),
         };
         (

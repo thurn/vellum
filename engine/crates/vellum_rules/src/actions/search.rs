@@ -414,6 +414,33 @@ fn more_that_fit<L: Layout>(
     }
 }
 
+/// How many cards an instruction to search for `amount` of them tells `players` to find at most,
+/// or `None` if it tells them to search for nothing at all, so that they neither search nor
+/// shuffle.
+///
+/// A chosen or measured X limits what an instructed search can find. A count of prior events can
+/// instead mean that no search was instructed for this player, as "for each land sacrificed this
+/// way, its controller may search" does for one who sacrificed none. "Search your library for up to
+/// X Forest cards, where X is the number of permanents destroyed this way" is your search, and your
+/// shuffle, even when nothing was destroyed. So is one for "up to X", where X is how many players
+/// have more of something than you.
+pub(crate) fn instructed<L: Layout>(
+    run: &Run<'_, '_, L>,
+    players: Players,
+    amount: Amount,
+) -> Result<Option<u32>, Full> {
+    let count = run.scene().count_amount(amount)?;
+    let yours = players == Players::You
+        && matches!(
+            amount,
+            Amount::DestroyedThisWay
+                | Amount::PlayersWithMore(..)
+                | Amount::PlayersWithAtLeastMore(..)
+        );
+    let searches = count != 0 || yours || matches!(amount, Amount::X | Amount::Count(_));
+    Ok(searches.then_some(count))
+}
+
 /// [`Effect::Search`](vellum_card::Effect::Search): "[Player] searches their library for
 /// [count] [filter] cards" (CR 701.23a). [`Found`] says where they go and when the
 /// library is shuffled. The cards found are revealed where the effect says so
@@ -436,20 +463,9 @@ pub(crate) fn instruction<L: Layout>(
     amount: Amount,
     found: Found,
 ) -> Result<Outcome<L>, Stop> {
-    let count = run.scene().count_amount(amount)?;
-    // A chosen or measured X limits what an instructed search can find. A count
-    // of prior events can instead mean no search was instructed for this player.
-    // "Search your library for up to X Forest cards, where X is the number of permanents
-    // destroyed this way" is your search, and your shuffle, even when nothing was destroyed.
-    // So is one for "up to X", where X is how many players have more of something than you.
-    let yours = players == Players::You
-        && matches!(
-            amount,
-            Amount::DestroyedThisWay | Amount::PlayersWithMore(..)
-        );
-    if count == 0 && !yours && !matches!(amount, Amount::X | Amount::Count(_)) {
+    let Some(count) = instructed(run, players, amount)? else {
         return Ok(Outcome::NOTHING);
-    }
+    };
     let x = compared_with(run, filter)?;
     let mut all = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
@@ -461,6 +477,8 @@ pub(crate) fn instruction<L: Layout>(
         }
         if found == Found::KeepWithoutShuffle {
             described.kept = run.scene().objects(Objects::Those);
+        } else if let Some(held) = run.held_finds() {
+            described.kept = held;
         }
         let (game, resolution) = run.resolving();
         let (cards, exiled) = library_picks(
@@ -483,6 +501,12 @@ pub(crate) fn instruction<L: Layout>(
             }
             continue;
         }
+        // The cards of every player enter together, and then the players shuffle
+        // (`Run::search_together`).
+        if run.hold_find(player, cards) {
+            continue;
+        }
+        let (game, resolution) = run.resolving();
         match found {
             Found::ToHand | Found::ItToHand => {
                 for &slot in game.state.in_game_order(game.table, cards)?.iter() {

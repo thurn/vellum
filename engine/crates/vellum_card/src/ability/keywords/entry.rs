@@ -213,6 +213,21 @@ pub const fn devour_of(replacement: &Replacement) -> Option<(u8, &'static Filter
     }
 }
 
+/// The filter of a "devour X, where X is the number of creatures devoured this way" replacement
+/// ([`Replacement::devour_that_many`]), if `replacement` is one.
+pub const fn devours_that_many(replacement: &Replacement) -> Option<&'static Filter> {
+    if let Rewrite::ForEach {
+        action: EntryAction::SacrificeForThatMany,
+        per: 1,
+        filter,
+    } = replacement.rewrite
+    {
+        Some(filter)
+    } else {
+        None
+    }
+}
+
 /// The keyword of an amplify or tribute replacement, if `replacement` is one, with its N.
 pub const fn entry_choice_of(replacement: &Replacement) -> Option<(EntryKeyword, u8)> {
     if let Rewrite::ForEach {

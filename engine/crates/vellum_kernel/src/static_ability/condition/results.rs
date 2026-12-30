@@ -190,6 +190,7 @@ fn amount_reads_results(amount: &Amount) -> bool {
             | Amount::StartingLife(_)
             | Amount::Fewest(..)
             | Amount::PlayersWithMore(..)
+            | Amount::PlayersWithAtLeastMore(..)
             | Amount::PlayersWho(..)
             | Amount::Most(..)
             | Amount::UnspentMana(_)

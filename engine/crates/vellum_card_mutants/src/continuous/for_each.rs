@@ -66,10 +66,22 @@ pub(super) fn for_each_rewrite(
             (name, changed)
         }));
     }
+    // As many counters for each one as devour gives, or for each one sacrificed.
+    if let EntryAction::SacrificeForThatMany = action {
+        let action = EntryAction::Sacrifice;
+        let changed = Rewrite::ForEach {
+            action,
+            per,
+            filter,
+        };
+        out.push(("devour 1, not X".to_owned(), changed));
+    }
     let scope = match action {
-        EntryAction::Sacrifice | EntryAction::ReturnToHand | EntryAction::RemoveAllCounters => {
-            targets::Scope::Battlefield
-        }
+        EntryAction::Sacrifice
+        | EntryAction::SacrificeForThatMany
+        | EntryAction::ReturnToHand
+        | EntryAction::RemoveAllCounters
+        | EntryAction::RemoveEveryCounter => targets::Scope::Battlefield,
         EntryAction::RevealFromHand
         | EntryAction::ExileFromGraveyard
         | EntryAction::ExileOneFromAnyGraveyard

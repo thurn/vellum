@@ -300,6 +300,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Amount(Amount::ExcessDamage(_)) => Capability::ExcessDamage.bit(),
         Node::Amount(Amount::PlayersLost) => Capability::PlayersLost.bit(),
+        Node::Amount(Amount::PlayersAttacked) => Capability::CountsPlayersAttacked.bit(),
         Node::Amount(Amount::ColorsSpent | Amount::ActivationColorsSpent) => {
             Capability::ColorsSpent.bit()
         }
@@ -532,7 +533,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ReadsRevealed.bit()
         }
         Node::Objects(Objects::Paid(_) | Objects::ExiledForThisCost | Objects::Sacrificed)
-        | Node::Amount(Amount::TotalPowerPaid) => Capability::ReadsPaid.bit(),
+        | Node::Amount(Amount::TotalPowerPaid | Amount::SacrificedMatching(_)) => {
+            Capability::ReadsPaid.bit()
+        }
         Node::Objects(Objects::DestroyedBySpell)
         | Node::Amount(
             Amount::DestroyedThisWay
