@@ -150,6 +150,7 @@ was not found and fixed in the same session. Newest first.
   keeps about it. It now returns what ended, and the turn settles it
   (`State::settle_ended`). Guard: the invariant check itself, which the
   scenarios of `Glyph of Reincarnation` reach.
+
 - A permanent whose power is set to the total power of the cards exiled with it
   read a total below zero as 0, so `Mastercraft Raptor` crafted with a creature
   card of power -1 had power 0. CR 107.1b keeps a negative number where an
@@ -184,6 +185,7 @@ was not found and fixed in the same session. Newest first.
   `remove_counters_among.rs` split a token off only after the player picked.
   Guard: the rules test
   `counters_are_removed_from_one_token_of_a_stack_at_a_time`.
+
 - Turning a permanent face up in a game with Kaust, Eyes of the Glade panicked:
   "derived read while dirty". The new note that a permanent turned face up this
   turn asks who controls it, and `turned_up` in `objects/face_down/turn_up.rs`
