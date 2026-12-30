@@ -31,12 +31,13 @@ use crate::play;
 use common::{script, text, views, views_heard};
 use play::{Casts, Play};
 use vellum_cards::names::{
-    BLOOD_ARTIST, COUNTERSPELL, FOREST, GEMRAZER, ISLAND, JACE_WIELDER_OF_MYSTERIES,
-    LEONIN_SCIMITAR, MANA_CRYPT, MANA_TITHE, PLAINS,
+    BLOOD_ARTIST, COUNTERSPELL, FOREST, GEMRAZER, GET_LOST, GRIZZLY_BEARS, ISLAND,
+    JACE_WIELDER_OF_MYSTERIES, LEONIN_SCIMITAR, MANA_CRYPT, MANA_TITHE, MINDLEECHER,
+    OTRIMI_THE_EVER_PLAYFUL, PLAINS, SWAMP,
 };
 use vellum_engine::TurnStep;
 use vellum_engine::card::{Castings, FaceIx, Purpose};
-use vellum_scenario::prelude::ME;
+use vellum_scenario::prelude::{ME, THEM};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_session::CandidateIndex;
 use vellum_session::protocol::ObjectId;
@@ -552,6 +553,102 @@ fn a_mutating_creature_merges_before_its_trigger_goes_on_the_stack() {
         let grows = at("(Gemrazer) pt 4/4");
         let triggers = at("emerge a1");
         assert!(merges < grows && grows < triggers, "{script}");
+    }
+}
+
+/// Casts `card` from P0's hand for its mutate cost, its first option.
+const fn mutates(card: &'static str) -> Action {
+    Action::Cast {
+        player: P0,
+        card,
+        face: FaceIx::FRONT,
+        costs: Castings::only(0),
+    }
+}
+
+/// P0 puts Otrimi and then Mindleecher over a Grizzly Bears, and P1 destroys the merged creature.
+const THREE_CARDS_MERGE: Scenario = Scenario::new("a merged creature of three cards dies")
+    .battlefield(
+        P0,
+        &[
+            GRIZZLY_BEARS,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            FOREST,
+            ISLAND,
+        ],
+    )
+    .hand(P0, &[OTRIMI_THE_EVER_PLAYFUL, MINDLEECHER])
+    .battlefield(P1, &[PLAINS, PLAINS])
+    .hand(P1, &[GET_LOST])
+    .library(P1, &[ISLAND, ISLAND])
+    .actions(&[
+        mutates(OTRIMI_THE_EVER_PLAYFUL),
+        Action::Resolve,
+        ME.yes(),
+        mutates(MINDLEECHER),
+        Action::Resolve,
+        ME.yes(),
+        Action::Resolve,
+        ME.passes(),
+        THEM.casts(GET_LOST),
+        ME.picks(GRIZZLY_BEARS),
+        ME.picks(OTRIMI_THE_EVER_PLAYFUL),
+    ]);
+
+/// Each seat's first script that contains `wanted`.
+fn scripts_with(scenario: &Scenario, wanted: &str) -> [String; 2] {
+    let views = views(scenario, |_, _, _| {});
+    [0, 1].map(|seat: usize| {
+        (views.iter().map(|seats| written(&seats[seat])))
+            .find(|script| script.contains(wanted))
+            .unwrap_or_else(|| panic!("no {wanted}"))
+    })
+}
+
+/// When a third card merges on top, the cards under it are the two that were there. The slot
+/// that showed the lowest card shows the one that was on top, before the new card's trigger
+/// goes on the stack, so neither player sees two of the lowest card.
+#[test]
+fn a_third_merged_card_leaves_each_card_under_it_shown_once() {
+    for script in scripts_with(&THREE_CARDS_MERGE, "(Mindleecher) pt 5/5") {
+        let at = |step: &str| {
+            script
+                .find(step)
+                .unwrap_or_else(|| panic!("no {step} in {script}"))
+        };
+        let merges = at("(Grizzly Bears) stack>merged");
+        let under = at("& set #1 (Otrimi, the Ever-Playful) merged");
+        assert!(merges < under && under < at("emerge a1"), "{script}");
+    }
+}
+
+/// Every card of a merged creature leaves with it, in the beat in which it dies ([CR 731.3]):
+/// "If a merged permanent leaves the battlefield, one permanent leaves the battlefield and each
+/// of the individual components are put into the appropriate zone." The cards under the top one go
+/// first, because the table shows them only where that one lies.
+///
+/// [CR 731.3]: https://yawgatog.com/resources/magic-rules/#R7313
+#[test]
+fn the_cards_of_a_merged_creature_leave_in_the_beat_it_dies() {
+    for script in scripts_with(&THREE_CARDS_MERGE, "battlefield>graveyard") {
+        let left: Vec<&str> = (script.lines())
+            .filter(|line| line.contains(">graveyard") && line.contains(" destroy "))
+            .collect();
+        assert_eq!(
+            left,
+            [
+                "vanish #1 (Otrimi, the Ever-Playful) merged>graveyard destroy <- #260",
+                "& vanish #7 (Mindleecher) merged>graveyard destroy <- #260",
+                "& vanish #3 (Grizzly Bears) battlefield>graveyard @0 destroy <- #260",
+            ],
+            "{script}"
+        );
     }
 }
 

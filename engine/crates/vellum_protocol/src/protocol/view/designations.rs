@@ -86,6 +86,9 @@ pub enum DesignationView {
     /// A harnessed permanent ([CR 701.64b](https://yawgatog.com/resources/magic-rules/#R70164b)),
     /// which has its ∞ abilities.
     Harnessed,
+    /// A permanent that is a commander ([CR 903.3](https://yawgatog.com/resources/magic-rules/#R9033)),
+    /// or a merged or melded one with a commander among its cards.
+    Commander,
     /// The creature is its controller's Ring-bearer ([CR 701.54e](https://yawgatog.com/resources/magic-rules/#R70154e)).
     RingBearer,
     /// A battle's protector ([CR 310.9](https://yawgatog.com/resources/magic-rules/#R3109)).

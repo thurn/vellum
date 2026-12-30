@@ -57,7 +57,7 @@ pub(super) struct Line {
 }
 
 /// How many statuses a permanent can wear as a label in the copy label's style.
-const STATUSES: usize = 8;
+const STATUSES: usize = 9;
 
 /// Whether `object` has each of those statuses, and the word its label says.
 fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
@@ -80,6 +80,10 @@ fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
         (in_sector(SectorView::Gamma), Msg::hud_control_sector_gamma),
         (labelled(PileSideView::Left), Msg::hud_control_pile_left),
         (labelled(PileSideView::Right), Msg::hud_control_pile_right),
+        (
+            designated(DesignationView::Commander),
+            Msg::hud_control_commander,
+        ),
     ]
 }
 
@@ -669,10 +673,11 @@ mod tests {
     }
 
     #[test]
-    fn a_harnessed_permanent_wears_its_status_and_a_suspected_one_no_label() {
+    fn a_harnessed_permanent_and_a_commander_wear_a_label_and_a_suspected_one_none() {
         for (designation, at) in [
             (DesignationView::Suspected, None),
             (DesignationView::Harnessed, Some(2)),
+            (DesignationView::Commander, Some(8)),
         ] {
             let mut object = permanent(None);
             assert!(statuses(&object).iter().all(|&(shown, _)| !shown));
