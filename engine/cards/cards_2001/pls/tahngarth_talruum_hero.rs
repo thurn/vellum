@@ -12,17 +12,19 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::TahngarthTalruumHero
     .keywords(Keywords::VIGILANCE)
-    .abilities(&[Ability::activated(Cost::of(mana("{1}{R}"), &[CostPart::TAP]))
-        .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Power(Objects::This),
-            },
-            damage_from(
-                target(),
-                &Recipients::Permanents(this()),
-                Amount::Power(target()),
-            ),
-        ]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{1}{R}"), &[CostPart::TAP]))
+            .target(&TargetSpec::creature())
+            .effect(&sequence(&[
+                Effect::DealDamage {
+                    to: Recipients::Permanents(target()),
+                    amount: Amount::Power(Objects::This),
+                },
+                damage_from(
+                    target(),
+                    &Recipients::Permanents(this()),
+                    Amount::Power(target()),
+                ),
+            ])),
+    ])
     .card();

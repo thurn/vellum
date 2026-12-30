@@ -18,10 +18,7 @@ pub static CARD: CardDef = Printed::HonorableScout
                 &target_player(),
                 Filter::All(&[
                     creature(),
-                    Filter::AnyOf(&[
-                        Filter::Colors(Colors::BLACK),
-                        Filter::Colors(Colors::RED),
-                    ]),
+                    Filter::AnyOf(&[Filter::Colors(Colors::BLACK), Filter::Colors(Colors::RED)]),
                 ]),
             )),
         ),

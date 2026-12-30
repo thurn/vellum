@@ -10,23 +10,25 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::GuardDogs
-    .abilities(&[Ability::activated(Cost::of(mana("{2}{W}"), &[CostPart::TAP]))
-        .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-            choose(
-                you(),
-                cards_in(Zone::Battlefield, &you(), Filter::Any),
-                Prompt::new(Purpose::Choose).most(1),
-            ),
-            if_then(
-                Condition::Is(target(), Filter::SharesColorWithObjects(&Objects::Those)),
-                &prevent_damage(
-                    Recipients::Permanents(target()),
-                    Prevention::All,
-                    None,
-                    PreventSide::By,
-                    true,
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}{W}"), &[CostPart::TAP]))
+            .target(&TargetSpec::creature())
+            .effect(&sequence(&[
+                choose(
+                    you(),
+                    cards_in(Zone::Battlefield, &you(), Filter::Any),
+                    Prompt::new(Purpose::Choose).most(1),
                 ),
-            ),
-        ]))])
+                if_then(
+                    Condition::Is(target(), Filter::SharesColorWithObjects(&Objects::Those)),
+                    &prevent_damage(
+                        Recipients::Permanents(target()),
+                        Prevention::All,
+                        None,
+                        PreventSide::By,
+                        true,
+                    ),
+                ),
+            ])),
+    ])
     .card();
