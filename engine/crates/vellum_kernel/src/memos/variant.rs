@@ -37,6 +37,7 @@ impl<L: Layout> Memo<L> {
             Memo::ClassLevel(level) => level > 1,
             Memo::HeldAsCast(held) => held != 0,
             Memo::PhyrexianLife(symbols) | Memo::GrantedReplicateLife(symbols) => symbols != 0,
+            Memo::AddedParts(count) => count != 0,
             Memo::CastOrdinal(in_turn, by_caster) => !in_turn.is_zero() && !by_caster.is_zero(),
             Memo::CastRank(first, second) => !first.is_zero() || !second.is_zero(),
             Memo::FirstCast(_, kinds)
@@ -494,6 +495,7 @@ impl<L: Layout> Memo<L> {
             Memo::GrantedReplicate(count, giver) => {
                 Memo::GrantedReplicate(number(count), giver.map(slot))
             }
+            Memo::AddedParts(count) => Memo::AddedParts(count),
             Memo::GrantedReplicateLife(symbols) => Memo::GrantedReplicateLife(symbols),
             Memo::GrantedReplicateCost(rule, count) => {
                 Memo::GrantedReplicateCost(rule, number(count))
@@ -665,6 +667,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PhyrexianLife(_)
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)
+            | Memo::AddedParts(_)
             | Memo::GrantedReplicateLife(_) => Zone::Stack,
             Memo::Drawn
             | Memo::AssistUndone(_)

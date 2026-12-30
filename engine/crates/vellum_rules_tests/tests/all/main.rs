@@ -157,6 +157,7 @@ mod countdowns;
 mod counted_added_mana;
 mod counted_entries;
 mod counted_names;
+mod counted_prices;
 mod counter_durations;
 mod counter_each;
 mod counter_growth;

@@ -350,6 +350,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::Crew(_)
         | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
+        | Governed::SpellXIs(_)
         | Governed::CountedAsNamedBySpell { .. }
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)

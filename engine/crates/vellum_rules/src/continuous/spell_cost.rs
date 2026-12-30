@@ -403,6 +403,7 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::LessColoredMana(_)
                     | SpellCost::MoreColoredMana(_)
                     | SpellCost::PerExtraTarget(_)
+                    | SpellCost::PartPerSymbol(..)
                     | SpellCost::LessIfTargetController { .. }
                     | SpellCost::NextUndaunted
                     | SpellCost::Life(_) => 0,

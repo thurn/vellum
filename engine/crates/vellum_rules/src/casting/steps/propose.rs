@@ -156,6 +156,7 @@ pub(crate) fn begin_cast<L: Layout>(
     let for_counters = super::super::counters_for_mana::chosen(
         s,
         t,
+        player,
         slot,
         face,
         resolving.map(|offered| offered.terms),

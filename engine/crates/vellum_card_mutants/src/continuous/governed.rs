@@ -333,6 +333,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         }
         G::GrantReplicate(spells) => filters_of(spells, G::GrantReplicate),
         G::GrantReplicateCost { spells, cost } => keyed::written_replicate_neighbours(spells, cost),
+        G::SpellXIs(amount) => spells::defined_x_neighbours(amount),
         G::SpellXAtMost(max) => spells::x_limit_neighbours(max),
         G::CountedAsNamedBySpell { by_spell, .. } => spells::other_name_neighbours(by_spell),
         G::CantTargetWhenCasting(refused) => spells::cast_target_neighbours(refused),

@@ -17,6 +17,9 @@ impl SpellCost {
         {
             amount.walk(visit);
         }
+        if let SpellCost::PartPerSymbol(part, _) = *self {
+            part.walk(visit);
+        }
         if let SpellCost::NextAffinity(permanents) = *self {
             permanents.walk(visit);
         }

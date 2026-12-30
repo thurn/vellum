@@ -138,6 +138,22 @@ pub(super) fn spell_cost_neighbours(
                 )
             })
             .collect(),
+        SpellCost::PartPerSymbol(part, color) => {
+            let changed = |change| Governed::SpellCosts {
+                spells,
+                change,
+                nth,
+            };
+            let mut out: Neighbours<Governed> = vec![(
+                "for each symbol of another color".to_owned(),
+                changed(SpellCost::PartPerSymbol(part, another_color(color))),
+            )];
+            out.extend(
+                sacrifice_neighbours(part)
+                    .map(|(name, part)| (name, changed(SpellCost::PartPerSymbol(part, color)))),
+            );
+            out
+        }
         // Strive's increase for each target beyond the first: one generic mana more or less.
         SpellCost::PerExtraTarget(per) => costs::unsigned(per.generic)
             .map(|generic| {
@@ -350,6 +366,7 @@ pub(super) fn spell_cost_neighbours(
                 | SpellCost::MoreBy(_)
                 | SpellCost::LessIfTargetController { .. }
                 | SpellCost::LessPerSameNameInGraveyard { .. }
+                | SpellCost::PartPerSymbol(..)
                 | SpellCost::PerExtraTarget(_) => SpellCost::AtLeast,
             };
             costs::unsigned(n)
@@ -622,6 +639,24 @@ pub(super) fn ability_cost_neighbours(cost: AbilityCost) -> Neighbours<Governed>
     out
 }
 
+/// The neighbours of a part that takes permanents to sacrifice: the part with another filter.
+fn sacrifice_neighbours(
+    part: &'static CostPart,
+) -> impl Iterator<Item = (String, &'static CostPart)> {
+    (part.adds_to_abilities().into_iter()).flat_map(|chosen| {
+        filters(chosen.filter).into_iter().map(|(name, filter)| {
+            let part = CostPart::Chosen(CostAction::Sacrifice, Chosen { filter, ..*chosen });
+            let part: &'static CostPart = leak(part);
+            (name, part)
+        })
+    })
+}
+
+/// The next of the five colors.
+fn another_color(color: vellum_card::ManaColor) -> vellum_card::ManaColor {
+    vellum_card::ManaColor::ALL[(color.index() + 1) % 5]
+}
+
 /// The neighbours of the cards of a graveyard whose abilities cost less: the permanents that the
 /// same filter accepts, and other cards in the graveyard.
 fn graveyard_sources(cards: Filter) -> impl Iterator<Item = (String, AbilitySources)> {
@@ -636,6 +671,14 @@ pub(super) fn x_limit_neighbours(max: &'static vellum_card::Amount) -> Neighbour
     operands::amounts(*max)
         .into_iter()
         .map(|(name, max)| (name, Governed::SpellXAtMost(leak(max))))
+        .collect()
+}
+
+/// The neighbours of the amount that a spell's own text says its X is.
+pub(super) fn defined_x_neighbours(amount: &'static vellum_card::Amount) -> Neighbours<Governed> {
+    operands::amounts(*amount)
+        .into_iter()
+        .map(|(name, amount)| (name, Governed::SpellXIs(leak(amount))))
         .collect()
 }
 
@@ -722,12 +765,16 @@ pub(super) fn ability_cost_part_neighbours(
     part: &'static CostPart,
 ) -> Neighbours<Governed> {
     let mut out: Neighbours<Governed> = Vec::new();
-    if let Some(chosen) = part.adds_to_abilities() {
-        out.extend(filters(chosen.filter).into_iter().map(|(name, filter)| {
-            let part = CostPart::Chosen(CostAction::Sacrifice, Chosen { filter, ..*chosen });
-            let part = leak(part);
-            (name, Governed::AbilityCostPart { cost, part })
-        }));
+    out.extend(
+        sacrifice_neighbours(part)
+            .map(|(name, part)| (name, Governed::AbilityCostPart { cost, part })),
+    );
+    if let Some(color) = cost.per_symbol() {
+        let cost = cost.for_each_symbol(another_color(color));
+        out.push((
+            "for each symbol of another color".to_owned(),
+            Governed::AbilityCostPart { cost, part },
+        ));
     }
     if let AbilitySources::Matching(filter) = cost.sources {
         out.extend(filters(filter).into_iter().map(|(name, filter)| {

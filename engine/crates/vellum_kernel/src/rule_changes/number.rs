@@ -62,8 +62,8 @@ fn number_rider(rider: &'static RuleChange, rules: &mut RuleChanges) -> Result<(
 pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Replaces, Unchecked> {
     let mut replaces = Replaces::NONE;
     ability.try_for_each_rule(|rule| {
-        // A spell's limit on its own X is read off the face being cast, and is no rule in force.
-        if matches!(rule.what, Governed::SpellXAtMost(_))
+        // What a spell says of its own X is read off the face being cast, and is no rule in force.
+        if matches!(rule.what, Governed::SpellXAtMost(_) | Governed::SpellXIs(_))
             && ability.kind() == AbilityKind::Static
             && ability.zones() == vellum_card::ZoneSet::STACK
         {

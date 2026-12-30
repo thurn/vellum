@@ -468,6 +468,33 @@ impl<L: Layout> State<L> {
         self.remember(slot, Memo::GrantedReplicateLife(symbols))
     }
 
+    /// How many permanents other permanents add to the cost of the spell in `slot`
+    /// ([`Memo::AddedParts`]).
+    #[cold]
+    #[inline(never)]
+    pub fn parts_added_to_spell(&self, slot: L::Slot) -> u8 {
+        let count = |memo: Memo<L>| {
+            if let Memo::AddedParts(count) = memo {
+                Some(count)
+            } else {
+                None
+            }
+        };
+        self.memos.find(Kinds::MANA_SPENT, slot, count).unwrap_or(0)
+    }
+
+    /// Has the spell in `slot` remember that `count` permanents, never 0, are added to its cost as
+    /// that cost is locked in ([`State::parts_added_to_spell`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn lock_added_parts(&mut self, slot: L::Slot, count: u8) -> Result<(), Full> {
+        self.remember(slot, Memo::AddedParts(count))
+    }
+
     /// The total amount of mana spent to cast the spell in `slot`, or the spell that became
     /// the permanent in `slot` ([`Memo::ManaSpent`]); 0 for a copy (see CR 707.10) or a spell
     /// cast without spending mana. With no spell or permanent remembering mana spent, one AND.

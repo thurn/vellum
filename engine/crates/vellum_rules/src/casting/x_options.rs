@@ -7,21 +7,27 @@
 
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use crate::card::{Ability, Cost, CostAction, CostPart, Face, Measure, ModePicks};
+use crate::card::{Ability, CostAction, Face, Measure, ModePicks};
 use crate::continuous::spell_cost::{Raise, SpellCosts};
 use crate::continuous::{ability_cost, rule_change};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
-use crate::state::{Casting, CounterKind, StackEntry, StackItem, State};
+use crate::state::{Casting, StackItem, State};
 use crate::table::{Capability, GameTable};
 
+mod cover;
 mod protected;
+mod values;
+
+pub(super) use cover::{counters_cover_x, resources_cover_x};
+use cover::{life_covers, resources_taking_x, spell_life_beside_x};
+use values::{canonical_x_values, find_max_x};
 
 use super::costs::{
-    Payability, spent_by_entry, total_cost, total_cost_raised, within_x_max, x_range_start,
+    Payability, defined_x, spent_by_entry, total_cost, total_cost_raised, within_x_max,
+    x_range_start,
 };
 use super::graveyard;
 use super::parts;
@@ -117,6 +123,7 @@ pub(super) fn x_options_with<L: Layout>(
     // {0} rather than a cycling cost with {X} makes X 0 (see CR 107.3b), and a larger X is paid as
     // printed.
     let zero_is_free = super::cost_choice::offered_free(s, t, entry).is_some();
+    let defines_x = spell.is_some_and(|(face, ..)| face.defined_x().is_some());
     let pay_at = |x: u64, raise: Raise| -> Result<bool, Full> {
         if flash_max.is_some_and(|max| x > u64::from(max)) {
             return Ok(false);
@@ -156,6 +163,12 @@ pub(super) fn x_options_with<L: Layout>(
         };
         let mut probe = entry.clone();
         probe.x = x_count;
+        if defines_x
+            && let Some(life) = super::life_for_mana::owed(s, t, &probe)
+            && !crate::game::life::can_pay_to_cast(s, t, c.player, life)
+        {
+            return Ok(false);
+        }
         let mut c = Casting {
             target_life: raise.life,
             ..*c
@@ -178,6 +191,10 @@ pub(super) fn x_options_with<L: Layout>(
             && super::reduced::pays(s, t, c, &probe, raise.mana)?)
     };
 
+    let defined = match spell {
+        Some((face, Some(slot), _)) => defined_x::values(s, t, c.player, slot, face)?,
+        _ => None,
+    };
     if t.can(Capability::XTargets)
         && let StackItem::Spell {
             card, face, costs, ..
@@ -186,6 +203,12 @@ pub(super) fn x_options_with<L: Layout>(
         && let Some(targets) = XTargets::of(s, t, face, costs, c.player, itself)
             .or_else(|| XTargets::of_modes(s, t, face, costs, picks, c.player, itself))
     {
+        if let Some(values) = defined {
+            let probe = rule_change::CastProbe::new();
+            return defined_x::options(s, t, c.player, face, values, &|x| {
+                targets.allows(x, &probe, &mut |raise| pay_at(x, raise))
+            });
+        }
         return targeted_x_options(&targets, least, first, pay_at);
     }
     if matches!(entry.item, StackItem::Activated { .. })
@@ -234,6 +257,9 @@ pub(super) fn x_options_with<L: Layout>(
             Ok(found)
         }
     };
+    if let (Some(values), Some((face, ..))) = (defined, spell) {
+        return beside_protection(defined_x::options(s, t, c.player, face, values, &can_pay)?);
+    }
     if t.rules_can_change_x_options()
         && let StackItem::Spell { card, face, .. } = entry.item
     {
@@ -241,128 +267,6 @@ pub(super) fn x_options_with<L: Layout>(
         return beside_protection(x_options_under_rules(s, t, c, face, least, can_pay)?);
     }
     beside_protection(affordable_x_options::<L>(least, can_pay)?)
-}
-
-/// The cost of the activated ability `entry` where a part of it pays X of its player's own
-/// resources, "Pay X life" or "Pay X {E}", or removes X counters from its source.
-#[inline]
-fn resources_taking_x<'a, L: Layout>(t: &'a GameTable, entry: &StackEntry<L>) -> Option<&'a Cost> {
-    if !matches!(entry.item, StackItem::Activated { .. }) {
-        return None;
-    }
-    let cost = entry.ability_in(t)?.cost();
-    (cost.pays_x_life() || cost.pays_x_counters().is_some() || cost.removes_x().is_some())
-        .then_some(cost)
-}
-
-/// Whether `player` has the life and counters, and the object in `source` the counters, that the
-/// parts of `cost`, an activated ability of that object, take with `x` as its X, beside what its other parts take of each. So X stops where the
-/// player's life or counters do (see [CR 118.3]): "A player can't pay a cost without having the
-/// necessary resources to pay it fully."
-///
-/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-#[cold]
-#[inline(never)]
-pub(super) fn resources_cover_x<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    source: Option<L::Slot>,
-    cost: &Cost,
-    x: u64,
-) -> bool {
-    if let Some(kind) = cost.removes_x() {
-        let Some(slot) = source else {
-            return false;
-        };
-        let mut most = s.counters_of(slot, kind).to_u64();
-        // An addition to a loyalty ability's "−X" is combined with it, so X may be that much
-        // more than the counters there (see CR 606.5, see CR 606.6).
-        if cost.is_loyalty() {
-            most = most.saturating_add_signed(ability_cost::loyalty_added(s, t, player, slot));
-        }
-        if most < x {
-            return false;
-        }
-    }
-    if cost.pays_x_life() && !life_covers(s, t, player, x.saturating_add(fixed_life(cost.parts())))
-    {
-        return false;
-    }
-    (cost.pays_x_counters())
-        .is_none_or(|kind| counters_cover_x(s, t, player, cost.parts(), kind, x))
-}
-
-/// Whether `player` has `x` counters of `kind` to pay, beside those the fixed parts of the same
-/// kind take from the same supply (see [CR 118.3]).
-///
-/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-#[cold]
-#[inline(never)]
-pub(super) fn counters_cover_x<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    parts: &[CostPart],
-    kind: CounterKind,
-    x: u64,
-) -> bool {
-    let fixed: u64 = parts
-        .iter()
-        .filter_map(|part| {
-            if let CostPart::PayCounters(k, n) = *part
-                && k == kind
-            {
-                Some(u64::from(n))
-            } else {
-                None
-            }
-        })
-        .sum();
-    let count = u32::try_from(x.saturating_add(fixed)).unwrap_or(u32::MAX);
-    parts::counter_payment_fits(s, t, player, kind, count)
-}
-
-/// The life the other costs of the spell `entry` take, where its additional cost takes X life
-/// ([`CostPart::LifeX`]): X stops where the player's life does, as for an ability
-/// ([`resources_cover_x`]). [`super::owed::beside`] says which costs those are, and it counts X
-/// too, so it is asked with an X of 0.
-#[inline]
-#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
-fn spell_life_beside_x<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    c: &Casting<L>,
-    entry: &StackEntry<L>,
-) -> Option<u64> {
-    let StackItem::Spell { card, face, .. } = entry.item else {
-        return None;
-    };
-    let pays_x_life = (t.def(card).face(face).additional_cost).contains(&CostPart::LifeX);
-    pays_x_life.then(|| {
-        let mut without = entry.clone();
-        without.x = L::Count::ZERO;
-        super::owed::beside(s, t, &without, c)
-    })
-}
-
-/// Whether `player` can pay `life` life.
-fn life_covers<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, life: u64) -> bool {
-    L::Life::try_from_u64(life)
-        .is_some_and(|life| crate::game::life::can_pay_total_to_cast(s, t, player, life))
-}
-
-/// The life that `parts` name by a number.
-fn fixed_life<'a>(parts: impl IntoIterator<Item = &'a CostPart>) -> u64 {
-    (parts.into_iter())
-        .map(|part| {
-            if let CostPart::Life(n) = part {
-                u64::from(*n)
-            } else {
-                0
-            }
-        })
-        .sum()
 }
 
 /// The X values of a cost paid with objects of total mana value X, as "Exile one or more other
@@ -738,123 +642,4 @@ fn x_options_with_cost_drops<L: Layout>(
         }
     }
     Ok(out)
-}
-
-/// Finds the largest payable `x >= known_ok` via exponential search followed by binary search.
-fn find_max_x(
-    known_ok: u64,
-    mut can_pay: impl FnMut(u64) -> Result<bool, Full>,
-) -> Result<u64, Full> {
-    let mut lo = known_ok;
-    let mut step = 64u64;
-    let mut hi = loop {
-        let next = lo.saturating_add(step).min(MAX_X_CAP);
-        if next == lo {
-            return Ok(lo);
-        }
-        if !can_pay(next)? {
-            break next;
-        }
-        lo = next;
-        if lo == MAX_X_CAP {
-            return Ok(lo);
-        }
-        step = step.saturating_mul(2);
-    };
-    while lo + 1 < hi {
-        let mid = lo + (hi - lo) / 2;
-        if can_pay(mid)? {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    Ok(lo)
-}
-
-/// Compact sorted canonical set of at most `OPTIONS` (64) X values in `least..=max_x`:
-/// `least..=32`, powers of 10 and powers of 2 up to `max_x`, `max_x / 2`, and `max_x`.
-fn canonical_x_values(least: u64, max_x: u64) -> Vec<u64> {
-    debug_assert!(max_x >= least);
-    let mut values = Vec::with_capacity(OPTIONS);
-    let small_end = 32u64.min(max_x);
-    if least <= small_end {
-        values.extend(least..=small_end);
-    } else {
-        values.push(least);
-    }
-    let mut p10 = 100u64;
-    while p10 < max_x {
-        if p10 > small_end && p10 > least {
-            values.push(p10);
-        }
-        let Some(next) = p10.checked_mul(10) else {
-            break;
-        };
-        p10 = next;
-    }
-    let half = max_x / 2;
-    if half > least && half < max_x {
-        values.push(half);
-    }
-    if max_x > least {
-        values.push(max_x);
-    }
-    vellum_kernel::sorting::sort(&mut values);
-    values.dedup();
-
-    let mut pow2 = Vec::new();
-    let mut p2 = 64u64;
-    while p2 < max_x {
-        if p2 > small_end && p2 > least && values.binary_search(&p2).is_err() {
-            pow2.push(p2);
-        }
-        let Some(next) = p2.checked_mul(2) else {
-            break;
-        };
-        p2 = next;
-    }
-    let room = OPTIONS.saturating_sub(values.len());
-    if pow2.len() <= room {
-        values.extend(pow2);
-    } else if room > 0 {
-        for i in 0..room {
-            let idx = i * pow2.len() / room;
-            values.push(pow2[idx]);
-        }
-    }
-    vellum_kernel::sorting::sort(&mut values);
-    values.dedup();
-    debug_assert!(values.len() <= OPTIONS);
-    values
-}
-
-#[cfg(test)]
-mod tests {
-    use super::canonical_x_values;
-    use crate::decision::OPTIONS;
-
-    #[test]
-    fn canonical_x_for_one_million_is_compact_and_complete() {
-        let vals = canonical_x_values(0, 1_000_000);
-        assert!(vals.len() <= OPTIONS);
-        assert!(vals.windows(2).all(|w| w[0] < w[1]));
-        for small in 0..=32 {
-            assert!(vals.contains(&small));
-        }
-        for key in [64, 100, 1_000, 10_000, 100_000, 500_000, 1_000_000] {
-            assert!(vals.contains(&key), "missing {key}");
-        }
-    }
-
-    #[test]
-    fn canonical_x_at_i64_max_stays_within_options_cap() {
-        let max_x = i64::MAX as u64;
-        let vals = canonical_x_values(0, max_x);
-        assert!(vals.len() <= OPTIONS);
-        assert!(vals.windows(2).all(|w| w[0] < w[1]));
-        assert_eq!(vals.first(), Some(&0));
-        assert!(vals.contains(&(max_x / 2)));
-        assert_eq!(vals.last(), Some(&max_x));
-    }
 }

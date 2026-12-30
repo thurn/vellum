@@ -455,6 +455,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     behold_and_anchors::BY_CARD,
     cast_once_per_type::BY_CARD,
     beheld_and_exiled::BY_CARD,
+    counted_prices::BY_CARD,
     given_and_tapped_costs::BY_CARD,
     second_halves::BY_CARD,
     rulings::BY_CARD,

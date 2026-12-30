@@ -575,6 +575,22 @@ impl CardDef {
 }
 
 impl Face {
+    /// The amount this face's own text says the X of its spell is ([`crate::Governed::SpellXIs`]).
+    /// A face with no {X} is not searched.
+    #[must_use]
+    pub fn defined_x(&self) -> Option<&'static crate::Amount> {
+        if self.cost.x == 0 {
+            return None;
+        }
+        self.abilities.iter().find_map(|ability| {
+            if let crate::Governed::SpellXIs(amount) = ability.rule()?.what {
+                Some(amount)
+            } else {
+                None
+            }
+        })
+    }
+
     /// The amount this face's own text says the X of its spell can't be greater than
     /// ([`crate::Governed::SpellXAtMost`]).
     #[must_use]

@@ -33,7 +33,8 @@ pub(crate) fn x_range_start(
         if face.cost.x == 0 {
             return chooses_number(face).then_some(0);
         }
-        return (!free).then(|| spell_least_x(face, costs));
+        // An X that the spell's text defines has that value without its mana cost being paid too.
+        return (!free || face.defined_x().is_some()).then(|| spell_least_x(face, costs));
     }
     let start = x_range_with_costs(face, costs, grants, free);
     if face.cost.x > 0 {
@@ -73,6 +74,8 @@ fn x_range_with_costs(
 ) -> Option<u8> {
     if !face.additional_cost.is_empty() && additional_x(face)
         || face.cost.x == 0 && chooses_number(face)
+        // An X that the spell's text defines has that value whatever is paid for it.
+        || face.defined_x().is_some()
     {
         return Some(0);
     }
@@ -174,7 +177,8 @@ fn x_range_with_costs(
 }
 
 /// Whether `player` may announce `x` for the spell of the card in `slot`, cast as `face`, under
-/// the face's own limit on it ([`vellum_card::Governed::SpellXAtMost`]). The limit is read only
+/// the face's own limit on it ([`vellum_card::Governed::SpellXAtMost`]), or as the value its text
+/// gives X ([`super::defined_x`]). Both are read only
 /// as X is chosen (see CR 601.2b): "the player announces the value of that variable."
 #[inline]
 pub(crate) fn within_x_max<L: Layout>(
@@ -191,6 +195,11 @@ pub(crate) fn within_x_max<L: Layout>(
         && !crate::casting::parts::x_objects_fit(s, t, player, slot, face, costs, x)
     {
         return Ok(false);
+    }
+    if let Some(slot) = slot
+        && let Some(values) = super::defined_x::values(s, t, player, slot, face)?
+    {
+        return Ok(values.contains(&x));
     }
     let (Some(max), Some(slot)) = (face.max_x(), slot) else {
         return Ok(true);

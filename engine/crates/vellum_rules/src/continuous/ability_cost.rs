@@ -343,7 +343,7 @@ fn reductions_in_force<L: Layout>(
             };
             if cost.targeting.is_some() == aimed.is_empty()
                 || !match cost.only {
-                    CostedAbilities::Any => !special,
+                    CostedAbilities::Any | CostedAbilities::WithSymbols(_) => !special,
                     CostedAbilities::Equip => ability.is_equip(),
                     CostedAbilities::Exhaust => ability.limit() == Limit::Exhaust,
                     CostedAbilities::Boast => ability.limit() == Limit::Boast,

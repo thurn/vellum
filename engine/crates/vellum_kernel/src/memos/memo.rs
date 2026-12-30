@@ -765,4 +765,8 @@ pub enum Memo<L: Layout = Small> {
     /// pay with then, or 255 for more. It ends as any player passes priority
     /// ([`State::forget_undone_assists`]). Written only with [`crate::Capability::Assist`].
     AssistUndone(u8),
+    /// How many permanents other permanents' static abilities add to the cost of this spell, never 0
+    /// ([`vellum_card::SpellCost::PartPerSymbol`]): the number counted as its total cost was found
+    /// (see CR 601.2f). The spell alone has it, and a copy has none.
+    AddedParts(u8),
 }

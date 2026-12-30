@@ -15,7 +15,7 @@ use crate::card::{Castings, CostPart, Face, FaceIx, KeyedGrant};
 use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, UnsignedNumber as _};
 use crate::replacement::event::Sink;
 use crate::state::{Continuous, CostChange, Duration, StackEntry, StackItem, State, Zone};
 use crate::table::{Capabilities, Capability, GameTable};
@@ -118,7 +118,7 @@ pub(super) fn payable<L: Layout>(
     if !owed {
         return true;
     }
-    payable_for_life(s, t, player, face, costs)
+    payable_for_life(s, t, player, slot, face, costs)
 }
 
 /// Whether `player` has enough life to pay `face`'s mana value plus any life in `costs` (see
@@ -130,13 +130,16 @@ pub(super) fn payable_for_life<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
+    slot: L::Slot,
     face: &Face,
     costs: Castings,
 ) -> bool {
+    let settled = super::costs::defined_x::settled(s, t, player, slot, face);
+    let value = settled.as_ref().unwrap_or(face).cost.mana_value();
     let others = face
         .cost_parts(costs, t.keyed_grants())
         .map(|part| if let CostPart::Life(n) = part { *n } else { 0 });
-    let total = others.fold(face.cost.mana_value(), u8::saturating_add);
+    let total = others.fold(value, u8::saturating_add);
     life::can_pay_to_cast(s, t, player, total)
 }
 
@@ -152,8 +155,17 @@ pub(super) fn owed<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>
     else {
         return None;
     };
-    (in_game(t) && s.has_cost_change(object, CostChange::LifeForMana))
-        .then(|| t.def(card).face(face).cost.mana_value())
+    (in_game(t) && s.has_cost_change(object, CostChange::LifeForMana)).then(|| {
+        let face = t.def(card).face(face);
+        let value = face.cost.mana_value();
+        // The X that its text defines is part of its mana value, whatever is paid for it.
+        if face.defined_x().is_some() {
+            let x = entry.x.to_u8_saturating();
+            value.saturating_add(x.saturating_mul(face.cost.x))
+        } else {
+            value
+        }
+    })
 }
 
 /// Pays the life of the spell being cast, if it is cast for life, and says whether it is. The

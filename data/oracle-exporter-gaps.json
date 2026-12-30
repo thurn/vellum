@@ -811,6 +811,12 @@
     "gap": "Forge's AI never pays a cost that exiles the top cards of a graveyard (AiCostDecision.visit(CostExile) returns null for FromTopGrave), and the harness does not replay that cost, so the spell is not cast."
   },
   {
+    "oracle": "forge",
+    "card": "Spoils of War",
+    "scenario": "cascade casts Spoils of War while its X keeps the mana value below",
+    "gap": "Forge counts nothing in the opponent's graveyard until the spell is on the stack, and a spell cast as cascade resolves gets its targets from the exporter before that, so it places no counters. Forge plays the same spell cast from a hand."
+  },
+  {
     "oracle": "xmage",
     "card": "Sporocyst",
     "scenario": "generated 16: cast from hand with filter partners",

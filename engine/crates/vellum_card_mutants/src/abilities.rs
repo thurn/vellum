@@ -521,6 +521,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     if ability.limit() == vellum_card::Limit::TwiceEachTurn && changed.trigger().is_none() {
         changed = changed.activate_twice_each_turn();
     }
+    if let Some(amount) = ability.limit_amount() {
+        changed = changed.activate_no_more_times_than(amount);
+    }
     changed = match ability.timing() {
         Timing::YourTurn => changed.during_your_turn(),
         Timing::YourUpkeep => changed.during_your_upkeep(),

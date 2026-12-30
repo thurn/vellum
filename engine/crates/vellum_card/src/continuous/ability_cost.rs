@@ -5,6 +5,7 @@ use crate::characteristics::Types;
 use crate::cost::CostPart;
 use crate::effect::{Amount, Players};
 use crate::filter::Filter;
+use crate::mana::ManaColor;
 
 /// Which activated abilities of its sources an [`AbilityCost`] is about.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -97,6 +98,10 @@ pub enum CostedAbilities {
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     /// [CR 118.9d]: https://yawgatog.com/resources/magic-rules/#R1189d
     FirstPowerUpFree,
+    /// The abilities with mana symbols of this color in their activation costs, where the change is a
+    /// part added once for each such symbol ([`AbilityCost::for_each_symbol`]). No other change says
+    /// it. Drought.
+    WithSymbols(ManaColor),
 }
 
 impl CostedAbilities {
@@ -119,7 +124,8 @@ impl CostedAbilities {
             | CostedAbilities::PowerUp
             | CostedAbilities::Loyalty
             | CostedAbilities::FirstEachTurn
-            | CostedAbilities::FirstTargetingOwnCreature => None,
+            | CostedAbilities::FirstTargetingOwnCreature
+            | CostedAbilities::WithSymbols(_) => None,
         }
     }
 }
@@ -274,15 +280,45 @@ impl AbilityCost {
         }
     }
 
-    /// Whether it says no change of its own, and is about sources that are permanents
+    /// The color of [`CostedAbilities::WithSymbols`], whose symbols a part is added for.
+    pub const fn per_symbol(&self) -> Option<ManaColor> {
+        if let CostedAbilities::WithSymbols(color) = self.only {
+            Some(color)
+        } else {
+            None
+        }
+    }
+
+    /// "Activated abilities cost an additional [part] to activate for each [color] mana symbol in
+    /// their activation costs", of a change that adds a part ([`RuleChange::ability_costs_also`]).
+    /// A symbol counts as [`crate::SpellCost::PartPerSymbol`] counts it. The abilities may be of
+    /// sources in any zone ([`AbilitySources::Any`]). A triggered ability has no activation cost, and
+    /// a special action is no activated ability ([CR 116.1]). Drought.
+    ///
+    /// [CR 116.1]: https://yawgatog.com/resources/magic-rules/#R1161
+    #[must_use]
+    pub const fn for_each_symbol(self, color: ManaColor) -> Self {
+        AbilityCost {
+            only: CostedAbilities::WithSymbols(color),
+            ..self
+        }
+    }
+
+    /// Whether it says no change of its own, and is about sources that are permanents, or about any
+    /// source where the part is added for each mana symbol
     /// ([`Governed::AbilityCostPart`]).
     pub(crate) const fn adds_only_a_part(&self) -> bool {
         self.less == 0
             && self.min_mana == 0
             && self.more == 0
-            && matches!(self.only, CostedAbilities::Any)
+            && matches!(
+                self.only,
+                CostedAbilities::Any | CostedAbilities::WithSymbols(_)
+            )
             && self.targeting.is_none()
-            && matches!(self.sources, AbilitySources::Matching(_))
+            && (matches!(self.sources, AbilitySources::Matching(_))
+                || matches!(self.only, CostedAbilities::WithSymbols(_))
+                    && matches!(self.sources, AbilitySources::Any))
     }
 
     /// This change, made only to the first activated ability of an artifact that a player
@@ -304,6 +340,9 @@ impl AbilityCost {
     /// A change to plotting, foretelling, ninjutsu or cycling is of the cards in a hand, whatever they are, and
     /// none of them targets anything. One to the first ability of a turn is of artifacts.
     pub(crate) const fn is_one_change(&self, by: Option<&Amount>) -> bool {
+        if matches!(self.only, CostedAbilities::WithSymbols(_)) {
+            return false;
+        }
         let targets = self.targeting.is_some();
         if self.only.free_costs().is_some() {
             return by.is_none()

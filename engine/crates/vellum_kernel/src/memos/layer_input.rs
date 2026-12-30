@@ -159,6 +159,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicate(..)
             | Memo::GrantedReplicateCost(..)
             | Memo::GrantedReplicateLife(_)
+            | Memo::AddedParts(_)
             | Memo::Sector(_)
             | Memo::RecentAttacks(..)
             | Memo::TurnsAttacked(..)

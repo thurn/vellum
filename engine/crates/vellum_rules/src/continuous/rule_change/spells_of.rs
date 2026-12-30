@@ -36,6 +36,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Crew(_)
         | Governed::Transform(_)
         | Governed::SpellXAtMost(_)
+        | Governed::SpellXIs(_)
         | Governed::CountedAsNamedBySpell { .. }
         | Governed::CantTargetWhenCasting(_)
         | Governed::UmbraArmor(_)

@@ -55,7 +55,32 @@ static BARGAIN: CardDef = card(
     }],
 );
 
+/// "{X}. X is the number of cards in an opponent's graveyard as you cast this spell. You gain X life."
+static LOOT: CardDef = card(
+    "Test Loot",
+    &[Face {
+        types: Types::SORCERY,
+        cost: vellum_card::mana("{X}"),
+        abilities: &[
+            Ability::rule_change(&RuleChange::spell_x_is(&Amount::Count(&cards_in(
+                Zone::Graveyard,
+                &Players::ChosenForCost,
+                Filter::Any,
+            ))))
+            .on_the_stack(),
+            Ability::spell().effect(&vellum_card::Effect::GainLife {
+                player: you(),
+                amount: Amount::X,
+            }),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static NAMED_CARDS: CardTable = CardTable::new(&[&LAND, &GIFT, &BLIGHT, &BARGAIN]);
+static LOOT_CARDS: CardTable = CardTable::new(&[&LAND, &LOOT]);
+const LOOT_DECK: &Decklist = &[(40, "Test Land"), (6, "Test Loot")];
 const NAMED_DECK: &Decklist = &[
     (40, "Test Land"),
     (6, "Test Gift"),
@@ -69,7 +94,11 @@ fn life(g: &Table, player: Seat) -> i64 {
 
 /// Empties the hands, which the test then fills.
 fn table() -> Table {
-    let mut g = Table::with(&NAMED_CARDS, NAMED_DECK, TurnStep::PostcombatMain);
+    table_of(&NAMED_CARDS, NAMED_DECK)
+}
+
+fn table_of(cards: &'static CardTable, deck: &'static Decklist) -> Table {
+    let mut g = Table::with(cards, deck, TurnStep::PostcombatMain);
     for player in [Seat::P0, Seat::P1, Seat::P2, Seat::P3] {
         let hand = g.s.zone(ZoneKey::Of(player, Zone::Hand));
         for slot in crate::fixture_slots(hand) {
@@ -135,4 +164,25 @@ fn an_opponent_for_whom_the_mana_is_short_is_not_offered() {
             .iter()
             .filter(|&&slot| g.s.object(slot).is_tapped());
     assert_eq!(tapped.count(), 3, "the artifact and both lands");
+}
+
+/// Each different number of the opponents' graveyards for which there is the mana is one X: neither the
+/// sum of them, nor a number between, nor the same one twice.
+#[test]
+fn each_opponents_number_is_one_value_of_a_defined_x() {
+    let mut g = table_of(&LOOT_CARDS, LOOT_DECK);
+    g.put(Seat::P0, "Test Loot", 1, Zone::Hand);
+    g.put(Seat::P0, "Test Land", 3, Zone::Battlefield);
+    g.put(Seat::P1, "Test Land", 1, Zone::Graveyard);
+    g.put(Seat::P2, "Test Land", 3, Zone::Graveyard);
+    g.put(Seat::P3, "Test Land", 4, Zone::Graveyard);
+    let d = g.decide();
+    let cast = position(&d, |o| matches!(o, Opt::Cast { .. })).expect("X may be 1");
+    g.answer(cast);
+    let d = g.decide();
+    assert_eq!(d.kind, DecisionKind::X);
+    assert_eq!(
+        d.candidates.options().collect::<Vec<_>>(),
+        [Opt::Number(1), Opt::Number(3)]
+    );
 }

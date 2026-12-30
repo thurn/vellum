@@ -61,8 +61,12 @@ pub(super) fn retain_kind<L: Layout>(
             {
                 return false;
             }
-            s.card_def(t, slot)
-                .is_some_and(|def| is_kind(s, t, slot, (face, def.face(face)), kind, x))
+            s.card_def(t, slot).is_some_and(|def| {
+                let printed = def.face(face);
+                let settled = super::super::costs::defined_x::settled(s, t, player, slot, printed);
+                let printed = settled.as_ref().unwrap_or(printed);
+                is_kind(s, t, slot, (face, printed), kind, x)
+            })
         } else {
             matches!(option, Opt::Pass)
         }

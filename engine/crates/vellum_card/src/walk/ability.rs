@@ -162,6 +162,9 @@ impl Ability {
         for condition in self.condition().into_iter().chain(state) {
             condition.walk(visit);
         }
+        if let Some(amount) = self.limit_amount() {
+            amount.walk(visit);
+        }
         if let Some(layer) = self.layer() {
             layer.walk(visit);
         }

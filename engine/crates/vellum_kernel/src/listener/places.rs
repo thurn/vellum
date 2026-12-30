@@ -63,6 +63,7 @@ pub fn found_where_it_works(ability: &Ability) -> bool {
                                 rule.what,
                                 Governed::SpellCosts { .. }
                                     | Governed::SpellXAtMost(_)
+            | Governed::SpellXIs(_)
                                     | Governed::CantTargetWhenCasting(_)
                             )
                         })))

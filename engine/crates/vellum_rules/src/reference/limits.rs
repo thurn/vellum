@@ -32,6 +32,7 @@ pub(super) fn used_up<L: Layout>(
             s.used_this_turn(t, slot, ability)
         }
         Limit::TwiceEachTurn => s.uses_this_turn(t, slot, ability) >= 2,
+        Limit::EachTurnUpToAmount => unreachable!("no mana ability is limited by an amount"),
         Limit::ThriceEachTurn => s.uses_this_turn(t, slot, ability) >= 3,
     }
 }

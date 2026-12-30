@@ -1,8 +1,8 @@
 //! How often an activated ability may be activated, beyond its timing: once each turn, only
 //! once, and the keywords boast, exhaust and power-up.
 
-use super::{Ability, AbilityKind};
-use crate::effect::{Condition, Players};
+use super::{Ability, AbilityKind, OfKind};
+use crate::effect::{Amount, Condition, Players};
 use crate::filter::Filter;
 use crate::trigger::{Act, Declared, Subject, Trigger, TriggerEvent};
 
@@ -52,6 +52,14 @@ pub enum Limit {
     ///
     /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
     ThriceEachTurn,
+    /// "Activate no more times each turn than [amount]" ([CR 602.5b]). The amount is read each time
+    /// a player would activate the ability, with the controller of its object as "you", and is
+    /// compared with the activations of this object this turn, by whichever player and whatever
+    /// became of them. The ability holds the amount ([`Ability::limit_amount`]). A smaller amount afterwards undoes none of them. Withering Wisps
+    /// ([`Ability::activate_no_more_times_than`]).
+    ///
+    /// [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
+    EachTurnUpToAmount,
 }
 
 impl Limit {
@@ -68,6 +76,7 @@ impl Limit {
             | Limit::DoOnceEachTurn
             | Limit::TwiceEachTurn
             | Limit::ThriceEachTurn
+            | Limit::EachTurnUpToAmount
             | Limit::Once => None,
         }
     }
@@ -92,6 +101,7 @@ impl Limit {
             | Limit::FirstTimeEachTurn
             | Limit::DoOnceEachTurn
             | Limit::ThriceEachTurn
+            | Limit::EachTurnUpToAmount
             | Limit::Once => None,
         }
     }
@@ -111,6 +121,7 @@ impl Limit {
             | Limit::PowerUp
             | Limit::FirstTimeEachTurn
             | Limit::DoOnceEachTurn
+            | Limit::EachTurnUpToAmount
             | Limit::Once => None,
         }
     }
@@ -144,6 +155,34 @@ impl Ability {
             "only an activated or mana ability is activated three times each turn"
         );
         self.limited(Limit::ThriceEachTurn)
+    }
+
+    /// "Activate no more times each turn than [amount]" of an activated ability
+    /// ([`Limit::EachTurnUpToAmount`]).
+    ///
+    /// # Panics
+    ///
+    /// If this is not an activated ability, or is a mana ability, which a payment may plan several
+    /// times at once.
+    #[must_use]
+    pub const fn activate_no_more_times_than(self, amount: &'static Amount) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated) && matches!(self.of_kind, OfKind::None),
+            "only an activated ability that is no mana ability is limited by an amount"
+        );
+        Ability {
+            of_kind: OfKind::ActivationLimit(amount),
+            ..self.limited(Limit::EachTurnUpToAmount)
+        }
+    }
+
+    /// The most times each turn that an ability with [`Limit::EachTurnUpToAmount`] may be activated.
+    pub const fn limit_amount(&self) -> Option<&'static Amount> {
+        if let OfKind::ActivationLimit(amount) = self.of_kind {
+            Some(amount)
+        } else {
+            None
+        }
     }
 
     /// "Activate no more than twice each turn." ([`Limit::TwiceEachTurn`]): each activation counts
@@ -322,16 +361,22 @@ impl Ability {
         self.limited(Limit::PowerUp)
     }
 
-    /// This ability with "only once each turn" in place of "only twice each turn" or "no more than
-    /// three times each turn": the value that a mutation test tells from it.
+    /// This ability with "only once each turn" in place of a larger limit for each turn
+    /// ("only twice each turn", "no more than three times each turn" or an amount): the value that a
+    /// mutation test tells from it.
     #[must_use]
     pub const fn once_instead_of_several(self) -> Ability {
         assert!(matches!(
             self.limit,
-            Limit::TwiceEachTurn | Limit::ThriceEachTurn
+            Limit::TwiceEachTurn | Limit::ThriceEachTurn | Limit::EachTurnUpToAmount
         ));
         Ability {
             limit: Limit::OnceEachTurn,
+            of_kind: if self.limit_amount().is_some() {
+                OfKind::None
+            } else {
+                self.of_kind
+            },
             ..self
         }
     }

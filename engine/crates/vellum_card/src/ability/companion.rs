@@ -214,6 +214,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity

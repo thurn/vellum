@@ -115,12 +115,6 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         value: ChosenValue<L>,
     },
-    /// A player committed the two retained die results to consecutive instructions.
-    DiceAssigned {
-        player: Seat,
-        first: u8,
-        other: u8,
-    },
     /// A resolving effect chose this permanent or changed its stats, or a cost beheld it. The
     /// event tag names the cause.
     PermanentAffected {
@@ -587,6 +581,13 @@ pub enum Event<L: Layout = Small> {
     BlocksChanged {
         blocker: ObjectRef<L>,
         attackers: Bitboard<L::Slot>,
+    },
+    /// A player committed the two retained die results to consecutive instructions. Appended
+    /// after the others, so that adding it renumbered none of them.
+    DiceAssigned {
+        player: Seat,
+        first: u8,
+        other: u8,
     },
 }
 

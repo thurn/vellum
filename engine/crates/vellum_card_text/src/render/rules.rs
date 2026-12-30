@@ -281,6 +281,11 @@ impl Ctx {
                 return format!("{who} can't attack {}", self.player(attacked));
             }
             Governed::SpellXAtMost(max) => return self.x_limit(max),
+            Governed::SpellXIs(amount) => {
+                // "The number of artifact and/or creature cards": a card of both types counts once.
+                let counted = self.amount(*amount).replacen(" and ", " and/or ", 1);
+                return format!("X is {counted} as you cast this spell");
+            }
             Governed::CountedAsNamedBySpell {
                 counted_as,
                 by_spell,
@@ -490,7 +495,14 @@ impl Ctx {
             Governed::AbilityCostPart { cost, part } => {
                 let abilities = self.activated_abilities_of(cost.sources, &who);
                 let part = capitalized(&self.cost_part(*part).unwrap_or_default());
-                return format!("{abilities} cost an additional \"{part}\" to activate");
+                return if let Some(color) = cost.per_symbol() {
+                    let color = crate::naming::mana_color(color);
+                    format!(
+                        "activated abilities cost an additional \"{part}\" to activate for each {color} mana symbol in their activation costs"
+                    )
+                } else {
+                    format!("{abilities} cost an additional \"{part}\" to activate")
+                };
             }
             Governed::UnlockCosts(change) => return unlock_costs(rule.players, &who, change),
             Governed::MorphCost(cost) => return morph_cost(rule.players, &who, cost),

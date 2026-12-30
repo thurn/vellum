@@ -297,6 +297,7 @@ pub(super) fn limit_facts(limit: Limit, event: Option<TriggerEvent>) -> Capabili
         | Limit::OnceEachTurn
         | Limit::TwiceEachTurn
         | Limit::ThriceEachTurn
+        | Limit::EachTurnUpToAmount
         | Limit::DoOnceEachTurn
         | Limit::Exhaust
         | Limit::Once => used,

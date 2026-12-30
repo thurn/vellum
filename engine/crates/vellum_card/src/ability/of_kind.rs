@@ -61,6 +61,7 @@ impl OfKind {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -150,6 +151,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::Affinity
             | OfKind::Undaunted
             | OfKind::Toxic(_)
@@ -273,6 +275,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -369,6 +372,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -446,6 +450,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -575,6 +580,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -628,6 +634,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -686,6 +693,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
@@ -744,6 +752,7 @@ impl Ability {
             | OfKind::CantSpendMana
             | OfKind::SpendOnlyManaFrom(..)
             | OfKind::SpendOnlyChosenColor
+            | OfKind::ActivationLimit(_)
             | OfKind::CastSelfFrom(_)
             | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity

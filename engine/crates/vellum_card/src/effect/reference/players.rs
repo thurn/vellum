@@ -253,7 +253,8 @@ pub enum Players {
     /// CR 607.2d). Archangel of Strife.
     WhoChose(u8),
     /// "An opponent" of "X is the number of cards in an opponent's hand": the opponent chosen as this
-    /// ability was announced. Only [`crate::CostPart::GenericMana`] reads it. Bargaining Table.
+    /// ability was announced, or its spell cast. Only [`crate::CostPart::GenericMana`] and
+    /// [`crate::Governed::SpellXIs`] read it. Bargaining Table and Spoils of War.
     ChosenForCost,
     /// "The player to your right": the player still in the game whose turn comes last in turn order
     /// counted from you (see CR 101.4). With two players it is the other one. Hithlain Rope.

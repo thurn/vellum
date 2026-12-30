@@ -4,6 +4,7 @@
 //! Implements: CR 702.37c, CR 708.4
 
 use crate::card::{FaceIx, SpecIx, TargetSpec};
+use crate::continuous::ability_cost_part;
 use crate::fixed::Full;
 use crate::keywords::flashback;
 use crate::layout::{Layout, Number as _, UnsignedNumber as _};
@@ -163,6 +164,10 @@ pub(crate) fn target_spec<L: Layout>(
 }
 
 /// Moves the machine on to its next question, or finishes.
+#[allow(
+    clippy::too_many_lines,
+    reason = "one step of the machine after another"
+)]
 pub(super) fn advance<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -370,6 +375,9 @@ pub(super) fn pay_total<L: Layout>(
     }
     if t.can(Capability::UsesPermanentToCast) {
         parts::half_up::lock_in(s, t)?;
+        if c.kind != CastKind::Activation {
+            super::added_part::lock_in(s, t)?;
+        }
     }
     if c.kind == CastKind::Activation {
         return if parts::mana_before_parts(s, t) {
@@ -489,7 +497,12 @@ pub(super) fn after_mana<L: Layout>(
         super::added_part::pay(s, t, sink, &c)?;
     }
     match c.kind {
-        CastKind::Spell(_) => parts::escalate::pay_spell(s, t, sink, c),
+        CastKind::Spell(_) => {
+            if t.can(Capability::UsesPermanentToCast) && ability_cost_part::possible(t) {
+                super::added_part::pay_for_spell(s, t, sink)?;
+            }
+            parts::escalate::pay_spell(s, t, sink, c)
+        }
         CastKind::Activation if parts::mana_before_parts(s, t) => parts::pay(s, t, sink, c, 0),
         CastKind::Activation => {
             parts::pay_removing_source(s, t, sink)?;
