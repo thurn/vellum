@@ -11,10 +11,10 @@
 
 use crate::prelude::*;
 
-const THEIR_LANDS: Amount = Amount::Count(&permanents_controlled_by(
-    &Players::DefendingPlayer,
+const THEIR_LANDS: Amount = Amount::Count(&permanents(Filter::All(&[
     Filter::Types(Types::LAND),
-));
+    Filter::Whose(&Players::DefendingPlayer),
+])));
 
 pub static CARD: CardDef = Printed::ElturelSurvivors
     .keywords(Keywords::TRAMPLE)
