@@ -29,43 +29,38 @@ use super::illegal_aura;
 /// unattached ([CR 702.103g]): "If a bestowed Aura phases in unattached, it ceases to be
 /// bestowed." `perform` turns each to its printed face.
 ///
+/// `attached` holds every permanent attached to something and every Aura: no other is loose.
+///
 /// [CR 310.10]: https://yawgatog.com/resources/magic-rules/#R31010
 /// [CR 702.103f]: https://yawgatog.com/resources/magic-rules/#R702103f
 /// [CR 704.5p]: https://yawgatog.com/resources/magic-rules/#R7045p
 /// [CR 702.103g]: https://yawgatog.com/resources/magic-rules/#R702103g
 #[cold]
 #[inline(never)]
-pub(super) fn attached_illegally<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
-    let mut loose = Bitboard::EMPTY;
-    for (slot, d) in s.permanents_with_derived() {
+pub(super) fn attached_illegally<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attached: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    attached.filter(|slot| {
+        let d = s.derived(slot);
         // A battle is never attached, even an Aura or Equipment one, as [CR 704.5p] says: "If a
         // battle or creature is attached to an object or player, it becomes unattached and
         // remains on the battlefield." And [CR 310.10]: "A battle can't be attached to players
         // or permanents, even if it is also an Aura, Equipment, or Fortification."
         if d.types.contains(Types::BATTLE) {
-            if s.object(slot).attachment().is_some() {
-                loose.insert(slot);
-            }
-            continue;
+            return s.object(slot).is_attached();
         }
         // An Aura's is CR 704.5m's, above, unless it is bestowed.
         if t.subtypes().has(Subtype::Aura).of(d.subtypes) {
-            if s.bestowed(t, slot) && illegal_aura(s, t, slot) {
-                loose.insert(slot);
-            }
-            continue;
+            return s.bestowed(t, slot) && illegal_aura(s, t, slot);
         }
-        let Some(host) = s.object(slot).attachment() else {
-            continue;
-        };
         // An Equipment that lost the subtype is an object that may equip nothing (see
         // CR 301.5c).
-        if match host {
-            Attachment::Player(_) => true,
-            Attachment::Object(host) => !attach::may_stay_equipped(s, t, slot, host),
-        } {
-            loose.insert(slot);
+        match s.object(slot).attachment() {
+            None => false,
+            Some(Attachment::Player(_)) => true,
+            Some(Attachment::Object(host)) => !attach::may_stay_equipped(s, t, slot, host),
         }
-    }
-    loose
+    })
 }

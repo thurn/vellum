@@ -38,14 +38,39 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> bool {
-    if cost.hybrid.phyrexian() > 0 || t.can(Capability::ManaChanges) || paying.reads_restrictions(t)
-    {
+    if cost.hybrid.phyrexian() > 0 || most_reachable(funds, s, t, paying, cost.total(0)).is_none() {
         return false;
     }
-    let need = cost.total(0);
+    // Where the sources do not fit the layout (`Full`) there is nothing to check the bound
+    // against: a `Small` game whose sources outgrow it widens to `Large`, which checks it.
+    debug_assert!(
+        match super::super::sources::Sources::of(s, t, funds.player(), exclude, paying) {
+            Ok(sources) => {
+                super::pays_with_sources(s, t, funds.player(), cost, &sources) == Ok(false)
+            }
+            Err(_) => true,
+        },
+        "a cost beyond every source's reach is unpayable on the rich path"
+    );
+    true
+}
+
+/// The most mana the player whose plain funds are `funds` could make with every source at once for
+/// what `paying` is for, as [`out_of_reach`] bounds it, or `None` where that is unknown or at least
+/// `need`.
+pub(in crate::mana) fn most_reachable<L: Layout>(
+    funds: &Funds<L>,
+    s: &State<L>,
+    t: &GameTable,
+    paying: Paying<L>,
+    need: u64,
+) -> Option<u64> {
+    if t.can(Capability::ManaChanges) || paying.reads_restrictions(t) {
+        return None;
+    }
     let mut most = funds.units.total();
     if most >= need {
-        return false;
+        return None;
     }
     let player = funds.player();
     let alternatives = t.can_either(Capability::SacrificeAlternative, Capability::PricedMana);
@@ -55,9 +80,7 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
         if !(alternatives || can_tap(s, t, player, slot, d)) || !may_have_rich_mana(s, t, slot, d) {
             continue;
         }
-        let Some(made) = most_made(s, t, slot) else {
-            return false;
-        };
+        let made = most_made(s, t, slot)?;
         // A source `funds` counts has one unit there, its plain ability's, but may also have a
         // priced one that makes more, as Ancient Tomb's {T}, pay 2 life: Add {C}{C} does beside
         // its plain {C}. It adds what it makes beyond that unit.
@@ -68,37 +91,28 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
         };
         most = most.saturating_add(made);
         if most >= need {
-            return false;
+            return None;
         }
     }
     if t.can(Capability::GraveyardMana) {
         most = most.saturating_add(super::graveyard::most_made(s, t, player));
         if most >= need {
-            return false;
+            return None;
         }
     }
     if super::super::shared::possible(t) {
         most = most.saturating_add(super::repeats::shared::most_made(s, t, player));
         if most >= need {
-            return false;
+            return None;
         }
     }
     if t.can(Capability::LifeOrUnlimitedMana) && super::super::paid_life::possible(t) {
         most = most.saturating_add(super::super::paid_life::most_made(s, t, player, paying));
         if most >= need {
-            return false;
+            return None;
         }
     }
-    // Where the sources do not fit the layout (`Full`) there is nothing to check the bound
-    // against: a `Small` game whose sources outgrow it widens to `Large`, which checks it.
-    debug_assert!(
-        match super::super::sources::Sources::of(s, t, player, exclude, paying) {
-            Ok(sources) => super::pays_with_sources(s, t, player, cost, &sources) == Ok(false),
-            Err(_) => true,
-        },
-        "a cost beyond every source's reach is unpayable on the rich path"
-    );
-    true
+    Some(most)
 }
 
 /// The most mana one activation of a mana ability of the permanent in `slot` makes, with the

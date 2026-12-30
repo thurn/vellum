@@ -506,23 +506,57 @@ fn deathtouch_damage<L: Layout>(d: &Derived<L>, o: &Object<L>) -> bool {
     d.types.contains(Types::CREATURE) && toughness > L::Pt::ZERO && o.took_deathtouch_damage()
 }
 
-/// Collects a check's deathtouch destructions and consumes marks on the objects that survive.
-/// The destruction path consumes the rest after checking whether they can regenerate.
-fn check_deathtouch<L: Layout>(s: &mut State<L>, graveyard: &mut Bitboard<L::Slot>) {
-    let mut survivors = s
-        .phased_out()
-        .filter(|slot| s.object(slot).took_deathtouch_damage());
-    for (slot, d) in s.permanents_with_derived() {
-        let object = s.object(slot);
-        if object.took_deathtouch_damage() {
-            if deathtouch_damage(d, object) && !d.keywords.contains(Keywords::INDESTRUCTIBLE) {
-                graveyard.insert(slot);
-            } else {
-                survivors.insert(slot);
+/// The permanents that a state-based action beyond [`doomed`]'s may apply to, found in one walk of
+/// the battlefield. Few checks find any, and each action then reads its own permanents alone.
+struct Suspects<L: Layout> {
+    /// Those a source with deathtouch has damaged since the last check (see CR 704.5h).
+    deathtouched: Bitboard<L::Slot>,
+    /// Those attached to something, and the Auras, attached or not.
+    attached: Bitboard<L::Slot>,
+    sagas: Bitboard<L::Slot>,
+}
+
+impl<L: Layout> Suspects<L> {
+    fn of(s: &State<L>, t: &GameTable) -> Self {
+        let (aura, saga) = (t.subtypes().has(Subtype::Aura), t.subtypes().has(Subtype::Saga));
+        let mut found = Suspects {
+            deathtouched: Bitboard::EMPTY,
+            attached: Bitboard::EMPTY,
+            sagas: Bitboard::EMPTY,
+        };
+        for (slot, d) in s.permanents_with_derived() {
+            let object = s.object(slot);
+            if object.took_deathtouch_damage() {
+                found.deathtouched.insert(slot);
+            }
+            if object.is_attached() || aura.of(d.subtypes) {
+                found.attached.insert(slot);
+            }
+            if saga.of(d.subtypes) {
+                found.sagas.insert(slot);
             }
         }
+        found
     }
-    s.clear_deathtouch_damage(survivors);
+}
+
+/// Collects a check's deathtouch destructions among the permanents `marked` and consumes marks on
+/// the objects that survive.
+/// The destruction path consumes the rest after checking whether they can regenerate.
+fn check_deathtouch<L: Layout>(
+    s: &mut State<L>,
+    marked: Bitboard<L::Slot>,
+    graveyard: &mut Bitboard<L::Slot>,
+) {
+    let phased_out = s
+        .phased_out()
+        .filter(|slot| s.object(slot).took_deathtouch_damage());
+    let destroyed = marked.filter(|slot| {
+        let d = s.derived(slot);
+        deathtouch_damage(d, s.object(slot)) && !d.keywords.contains(Keywords::INDESTRUCTIBLE)
+    });
+    *graveyard |= destroyed;
+    s.clear_deathtouch_damage(phased_out | marked & !destroyed);
 }
 
 /// Finds deathtouch destructions, superseded world permanents and Roles, illegal attachments and
@@ -537,20 +571,21 @@ fn read_additional_actions<L: Layout>(
     t: &GameTable,
     graveyard: &mut Bitboard<L::Slot>,
 ) -> Result<Extra<L>, Full> {
+    let found = Suspects::of(s, t);
     if t.can(Capability::Deathtouch) {
-        check_deathtouch(s, graveyard);
+        check_deathtouch(s, found.deathtouched, graveyard);
     }
     if t.can(Capability::WorldRule) {
         world::superseded(s, graveyard)?;
     }
     let loose = if t.can(Capability::AttachmentStateChecks) {
         roles::superseded(s, t, graveyard);
-        attachments::attached_illegally(s, t)
+        attachments::attached_illegally(s, t, found.attached)
     } else {
         Bitboard::EMPTY
     };
-    let sacrifices = if t.can(Capability::Saga) {
-        crate::saga::completed(s, t)
+    let sacrifices = if t.can(Capability::Saga) && !found.sagas.is_empty() {
+        crate::saga::completed(s, t, found.sagas)
     } else {
         Bitboard::EMPTY
     };

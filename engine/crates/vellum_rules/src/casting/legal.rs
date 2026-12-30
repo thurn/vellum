@@ -111,7 +111,7 @@ pub(super) struct Situation<L: Layout = Small, const TARGETS: bool = true> {
     /// `Full` once found if more classes of sources than [`Funds`] holds: a stall for whatever
     /// needed them.
     funds: mana::FundsCell<L>,
-    rich_sources: mana::CastingSources<L>,
+    sources: mana::DecisionSources<L>,
     restricted: OnceCell<Option<L::Queue<mana::Restricted<L>, { mana::RESTRICTED }>>>,
     spell_costs: OnceCell<rule_change::SpellCosts<L>>,
     probe: rule_change::CastProbe,
@@ -128,7 +128,7 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         Situation {
             player,
             funds: OnceCell::new(),
-            rich_sources: OnceCell::new(),
+            sources: mana::DecisionSources::new(),
             restricted: OnceCell::new(),
             spell_costs: OnceCell::new(),
             probe: rule_change::CastProbe::new(),

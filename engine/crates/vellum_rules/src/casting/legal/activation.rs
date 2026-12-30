@@ -603,7 +603,7 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
                         .expect("printed symbols fit"),
                 )
             } else {
-                funds.pays_for(s, t, cost, spent, paying)
+                funds.pays_sharing(s, t, cost, spent, paying, &now.sources)
             }
         };
         // A permanent the cost taps cannot also have tapped for its mana.
