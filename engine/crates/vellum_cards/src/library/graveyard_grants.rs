@@ -73,24 +73,24 @@ const fn retraces(card: &'static str) -> Action {
 pub const RETRACE_FOR_TYPES: &[Scenario] =
     &[
         Scenario::new("a Merfolk and a Druid card are retraced and a Bear card is not")
-        .interaction(&[MERFOLK, DRUID])
-        .battlefield(P0, &[HISTORIAN, ISLAND, FOREST, FOREST])
-        .hand(P0, &[PLAINS, PLAINS])
-        .graveyard(P0, &[MERFOLK, DRUID, BEARS])
-        .graveyard(P1, &[MERFOLK])
-        .actions(&[
-            castable(BEARS, false),
-            retraces(MERFOLK),
-            Resolve,
-            ME.controls(MERFOLK, 1),
-            ME.has(Zone::Graveyard, PLAINS, 1),
-            retraces(DRUID),
-            Resolve,
-            ME.controls(DRUID, 1),
-            ME.has(Zone::Graveyard, PLAINS, 2),
-            ME.has_cards(Zone::Hand, 0),
-        ]),
-];
+            .interaction(&[MERFOLK, DRUID])
+            .battlefield(P0, &[HISTORIAN, ISLAND, FOREST, FOREST])
+            .hand(P0, &[PLAINS, PLAINS])
+            .graveyard(P0, &[MERFOLK, DRUID, BEARS])
+            .graveyard(P1, &[MERFOLK])
+            .actions(&[
+                castable(BEARS, false),
+                retraces(MERFOLK),
+                Resolve,
+                ME.controls(MERFOLK, 1),
+                ME.has(Zone::Graveyard, PLAINS, 1),
+                retraces(DRUID),
+                Resolve,
+                ME.controls(DRUID, 1),
+                ME.has(Zone::Graveyard, PLAINS, 2),
+                ME.has_cards(Zone::Hand, 0),
+            ]),
+    ];
 
 /// "You may cast this card from your graveyard as long as you control three or more tapped Pirates
 /// and/or Vehicles."
