@@ -53,10 +53,14 @@ pub mod scenarios {
                     },
                 ),
                 ME.pt(SURVIVORS, 3, 4),
-                // Myriad offers a copy attacking the other opponent.
+                // Myriad offers a copy attacking the other opponent, whose five lands it counts.
                 Resolve,
                 ME.yes(),
-                ME.controls(SURVIVORS, 2),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(15),
+                Player(P2).life(17),
+                ME.controls(SURVIVORS, 1),
+                ME.pt(SURVIVORS, 0, 4),
             ]),
     ];
 }
