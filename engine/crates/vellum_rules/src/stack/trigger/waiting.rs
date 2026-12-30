@@ -291,7 +291,9 @@ pub fn put_on_stack<L: Layout>(
     if t.can(Capability::CountsCountersEntered) {
         super::entered::count_again(s, t, &mut tr);
     }
-    let entering = t.can(Capability::AbilityTriggers) && tr.of.controller.take_entering();
+    let entering = (t.can(Capability::AbilityTriggers))
+        .then(|| tr.of.controller.take_entering())
+        .flatten();
     if !s.triggers().is_empty() {
         crate::stack::delayed_triggers::returned::discard_others(s, t, &tr);
     }

@@ -121,7 +121,9 @@ pub enum TriggerEvent {
     /// "[Subject] attacking causes a triggered ability of that creature to trigger."
     /// With [`Cause::Entering`], "a permanent entering causes a triggered ability to trigger",
     /// whatever object has the ability, and the subject is any
-    /// ([`Trigger::ENTERING_CAUSES_A_TRIGGER`]). The event names the ability on the stack
+    /// ([`Trigger::ENTERING_CAUSES_A_TRIGGER`]). With [`Cause::OwnEntry`], "[subject] entering
+    /// causes a triggered ability of that creature to trigger"
+    /// ([`Trigger::own_entry_causes_a_trigger`]). The event names the ability on the stack
     /// (CR 603.3b).
     AbilityTriggers { cause: Cause },
     /// "At the beginning of [whose] [step]"

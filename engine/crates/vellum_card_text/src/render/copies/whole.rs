@@ -35,6 +35,21 @@ impl Ctx {
                     "{what} with {keywords} in addition to its other types"
                 ))
             }
+            // "Except they're 3/3 Dragon creatures in addition to their other types, and they have
+            // flying", of several tokens.
+            [
+                CopyChange::PowerToughness(p, t),
+                CopyChange::AddSubtype(subtype),
+                CopyChange::AddCardTypes(types),
+                CopyChange::AddKeywords(keywords),
+            ] => {
+                let types = words::plural_types(*types);
+                let keywords = words::list(&words::keywords(*keywords), "and");
+                Some(format!(
+                    "{p}/{t} {} {types} in addition to their other types, and they have {keywords}",
+                    subtype.name()
+                ))
+            }
             // "Except it's a 3/3 Golem artifact creature in addition to its other types".
             [
                 CopyChange::PowerToughness(p, t),

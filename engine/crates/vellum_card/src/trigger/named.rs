@@ -246,6 +246,19 @@ impl Trigger {
         },
         Subject::A(Filter::Any),
     );
+
+    /// "Whenever [a permanent `entering` accepts] entering causes a triggered ability of that
+    /// permanent to trigger" ([`TriggerEvent::AbilityTriggers`]), whether or not the permanent is
+    /// still there as that ability is put on the stack. Its effect names the ability as
+    /// [`crate::Objects::TriggeredOn`]. Aboleth Spawn.
+    pub const fn own_entry_causes_a_trigger(entering: Filter) -> Trigger {
+        Trigger::of(
+            TriggerEvent::AbilityTriggers {
+                cause: super::Cause::OwnEntry,
+            },
+            Subject::A(entering),
+        )
+    }
     /// "Whenever this creature mutates."
     pub const MUTATES: Trigger = Trigger::of(TriggerEvent::Mutates, Subject::This);
     /// "When you reveal this card this way" ([`TriggerEvent::Miracle`]).

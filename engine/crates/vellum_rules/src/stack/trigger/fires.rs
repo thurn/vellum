@@ -188,7 +188,7 @@ pub(super) fn fires<L: Layout>(
                     })
                 }
                 // Matched as the ability is put on the stack (`super::caused`).
-                EntersTrigger::AbilityTriggers => None,
+                EntersTrigger::AbilityTriggers | EntersTrigger::OwnAbilityTriggers => None,
                 EntersTrigger::EntersTransformed => {
                     (super::entered::transformed(s, t, object.slot)
                         && subject.matches(object, words))

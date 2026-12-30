@@ -297,7 +297,7 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::EntersAttacking
         // `witness::trigger` casts a creature whose own ability its entering triggers.
         | TriggerEvent::AbilityTriggers {
-            cause: vellum_card::Cause::Entering,
+            cause: vellum_card::Cause::Entering | vellum_card::Cause::OwnEntry,
         }
         | TriggerEvent::FinalSagaChapterResolves
         | TriggerEvent::DestroyedByOpponentSpellOrAbility

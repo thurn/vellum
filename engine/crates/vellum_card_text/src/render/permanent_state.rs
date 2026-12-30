@@ -62,6 +62,27 @@ impl Ctx {
         format!("whenever {noun} attacking causes a triggered ability of that creature to trigger")
     }
 
+    /// "Whenever a creature entering under an opponent's control causes a triggered ability of that
+    /// creature to trigger".
+    pub(super) fn own_entry_causes_trigger(&mut self, trigger: &Trigger) -> String {
+        let Subject::A(filter) = trigger.subject else {
+            return String::new();
+        };
+        let noun = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let entering = match noun.strip_suffix(" an opponent controls") {
+            Some(kind) => format!("{kind} entering under an opponent's control"),
+            None => format!("{noun} entering"),
+        };
+        let kind = if noun.contains("creature") {
+            "creature"
+        } else {
+            "permanent"
+        };
+        format!("whenever {entering} causes a triggered ability of that {kind} to trigger")
+    }
+
     pub(super) fn came_under_control(&self, positive: bool) -> String {
         if positive {
             format!("{} came under your control this turn", self.this)

@@ -46,7 +46,7 @@ pub use pending::PendingTrigger;
 pub use places::{TargetPlace, TargetPlaces, placed};
 pub use spent::{ManaAmounts, Spent, SpentMana};
 pub use target::{AbilityTarget, Target};
-pub use transform::AbilityController;
+pub use transform::{AbilityController, Entrant};
 pub use triggered::TriggeredAbility;
 /// The number of targets a stack entry holds inline in [`Small`].
 pub const TARGETS: usize = 8;

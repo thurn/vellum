@@ -164,6 +164,9 @@ impl Ctx {
             TriggerEvent::AbilityTriggers {
                 cause: crate::Cause::Entering,
             } => "whenever a permanent entering causes a triggered ability to trigger".to_owned(),
+            TriggerEvent::AbilityTriggers {
+                cause: crate::Cause::OwnEntry,
+            } => self.own_entry_causes_trigger(trigger),
             TriggerEvent::DestroyedByOpponentSpellOrAbility => self.destroyed_by_opponent(trigger),
             TriggerEvent::PutIntoGraveyardByOpponent => self.graveyard_by_opponent(trigger),
             TriggerEvent::DrawsChosenName => {

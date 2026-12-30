@@ -24,6 +24,8 @@ pub enum Cause {
     Attacking,
     /// A permanent entering caused an ability of any object to trigger.
     Entering,
+    /// A permanent entering caused its own ability to trigger.
+    OwnEntry,
 }
 
 impl TriggerEvent {

@@ -15,8 +15,8 @@ use crate::table::GameTable;
 /// triggered on its own cast. The seat occupies the low bits: one in [`crate::Small`], whose
 /// two seats make the value the byte it has always been, and three in [`crate::Large`], for
 /// six seats. The seven bits above the seat hold zero when neither record is present,
-/// `TRANSFORMED_CODE` when a permanent's ability saw its source transform, `ENTERING_CODE` for an
-/// ability that waits after a permanent entering made it trigger, or the packed
+/// `TRANSFORMED_CODE` when a permanent's ability saw its source transform, `ENTERING_CODE` or
+/// `OWN_ENTRY_CODE` for an ability that waits after a permanent entering made it trigger, or the packed
 /// casting kinds plus one for a cast trigger (whose source is a spell on the stack and never
 /// transforms), or `DEFENDING_CODE` plus how far round the table its defending player sits, for
 /// an activated ability that keeps one, or a copy of it. Without any record, the value is the seat discriminant.
@@ -24,11 +24,20 @@ use crate::table::GameTable;
 pub struct AbilityController<L: Layout = Small>(L::Index);
 
 // The code of every first byte of casting kinds a cast trigger can store stays below the
-// codes of the two other records.
+// codes of the other records.
 const _: () = assert!(
     (CastingKinds::MOST_PACKED_WITHOUT_REPLICATE as usize) + 1
         < AbilityController::<Small>::DEFENDING_CODE
 );
+
+/// Which permanent entering made an ability trigger.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Entrant {
+    /// Only permanents other than the ability's source.
+    Other,
+    /// The ability's own source, alone or among others.
+    Source,
+}
 
 impl<L: Layout> AbilityController<L> {
     /// How many low bits name the seat: enough for every seat of the layout.
@@ -38,6 +47,9 @@ impl<L: Layout> AbilityController<L> {
     const ENTERING_CODE: usize = 0x7e;
     /// The first of one code for each seat but the controller's, up to the codes above.
     const DEFENDING_CODE: usize = Self::ENTERING_CODE - (Seat::ALL.len() - 1);
+    /// The same code as a defending player's, which no spare code is left beside: only an activated
+    /// ability on the stack has that one, and only a triggered ability still waiting has this.
+    const OWN_ENTRY_CODE: usize = Self::DEFENDING_CODE;
 
     #[inline]
     fn bits(self) -> usize {
@@ -68,7 +80,7 @@ impl<L: Layout> AbilityController<L> {
     pub fn with_cast_costs(self, paid: CastingKinds) -> Self {
         debug_assert!(!self.source_has_transformed());
         let code = usize::from(paid.without_replicate().packed()) + 1;
-        assert!(code < Self::ENTERING_CODE);
+        assert!(code < Self::DEFENDING_CODE);
         self.with_code(code)
     }
 
@@ -120,24 +132,30 @@ impl<L: Layout> AbilityController<L> {
             })
     }
 
-    /// Remembers that a permanent entering the battlefield made this ability trigger, until
+    /// Remembers that a permanent entering the battlefield made this ability trigger, and which
+    /// one it was, until
     /// [`AbilityController::take_entering`] reads it as the ability is put on the stack. Written
     /// only in a game with [`crate::Capability::AbilityTriggers`], and never for a delayed
     /// ability, which may hold that its source has transformed.
-    pub fn note_entering(&mut self) {
+    pub fn note_entering(&mut self, entrant: Entrant) {
         debug_assert_eq!(self.code(), 0, "an ability with another record");
-        *self = self.with_code(Self::ENTERING_CODE);
+        *self = self.with_code(match entrant {
+            Entrant::Other => Self::ENTERING_CODE,
+            Entrant::Source => Self::OWN_ENTRY_CODE,
+        });
     }
 
-    /// Whether a permanent entering made this ability trigger, which it then forgets
+    /// Which permanent entering made this ability trigger, if one did, which it then forgets
     /// ([`AbilityController::note_entering`]).
     #[must_use]
-    pub fn take_entering(&mut self) -> bool {
-        let entering = self.code() == Self::ENTERING_CODE;
-        if entering {
-            *self = self.with_code(0);
-        }
-        entering
+    pub fn take_entering(&mut self) -> Option<Entrant> {
+        let entrant = match self.code() {
+            Self::ENTERING_CODE => Entrant::Other,
+            Self::OWN_ENTRY_CODE => Entrant::Source,
+            _ => return None,
+        };
+        *self = self.with_code(0);
+        Some(entrant)
     }
 
     fn mark_transformed(&mut self) {

@@ -10,6 +10,9 @@ use vellum_scenario_types::{ME, Player, Resolve, THEM, advance_to, stack};
 use crate::{names, props};
 
 const PROCTOR: &str = names::STRICT_PROCTOR;
+const SPAWN: &str = names::ABOLETH_SPAWN;
+const KAVU: &str = names::FLAMETONGUE_KAVU;
+const NORN: &str = names::ELESH_NORN_GRAND_CENOBITE;
 const ONSLAUGHT: &str = names::MAGE_HUNTERS_ONSLAUGHT;
 const THEORIST: &str = names::CONSPIRACY_THEORIST;
 const MILA: &str = names::MILA_CRAFTY_COMPANION;
@@ -178,6 +181,167 @@ const ENTRIES: &[Scenario] = &[
         .battlefield(P0, &[PROCTOR, FOREST, FOREST])
         .hand(P0, &[BEARS])
         .actions(&[ME.casts(BEARS), Resolve, stack(0), ME.controls(BEARS, 1)]),
+];
+
+/// "Whenever a creature entering under an opponent's control causes a triggered ability of that
+/// creature to trigger, you may copy that ability. You may choose new targets for the copy."
+/// The Spawn is the other player's, so that the player whose turn it is casts the creature.
+const OWN_ENTRIES: &[Scenario] = &[
+    Scenario::new("The copy of an entering creature's ability resolves before the original")
+        .interaction(&[VISIONARY])
+        .battlefield(P0, &[FOREST, FOREST])
+        .battlefield(P1, &[SPAWN])
+        .hand(P0, &[VISIONARY])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(VISIONARY),
+            Resolve,
+            stack(2),
+            Resolve,
+            THEM.yes(),
+            stack(2),
+            Resolve,
+            THEM.has_cards(Zone::Hand, 1),
+            ME.has_cards(Zone::Hand, 0),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("The player who declines the copy leaves the original alone")
+        .interaction(&[VISIONARY])
+        .battlefield(P0, &[FOREST, FOREST])
+        .battlefield(P1, &[SPAWN])
+        .hand(P0, &[VISIONARY])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(VISIONARY),
+            Resolve,
+            Resolve,
+            THEM.no(),
+            stack(1),
+            Resolve,
+            THEM.has_cards(Zone::Hand, 0),
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("Two Spawns each copy the entering creature's ability")
+        .interaction(&[VISIONARY])
+        .battlefield(P0, &[FOREST, FOREST])
+        .battlefield(P1, &[SPAWN, SPAWN])
+        .hand(P0, &[VISIONARY])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(VISIONARY),
+            Resolve,
+            stack(3),
+            Resolve,
+            THEM.yes(),
+            Resolve,
+            Resolve,
+            THEM.yes(),
+            Resolve,
+            THEM.has_cards(Zone::Hand, 2),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("The copy of an entering creature's ability gets a target of its own")
+        .interaction(&[KAVU])
+        .battlefield(P0, &[SAMBAR, FOREST, FOREST, FOREST, MOUNTAIN])
+        .battlefield(P1, &[SPAWN, BEARS])
+        .hand(P0, &[KAVU])
+        .actions(&[
+            ME.casts(KAVU),
+            Resolve,
+            ME.targets(BEARS),
+            stack(2),
+            Resolve,
+            THEM.yes(),
+            THEM.targets(SAMBAR),
+            Resolve,
+            ME.has(Zone::Graveyard, SAMBAR, 1),
+            THEM.controls(BEARS, 1),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    Scenario::new("An ability of another permanent that sees the creature enter is not copied")
+        .interaction(&[names::SOUL_WARDEN])
+        .battlefield(P0, &[names::SOUL_WARDEN, FOREST, FOREST])
+        .battlefield(P1, &[SPAWN])
+        .hand(P0, &[BEARS])
+        .actions(&[
+            ME.casts(BEARS),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.life(21),
+            THEM.life(20),
+        ]),
+    Scenario::new("An entering permanent that is no creature has its ability left alone")
+        .interaction(&[names::ICHOR_WELLSPRING])
+        .battlefield(P0, &[FOREST, FOREST])
+        .battlefield(P1, &[SPAWN])
+        .hand(P0, &[names::ICHOR_WELLSPRING])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(names::ICHOR_WELLSPRING),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("A creature you control entering has its ability left alone")
+        .interaction(&[VISIONARY])
+        .battlefield(P0, &[SPAWN, FOREST, FOREST])
+        .hand(P0, &[VISIONARY])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(VISIONARY),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    // The Visionary is 0/-1 on the battlefield and dies before its ability is put on the stack.
+    Scenario::new("The ability of a creature that died as it entered is copied")
+        .interaction(&[VISIONARY, NORN])
+        .battlefield(P0, &[FOREST, FOREST])
+        .battlefield(P1, &[SPAWN, NORN])
+        .hand(P0, &[VISIONARY])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(VISIONARY),
+            Resolve,
+            ME.has(Zone::Graveyard, VISIONARY, 1),
+            stack(2),
+            Resolve,
+            THEM.yes(),
+            Resolve,
+            THEM.has_cards(Zone::Hand, 1),
+            Resolve,
+            ME.has_cards(Zone::Hand, 1),
+        ]),
+    Scenario::new("The ability of an entering creature is copied after it was countered")
+        .interaction(&[VISIONARY, PROCTOR])
+        .battlefield(P0, &[FOREST, FOREST])
+        .battlefield(P1, &[SPAWN, PROCTOR])
+        .hand(P0, &[VISIONARY])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(VISIONARY),
+            Resolve,
+            THEM.chooses(DecisionKind::TriggerOrder, SPAWN),
+            stack(3),
+            Resolve,
+            stack(1),
+            Resolve,
+            THEM.yes(),
+            Resolve,
+            THEM.has_cards(Zone::Hand, 1),
+            ME.has_cards(Zone::Hand, 0),
+        ]),
 ];
 
 /// "Whenever a creature blocks this turn, its controller loses 1 life."
@@ -432,6 +596,7 @@ const PLANESWALKERS: &[Scenario] = &[
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (PROCTOR, ENTRIES),
+    (SPAWN, OWN_ENTRIES),
     (ONSLAUGHT, BLOCKS),
     (THEORIST, DISCARDS),
     (MILA, PLANESWALKERS),

@@ -209,7 +209,12 @@ impl Ctx {
             };
             let exceptions = c.created_exceptions(changes, pt.is_some(), count != Amount::Fixed(1));
             if let Some(whole) = whole {
-                for part in [", except ", &name, "it's ", &whole] {
+                let is = if count == Amount::Fixed(1) {
+                    "it's "
+                } else {
+                    "they're "
+                };
+                for part in [", except ", &name, is, &whole] {
                     text.push_str(part);
                 }
             } else if !exceptions.is_empty() {
