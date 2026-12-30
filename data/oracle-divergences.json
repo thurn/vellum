@@ -21193,5 +21193,26 @@
       "spent to pay that cost. The same is true for effects that say 'mana of ",
       "any type can be spent.'\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Outbreak",
+    "scenario": [
+      "generated 13: cast and on to the next upkeep from hand with a large ",
+      "creature against -1 toughness"
+    ],
+    "reason": [
+      "The effect is added with Duration.WhileOnBattlefield instead of ",
+      "Duration.EndOfTurn, so creatures of the chosen type keep -1/-1 after ",
+      "the turn ends although the card says until end of turn."
+    ],
+    "code": "Mage.Sets/src/mage/cards/o/Outbreak.java#OutbreakEffect.apply",
+    "cr": [
+      "CR 514.2 (https://yawgatog.com/resources/magic-rules/#R5142): ",
+      "\"Second, the following actions happen simultaneously: all damage ",
+      "marked on permanents (including phased-out permanents) is removed and ",
+      "all 'until end of turn' and 'this turn' effects end. This turn-based ",
+      "action doesn't use the stack.\""
+    ]
   }
 ]

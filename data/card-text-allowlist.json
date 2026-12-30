@@ -22535,5 +22535,28 @@
     "extra": [
       "most"
     ]
+  },
+  "Honor the Fallen": {
+    "reason": "wording",
+    "note": "Gaining that much life, where that many is the number of cards just exiled, is gaining 1 life for each card exiled this way.",
+    "missing": [
+      "1",
+      "exiled"
+    ],
+    "extra": [
+      "much"
+    ]
+  },
+  "Renounce": {
+    "reason": "wording",
+    "note": "Life equal to twice the number of permanents just sacrificed is 2 life for each permanent sacrificed this way.",
+    "missing": [
+      "2",
+      "sacrificed"
+    ],
+    "extra": [
+      "many",
+      "twice"
+    ]
   }
 }
