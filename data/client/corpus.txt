@@ -6664,9 +6664,10 @@ mu-yanling/generated-5-activate-ability-1-on-the-battlefield-pass
 mu-yanling/generated-6-activate-ability-2-on-the-battlefield
 mu-yanling/generated-6-activate-ability-2-on-the-battlefield-pass
 mu-yanling/generated-7-activate-ability-0-on-the-battlefield-with-blockers-for-a-blocking-restriction
+multiversal-passage/a-newer-urborg-adds-swamp-to-the-chosen-type
+multiversal-passage/an-older-urborgs-swamp-type-is-replaced-by-the-chosen-type
 multiversal-passage/declining-to-pay-life-after-choosing-a-type-makes-the-land-enter-tapped
 multiversal-passage/declining-to-pay-life-after-choosing-a-type-makes-the-land-enter-tapped-yes-2
-multiversal-passage/the-chosen-type-is-defined-before-urborg-adds-its-type-whichever-was-first
 multiversal-passage/the-type-is-chosen-before-the-life-is-paid-and-the-land-pays-for-a-white-spell
 multiversal-passage/the-type-is-chosen-before-the-life-is-paid-and-the-land-pays-for-a-white-spell-0
 multiversal-passage/the-type-is-chosen-before-the-life-is-paid-and-the-land-pays-for-a-white-spell-ask-2
