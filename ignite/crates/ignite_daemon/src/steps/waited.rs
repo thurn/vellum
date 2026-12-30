@@ -673,12 +673,15 @@ mod tests {
         let _entered = test.enter();
 
         // Resumed core wait from before a daemon restart.
-        test.resume_waits(vec![ignite_store::local::rows::VerbWait {
-            handle: "T-1".into(),
-            cause: "cores".into(),
-            seconds: 30.0,
-            intervals: None,
-        }]);
+        test.resume_waits(
+            vec![ignite_store::local::rows::VerbWait {
+                handle: "T-1".into(),
+                cause: "cores".into(),
+                seconds: 30.0,
+                intervals: None,
+            }],
+            crate::steps::uncovered::LandingResume::Continued,
+        );
         // A mirrored build status while a retry test waits for cores must not mask the wait.
         test.report(None, &["building client in tree-01".to_owned()], None, None);
         let cores = super::super::waiting_for_cores("2 cores for agent work (target)");

@@ -79,14 +79,14 @@ fn a_slow_step_and_the_wait_inside_it_are_each_recorded_once_across_a_restart() 
     let runs = runs_folder("steps");
     let handle = running(&db, "L-4");
     let clock = Arc::new(FakeClock::new(T0));
-    let start = || {
+    let start = |db| {
         Host::with_timing(
             HostParts {
                 headless_dispatch: None,
                 starter: Starter::new(&runs, None),
                 builds: Arc::new(FakeBuilds::default()),
                 landing: Arc::new(Landing::default()),
-                db: db.clone(),
+                db,
                 steps: Arc::new(Steps::new(clock.clone())),
                 clock: clock.clone(),
             },
@@ -106,7 +106,7 @@ fn a_slow_step_and_the_wait_inside_it_are_each_recorded_once_across_a_restart() 
         landed: false,
     };
     let (reset, copy) = ("taking a landing tree", "a build directory copy");
-    let first = start();
+    let first = start(db);
     let activity = first.remote(&context(), &handle).unwrap();
     // Nothing is known of the verb's time until its process reports.
     clock.advance(5.0);
@@ -114,10 +114,16 @@ fn a_slow_step_and_the_wait_inside_it_are_each_recorded_once_across_a_restart() 
     clock.advance(30.0);
     first.step(&context(), &doing(reset, &[copy], true));
     clock.advance(15.0);
-    first.save_waits(&handle, &activity);
+    let saved = activity.waits_so_far(&handle);
     drop((activity, first));
 
-    let second = start();
+    // The first daemon's watcher cannot write to the restored copy after the clock advances.
+    let restored = database();
+    running(&restored, handle.as_str());
+    verb_waits::set(&lock(&restored), &saved).unwrap();
+    clock.advance(6.0);
+    let second = start(restored.clone());
+    second.track_continuing(&handle);
     second.step(&context(), &doing(reset, &[copy], true));
     clock.advance(5.0);
     second.step(&context(), &doing(reset, &[], true));
@@ -134,8 +140,12 @@ fn a_slow_step_and_the_wait_inside_it_are_each_recorded_once_across_a_restart() 
     );
     let activity = second.remote(&context(), &handle).unwrap();
     cache.record_waits_and_disk(&activity.test_snapshot(), "version");
-    let spans: Vec<_> = hub
-        .stored_records()
+    let records = hub.stored_records();
+    assert_eq!(
+        records[0].waiting_for.as_deref(),
+        Some("6 s: the same landing process continued across the daemon restart")
+    );
+    let spans: Vec<_> = records
         .into_iter()
         .map(|r| {
             let at = r.at.seconds_since(T0);
@@ -145,13 +155,15 @@ fn a_slow_step_and_the_wait_inside_it_are_each_recorded_once_across_a_restart() 
     assert_eq!(
         spans,
         [
+            ("land:interrupted".to_owned(), 50.0, 56.0),
             ("land:step".to_owned(), 5.0, 35.0),
-            ("land:step".to_owned(), 55.0, 75.0),
-            ("land:tree-copy".to_owned(), 35.0, 55.0),
+            ("land:step".to_owned(), 61.0, 81.0),
+            ("land:tree-copy".to_owned(), 35.0, 50.0),
+            ("land:tree-copy".to_owned(), 56.0, 61.0),
         ]
     );
     finish_row(
-        &db,
+        &restored,
         &handle,
         "done",
         &Reply::text(Exit::Success, "landed\n"),

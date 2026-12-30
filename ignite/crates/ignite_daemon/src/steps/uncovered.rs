@@ -16,9 +16,26 @@ use super::{Activity, Kind, State, current, lock};
 /// The cause of time charged to a landing's step instead of a wait.
 pub(crate) const STEP: &str = "step";
 
-/// The cause of the time between the last checkpoint of a landing and its adoption by the
-/// daemon that goes on recording it. Nothing saw what the landing did then.
+/// The cause of the time between a landing's last checkpoint and the daemon restoring it.
 pub(crate) const INTERRUPTED: &str = "interrupted";
+
+/// What the daemon knows from taking over the landing's verb. A surviving process can
+/// run checks during the gap. The gap measures time between observations, so it cannot
+/// say how much of that time the process worked or waited.
+#[derive(Clone, Copy)]
+pub(crate) enum LandingResume {
+    Continued,
+    Restarted,
+}
+
+impl LandingResume {
+    pub(super) fn description(self) -> &'static str {
+        match self {
+            Self::Continued => "the same landing process continued across the daemon restart",
+            Self::Restarted => "the landing ran again after this checkpoint gap",
+        }
+    }
+}
 
 /// The cause used for time spent running an express command.
 pub(crate) const EXPRESS_COMMAND: &str = "express-command";

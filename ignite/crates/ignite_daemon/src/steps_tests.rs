@@ -514,13 +514,14 @@ fn assert_retry_records(
     }
 }
 
-/// A daemon restart cuts a landing's pass. Its steps and the time that no daemon recorded
-/// follow one another, so each second is counted once.
+/// A landing keeps the dated gaps from successive daemon restarts. A later restoration
+/// must keep both their durations and the evidence of whether the process survived.
 #[test]
 fn an_interrupted_pass_and_its_resumption_leave_no_interval_unrecorded() {
     use ignite_core::fakes::FakeHub;
     use ignite_core::ids::MachineId;
     use ignite_store::local::verb_waits;
+    use uncovered::LandingResume;
 
     let (clock, _) = registry();
     let started = clock.now();
@@ -536,11 +537,26 @@ fn an_interrupted_pass_and_its_resumption_leave_no_interval_unrecorded() {
     }
     clock.advance(40.0);
     let second = begin();
-    second.resume_waits(verb_waits::get(&db, handle.as_str()).unwrap());
+    second.resume_waits(
+        verb_waits::get(&db, handle.as_str()).unwrap(),
+        LandingResume::Continued,
+    );
     {
         let _entered = second.enter();
-        step("pushing");
+        step("checking the staging tip");
         clock.advance(5.0);
+        verb_waits::set(&db, &second.waits_so_far(&handle)).unwrap();
+    }
+    clock.advance(12.0);
+    let third = begin();
+    third.resume_waits(
+        verb_waits::get(&db, handle.as_str()).unwrap(),
+        LandingResume::Restarted,
+    );
+    {
+        let _entered = third.enter();
+        step("pushing");
+        clock.advance(8.0);
     }
 
     let hub = Arc::new(FakeHub::default());
@@ -550,20 +566,49 @@ fn an_interrupted_pass_and_its_resumption_leave_no_interval_unrecorded() {
         MachineId::new("cloud-machine").unwrap(),
         clock.clone(),
     );
-    cache.record_waits_and_disk(&second.test_snapshot(), "version");
+    cache.record_waits_and_disk(&third.test_snapshot(), "version");
 
     let mut rows: Vec<_> = hub
         .stored_records()
         .into_iter()
-        .map(|r| (r.at.seconds_since(started), r.wall_s, r.family.unwrap()))
+        .map(|r| {
+            (
+                r.at.seconds_since(started),
+                r.wall_s,
+                r.family.unwrap(),
+                r.waiting_for.unwrap(),
+            )
+        })
         .collect();
     rows.sort_by(|a, b| a.0.total_cmp(&b.0));
     assert_eq!(
         rows,
         [
-            (20.0, 20.0, "land:step".to_owned()),
-            (60.0, 40.0, "land:interrupted".to_owned()),
-            (65.0, 5.0, "land:step".to_owned()),
+            (
+                20.0,
+                20.0,
+                "land:step".into(),
+                "20 s: taking a landing tree".into()
+            ),
+            (
+                60.0,
+                40.0,
+                "land:interrupted".into(),
+                "40 s: the same landing process continued across the daemon restart".into()
+            ),
+            (
+                65.0,
+                5.0,
+                "land:step".into(),
+                "5 s: checking the staging tip".into()
+            ),
+            (
+                77.0,
+                12.0,
+                "land:interrupted".into(),
+                "12 s: the landing ran again after this checkpoint gap".into()
+            ),
+            (85.0, 8.0, "land:step".into(), "8 s: pushing".into()),
         ]
     );
 }

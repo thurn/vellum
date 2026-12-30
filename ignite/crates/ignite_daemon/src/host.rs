@@ -296,11 +296,15 @@ impl Host {
         verbs::register(self, registry);
     }
 
-    /// Lists `handle`'s verb process in the steps registry now, without waiting for its first
-    /// call, as a restarted daemon does for each verb process it finds alive, so that `ignite
-    /// stop` and `ignite status` see it at once. False when the handle is not running.
+    /// Lists the process in the steps registry before its first call so that `ignite stop` and
+    /// `ignite status` see it at once. False when the handle is no longer running.
     pub fn track(self: &Arc<Self>, ctx: &crate::server::Context, handle: &Handle) -> bool {
         self.remote(ctx, handle).is_some()
+    }
+
+    /// Restores the activity of a verb process that still holds its lock at daemon startup.
+    pub(crate) fn track_continuing(self: &Arc<Self>, handle: &Handle) {
+        self.remote_with_resume(handle, crate::steps::uncovered::LandingResume::Continued);
     }
 
     /// Ends, with `SIGTERM`, every unfinished command of `handle`'s verb process, as when the

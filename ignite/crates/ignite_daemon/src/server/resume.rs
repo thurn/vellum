@@ -32,10 +32,12 @@ use std::sync::Arc;
 
 use ignite_core::ids::Handle;
 use ignite_core::protocol::client::Request;
+use ignite_store::local::verb_waits;
 
 use super::process::Shared;
 use super::{Launch, Server, Verb, begin_activity, spawn_on_thread};
 use crate::handles::{Orphan, incomplete};
+use crate::steps::uncovered::LandingResume;
 
 impl Server {
     /// Goes on serving the verb processes the previous daemon started that still run, and runs
@@ -134,7 +136,9 @@ pub(super) fn run_again(
             None => {}
         }
     }
-    run_on_daemon(shared, handle, verb, runs, request);
+    // A process that died while this daemon watched it already emitted its waits.
+    // Restore a checkpoint only on the path that would otherwise start a replacement process.
+    run_on_daemon(shared, handle, verb, runs, request, in_process);
 }
 
 /// Runs `runs`, the verb `verb`, on a thread of the daemon under `handle` with `request`, or
@@ -145,6 +149,7 @@ pub(super) fn run_on_daemon(
     verb: &str,
     runs: Arc<dyn Verb>,
     request: Request,
+    restore_checkpoint: bool,
 ) {
     let request = Request {
         // Nobody waits on this run but `ignite wait`.
@@ -159,6 +164,13 @@ pub(super) fn run_on_daemon(
     );
     let activity = begin_activity(&shared.steps, shared.db.as_ref(), &ctx, &request);
     activity.attach_handle(handle);
+    if restore_checkpoint
+        && verb == "land"
+        && let Some(db) = &shared.db
+    {
+        let saved = verb_waits::get(&super::lock(db), handle.as_str()).unwrap_or_default();
+        activity.resume_waits(saved, LandingResume::Restarted);
+    }
     let launch = Launch {
         verb: runs,
         ctx,

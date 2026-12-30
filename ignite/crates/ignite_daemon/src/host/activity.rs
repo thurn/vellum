@@ -18,6 +18,7 @@ use ignite_store::local::{handle_stops, handles as handle_store, rows, verb_wait
 use super::{Host, Remote};
 use crate::handles::lock;
 use crate::server::Context;
+use crate::steps::uncovered::LandingResume;
 use crate::steps::{Activity, Kind, Work};
 
 /// When this daemon started, as the replies that carry it say.
@@ -37,6 +38,16 @@ impl Host {
         self: &Arc<Self>,
         _ctx: &Context,
         handle: &Handle,
+    ) -> Option<Arc<Activity>> {
+        // Startup tracks every surviving process before receiving host calls. A process
+        // reaching here with a checkpoint and no activity has been launched again.
+        self.remote_with_resume(handle, LandingResume::Restarted)
+    }
+
+    pub(super) fn remote_with_resume(
+        self: &Arc<Self>,
+        handle: &Handle,
+        resume: LandingResume,
     ) -> Option<Arc<Activity>> {
         if self.is_handed_back(handle) {
             return None;
@@ -71,8 +82,10 @@ impl Host {
             .steps
             .begin_adopted(Kind::Verb(row.verb), work, started);
         activity.attach_handle(handle);
-        activity
-            .resume_waits(verb_waits::get(&lock(&self.db), handle.as_str()).unwrap_or_default());
+        activity.resume_waits(
+            verb_waits::get(&lock(&self.db), handle.as_str()).unwrap_or_default(),
+            resume,
+        );
         match self.stop_row(handle) {
             Some(stop) if stop.asked => {
                 let _ = activity.request_stop();
