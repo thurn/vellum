@@ -3662,8 +3662,71 @@ def test_an_assertion_of_the_other_player_waits_for_the_object_to_resolve() -> N
             writer.act(action, p)
         return [line.split("(")[0] for line in export.body]
 
-    assert body(1)[-4:] == ["resolveTop", "waitStack", "runCode", "runCode"]
+    # The other player first waits for the stack to hold the trigger: the counts that are
+    # left could already hold before it was put there.
+    assert body(1)[-5:] == [
+        "resolveTop",
+        "waitStack",
+        "waitStack",
+        "runCode",
+        "runCode",
+    ]
     assert body(0)[-4:] == ["resolveTop", "waitStack", "runCode", "runCode"]
+
+
+def test_an_assertion_waits_for_the_other_players_activated_ability() -> None:
+    # The opponent activates Eight-and-a-Half-Tails targeting a creature spell and resolves it.
+    # The stack then holds the one spell, as it did before the activation, so waiting for that
+    # count alone ran the spell's color assertion before XMage's ability was activated.
+    spell: card_facts.Json = {"name": "Grizzly Bears", "spell": True, "controller": 0}
+    ability: card_facts.Json = {
+        "name": "Eight-and-a-Half-Tails",
+        "spell": False,
+        "controller": 1,
+    }
+    position: card_facts.Json = {
+        "turn": 1,
+        "step": "PrecombatMain",
+        "active": 0,
+        "kind": "Priority",
+        "purpose": "priority",
+        "flips": [],
+        "taps": [],
+        "forced": [],
+    }
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 1,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [{"battlefield": []}, {"battlefield": []}],
+        },
+        "actions": [
+            {"action": "Resolve"},
+            {
+                "action": "Assert",
+                "assertion": {"assert": "Life", "player": 0, "life": 20},
+            },
+        ],
+        "trace": [
+            {**position, "decider": 1, "stack": [spell, ability]},
+            {**position, "decider": 0, "stack": [spell]},
+        ],
+    }
+    export = xmage_java.Export(card="Tails", scenario="wait", method="wait")
+    writer = xmage.Exporter(entry, fixture_faces(), export)
+    writer.trace = [
+        xmage.Position.of(t) for t in cast(list[card_facts.Json], entry["trace"])
+    ]
+    for i, (action, p) in enumerate(zip(writer.actions, writer.trace)):
+        writer.index = i
+        writer.act(action, p)
+    assert export.body[-4:-1] == [
+        "resolveTop(1, PhaseStep.PRECOMBAT_MAIN, playerB);",
+        "waitStack(1, PhaseStep.PRECOMBAT_MAIN, playerA, 1, 1);",
+        "waitStack(1, PhaseStep.PRECOMBAT_MAIN, playerA, 1, 0);",
+    ]
+    assert export.body[-1].startswith("runCode(")
 
 
 def test_assertion_waits_for_response_spell_that_resolved_to_same_stack() -> None:

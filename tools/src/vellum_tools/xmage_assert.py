@@ -60,6 +60,17 @@ def check(exporter: Exporter, assertion: Json, p: Position) -> None:
                 f"resolveSpell({exporter.at(p)}, {who}, "
                 f"{java_string(resolved_spell)});"
             )
+        resolved_at = exporter.resolved_at
+        if (
+            exporter.resolver != who
+            and resolved_spell is None
+            and resolved_at is not None
+            and exporter.passed != (who, resolved_at.stack)
+        ):
+            # The counts left after the other player's ability resolved can already hold before
+            # it is activated, so first wait for the stack to hold it. Not after `who` passed on
+            # that stack: the ability is gone when they next have priority.
+            exporter.emit(resolved_at.stack_wait(exporter.at(p), who))
     if p.stack and (
         exporter.resolver is not None or exporter.assert_stack != (who, p.stack)
     ):
