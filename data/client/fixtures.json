@@ -3124,7 +3124,7 @@
     {
       "name": "choice-friend-or-foe",
       "board": "choice-friend-or-foe",
-      "until": "first chooseNumber decision for seat 0",
+      "until": "first mode decision for seat 0",
       "where": ["resolving Virtus's Maneuver"],
       "clicks": [
         "press option 0",
