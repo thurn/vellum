@@ -221,6 +221,15 @@ pub(crate) fn prevent_instruction<L: Layout>(
             None if let Prevention::NextAndGainLife(_) = prevention => {
                 ShieldFilter::Follows(ShieldFollow::GainLifeBy(run.resolution().controller()))
             }
+            // Keep the exact source of a turn-long combat shield for both players' views.
+            None if combat_only
+                && side == PreventSide::ToAndBy
+                && limit == ShieldLimit::All
+                && then.is_none()
+                && let Some(source) = run.resolution().entry.object() =>
+            {
+                ShieldFilter::CreatedBy(source)
+            }
             None => kept(run, rider, then, to, limit),
         },
     };

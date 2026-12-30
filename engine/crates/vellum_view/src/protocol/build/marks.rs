@@ -9,6 +9,13 @@ use vellum_engine::{GameTable, Layout, Observation, SlotId, Zone};
 use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, Side, ZoneName};
 use super::players::side;
 
+/// Avoid copying a cached permanent when its shield has not changed.
+fn mark_shield(object: &mut ObjectView, marked: bool) {
+    if object.shielded != marked {
+        object.shielded = marked;
+    }
+}
+
 /// Puts `objects` in slot order and marks cards their owner has permission to play from their
 /// graveyard, and cards the viewer has permission to play from exile or an opponent's hand. An exiled card's mark
 /// requires the viewer to know its face.
@@ -33,6 +40,7 @@ pub(super) fn finish_objects<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     objects: &mut [ObjectView],
+    shielded: vellum_engine::Bitboard<L::Slot>,
 ) {
     sorting::by_key(objects, |o| o.slot);
     if t.looks_at_library_top() {
@@ -104,10 +112,10 @@ pub(super) fn finish_objects<L: Layout>(
     mark_prepare_copies(obs, &mut exile, &mut opponent_permissions);
     exile_later &= !exile;
     for object in objects {
-        if !matches!(object.zone, ZoneName::Graveyard | ZoneName::Exile) {
-            continue;
-        }
         if let Some(slot) = L::Slot::from_num(object.slot.0) {
+            if object.zone == ZoneName::Battlefield {
+                mark_shield(object, shielded.contains(slot));
+            }
             if object.zone == ZoneName::Graveyard {
                 let castable = [graveyard, aftermath].map(|cards| cards.contains(slot));
                 mark_in_graveyard(t, obs, slot, castable, object);

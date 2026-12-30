@@ -380,6 +380,7 @@ fn piles<'a, 'b>(
 pub(super) fn plain(object: &ObjectView) -> bool {
     face_up(object)
         && !object.doesnt_untap
+        && !object.shielded
         && object.named_counters.is_empty()
         && object.counters.is_empty()
         && object.damage == 0

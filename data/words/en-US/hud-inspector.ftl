@@ -181,7 +181,14 @@ hud-inspector-damage-you = you
 hud-inspector-damage-opponent = your opponent
 hud-inspector-damage-any = any recipient
 hud-inspector-damage-previous = the chosen source
+hud-inspector-damage-unnamed = the permanent
 hud-inspector-damage-next = { $card }: The next damage from { $source } to { $player } is prevented.
 hud-inspector-damage-all = { $card }: All damage from { $source } to { $player } is prevented.
 hud-inspector-damage-amount = { $card }: The next { $count } damage from { $source } to { $player } is prevented.
+# Composed from the resolved instruction, with the remaining amount and public names.
+hud-inspector-damage-limited = { $card }: The next { $count } damage that would be dealt to { $player } this turn is dealt to { $target } instead.
+# Composed from the resolved instruction for an attacking creature.
+hud-inspector-damage-attacker = { $card }: All damage that { $source } would deal to { $player } this turn is dealt to { $target } instead.
+# Composed from the resolved instruction for combat damage.
+hud-inspector-damage-combat = { $card }: Prevent all combat damage that would be dealt to and dealt by { $target } this turn.
 hud-inspector-damage-redirect = { $card }: Damage from { $source } to { $player } is redirected to { $target }.

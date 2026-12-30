@@ -145,6 +145,12 @@ impl<L: Layout> DamageEffect<L> {
         self
     }
 
+    /// The damage still covered by a limited redirection (see CR 614.9), zero for other effects.
+    #[must_use]
+    pub const fn remaining(self) -> u8 {
+        self.left
+    }
+
     /// Makes this effect a [`vellum_card::Rewrite::RedirectNext`] of the next `left` damage.
     #[inline]
     #[must_use]

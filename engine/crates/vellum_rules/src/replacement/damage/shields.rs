@@ -55,6 +55,7 @@ pub(super) fn applies<L: Layout>(
     // words it kept.
     match shield.shield.filter {
         ShieldFilter::Any
+        | ShieldFilter::CreatedBy(_)
         | ShieldFilter::Then(_)
         | ShieldFilter::Follows(
             ShieldFollow::Counters { .. }
@@ -430,6 +431,7 @@ pub(super) fn with_rider<L: Layout>(t: &GameTable, mut shield: ShieldAt<L>) -> S
             }
         }
         filter @ (ShieldFilter::Any
+        | ShieldFilter::CreatedBy(_)
         | ShieldFilter::Source(_)
         | ShieldFilter::SourceOfColors(..)
         | ShieldFilter::FromObject(_)
@@ -493,6 +495,7 @@ pub(super) fn candidate<L: Layout>(
             shield_follows::change(s, t, &shield, follow, preventable)?
         }
         ShieldFilter::Any
+        | ShieldFilter::CreatedBy(_)
         | ShieldFilter::Source(_)
         | ShieldFilter::SourceOfColors(..)
         | ShieldFilter::FromObject(_)
