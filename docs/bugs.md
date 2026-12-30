@@ -66,9 +66,11 @@ was not found and fixed in the same session. Newest first.
   kernel's filter, which can't read the other creature. `until_instruction` now
   reads such a filter as the resolution names objects. Guard: the scenario of
   Heirloom Blade that expects the card in hand.
-- A player who could take a creature's combat damage got one offer for an
-  entire stack of tokens. The damage now reaches replacement as individual
-  shares for stacks small enough to ask about each token. The regression
+
+- A player who could take a creature's combat damage got one offer for an entire
+  stack of tokens. The damage now reaches replacement as individual shares for
+  stacks small enough to ask about each token. The regression
+
 - A player who could take a creature's combat damage got one offer for an entire
   stack of tokens. The damage now reaches replacement as individual shares for
   stacks small enough to ask about each token. The regression
