@@ -391,6 +391,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::MeldPair(_)
         | Condition::Not(_)
         | Condition::All(_)
-        | Condition::Any(_) => None,
+        | Condition::Any(_)
+        | Condition::WasBlockingAtDeath => None,
     }
 }
