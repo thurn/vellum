@@ -6,6 +6,7 @@ use crate::effect::Effect;
 
 impl KeywordEffect {
     /// Whether it may put a permanent onto the battlefield ([`Effect::enters_itself`]).
+    #[allow(clippy::too_many_lines, reason = "one arm per keyword instruction")]
     pub const fn enters_itself(&self) -> bool {
         match self {
             KeywordEffect::Bolster { .. }
@@ -111,6 +112,7 @@ impl KeywordEffect {
     }
 
     /// Whether it may make a player draw a card ([`Effect::draws_itself`]).
+    #[allow(clippy::too_many_lines, reason = "one arm per keyword instruction")]
     pub const fn draws_itself(&self) -> bool {
         match self {
             KeywordEffect::Connive { .. }
