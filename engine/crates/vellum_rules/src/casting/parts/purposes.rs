@@ -18,11 +18,10 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         }
         (CostAction::Tap, Measure::ForGeneric(_) | Measure::ForGenericX) => Purpose::Waterbend,
         (CostAction::Exile, Measure::ForGeneric(_)) => Purpose::Delve,
-        (CostAction::Exile, Measure::Count(_) | Measure::ExactlyX | Measure::CountOf(_) | Measure::CardTypes(_))
-            if chosen.other =>
-        {
-            Purpose::ExileOtherCost
-        }
+        (
+            CostAction::Exile,
+            Measure::Count(_) | Measure::ExactlyX | Measure::CountOf(_) | Measure::CardTypes(_),
+        ) if chosen.other => Purpose::ExileOtherCost,
         (
             CostAction::Exile,
             Measure::Count(_)

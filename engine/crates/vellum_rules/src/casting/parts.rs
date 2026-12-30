@@ -57,10 +57,10 @@ use decision::{after_delve, next_substitute, pay_with};
 mod crew;
 mod different_names;
 mod eligibility;
-mod purposes;
-mod taps;
 pub(crate) mod escalate;
 mod exact_total;
+mod purposes;
+mod taps;
 pub use exact_total::exact_total_being_paid;
 pub(super) use exact_total::{reaches as reaches_total, totals as exact_totals};
 pub(in crate::casting) mod graveyard;
@@ -104,14 +104,10 @@ pub(in crate::casting) mod unattach_from_source;
 mod unspendable;
 
 pub(in crate::casting) use eligibility::payable_through;
-pub(super) use eligibility::{
-    announced, power_purpose, x_objects_fit,
-};
-pub(super) use taps::{SourceStatus, tap_beside_mana, untap_payable};
+pub(super) use eligibility::{announced, power_purpose, x_objects_fit};
 pub(crate) use eligibility::{
     beside_source, candidates, candidates_through, outside_casting, payable,
 };
-pub(crate) use purposes::purpose;
 pub use materials::choosing_materials;
 pub(in crate::casting) use materials::link_activation;
 pub(crate) use materials::materials_payable;
@@ -120,6 +116,8 @@ pub(super) use moving::x_payable;
 pub(crate) use player_counters::{
     counter_parts_fit, counter_payment_fits, pay_player_counter_count, pay_player_counters,
 };
+pub(crate) use purposes::purpose;
+pub(super) use taps::{SourceStatus, tap_beside_mana, untap_payable};
 
 pub(super) use source::{keep_watched_source, pay_removing_source, reveal_activation_source};
 use source::{pay_with_granter, pay_with_source, removes, reveal_choice};

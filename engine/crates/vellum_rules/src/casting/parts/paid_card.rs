@@ -32,10 +32,10 @@ use super::super::own_mana_cost;
 use super::super::phyrexian;
 use super::super::steps::{settle_optional_payment, top};
 use super::eligibility::candidates_through;
-use super::purposes::purpose;
 use super::object_picks::link_paid;
 use super::paid::{keeps_paid, record_paid};
 use super::pay_with_all;
+use super::purposes::purpose;
 
 /// Whether `entry` is an ability with such a cost. One test in a game that has none.
 #[inline]
