@@ -212,6 +212,7 @@ impl Ctx {
             | TriggerEvent::BecomesTargetOfSpellOf(_)
             | TriggerEvent::BecomesTargetOfSpellPermanentOf(_)
             | TriggerEvent::PhasesIn
+            | TriggerEvent::PhasesOut
             | TriggerEvent::BecomesTargetOfSpellOrAbility
             | TriggerEvent::BecomesTargetOfBackupAbility
             | TriggerEvent::BecomesTargetOfAbilityOf(_)
@@ -813,6 +814,7 @@ impl Ctx {
             // "Whenever this or another Spirit becomes the target of a spell, it phases out."
             | TriggerEvent::BecomesTargetOfSpellPermanent
             | TriggerEvent::PhasesIn
+            | TriggerEvent::PhasesOut
             // "Whenever a spell or ability is put onto the stack, if it has a single target".
             | TriggerEvent::PutOntoStack => "it",
             TriggerEvent::CombatDamageBatch

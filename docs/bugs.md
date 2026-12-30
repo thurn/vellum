@@ -84,6 +84,14 @@ was not found and fixed in the same session. Newest first.
   recorded an ability. Review found it in new code. Guard: the rules library's
   scenario "Agrus Kos copies an ability of a spell still on the stack".
 
+- "When The Pandorica becomes untapped or leaves the battlefield" triggered
+  twice as it left. The definition marked only the first of the two events as
+  delayed, so the permanent also had "when this leaves the battlefield" as an
+  ability of its own, which carried no permanent to phase in. Guard: the
+  definition check refuses an ability with one delayed event and one that is
+  not, and the test `it_phases_in_once_as_the_artifact_leaves_or_untaps` in
+  `vellum_rules_tests`.
+
 - None of a stack of identical tokens could attack where each had to pay and
   only some could be paid for: with five tokens barred from every opponent whom
   it was free to attack, and mana for three, no token was offered. The

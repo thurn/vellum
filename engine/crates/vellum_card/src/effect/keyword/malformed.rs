@@ -59,6 +59,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
+            | KeywordEffect::PhaseIn(Objects::Carried)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
@@ -123,6 +124,9 @@ impl KeywordEffect {
             }
             KeywordEffect::ExileOnResolve(_) => Err(crate::Malformed::NotYet(
                 "a spell exiled as it resolves other than \"that spell\"",
+            )),
+            KeywordEffect::PhaseIn(_) => Err(crate::Malformed::NotYet(
+                "a permanent phased in other than the one a delayed ability carries",
             )),
             KeywordEffect::NextResolveToHand { spells, from, .. } => {
                 next_resolve::check(spells, *from)

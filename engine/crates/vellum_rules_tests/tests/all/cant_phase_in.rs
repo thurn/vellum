@@ -6,11 +6,13 @@
 //! [CR 502.1]: https://yawgatog.com/resources/magic-rules/#R5021
 
 use vellum_card::effect::build::{
-    permanents, phase_out, phase_out_until_this_leaves, sequence, target,
+    carried_object, delay_with, permanents, phase_out, phase_out_until_this_leaves, sequence,
+    target,
 };
 use vellum_card::{
-    Ability, AbilityIx, CardDef, Cost, Duration, Effect, Face, Filter, Governed, ObjectAbility,
-    Players, RuleChange, SourceBound, TargetSpec, Types, When,
+    Ability, AbilityIx, CardDef, Cost, Duration, Effect, Face, Filter, Governed, KeywordEffect,
+    ObjectAbility, Players, RuleChange, SourceBound, Subject, TargetSpec, Trigger, TriggerEvent,
+    Types, When,
 };
 
 use super::LAND;
@@ -72,6 +74,33 @@ static UNTIL: CardDef = vellum_card::definition::card(
         .target(&TargetSpec::creature())
         .effect(&phase_out_until_this_leaves(target()))]),
 );
+/// "{T}: Target creature phases out. It can't phase in for as long as this artifact remains tapped.
+/// When this artifact becomes untapped or leaves the battlefield, that creature phases in."
+static WHILE_TAPPED: CardDef = vellum_card::definition::card(
+    "Test Prison",
+    &artifact(&[
+        Ability::activated(Cost::TAP)
+            .target(&TargetSpec::creature())
+            .effect(&sequence(&[
+                phase_out(target()),
+                Effect::ChangeRule {
+                    rule: &RuleChange {
+                        players: Players::You,
+                        what: Governed::CantPhaseIn(target()),
+                        when: When::Never,
+                    },
+                    duration: Duration::WhileSource(SourceBound::TAPPED),
+                },
+                delay_with(1, target()),
+            ])),
+        Ability::triggered(
+            &Trigger::of(TriggerEvent::BecomesUntapped, Subject::This)
+                .also(&Trigger::LEAVES.next())
+                .next(),
+        )
+        .effect(&Effect::Keyword(&KeywordEffect::PhaseIn(carried_object()))),
+    ]),
+);
 static BEAR: CardDef = vellum_card::definition::card(
     "Test Bear",
     &[Face {
@@ -84,13 +113,22 @@ static BEAR: CardDef = vellum_card::definition::card(
 );
 
 fn game() -> Game {
-    static CARDS: CardTable = CardTable::new(&[&LAND, &AFTER, &BEFORE, &SEALED, &UNTIL, &BEAR]);
+    static CARDS: CardTable = CardTable::new(&[
+        &LAND,
+        &AFTER,
+        &BEFORE,
+        &SEALED,
+        &UNTIL,
+        &WHILE_TAPPED,
+        &BEAR,
+    ]);
     let deck = &[
-        (28, LAND.name),
+        (26, LAND.name),
         (2, AFTER.name),
         (2, BEFORE.name),
         (2, SEALED.name),
         (2, UNTIL.name),
+        (2, WHILE_TAPPED.name),
         (4, BEAR.name),
     ];
     Game::with(&CARDS, deck, Profile::EXACT)
@@ -233,4 +271,53 @@ fn a_permanent_released_while_none_can_phase_in_waits_for_an_untap_step() {
     assert!(g.s.phased_out().contains(bear));
     to_turn_of(&mut g, them);
     assert!(g.s.phased_out().is_empty());
+}
+
+/// Puts `slot` into its owner's graveyard, as an effect does.
+fn bury(g: &mut Game, slot: Slot) {
+    event::move_batch(
+        &mut g.s,
+        &g.t,
+        &mut g.x.events,
+        Bitboard::single(slot),
+        Zone::Graveyard,
+        Reason::Effect,
+        Entry::default(),
+    )
+    .unwrap();
+}
+
+/// The ability waits for the first of its two events. It uses the stack, so the creature is still
+/// phased out while a player may respond, and it triggers once (see CR 603.7b).
+#[test]
+fn it_phases_in_once_as_the_artifact_leaves_or_untaps() {
+    for untaps in [false, true] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        let prison = g.give(me, WHILE_TAPPED.name, Zone::Battlefield);
+        let bear = g.give(them, BEAR.name, Zone::Battlefield);
+        g.main(me);
+        phase_out_with(&mut g, prison, bear);
+        to_turn_of(&mut g, them);
+        assert!(g.s.phased_out().contains(bear), "{untaps}");
+        if untaps {
+            to_turn_of(&mut g, me);
+        } else {
+            bury(&mut g, prison);
+            assert!(g.s.phased_out().contains(bear));
+            assert_eq!(g.s.triggers().len(), 1);
+            // It goes on the stack, and then resolves.
+            assert_eq!(g.current().kind, DecisionKind::TriggerOrder);
+            g.choose(Choice(0));
+            assert!(g.s.phased_out().contains(bear));
+            g.pass_both();
+        }
+        assert!(g.s.phased_out().is_empty(), "{untaps}");
+        assert_eq!(g.s.controller(bear), them);
+        assert!(g.s.delayed().is_empty(), "{untaps}");
+        if untaps {
+            bury(&mut g, prison);
+            assert!(g.s.triggers().is_empty());
+        }
+    }
 }

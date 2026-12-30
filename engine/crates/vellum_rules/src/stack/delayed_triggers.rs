@@ -822,7 +822,8 @@ pub(crate) fn fire_on_leaving<L: Layout>(
                     && is_for(&trigger.whose, whose, d.of.controller.seat())
             } else {
                 d.of.source == Some(object)
-                    && (trigger.is_this(TriggerEvent::Leaves) || losing.contains(d))
+                    && (losing.contains(d)
+                        || (trigger.events()).any(|event| event.is_this(TriggerEvent::Leaves)))
             }
         };
         // A silenced ability cannot see this object leave again (see CR 400.7).

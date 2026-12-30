@@ -301,6 +301,16 @@ impl Ctx {
         vec![text]
     }
 
+    /// "That permanent phases in" ([`vellum_card::KeywordEffect::PhaseIn`]).
+    pub(in crate::render) fn phase_in(&mut self, objects: Objects) -> String {
+        let phase = if self.is_plural(objects) {
+            "phase"
+        } else {
+            "phases"
+        };
+        format!("{} {phase} in", self.objects(objects))
+    }
+
     /// "Creatures you control can't attack", "creatures without flying can't block this turn": a
     /// rule about a set names it without "all".
     pub(in crate::render) fn banned_creatures(&mut self, creatures: Objects) -> String {

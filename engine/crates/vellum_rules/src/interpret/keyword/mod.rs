@@ -176,6 +176,8 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Unsuspect(objects) => Ok(suspect::end(run, objects)?),
         // Converting follows the rules of transforming (see CR 701.28a).
         KeywordEffect::Convert(objects) => crate::actions::transform::instruction(run, objects),
+        // The definition check takes only the permanents the ability carries.
+        KeywordEffect::PhaseIn(_) => Ok(crate::objects::phasing::phase_in_instruction(run)?),
         // "If a spell or ability puts a double-faced card onto the battlefield 'transformed' or
         // 'converted,' it enters the battlefield with its back face up." (see CR 712.11a)
         KeywordEffect::ReturnConverted(cards) => Ok(crate::actions::transform::return_instruction(

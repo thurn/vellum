@@ -727,6 +727,15 @@ pub enum KeywordEffect {
     ///
     /// [CR 712.11a]: https://yawgatog.com/resources/magic-rules/#R71211a
     ReturnConverted(Objects),
+    /// "[That permanent] phases in" ([CR 702.26c]): "If a permanent phases in, its status changes to
+    /// “phased in.” The game once again treats it as though it exists." The permanents are those the
+    /// delayed ability carries ([`Objects::Carried`]), which this instruction alone finds while they
+    /// are phased out, and what phased out attached to one of them comes with it. One that is phased
+    /// in already is not affected, and neither is one that can't phase in now. The outcome is the
+    /// permanents that phased in. The Pandorica.
+    ///
+    /// [CR 702.26c]: https://yawgatog.com/resources/magic-rules/#R70226c
+    PhaseIn(Objects),
 }
 
 /// "The sector of your choice", as the instruction before the one that acts on its creatures

@@ -43,6 +43,11 @@ pub(crate) fn instruction<L: Layout>(
     }
     let game = run.game();
     layers::refresh(game.state, game.table, game.sink)?;
+    if (game.table.listens_anywhere()).hears(EventKind::PhasesIn) {
+        let permanents = game.state.phasing_out_with(permanents);
+        let e = MatchedEvent::PhasesOut { permanents };
+        trigger::match_built(game.state, game.table, &e)?;
+    }
     game.state.phase_out(game.table, permanents)?;
     // The next instruction may read the permanents that are left ("Those permanents phase
     // out. ... deals 5 damage to each creature").
@@ -103,6 +108,38 @@ pub(crate) fn phase_in_released<L: Layout>(
     }
     bring_in(s, t, sink, phasing_in)?;
     tell_phased_in(s, t, phasing_in)
+}
+
+/// [`KeywordEffect::PhaseIn`](vellum_card::KeywordEffect::PhaseIn): "That permanent phases in", said
+/// by a delayed ability of the permanents it carries. It mentions them, so it finds them phased out
+/// ([CR 702.26b]): "Except for rules and effects that specifically mention phased-out permanents, a
+/// phased-out permanent is treated as though it does not exist." One that phased out attached to
+/// another that is still phased out waits for it (see CR 702.26g), and one that an effect keeps from
+/// phasing in stays out. The outcome is the permanents that phased in.
+///
+/// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
+#[cold]
+#[inline(never)]
+pub(crate) fn phase_in_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+) -> Result<Outcome<L>, Full> {
+    let carried = run.scene().carried_phased_out();
+    if carried.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let game = run.game();
+    let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    let held = held_out(s, t, sink)?;
+    let out = s.phased_out();
+    let direct = (carried & !held)
+        .filter(|slot| !(s.object(slot).attached_to()).is_some_and(|host| out.contains(host)));
+    let phasing_in = s.phasing_in_among(direct);
+    if phasing_in.is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    bring_in(s, t, sink, phasing_in)?;
+    tell_phased_in(s, t, phasing_in)?;
+    Ok(Outcome::acted_on(run.state(), direct))
 }
 
 /// "[Permanents] can't phase in [duration]" ([`vellum_card::Governed::CantPhaseIn`]), as an effect

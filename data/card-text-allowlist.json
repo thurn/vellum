@@ -21159,5 +21159,13 @@
     "extra": [
       "exiled"
     ]
+  },
+  "The War Doctor": {
+    "reason": "wording",
+    "note": "The renderer says \"put into exile\" where the card adds \"from anywhere\": the trigger hears a card put into exile from every other zone.",
+    "missing": [
+      "anywhere"
+    ],
+    "extra": []
   }
 }

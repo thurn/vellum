@@ -7,6 +7,7 @@ use crate::effect::{Amount, Effect, Players};
 impl KeywordEffect {
     /// The predefined token it creates, which its card lists among what it creates
     /// ([`CardDef::creates`]).
+    #[allow(clippy::too_many_lines)] // One arm per KeywordEffect variant.
     pub const fn token(&self) -> Option<&'static CardDef> {
         match *self {
             KeywordEffect::Incubate { token, .. }
@@ -52,6 +53,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
+            | KeywordEffect::PhaseIn(_)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::RepeatDamageWatch(_, _)

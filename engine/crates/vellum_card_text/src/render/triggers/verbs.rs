@@ -200,6 +200,7 @@ impl Ctx {
             TriggerEvent::Fights => "fights".to_owned(),
             TriggerEvent::BecomesPlotted => "becomes plotted".to_owned(),
             TriggerEvent::PhasesIn => "phases in".to_owned(),
+            TriggerEvent::PhasesOut => "phase out".to_owned(),
             TriggerEvent::AbilityTriggers { .. }
             | TriggerEvent::PlayerAttacks(_)
             | TriggerEvent::Taps

@@ -224,8 +224,9 @@ vellum_card::bit_kinds! {
         /// The final chapter ability of a Saga resolving ([`crate::event::MatchedEvent::FinalSagaChapter`]),
         /// raised only in a game whose cards listen to it.
         FinalSagaChapter = 52,
-        /// A permanent phasing in ([`crate::event::MatchedEvent::PhasesIn`]), raised only in a game
-        /// whose cards listen to it.
+        /// A permanent phasing in ([`crate::event::MatchedEvent::PhasesIn`]), or permanents phasing
+        /// out ([`crate::event::MatchedEvent::PhasesOut`]), raised only in a game whose cards listen
+        /// to one of them.
         PhasesIn = 53,
         /// Players losing life together, for an ability that asks who lost exactly so much: matched
         /// as each player does ([`crate::event::MatchedEvent::LifeLostExactly`]), once for each

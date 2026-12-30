@@ -207,3 +207,16 @@ fn copies_outside_entry_cannot_use_an_as_it_enters_exception() {
         assert_eq!(def.check(), Err(Malformed::Copy));
     }
 }
+
+/// The one ability is delayed or it is not, so an event that says otherwise is refused: it would
+/// make the object trigger as though the ability were its own.
+#[test]
+fn both_events_of_a_delayed_ability_are_delayed() {
+    static NEITHER: [Ability; 1] =
+        [Ability::triggered(&Trigger::ENTERS.also(&Trigger::LEAVES)).effect(&draw(you(), 1))];
+    static ONE: [Ability; 1] = [
+        Ability::triggered(&Trigger::DIES.next().also(&Trigger::LEAVES)).effect(&draw(you(), 1)),
+    ];
+    assert_eq!(checked(&NEITHER), Ok(()));
+    assert!(checked(&ONE).is_err());
+}

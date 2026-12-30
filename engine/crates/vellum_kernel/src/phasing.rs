@@ -57,12 +57,21 @@ impl<L: Layout> State<L> {
         self.phased_out
     }
 
+    /// The permanents that phase out as `permanents` do: those, and everything attached to them
+    /// (see [CR 702.26g]).
+    ///
+    /// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
+    pub fn phasing_out_with(&self, permanents: Permanents<L>) -> Bitboard<L::Slot> {
+        self.with_attached(permanents.slots(), self.in_zone(Zone::Battlefield))
+    }
+
     /// Phases out the selected permanents and, with them, everything attached to them
     /// (see [CR 702.26g]): "When a permanent phases out, any Auras, Equipment, or Fortifications
     /// attached to that permanent phase out at the same time. This alternate way of phasing out
     /// is known as phasing out “indirectly.”" Each is removed from combat (see [CR 702.26b]): "A
-    /// permanent that phases out is removed from combat." No event: no card
-    /// asks for a permanent phasing out, and it is no zone change (see CR 702.26d).
+    /// permanent that phases out is removed from combat." No event, as it is no zone change
+    /// (see CR 702.26d): the rules raise [`crate::event::MatchedEvent::PhasesOut`] for a card that
+    /// asks for it.
     ///
     /// Each permanent that phases out directly remembers who controlled it if that is not its
     /// base controller ([`Memo::PhasedOutUnder`]), since that player's untap step phases it in
@@ -75,8 +84,7 @@ impl<L: Layout> State<L> {
     /// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
     /// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
     pub fn phase_out(&mut self, t: &GameTable, permanents: Permanents<L>) -> Result<(), Full> {
-        let slots = permanents.slots();
-        let all = self.with_attached(slots, self.in_zone(Zone::Battlefield));
+        let all = self.phasing_out_with(permanents);
         // See CR 702.26h: "If an object would simultaneously phase out directly and indirectly, it
         // just phases out indirectly." So a permanent phases out directly when what it is
         // attached to, if anything, stays.

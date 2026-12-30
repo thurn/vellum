@@ -9,7 +9,9 @@ use crate::ids::TurnStep;
 use crate::mana::ManaCost;
 
 impl Trigger {
-    /// "Whenever ... and whenever ...", two events that trigger the same ability.
+    /// "Whenever ... and whenever ...", two events that trigger the same ability. Both are delayed
+    /// or neither is: "when this becomes untapped or leaves the battlefield" of a delayed ability
+    /// says [`Trigger::next`] on each.
     #[must_use]
     pub const fn also(self, other: &'static Trigger) -> Trigger {
         Trigger {

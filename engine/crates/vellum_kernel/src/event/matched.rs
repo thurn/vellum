@@ -407,6 +407,16 @@ pub enum MatchedEvent<L: Layout> {
     PhasesIn {
         object: ObjectRef<L>,
     },
+    /// `permanents` are about to phase out together, those attached to one of them included (see
+    /// [CR 702.26g]): only from the rules, in a game where something listens for it. It is matched
+    /// before they do (see [CR 603.10b]): "Abilities that trigger when a permanent phases out look
+    /// back in time."
+    ///
+    /// [CR 603.10b]: https://yawgatog.com/resources/magic-rules/#R60310b
+    /// [CR 702.26g]: https://yawgatog.com/resources/magic-rules/#R70226g
+    PhasesOut {
+        permanents: Bitboard<L::Slot>,
+    },
     /// `object` was not renowned and is now (see CR 702.112b): only from the rules, in a game
     /// where something listens for it.
     BecomesRenowned {
@@ -497,7 +507,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::UntappedInStep { .. } => EventKind::UntappedInStep,
             Self::BecomesPlotted { .. } => EventKind::BecomesPlotted,
             Self::FinalSagaChapter { .. } => EventKind::FinalSagaChapter,
-            Self::PhasesIn { .. } => EventKind::PhasesIn,
+            Self::PhasesIn { .. } | Self::PhasesOut { .. } => EventKind::PhasesIn,
             Self::BecomesRenowned { .. } => EventKind::BecomesRenowned,
             Self::Fights { .. } => EventKind::Fights,
         }

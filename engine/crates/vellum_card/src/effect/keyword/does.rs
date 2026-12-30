@@ -6,6 +6,7 @@ use crate::effect::Effect;
 
 impl KeywordEffect {
     /// Whether it may put a permanent onto the battlefield ([`Effect::enters_itself`]).
+    #[allow(clippy::too_many_lines)] // One arm per KeywordEffect variant.
     pub const fn enters_itself(&self) -> bool {
         match self {
             KeywordEffect::Bolster { .. }
@@ -52,6 +53,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
+            | KeywordEffect::PhaseIn(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::RepeatDamageWatch(_, _)
             | KeywordEffect::DelayForCountersPut(_)
@@ -111,6 +113,7 @@ impl KeywordEffect {
     }
 
     /// Whether it may make a player draw a card ([`Effect::draws_itself`]).
+    #[allow(clippy::too_many_lines)] // One arm per KeywordEffect variant.
     pub const fn draws_itself(&self) -> bool {
         match self {
             KeywordEffect::Connive { .. }
@@ -154,6 +157,7 @@ impl KeywordEffect {
             | KeywordEffect::IgnoreThis
             | KeywordEffect::Unsuspect(_)
             | KeywordEffect::Convert(_)
+            | KeywordEffect::PhaseIn(_)
             | KeywordEffect::ReturnConverted(_)
             | KeywordEffect::Ungoad(_)
             | KeywordEffect::RepeatDamageWatch(_, _)

@@ -188,6 +188,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::AttacksWith(_) | Event::AbilityTriggers { .. } => {
             Event::PlayerAttacks(vellum_card::Declared::ANY)
         }
+        // Phasing out is no leaving the battlefield (see CR 702.26d).
+        Event::PhasesOut => Event::Leaves,
         // Entering together, as becoming tapped together.
         Event::BecomesTapped if trigger.batched => Event::Enters,
         // Turned sideways, or upright again.
