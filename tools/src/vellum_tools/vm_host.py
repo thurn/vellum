@@ -408,7 +408,7 @@ class Commit:
     def archive(self, includes: tuple[str, ...], into: IO[bytes]) -> None:
         """Writes the tar of `includes` that a checkout of this commit would hold."""
 
-        def git(*args: str, **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        def git(*args: str, **kwargs: Any) -> subprocess.CompletedProcess[Any]:
             return subprocess.run(["git", *args], cwd=paths.REPO, check=True, **kwargs)
 
         # An older commit can lack a folder, which `git archive` refuses to be asked for.
