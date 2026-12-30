@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from vellum_tools import paths
-from vellum_tools.ignite import modules
+from vellum_tools.ignite import RESULTS_ENV, modules
 from vellum_tools.modules import manifest, sync
 
 ON_WINDOWS: bool = sys.platform == "win32"
@@ -207,6 +207,8 @@ def test_a_replay_lints_every_module_in_one_cargo_run_and_keeps_each_verdict(
     (tmp_path / "notes.txt").write_text("An edit that no module reads.\n")
     committed(tmp_path, "test: unrelated edit")
     monkeypatch.setattr(modules.paths, "REPO", tmp_path)
+    # Print the verdicts, as a run by hand does.
+    monkeypatch.delenv(RESULTS_ENV, raising=False)
     monkeypatch.setenv("IGNITE_BASE", base)
     real: Callable[..., object] = subprocess.run
     cargo: list[str] = []
@@ -237,7 +239,9 @@ def test_a_replay_lints_every_module_in_one_cargo_run_and_keeps_each_verdict(
     code, output = replay()
     verdicts = {
         row["check"]: row["outcome"]
-        for row in map(json.loads, filter(lambda x: x.startswith("{"), output.split("\n")))
+        for row in map(
+            json.loads, filter(lambda x: x.startswith("{"), output.split("\n"))
+        )
         if "check" in row
     }
     assert code == 1
