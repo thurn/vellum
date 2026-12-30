@@ -68,6 +68,15 @@ impl Scope<'_> {
             {
                 Err(Malformed::EndTurn)
             }
+            Effect::Keyword(crate::KeywordEffect::ModifyAtRandom(by)) => {
+                if matches!(by.duration, crate::Duration::EndOfTurn) {
+                    one_keyword_each(by.choices)
+                } else {
+                    Err(Malformed::NotYet(
+                        "a keyword chosen at random for longer than a turn",
+                    ))
+                }
+            }
             Effect::Keyword(keyword) => self.check_keyword(keyword),
             Effect::Manifest(manifest) => manifest.way.check(),
             Effect::PutOneOfEachTriggeredCounterKind(_) | Effect::PutTriggeredCounters(_) => {

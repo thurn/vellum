@@ -474,12 +474,13 @@ pub(super) fn walk<L: Layout>(
             }
             (false, _) => Action::Resolve,
         };
-        // In combat with an empty stack, the probe can run on to the damage step, when nobody
-        // is asked anything on the way (nobody can block), past where a replay's resolve
-        // stops. The walk then goes back and has the replay told to go on to that step.
+        // In combat with an empty stack, the probe can run on to the damage step, or past a
+        // combat with nothing to attack with, when nobody is asked anything on the way (nobody
+        // can block), past where a replay's resolve stops. The walk then goes back and has the
+        // replay told to go on to that step.
         let fighting = matches!(
             s.turn().step(),
-            TurnStep::DeclareAttackers | TurnStep::DeclareBlockers
+            TurnStep::BeginningOfCombat | TurnStep::DeclareAttackers | TurnStep::DeclareBlockers
         );
         let back = (fighting && s.stack().is_empty()).then(|| walk.live.clone());
         let Step::Decide(d) = walk.live.position(probe)? else {

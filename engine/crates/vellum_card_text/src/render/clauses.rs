@@ -91,6 +91,7 @@ impl Ctx {
             .or_else(|| self.exile_run(effects))
             .or_else(|| self.play_from_library_top(effects))
             .or_else(|| self.bury_then_damage(effects))
+            .or_else(|| self.excess_then(effects))
             .or_else(|| self.draw_and_reveal(effects))
             .or_else(|| super::revealed::chosen_to_hand(effects))
             .or_else(|| self.revealed_by_each(effects))

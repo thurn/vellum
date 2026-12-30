@@ -12,6 +12,7 @@ from vellum_tools.random_choices import (
     refuse_battlefield_throw,
     refuse_random_choices,
     refuse_random_discard_plays,
+    refuse_random_keywords,
     refuse_random_piles,
 )
 
@@ -193,3 +194,38 @@ def test_a_play_of_a_card_a_random_discard_could_have_taken(
             refuse_random_discard_plays(actions, trace)
     else:
         refuse_random_discard_plays(actions, trace)
+
+
+def test_a_keyword_chosen_at_random_is_refused_where_its_ability_resolves() -> None:
+    name: str = "Blitzwing, Cruel Tormentor"
+    back: str = "Blitzwing, Adaptive Assailant"
+
+    class Back:
+        """The back face alone chooses at random."""
+
+        def instruction(
+            self, card: str, kind: str, face: int | None = None
+        ) -> Json | None:
+            found = (card, face) in ((name, None), (name, 1), (back, 0))
+            return {"kind": kind} if found and kind == "ModifyAtRandom" else None
+
+    cards = cast(Cards, Back())
+
+    def played(face: int, position: Json) -> Json:
+        permanent: Json = {"card": name, "face": face}
+        return {
+            "setup": {"players": [{"battlefield": [permanent]}]},
+            "actions": [],
+            "trace": [position],
+        }
+
+    main: Json = {"step": "PrecombatMain", "stack": [{"name": name, "spell": True}]}
+    end: Json = {"step": "End", "stack": []}
+    refuse_random_keywords(cards, played(1, main))
+    refuse_random_keywords(cards, played(0, end))
+    front: Json = {"step": "End", "stack": [{"name": name, "spell": False}]}
+    refuse_random_keywords(cards, played(0, front))
+    ability: Json = {"step": "Upkeep", "stack": [{"name": back, "spell": False}]}
+    for entry in (played(1, end), played(0, ability)):
+        with pytest.raises(Unsupported, match="keyword chosen at random"):
+            refuse_random_keywords(cards, entry)

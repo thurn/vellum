@@ -298,6 +298,10 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::ChooseRandomNumber { min, max } => {
             Ok(random_number::instruction(run, min, max)?)
         }
+        KeywordEffect::ExcessToController { to, amount } => Ok(
+            crate::combat::damage::split::excess_reported(run, to, amount)?,
+        ),
+        KeywordEffect::ModifyAtRandom(by) => crate::continuous::modify_at_random(run, by),
         KeywordEffect::ChangeLoyalty(delta) => Ok(change_loyalty::instruction(run, delta)?),
         KeywordEffect::ExtraTurn(extra) => {
             Ok(crate::continuous::turns::extra_turn_with_rule(run, extra)?)

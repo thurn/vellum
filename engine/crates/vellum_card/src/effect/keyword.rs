@@ -829,4 +829,10 @@ pub enum KeywordEffect {
     /// it has no effect: no result, no choice and no trigger (see CR 901.3 and CR 609.3).
     /// Fractured Powerstone.
     RollPlanarDie,
+    /// Deal damage to a creature, its excess to its controller instead (see CR 120.4a). It is done
+    /// ([`crate::Condition::Did`]) if any was excess. Megatron, Destructive Force.
+    ExcessToController { to: Objects, amount: Amount },
+    /// "Choose [keyword] or [keyword] at random. [Objects] gains that ability until end of turn."
+    /// Blitzwing, Adaptive Assailant.
+    ModifyAtRandom(super::ByChoice),
 }

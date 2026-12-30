@@ -11,7 +11,9 @@ use super::words::{list, number};
 use crate::Zone;
 use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Rewrite, SourceBound};
-use crate::effect::{Amount, Objects, Players, PreventSide, Prevention, Recipients};
+use crate::effect::{
+    Amount, Condition, Effect, Objects, Players, PreventSide, Prevention, Recipients,
+};
 use crate::filter::Filter;
 use crate::trigger::TriggerEvent;
 
@@ -48,6 +50,41 @@ impl Ctx {
             dealt,
             "excess damage is dealt to that creature's controller instead".to_owned(),
         ]
+    }
+
+    /// "This deals damage equal to that amount to target creature. If excess damage would be dealt to
+    /// that creature this way, instead that damage is dealt to that creature's controller", and
+    /// `then` in the same sentence.
+    pub(super) fn excess_to_controller(
+        &mut self,
+        to: Objects,
+        amount: Amount,
+        then: &str,
+    ) -> Vec<String> {
+        let mut clauses = self.deal_damage(Recipients::Permanents(to), amount);
+        clauses.push(format!(
+            "if excess damage would be dealt to that creature this way, instead that damage is \
+             dealt to that creature's controller{then}"
+        ));
+        clauses
+    }
+
+    /// [`Self::excess_to_controller`] followed by what is done if there was excess: "and you convert
+    /// Megatron".
+    pub(super) fn excess_then(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::Keyword(&vellum_card::KeywordEffect::ExcessToController { to, amount }),
+            Effect::If {
+                condition: Condition::Did,
+                then,
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let done = self.effect(then).join(", then ");
+        Some(self.excess_to_controller(to, amount, &format!(" and you {done}")))
     }
 
     /// "This creature deals 3 damage to any target", or "deals 2 damage divided as you choose

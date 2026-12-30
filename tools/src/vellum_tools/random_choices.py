@@ -91,6 +91,55 @@ def refuse_random_choices(cards: Cards, setup: Json) -> None:
             )
 
 
+_FROM_COMBAT: frozenset[str] = frozenset(
+    {
+        "BeginningOfCombat",
+        "DeclareAttackers",
+        "DeclareBlockers",
+        "FirstStrikeDamage",
+        "CombatDamage",
+        "EndOfCombat",
+        "PostcombatMain",
+        "End",
+        "Cleanup",
+    }
+)
+
+
+def refuse_random_keywords(cards: Cards, entry: Json) -> None:
+    """Refuses a scenario in which a permanent's ability gives a keyword chosen at random, as
+    Blitzwing, Adaptive Assailant's "choose flying or indestructible at random" does: each engine
+    makes its own choice, so what the permanent has afterwards differs. The ability is seen on
+    the stack, or, where an advance resolves it, follows from a face that has it being on the
+    battlefield, or cast, before the game reaches combat."""
+    trace = cast(list[Json], entry.get("trace", []))
+    seen = any(
+        not item.get("spell")
+        # A front face's name is its card's too, and its own abilities are those of face 0, as
+        # a back face's are under its own name.
+        and cards.instruction(cast(str, item["name"]), "ModifyAtRandom", 0)
+        for position in trace
+        for item in cast(list[Json], position.get("stack", []))
+    )
+    players = cast(list[Json], cast(Json, entry["setup"])["players"])
+    faces = [
+        (cast(str, permanent["card"]), cast(int, permanent.get("face", 0)))
+        for player in players
+        for permanent in cast(list[object], player.get("battlefield", []))
+        if isinstance(permanent, dict)
+    ] + [
+        (cast(str, action["card"]), cast(int, action.get("face", 0)))
+        for action in cast(list[Json], entry["actions"])
+        if action["action"] == "Cast"
+    ]
+    reached = any(position.get("step") in _FROM_COMBAT for position in trace)
+    if seen or (
+        reached
+        and any(cards.instruction(name, "ModifyAtRandom", face) for name, face in faces)
+    ):
+        raise Unsupported("a keyword chosen at random")
+
+
 def refuse_random_discard_plays(actions: Sequence[Json], trace: Sequence[Json]) -> None:
     """Refuses a scenario in which a player casts or plays a card that an earlier random
     discard could have taken: an oracle makes its own pick, and may no longer hold it.

@@ -14,6 +14,7 @@ pub mod combat_triggers;
 pub mod compleated;
 pub mod converted_returns;
 pub mod converting;
+pub mod converting_outcomes;
 pub mod counter_triggers;
 pub mod damage_counters;
 pub mod deathtouch;
@@ -83,6 +84,7 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     compleated::BY_CARD,
     converted_returns::BY_CARD,
     converting::BY_CARD,
+    converting_outcomes::BY_CARD,
     counter_triggers::BY_CARD,
     damage_counters::BY_CARD,
     deathtouch::BY_CARD,

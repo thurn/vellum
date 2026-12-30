@@ -532,6 +532,27 @@ pub(super) fn excess(to: Recipients, amount: Amount, add: &mut impl FnMut(Kind, 
     }
 }
 
+/// The neighbours of a [`KeywordEffect::ExcessToController`](vellum_card::KeywordEffect): the
+/// excess left on the creature, and another amount.
+pub(super) fn excess_reported(
+    to: Objects,
+    amount: Amount,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    add(
+        Kind::DamageRecipients,
+        "the excess stays on the permanent".to_owned(),
+        Effect::DealDamage {
+            to: Recipients::Permanents(to),
+            amount,
+        },
+    );
+    for (name, amount) in amounts(amount) {
+        let changed = vellum_card::KeywordEffect::ExcessToController { to, amount };
+        add(Kind::Amount, name, Effect::Keyword(leak(changed)));
+    }
+}
+
 /// The neighbours of an [`Effect::DealDamageUnpreventable`]: the same damage that can be prevented,
 /// and other recipients and amounts of damage that can't.
 pub(super) fn unpreventable(

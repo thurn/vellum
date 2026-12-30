@@ -1,6 +1,9 @@
 //! Whether a keyword action helps or harms the target it acts on.
 
-use super::{ToneAcc, attached_face_tone, is_target_obj, is_target_recipient, next_time, tone_if};
+use super::{
+    ToneAcc, attached_face_tone, is_target_obj, is_target_recipient, modifications_tone, next_time,
+    tone_if,
+};
 use crate::effect::{AnteEffect, KeywordEffect, Recipients};
 use crate::index::SpecIx;
 use crate::target::TargetTone;
@@ -18,6 +21,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::ManifestShuffled(objects)
         | KeywordEffect::Detain(objects)
         | KeywordEffect::Ante(&AnteEffect::Ante(objects))
+        | KeywordEffect::ExcessToController { to: objects, .. }
         | KeywordEffect::Suspect(objects) => {
             tone_if(is_target_obj(objects, target), TargetTone::Harmful)
         }
@@ -46,6 +50,13 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::BecomeRenowned(objects) => {
             if is_target_obj(objects, target) {
                 ToneAcc::One(TargetTone::Beneficial)
+            } else {
+                ToneAcc::None
+            }
+        }
+        KeywordEffect::ModifyAtRandom(by) => {
+            if is_target_obj(by.objects, target) {
+                modifications_tone(by.choices)
             } else {
                 ToneAcc::None
             }

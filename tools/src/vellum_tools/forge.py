@@ -58,6 +58,7 @@ from .random_choices import (
     refuse_battlefield_throw,
     refuse_random_choices,
     refuse_random_discard_plays,
+    refuse_random_keywords,
     refuse_random_piles,
 )
 from .keyword_bits import CHOSEN_KEYWORDS
@@ -391,6 +392,7 @@ def export(
                 for permanent in cast(list[JsonObject], player.get("battlefield", [])):
                     described.refuse_unmade_player_choice(cast(str, permanent["card"]))
             refuse_random_piles(described, entry)
+            refuse_random_keywords(described, entry)
             refuse_random_discard_plays(
                 cast(list[JsonObject], entry["actions"]),
                 cast(list[JsonObject], entry.get("trace", [])),

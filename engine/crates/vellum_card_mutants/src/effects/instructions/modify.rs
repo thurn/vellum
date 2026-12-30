@@ -164,3 +164,19 @@ pub(super) fn exchange_life_and_stat(
     let exchange = |object| build(player, object);
     objects_of(object, exchange, add);
 }
+
+/// Each keyword that [`KeywordEffect::ModifyAtRandom`](vellum_card::KeywordEffect) may choose, given
+/// every time.
+pub(super) fn at_random(by: ByChoice, add: &mut impl FnMut(Kind, String, Effect)) {
+    for (n, choice) in by.choices.iter().enumerate() {
+        add(
+            Kind::ModifyModification,
+            format!("always choice {}", n + 1),
+            Effect::Modify {
+                objects: by.objects,
+                modifications: std::slice::from_ref(choice),
+                duration: by.duration,
+            },
+        );
+    }
+}

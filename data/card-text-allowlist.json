@@ -22052,5 +22052,32 @@
       "power",
       "toughness"
     ]
+  },
+  "Blitzwing, Cruel Tormentor // Blitzwing, Adaptive Assailant": {
+    "reason": "wording",
+    "note": "\"Life equal to the amount of life that player lost this turn\" is the same number as \"life equal to the life that player lost this turn\".",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
+  },
+  "Ratchet, Field Medic // Ratchet, Rescue Racer": {
+    "reason": "wording",
+    "note": "The renderer says \"die\" for artifacts put into a graveyard from the battlefield, which is the same event.",
+    "missing": [
+      "battlefield",
+      "graveyard"
+    ],
+    "extra": [
+      "die"
+    ]
+  },
+  "Soundwave, Sonic Spy // Soundwave, Superior Captain": {
+    "reason": "wording",
+    "note": "\"The amount of damage those creatures dealt to that player\" is \"the damage dealt\" by the creature tokens of the trigger, and \"that player's graveyard\" is \"their graveyard\".",
+    "missing": [],
+    "extra": [
+      "amount"
+    ]
   }
 }

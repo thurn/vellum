@@ -14,6 +14,7 @@ const fn needs_source(effect: &Effect) -> bool {
             | Effect::DealDamageUnpreventable { .. }
             | Effect::Keyword(
                 crate::KeywordEffect::DestroyThenDamageByPower { .. }
+                    | crate::KeywordEffect::ExcessToController { .. }
                     | crate::KeywordEffect::Champion { .. }
                     | crate::KeywordEffect::ExileOnResolve(_),
             )
@@ -73,7 +74,10 @@ impl Source {
                     Effect::DealDamage { .. }
                         | Effect::DealDamageExcess { .. }
                         | Effect::DealDamageUnpreventable { .. }
-                        | Effect::Keyword(crate::KeywordEffect::DestroyThenDamageByPower { .. })
+                        | Effect::Keyword(
+                            crate::KeywordEffect::DestroyThenDamageByPower { .. }
+                                | crate::KeywordEffect::ExcessToController { .. }
+                        )
                         | Effect::DealDamageSplit { .. }
                         | Effect::DamageTargetAndCreatures { .. }
                         | Effect::DealDamageToPlayerOrPlaneswalker { .. }

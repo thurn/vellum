@@ -162,6 +162,12 @@ impl Ctx {
         {
             return clause;
         }
+        // "Loses life equal to ... If no life is lost this way, convert this".
+        if condition == Condition::Not(&Condition::Did)
+            && matches!(previous, Some(Effect::LoseLife { .. }))
+        {
+            return "no life is lost this way".to_owned();
+        }
         // The instruction before asked an opponent to guess.
         if condition == Condition::Did
             && matches!(
