@@ -23100,5 +23100,26 @@
       "\"'Hexproof' on a permanent means 'This permanent can't be the target ",
       "of spells or abilities your opponents control.'\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Jirina Kudro",
+    "scenario": "Jirina counts the commander cast that brought her",
+    "reason": [
+      "Forge's script creates its Human token (w_1_1_human), which is no ",
+      "Soldier, where the card creates a Human Soldier token, so no Human ",
+      "Soldier token is found."
+    ],
+    "code": "forge-gui/res/cardsfolder/j/jirina_kudro.txt#TrigToken",
+    "cr": [
+      "CR 111.3 (https://yawgatog.com/resources/magic-rules/#R1113): \"The ",
+      "spell or ability that creates a token may define the values of any ",
+      "number of characteristics for the token. This becomes the token's ",
+      "'text.' The characteristic values defined this way are functionally ",
+      "equivalent to the characteristic values that are printed on a card; ",
+      "for example, they define the token's copiable values. A token doesn't ",
+      "have any characteristics not defined by the spell or ability that ",
+      "created it.\""
+    ]
   }
 ]

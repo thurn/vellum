@@ -643,6 +643,30 @@
     "gap": "XMage gives the Pendant that the setup puts onto the battlefield to an opponent as it enters, so the player the scenario has activate it finds no such ability. Forge plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Pramikon, Sky Rampart",
+    "scenario": "generated 1: cast from hand",
+    "gap": "Forge asks Pramikon's left or right as a direction of its own, and the harness answers that question only for Vellum's choice of one of two effects, not for the word chosen as a permanent enters. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pramikon, Sky Rampart",
+    "scenario": "Pramikon's left is the next player",
+    "gap": "Forge asks Pramikon's left or right as a direction of its own, and the harness answers that question only for Vellum's choice of one of two effects, not for the word chosen as a permanent enters. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pramikon, Sky Rampart",
+    "scenario": "Pramikon's right is the previous player",
+    "gap": "Forge asks Pramikon's left or right as a direction of its own, and the harness answers that question only for Vellum's choice of one of two effects, not for the word chosen as a permanent enters. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Pramikon, Sky Rampart",
+    "scenario": "two Pramikons that disagree stop every attack",
+    "gap": "Forge asks Pramikon's left or right as a direction of its own, and the harness answers that question only for Vellum's choice of one of two effects, not for the word chosen as a permanent enters. XMage plays the scenario."
+  },
+  {
     "oracle": "xmage",
     "card": "Preferred Selection",
     "scenario": "generated 16: reach P0's upkeep before drawing on the battlefield",
