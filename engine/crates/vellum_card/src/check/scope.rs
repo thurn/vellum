@@ -658,8 +658,8 @@ const fn of_abilities(filter: Filter) -> bool {
     }
 }
 
-/// Whose an ability is, or what card types or supertypes its source has, or that its source is
-/// colorless or not a commander.
+/// Whose an ability is, or what card types or supertypes its source has or lacks, or that its
+/// source is colorless or not a commander.
 const fn of_one_ability_quality(filter: Filter) -> bool {
     matches!(
         filter,
@@ -667,7 +667,7 @@ const fn of_one_ability_quality(filter: Filter) -> bool {
             | Filter::Types(_)
             | Filter::Supertypes(_)
             | Filter::Colorless
-            | Filter::Not(&Filter::Commander)
+            | Filter::Not(&Filter::Commander | &Filter::Types(_))
     )
 }
 

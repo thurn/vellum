@@ -1,0 +1,60 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! You Look Upon the Tarrasque {4}{G}
+//! Instant
+//!
+//! Choose one —
+//! • Run and Hide — Prevent all combat damage that would be dealt to you and creatures you control
+//! this turn.
+//! • Gather Your Courage — Target creature gets +5/+5 and gains indestructible until end of turn.
+//! All creatures your opponents control able to block that creature this turn do so.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::YouLookUponTheTarrasque
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(
+            &prevent_damage(
+                Recipients::Both(Players::You, permanents(creature_you_control())),
+                Prevention::All,
+                None,
+                PreventSide::To,
+                true,
+            ),
+            &[],
+        )
+        .costed(ManaCost::NONE, Some("Run and Hide")),
+        Mode::new(
+            &sequence(&[
+                modify(
+                    target(),
+                    &[
+                        Modification::ModifyPt(Amount::Fixed(5), Amount::Fixed(5)),
+                        Modification::AddKeywords(Keywords::INDESTRUCTIBLE),
+                    ],
+                    Duration::EndOfTurn,
+                ),
+                change_rule(
+                    &RuleChange {
+                        players: Players::You,
+                        what: Governed::MustBlockBy {
+                            attackers: target(),
+                            blockers: &Filter::Whose(&Players::EachOpponent),
+                        },
+                        when: When::AsUsual,
+                    },
+                    Duration::EndOfTurn,
+                ),
+            ]),
+            &[TargetSpec::creature()],
+        )
+        .costed(ManaCost::NONE, Some("Gather Your Courage")),
+    ]))])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}

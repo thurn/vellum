@@ -42,6 +42,16 @@ pub(crate) fn milled<L: Layout>(
         match_built(s, t, &MatchedEvent::MillsBatch { player })?;
     }
     visit_kind(s, t, EventKind::Acted, &mut |s, trigger, of, words| {
+        // Once for each player whose mill included such a card (see CR 603.2c).
+        if trigger.is_of_some_cards_milled() {
+            for &(player, cards) in piles {
+                if !matching(s, t, trigger, of, (player, cards), words).is_empty() {
+                    let info = TriggerInfo::new(None, player, L::Count::ZERO);
+                    queue_batched_zone_trigger(s, t, of, info, words, Caused::Otherwise)?;
+                }
+            }
+            return Ok(());
+        }
         if !trigger.is_of_milled_cards() {
             return Ok(());
         }

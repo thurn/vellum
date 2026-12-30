@@ -132,11 +132,12 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }
             for_controller(rule, RuleKind::RequireBlock)
         }
-        // Of the attacker with the ability, of the one that the permanent with it is attached to, or
-        // of the one a trigger is about, for which an effect starts it. The filter is read of each
+        // Of the attacker with the ability, of the one that the permanent with it is attached to, of
+        // the one a trigger is about, for which an effect starts it, or of one an effect targets. The filter is read of each
         // creature as blockers are declared.
         Governed::MustBlockBy {
-            attackers: Objects::This | Objects::AttachedTo | Objects::TriggeredOn,
+            attackers:
+                Objects::This | Objects::AttachedTo | Objects::TriggeredOn | Objects::Target(_),
             blockers,
         } => {
             if !of_a_permanent(*blockers)

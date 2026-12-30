@@ -42,6 +42,9 @@ pub(super) fn ability_domain<L: Layout>(
             } else if let Filter::Types(types) = part {
                 // "From an enchantment source".
                 source_types(s, t, entry).intersects(types)
+            } else if let Filter::Not(&Filter::Types(types)) = part {
+                // "From a noncreature source". An artifact creature is a creature source.
+                !source_types(s, t, entry).intersects(types)
             } else if part == Filter::Colorless {
                 // "From a colorless source".
                 source_colors(s, t, entry).is_empty()

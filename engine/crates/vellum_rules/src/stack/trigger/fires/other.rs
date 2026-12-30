@@ -299,7 +299,9 @@ pub(super) fn fires_other<L: Layout>(
             let ClassifiedTrigger::MillsBatch = classified else {
                 return Ok(None);
             };
-            whose(player).then(|| info(None, player, L::Count::ZERO))
+            // One that names some cards is matched with the cards (`super::milled`).
+            (!trigger.is_of_some_cards_milled() && whose(player))
+                .then(|| info(None, player, L::Count::ZERO))
         }
         MatchedEvent::VotingFinished { votes } => {
             matches!(classified, ClassifiedTrigger::VotingFinished)
