@@ -195,6 +195,10 @@ pub(super) fn best_block<L: Layout>(
         .tracked
         .iter()
         .any(|(_, attacker)| attacker.exactly_one != 0);
+    // Whether it matters that a stack of like tokens is several creatures: one of them may have to
+    // block beside another.
+    let several =
+        board.has_alone_rule || (board.tracked.iter()).any(|(_, attacker)| attacker.wanted() > 1);
     // The requirements of `slot` to block each tracked attacker.
     let pairs_of = |slot: L::Slot| -> Vec<u32> {
         let mut counts = vec![0u32; board.tracked.len()];
@@ -213,7 +217,7 @@ pub(super) fn best_block<L: Layout>(
     // other tokens of a stack that the proposed blocker is one of come after it, as its company.
     let creatures = s.permanents_with_derived().flat_map(|(slot, derived)| {
         let is_extra = extra_block.is_some_and(|(blocker, _)| blocker == slot);
-        let tokens = if L::Multiplicity::SUPPORTED && board.has_alone_rule {
+        let tokens = if L::Multiplicity::SUPPORTED && several {
             board.tokens_for_company(s, slot)
         } else {
             1

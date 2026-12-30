@@ -124,8 +124,13 @@ fn said_to_choose<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, kind: Ru
 #[cold]
 #[inline(never)]
 fn attacker_chooses_since<L: Layout>(s: &State<L>, t: &GameTable, kind: RuleKind) -> Option<u16> {
+    let says_it = |id| matches!(t.rule(id).what, Governed::AttackerChoosesBlocks);
+    // A game with another card that names who chooses looks at no permanent.
+    if !t.rules_of(kind).iter().any(says_it) {
+        return None;
+    }
     makers(s, t, kind)
-        .filter(|&(_, id, _)| matches!(t.rule(id).what, Governed::AttackerChoosesBlocks))
+        .filter(|&(_, id, _)| says_it(id))
         .map(|(maker, _, _)| s.object(maker).timestamp())
         .max()
 }
