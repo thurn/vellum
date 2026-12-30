@@ -2,7 +2,7 @@
 //! card a cost is on, and its return to a hand or a library; and the cards opponents own that a cost puts from exile into their
 //! graveyards.
 
-use super::{Chosen, CostAction, CostPart, Ctx, Kind, Measure, Zone, number};
+use super::{Chosen, CostAction, CostPart, Ctx, Filter, Kind, Measure, Zone, number};
 
 /// "Exile the top ten cards of your library" ([`CostPart::ExileTop`]).
 pub(super) fn top(n: u8) -> String {
@@ -82,10 +82,12 @@ impl Ctx {
         format!("put {} on the bottom of its owner's library", self.this)
     }
 
-    /// "Put a card exiled with this creature into its owner's graveyard".
-    pub(super) fn exiled_with_this_put(&self) -> String {
+    /// "Put a card exiled with this creature into its owner's graveyard", or "a creature card".
+    pub(super) fn exiled_with_this_put(&mut self, filter: Filter) -> String {
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
         format!(
-            "put a card exiled with {} into its owner's graveyard",
+            "put {card} exiled with {} into its owner's graveyard",
             self.this
         )
     }

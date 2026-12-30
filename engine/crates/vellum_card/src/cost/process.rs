@@ -36,11 +36,18 @@ impl CostPart {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     pub const fn exiled_with_this_to_graveyard() -> CostPart {
+        CostPart::matching_exiled_with_this_to_graveyard(Filter::Any)
+    }
+
+    /// [`CostPart::exiled_with_this_to_graveyard`] of a card that `filter` accepts: "Put a creature
+    /// card exiled with Shelob into its owner's graveyard". The filter reads the card as it lies in
+    /// exile, so one that is face down there has no characteristics to accept (see CR 406.3).
+    pub const fn matching_exiled_with_this_to_graveyard(filter: Filter) -> CostPart {
         CostPart::Chosen(
             CostAction::PutExiledWithThis,
             Chosen {
                 zone: Zone::Exile,
-                filter: Filter::Any,
+                filter,
                 other: false,
                 measure: Measure::Count(1),
             },

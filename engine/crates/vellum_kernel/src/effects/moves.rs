@@ -56,6 +56,34 @@ pub enum MoveReplacement {
     /// (`vellum_card`'s `StackEffect::ExileOnResolveWith`). The rules read it as the spell
     /// resolves, as they do [`MoveReplacement::PlotAsResolves`].
     ExileWithCounterAsResolves(CounterKind),
+    /// An effect has the spell exiled with this many time counters on it as it resolves, and its
+    /// card then has suspend (`vellum_card`'s `StackEffect::SuspendAsResolves`). The rules read it
+    /// as the spell resolves, as they do [`MoveReplacement::PlotAsResolves`].
+    SuspendAsResolves(u8),
+}
+
+/// Where a spell goes instead because of the permission it was cast under
+/// ([`super::Permission::replacement`]): the one [`MoveReplacement`] of the same name, which starts
+/// as the spell is cast. The other replacements are of no permission, and leaving them out keeps a
+/// permission's entry of the store within its size.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CastReplacement {
+    /// [`MoveReplacement::ExileInsteadOfGraveyard`].
+    ExileInsteadOfGraveyard,
+    /// [`MoveReplacement::BottomInsteadOfGraveyard`].
+    BottomInsteadOfGraveyard,
+    /// [`MoveReplacement::Flashback`].
+    Flashback,
+}
+
+impl From<CastReplacement> for MoveReplacement {
+    fn from(replacement: CastReplacement) -> MoveReplacement {
+        match replacement {
+            CastReplacement::ExileInsteadOfGraveyard => MoveReplacement::ExileInsteadOfGraveyard,
+            CastReplacement::BottomInsteadOfGraveyard => MoveReplacement::BottomInsteadOfGraveyard,
+            CastReplacement::Flashback => MoveReplacement::Flashback,
+        }
+    }
 }
 
 impl<L: Layout> State<L> {
@@ -99,20 +127,26 @@ impl<L: Layout> State<L> {
         self.marked_by(spell, MoveReplacement::HandAsResolves)
     }
 
-    /// The card whose effect has `spell` exiled with a counter on it as it resolves
-    /// ([`MoveReplacement::ExileWithCounterAsResolves`]) and the kind of that counter, of the first
-    /// of several, or none.
+    /// Each effect that has `spell` exiled with counters on it as it resolves
+    /// ([`MoveReplacement::ExileWithCounterAsResolves`], [`MoveReplacement::SuspendAsResolves`]):
+    /// the card whose effect it is, and the replacement. With no replacement live on any object,
+    /// one AND.
     #[inline]
-    pub fn exiled_with_counter_as_resolves(
+    pub fn exiled_with_counters_as_resolves(
         &self,
         spell: ObjectRef<L>,
-    ) -> Option<(L::Card, CounterKind)> {
+    ) -> impl Iterator<Item = (L::Card, MoveReplacement)> {
         let affected = Affects::object(spell);
-        (self.effects.of(Kinds::MOVE).iter()).find_map(|e| {
-            if let Payload::Move(MoveReplacement::ExileWithCounterAsResolves(kind)) = e.payload
+        (self.effects.of(Kinds::MOVE).iter()).filter_map(move |e| {
+            if let Payload::Move(replacement) = e.payload
                 && e.affected == affected
+                && matches!(
+                    replacement,
+                    MoveReplacement::ExileWithCounterAsResolves(_)
+                        | MoveReplacement::SuspendAsResolves(_)
+                )
             {
-                Some((e.source, kind))
+                Some((e.source, replacement))
             } else {
                 None
             }

@@ -78,7 +78,7 @@ pub use damage::{DamageEffect, DamageEffectAt};
 pub use entry_choice::EntryCopy;
 use kinds::Kinds;
 pub use mana::ManaEffect;
-pub use moves::MoveReplacement;
+pub use moves::{CastReplacement, MoveReplacement};
 pub use next_draw::{NextDraw, NextDrawAt};
 pub use on::EffectsOn;
 pub use one_time::{OneTime, Skip};

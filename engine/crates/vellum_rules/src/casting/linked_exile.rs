@@ -73,7 +73,7 @@ pub(super) fn exiled<L: Layout>(
     let marked = spell.into();
     let another = another
         || s.returns_as_resolves(marked).is_some()
-        || s.exiled_with_counter_as_resolves(marked).is_some()
+        || s.exiled_with_counters_as_resolves(marked).next().is_some()
         || s.plots_as_resolves(marked).is_some()
         || s.to_hand_as_resolves(marked).is_some()
         || crate::replacement::redirects_resolved_spell(s, t, sink, spell)?;

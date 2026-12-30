@@ -19,6 +19,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     die_and_loyalty::BY_CARD,
     exile_return::BY_CARD,
     linked_spells::BY_CARD,
+    linked_windows::BY_CARD,
     stack_entries::BY_CARD,
     next_resolves::BY_CARD,
     first_cast_keywords::BY_CARD,

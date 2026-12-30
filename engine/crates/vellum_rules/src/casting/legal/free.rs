@@ -9,7 +9,7 @@ use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Free, State};
+use crate::state::{Free, Permitted, State};
 use crate::table::{Capability, GameTable};
 
 use super::super::costs::{From, option_sets};
@@ -118,6 +118,7 @@ pub(super) fn free_by_permission<L: Layout>(
 ) -> bool {
     from == From::Priority
         && (free_by_effect(s, t, player, slot, ix, face)
+            || start::limited_free(s, t, player, slot, ix).is_some()
             || t.can(Capability::CastsExiled) && exiled::gives_free(s, t, player, slot, face))
 }
 
@@ -163,6 +164,35 @@ pub(in crate::casting) fn relies_on_exiler<L: Layout>(
     let castable = start::permission(s, t, player, slot, face).is_some()
         || exiled::permits(s, t, player, slot, def_face, Castings::NONE);
     let free = ways::free_by_rule(s, t, player, slot, def_face)
-        || free_by_effect(s, t, player, slot, face, def_face);
+        || free_by_effect(s, t, player, slot, face, def_face)
+        || start::limited_free(s, t, player, slot, face).is_some();
     exiled::gives_free(s, t, player, slot, def_face) && !(castable && free)
+}
+
+/// The permission that a free cast of the card in `slot` as `face` is by, where `found` lets
+/// `player` cast it for its costs: the one for a few free casts ([`start::limited_free`]), which the
+/// cast then uses up, unless something with no such limit makes it free.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+pub(in crate::casting) fn permission_of_free_cast<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+    found: Permitted<L>,
+) -> Permitted<L> {
+    let def_face = s.copiable(slot).turned(t, face).face(t);
+    if found.terms.waives_mana_cost()
+        || found.terms.is_for_life()
+        || ways::free_by_rule(s, t, player, slot, def_face)
+        || free_by_effect(s, t, player, slot, face, def_face)
+    {
+        return found;
+    }
+    start::limited_free(s, t, player, slot, face).unwrap_or(found)
 }

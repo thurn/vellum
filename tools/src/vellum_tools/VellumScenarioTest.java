@@ -227,6 +227,8 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final String TAP_REFLECTED_MANA = "vellum:tapReflectedMana:";
     private static final String NORMAL_COST = "Cast with no";
     private static final String FREE_COST = "Cast without paying its mana cost";
+    /** How XMage's label of a permission to cast a card for nothing begins (`MageIdentifier`). */
+    private static final String FREE_PERMISSION = "Without paying manacost";
 
     protected void setDungeonRoomChoice(TestPlayer player, String room) {
         setChoice(player, DUNGEON_ROOM + room);
@@ -1173,6 +1175,19 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 }
                 if (castCost != null) {
                     Assert.fail("Cast cost " + wanted + " is missing from " + choice.getKeyChoices().values());
+                }
+            }
+            // Two effects let the player cast the card, one of them without paying its mana cost, as
+            // Court of Locthwain's do. The recorded cast says which of them it is by.
+            if (message.equals("Choose the permitting object") && choice.isKeyChoice()
+                    && !queuedAnswers(choice)) {
+                boolean free = FREE_COST.equals(castCost);
+                List<String> keys = choice.getKeyChoices().entrySet().stream()
+                        .filter(item -> item.getValue().startsWith(FREE_PERMISSION) == free)
+                        .map(Map.Entry::getKey).toList();
+                if (!keys.isEmpty() && keys.size() < choice.getKeyChoices().size()) {
+                    choice.setChoiceByKey(keys.get(0), false);
+                    return true;
                 }
             }
             if ((choice.isManaColorChoice() || "Pick a mana type".equals(message))

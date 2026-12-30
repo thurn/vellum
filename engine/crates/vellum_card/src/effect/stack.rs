@@ -75,6 +75,16 @@ pub enum StackEffect {
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     ExileOnResolveWith(Objects, CounterKind),
+    /// "Exile that card with N time counters on it instead of putting it into your graveyard as it
+    /// resolves. Then if the exiled card doesn't have suspend, it gains suspend." As
+    /// [`StackEffect::ExileOnResolveWith`] does, it replaces only where the spell goes as it
+    /// resolves ([CR 614.1a]), and a spell its ability's controller doesn't own is unaffected. The
+    /// card is suspended at once ([CR 702.62b]): "A card is “suspended” if it’s in the exile zone,
+    /// has suspend, and has a time counter on it." Gandalf of the Secret Fire.
+    ///
+    /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+    /// [CR 702.62b]: https://yawgatog.com/resources/magic-rules/#R70262b
+    SuspendAsResolves(Objects, u8),
     /// "You may exile that spell instead of putting it into its owner's graveyard as it resolves"
     /// ([CR 614.1a]): "Effects that use the word “instead” are replacement effects." As
     /// [`StackEffect::PlotAsResolves`] does, it replaces only where the spell goes as it resolves,

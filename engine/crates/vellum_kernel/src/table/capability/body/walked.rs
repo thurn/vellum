@@ -194,6 +194,7 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             vellum_card::StackEffect::PlotAsResolves(_)
             | vellum_card::StackEffect::ExileAndReturnAtEndStep(_)
             | vellum_card::StackEffect::ExileOnResolveWith(..)
+            | vellum_card::StackEffect::SuspendAsResolves(..)
             | vellum_card::StackEffect::MayExileLinkedAsResolves(_),
         )
         | Effect::Keyword(vellum_card::KeywordEffect::ExileOnResolve(_)) = instruction
@@ -205,6 +206,10 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             walked.set(walked.get() | Capability::AlternativeCostRule.bit());
         }
         if let Some((duration, terms)) = instruction.permitted_terms() {
+            if terms.free && terms.max_casts.is_some() {
+                // The free cast is offered beside one that another permission allows for its cost.
+                walked.set(walked.get() | Capability::AlternativeCostRule.bit());
+            }
             if terms.waterbends_mana_value {
                 // The spell's caster may tap artifacts and creatures for it (see CR 701.67a).
                 walked.set(walked.get() | Capability::PaysWithObjects.bit());

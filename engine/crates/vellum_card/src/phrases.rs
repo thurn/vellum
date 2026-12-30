@@ -749,3 +749,8 @@ pub const PLAY_TOP_OF_THEIR_LIBRARY: Effect = Effect::Sequence(&[
         duration: Duration::EndOfTurn,
     },
 ]);
+
+/// "That player" of "during each opponent's turn": the active player, if they are an opponent.
+/// Blightwing Bandit's "look at the top card of that player's library".
+pub const OPPONENT_WHOSE_TURN_IT_IS: Players =
+    Players::Who(&Players::EachOpponent, &Condition::TurnOf(Players::You));

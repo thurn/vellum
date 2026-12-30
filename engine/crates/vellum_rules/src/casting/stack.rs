@@ -107,9 +107,9 @@ pub(crate) fn finish_inset<L: Layout>(
         return exile_return::finish(s, t, sink, entry, spell);
     }
     if t.can(Capability::RemembersCast)
-        && let Some(kind) = counter_exile::applies(s, t, sink, entry, spell, true)?
+        && let Some(how) = counter_exile::applies(s, t, sink, entry, spell, true)?
     {
-        return counter_exile::finish(s, t, sink, spell, kind);
+        return counter_exile::finish(s, t, sink, spell, how);
     }
     if t.can(Capability::RemembersCast) && plotted_spell::applies(s, t, sink, entry, spell, true)? {
         return plotted_spell::finish(s, t, sink, entry, spell);
@@ -196,9 +196,9 @@ fn resolved_elsewhere<L: Layout>(
         return exile_return::finish(s, t, sink, entry, spell);
     }
     if let Some(spell) = s.spell(spell)
-        && let Some(kind) = counter_exile::applies(s, t, sink, entry, spell, another)?
+        && let Some(how) = counter_exile::applies(s, t, sink, entry, spell, another)?
     {
-        return counter_exile::finish(s, t, sink, spell, kind);
+        return counter_exile::finish(s, t, sink, spell, how);
     }
     if let Some(spell) = s.spell(spell)
         && plotted_spell::applies(s, t, sink, entry, spell, another)?

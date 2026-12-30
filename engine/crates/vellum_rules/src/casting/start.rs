@@ -29,8 +29,8 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Cause, StackIx};
 use crate::resolution::Resolution;
 use crate::state::{
-    Continuous, CostChange, Duration, Memo, MoveReplacement, ObjectRef, Pending, Permitted,
-    SpendAs, State,
+    CastReplacement, Continuous, CostChange, Duration, Memo, MoveReplacement, ObjectRef, Pending,
+    Permitted, SpendAs, State,
 };
 use crate::table::{Capability, GameTable};
 
@@ -43,6 +43,7 @@ use super::steps;
 mod any_number;
 mod increase;
 mod kind;
+mod limited_free;
 mod offered;
 mod paradigm;
 mod particular;
@@ -54,6 +55,7 @@ pub(crate) use permit_instruction::{permit_cards, permit_instruction};
 
 pub(crate) use any_number::{cast_any_number_of_kind_free, offer_any_number};
 pub(crate) use increase::increased_by_permission;
+pub(super) use limited_free::limited_free;
 pub(crate) use offered::{Offered, offer_play_free};
 pub(crate) use particular::harmonized;
 
@@ -694,14 +696,14 @@ fn begin_stated<L: Layout>(
     spell: Spell<L>,
     source: L::Card,
     spends: SpendAs,
-    replacement: Option<MoveReplacement>,
+    replacement: Option<CastReplacement>,
 ) -> Result<(), Full> {
     if let Some(change) = spends.change() {
         let cost = Continuous::Cost(spell, change);
         s.start_effect(source, cost, Duration::Indefinite)?;
     }
     if let Some(replacement) = replacement {
-        let goes = Continuous::Move(spell.into(), replacement);
+        let goes = Continuous::Move(spell.into(), replacement.into());
         s.start_effect(source, goes, Duration::Indefinite)?;
     }
     Ok(())

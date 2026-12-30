@@ -16,7 +16,7 @@ use crate::turn::Turn;
 
 #[cfg(doc)]
 use super::Continuous;
-use super::{CastLimit, CostChange, MoveReplacement};
+use super::{CastLimit, CastReplacement, CostChange};
 
 /// The generic mana a [`Permission`] has its player pay rather than the mana cost, and whether
 /// they may tap an artifact or creature rather than pay each of it.
@@ -265,7 +265,7 @@ pub struct Permission {
     pub faces: FacesPermitted,
     /// Where the spell goes instead as it leaves the stack: "If that spell would be put
     /// into your graveyard, exile it instead.", or flashback's own.
-    pub replacement: Option<MoveReplacement>,
+    pub replacement: Option<CastReplacement>,
     /// The turn during which this permission was granted, if it applies only on later turns.
     /// The first turn is number 1, and a type that says so keeps an entry of the store to its
     /// size ([`super::ContinuousEffect`]).
@@ -530,7 +530,7 @@ impl Permission {
     /// is an alternative cost, so no other can be chosen with it.
     #[inline]
     pub fn is_flashback(self) -> bool {
-        self.replacement == Some(MoveReplacement::Flashback)
+        self.replacement == Some(CastReplacement::Flashback)
     }
 }
 

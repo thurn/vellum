@@ -306,7 +306,7 @@ fn effects_end_with_their_duration_and_with_their_object() {
 }
 
 /// A permission for player 1 to cast the card, for {2} more.
-fn permission(replacement: Option<MoveReplacement>) -> Permission {
+fn permission(replacement: Option<CastReplacement>) -> Permission {
     Permission {
         spends: SpendAs::Itself,
         player: Seat::P1,
@@ -342,7 +342,7 @@ fn a_permission_to_cast_ends_with_its_turn_or_with_its_card() {
     let t = GameTable::new(Format::CONSTRUCTED, &ONE_CARD, [&[(1, "Test Card")], &[]]).unwrap();
     let mut s: State<Small> = State::empty(Profile::EXACT);
     let (this_turn, while_there) = (nth(&s, 1), nth(&s, 2));
-    let flashback = permission(Some(MoveReplacement::Flashback));
+    let flashback = permission(Some(CastReplacement::Flashback));
     let plain = permission(None);
     s.start_effect(
         CardIx::FIRST,
@@ -402,7 +402,7 @@ fn a_permission_to_cast_ends_with_its_turn_or_with_its_card() {
 fn a_permission_and_a_spells_terms_survive_small_to_large_and_back() {
     let mut small: State<Small> = State::empty(Profile::EXACT);
     let (card, spell) = (nth(&small, 4), nth(&small, 9));
-    let terms = permission(Some(MoveReplacement::ExileInsteadOfGraveyard));
+    let terms = permission(Some(CastReplacement::ExileInsteadOfGraveyard));
     small
         .start_effect(
             CardIx::from_index(3),
