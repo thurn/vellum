@@ -8,6 +8,7 @@
 //! II, III — Put a +1/+1 counter on each Warrior creature.
 //! IV — You may exile a nontoken creature you control. When you do, exile all Warriors.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

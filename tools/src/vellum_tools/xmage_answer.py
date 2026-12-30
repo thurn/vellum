@@ -33,6 +33,7 @@ from . import (
 from .additional_costs import replicate_taps
 from .xmage_choices import (
     named_choice,
+    lone_opponent_after_may,
     top_or_bottom_answered,
     xmage_color_set,
 )
@@ -759,6 +760,8 @@ def queue_answer(
                 if declines or unasked_no or unasked_yes or object_cost
                 else f"setChoice({who}, {yes});"
             )
+            seat = cast(int, action["player"])
+            lone_opponent_after_may(exporter, who, seat, resolving, what)
     elif kind == "X" and what == "Number":
         exporter.announced_x = cast(int, pick["n"])
         exporter.emit(x_answer(exporter, who, p, exporter.announced_x))

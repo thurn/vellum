@@ -7,6 +7,7 @@
 //! gets +2/+2 and is goaded."
 //! Whenever a goaded creature deals combat damage to one of your opponents, investigate.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::investigate;

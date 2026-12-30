@@ -153,8 +153,8 @@ fn started<L: Layout>(
 }
 
 /// The duration of a rule change that names a player found once, as the effect begins (see
-/// CR 611.2a): "until that player's next turn", and "for as long as they control it", "they"
-/// being whoever controls the source then (see CR 611.2b at `bound_source`). `None` if there is
+/// CR 611.2a): that of the player's next turn, and that of their control of the source, the
+/// player being whoever controls it then (see CR 611.2b at `bound_source`). `None` if there is
 /// no such player or source, so that nothing starts.
 fn of_who_it_names<L: Layout>(
     run: &mut Run<'_, '_, L>,
