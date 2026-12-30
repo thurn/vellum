@@ -17,8 +17,8 @@ use crate::hud::placement_scene::{Group, rect};
 /// web's dock shows the same way (`waitingLabel` in `ui/src/stage/PromptBar.tsx`).
 pub const OPPONENTS_TURN: &str = "Opponent's Turn";
 
-/// On the viewer's turn or with several opponents, name the player whose answer is needed.
-/// On the only opponent's turn the usual turn label already identifies them.
+/// Before the first turn, on the viewer's turn, or with several opponents, name the player
+/// whose answer is needed. On the only opponent's turn the usual turn label identifies them.
 #[must_use]
 pub(in crate::prompts::bar) fn waiting(input: &HudIn) -> Option<Element> {
     let view = input.view?;
@@ -33,7 +33,7 @@ pub(in crate::prompts::bar) fn waiting(input: &HudIn) -> Option<Element> {
         ));
     }
     if let Some(side) = view.waiting_for
-        && (view.turn.active != side || view.players.seats.len() > 2)
+        && (view.turn.number == 0 || view.turn.active != side || view.players.seats.len() > 2)
         && opponent_acts(view)
     {
         let waiting = Msg::hud_waiting_for(side.label());

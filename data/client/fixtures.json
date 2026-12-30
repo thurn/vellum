@@ -422,7 +422,22 @@
     {
       "name": "opening-commander-color",
       "board": "opening-commander-color",
-      "until": "first priority decision for seat 0"
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt color", "5 candidates"],
+      "clicks": ["entry 3"]
+    },
+    {
+      "name": "opening-commander-color-waiting",
+      "board": "opening-commander-color",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt color", "5 candidates"]
+    },
+    {
+      "name": "doctor-companion-tax",
+      "board": "doctor-companion-tax",
+      "until": "first yesNo decision for seat 0",
+      "where": ["prompt command-zone"],
+      "after": 1
     },
     {
       "name": "opening-serum-powder",

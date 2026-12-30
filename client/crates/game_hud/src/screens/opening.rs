@@ -131,8 +131,17 @@ pub(crate) fn choosing_start(input: &HudIn) -> bool {
 /// session's reply, and the hand then slid up again from below the window.
 #[must_use]
 pub fn shown(input: &HudIn) -> bool {
-    opening_view(input).is_some()
-        && input.view.is_none_or(in_opening)
+    opening_view(input).is_some_and(|view| {
+        // Once the starting player is known, keep the table visible while another seat
+        // answers a pregame question before the first deal, such as a commander's color.
+        let waiting_for_first_deal = view.turn.starting.is_some()
+            && view.waiting_for.is_some()
+            && view
+                .players
+                .sides()
+                .all(|(_, player)| player.hand_count == 0 && player.mulligans == 0);
+        !waiting_for_first_deal
+    }) && input.view.is_none_or(in_opening)
         && !input.prompt.is_some_and(asked_on_table)
 }
 

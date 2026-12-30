@@ -463,6 +463,13 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_act_subtitle(),
                 ..Said::default()
             },
+            Purpose::Color if self.does == Does::ChooseCommanderColor => Said {
+                subtitle: self.source.map_or_else(
+                    Msg::prompt_color_entry_unnamed,
+                    Msg::prompt_color_entry_named,
+                ),
+                ..Said::picks(Msg::prompt_color_entry_title())
+            },
             Purpose::Color if self.does == Does::ChooseColor => Said {
                 subtitle: Msg::prompt_color_entry_unnamed(),
                 ..Said::picks(Msg::prompt_color_entry_title())

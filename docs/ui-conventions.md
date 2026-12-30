@@ -3012,11 +3012,12 @@ recordings do not show them.
 - **Commander keywords.** Partner, partner with, choose a Background, Doctor's
   companion and friends forever are text only. No recording shows them in play.
 - **Commander tax.** A commander in the command zone whose next cast costs more
-  wears the extra mana as a label in the style of a copy's label, near the top
-  right of the card under its mana cost, such as "+2" after one cast. The label
-  is near the top because the foot of a card in the hand row lies below the
-  window's edge. Arena's Brawl has no commander tax: the commander's cost stays
-  as printed after every cast.
+  wears the extra mana as a label in the style of a copy's label, such as "+2"
+  after one cast. A commander with a chosen color also wears the usual color
+  label. On your cards these labels stand under the mana cost because the hand
+  row clips the foot. On an opponent's cards they stand at the foot, where they
+  stay visible below the top edge of the window. Arena's Brawl has no commander
+  tax: the commander's cost stays as printed after every cast.
 - **Compact formatting for large quantities.** Quantities below 10,000 are shown
   as exact integers. Larger values on battlefield pile badges, batched stack
   badges, power/toughness plaques, counter discs, life totals, life-change

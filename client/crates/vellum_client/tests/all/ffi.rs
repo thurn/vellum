@@ -5,6 +5,7 @@
 //! log is summarized when the app is suspended, since a phone's app never exits by itself.
 
 pub(super) mod app;
+mod commander;
 mod library_log;
 mod lobby_discovery;
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]

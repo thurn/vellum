@@ -26,7 +26,7 @@ use game_art::art::spinner;
 use game_art::badges::{GLYPHS, Label};
 use glam::{Affine3A, Quat, Vec2};
 use vellum_protocol::protocol::{
-    DesignationView, Facing, ObjectView, PaidCost, PlayerView, ZoneName,
+    DesignationView, Facing, ObjectView, PaidCost, PlayerView, Side, ZoneName,
 };
 
 use crate::faces::ListedFace;
@@ -405,11 +405,14 @@ impl Badges {
         (card, on): (Affine3A, &On),
         builder: &mut FrameBuilder,
     ) {
-        // The hand row clips the foot. Keep these labels under the mana cost.
-        let top = matches!(object.zone, ZoneName::Command | ZoneName::Hand);
+        // The viewer's hand row clips the foot. The opposite edge clips the top of an
+        // opponent's commander, so put its public color and tax on the visible edge.
+        let commander = object.zone == ZoneName::Command;
+        let top = object.zone == ZoneName::Hand || (commander && object.owner == Side::YOU);
+        let color = self.tags.color(object);
         if top {
             let mut offset = 0.0;
-            for line in self.tags.labels(object) {
+            for line in self.tags.labels(object).chain(color.filter(|_| commander)) {
                 self.top_label(line, &mut offset, (card, on), builder);
             }
         }
@@ -421,7 +424,11 @@ impl Badges {
         };
         let x = -corner.x + self.tuning().counter.left * self.em();
         let mut foot = tags::Foot::new(x, corner.x);
-        for line in self.tags.color(object).into_iter().chain(label) {
+        for line in color
+            .filter(|_| !commander || !top)
+            .into_iter()
+            .chain(label)
+        {
             self.foot_label(line, &mut foot, (card, on), builder);
         }
         if !top {
