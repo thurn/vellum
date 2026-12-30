@@ -499,6 +499,13 @@ fn place_floating_more(
         narrow::fit_dock_pair(slots, right - *dock_left, placed.width, dock, &mut more);
     }
     placed = narrow::fit(slots, slot, placed, &mut more, (buttons_only, width));
+    if prompt.is(Purpose::Attack) && matches!(prompt.body, ShapeBody::Mode { .. }) {
+        narrow::fit_attack_names(slots, &mut more, &mut placed);
+    }
+    // Later controls such as division steppers keep clear of this stack.
+    if let Some(scene) = slots.scene {
+        scene.register_prompt_stack(placed);
+    }
     more.anchor = Some(Anchor::Point(
         Vec2::new(placed.right(), placed.bottom()),
         Vec2::ONE,

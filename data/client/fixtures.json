@@ -521,6 +521,29 @@
       "until": "game over"
     },
     {
+      "name": "combat-band-defend",
+      "board": "combat-band-defend",
+      "until": "first damageDivision decision for seat 0"
+    },
+    {
+      "name": "combat-band-legends",
+      "board": "combat-band-legends",
+      "until": "first damageDivision decision for seat 0"
+    },
+    {
+      "name": "combat-band-loss",
+      "board": "combat-band-loss",
+      "stops": { "fullControl": true },
+      "until": "first attacker decision for seat 0"
+    },
+    {
+      "name": "combat-band-prevention",
+      "board": "combat-band-prevention",
+      "stops": { "fullControl": true },
+      "until": "first priority decision for seat 0",
+      "where": ["step postcombatMain"]
+    },
+    {
       "name": "combat-blockers",
       "board": "combat-blockers",
       "until": "first priority decision for seat 0",

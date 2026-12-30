@@ -111,11 +111,15 @@ impl Held {
             {
                 Shaped::Mode(Mode::open(purpose, decision))
             }
+            // Once a band attacks, keep offering individual attacks and Done even when
+            // nobody else can join. A fresh declaration would offer No Attacks despite
+            // the attackers the player has already committed.
             Shape::Declare
                 if d.is_some_and(|d| {
-                    options(d)
-                        .iter()
-                        .any(|opt| matches!(opt, Opt::Attack { band: Some(_), .. }))
+                    let formed = s.band_members().next().is_some();
+                    options(d).iter().any(
+                        |opt| matches!(opt, Opt::Attack { band, .. } if formed || band.is_some()),
+                    )
                 }) =>
             {
                 Shaped::Mode(Mode::open(purpose, decision))

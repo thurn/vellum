@@ -469,12 +469,29 @@ pub(super) fn fit(
     } else if buttons_only {
         more.style.max_width = Some(placed.width);
     }
-    let placed = stepper_piles.or(narrowed).unwrap_or(placed);
-    // The controls that a prompt places after these, such as a division's steppers, keep clear of them.
-    if let Some(scene) = slots.scene {
-        scene.register_prompt_stack(placed);
+    stepper_piles.or(narrowed).unwrap_or(placed)
+}
+
+/// Joining a band names two creatures. If their names still need more lines
+/// at the smallest allowed size, grow that button upward with the stack.
+pub(super) fn fit_attack_names(slots: &PromptSlots, more: &mut Element, bounds: &mut Rect) {
+    for button in &mut more.children {
+        let Some(label) = button.text.as_deref() else {
+            continue;
+        };
+        let [_, right, _, left] = button.style.padding;
+        let size = slots.text_points;
+        let lines = wrapped_lines(label, bounds.width - left - right, size, &slots.metrics);
+        let height = (lines as f32 * size * button.style.text.line_height).ceil();
+        if height > slots.dock.height {
+            let extra = height - slots.dock.height;
+            bounds.y -= extra;
+            bounds.height += extra;
+            button.style.height = Some(height);
+            button.style.text.size = size / slots.font_scale;
+            *button = std::mem::replace(button, holder()).line_clamp(lines as u16);
+        }
     }
-    placed
 }
 
 /// The box for stacked buttons that no place could keep clear of the table, so that they stand
