@@ -19,6 +19,13 @@ was not found and fixed in the same session. Newest first.
   of the two codes left in `Castings`, and nothing tied that limit to the number
   of cards a game holds. The number now has a byte of its own. Guard:
   `osteomancer_adept_shares_a_deck_with_other_cards_that_add_a_cost_to_a_cast`.
+- A static bonus counting what the defending player owns, such as "+X/+0, where
+  X is the number of lands defending player owns", passed the card checks once
+  bonuses could count for that player, and would have stopped the game as its
+  creature attacked: the layers read only who controls a permanent for that
+  player. No card says it. The card table now refuses it. Guard:
+  `a_bonus_counting_what_the_defending_player_owns_is_refused` in
+  `vellum_kernel`.
 
 - A search that reveals its cards and divides them, as Cultivate's, revealed
   only the card going to the hand, and did so after the other had entered the

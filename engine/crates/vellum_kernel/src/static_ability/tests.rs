@@ -387,6 +387,29 @@ fn an_amount_counts_by_a_keyword_unless_it_defines_a_characteristic() {
     assert_eq!(applied(&defines), Err(Unapplied::Amount));
 }
 
+/// The layers read who controls a permanent for "defending player", not who owns it.
+#[test]
+fn a_bonus_counting_what_the_defending_player_owns_is_refused() {
+    static THEY_CONTROL: Amount = Amount::Count(&Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Whose(&Players::DefendingPlayer),
+    });
+    static THEY_OWN: Amount = Amount::Count(&Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Owned(&Players::DefendingPlayer),
+    });
+    static NONE: Amount = Amount::Fixed(0);
+    static CONTROLLED: [Modification; 1] = [Modification::plus_pt_by(&THEY_CONTROL, &NONE)];
+    static OWNED: [Modification; 1] = [Modification::plus_pt_by(&THEY_OWN, &NONE)];
+    let of = |modifications: &'static [Modification]| LayerSpec {
+        affected: Objects::This,
+        condition: Some(Condition::Is(Objects::This, Filter::Attacking)),
+        modifications,
+    };
+    assert_eq!(applied(&of(&CONTROLLED)), Ok(()));
+    assert_eq!(applied(&of(&OWNED)), Err(Unapplied::Amount));
+}
+
 /// A static ability has no resolution, so nothing was done before it, nothing was
 /// targeted and no X was announced.
 #[test]

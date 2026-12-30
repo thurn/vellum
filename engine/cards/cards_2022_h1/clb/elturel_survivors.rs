@@ -47,12 +47,7 @@ pub mod scenarios {
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(SURVIVORS),
-                ME.answers(
-                    DecisionKind::AttackTarget,
-                    Pick::Player {
-                        player: P2,
-                    },
-                ),
+                ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P2 }),
                 ME.pt(SURVIVORS, 3, 4),
                 // Myriad offers a copy attacking the other opponent, whose five lands it counts.
                 Resolve,
