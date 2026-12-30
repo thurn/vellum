@@ -67,6 +67,8 @@ pub(in crate::ability) enum OfKind {
     /// Companion with a condition on the starting deck as a whole
     /// ([`Ability::companion_rule`]).
     CompanionRule(&'static super::super::companion::DeckRule),
+    /// Static abilities: a line that works only during a draft ([`Ability::drafting`]).
+    Drafting(&'static super::super::drafting::Drafting),
     /// An action from an opening hand ([`Ability::opening_hand`],
     /// [`Ability::any_time_you_could_mulligan`]). Its action is the ability's body and its condition
     /// the ability's condition, so that what reads or changes an ability's effect and condition

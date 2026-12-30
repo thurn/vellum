@@ -57,6 +57,7 @@ impl Filter {
             | Filter::ChosenNumberIs(_)
             | Filter::ColorWords(_)
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Colorless
             | Filter::Commander
             | Filter::DealtDamageThisTurn

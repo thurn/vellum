@@ -18,6 +18,7 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::OwnedByController
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers

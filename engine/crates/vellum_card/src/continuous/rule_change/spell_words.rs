@@ -56,6 +56,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

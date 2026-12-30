@@ -326,6 +326,8 @@ fn matches_printed(
         | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
+        // The setup notes these colors for a game's players, and this reads a card on its own.
+        | Filter::ColorNotedInDraft
         // A card that is no spell on the stack was not cast.
         | Filter::CastFrom(_)
         // A card that is no spell on the stack targets nothing.

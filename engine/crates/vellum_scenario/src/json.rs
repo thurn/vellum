@@ -257,6 +257,8 @@ struct PlayerSetupDef {
     command: &'static [&'static str],
     #[serde(skip_serializing_if = "no_color", serialize_with = "color_name")]
     commander_color: vellum_card::Colors,
+    #[serde(skip_serializing_if = "no_color", serialize_with = "color_name")]
+    draft_colors: vellum_card::Colors,
     #[serde(skip_serializing_if = "is_zero")]
     commander_casts: u8,
     #[serde(

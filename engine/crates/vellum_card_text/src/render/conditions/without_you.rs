@@ -22,6 +22,7 @@ pub(in crate::render) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

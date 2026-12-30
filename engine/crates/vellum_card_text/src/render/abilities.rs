@@ -117,6 +117,9 @@ impl Ctx {
         {
             return keyword;
         }
+        if let Some(text) = Ctx::drafting(ability) {
+            return text;
+        }
         if let Some(companion) = self.companion(ability) {
             return companion;
         }

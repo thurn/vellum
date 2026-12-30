@@ -405,6 +405,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Whose(_)

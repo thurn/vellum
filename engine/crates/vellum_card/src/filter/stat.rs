@@ -245,6 +245,7 @@ impl Filter {
             | Filter::ColorWords(_)
             | Filter::Colorless
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -677,6 +678,7 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController

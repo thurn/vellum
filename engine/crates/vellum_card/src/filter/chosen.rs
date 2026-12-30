@@ -58,6 +58,7 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -244,6 +245,7 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -432,6 +434,7 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -623,6 +626,7 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers

@@ -93,6 +93,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
@@ -326,6 +327,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::SharesColorWithLastSpellCast
         | Filter::SharesColorWithActivationMana
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking

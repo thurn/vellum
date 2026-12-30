@@ -413,6 +413,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
@@ -636,6 +637,7 @@ fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::NameFirstPrintedIn(_)

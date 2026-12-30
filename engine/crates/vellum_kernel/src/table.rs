@@ -29,6 +29,7 @@ mod capability;
 mod cards;
 mod counted_mana;
 mod deck_colors;
+mod draft;
 mod dungeons;
 mod face_facts;
 mod goals;
@@ -290,6 +291,8 @@ pub struct GameTable {
     resolved_names: Vec<&'static str>,
     /// The protections that stored effects name by number ([`GameTable::protection`]).
     protections: Vec<vellum_card::Protection>,
+    /// [`GameTable::noted_draft_colors`].
+    draft_colors: [vellum_card::Colors; Seat::MAX],
     /// The players' win goals and each card's relevance to them ([`GameTable::has_win_goal`]).
     goals: goals::Goals,
 }
@@ -620,6 +623,7 @@ impl GameTable {
             kept_by,
             resolved_names,
             protections,
+            draft_colors: Default::default(),
             goals: goals::Goals::default(),
         };
         let shortcut_wins = goals::shortcut_wins(table.shortcuts());

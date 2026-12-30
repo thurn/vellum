@@ -69,6 +69,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
+            | Filter::ColorNotedInDraft
             | Filter::Owned(_)
             | Filter::OwnedByController
             | Filter::Attacking

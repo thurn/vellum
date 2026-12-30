@@ -564,6 +564,15 @@ fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format
             color.to_uppercase()
         );
     }
+    if player.draft_colors != vellum_card::Colors::NONE {
+        let colors = vellum_card::naming::colors(player.draft_colors);
+        let colors: Vec<String> = (colors.iter())
+            .map(|color| format!("Colors::{}", color.to_uppercase()))
+            .collect();
+        let (first, rest) = colors.split_first().expect("a color is noted");
+        let rest = (rest.iter()).fold(String::new(), |all, color| all + ".union(" + color + ")");
+        let _ = writeln!(text, "    .noted_draft_colors(P{p}, {first}{rest})");
+    }
     if player.commander_casts > 0 {
         let _ = writeln!(
             text,

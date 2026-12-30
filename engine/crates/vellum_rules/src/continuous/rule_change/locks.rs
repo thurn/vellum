@@ -552,6 +552,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::SharesColorWithLastSpellCast
         | Filter::SharesColorWithActivationMana
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Tapped
         | Filter::EnteredThisTurn
         | Filter::CameUnderControlThisTurn

@@ -47,6 +47,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

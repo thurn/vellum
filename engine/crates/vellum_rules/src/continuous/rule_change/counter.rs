@@ -180,6 +180,7 @@ fn matches_spell<L: Layout>(
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::ColorCount(_)
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)

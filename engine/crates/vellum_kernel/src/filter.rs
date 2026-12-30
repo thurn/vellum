@@ -214,6 +214,7 @@ impl Evaluate for Filter {
             // card with devoid is colorless wherever it is.
             Filter::Colorless => s.colors(t, slot).is_empty(),
             Filter::Colored => !s.colors(t, slot).is_empty(),
+            Filter::ColorNotedInDraft => s.colors(t, slot).intersects(t.noted_draft_colors(you)),
             // See CR 105.2b: "A multicolored object is two or more of the five colors."
             Filter::Multicolored => s.colors(t, slot).is_multicolored(),
             // See CR 105.2a, see CR 105.2b: exact count of colors.

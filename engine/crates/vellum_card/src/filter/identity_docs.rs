@@ -2,6 +2,13 @@
 //! is, its name, types and abilities, one section for each variant. The module holds no code: the
 //! variants' doc comments link here so that the enum stays short.
 //!
+//! # `ColorNotedInDraft` {#noted-in-draft}
+//!
+//! One or more of the colors chosen as "you" drafted cards of the source's name (Regicide),
+//! which the game's setup notes for each player. A game with no draft notes none, so no object
+//! passes: a Regicide then has no legal target and can't be cast. A colorless object passes in
+//! no game.
+//!
 //! # `Whose`
 //!
 //! Controlled by (on the battlefield or stack) or owned by (elsewhere) one of these players,

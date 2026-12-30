@@ -170,6 +170,7 @@ impl Ability {
             | OfKind::Firebending
             | OfKind::Companion(_)
             | OfKind::CompanionRule(_)
+            | OfKind::Drafting(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck
             | OfKind::UpToInDeck(_)

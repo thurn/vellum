@@ -193,6 +193,7 @@ impl Ability {
         match self.of_kind {
             OfKind::Companion(condition) => Some(condition),
             OfKind::CompanionRule(_)
+            | OfKind::Drafting(_)
             | OfKind::OpeningHand(_)
             | OfKind::Commander(_)
             | OfKind::AnyNumberInDeck

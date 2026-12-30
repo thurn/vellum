@@ -59,6 +59,7 @@ pub(super) fn passes<L: Layout>(
         Filter::SharesColorWithLibraryTop => s.shares_color_with_library_top(t, d.colors, by.you),
         Filter::SharesMostCommonColor => d.colors.intersects(counts::most_common_colors(s)),
         Filter::Colored => !d.colors.is_empty(),
+        Filter::ColorNotedInDraft => d.colors.intersects(t.noted_draft_colors(by.you)),
         Filter::SharesColorWithObjects(vellum_card::Objects::AttachedTo)
         | Filter::SharesCreatureTypeWithObjects(vellum_card::Objects::AttachedTo) => {
             shares_with_host(s, t, filter, d, by)
@@ -647,6 +648,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesMostCommonColor
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Chosen(ChosenKind::Color) => Characteristics::COLORS,

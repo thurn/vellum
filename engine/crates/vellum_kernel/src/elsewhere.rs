@@ -249,6 +249,7 @@ fn names_no_source(filter: &Filter) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Multicolored
         | Filter::Token
         | Filter::Tapped

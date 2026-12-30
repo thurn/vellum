@@ -427,6 +427,7 @@ pub(super) fn combined<L: Layout>(
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
+        | Filter::ColorNotedInDraft
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Whose(_)
