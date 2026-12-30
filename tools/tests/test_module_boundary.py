@@ -202,6 +202,7 @@ def test_gate_checks_new_registration(
     commit(root, f"Adapts-Modules: {adapted}: register a new mode")
 
     calls: list[list[str]] = []
+    module_dir: Path = root / "modules"
 
     def spy(
         args: list[str], cwd: Path, env: dict[str, str]
@@ -210,7 +211,7 @@ def test_gate_checks_new_registration(
         output = "test result: ok. 1 passed;"
         if "--all-targets" in args:
             module_id = args[-1].split("_")[2]
-            artifact = root / f"modules/{module_id}/rules/Cargo.toml"
+            artifact = module_dir / module_id / "rules/Cargo.toml"
             output = (
                 json.dumps(
                     {"reason": "compiler-artifact", "manifest_path": str(artifact)}
