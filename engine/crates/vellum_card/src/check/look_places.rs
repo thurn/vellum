@@ -353,9 +353,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
                 ..
             }),
             rest,
-        ) if !*up_to || *top > 0 || !matches!(rest, LibraryRest::Bottom(_)) => {
-            Err(Malformed::Dig)
-        }
+        ) if !*up_to || *top > 0 || !matches!(rest, LibraryRest::Bottom(_)) => Err(Malformed::Dig),
         // The cards are revealed as they are chosen, and wait for the rest to leave.
         (
             Taken::Choose(Choose {

@@ -313,9 +313,23 @@ def flush_look_take(exporter: Exporter, stopped: bool = False) -> None:
                 return
     if cards:
         queue_take(exporter, who, cards, command)
-    if not cards or (stopped and command == "setChoice"):
+    ran_out = fell_short_of_count(exporter.cards, last_source or "", len(cards))
+    if not cards or ((stopped or ran_out) and command == "setChoice"):
         skip = "CHOICE_SKIP" if command == "setChoice" else "TARGET_SKIP"
         exporter.emit(f"{command}({who}, TestPlayer.{skip});")
+
+
+def fell_short_of_count(cards: Cards, source: str, picked: int) -> bool:
+    """Whether a pick under a total read in the game (`Taken::ChooseRevealedTotal`) ended with
+    fewer cards than its count. Vellum ends it when nothing else fits, and XMage asks again.
+    """
+    dig = cards.instruction(source, "Dig")
+    take = None if dig is None else dig.get("take")
+    return (
+        isinstance(take, dict)
+        and isinstance(take.get("total"), str)
+        and picked < cast(int, take["count"])
+    )
 
 
 def exiles_one_looked_at(cards: Cards, source: str) -> bool:

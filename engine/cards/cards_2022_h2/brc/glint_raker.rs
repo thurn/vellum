@@ -35,7 +35,7 @@ pub static CARD: CardDef = Printed::GlintRaker
             effect: &Effect::Dig {
                 player: Players::You,
                 library: None,
-                look: Amount::ThatMany,
+                look: Amount::Carried,
                 take: Taken::ChooseRevealed(&Choose {
                     count: 1,
                     up_to: false,
