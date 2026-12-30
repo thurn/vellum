@@ -109,5 +109,13 @@ pub mod scenarios {
                 ME.has(Zone::Hand, Card::Plains, 1),
                 ME.controls(Card::Plains, 0),
             ]),
+        searches("the Scholar's own counter pays when it is the only one")
+            .permanents(P1, &[Permanent::new(Card::Forest)])
+            .actions(&[
+                ME.activates(SCHOLAR, 1),
+                Resolve,
+                ME.picks_up_to(Card::Plains),
+                ME.yes(),
+            ]),
     ];
 }

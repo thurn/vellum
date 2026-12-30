@@ -82,5 +82,30 @@ pub mod scenarios {
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(19),
             ]),
+        Scenario::new("a blocked creature stays blocked after Predatory Focus is declined")
+            .battlefield(
+                P0,
+                &[
+                    Prop::Vanilla,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .battlefield(P1, &[Prop::GreenCreature])
+            .hand(P0, &[FOCUS])
+            .actions(&[
+                ME.casts(FOCUS),
+                Resolve,
+                ME.no(),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Prop::Vanilla),
+                THEM.chooses(DecisionKind::Blocker, Prop::GreenCreature),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+            ]),
     ];
 }

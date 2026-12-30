@@ -81,5 +81,15 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, Prop::GreenCreature, 1),
                 ME.has(Zone::Graveyard, CONTROL, 1),
             ]),
+        // No card in the graveyard can be a target, so there is no mode to choose.
+        Scenario::new("The spell can be cast with an empty graveyard")
+            .battlefield(P0, &[Card::Forest, Card::Forest])
+            .hand(P0, &[CONTROL])
+            .actions(&[
+                ME.casts(CONTROL),
+                stack(1),
+                Resolve,
+                ME.has(Zone::Graveyard, CONTROL, 1),
+            ]),
     ];
 }

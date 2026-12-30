@@ -490,6 +490,8 @@ public final class VellumForgeHarness {
         int advanceDecider = -1;
         // Why Forge may be unable to pay for the spell or ability being played, or null.
         String paymentDoubt;
+        /** The turn in which each seat declined to assign combat damage as though unblocked. */
+        final Map<Integer, Integer> declinedUnblocked = new java.util.HashMap<>();
         // Where the last priority pass of the scenario was taken.
         int passTurn = -1;
         PhaseType passPhase;
@@ -1175,12 +1177,31 @@ public final class VellumForgeHarness {
                 boolean may = kind.equals("YesNo") && purpose.equals("may") && pick.equals("Yes");
                 boolean done = kind.equals("ManaPayment") && pick.equals("Done")
                         && Set.of("convoke", "improvise", "waterbend").contains(purpose);
-                if (!may && !done) {
+                // "Choose up to two" with no legal mode: Forge asks nothing.
+                boolean noModes = kind.equals("Mode") && purpose.equals("modes") && pick.equals("Pass");
+                // "You may have creatures you control assign their combat damage as though they
+                // weren't blocked": Vellum asks as the spell resolves, and Forge as each
+                // blocked creature deals its damage, so remember the no until then.
+                boolean declinesUnblocked = kind.equals("YesNo") && purpose.equals("may") && pick.equals("No")
+                        && offersAsUnblocked(step.get("player").getAsInt());
+                if (declinesUnblocked) {
+                    declinedUnblocked.put(step.get("player").getAsInt(), game.getPhaseHandler().getTurn());
+                }
+                if (!may && !done && !noModes && !declinesUnblocked) {
                     return;
                 }
                 notes.add("Forge never asked: " + step);
                 steps.remove(i--);
             }
+        }
+
+        /** Whether a resolved spell lets the player at `seat` assign combat damage as though unblocked. */
+        boolean offersAsUnblocked(int seat) {
+            return game.getCardsIn(ZoneType.Command).stream()
+                    .filter(card -> seat(card.getController()) == seat)
+                    .flatMap(card -> card.getStaticAbilities().stream())
+                    .anyMatch(ability -> ability.hasParam("Optional")
+                            && ability.getParamOrDefault("Mode", "").contains("AssignCombatDamageAsUnblocked"));
         }
 
         /**
@@ -1278,6 +1299,28 @@ public final class VellumForgeHarness {
                 return steps.get(next++).getAsJsonObject("pick");
             }
             return null;
+        }
+
+        /**
+         * How many times `player` repeats a process. Forge asks for the number once, and Vellum
+         * asks after each time whether to repeat it again, so the answers are taken out of the
+         * script.
+         */
+        int repetitions(Player player) {
+            checkAsserts();
+            mode = Mode.PLAY;
+            stopped = false;
+            int times = 0;
+            for (int i = next; i < steps.size(); i++) {
+                if (isAnswerFor(steps.get(i), player, "repeat")) {
+                    String pick = steps.remove(i--).getAsJsonObject("pick").get("pick").getAsString();
+                    if (!pick.equals("Yes")) {
+                        break;
+                    }
+                    times++;
+                }
+            }
+            return times;
         }
 
         /**
@@ -1520,7 +1563,7 @@ public final class VellumForgeHarness {
                     // priority that only passes in the steps before: pass here until Forge asks.
                     return null;
                 }
-                if ((purpose.equals("one-of") || purpose.equals("may")) && beforeScriptedPhase(head, phases)) {
+                if (Set.of("one-of", "may", "move").contains(purpose) && beforeScriptedPhase(head, phases)) {
                     // An end step or later turn can trigger a resolving choice. Vellum skipped
                     // the priorities before that choice, which Forge still needs to pass.
                     return null;
@@ -2448,7 +2491,15 @@ public final class VellumForgeHarness {
                     && ability.getPayCosts().getCostParts().stream()
                     .anyMatch(part -> (part instanceof CostRemoveAnyCounter || part instanceof CostRemoveCounter)
                             && !part.payCostFromSource() && "X".equals(part.getAmount()));
-            boolean hasCounters = raisesCounters || paysXCounters || step.has("remove-counters-among");
+            // With one permanent that has a counter, Vellum asks nothing about which gives it
+            // up, and the AI may keep it and not activate.
+            boolean oneSource = ability.getPayCosts() != null
+                    && ability.getPayCosts().getCostParts().stream()
+                    .anyMatch(part -> part instanceof CostRemoveAnyCounter && !part.payCostFromSource())
+                    && ability.getActivatingPlayer().getCardsIn(ZoneType.Battlefield).stream()
+                    .filter(card -> card.hasCounters()).count() == 1;
+            boolean hasCounters = raisesCounters || paysXCounters || oneSource
+                    || step.has("remove-counters-among");
             // `cast` has already scripted the exile an evoke or escape cost takes, and expects
             // its own picks to be used up.
             boolean hasExile = step.has("exile-cost") && exilePayment == null;
@@ -4880,8 +4931,11 @@ public final class VellumForgeHarness {
                 Card found = null;
                 // A card that makes mana from its owner's hand, as Simian Spirit Guide.
                 boolean inHand = known != null && known.has("hand");
+                // A source that removes a counter for mana, as Pentad Prism, can do so again
+                // and while tapped.
+                boolean untapped = known != null && known.has("untapped");
                 for (Card card : player.getCardsIn(inHand ? ZoneType.Hand : ZoneType.Battlefield)) {
-                    if (!card.isTapped() && !sources.contains(card) && Run.named(card, name)
+                    if ((untapped || !card.isTapped() && !sources.contains(card)) && Run.named(card, name)
                             && !card.getManaAbilities().isEmpty()) {
                         found = card;
                         break;
@@ -4923,7 +4977,13 @@ public final class VellumForgeHarness {
                     }
                     continue;
                 }
-                List<Map.Entry<SpellAbility, String>> options = manaOptions(card);
+                List<Map.Entry<SpellAbility, String>> options = new ArrayList<>(manaOptions(card));
+                // "{T}, Sacrifice X Goats: Add X mana of any one color" is not what a recorded
+                // tap of one mana used, and with no Goats it makes nothing.
+                if (recorded == null) {
+                    options.removeIf(option -> option.getKey().getPayCosts().getCostParts().stream()
+                            .anyMatch(part -> part instanceof CostSacrifice && "X".equals(part.getAmount())));
+                }
                 if (options.isEmpty()) {
                     throw new StepFailed("Forge has no free mana ability on " + card);
                 }
@@ -5979,6 +6039,11 @@ public final class VellumForgeHarness {
         @Override
         public boolean confirmStaticApplication(Card hostCard, PlayerActionConfirmMode mode, String message, String logic) {
             if (mode == PlayerActionConfirmMode.AlternativeDamageAssignment
+                    && Integer.valueOf(getGame().getPhaseHandler().getTurn())
+                            .equals(run.declinedUnblocked.get(run.seat(player)))) {
+                return false;
+            }
+            if (mode == PlayerActionConfirmMode.AlternativeDamageAssignment
                     && run.isAnswerFor(run.peekPastAsserts(), player, "assign-as-unblocked")) {
                 return yes(YES_NO, "assign " + hostCard + "'s damage as though it weren't blocked", false);
             }
@@ -5991,6 +6056,12 @@ public final class VellumForgeHarness {
 
         @Override
         public boolean confirmAction(SpellAbility sa, PlayerActionConfirmMode mode, String message, List<String> options, Card cardToShow, Map<String, Object> params) {
+            // "Draw up to four cards": the AI declines to draw at all from a short library, where
+            // the script says how many.
+            if (sa != null && sa.getApi() == ApiType.Draw && sa.hasParam("Upto")
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "choose-number")) {
+                return true;
+            }
             if (sa != null && mode == PlayerActionConfirmMode.ChangeZoneToAltDestination
                     && "Library".equals(sa.getParam("Destination"))
                     && "Library".equals(sa.getParam("DestinationAlternative"))) {
@@ -6650,6 +6721,10 @@ public final class VellumForgeHarness {
                 countedGraveyardPicks = picks == null ? List.of() : picks;
                 return countedGraveyardPicks.size();
             }
+            if (sa != null && sa.getApi() == ApiType.ChooseNumber
+                    && run.isAnswerFor(run.peekPastAsserts(), player, "repeat")) {
+                return run.repetitions(player);
+            }
             JsonObject chosen = run.takeFollowingFor(player, "choose-number");
             if (chosen == null && sa != null && sa.getApi() == ApiType.ChooseNumber && sa.hasParam("Secretly")) {
                 // "You and target opponent each secretly choose 1, 2, or 3": the number itself is
@@ -6979,6 +7054,16 @@ public final class VellumForgeHarness {
                     }
                     cost = cost.copy();
                     cost.getCostParts().set(0, run.new ScriptedSacrifice(sacrifice, picks));
+                }
+            }
+            // "Sacrifice it unless you exile a card from your graveyard": Forge's AI would choose
+            // the card, or keep it and lose the permanent.
+            if (cost.getCostParts().size() == 1 && cost.getCostParts().get(0) instanceof CostExile exile
+                    && !exile.payCostFromSource()) {
+                JsonObject card = run.takeFollowingFor(player, "choose");
+                if (card != null) {
+                    cost = cost.copy();
+                    cost.getCostParts().set(0, run.new ScriptedExile(exile, new ArrayDeque<>(List.of(card))));
                 }
             }
             CostPayment pay = new CostPayment(cost, sa);
