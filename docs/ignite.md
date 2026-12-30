@@ -398,7 +398,11 @@ The verbs an agent uses while working:
   rules, the packages with tests that mention each piece anywhere are listed. Of
   those packages, only the ones changed since the newest listing are built to be
   listed, and the result is not kept. `<family>:` and `<family>:*` list the
-  whole family, as does a name that no package could hold. Before this, a
+  whole family. A prefixed name that no package could hold, such as a test of
+  another workspace, a card's name or a package that does not exist, is refused
+  before anything is listed or built, unless a check of the newest listing
+  matches it. Listing the family whole to refuse it built every test program.
+  Before this, a
   prefixed name listed every package changed since the newest listing, which was
   most of the workspace once a tree moved to a newer base: in the 24 hours to
   10:30 AM Pacific on 2026-12-23, 176 builds that compiled the test programs of
