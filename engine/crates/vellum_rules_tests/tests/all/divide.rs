@@ -1,8 +1,8 @@
 //! Divided damage and distributed counters with a fixed or X total (CR 601.2c, CR 601.2d).
 
 use vellum_card::effect::build::{
-    deal_x_divided, distribute_among, distribute_counters, draw, exile, graveyard_of, lose_life,
-    permanents, sequence, target, you,
+    choosing_some, deal_x_divided, distribute_among, distribute_counters, draw, exile,
+    graveyard_of, lose_life, permanents, sequence, target, you,
 };
 use vellum_card::filter::stat::power_at_least;
 use vellum_card::{
@@ -104,6 +104,22 @@ const AMONG_UNTARGETED_FACE: Face = Face {
     ..Face::EMPTY
 };
 static AMONG_UNTARGETED: CardDef = card("Test Counters Among Untargeted", &AMONG_UNTARGETED_FACE);
+
+const AMONG_SOME_FACE: Face = Face {
+    types: Types::SORCERY,
+    has_mana_cost: true,
+    abilities: &[Ability::spell().effect(
+        &const {
+            choosing_some(distribute_among(
+                permanents(Filter::Types(Types::CREATURE)),
+                CounterKind::PlusOne,
+                3,
+            ))
+        },
+    )],
+    ..Face::EMPTY
+};
+static AMONG_SOME: CardDef = card("Test Counters Among Some", &AMONG_SOME_FACE);
 
 const ROLLING_THUNDER_FACE: Face = Face {
     types: Types::SORCERY,
@@ -388,6 +404,8 @@ fn counters_among_untargeted_creatures_can_skip_one_and_run_out() {
     g.pick(cast(spell));
     assert!(g.s.stack()[0].targets.is_empty());
     g.pass_both();
+    assert_eq!(g.decide().prompt.purpose, Purpose::May);
+    g.pick(Opt::Yes);
     let d = g.decide();
     assert_eq!(d.prompt.purpose, Purpose::DistributeCounters);
     let offered: Vec<_> = (0..d.len())
@@ -401,9 +419,23 @@ fn counters_among_untargeted_creatures_can_skip_one_and_run_out() {
     let spell = g.give(g.me, AMONG_UNTARGETED.name, Zone::Hand);
     g.pick(cast(spell));
     g.pass_both();
+    g.pick(Opt::Yes);
     g.pick(Opt::Number(3));
     assert_eq!(shares(&g), [3, 1, 2]);
     assert_eq!(g.decide().kind, DecisionKind::Priority);
+}
+
+/// "Among one, two, or three creatures" asks for the shares at once: none cannot be chosen.
+#[test]
+fn a_distribution_among_some_creatures_cannot_choose_none() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR_A, &AMONG_SOME]);
+    let deck: &Decklist = &[(40, LAND.name), (8, BEAR_A.name), (12, AMONG_SOME.name)];
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    let a = g.give(g.me, BEAR_A.name, Zone::Battlefield);
+    let spell = g.give(g.me, AMONG_SOME.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    assert_eq!(g.s.counters_of(a, CounterKind::PlusOne), 3);
 }
 
 #[test]

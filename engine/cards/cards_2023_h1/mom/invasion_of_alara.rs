@@ -55,7 +55,13 @@ pub static CARD: CardDef = card_with_shape(
                     Prompt::new(Purpose::Choose).most(1),
                 ),
                 create_copy(you(), those()),
-                distribute_among(permanents(creature_you_control()), CounterKind::PlusOne, 3),
+                const {
+                    choosing_some(distribute_among(
+                        permanents(creature_you_control()),
+                        CounterKind::PlusOne,
+                        3,
+                    ))
+                },
                 destroy(nth_target(1)),
             ]))]),
     ],

@@ -183,7 +183,8 @@ impl<L: Layout> Run<'_, '_, L> {
                 objects,
                 kind,
                 count,
-            } => counters::distribute::instruction(self, objects, kind, count)?,
+                some,
+            } => counters::distribute::instruction(self, objects, kind, count, some)?,
             Effect::DistributeCountersBy { .. } => counters::distribute::counted(self, effect)?,
             Effect::AddPlayerCounters {
                 player,

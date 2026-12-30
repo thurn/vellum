@@ -32,3 +32,24 @@ pub static CARD: CardDef = Printed::CrashingWave
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const WAVE: &str = Card::CrashingWave;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[Scenario::new("No stun counter need be put on any creature")
+            .hand(P0, &[WAVE])
+            .battlefield(P0, &[Card::Island, Card::Island, Card::Island])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.casts(WAVE),
+                ME.x(1),
+                ME.target_count(1),
+                Resolve,
+                ME.no(),
+                THEM.counters(Prop::GreenCreature, CounterKind::Stun, 0),
+            ])];
+}

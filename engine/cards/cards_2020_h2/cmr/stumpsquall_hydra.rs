@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::StumpsquallHydra
         ])),
         kind: CounterKind::PlusOne,
         count: Amount::X,
+        some: false,
     })])
     .card();
 

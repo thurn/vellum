@@ -25,12 +25,14 @@ pub(crate) fn counted<L: Layout>(
         objects,
         kind,
         count,
+        some,
     } = *effect
     else {
         return Ok(Outcome::NOTHING);
     };
     let count = run.scene().count_amount(count)?;
-    instruction(run, objects, kind, u8::try_from(count).unwrap_or(u8::MAX))
+    let count = u8::try_from(count).unwrap_or(u8::MAX);
+    instruction(run, objects, kind, count, some)
 }
 
 /// [`Effect::DistributeCounters`](vellum_card::Effect::DistributeCounters): "Distribute [count]
@@ -40,10 +42,10 @@ pub(crate) fn counted<L: Layout>(
 /// turn, and none is the share of one they do not choose. The last object gets what is left, and
 /// nothing is asked once none is. The outcome is the counters put.
 ///
-/// "Among it and any number of [others]" whose "it" is gone leaves only the others, of which
-/// none need be chosen (see [CR 107.1c]): "If a rule or ability instructs a player to choose
-/// 'any number,' that player may choose any positive number or zero." The controller is then
-/// asked first whether to distribute at all.
+/// None of the objects need be chosen (see [CR 107.1c]): "If a rule or ability instructs a player
+/// to choose 'any number,' that player may choose any positive number or zero." The controller is
+/// asked first whether to distribute at all, unless `some` of them must be chosen, or the
+/// instruction is "among it and any number of [others]" and its "it" is still there.
 ///
 /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
@@ -54,15 +56,17 @@ pub(crate) fn instruction<L: Layout>(
     objects: Objects,
     kind: CounterKind,
     count: u8,
+    some: bool,
 ) -> Result<Outcome<L>, Stop> {
     let named = run.scene().objects(objects);
-    let may_choose_none = matches!(
+    let among_it = matches!(
         objects,
         Objects::All {
             zone: Zone::Battlefield,
             filter: Filter::AnyOf(&[Filter::OneOf(&Objects::This), _]),
         }
-    ) && (named & run.scene().objects(Objects::This)).is_empty();
+    ) && !(named & run.scene().objects(Objects::This)).is_empty();
+    let may_choose_none = !some && !among_it;
     let (game, resolution) = run.resolving();
     let player = resolution.controller();
     // Tokens of one stack are recipients apart, and no more of them than there are counters

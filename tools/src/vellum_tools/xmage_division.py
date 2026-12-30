@@ -292,5 +292,10 @@ def resolving(exporter: Exporter, who: str, position: Position) -> None:
     for index in range(exporter.index + 1, len(exporter.actions)):
         if exporter.trace[index].kind == "Priority":
             break
-        if exporter.trace[index].purpose == distribution.PURPOSE:
+        if exporter.trace[index].purpose == distribution.PURPOSE or (
+            exporter.trace[index].purpose == "may"
+            and distribution.chooses_some(
+                exporter.cards, position.stack, exporter.actions[index]
+            )
+        ):
             exporter.taken.add(id(exporter.actions[index]))

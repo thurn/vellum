@@ -8,6 +8,27 @@ from typing import cast
 from .card_facts import Cards, Json
 
 PURPOSE = "distribute-counters"
+KINDS = ("DistributeCounters", "DistributeCountersBy")
+
+
+def _distribution(cards: Cards, stack: Sequence[Json]) -> Json | None:
+    """The distribution of counters that the top of `stack` does, if it does one."""
+    if not stack:
+        return None
+    name = cast(str, stack[-1]["name"])
+    return next((i for kind in KINDS if (i := cards.instruction(name, kind))), None)
+
+
+def chooses_some(cards: Cards, stack: Sequence[Json], action: Json) -> bool:
+    """Whether `action` says yes to Vellum's question of whether to distribute any counters
+    at all. An oracle asks only which permanents get them, so the shares answer it."""
+    found = _distribution(cards, stack)
+    return (
+        found is not None
+        and not found.get("may")
+        and action.get("action") == "Answer"
+        and cast(Json, action.get("pick", {})).get("pick") == "Yes"
+    )
 
 
 def shares(
@@ -19,10 +40,7 @@ def shares(
     Vellum asks for no share that has only one possible size, and an oracle asks for all of
     them, so the answers alone do not say how the counters were divided. The counters are put
     together after the last question, so they are in the first entry that has any."""
-    if (
-        not stack
-        or cards.instruction(cast(str, stack[-1]["name"]), "DistributeCounters") is None
-    ):
+    if _distribution(cards, stack) is None:
         return None
     for position in later:
         if put := cast("list[Json]", position.get("counters", [])):

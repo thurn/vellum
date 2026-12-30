@@ -83,7 +83,7 @@ from .forge_abilities import (
     pay_life_step,
     plot_selector,
 )
-from .distribution import add_shares, replays_share
+from .distribution import add_shares, chooses_some, replays_share
 from .forge_casting import (
     cast_cost,
     casting_option,
@@ -606,6 +606,7 @@ def export(
                 if (
                     splices_onto_cast(steps, action, purpose)
                     or replays_share(steps, purpose)
+                    or (purpose == "may" and chooses_some(described, stack, action))
                     or replays_move(steps, purpose)
                 ):
                     unchecked += 1
