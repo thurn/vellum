@@ -431,6 +431,7 @@ pub(super) fn has_flashback<L: Layout>(
     });
     printed
         || object.is_some_and(|object| flashback::paid(s, object.into()))
+        || card_at.is_some() && costs.pays_granted_flashback(t.keyed_grants())
         || card_at.is_some_and(|slot| {
             let player = (s.controller_or_owner(slot)).unwrap_or_else(|| s.turn().active());
             !(costs.paid(spell, t.keyed_grants())).any(vellum_card::CastingOption::from_graveyard)

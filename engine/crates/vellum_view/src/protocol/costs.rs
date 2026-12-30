@@ -90,6 +90,8 @@ pub(super) fn granted_flashback<L: Layout>(
     let permitted = obs
         .cast_permissions()
         .filter(|p| p.card.slot == slot && p.terms.player == obs.viewer() && p.terms.is_flashback())
+        // A cast for a cost with colored mana names that cost itself.
+        .filter(|p| !matches!(p.terms.status, vellum_card::PermitStatus::FlashbackFor(_)))
         .map(|p| {
             p.terms
                 .is_free()
@@ -100,10 +102,11 @@ pub(super) fn granted_flashback<L: Layout>(
         return Some(generic.unwrap_or(face.cost));
     }
     let cost = vellum_engine::granted_flashback(obs.shown(), t, obs.viewer(), slot)?;
-    Some(match cost {
-        FlashbackCost::ItsManaCost => face.cost,
-        FlashbackCost::Generic(n) => ManaCost::generic(n),
-    })
+    match cost {
+        FlashbackCost::ItsManaCost => Some(face.cost),
+        FlashbackCost::Generic(n) => Some(ManaCost::generic(n)),
+        FlashbackCost::Mana(_) => None,
+    }
 }
 
 /// `parts` joined by `join`, first to last, or None when there are none.

@@ -61,7 +61,9 @@ impl Ctx {
         let gains = if plural { "gain" } else { "gains" };
         let name = keyword.name();
         let whose = match keyword {
-            GraveyardKeyword::Flashback(cost @ FlashbackCost::Generic(_)) => {
+            GraveyardKeyword::Flashback(
+                cost @ (FlashbackCost::Generic(_) | FlashbackCost::Mana(_)),
+            ) => {
                 let flashback = lent::flashback(cost);
                 return vec![format!("{what} {gains} {flashback} until end of turn")];
             }
@@ -111,7 +113,10 @@ impl Ctx {
         let (
             &Effect::GainGraveyardCast {
                 objects,
-                keyword: GraveyardKeyword::Flashback(cost @ FlashbackCost::Generic(_)),
+                keyword:
+                    GraveyardKeyword::Flashback(
+                        cost @ (FlashbackCost::Generic(_) | FlashbackCost::Mana(_)),
+                    ),
             },
             Some(
                 instruction @ &Effect::GainGraveyardCast {

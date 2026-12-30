@@ -662,9 +662,12 @@ pub enum Modification {
 pub enum FlashbackCost {
     /// "The flashback cost is equal to that card's mana cost."
     ItsManaCost,
-    /// "Flashback {N}", a cost of generic mana, as Iroh, Grand Lotus's "flashback {1}": the
-    /// only fixed cost that effects of static abilities say.
+    /// "Flashback {N}", a cost of generic mana, as Iroh, Grand Lotus's "flashback {1}".
     Generic(u8),
+    /// "Flashback [cost]", a cost with colored mana, as The Fugitive Doctor's "flashback
+    /// {2}{R}{G}". A cast pays it as one of the game's [`crate::KeyedGrants`], so a card that also
+    /// has another flashback cost can be cast for either.
+    Mana(crate::ManaCost),
 }
 
 // Two amounts and their signs fit beside the tag in the room the other variants already

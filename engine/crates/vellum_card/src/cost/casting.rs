@@ -17,7 +17,8 @@ mod option;
 mod past_list;
 
 pub use granted::{
-    AddedBy, AddedGrant, GrantedKeyword, KeyedGrant, KeyedGrants, foretell_cost_for_less,
+    AddedBy, AddedGrant, GrantedKeyword, KeyedGrant, KeyedGrants, KeyedPlace,
+    foretell_cost_for_less,
 };
 pub use keyed::{CastWindow, CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 pub use kinds::{CastingKind, CastingKinds};

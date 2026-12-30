@@ -1,6 +1,7 @@
 //! What a permission to cast makes the card it is about ([`super::CastTerms`]).
 
 use crate::characteristics::Types;
+use crate::cost::KeyedPlace;
 use crate::effect::CastTerms;
 use crate::filter::Filter;
 use crate::words::ColorWords;
@@ -20,7 +21,6 @@ impl CastTerms {
 
 /// What a permission to cast makes the exiled card it is about: nothing more, plotted, foretold
 /// or warped. A card is one of these only while such a permission is on it.
-#[repr(u8)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum PermitStatus {
     #[default]
@@ -58,7 +58,16 @@ pub enum PermitStatus {
     /// ([`CastTerms::with_affinity`]), which the granting card names. Only a permission in the
     /// game has it: the terms a card writes leave the status [`PermitStatus::None`].
     WithAffinity,
+    /// A card in a graveyard that an effect gave flashback for a cost with colored mana
+    /// ([`crate::FlashbackCost::Mana`]): the one in this place among the game's
+    /// [`crate::KeyedGrants`]. A cast for it is a way of its own to cast the card, as harmonize is,
+    /// so nothing that looks for a permission to cast the card otherwise finds this one.
+    FlashbackFor(KeyedPlace),
 }
+
+/// A permission keeps its status in one byte, which the places of the game's costs share with the
+/// other statuses.
+const _: () = assert!(size_of::<PermitStatus>() == 1);
 
 impl PermitStatus {
     /// Whether the card is a foretold card, whatever gave it its foretell cost.

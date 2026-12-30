@@ -116,7 +116,10 @@ def resolve_cast_without_choice(
         card = cast(str, action["card"])
         face = cast(int, action["face"])
         chosen = spell_cast(
-            exporter.cards, card, face, before.supported_castings(action)
+            exporter.cards,
+            card,
+            face,
+            before.supported_castings(exporter.cards, action),
         )
         exporter.emit(
             f"resolveSpell({exporter.at(after)}, {who}, {java_string(chosen.name)});"

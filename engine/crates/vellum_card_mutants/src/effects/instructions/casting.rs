@@ -392,12 +392,21 @@ pub(super) fn graveyard_cast(
     if let GraveyardKeyword::Flashback(cost) = keyword {
         let (name, cost) = match cost {
             FlashbackCost::ItsManaCost => ("flashback {0}", FlashbackCost::Generic(0)),
-            FlashbackCost::Generic(_) => {
+            FlashbackCost::Generic(_) | FlashbackCost::Mana(_) => {
                 ("flashback for its mana cost", FlashbackCost::ItsManaCost)
             }
         };
-        let keyword = GraveyardKeyword::Flashback(cost);
-        add(Kind::Amount, name.to_owned(), gain(objects, keyword));
+        let flashback = GraveyardKeyword::Flashback(cost);
+        add(Kind::Amount, name.to_owned(), gain(objects, flashback));
+    }
+    if let GraveyardKeyword::Flashback(FlashbackCost::Mana(cost)) = keyword {
+        let more = FlashbackCost::Mana(ManaCost {
+            generic: cost.generic + 1,
+            ..cost
+        });
+        let keyword = GraveyardKeyword::Flashback(more);
+        let name = "flashback for {1} more".to_owned();
+        add(Kind::Amount, name, gain(objects, keyword));
     }
 }
 

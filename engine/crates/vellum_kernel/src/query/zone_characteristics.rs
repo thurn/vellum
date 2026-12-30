@@ -478,7 +478,8 @@ impl<L: Layout> State<L> {
         Some((reach, n))
     }
 
-    /// The first effect that gives this graveyard card flashback now, and the flashback cost
+    /// The last effect that gives this graveyard card flashback now for a cost that `accepts`, and
+    /// that cost
     /// (see [CR 702.34a]): "It represents two static abilities: one that functions while the card
     /// is in a player’s graveyard and another that functions while the card is on the stack."
     /// Read as [`State::retrace_from`] is, with the effect's condition, as Iroh, Grand Lotus's
@@ -491,8 +492,9 @@ impl<L: Layout> State<L> {
         &self,
         t: &GameTable,
         card: CardIn<Graveyard, L>,
+        accepts: &dyn Fn(FlashbackCost) -> bool,
     ) -> Option<(Reach<L>, FlashbackCost)> {
-        let grants = |m| matches!(m, Modification::GrantFlashback { .. });
+        let grants = |m| matches!(m, Modification::GrantFlashback { cost } if accepts(cost));
         let reach = self.granted_from(t, card.slot(), grants)?;
         let part = self.reach_spec(t, reach).modifications[usize::from(reach.part)];
         let Modification::GrantFlashback { cost } = part else {

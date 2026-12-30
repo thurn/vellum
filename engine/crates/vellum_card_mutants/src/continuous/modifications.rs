@@ -106,6 +106,10 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
             let other = match cost {
                 FlashbackCost::ItsManaCost => FlashbackCost::Generic(0),
                 FlashbackCost::Generic(n) => FlashbackCost::Generic(n + 1),
+                FlashbackCost::Mana(cost) => FlashbackCost::Mana(ManaCost {
+                    generic: cost.generic + 1,
+                    ..cost
+                }),
             };
             add(M::GrantFlashback { cost: other });
         }

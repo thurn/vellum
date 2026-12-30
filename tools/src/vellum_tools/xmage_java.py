@@ -741,6 +741,9 @@ def spell_cast(cards: Cards, card: str, face: int, costs: int) -> SpellCast:
         if keyword in UNNAMED or keyword in IN_THE_COST_MENU:
             # The regular spell ability opens XMage's alternative-cost menu (`cast_choices`).
             return SpellCast(name, name, face, costs)
+        if keyword == "Flashback":
+            # `xmage_exile.own_ability_cast` activates the ability that casts it instead.
+            return SpellCast(name, name, face, 0)
         if keyword not in SPELL_SUFFIX:
             raise Unsupported(f"casting {card} for a given {keyword} cost")
         return SpellCast(name + SPELL_SUFFIX[keyword], name, face, 0)

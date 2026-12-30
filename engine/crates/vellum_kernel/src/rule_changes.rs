@@ -153,13 +153,14 @@ impl RuleChanges {
 
     /// Registers in the game's keyed grants the jump-start and the beam me up that `ability` gives
     /// cards in a graveyard ([`vellum_card::Modification::GrantJumpStart`],
-    /// [`vellum_card::Modification::GrantBeamMeUp`]), and the miracle it gives cards in a hand
-    /// ([`vellum_card::Modification::GrantMiracle`]).
+    /// [`vellum_card::Modification::GrantBeamMeUp`]), the flashback for a cost with colored mana
+    /// it gives them ([`vellum_card::FlashbackCost::Mana`]), and the miracle it gives cards in a
+    /// hand ([`vellum_card::Modification::GrantMiracle`]).
     pub(crate) fn add_card_keyword_grants(
         &mut self,
         ability: &vellum_card::Ability,
     ) -> Result<(), Unchecked> {
-        use vellum_card::{Effect, KeyedGrant, Modification};
+        use vellum_card::{Effect, FlashbackCost, GraveyardKeyword, KeyedGrant, Modification};
         let mut add = |modification: &Modification| -> Result<(), Unchecked> {
             let grant = if let Modification::GrantJumpStart = modification {
                 KeyedGrant::JUMP_START
@@ -167,6 +168,11 @@ impl RuleChanges {
                 KeyedGrant::beam_me_up(*exclude_source)
             } else if let Modification::GrantEscapeFor(n) = modification {
                 KeyedGrant::escape_for(*n)
+            } else if let Modification::GrantFlashback {
+                cost: FlashbackCost::Mana(cost),
+            } = modification
+            {
+                KeyedGrant::flashback(*cost)
             } else if let Modification::GrantMiracle(cost) = modification {
                 KeyedGrant::miracle(*cost)
             } else if let Modification::GrantMiracleReduced(less) = modification {
@@ -207,6 +213,20 @@ impl RuleChanges {
             });
             if let Some(n) = exiles.get() {
                 add(&Modification::GrantEscapeFor(n))?;
+            }
+            let flashbacks = core::cell::RefCell::new(Vec::new());
+            effect.any(&|e| {
+                if let Effect::GainGraveyardCast {
+                    keyword: GraveyardKeyword::Flashback(cost @ FlashbackCost::Mana(_)),
+                    ..
+                } = e
+                {
+                    flashbacks.borrow_mut().push(*cost);
+                }
+                false
+            });
+            for cost in flashbacks.into_inner() {
+                add(&Modification::GrantFlashback { cost })?;
             }
         }
         Ok(())

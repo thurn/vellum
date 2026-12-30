@@ -1,5 +1,6 @@
 //! The ways to cast a card from a graveyard that an effect grants it: escape, retrace, mayhem,
-//! jump-start and beam me up. Granted flashback is a casting permission instead ([`flashback::granted_cost`]).
+//! jump-start, beam me up and flashback for a cost with colored mana. Flashback for another cost is
+//! a casting permission instead ([`flashback::granted_cost`]).
 //!
 //! Implements: none. Reads what effects grant for the casting permissions of its parent module.
 
@@ -7,6 +8,7 @@ use vellum_card::{Castings, Face};
 use vellum_kernel::query::zone_characteristics::Reach;
 use vellum_kernel::reference::Graveyard;
 
+use super::super::super::costs::option_sets;
 use crate::bitboard::Bitboard;
 use crate::continuous::rule_change;
 use crate::ids::Seat;
@@ -121,6 +123,17 @@ pub(super) fn resolved_escape<L: Layout>(s: &State<L>, t: &GameTable, slot: L::S
 /// Whether a card may be cast as `face` for a beam me up cost equal to its mana cost.
 pub(super) fn beams(face: &Face) -> bool {
     face.playable() && face.is_instant_or_sorcery() && face.has_mana_cost
+}
+
+/// The casts of `face` for each of the flashback costs with colored mana that effects give its card,
+/// `numbers` ([`flashback::numbers`]), with any of its additional costs.
+pub(super) fn flashback_sets(face: &Face, numbers: u8) -> impl Iterator<Item = Castings> + '_ {
+    (0..8)
+        .filter(move |number| numbers & (1 << number) != 0)
+        .flat_map(move |number| {
+            option_sets::<false>(face, true, || false, |_| false)
+                .map(move |costs| costs.with_keyed(number))
+        })
 }
 
 /// The cards in `player`'s graveyard that an effect gives escape, retrace or flashback, or

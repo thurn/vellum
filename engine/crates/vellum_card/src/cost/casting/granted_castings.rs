@@ -128,6 +128,15 @@ impl Castings {
             .is_some_and(|grant| grant.kind() == Some(super::CastingKind::Escape))
     }
 
+    /// Whether the cast pays a flashback cost with colored mana that an effect gives the card
+    /// ([`crate::FlashbackCost::Mana`]), one of `grants`, the game's.
+    #[inline]
+    pub fn pays_granted_flashback(self, grants: &KeyedGrants) -> bool {
+        self.granted_keyed()
+            .and_then(|number| grants.get(number))
+            .is_some_and(|grant| grant.keyword == GrantedKeyword::Flashback)
+    }
+
     /// Whether it pays the jump-start an effect grants.
     pub fn pays_granted_jump_start(self, grants: &KeyedGrants) -> bool {
         self.granted_keyed()

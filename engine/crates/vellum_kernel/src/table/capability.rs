@@ -512,4 +512,7 @@ with_first_capabilities! {
     /// A card names what was exiled for each player ([`vellum_card::Objects::MovedForPlayer`]),
     /// so a resolution notes whom each card it exiles was exiled for.
     ReadsMovedForPlayer = 393,
+    /// An effect gives cards in a graveyard flashback for a cost with colored mana
+    /// ([`vellum_card::FlashbackCost::Mana`]), so each cast from there looks for one.
+    GivesFlashbackForMana = 396,
 }

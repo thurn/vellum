@@ -3,7 +3,9 @@
 use serde::Serialize;
 use serde_json::Value;
 use vellum_card::KeepEffect;
-use vellum_card::{Ability, ChoiceEffect, Effect, Face, GrantedKeyword, Taken};
+use vellum_card::{
+    Ability, ChoiceEffect, Effect, Face, FlashbackCost, GrantedKeyword, GraveyardKeyword, Taken,
+};
 
 use super::{
     CastingFacts, CastingOption, CostFacts, Instruction, ManaColor, ManaCost, ManaFacts, ManaSet,
@@ -248,6 +250,7 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
                     | GrantedKeyword::Miracle
                     | GrantedKeyword::MiracleReduced(_)
                     | GrantedKeyword::Escape(_)
+                    | GrantedKeyword::Flashback
                     | GrantedKeyword::ManaValue => variant(&grant.keyword),
                 },
                 mana: mana_text(grant.cost).unwrap_or_default(),
@@ -255,7 +258,29 @@ pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
         })
         .chain(card_keyword_facts(face))
         .chain(card_escape_facts(face))
+        .chain(card_flashback_facts(face))
         .collect()
+}
+
+/// The flashback for a cost with colored mana that `face`'s effects give a card in a graveyard.
+fn card_flashback_facts(face: &Face) -> Vec<KeyedFacts> {
+    let costs = std::cell::RefCell::new(Vec::new());
+    for effect in face.abilities.iter().flat_map(Ability::data_effects) {
+        effect.any(&|part| {
+            if let Effect::GainGraveyardCast {
+                keyword: GraveyardKeyword::Flashback(FlashbackCost::Mana(cost)),
+                ..
+            } = part
+            {
+                costs.borrow_mut().push(KeyedFacts {
+                    keyword: "Flashback".to_owned(),
+                    mana: mana_text(*cost).unwrap_or_default(),
+                });
+            }
+            false
+        });
+    }
+    costs.into_inner()
 }
 
 /// The escape that `face`'s effects give a card in a graveyard for its mana cost, its mana left

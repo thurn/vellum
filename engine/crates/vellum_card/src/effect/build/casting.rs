@@ -28,6 +28,16 @@ pub const fn gain_flashback_for(cards: Objects, generic: u8) -> Effect {
     }
 }
 
+/// [`Effect::GainGraveyardCast`] of flashback for a cost with colored mana: "[cards] gain flashback
+/// [cost] until end of turn", as The Fugitive Doctor gives flashback {2}{R}{G}. As with
+/// [`gain_flashback_for`], an X in the card's own mana cost is 0 (see CR 107.3b).
+pub const fn gain_flashback_paying(cards: Objects, cost: crate::ManaCost) -> Effect {
+    Effect::GainGraveyardCast {
+        objects: cards,
+        keyword: GraveyardKeyword::Flashback(FlashbackCost::Mana(cost)),
+    }
+}
+
 /// [`Effect::GainGraveyardCast`] of harmonize: "[cards] gain harmonize until end of turn. Its
 /// harmonize cost is equal to its mana cost" ([CR 702.180a]): "“You may cast this card from your
 /// graveyard by paying [cost] and tapping up to one untapped creature you control rather than

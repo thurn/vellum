@@ -121,7 +121,7 @@ impl<L: Layout> State<L> {
             || self.resolved_escape(t, card.slot()).is_some()
             || self.beam_me_up_from(t, card.slot()).is_some()
             || self.mayhem_from(t, card).is_some()
-            || self.flashback_from(t, card).is_some()
+            || self.flashback_from(t, card, &|_| true).is_some()
     }
 
     /// [`State::has_no_abilities`] of a card or spell whose characteristics are being worked out
