@@ -59,9 +59,10 @@ pub(super) const REDUCED: &[Scenario] = &[
     POD.titled("Visions of Glory's flashback costs less by the greater of two commanders")
         .command_zone(P0, &[GUT, RAISED])
         .graveyard(P0, &[VISIONS])
-        .battlefield(P0, &[
-            VANILLA, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
-        ])
+        .battlefield(
+            P0,
+            &[VANILLA, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS],
+        )
         .actions(&[
             FLASHBACK,
             ME.tapped(PLAINS, 4),
@@ -72,19 +73,23 @@ pub(super) const REDUCED: &[Scenario] = &[
     POD.titled("Visions of Glory costs its whole mana cost when it is cast from a hand")
         .command_zone(P0, &[GUT, RAISED])
         .hand(P0, &[VISIONS])
-        .battlefield(P0, &[
-            VANILLA, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
-        ])
+        .battlefield(
+            P0,
+            &[VANILLA, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS],
+        )
         .actions(&[ME.casts(VISIONS), ME.tapped(PLAINS, 5), Resolve]),
     POD.titled("Visions of Glory counts a commander its caster owns and another player controls")
         .interaction(&[GUT, URZA, REKI, OFFERING])
         .commander(P0, GUT)
         .hand(P0, &[OFFERING])
         .graveyard(P0, &[VISIONS])
-        .battlefield(P0, &[
-            GUT, MOUNTAIN, MOUNTAIN, MOUNTAIN, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
-            PLAINS,
-        ])
+        .battlefield(
+            P0,
+            &[
+                GUT, MOUNTAIN, MOUNTAIN, MOUNTAIN, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+                PLAINS, PLAINS,
+            ],
+        )
         .actions(&[
             ME.casts(OFFERING),
             ME.targets_player(THEM),
@@ -99,10 +104,13 @@ pub(super) const REDUCED: &[Scenario] = &[
         .commander(P0, GUT)
         .hand(P0, &[BOLT])
         .graveyard(P0, &[VISIONS])
-        .battlefield(P0, &[
-            GUT, MOUNTAIN, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
-            PLAINS, PLAINS,
-        ])
+        .battlefield(
+            P0,
+            &[
+                GUT, MOUNTAIN, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS,
+                PLAINS, PLAINS, PLAINS,
+            ],
+        )
         .actions(&[
             // It dies, and its owner leaves it in the graveyard (see CR 903.9a).
             ME.casts(BOLT),
