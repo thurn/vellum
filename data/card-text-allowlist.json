@@ -21610,5 +21610,13 @@
     "extra": [
       "card"
     ]
+  },
+  "Recoil": {
+    "reason": "wording",
+    "note": "A permanent is returned only to its owner's hand, so \"that player\" is its owner.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

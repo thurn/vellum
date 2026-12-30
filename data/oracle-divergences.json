@@ -20160,5 +20160,20 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Recoil",
+    "scenario": "generated 20: cast from hand with a stolen creature",
+    "reason": [
+      "XMage makes the returned permanent's controller discard. The permanent ",
+      "goes to its owner's hand (CR 400.3), and \"that player\" is that owner."
+    ],
+    "code": "Mage.Sets/src/mage/cards/r/Recoil.java#RecoilEffect.apply",
+    "cr": [
+      "CR 400.3 (https://yawgatog.com/resources/magic-rules/#R4003): \"If an ",
+      "object would go to any library, graveyard, or hand other than its ",
+      "owner's, it goes to its owner's corresponding zone.\""
+    ]
   }
 ]
