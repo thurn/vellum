@@ -178,6 +178,22 @@ def test_check_reports_runner_failure(module_root: Path, verb: str) -> None:
         commands.check(module_root, "sample", RecordingRunner(failure=verb))
 
 
+def test_different_feature_selections_do_not_share_a_test_run(
+    module_root: Path,
+) -> None:
+    roles = [("sample", "rules"), ("unrelated", "rules")]
+    for (module_id, role), platform in zip(roles, ("unix", "windows"), strict=True):
+        path = module_root / "modules" / module_id / role / "Cargo.toml"
+        with path.open("a") as manifest_file:
+            manifest_file.write(
+                f"\n[target.'cfg({platform})'.dev-dependencies]\n"
+                'api = { version = "1", features = ["fixture"] }\n'
+            )
+    runner = RecordingRunner()
+    assert not commands.test_together(module_root, roles, runner)
+    assert runner.calls == []
+
+
 def test_freeze_copies_bytes_and_preserves_the_existing_sample(
     module_root: Path,
 ) -> None:

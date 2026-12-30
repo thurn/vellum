@@ -124,7 +124,13 @@ def module_workspace(root: Path, ids: tuple[str, ...]) -> str:
     (root / "Cargo.toml").write_text(
         f'[workspace]\nmembers = ["engine/crates/*", {members}]\nresolver = "3"\n'
     )
-    crate(root, "engine/crates/vellum_workspace_hack", "vellum_workspace_hack", "", "")
+    crate(
+        root,
+        "engine/crates/vellum_workspace_hack",
+        "vellum_workspace_hack",
+        "[lib]\ntest = false\ndoctest = false\n",
+        "",
+    )
     crate(
         root,
         "engine/crates/vellum_module",
@@ -200,7 +206,7 @@ def test_a_commit_landed_in_between_that_breaks_a_module_fails_the_replay(
 
 
 @pytest.mark.skipif(ON_WINDOWS, reason="Windows lints in its own build")
-def test_a_replay_lints_every_module_in_one_cargo_run_and_keeps_each_verdict(
+def test_a_replay_shares_cargo_and_keeps_each_modules_verdict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     base = module_workspace(tmp_path, ("demo", "other"))
@@ -210,16 +216,31 @@ def test_a_replay_lints_every_module_in_one_cargo_run_and_keeps_each_verdict(
     # Print the verdicts, as a run by hand does.
     monkeypatch.delenv(RESULTS_ENV, raising=False)
     monkeypatch.setenv("IGNITE_BASE", base)
-    real: Callable[..., object] = subprocess.run
+    real: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run
     cargo: list[str] = []
+    tests: list[str] = []
+    for name in ("demo", "other"):
+        test_dir = tmp_path / "modules" / name / "rules/tests"
+        test_dir.mkdir()
+        (test_dir / "mode.rs").write_text(f"#[test] fn plays_{name}() {{}}\n")
 
-    def recording(command: list[str], *args: object, **options: object) -> object:
+    def recording(
+        command: list[str], *args: object, **options: object
+    ) -> subprocess.CompletedProcess[str]:
+        result = real(command, *args, **options)
         if command[0] == "cargo":
             cargo.append(command[1])
-        return real(command, *args, **options)
+            if command[1] == "test":
+                tests.extend(
+                    line
+                    for line in result.stdout.splitlines()
+                    if line.startswith("test ") and line.endswith(" ... ok")
+                )
+        return result
 
     def replay() -> tuple[int, str]:
         cargo.clear()
+        tests.clear()
         with monkeypatch.context() as patch:
             patch.setattr(subprocess, "run", recording)
             code = modules.main(
@@ -227,29 +248,61 @@ def test_a_replay_lints_every_module_in_one_cargo_run_and_keeps_each_verdict(
             )
         return code, capsys.readouterr().out
 
+    def verdicts(output: str) -> dict[str, str]:
+        return {
+            row["check"]: row["outcome"]
+            for row in map(
+                json.loads, filter(lambda x: x.startswith("{"), output.split("\n"))
+            )
+            if "check" in row
+        }
+
     code, output = replay()
     assert code == 0, output
-    # One Clippy run for both modules (`clippy_command` runs `cargo check`), then each's tests.
-    assert cargo == ["check", "test", "test"]
+    # Clippy uses `cargo check`. Both roles share it and the test invocation.
+    assert cargo == ["check", "test"]
+    shared_tests = sorted(tests)
+    assert "test plays_demo ... ok" in shared_tests
+    assert "test plays_other ... ok" in shared_tests
 
-    # A change that breaks one module fails only that module's check.
-    broken = tmp_path / "modules/other/rules/src/lib.rs"
-    source = broken.read_text()
-    broken.write_text(source + "pub fn wrong() -> u8 { true }\n")
+    other = tmp_path / "modules/other/rules"
+    manifest_path = other / "Cargo.toml"
+    original_manifest = manifest_path.read_text()
+    manifest_path.write_text(original_manifest + "\n[features]\nextra = []\n")
     code, output = replay()
-    verdicts = {
-        row["check"]: row["outcome"]
-        for row in map(
-            json.loads, filter(lambda x: x.startswith("{"), output.split("\n"))
-        )
-        if "check" in row
-    }
+    assert code == 0, output
+    assert cargo == ["check", "check", "test", "test"]
+    assert sorted(tests) == shared_tests
+
+    # Another role's passing tests cannot cover a missing result.
+    manifest_path.write_text(
+        original_manifest.replace("[package]\n", "[package]\nautotests = false\n")
+        + "\n[lib]\ntest = false\ndoctest = false\n"
+    )
+    code, output = replay()
     assert code == 1
-    assert verdicts == {
+    assert cargo == ["check", "test", "test", "test"]
+    assert verdicts(output) == {
         "module:demo:rules:test": "pass",
         "module:other:rules:test": "fail",
     }
-    broken.write_text(source)
+    assert "vellum_module_other_rules: Cargo reported no test results" in output
+    manifest_path.write_text(original_manifest)
+
+    # Clippy succeeds, but a test assertion fails for one role.
+    test = other / "tests/mode.rs"
+    test.write_text(
+        "#[test] fn plays_other() { assert_eq!(vellum_module::players(), 3); }\n"
+    )
+    code, output = replay()
+    assert code == 1
+    assert cargo == ["check", "test", "test", "test"]
+    assert verdicts(output) == {
+        "module:demo:rules:test": "pass",
+        "module:other:rules:test": "fail",
+    }
+    assert "test plays_other ... FAILED" in output
+    test.write_text("#[test] fn plays_other() {}\n")
 
     # The base moves, and the replayed module now reaches past the module API.
     modules.git(tmp_path, "checkout", "-q", "--detach", base)

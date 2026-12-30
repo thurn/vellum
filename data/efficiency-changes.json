@@ -5950,5 +5950,10 @@
     "label": "A relative or over-the-bar count gate streams its base commit from `git archive` instead of checking out a second worktree first. On a fresh baseline it no longer writes the repository's 41,848 tracked files only to archive 37,794 of them again.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A module replay tests roles with identical dependency features in one Cargo run when each package reports results, reducing the fixture with two compatible roles from three Cargo starts to two including Clippy.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

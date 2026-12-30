@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from collections import defaultdict
 from collections.abc import Callable
 from pathlib import Path
 
@@ -97,9 +98,14 @@ class TestFailure(ValueError):
     """Cargo ran a test and reported an assertion failure."""
 
 
+def test_command(packages: list[str]) -> list[str]:
+    return ["cargo", "test", *FEATURES, "--locked", "--all-features"] + [
+        arg for package in packages for arg in ("-p", package)
+    ]
+
+
 def test_role(root: Path, package: str, runner: Runner) -> None:
-    command = ["cargo", "test", *FEATURES, "--locked", "--all-features", "-p", package]
-    tests = runner(command, root, dict(os.environ))
+    tests = runner(test_command([package]), root, dict(os.environ))
     if tests.returncode:
         error = f"{package}: tests failed\n{tests.stderr}\n{tests.stdout}"
         if re.search(r"^test result: FAILED\.", tests.stdout, re.MULTILINE):
@@ -134,11 +140,10 @@ def prepare(root: Path, module_id: str, role_only: str | None) -> tuple[str, ...
 
 
 def dependency_shape(crate: Path) -> str | None:
-    """What could change the features that another crate in the same Cargo run is built with:
-    None for a crate with features of its own, which is then linted alone."""
+    """Compare dependencies only for crates with no explicit features or target conditions."""
     path = crate / "Cargo.toml"
     data = manifest.table(path)
-    if "features" in data:
+    if "features" in data or "target" in data:
         return None
     return json.dumps(manifest.dependency_tables(data, path), sort_keys=True)
 
@@ -183,6 +188,97 @@ def lint_together(
     except (ValueError, OSError):
         return frozenset()
     return frozenset(crates) if passed else frozenset()
+
+
+def run_test_batch(
+    command: list[str], root: Path, env: dict[str, str]
+) -> subprocess.CompletedProcess[str]:
+    # Cargo writes target headers to stderr and libtest writes results to stdout.
+    return subprocess.run(
+        command,
+        cwd=root,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+
+
+def test_manifests(root: Path, output: str) -> set[Path]:
+    """Find manifests with an attributable test result in a successful Cargo run."""
+    sections = re.split(r"^[ \t]+(Running|Doc-tests) (.+)$", output, flags=re.MULTILINE)
+    build, *tests = sections
+    executables: dict[Path, set[Path]] = defaultdict(set)
+    doctests: dict[str, set[Path]] = defaultdict(set)
+    for line in build.splitlines():
+        if not line.startswith("{"):
+            continue
+        message = json.loads(line)
+        if message.get("reason") != "compiler-artifact":
+            continue
+        crate = Path(message["manifest_path"])
+        if message["profile"]["test"] and message["executable"]:
+            executables[root / message["executable"]].add(crate)
+        target = message["target"]
+        if target["doctest"]:
+            doctests[target["name"].replace("-", "_")].add(crate)
+
+    reported = set()
+    if TEST_RESULT.search(build):
+        return reported
+    for kind, header, result in zip(tests[::3], tests[1::3], tests[2::3], strict=True):
+        if kind == "Running":
+            # The source path or target name can be shared by multiple packages.
+            # Cargo's artifact message names the executable and its owning manifest.
+            _, marker, executable = header.rpartition(" (")
+            if not marker or not executable.endswith(")"):
+                return set()
+            owners = executables.get(root / executable[:-1], set())
+        else:
+            owners = doctests.get(header, set())
+        # If a result is missing or the streams arrived out of order, use individual runs.
+        if len(owners) != 1 or not TEST_RESULT.search(result):
+            return set()
+        reported.update(owners)
+    return reported
+
+
+def test_together(
+    root: Path, roles: list[tuple[str, str]], runner: Runner = run_test_batch
+) -> frozenset[str]:
+    """Share a Cargo test run for already linted roles with identical dependency features."""
+    if len(roles) < 2:
+        return frozenset()
+    root = root.resolve()
+    groups: dict[str, dict[str, Path]] = defaultdict(dict)
+    for module_id, role in roles:
+        crate = root / "modules" / module_id / role
+        try:
+            shape = dependency_shape(crate)
+        except (OSError, ValueError):
+            continue
+        if shape is not None:
+            groups[shape][manifest.package_name(module_id, role)] = crate / "Cargo.toml"
+
+    passed: set[str] = set()
+    for packages in groups.values():
+        if len(packages) < 2:
+            continue
+        command = [
+            *test_command(list(packages)),
+            "--color=never",
+            "--message-format=json",
+        ]
+        try:
+            tests = runner(command, root, dict(os.environ))
+            if tests.returncode:
+                continue
+            reported = test_manifests(root, tests.stdout)
+        except (KeyError, OSError, ValueError):
+            continue
+        if all(crate in reported for crate in packages.values()):
+            passed.update(packages)
+    return frozenset(passed)
 
 
 def check(

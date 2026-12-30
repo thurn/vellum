@@ -259,8 +259,14 @@ def linted_together(
     return commands.lint_together(root, roles, runner)
 
 
-def run(root: Path, check: str, linted: frozenset[str] = frozenset()) -> Result:
-    """Run one check. A role whose package is in `linted` needs only its tests."""
+def run(
+    root: Path,
+    check: str,
+    linted: frozenset[str] = frozenset(),
+    *,
+    run_tests: bool = True,
+) -> Result:
+    """Run one check, optionally stopping after Clippy or reusing its verdict."""
     try:
         if check == "module:boundary":
             items = manifest.discover(root / "modules")
@@ -273,9 +279,12 @@ def run(root: Path, check: str, linted: frozenset[str] = frozenset()) -> Result:
             package = manifest.package_name(module_id, role)
             if package not in linted:
                 commands.check(
-                    root, module_id, role_only=role, run_tests=action == "test"
+                    root,
+                    module_id,
+                    role_only=role,
+                    run_tests=run_tests and action == "test",
                 )
-            elif action == "test":
+            elif run_tests and action == "test":
                 commands.test_role(root.resolve(), package, commands.run_cargo)
                 print(f"{package}: Clippy and tests passed")
     except (Incomplete, OSError, subprocess.CalledProcessError, KeyError) as error:
@@ -283,6 +292,25 @@ def run(root: Path, check: str, linted: frozenset[str] = frozenset()) -> Result:
     except ValueError as error:
         return Result(check, "fail", str(error))
     return Result(check, "pass")
+
+
+def run_checks(root: Path, checks: list[str]) -> list[Result]:
+    linted = linted_together(root, checks)
+    results = [run(root, check, linted, run_tests=False) for check in checks]
+    pending: dict[int, tuple[str, str]] = {}
+    for index, result in enumerate(results):
+        if result.outcome == "pass" and result.check.endswith(":test"):
+            _, module_id, role, _ = result.check.split(":")
+            pending[index] = (module_id, role)
+
+    tested = commands.test_together(root, list(pending.values()))
+    for index, (module_id, role) in pending.items():
+        package = manifest.package_name(module_id, role)
+        if package in tested:
+            print(f"{package}: Clippy and tests passed")
+        else:
+            results[index] = run(root, results[index].check, frozenset({package}))
+    return results
 
 
 def outside_listing(root: Path) -> list[Listed]:
@@ -364,8 +392,7 @@ def main(args: list[str]) -> int:
             if family == regressions.FAMILY:
                 results = [run_outside(paths.REPO, n) for n in checks]
             else:
-                linted = linted_together(paths.REPO, checks)
-                results = [run(paths.REPO, n, linted) for n in checks]
+                results = run_checks(paths.REPO, checks)
             report(results)
             return int(any(r.outcome != "pass" for r in results))
     return 2
