@@ -468,6 +468,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::If { .. }
             | Amount::DieResult
             | Amount::WereAttached(_)
+            | Amount::AttachedToRecipient(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
             | Amount::NotedOnSpell(_)
@@ -685,6 +686,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::AsCast(_)
         | Amount::DieResult
         | Amount::WereAttached(_)
+        | Amount::AttachedToRecipient(_)
         | Amount::WerePermanents(_)
         | Amount::BushidoPoints(_)
         | Amount::Greatest(..)

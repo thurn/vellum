@@ -282,6 +282,10 @@ impl Ctx {
             Amount::DevouredMatching(objects, &filter) => self.devoured_matching(objects, filter),
             Amount::TimesMutated(_) => format!("the number of times {} has mutated", self.this),
             Amount::WereAttached(&filter) => self.number_attached(filter),
+            Amount::AttachedToRecipient(&filter) => {
+                let what = self.attachment_noun(filter, true);
+                format!("the number of {what} attached to that creature")
+            }
             // Counted as it left the battlefield, in the words of a count.
             Amount::WerePermanents(&filter) => {
                 let counted = Objects::All {

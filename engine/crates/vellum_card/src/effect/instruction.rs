@@ -1,5 +1,4 @@
 //! The [`Effect`] enum: every instruction a spell or ability can give as it resolves.
-
 use crate::{
     AbilityIx, Amount, CardDef, CastFace, CastTerms, ChosenKind, Condition, Cost, CounterKind,
     Departure, Duration, ExceptIx, ExileMatch, Filter, Found, GraveyardKeyword, LibraryPosition,
@@ -7,7 +6,6 @@ use crate::{
     PutOnto, Recipients, Regeneration, Revealed, RuleChange, SpecIx, Stop, Taken, TurnPhase, Types,
     Zone,
 };
-
 /// Resolution instructions (CR 609.1), carried out as far as possible (CR 609.3).
 #[derive(Clone, Copy, Debug)]
 pub enum Effect {
@@ -353,6 +351,8 @@ pub enum Effect {
     Subgame,
     /// The spell or ability's source deals this much to each recipient (see CR 120.2b).
     DealDamage { to: Recipients, amount: Amount },
+    /// [`Effect::DealDamage`] to each object at one time, the amount read per recipient.
+    DealDamageToEach { to: Objects, amount: Amount },
     /// Deal lethal damage to a permanent and the rest to its controller simultaneously (see CR 120.4a).
     DealDamageExcess { to: Recipients, amount: Amount },
     /// Only this damage can't be prevented (see CR 615.12).

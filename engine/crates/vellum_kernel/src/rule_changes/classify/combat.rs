@@ -82,7 +82,11 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // creature, and is for "you" or for nobody.
         (
             Governed::Attack(
-                Objects::This | Objects::Target(_) | Objects::Those | Objects::AttachedTo,
+                Objects::This
+                | Objects::Target(_)
+                | Objects::Those
+                | Objects::AttachedTo
+                | Objects::TriggeredOn,
             )
             // "This creature can't attack or block.", "Enchanted creature ..." and "Target
             // creature ...": the table lists it with the bans on blocking too

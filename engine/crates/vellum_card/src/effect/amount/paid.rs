@@ -58,6 +58,7 @@ impl Amount {
             | Amount::WerePermanents(_)
             | Amount::DieResult
             | Amount::PlayersAttacked
+            | Amount::AttachedToRecipient(_)
             | Amount::PlayersLost
             | Amount::RemovedFromDraft(_)
             | Amount::HighestNotedInDraft(_) => false,

@@ -46,6 +46,8 @@ impl<L: Layout> Run<'_, '_, L> {
             damage::instruction(self, to, amount)?
         } else if let Effect::DealDamageToPlayerOrPlaneswalker { player, amount } = *effect {
             damage::or_planeswalker::instruction(self, player, amount)?
+        } else if let Effect::DealDamageToEach { to, amount } = *effect {
+            damage::split::to_each(self, to, amount)?
         } else if let Effect::DealDamageSplit { from, parts } = *effect {
             damage::split::instruction(self, from, parts)?
         } else if let Effect::DamageTargetAndCreatures {

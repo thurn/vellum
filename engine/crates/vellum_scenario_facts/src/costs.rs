@@ -265,6 +265,10 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             action: "ManaForOthersInGraveyard".to_owned(),
             ..PartFacts::default()
         },
+        CostPart::ManaForEach(..) => PartFacts {
+            action: "ManaForEach".to_owned(),
+            ..PartFacts::default()
+        },
         CostPart::GenericFor(_) => PartFacts {
             action: "GenericFor".to_owned(),
             ..PartFacts::default()

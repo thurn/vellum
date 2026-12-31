@@ -606,6 +606,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::AsCast(_)
         | Amount::AbsoluteDifference(..)
         | Amount::DieResult
+        | Amount::AttachedToRecipient(_)
         | Amount::WereAttached(_)
         | Amount::WerePermanents(_)
         | Amount::Greatest(..)

@@ -15,6 +15,7 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         ability: &Ability::spell(),
         for_a_player: false,
         for_an_object: false,
+        for_a_recipient: false,
         of_each_attacker: false,
         in_saved_count: false,
         by_mode_chooser: false,

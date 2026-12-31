@@ -175,6 +175,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::AsCast(_)
             | Amount::DieResult
             | Amount::WereAttached(_)
+            | Amount::AttachedToRecipient(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
             | Amount::PlayerCounters(..)

@@ -523,6 +523,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 life::exchange_stat_instruction(self, effect)?
             }
             Effect::DealDamage { .. }
+            | Effect::DealDamageToEach { .. }
             | Effect::DealDamageToPlayerOrPlaneswalker { .. }
             | Effect::DealDamageSplit { .. }
             | Effect::DamageTargetAndCreatures { .. } => self.damage_in_one_window(effect)?,

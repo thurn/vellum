@@ -273,6 +273,7 @@ const fn check_abilities(
             ability: &abilities[i],
             for_a_player: abilities[i].replaces_draws(),
             for_an_object: false,
+            for_a_recipient: false,
             of_each_attacker: false,
             in_saved_count: false,
             by_mode_chooser: false,
@@ -499,6 +500,9 @@ struct Scope<'a> {
     for_a_player: bool,
     /// Within an [`Effect::ForEachObject`].
     for_an_object: bool,
+    /// Whether the amount being read is read for each recipient of
+    /// [`crate::Effect::DealDamageToEach`].
+    for_a_recipient: bool,
     /// Within a modification of attacking creatures by a resolving effect, which reads
     /// [`crate::Players::DefendingPlayer`] for each creature it applies to (CR 508.5).
     of_each_attacker: bool,

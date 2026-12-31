@@ -5,7 +5,7 @@
 
 use super::rounding;
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{Amount, Colors, CostAction, Objects, PaidAmount, Players};
+use vellum_card::{Amount, Colors, CostAction, Filter, Objects, PaidAmount, Players};
 use vellum_kernel::Number;
 use vellum_kernel::mana_memory::marks::ManaMark;
 
@@ -14,6 +14,7 @@ use crate::layout::Layout;
 use crate::state::State;
 
 use super::Scene;
+use crate::bitboard::Bitboard;
 
 mod aggregate;
 mod departed;
@@ -107,6 +108,7 @@ impl<L: Layout> Scene<'_, L> {
             | Amount::SacrificedMatching(_)
             | Amount::PowerExiledMatching(_)
             | Amount::ManaValueDestroyed => self.left_matching(amount),
+            Amount::AttachedToRecipient(filter) => self.attached_to_recipient(*filter),
             Amount::NontokensExiledThisWay => self.registers.outcome.exiled_nontokens.to_i64(),
             Amount::KeptOnTop => self.registers.kept_on_top.to_i64(),
             Amount::DistinctDieResults => self.registers.die_group.distinct.into(),
@@ -606,6 +608,21 @@ impl<L: Layout> Scene<'_, L> {
                 n => n,
             },
         })
+    }
+
+    /// How many permanents the filter accepts are attached to the recipient that
+    /// [`vellum_card::Effect::DealDamageToEach`] is reading its amount for.
+    #[cold]
+    #[inline(never)]
+    fn attached_to_recipient(&self, filter: Filter) -> i64 {
+        let Some(recipient) = self.registers.each else {
+            return 0;
+        };
+        let s = self.s;
+        let attached = (s.battlefield().iter().copied())
+            .filter(|&slot| s.object(slot).attached_to() == Some(recipient))
+            .collect::<Bitboard<L::Slot>>();
+        i64::from(self.passing(attached, filter).count())
     }
 
     /// The value of an [`Amount::If`]: its `then` while its condition holds, else its

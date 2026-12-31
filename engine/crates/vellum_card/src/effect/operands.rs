@@ -225,6 +225,7 @@ impl Effect {
                         CostPart::GenericFor(amount)
                         | CostPart::LifeFor(amount)
                         | CostPart::PayCountersFor(_, amount)
+                        | CostPart::ManaForEach(_, amount)
                         | CostPart::This(crate::CostAction::RemoveCounters(
                             _,
                             crate::Removed::For(amount),
@@ -342,6 +343,7 @@ impl Effect {
                 others: under.as_ref(),
                 ..Operands::of_objects(objects).filter(Some(host))
             },
+            Effect::DealDamageToEach { to, amount } => Operands::of_objects(to).amount(amount),
             Effect::DealDamageSplit { from, parts } => Operands {
                 parts,
                 ..Operands::of_objects(from)

@@ -587,6 +587,7 @@ impl Ctx {
             CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),
             CostPart::ManaForOthersInGraveyard(&filter) => self.graveyard_payment(filter),
             CostPart::GenericFor(&amount) => format!("pay {}", self.generic_for(amount)),
+            CostPart::ManaForEach(color, &amount) => self.mana_for_each(color, amount),
             // "Pay {E}{E}: Put an exalted counter on target creature you control."
             CostPart::PayCounters(kind, n) => format!("pay {}", counter_payment(kind, n)),
             CostPart::PayCountersFor(kind, &amount) => self.pay_counters_for(kind, amount),
@@ -615,6 +616,8 @@ impl Ctx {
             {
                 return None;
             }
+            // "{X}{X}": each {X} is the number the card defines.
+            CostPart::GenericMana(&Amount::Times(n, _)) => "{X}".repeat(usize::from(n)),
             CostPart::GenericMana(_) => "{X}".to_owned(),
             CostPart::ItsManaCost | CostPart::PaidCardManaCost => "pay its mana cost".to_owned(),
             // "Pay enchanted creature's mana cost".

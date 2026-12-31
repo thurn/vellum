@@ -425,6 +425,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::AsCast(_)
         | Amount::DieResult
         | Amount::WereAttached(_)
+        | Amount::AttachedToRecipient(_)
         | Amount::WerePermanents(_)
         | Amount::BushidoPoints(_)
         | Amount::Greatest(..)

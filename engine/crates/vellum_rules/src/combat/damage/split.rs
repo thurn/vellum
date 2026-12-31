@@ -41,6 +41,34 @@ pub(crate) fn instruction<L: Layout>(
     each_amount(run, from, amounts, Preventable::Yes)
 }
 
+/// [`Effect::DealDamageToEach`](vellum_card::Effect::DealDamageToEach): "deals 2 damage to each
+/// creature for each Aura attached to that creature". The source is the spell or ability's own.
+/// Every recipient's amount is read before any damage is dealt (see [CR 608.2h]), each with that
+/// permanent as the recipient, and all of it is dealt at one time. A recipient whose amount is 0
+/// is dealt none.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(crate) fn to_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+    amount: Amount,
+) -> Result<Outcome<L>, Full> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let mut hits = Hits::<L>::default();
+    let mut left = run.permanents(to);
+    while let Some(permanent) = run.state().next_permanent(&mut left) {
+        let amount = run.amount_of_each(permanent.slot(), amount)?;
+        if !amount.is_zero() {
+            add::<L>(&mut hits, Recipient::Permanent(permanent.into()), amount)?;
+        }
+    }
+    deal(run, source, &hits, Bitboard::EMPTY, Preventable::Yes)
+}
+
 /// [`Effect::DamageTargetAndCreatures`](vellum_card::Effect::DamageTargetAndCreatures): deals
 /// `primary` damage to the targeted player or planeswalker and `others` damage to each creature
 /// that player or that planeswalker's controller controls, all at the same time (see [CR 120.4]:

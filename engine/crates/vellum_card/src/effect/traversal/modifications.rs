@@ -122,6 +122,7 @@ impl Effect {
             | Effect::FlipCoin(_)
             | Effect::Throw(_)
             | Effect::DealDamage { .. }
+            | Effect::DealDamageToEach { .. }
             | Effect::DealDamageExcess { .. }
             | Effect::DealDamageUnpreventable { .. }
             | Effect::DealDamageUnstoppable { .. }

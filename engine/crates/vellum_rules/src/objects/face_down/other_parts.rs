@@ -44,6 +44,7 @@ pub(super) fn other_parts_payable<L: Layout>(
         | CostPart::LifeFor(_)
         | CostPart::LifeX
         | CostPart::GenericFor(_)
+        | CostPart::ManaForEach(..)
         | CostPart::ManaForOthersInGraveyard(_)
         | CostPart::PayCountersFor(..)
         | CostPart::PayCountersX(_)
@@ -118,6 +119,7 @@ pub(super) fn pay_other_parts<L: Layout>(
             | CostPart::LifeFor(_)
             | CostPart::LifeX
             | CostPart::GenericFor(_)
+            | CostPart::ManaForEach(..)
             | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)

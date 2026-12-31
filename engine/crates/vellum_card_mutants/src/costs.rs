@@ -261,6 +261,10 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::LifeFor(&amount) => for_amount(amount, CostPart::LifeFor),
         CostPart::GenericMana(&amount) => for_amount(amount, CostPart::GenericMana),
         CostPart::GenericFor(&amount) => for_amount(amount, CostPart::GenericFor),
+        CostPart::ManaForEach(color, &amount) => operands::amounts(amount)
+            .into_iter()
+            .map(|(name, amount)| (name, CostPart::ManaForEach(color, super::leak(amount))))
+            .collect(),
         CostPart::PayCounters(..) | CostPart::PayCountersFor(..) | CostPart::PayCountersX(_) => {
             own_counters(part)
         }

@@ -368,6 +368,7 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::Chosen(..)
         | CostPart::LifeFor(_)
         | CostPart::GenericFor(_)
+        | CostPart::ManaForEach(..)
         | CostPart::PayCountersFor(..)
         | CostPart::GetPoison(_)
         | CostPart::Materials(_)

@@ -69,6 +69,7 @@ impl Scope<'_> {
             Some(condition) => Scope {
                 for_a_player: false,
                 for_an_object: false,
+                for_a_recipient: false,
                 in_saved_count: false,
                 vote_options: 0,
                 voted_for: crate::effect::VotedFor::Nothing,
@@ -435,6 +436,7 @@ impl Scope<'_> {
     const fn held(self, effect: &Effect) -> Result<Moved, Malformed> {
         // What each player picks among may name them as "that player".
         let own = Scope {
+            for_a_recipient: matches!(effect, Effect::DealDamageToEach { .. }),
             for_a_player: self.for_a_player
                 || matches!(
                     effect,
@@ -520,6 +522,13 @@ impl Scope<'_> {
                     && super::costs::no_mana(cost)
                 {
                     Ok(())
+                } else if let (Effect::Unless { .. }, Some(_)) = (effect, cost.life_or_mana()) {
+                    Ok(())
+                } else if let (Effect::Unless { .. }, [crate::CostPart::ManaForEach(_, amount)]) =
+                    (effect, cost.parts())
+                    && super::costs::no_mana(cost)
+                {
+                    self.amount(amount)
                 } else {
                     self.resolution_cost(cost)
                 };

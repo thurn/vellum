@@ -113,6 +113,7 @@ impl Cost {
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
                 | CostPart::ManaForOthersInGraveyard(_)
+                | CostPart::ManaForEach(..)
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::DiscardAtRandomX
                 | CostPart::RollDie(_)
@@ -178,6 +179,7 @@ impl Cost {
             | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::ManaForOthersInGraveyard(_)
+            | CostPart::ManaForEach(..)
             | CostPart::PayCounters(..)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)

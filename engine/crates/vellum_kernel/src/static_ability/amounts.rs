@@ -341,6 +341,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::AbsoluteDifference(..)
         | Amount::DieResult
         | Amount::WereAttached(_)
+        | Amount::AttachedToRecipient(_)
         | Amount::WerePermanents(_)
         | Amount::Greatest(..)
         | Amount::Least(..)

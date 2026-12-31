@@ -104,6 +104,7 @@ pub(in crate::render) fn paid(cost: Cost) -> String {
             | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::ManaForOthersInGraveyard(_)
+            | CostPart::ManaForEach(..)
             | CostPart::PayCountersFor(..)
             | CostPart::PayCountersX(_)
             | CostPart::Chosen(..)

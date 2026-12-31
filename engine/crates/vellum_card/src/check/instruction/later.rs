@@ -387,6 +387,7 @@ impl Scope<'_> {
             | Effect::FlipCoin(_)
             | Effect::Throw(_)
             | Effect::DealDamage { .. }
+            | Effect::DealDamageToEach { .. }
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }

@@ -36,6 +36,7 @@ pub fn offered_costs(ability: &'static Ability) -> &'static [Cost] {
             } else if let Effect::Unless { cost, .. } = instruction {
                 discard_or_mana_ways(cost)
                     .or_else(|| cost.sacrifice_or_life().map(|(ways, _)| ways))
+                    .or_else(|| life_or_mana_ways(cost))
             } else {
                 None
             };
@@ -58,6 +59,15 @@ pub fn offered_costs(ability: &'static Ability) -> &'static [Cost] {
 /// The two ways of "discard a card or pay {2}", where `cost` is that choice.
 fn discard_or_mana_ways(cost: &Cost) -> Option<&'static [Cost]> {
     cost.discard_or_mana()?;
+    match cost.parts() {
+        [CostPart::OneOf(ways)] => Some(ways),
+        _ => None,
+    }
+}
+
+/// The two ways of "pay {1} or 1 life", where `cost` is that choice.
+fn life_or_mana_ways(cost: &Cost) -> Option<&'static [Cost]> {
+    cost.life_or_mana()?;
     match cost.parts() {
         [CostPart::OneOf(ways)] => Some(ways),
         _ => None,

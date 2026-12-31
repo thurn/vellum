@@ -543,6 +543,7 @@ pub(super) fn pay<L: Layout>(
             | CostPart::ManaCostOf(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
+            | CostPart::ManaForEach(..)
             | CostPart::ManaForOthersInGraveyard(_)
             | CostPart::SpendOnlyOnXColors(_)
             | CostPart::SpendOnlyOnX(_) => {}

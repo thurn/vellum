@@ -118,6 +118,11 @@ impl Ctx {
         format!("all creatures that blocked or were blocked by {who} this turn")
     }
 
+    /// "Aura" or "Auras": the permanents the filter accepts.
+    pub(in crate::render) fn attachment_noun(&mut self, filter: Filter, plural: bool) -> String {
+        (self.noun(filter, Kind::Permanent)).phrase_joined(Kind::Permanent, plural, "or")
+    }
+
     /// "The number of Auras you controlled that were attached to it."
     pub(super) fn number_attached(&mut self, filter: Filter) -> String {
         let what = self.was_attached(filter, true);

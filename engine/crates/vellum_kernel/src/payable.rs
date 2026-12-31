@@ -314,6 +314,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::ManaForOthersInGraveyard(_)
+        | CostPart::ManaForEach(..)
         | CostPart::PayCounters(..)
         | CostPart::PayCountersFor(..)
         | CostPart::PayCountersX(_)

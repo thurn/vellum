@@ -269,7 +269,8 @@ impl Amount {
             | Amount::WerePermanents(filter)
             | Amount::DestroyedMatching(filter)
             | Amount::SacrificedMatching(filter)
-            | Amount::PowerExiledMatching(filter) => filter.walk(visit),
+            | Amount::PowerExiledMatching(filter)
+            | Amount::AttachedToRecipient(filter) => filter.walk(visit),
             Amount::DevouredMatching(objects, filter) => {
                 objects.walk(visit);
                 filter.walk(visit);

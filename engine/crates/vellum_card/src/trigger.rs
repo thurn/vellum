@@ -9,12 +9,14 @@ use crate::ids::{TurnStep, Zone, ZoneSet};
 
 mod acts;
 mod attackers;
+mod blocking;
 mod cast_number;
 mod constructors;
 mod counters;
 mod damage;
 mod definition;
 mod delayed;
+mod dice;
 mod doors;
 mod double_faced;
 mod event;

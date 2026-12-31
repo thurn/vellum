@@ -363,6 +363,12 @@ impl Ctx {
                 super::super::words::with_article(singular),
             ),
             // "Draw a card for each Aura you controlled that was attached to it."
+            Amount::AttachedToRecipient(&filter) => {
+                format!(
+                    "{} attached to that creature",
+                    self.attachment_noun(filter, false)
+                )
+            }
             Amount::WereAttached(&filter) => format!(
                 "{} for each {} that was attached to it",
                 super::super::words::with_article(singular),

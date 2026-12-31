@@ -643,6 +643,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::DealDamageByEach { .. }
         | Effect::MutualDamage { .. }
         | Effect::DealDamage { .. }
+        | Effect::DealDamageToEach { .. }
         | Effect::DealDamageExcess { .. }
         | Effect::DealDamageUnpreventable { .. }
         | Effect::DealDamageUnstoppable { .. }

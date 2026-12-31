@@ -247,6 +247,7 @@ impl Ctx {
             | Amount::AsCast(_)
             | Amount::DieResult
             | Amount::WereAttached(_)
+            | Amount::AttachedToRecipient(_)
             | Amount::WerePermanents(_)
             | Amount::BushidoPoints(_)
             | Amount::PlayerCounters(..)

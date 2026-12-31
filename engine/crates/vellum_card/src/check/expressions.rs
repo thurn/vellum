@@ -262,6 +262,10 @@ impl Scope<'_> {
             {
                 Ok(())
             }
+            Amount::AttachedToRecipient(_) if self.for_a_recipient => Ok(()),
+            Amount::AttachedToRecipient(_) => Err(Malformed::NotYet(
+                "Amount::AttachedToRecipient outside Effect::DealDamageToEach",
+            )),
             // How the vote went, which what follows it reads.
             Amount::Votes(option) if (*option as usize) < self.vote_options => Ok(()),
             Amount::Votes(_) => Err(Malformed::NotYet(
@@ -624,6 +628,15 @@ impl Scope<'_> {
             Amount::Paid(PaidAmount::EntryLifePaid(_)) => Err(Malformed::NotYet(
                 "Amount::Paid(PaidAmount::EntryLifePaid) of anything but Objects::This, or beside an X or a payment",
             )),
+            // The source's counters are read as it last existed once an instruction has
+            // destroyed it (see CR 608.2h).
+            Amount::Counters(objects @ Objects::This, _)
+            | Amount::BasePower(objects @ (Objects::Each | Objects::This | Objects::TriggeredOn))
+            | Amount::TimesMutated(objects @ Objects::This)
+            | Amount::DamageBySourceThisTurn(objects @ Objects::This)
+            | Amount::TotalToxic(objects @ Objects::All { .. })
+            // A target that has left is illegal, so its type line is always there to read.
+            | Amount::TypeWordCount(objects @ Objects::Target(_)) => self.objects(objects),
             Amount::Power(objects)
             | Amount::Toughness(objects)
             | Amount::NotedLifeTotal(objects)
@@ -640,12 +653,6 @@ impl Scope<'_> {
             Amount::TotalToxic(objects @ Objects::Those) if matches!(self.those, Those::Chosen) => {
                 both(self.kept(objects), self.objects(objects))
             }
-            Amount::BasePower(objects @ (Objects::Each | Objects::This | Objects::TriggeredOn))
-            | Amount::TimesMutated(objects @ Objects::This)
-            | Amount::DamageBySourceThisTurn(objects @ Objects::This)
-            | Amount::TotalToxic(objects @ Objects::All { .. })
-            // A target that has left is illegal, so its type line is always there to read.
-            | Amount::TypeWordCount(objects @ Objects::Target(_)) => self.objects(objects),
             Amount::TypeWordCount(_) => Err(Malformed::NotYet(
                 "Amount::TypeWordCount of anything but a target",
             )),

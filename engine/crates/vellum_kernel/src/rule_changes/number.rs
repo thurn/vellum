@@ -580,8 +580,9 @@ fn number_for(
         (false, false) if matches!(kind, RuleKind::CantAttack) => {
             if matches!(
                 rule.what,
-                Governed::Attack(Objects::This | Objects::Target(_) | Objects::Those)
-                    | Governed::AttackOrBlock(Objects::Target(_))
+                Governed::Attack(
+                    Objects::This | Objects::Target(_) | Objects::Those | Objects::TriggeredOn
+                ) | Governed::AttackOrBlock(Objects::Target(_))
                     | Governed::OnlyTheseAttack(Objects::Those)
             ) {
                 Ok(Replaces::NONE)

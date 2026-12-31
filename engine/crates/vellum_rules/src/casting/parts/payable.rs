@@ -154,6 +154,7 @@ fn spell_parts_payable<L: Layout>(
             // ([`super::x_options`]).
             CostPart::LifeX
             // The total mana already includes this amount (see CR 601.2f).
+            | CostPart::ManaForEach(..)
             | CostPart::ManaForOthersInGraveyard(_)
             // The total mana says it for the X announced later ([`super::costs`]).
             | CostPart::SpendOnlyOnXColors(_)

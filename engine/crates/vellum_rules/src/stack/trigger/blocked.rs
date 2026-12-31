@@ -92,6 +92,10 @@ pub(super) fn blocked<L: Layout>(
             if !pair.block.blocks() || !subject.matches(pair.blocker, &words) {
                 return None;
             }
+            if one_or_more {
+                return first_of_the_attackers(subject, what, pair, &words)
+                    .then(|| TriggerInfo::new(None, subject.controller, L::Count::ZERO));
+            }
             (Some(what), pair.attacker, false)
         }
         // Matched on an unblocked attacker's own event ([`unblocked`]), never on a pair.

@@ -24739,5 +24739,29 @@
       "control. Sacrificing a permanent doesn't destroy it, so regeneration ",
       "or other effects that replace destruction can't affect this action.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cyclone",
+    "scenario": [
+      "generated 22: reach P0's upkeep before drawing on the battlefield"
+    ],
+    "reason": [
+      "CycloneEffect.choice returns canPay and chooseUse and never pays the ",
+      "cost, so the {G} for each wind counter is not spent and no land is ",
+      "tapped."
+    ],
+    "code": "Mage.Sets/src/mage/cards/c/Cyclone.java#choice",
+    "cr": [
+      "CR 118.12 (https://yawgatog.com/resources/magic-rules/#R11812): \"Some ",
+      "spells, activated abilities, and triggered abilities read, '[Do ",
+      "something]. If [a player] [does, doesn't, or can't], [effect].' Or '[A ",
+      "player] may [do something]. If [that player] [does, doesn't, or ",
+      "can't], [effect].' The action [do something] is a cost, paid when the ",
+      "spell or ability resolves. The 'If [a player] [does, doesn't, or ",
+      "can't]' clause checks whether the player chose to pay an optional cost ",
+      "or started to pay a mandatory cost, regardless of what events actually ",
+      "occurred.\""
+    ]
   }
 ]

@@ -23,6 +23,10 @@ pub(super) const fn batches(trigger: &crate::Trigger) -> bool {
     {
         return !trigger.delayed;
     }
+    // "Blocks one or more" is about one blocker, however many creatures it blocks.
+    if trigger.batched && matches!(trigger.event, TriggerEvent::Blocks { what: Some(_) }) {
+        return !trigger.delayed && matches!(trigger.subject, Subject::This | Subject::AttachedTo);
+    }
     if !trigger.batched {
         // "When this creature phases out" is about one permanent.
         if matches!(trigger.event, TriggerEvent::PhasesOut) {

@@ -28,6 +28,7 @@ impl Scope<'_> {
             Some(extra) => Scope {
                 for_a_player: false,
                 for_an_object: false,
+                for_a_recipient: false,
                 in_saved_count: false,
                 vote_options: 0,
                 voted_for: crate::effect::VotedFor::Nothing,
@@ -77,6 +78,7 @@ impl Scope<'_> {
         let outer = Scope {
             for_a_player: false,
             for_an_object: false,
+            for_a_recipient: false,
             in_saved_count: false,
             vote_options: 0,
             voted_for: crate::effect::VotedFor::Nothing,
