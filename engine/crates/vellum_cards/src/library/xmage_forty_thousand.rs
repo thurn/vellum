@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's Warhammer 40,000 card tests.
+//! Interactions translated from `XMage`'s Warhammer 40,000 card tests.
 
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};

@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's keyword ability tests, third part.
+//! Interactions translated from `XMage`'s keyword ability tests, third part.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};
@@ -95,7 +95,7 @@ const IRONTREAD_CRUSHER: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(0),
                         types: vellum_card::Types(5),
-                        subtypes: vellum_card::Subtypes([2199023255552, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([2_199_023_255_552, 0, 0, 0, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(5120),
                         damage: 0,
@@ -125,7 +125,7 @@ const IRONTREAD_CRUSHER: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(0),
                         types: vellum_card::Types(5),
-                        subtypes: vellum_card::Subtypes([2199023255552, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([2_199_023_255_552, 0, 0, 0, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(5120),
                         damage: 0,
@@ -144,7 +144,7 @@ const IRONTREAD_CRUSHER: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(0),
                         types: vellum_card::Types(5),
-                        subtypes: vellum_card::Subtypes([2199023255552, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([2_199_023_255_552, 0, 0, 0, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(5120),
                         damage: 0,
@@ -184,9 +184,9 @@ const HOTSHOT_MECHANIC: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(0),
                         types: vellum_card::Types(5),
-                        subtypes: vellum_card::Subtypes([2199023255552, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([2_199_023_255_552, 0, 0, 0, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
-                        keywords: vellum_card::Keywords(4194304),
+                        keywords: vellum_card::Keywords(4_194_304),
                         damage: 0,
                         attached_to: None,
                         enchanted_player: None,
