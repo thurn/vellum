@@ -46,6 +46,16 @@ const OPENS: &[Scenario] = &[
             Player(P1).controls(BOOTH, 0),
             Player(P0).has(Zone::Command, BOOTH, 0),
         ]),
+    Scenario::new("Deadbeat Attendant opens the printing lit 3 and 6 when it is on top")
+        .attractions(P0, &[BOOTH_THREE, BOOTH_TWO])
+        .battlefield(P0, SWAMPS)
+        .hand(P0, &[ATTENDANT])
+        .actions(&[
+            Player(P0).casts(ATTENDANT),
+            Resolve,
+            Resolve,
+            Player(P0).controls(BOOTH, 1),
+        ]),
     Scenario::new("Deadbeat Attendant opens nothing for a player with no Attraction deck")
         .battlefield(P0, SWAMPS)
         .hand(P0, &[ATTENDANT])

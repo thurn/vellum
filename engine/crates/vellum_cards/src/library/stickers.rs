@@ -71,6 +71,28 @@ pub const TICKETS: &[Scenario] = &[
             ME.pt(BEARS, 5, 3),
             ME.player_counters(CounterKind::Ticket, 0),
         ]),
+    Scenario::new("a second Ticketomaton places another art sticker while one is used")
+        .hand(P0, &[ROBOT, ROBOT])
+        .battlefield(
+            P0,
+            &[
+                BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .sticker_sheets(P0, FIRST)
+        .actions(&[
+            ME.casts(ROBOT),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(BEARS),
+            ME.puts_sticker(0, ART),
+            ME.casts(ROBOT),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(BEARS),
+            ME.puts_sticker(0, ART + 1),
+            ME.player_counters(CounterKind::Ticket, 2),
+        ]),
     Scenario::new("a player with no sheets gets the ticket and is asked nothing")
         .hand(P0, &[ROBOT])
         .battlefield(P0, &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN])
