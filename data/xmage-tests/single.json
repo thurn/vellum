@@ -2607,7 +2607,7 @@
   },
   "cards/single/dtk/LivingLoreTest.java::testCastSpell": {
     "hash": "0f46f05819e5",
-    "unsupported": "unanswered: CastOffer"
+    "harness": "XMage asks a question that Vellum answers itself: the only card to exile as Living Lore enters"
   },
   "cards/single/dtk/LivingLoreTest.java::testCountersAdded": {
     "hash": "1c1ecccd01b8",
@@ -2703,7 +2703,7 @@
   },
   "cards/single/eld/RobberOfTheRichTest.java::testRobberWithOtherRogue": {
     "hash": "66094529f0f3",
-    "harness": "the test empties only the opponent's library, but the player keeps both as the test listed them, so the attacker's deck runs out on turn 3"
+    "passes": true
   },
   "cards/single/eld/SyrGwynHeroOfAshvaleTest.java::equipKnightTest": {
     "hash": "91d83479a1ef",
@@ -2801,7 +2801,9 @@
   },
   "cards/single/emn/SpellQuellerTest.java::testExileSpellAndDiesAllowsFreeCast": {
     "hash": "f4d0f53cffb1",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "Spell Queller dying lets Divination's owner cast it again for free"
+    ]
   },
   "cards/single/emn/SpellQuellerTest.java::testExileSpellCMCFour": {
     "hash": "f56b85c2bb40",

@@ -108,5 +108,75 @@ pub mod scenarios {
                     count: 0,
                 }),
             ]),
+        Scenario::new("Spell Queller dying lets Divination's owner cast it again for free")
+            .interaction(&[Card::Divination, Card::Murder])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Island, Card::Swamp, Card::Swamp])
+            .hand(P0, &[Card::Divination, Card::Murder])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Plains, Card::Island, Card::Island])
+            .hand(P1, &[Card::SpellQueller])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Divination),
+                Action::cast(P1, Card::SpellQueller),
+                Action::pass(P1),
+                Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Murder),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: Card::Divination,
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::SpellQueller),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Murder),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Divination),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::Divination),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::Divination),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 3,
+                }),
+            ]),
     ];
 }
