@@ -1844,6 +1844,12 @@
   },
   {
     "oracle": "forge",
+    "card": "A Good Day to Pie",
+    "scenario": "a name sticker on your creature lets you return the instant",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the creature, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
     "card": "Scapegoat",
     "scenario": "generated 2: cast from hand with filter partners",
     "gap": "The only target is the creature sacrificed for the additional cost. Forge's AI (forge-ai), which casts for the harness, will not put the spell on the stack with that target."

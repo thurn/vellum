@@ -14,7 +14,11 @@ pub static CARD: CardDef = Printed::TuskAndWhiskers
         Ability::triggered(&Trigger::puts_sticker(
             Players::You,
             Some(StickerKind::Ability),
-            vellum_card::Subject::A(creature()),
+            // A creature card in a graveyard is no creature (CR 109.2).
+            vellum_card::Subject::A(Filter::All(&[
+                Filter::InZone(Zone::Battlefield),
+                creature(),
+            ])),
         ))
         .effect(&Effect::AddCounters {
             objects: that_card(),
