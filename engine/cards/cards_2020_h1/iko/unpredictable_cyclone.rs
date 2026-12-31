@@ -58,8 +58,24 @@ pub mod scenarios {
             .actions(&[
                 Action::activate(P0, "Desert Cerodon", 0),
                 Action::choose(P0, DecisionKind::ChooseObject, "Thought Reflection"),
-                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
-                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Goblin Piker",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Goblin Piker",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
                 Action::pass(P0),
                 Action::pass(P1),
                 Action::pass(P0),
