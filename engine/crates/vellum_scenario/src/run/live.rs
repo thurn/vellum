@@ -89,6 +89,11 @@ impl<L: Layout> Live<L> {
         self.runner.name(slot)
     }
 
+    /// The answers the engine gave itself, of decisions with one candidate, so far.
+    pub fn forced(&self) -> impl Iterator<Item = Action> + '_ {
+        self.runner.forced.iter().map(|(_, forced)| forced.answer)
+    }
+
     /// The actions run so far.
     pub fn actions(&self) -> &[Action] {
         &self.actions

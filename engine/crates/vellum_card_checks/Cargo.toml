@@ -43,6 +43,8 @@ vellum_kernel = { path = "../vellum_kernel" }
 vellum_scenario = { path = "../vellum_scenario" }
 vellum_scenario_facts = { path = "../vellum_scenario_facts" }
 vellum_scenario_types = { path = "../vellum_scenario_types" }
+# Reads the timed tests' JSON into types; it replaces walking `serde_json` values by hand.
+serde = { version = "1", features = ["derive"] }
 # Reads the cards that a scenario's JSON names.
 serde_json = "1"
 # Hashes what decides each card's generated scenarios for `vellum_scenario sources`. It replaces printing

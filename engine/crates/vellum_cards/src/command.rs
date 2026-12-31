@@ -4,6 +4,9 @@
 //! `--json` it prints one JSON object per card and line, `{"name": .., "faces": [{"name": ..,
 //! "text": ..}]}`, which `just card render` reads.
 //!
+//! `vellum_scenario timed`: plays each timed test read from standard input, one record of the
+//! neutral format to a line, and prints one report for each ([`crate::timed`]).
+//!
 //! `vellum_scenario dump [PATH] [--checkpoints] [--mana-pools] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... [--names FILE] [--cards FILE]`:
 //! Write one JSON line per scenario to PATH or stdout for the oracle exporters (§17.2).
 //! Include written and rules library scenarios, generated witnesses from [`crate::derive`]
@@ -69,6 +72,7 @@
 //! `"draft_debug"` and `"audited_debug"`. An unknown card or index exits 2.
 
 mod selectors;
+mod timed;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -82,7 +86,7 @@ use vellum_scenario::{DumpOptions, Scenario};
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--mana-pools] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... \
                      [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE | --shrink FILE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
-                     | same FILE | render [--json] [NAME]... | render --json --written | inventory";
+                     | same FILE | timed | render [--json] [NAME]... | render --json --written | inventory";
 
 fn usage() -> ExitCode {
     eprintln!("{USAGE}");
@@ -99,6 +103,9 @@ pub fn scenario_command() -> ExitCode {
         && command == "same"
     {
         return same(file);
+    }
+    if args == ["timed"] {
+        return timed::run();
     }
     let mut named = Vec::new();
     while let Some(i) = args.iter().position(|a| a == "--card") {

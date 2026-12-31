@@ -12,6 +12,7 @@ pub use vellum_card_library::library;
 pub mod mutation;
 pub mod pairs;
 pub mod scenario_names;
+pub mod timed;
 pub mod windows;
 
 // Only the executable calls the command. Integration tests run that executable.

@@ -8022,6 +8022,7 @@ dependencies = [
 name = "vellum_card_checks"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "serde_json",
  "sha2",
  "vellum_card",
@@ -8191,6 +8192,7 @@ dependencies = [
 name = "vellum_cards_tests"
 version = "0.1.0"
 dependencies = [
+ "serde",
  "serde_json",
  "sha2",
  "vellum_card",
