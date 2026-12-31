@@ -11,13 +11,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BlorbianBuddy
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[
-        Ability::activated(Cost::of(mana("{G}"), &[CostPart::TAP])).effect(&add_player_counters(
-            you(),
-            CounterKind::Ticket,
-            1,
-        )),
-    ])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{G}"), &[CostPart::TAP]))
+            .effect(&add_player_counters(you(), CounterKind::Ticket, 1))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]
