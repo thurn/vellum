@@ -226,7 +226,8 @@ fn of_mana_value_parity(filter: Filter) -> bool {
     }
 }
 
-/// An upper limit must stay violated as X grows. A negated upper limit or a second
+/// An upper limit must stay violated as X grows, and a lower one with a fixed number may be left
+/// behind. A negated upper limit or a second
 /// mana-value comparison can require a different search for legal X choices.
 fn of_cast_prohibition(filter: Filter) -> bool {
     if let Filter::Stat {
@@ -236,6 +237,10 @@ fn of_cast_prohibition(filter: Filter) -> bool {
     } = filter
     {
         matches!(amount, Amount::Fixed(_)) || amount.counts_casters_lands()
+    } else if filter.has_mana_value_floor() && !matches!(filter, Filter::All(_) | Filter::AnyOf(_))
+    {
+        // A larger X gets past a lower limit, and the least X offered is raised past it.
+        true
     } else if let Filter::All(filters) | Filter::AnyOf(filters) = filter {
         filters.iter().copied().all(of_cast_prohibition)
     } else {
