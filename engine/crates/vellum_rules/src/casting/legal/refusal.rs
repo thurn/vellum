@@ -331,7 +331,7 @@ fn activates_now<L: Layout>(
     if !facts.activates() {
         return false;
     }
-    // CR 116.2: special actions, such as suspending a card, are not activated abilities, so a
+    // Special actions, such as suspending a card, are not activated abilities (see CR 116.2), so a
     // ban on the source leaves them.
     let banned = super::activation::prohibited(s, t, now.player, slot);
     let special = |ability| {
