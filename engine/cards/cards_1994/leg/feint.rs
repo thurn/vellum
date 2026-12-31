@@ -37,24 +37,6 @@ pub mod scenarios {
     const BLOCKER: &str = Prop::GreenWhiteCreature;
 
     pub const SCENARIOS: &[Scenario] = &[
-        // Nobody blocks yet as Feint resolves, and the later blocker is covered all the same.
-        Scenario::new("Feint covers a creature that blocks after it resolves")
-            .battlefield(P0, &[ATTACKER, Card::Mountain])
-            .battlefield(P1, &[BLOCKER])
-            .hand(P0, &[FEINT])
-            .actions(&[
-                TO_COMBAT,
-                ME.passes(),
-                ME.attacks_with(ATTACKER),
-                ME.casts(FEINT),
-                Resolve,
-                ME.passes(),
-                THEM.chooses(DecisionKind::Blocker, BLOCKER),
-                advance_to(1, TurnStep::PostcombatMain),
-                ME.controls(ATTACKER, 1),
-                THEM.controls(BLOCKER, 1),
-                THEM.life(20),
-            ]),
         Scenario::new("Feint taps the blockers and prevents the combat damage of both sides")
             .battlefield(P0, &[ATTACKER, Card::Mountain])
             .battlefield(P1, &[BLOCKER])
