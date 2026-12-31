@@ -9,16 +9,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ChariotOfTheSun
-    .abilities(&[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
-        .target(&TargetSpec::permanent(creature_you_control()))
-        .effect(&modify(
-            target(),
-            &[
-                Modification::AddKeywords(Keywords::FLYING),
-                Modification::SetBaseToughness(&Amount::Fixed(1)),
-            ],
-            Duration::EndOfTurn,
-        ))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
+            .target(&TargetSpec::permanent(creature_you_control()))
+            .effect(&modify(
+                target(),
+                &[
+                    Modification::AddKeywords(Keywords::FLYING),
+                    Modification::SetBaseToughness(&Amount::Fixed(1)),
+                ],
+                Duration::EndOfTurn,
+            ))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

@@ -9,23 +9,25 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::CrownOfTheAges
-    .abilities(&[Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
-        .target(&TargetSpec::permanent(Filter::All(&[
-            Filter::Subtype(Subtype::Aura),
-            Filter::AttachedTo(&permanents(Filter::Types(Types::CREATURE))),
-        ])))
-        .effect(&sequence(&[
-            choose(
-                you(),
-                permanents(Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Not(&Filter::OneOf(&Objects::AttachedToOf(&target()))),
-                    enchantable_by_all(&target()),
-                ])),
-                Prompt::new(Purpose::Choose).most(1),
-            ),
-            attach(target(), those()),
-        ]))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
+            .target(&TargetSpec::permanent(Filter::All(&[
+                Filter::Subtype(Subtype::Aura),
+                Filter::AttachedTo(&permanents(Filter::Types(Types::CREATURE))),
+            ])))
+            .effect(&sequence(&[
+                choose(
+                    you(),
+                    permanents(Filter::All(&[
+                        Filter::Types(Types::CREATURE),
+                        Filter::Not(&Filter::OneOf(&Objects::AttachedToOf(&target()))),
+                        enchantable_by_all(&target()),
+                    ])),
+                    Prompt::new(Purpose::Choose).most(1),
+                ),
+                attach(target(), those()),
+            ]))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

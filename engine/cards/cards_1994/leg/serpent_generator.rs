@@ -17,8 +17,13 @@ static SNAKE: CardDef = Token::SnakeToken
 
 pub static CARD: CardDef = Printed::SerpentGenerator
     .abilities(
-        &[Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP]))
-            .effect(&create_tokens(you(), &SNAKE, 1))],
+        &[
+            Ability::activated(Cost::of(mana("{4}"), &[CostPart::TAP])).effect(&create_tokens(
+                you(),
+                &SNAKE,
+                1,
+            )),
+        ],
     )
     .card()
     .creating(&[&SNAKE]);
