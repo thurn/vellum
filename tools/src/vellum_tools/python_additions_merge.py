@@ -84,7 +84,7 @@ def items(text: str) -> list[Item]:
 
     def body(path: Container, statements: list[ast.stmt]) -> None:
         for index, node in enumerate(statements):
-            name = None
+            name, first = None, 0
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 name = node.name
                 first = min(n.lineno for n in [node, *node.decorator_list])
