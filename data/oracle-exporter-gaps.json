@@ -210,6 +210,18 @@
     "gap": "The script stops with the opponent's new target for the copy unanswered, as for Chain of Vapor. XMage's ChainStasis.java#apply also charges {2}{U} to the wrong player."
   },
   {
+    "oracle": "xmage",
+    "card": "Chimeric Sphere",
+    "scenario": "generated 16: activate ability 1 on the battlefield with every permanent an enchantment",
+    "gap": "The exporter cannot tell the card's two abilities apart, which have the same cost and nearly the same effect, so XMage activates the first one and the Sphere gains flying."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chimeric Sphere",
+    "scenario": "generated 34: become a creature type after having another on the battlefield",
+    "gap": "The exporter cannot tell the card's two abilities apart, which have the same cost and nearly the same effect, so XMage activates the first one and the Sphere gains flying."
+  },
+  {
     "oracle": "forge",
     "card": "Choking Vines",
     "scenario": "generated 24: deal 1 to an attacker that survives from hand",

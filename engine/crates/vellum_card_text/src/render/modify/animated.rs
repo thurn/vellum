@@ -183,6 +183,8 @@ impl Ctx {
         let mut supertype = None;
         let mut named = None;
         let mut lost = None;
+        // "Becomes a 3/2 Construct artifact creature and loses flying".
+        let mut dropped = Vec::new();
         for &modification in modifications {
             match modification {
                 Modification::AddTypes(set) if creature.is_none() => creature = Some(set),
@@ -214,6 +216,7 @@ impl Ctx {
                         }
                     }
                 }
+                Modification::LoseKeywords(set) => dropped.extend(keywords(set)),
                 Modification::AddEveryCreatureType if !all_types => all_types = true,
                 Modification::AddSupertypes(set) if supertype.is_none() => supertype = Some(set),
                 Modification::SetName(name) if named.is_none() => named = Some(name),
@@ -243,7 +246,6 @@ impl Ctx {
                 | Modification::LoseCreatureTypes
                 | Modification::LoseLandTypes
                 | Modification::LoseAbility(_)
-                | Modification::LoseKeywords(_)
                 | Modification::LoseProtectionFrom(_)
                 | Modification::LoseProtection
                 | Modification::LoseBandsWithOther
@@ -334,6 +336,7 @@ impl Ctx {
             && let Some((power, toughness)) = base
             && creature == Types::CREATURE
             && granted.is_none()
+            && dropped.is_empty()
             && !all_types
             && is_creature
         {
@@ -411,6 +414,10 @@ impl Ctx {
         if let Some(subtype) = lost {
             text.push_str(" that's no longer ");
             text.push_str(&with_article(subtype.name()));
+        }
+        if !dropped.is_empty() {
+            text.push_str(if plural { " and lose " } else { " and loses " });
+            text.push_str(&list(&dropped, "and"));
         }
         // A following "it's still a land" says it.
         Some((text, is_land && !said_after))

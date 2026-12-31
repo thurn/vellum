@@ -397,6 +397,12 @@ class Phrases(unittest.TestCase):
             "whenever a creature you own dies , return it to your hand .",
         )
 
+    def test_all_nonland_permanents_being_white(self) -> None:
+        self.assert_same_words(
+            "if all nonland permanents you control are white , you gain 1 life .",
+            "if you control no nonland , nonwhite permanents , you gain 1 life .",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

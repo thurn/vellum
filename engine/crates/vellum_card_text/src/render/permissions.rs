@@ -625,12 +625,11 @@ impl Ctx {
             (Governed::CastSpells(_), When::Never) => {
                 Some(format!("{} this turn", self.rule_change(rule)))
             }
-            (Governed::CastSpells(Filter::Any), When::AsInstant) => {
-                let who = self.player(rule.players);
-                Some(format!(
-                    "{who} may cast spells this turn as though they had flash"
-                ))
-            }
+            // "You may cast creature spells this turn as though they had flash."
+            (Governed::CastSpells(_), When::AsInstant) => Some(
+                self.rule_change(rule)
+                    .replace(" as though ", " this turn as though "),
+            ),
             _ => None,
         }
     }

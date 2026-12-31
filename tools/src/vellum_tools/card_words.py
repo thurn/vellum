@@ -622,6 +622,12 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"(^|[.—] ?)until end of turn ?, (whenever [^.]*?\b(?:attacks?|dies?|enters?|casts?))\b",
         r"\1\2 this turn",
     ),
+    # "All nonland permanents you control are white" is true exactly when you control no
+    # nonland permanent that isn't white, with none at all too.
+    (
+        r"\ball nonland permanents you control are (white|blue|black|red|green)\b",
+        r"you control no nonland, non\1 permanents",
+    ),
     # An artifact creature keeps its other types (CR 205.1b), said or not.
     (
         r"\b(becomes? an artifact creature) in addition to (?:its|their) other types\b",

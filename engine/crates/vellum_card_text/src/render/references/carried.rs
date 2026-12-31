@@ -19,6 +19,11 @@ impl Ctx {
         if of_a_block && matches!((one, other), (Objects::Carried, Objects::TriggeredOn)) {
             return Some("both creatures".to_owned());
         }
+        // "Whenever this creature blocks a creature, destroy both creatures."
+        let blocks = (self.trigger).is_some_and(|t| matches!(t.event, TriggerEvent::Blocks { .. }));
+        if blocks && matches!((one, other), (Objects::This, Objects::TriggeredOn)) {
+            return Some("both creatures".to_owned());
+        }
         self.and_each_other_sharing_a_color(one, other)
             .or_else(|| self.and_all_other_namesakes(one, other))
     }
