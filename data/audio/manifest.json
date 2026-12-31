@@ -48,6 +48,20 @@
       "license": "CC0",
       "url": "https://kenney.nl/assets/ui-audio",
       "dir": "kenney/kenney_ui-audio/Audio"
+    },
+    "kenney-digital": {
+      "title": "Digital Audio",
+      "author": "Kenney",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/digital-audio",
+      "dir": "kenney/kenney_digital-audio/Audio"
+    },
+    "kenney-scifi": {
+      "title": "Sci-Fi Sounds",
+      "author": "Kenney",
+      "license": "CC0",
+      "url": "https://kenney.nl/assets/sci-fi-sounds",
+      "dir": "kenney/kenney_sci-fi-sounds/Audio"
     }
   },
   "music": {
@@ -583,6 +597,450 @@
         {
           "source": "kenney-rpg",
           "file": "handleCoins.ogg"
+        }
+      ]
+    },
+    "paper-flick": {
+      "gain": -3,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "bookFlip3.ogg"
+        }
+      ]
+    },
+    "paper-flutter": {
+      "gain": -3,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "bookFlip2.ogg"
+        }
+      ]
+    },
+    "paper-tear": {
+      "gain": -4,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-casino",
+          "file": "cards-pack-open-2.ogg"
+        }
+      ]
+    },
+    "paper-slide": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-casino",
+          "file": "card-slide-4.ogg"
+        }
+      ]
+    },
+    "paper-drop": {
+      "gain": -8,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "bookPlace3.ogg"
+        },
+        {
+          "source": "kenney-rpg",
+          "file": "bookPlace1.ogg"
+        }
+      ]
+    },
+    "paper-fan": {
+      "gain": -1,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-casino",
+          "file": "card-fan-1.ogg"
+        }
+      ]
+    },
+    "metal-strike": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactMetal_heavy_000.ogg"
+        },
+        {
+          "source": "kenney-impact",
+          "file": "impactMetal_heavy_002.ogg"
+        }
+      ]
+    },
+    "metal-tap": {
+      "gain": -9,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactMetal_light_001.ogg"
+        }
+      ]
+    },
+    "metal-clang": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactPlate_heavy_000.ogg"
+        }
+      ]
+    },
+    "metal-slash": {
+      "gain": -7,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "knifeSlice.ogg"
+        }
+      ]
+    },
+    "metal-latch": {
+      "gain": -9,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "metalLatch.ogg"
+        }
+      ]
+    },
+    "metal-click": {
+      "gain": -3,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "metalClick.ogg"
+        }
+      ]
+    },
+    "metal-rattle": {
+      "gain": -10,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "metalPot3.ogg"
+        }
+      ]
+    },
+    "metal-knock": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactTin_medium_000.ogg"
+        }
+      ]
+    },
+    "wood-strike": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactWood_heavy_000.ogg"
+        },
+        {
+          "source": "kenney-impact",
+          "file": "impactWood_heavy_001.ogg"
+        }
+      ]
+    },
+    "wood-tap": {
+      "gain": -6,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactWood_light_000.ogg"
+        },
+        {
+          "source": "kenney-impact",
+          "file": "impactWood_light_001.ogg"
+        }
+      ]
+    },
+    "wood-drop": {
+      "gain": -7,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactPlank_medium_000.ogg"
+        }
+      ]
+    },
+    "wood-creak": {
+      "gain": -9,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "creak3.ogg"
+        }
+      ]
+    },
+    "wood-chop": {
+      "gain": -8,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "chop.ogg"
+        }
+      ]
+    },
+    "wood-slam": {
+      "gain": -8,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-rpg",
+          "file": "doorClose_2.ogg"
+        }
+      ]
+    },
+    "stone-tap": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "footstep_concrete_000.ogg"
+        },
+        {
+          "source": "kenney-impact",
+          "file": "footstep_concrete_001.ogg"
+        }
+      ]
+    },
+    "stone-strike": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactMining_002.ogg"
+        }
+      ]
+    },
+    "glass-strike": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactGlass_heavy_000.ogg"
+        },
+        {
+          "source": "kenney-impact",
+          "file": "impactGlass_heavy_002.ogg"
+        }
+      ]
+    },
+    "glass-tap": {
+      "gain": -8,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactGlass_light_000.ogg"
+        },
+        {
+          "source": "kenney-impact",
+          "file": "impactGlass_light_001.ogg"
+        }
+      ]
+    },
+    "glass-knock": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactGlass_medium_000.ogg"
+        }
+      ]
+    },
+    "glass-ring": {
+      "gain": -9,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-interface",
+          "file": "glass_004.ogg"
+        }
+      ]
+    },
+    "glass-clink": {
+      "gain": -9,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-interface",
+          "file": "glass_006.ogg"
+        }
+      ]
+    },
+    "bell-strike": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactBell_heavy_002.ogg"
+        }
+      ]
+    },
+    "bell-tap": {
+      "gain": -6,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-impact",
+          "file": "impactBell_heavy_004.ogg"
+        }
+      ]
+    },
+    "dice-roll": {
+      "gain": -4,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-casino",
+          "file": "dice-throw-1.ogg"
+        },
+        {
+          "source": "kenney-casino",
+          "file": "dice-throw-2.ogg"
+        }
+      ]
+    },
+    "dice-drop": {
+      "gain": -3,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-casino",
+          "file": "die-throw-1.ogg"
+        },
+        {
+          "source": "kenney-casino",
+          "file": "die-throw-4.ogg"
+        }
+      ]
+    },
+    "dice-shake": {
+      "gain": -6,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-casino",
+          "file": "dice-shake-2.ogg"
+        }
+      ]
+    },
+    "dice-grab": {
+      "gain": -4,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-casino",
+          "file": "dice-grab-1.ogg"
+        }
+      ]
+    },
+    "fire-burst": {
+      "gain": -6,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-scifi",
+          "file": "explosionCrunch_000.ogg"
+        }
+      ]
+    },
+    "magic-rise": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-digital",
+          "file": "phaserUp2.ogg"
+        },
+        {
+          "source": "kenney-digital",
+          "file": "phaserUp5.ogg"
+        }
+      ]
+    },
+    "magic-fall": {
+      "gain": -6,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-digital",
+          "file": "phaserDown2.ogg"
+        }
+      ]
+    },
+    "magic-shift": {
+      "gain": -5,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-digital",
+          "file": "phaseJump2.ogg"
+        }
+      ]
+    },
+    "magic-hum": {
+      "gain": -9,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-scifi",
+          "file": "forceField_000.ogg"
+        }
+      ]
+    },
+    "magic-surge": {
+      "gain": -9,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-digital",
+          "file": "powerUp12.ogg"
+        }
+      ]
+    },
+    "magic-spark": {
+      "gain": -9,
+      "voices": 2,
+      "variants": [
+        {
+          "source": "kenney-digital",
+          "file": "powerUp6.ogg"
+        },
+        {
+          "source": "kenney-digital",
+          "file": "powerUp2.ogg"
         }
       ]
     }

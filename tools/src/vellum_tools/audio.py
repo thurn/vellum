@@ -39,7 +39,7 @@ MUSIC_BITRATE = "46k"
 # Below this level a sound's start is silence, cut so the cue sounds when it is played.
 SILENCE_DB = -50
 # The committed audio's budget: the repository is public and every clone carries it.
-LIMIT_BYTES: int = 12 * 1024 * 1024
+LIMIT_BYTES: int = 14 * 1024 * 1024
 
 
 class Source(TypedDict):

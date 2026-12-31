@@ -1,4 +1,5 @@
 import json
+import wave
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,21 @@ def test_committed_audio_matches_the_manifest() -> None:
     # Every cue the UI can ask for has its file, none is left over, the loop lengths cover
     # the looping music, and the whole fits the budget.
     assert audio.problems(audio.load()) == []
+
+
+def test_base_sounds_are_short_and_cc0() -> None:
+    # A base sound, named `<material>-<gesture>`, is made to be layered and pitched.
+    manifest = audio.load()
+    base = {name for name in manifest["sounds"] if "-" in name}
+    assert base
+    for name, (source, _) in audio.outputs(manifest).items():
+        cue = Path(name).stem.rpartition("-")[0]
+        if cue not in base:
+            continue
+        assert len(manifest["sounds"][cue]["variants"]) <= 2, cue
+        assert source["license"] == "CC0", name
+        with wave.open(str(audio.OUTPUT / name)) as sound:
+            assert sound.getnframes() / sound.getframerate() < 1.5, name
 
 
 @pytest.mark.parametrize("priority", ["ambinet", "theirs", None])

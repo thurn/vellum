@@ -79,6 +79,8 @@ def test_licenses_and_credits_present() -> None:
         "Impact Sounds — Kenney — CC0.",
         "RPG Audio — Kenney — CC0.",
         "UI Audio — Kenney — CC0.",
+        "Digital Audio — Kenney — CC0.",
+        "Sci-Fi Sounds — Kenney — CC0.",
     ):
         assert audio in items
     assert any(i.startswith("Phosphor Icons") and "MIT License" in i for i in items)

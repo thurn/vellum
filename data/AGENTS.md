@@ -7,7 +7,9 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   stick timing.
 - `audio/manifest.json` selects the sources and variants for the client's music
   and sound effects. `just audio` writes the media under `audio/assets/` and the
-  exact music loop lengths to `audio/loops.json`.
+  exact music loop lengths to `audio/loops.json`. A sound named
+  `<material>-<gesture>` is a base sound, made to be layered and pitched: CC0,
+  one or two variants, under 1.5 seconds.
 - `pytest-reads.json` maps each Python test file of `tools/` and `efficiency/`
   to the tracked files, directories and modules its tests read or load while
   they run, and each module to those it reads while it is imported, so a pytest
