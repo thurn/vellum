@@ -39,13 +39,14 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Rakdos Charm's creatures deal their damage at once, so life is lost once",
+        "Rakdos Charm's creatures deal their damage at once, so Angelheart Vial triggers once",
     )
-    .interaction(&[Card::VampireScrivener])
+    .interaction(&[Card::AngelheartVial])
     .battlefield(
         P0,
         &[
-            Card::VampireScrivener,
+            Card::AngelheartVial,
+            Prop::Vanilla,
             Prop::Vanilla,
             Card::Swamp,
             Card::Mountain,
@@ -55,15 +56,16 @@ pub mod scenarios {
     .actions(&[
         Action::cast(P0, Card::RakdosCharm),
         Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 2 }),
+        Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
         Action::assert(Assertion::Life {
             player: P0,
             life: 18,
         }),
         Action::assert(Assertion::Counters {
             player: P0,
-            card: Card::VampireScrivener,
-            kind: CounterKind::PlusOne,
-            count: 1,
+            card: Card::AngelheartVial,
+            kind: CounterKind::Charge,
+            count: 2,
         }),
     ])];
 }

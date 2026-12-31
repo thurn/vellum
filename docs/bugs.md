@@ -7,7 +7,7 @@ of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
 - **Rakdos Charm's creatures dealt their damage one at a time.** Vampire
-  Scrivener got a +1/+1 counter for each creature instead of one, because the
+  Angelheart Vial triggered once for each creature instead of once, because the
   card dealt the damage inside a "for each creature" instruction. The Akroan
   War's third chapter did the same. Guard: the card definition check refuses a
   "for each object" whose whole instruction is that object dealing damage.
