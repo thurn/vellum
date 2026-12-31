@@ -30,7 +30,8 @@ use crate::replacement::event::{self, Sink, Tagged};
 use crate::scratch::Scratch;
 use crate::state::{PausedRun, Pending, State, TurnStep};
 use crate::table::{Capability, GameTable};
-use crate::{chance, stack::resolve, turn};
+use crate::{casting, chance, stack::resolve, turn};
+use vellum_card::FaceIx;
 
 /// Ends the current step and begins the next ([`turn::end_step`]): the caller's way while a
 /// replacement effect's choice can come up in the game ([`crate::replacement::may_ask`]). The
@@ -168,9 +169,62 @@ pub(crate) fn run_again<L: Layout>(
     run_pausing(s, t, x, a, which).map(|_| ())
 }
 
+/// Moves the land being played in `slot` onto the battlefield in a run that can stop at each
+/// question the move asks, and pauses it at the first ([`Pending::PlayingLand`]). Its
+/// controller's answers run it again, as for any paused run.
+#[cold]
+#[inline(never)]
+pub(crate) fn start_land<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    (slot, face, pay_life): (L::Slot, FaceIx, bool),
+) -> Result<(), Full> {
+    let which = PausedRun::PlayingLand {
+        slot,
+        face,
+        pay_life,
+    };
+    let mut before = s.clone();
+    let mark = sink.len();
+    let progress = run(s, t, sink, (&[], 0), which);
+    let (record, random) = sink.asking.take_record();
+    match progress {
+        Ok(Progress { question: None, .. }) => Ok(()),
+        Ok(Progress {
+            question: Some(question),
+            ..
+        }) => {
+            sink.truncate(mark);
+            resolve::keep_what_was_seen(&mut before, s, chance::replaying(sink));
+            s.clone_from(&before);
+            let randoms = (random, sink.asking.random_slots());
+            s.pause_run(record, randoms, question, which);
+            s.keep_secret_answers(sink.asking.secret_answers());
+            Ok(())
+        }
+        Err(full) => {
+            s.clone_from(&before);
+            Err(full)
+        }
+    }
+}
+
 /// Which run outside a resolution the open question paused.
-fn which_paused<L: Layout>(s: &State<L>) -> PausedRun {
-    if matches!(s.pending(), Pending::TurnStart(_)) {
+fn which_paused<L: Layout>(s: &State<L>) -> PausedRun<L::Slot> {
+    if let Pending::PlayingLand {
+        slot,
+        face,
+        pay_life,
+        ..
+    } = *s.pending()
+    {
+        PausedRun::PlayingLand {
+            slot,
+            face,
+            pay_life,
+        }
+    } else if matches!(s.pending(), Pending::TurnStart(_)) {
         PausedRun::TurnStart
     } else if matches!(s.pending(), Pending::ReplacingLoss(_)) {
         PausedRun::ReplacingLoss
@@ -189,7 +243,7 @@ fn run_pausing<L: Layout>(
     t: &GameTable,
     x: &mut Scratch<L>,
     a: &mut dyn Answers<L>,
-    which: PausedRun,
+    which: PausedRun<L::Slot>,
 ) -> Result<bool, Full> {
     let (mut record, mut random) =
         (s.pending().paused()).map_or_else(Default::default, |r| (r.record.clone(), r.random));
@@ -295,7 +349,7 @@ fn run<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     (record, random): (&[L::Index], u32),
-    which: PausedRun,
+    which: PausedRun<L::Slot>,
 ) -> Result<Progress<L>, Full> {
     sink.revealed = s.resume_resolution();
     sink.asking.begin_replaying(record, random, true)?;
@@ -313,6 +367,11 @@ fn run<L: Layout>(
             crate::game::restart::finish_opening(s, t, sink)
         }
         PausedRun::StepActions => turn::step_actions(s, t, sink),
+        PausedRun::PlayingLand {
+            slot,
+            face,
+            pay_life,
+        } => casting::land::enter_asking(s, t, sink, slot, (face, pay_life)),
     };
     let stopped = sink.asking.end();
     sink.revealed = Bitboard::EMPTY;

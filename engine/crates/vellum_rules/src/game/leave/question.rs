@@ -103,6 +103,7 @@ impl<L: Layout> Before<L> {
             | Pending::TurnStart(_)
             | Pending::ReplacingLoss(_)
             | Pending::Returning(_)
+            | Pending::PlayingLand { .. }
             | Pending::ExactCombatDamage(_)
             | Pending::Companion { .. }
             | Pending::CommanderColor { .. }
@@ -330,6 +331,15 @@ pub(super) fn settle<L: Layout>(
             s.forget_answers();
             Ok(())
         }
+        // A land moving in a paused run goes on for its player, if they are still here.
+        Pending::PlayingLand { slot, .. } => {
+            if !s.players().contains(active) || s.object(slot).zone() == Zone::Nowhere {
+                s.settle_question();
+            } else {
+                s.forget_answers();
+            }
+            Ok(())
+        }
         // The land being played is still where it was played from.
         Pending::EnterPayingLife { slot, .. }
         | Pending::EnterPaying { slot, .. }
@@ -340,8 +350,8 @@ pub(super) fn settle<L: Layout>(
             s.settle_question();
             Ok(())
         }
-        // The card it copies left with its owner, or an effect that had it enter as a copy may
-        // have ended with them, so what it asks is asked again from the start.
+        // The card it copies left with its owner, or what let it copy may have ended with
+        // them, so what it asks is asked again from the start.
         Pending::EnterPaying {
             slot,
             face,

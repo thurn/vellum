@@ -26,6 +26,7 @@ impl<L: Layout> State<L> {
                     | Pending::TurnStart(_)
                     | Pending::ReplacingLoss(_)
                     | Pending::Returning(_)
+                    | Pending::PlayingLand { .. }
             ),
             "a question to open"
         );
@@ -89,7 +90,7 @@ impl<L: Layout> State<L> {
         record: L::Queue<L::Index, 32>,
         (random, random_slots): (u32, u32),
         question: Decision<L>,
-        run: PausedRun,
+        run: PausedRun<L::Slot>,
     ) {
         let (knowledge, hidden) = match self.pending.paused() {
             Some(r) => (r.knowledge.clone(), r.hidden),
@@ -110,6 +111,16 @@ impl<L: Layout> State<L> {
             PausedRun::TurnStart => Pending::TurnStart(paused),
             PausedRun::Returning => Pending::Returning(paused),
             PausedRun::ReplacingLoss => Pending::ReplacingLoss(paused),
+            PausedRun::PlayingLand {
+                slot,
+                face,
+                pay_life,
+            } => Pending::PlayingLand {
+                paused,
+                slot,
+                face,
+                pay_life,
+            },
         };
     }
 
@@ -143,7 +154,8 @@ impl<L: Layout> State<L> {
         | Pending::StepActions(r)
         | Pending::TurnStart(r)
         | Pending::ReplacingLoss(r)
-        | Pending::Returning(r) = &mut self.pending
+        | Pending::Returning(r)
+        | Pending::PlayingLand { paused: r, .. } = &mut self.pending
         {
             r.record = Default::default();
             r.hidden = 0;
@@ -166,7 +178,8 @@ impl<L: Layout> State<L> {
         | Pending::StepActions(r)
         | Pending::TurnStart(r)
         | Pending::ReplacingLoss(r)
-        | Pending::Returning(r)) = &mut self.pending
+        | Pending::Returning(r)
+        | Pending::PlayingLand { paused: r, .. }) = &mut self.pending
         else {
             unreachable!("a paused resolution or step");
         };

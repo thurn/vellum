@@ -102,6 +102,7 @@ static STANDARD: CardDef = card(
 
 static CARDS: CardTable = CardTable::new(&[
     &LAND, &BUCKLER, &DOUBLER, &SMALL, &BIG, &PLAIN, &MIRROR, &STANDARD, &ARBOR, &PAINTER, &MIMIC,
+    &DEVOURER, &TRIBUTE,
 ]);
 const DECK: &Decklist = &[
     (30, LAND.name),
@@ -115,6 +116,8 @@ const DECK: &Decklist = &[
     (1, ARBOR.name),
     (1, PAINTER.name),
     (1, MIMIC.name),
+    (1, DEVOURER.name),
+    (1, TRIBUTE.name),
 ];
 
 fn game() -> Game {
@@ -209,10 +212,9 @@ fn a_creature_land_asks_what_the_creature_it_will_copy_asks() {
     assert_eq!(g.s.power(&g.t, arbor), 4);
 }
 
-/// The move also asks which of the two effects applies last, which a land is not asked, so the
-/// answers to the copy's own questions must not be read as that one's.
-#[test]
-fn a_creature_land_under_two_effects_keeps_its_answers_in_order() {
+/// A game in which the next creature to enter has two effects that would have it enter as a
+/// copy, of the Painter and of the Small, and the land is being played. Returns the three.
+fn arbor_under_two_effects() -> (Game, [Slot; 3]) {
     let mut g = game();
     let painter = g.give(g.them, PAINTER.name, Zone::Battlefield);
     let small = g.give(g.them, SMALL.name, Zone::Battlefield);
@@ -224,12 +226,76 @@ fn a_creature_land_under_two_effects_keeps_its_answers_in_order() {
         g.pass_both();
     }
     g.pick(Opt::PlayLand(arbor));
+    assert_eq!(g.current().prompt.purpose, Purpose::EnterAsCopy);
+    assert_eq!(
+        g.s.object(arbor).zone(),
+        Zone::Hand,
+        "asked before it moves"
+    );
+    (g, [painter, small, arbor])
+}
+
+#[test]
+fn a_creature_land_under_two_effects_asks_which_applies_last() {
+    let (mut g, [painter, _, arbor]) = arbor_under_two_effects();
+    g.pick(Opt::Object(painter));
     g.pick(Opt::Number(RED));
     g.pick(Opt::No);
     g.decide();
     assert_eq!(g.s.chosen(arbor), Some(ChosenValue::Color(Colors::RED)));
     assert_eq!(g.s.power(&g.t, arbor), 3);
     assert!(g.s.derived(arbor).keywords.contains(Keywords::HASTE));
+
+    // The other order asks none of the Painter's questions.
+    let (mut g, [_, small, arbor]) = arbor_under_two_effects();
+    g.pick(Opt::Object(small));
+    g.decide();
+    assert_eq!(g.s.object(arbor).zone(), Zone::Battlefield);
+    assert_eq!(g.s.power(&g.t, arbor), 2);
+}
+
+/// A game in which the land is being played while the next creature to enter does so as a
+/// copy of `original`, the only creature. Returns both.
+fn arbor_copying(original: &CardDef) -> (Game, [Slot; 2]) {
+    let mut g = game();
+    let original = g.give(g.them, original.name, Zone::Battlefield);
+    let mirror = g.give(g.me, MIRROR.name, Zone::Hand);
+    let arbor = g.give(g.me, ARBOR.name, Zone::Hand);
+    g.pick(cast(mirror));
+    g.pass_both();
+    g.pick(Opt::PlayLand(arbor));
+    (g, [original, arbor])
+}
+
+#[test]
+fn a_creature_land_that_will_copy_a_devourer_asks_what_to_sacrifice() {
+    let mut g = game();
+    let food = g.give(g.me, PLAIN.name, Zone::Battlefield);
+    let devourer = g.give(g.them, DEVOURER.name, Zone::Battlefield);
+    let mirror = g.give(g.me, MIRROR.name, Zone::Hand);
+    let arbor = g.give(g.me, ARBOR.name, Zone::Hand);
+    g.pick(cast(mirror));
+    g.pick_object(devourer);
+    g.pass_both();
+    g.pick(Opt::PlayLand(arbor));
+    assert_eq!(g.current().prompt.purpose, Purpose::Sacrifice);
+    assert_eq!(g.s.object(arbor).zone(), Zone::Hand);
+    g.pick(Opt::Object(food));
+    g.decide();
+    assert_eq!(g.s.object(food).zone(), Zone::Graveyard);
+    assert_eq!(g.s.power(&g.t, arbor), 2);
+}
+
+#[test]
+fn a_creature_land_that_will_copy_a_tribute_creature_asks_an_opponent() {
+    let (mut g, [_, arbor]) = arbor_copying(&TRIBUTE);
+    let d = g.current();
+    assert_eq!(d.prompt.purpose, Purpose::Tribute);
+    assert_eq!(d.player, g.them);
+    assert_eq!(g.s.object(arbor).zone(), Zone::Hand);
+    g.pick(Opt::Yes);
+    g.decide();
+    assert_eq!(g.s.power(&g.t, arbor), 3);
 }
 
 #[test]
@@ -320,6 +386,21 @@ static MIMIC: CardDef = card(
             &Filter::Types(Types::CREATURE),
             None,
         ))])],
+);
+
+static DEVOURER: CardDef = card(
+    "Test Devourer",
+    &[FREE
+        .types(Types::CREATURE)
+        .power_toughness(1, 9)
+        .abilities(&[Ability::devour(1)])],
+);
+static TRIBUTE: CardDef = card(
+    "Test Tribute",
+    &[FREE
+        .types(Types::CREATURE)
+        .power_toughness(1, 9)
+        .abilities(&[Ability::tribute(2)])],
 );
 
 static BOLT: CardDef = card(

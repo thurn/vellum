@@ -107,7 +107,8 @@ impl<L: Layout> Pending<L> {
         | Pending::StepActions(r)
         | Pending::TurnStart(r)
         | Pending::ReplacingLoss(r)
-        | Pending::Returning(r) = self
+        | Pending::Returning(r)
+        | Pending::PlayingLand { paused: r, .. } = self
         {
             Some(r)
         } else {

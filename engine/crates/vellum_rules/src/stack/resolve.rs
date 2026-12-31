@@ -132,6 +132,7 @@ fn resolve_top<L: Layout>(
         | Pending::TurnStart(_)
         | Pending::ReplacingLoss(_)
         | Pending::Returning(_)
+        | Pending::PlayingLand { .. }
         | Pending::TurningFaceUp { .. }
         | Pending::OrderEntered { .. }
         | Pending::EnterChoosing { .. }
