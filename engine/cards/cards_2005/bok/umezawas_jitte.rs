@@ -55,6 +55,7 @@ pub mod scenarios {
     const JITTE: &str = Card::UmezawasJitte;
     const GIANT: &str = Card::HillGiant;
     const BEARS: &str = Card::GrizzlyBears;
+    const MAMMOTH: &str = Card::WarMammoth;
 
     pub const SCENARIOS: &[Scenario] = &[
         // Combat damage to both blockers is dealt at once (see CR 510.2).
@@ -70,6 +71,21 @@ pub mod scenarios {
                 THEM.chooses(DecisionKind::Blocker, BEARS),
                 THEM.chooses(DecisionKind::Blocker, BEARS),
                 advance_to(1, TurnStep::PostcombatMain),
+                ME.counters(JITTE, CounterKind::Charge, 2),
+            ]),
+        // The blocker's and the player's damage from a trampler is one time too (see CR 510.2).
+        Scenario::new("a blocked trampler that also hits the player puts two counters on it")
+            .battlefield(P0, &[JITTE, MAMMOTH, Card::Mountain, Card::Mountain])
+            .battlefield(P1, &[BEARS])
+            .actions(&[
+                ME.activates(JITTE, 2),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(MAMMOTH),
+                THEM.chooses(DecisionKind::Blocker, BEARS),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(19),
                 ME.counters(JITTE, CounterKind::Charge, 2),
             ]),
     ];
