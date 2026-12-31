@@ -48,6 +48,19 @@ was not found and fixed in the same session. Newest first.
   `reduced_costs.rs` ask each of those questions. No type can stop it, since any
   number is a cost.
 
+- **A player who gained control of a permanent could not take an action that its
+  last controller had taken.** With Screeching Scorchbeast ("you may create that
+  many tokens. Do this only once each turn"), one player made the tokens, and an
+  opponent then took the creature with Word of Seizing. The next mill of that
+  turn gave the opponent no trigger, although CR 603.2h asks only whether the
+  ability's own controller has taken the action. Both records of the action, the
+  memo on the permanent and the `TurnFact::ActionTaken` that outlasts it, were
+  read without the player. They are now kept and read for one player: the memo's
+  key is `AbilityKey::used_by`, as for "You can't cast more than one spell this
+  way each turn". Guard: the scenarios of a stolen Screeching Scorchbeast in
+  `engine/crates/vellum_cards/src/library/milled_cards.rs`, and
+  `State::action_taken` now takes the player, so a caller can't leave it out.
+
 - **Vazi, Keen Negotiator gave away four Treasure tokens for two.** In a `Large`
   game, where identical tokens share one slot, "the number of Treasure tokens
   you created this turn" counted two new Treasures as four, and three as nine.
@@ -15972,13 +15985,13 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
+
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
-
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.

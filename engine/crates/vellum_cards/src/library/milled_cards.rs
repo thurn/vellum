@@ -26,6 +26,12 @@ const WHETSTONE: &str = names::WHETSTONE;
 const PEACE: &str = names::REST_IN_PEACE;
 /// "Surveil 1. Draw a card." {U}
 const CONSIDER: &str = names::CONSIDER;
+/// "Untap target permanent and gain control of it until end of turn." {3}{R}{R}
+const SEIZING: &str = names::WORD_OF_SEIZING;
+const MOUNTAIN: &str = names::MOUNTAIN;
+/// "Destroy target creature." {1}{B}{B}
+const MURDER: &str = names::MURDER;
+const SWAMP: &str = names::SWAMP;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const VANILLA: &str = props::VANILLA.card;
 const ISLAND: &str = names::ISLAND;
@@ -223,6 +229,158 @@ const ONCE_ACCEPTED: &[Scenario] = &[
             Resolve,
             Player(P0).yes(),
             Player(P0).controls(TOKEN, 3),
+        ]),
+    Scenario::new(
+        "two triggers of a destroyed Screeching Scorchbeast make tokens once between them",
+    )
+    .interaction(&[WHETSTONE, MURDER])
+    .hand(P0, &[MURDER])
+    .battlefield(
+        P0,
+        &[
+            SCORCHBEAST,
+            WHETSTONE,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+            SWAMP,
+        ],
+    )
+    .library(P0, &[ISLAND; 6])
+    .library(P1, &[BEARS, ISLAND, BEARS, BEARS, ISLAND])
+    .actions(&[
+        ME.activates(WHETSTONE, 0),
+        Resolve,
+        stack(1),
+        ME.activates(WHETSTONE, 0),
+        Resolve,
+        stack(2),
+        ME.casts(MURDER),
+        Resolve,
+        ME.has(Zone::Graveyard, SCORCHBEAST, 1),
+        // The second trigger resolves first, for the two cards of the second mill.
+        Resolve,
+        ME.yes(),
+        ME.controls(TOKEN, 2),
+        Resolve,
+        stack(0),
+        ME.controls(TOKEN, 2),
+    ]),
+    Scenario::new("a player who gains control of a used Screeching Scorchbeast may use it too")
+        .interaction(&[WHETSTONE, SEIZING])
+        .battlefield(
+            P0,
+            &[
+                SCORCHBEAST,
+                WHETSTONE,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+            ],
+        )
+        .hand(P1, &[SEIZING])
+        .battlefield(P1, &[MOUNTAIN; 5])
+        .library(P0, &[ISLAND; 8])
+        .library(P1, &[BEARS, ISLAND, BEARS, BEARS, BEARS, BEARS, ISLAND])
+        .actions(&[
+            ME.activates(WHETSTONE, 0),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.controls(TOKEN, 1),
+            ME.activates(WHETSTONE, 0),
+            ME.passes(),
+            THEM.casts(SEIZING),
+            // Nobody can respond to split second, so it resolves at once.
+            THEM.targets(SCORCHBEAST),
+            THEM.controls(SCORCHBEAST, 1),
+            Resolve,
+            stack(1),
+            Resolve,
+            THEM.yes(),
+            THEM.controls(TOKEN, 2),
+            // Now its new controller has taken the action as well.
+            ME.activates(WHETSTONE, 0),
+            Resolve,
+            stack(0),
+            ME.controls(TOKEN, 1),
+            THEM.controls(TOKEN, 2),
+        ]),
+    Scenario::new("each player takes the action once for a Screeching Scorchbeast that left")
+        .interaction(&[WHETSTONE, SEIZING, MURDER])
+        .hand(P0, &[MURDER])
+        .battlefield(
+            P0,
+            &[
+                SCORCHBEAST,
+                WHETSTONE,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+            ],
+        )
+        .hand(P1, &[SEIZING])
+        .battlefield(P1, &[MOUNTAIN; 5])
+        .library(P0, &[ISLAND; 10])
+        .library(
+            P1,
+            &[
+                BEARS, ISLAND, BEARS, BEARS, ISLAND, ISLAND, BEARS, ISLAND, ISLAND,
+            ],
+        )
+        .actions(&[
+            ME.activates(WHETSTONE, 0),
+            Resolve,
+            ME.activates(WHETSTONE, 0),
+            Resolve,
+            stack(2),
+            Resolve,
+            ME.yes(),
+            ME.controls(TOKEN, 2),
+            ME.activates(WHETSTONE, 0),
+            ME.activates(WHETSTONE, 0),
+            ME.passes(),
+            THEM.casts(SEIZING),
+            // Nobody can respond to split second, so it resolves at once.
+            THEM.targets(SCORCHBEAST),
+            // The mill of two lands, and then the one that makes the ability trigger.
+            Resolve,
+            Resolve,
+            stack(2),
+            ME.casts(MURDER),
+            ME.targets(SCORCHBEAST),
+            Resolve,
+            // The new controller's trigger, and then the first player's, whose action is taken.
+            Resolve,
+            THEM.yes(),
+            THEM.controls(TOKEN, 1),
+            Resolve,
+            stack(0),
+            ME.controls(TOKEN, 2),
+            THEM.controls(TOKEN, 1),
         ]),
 ];
 
