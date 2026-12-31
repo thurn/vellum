@@ -341,9 +341,7 @@ def test_the_sweep_compares_named_cards_and_samples_the_others(
     a_named_and_an_unnamed_card(tmp_path, monkeypatch)
     part = corpus.Part("cards_a", "c" * 64)
     unnamed = sorted(
-        name
-        for name in (f"Bear {i}" for i in range(40))
-        if corpus.sampled(part, name)
+        name for name in (f"Bear {i}" for i in range(40)) if corpus.sampled(part, name)
     )
     assert 0 < len(unnamed) < 20
     broke = f"client:{corpus.slug(unnamed[0])}/cast/yours/1x1: broke"

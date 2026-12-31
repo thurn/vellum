@@ -2649,8 +2649,7 @@ names its outcome and bucket. Adding an entry to an allowlist never helps a card
 pass. A landed card's `card-scenarios` check accepts unproven parts when it owes
 `proof` and still fails on wrong ones. The interface corpus does not read the
 line: it guards the cards that `data/client/corpus.txt` names and samples the
-rest. A card that had passed the
-whole check can't become provisional.
+rest. A card that had passed the whole check can't become provisional.
 
 `vellum_engine::coverage`, kept in every build with debug assertions, records
 each ability that resolves, mana ability that makes mana, static ability whose
