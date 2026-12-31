@@ -246,6 +246,7 @@ fn a_spell_names_no_target_that_phased_out() {
             ME.casts(names::LIGHTNING_BOLT),
             ME.targets(GUARD),
             ME.activates(GUARD, 0),
+            Resolve,
             stack(1),
         ]);
     let views = common::views(&BOLTED, |_, _, _| {});
