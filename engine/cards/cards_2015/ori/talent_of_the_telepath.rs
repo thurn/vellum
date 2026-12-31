@@ -12,9 +12,8 @@
 
 use crate::prelude::*;
 
-const INSTANT_OR_SORCERY: Filter = Filter::Types(Types::INSTANT.union(Types::SORCERY));
-
-const REVEALED_SPELLS: Objects = Objects::Matching(&Objects::LookedAt, INSTANT_OR_SORCERY);
+static TERMS: CastTerms =
+    CastTerms::FREE.spells(&Filter::Types(Types::INSTANT.union(Types::SORCERY)));
 
 pub static CARD: CardDef = Printed::TalentOfTheTelepath
     .abilities(&[Ability::spell()

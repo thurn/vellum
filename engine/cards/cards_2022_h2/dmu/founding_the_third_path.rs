@@ -13,9 +13,6 @@
 
 use crate::prelude::*;
 
-static INSTANT_OR_SORCERY: Filter =
-    Filter::AnyOf(&[Filter::Types(Types::INSTANT), Filter::Types(Types::SORCERY)]);
-
 pub static CARD: CardDef = Printed::FoundingTheThirdPath
     .keywords(Keywords::READ_AHEAD)
     .abilities(&[
