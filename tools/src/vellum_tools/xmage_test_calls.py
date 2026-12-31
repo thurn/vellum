@@ -406,13 +406,15 @@ def _cast(game: Game, args: list[Value]) -> None:
     wait = False
     targets: list[Target] = []
     rest = args[4:]
-    if rest and isinstance(rest[0], bool):
+    # A name of its own, because Pyre does not narrow the type of `rest[0]`.
+    first = rest[0] if rest else None
+    if isinstance(first, bool):
         _arity(rest, 1)
-        wait = rest[0]
-    elif rest and isinstance(rest[0], Player):
+        wait = first
+    elif isinstance(first, Player):
         if len(rest) > 1:
             raise Unsupported("mana in pool")
-        targets = [{"player": rest[0].seat}]
+        targets = [{"player": first.seat}]
     elif rest:
         targets = _targets(rest[0])
         if len(rest) == 2 and isinstance(rest[1], bool):
@@ -449,8 +451,9 @@ def _activate(game: Game, args: list[Value]) -> None:
         raise Unsupported("inline command")
     targets: list[Target] = []
     rest = args[4:]
-    if len(rest) == 1 and isinstance(rest[0], Player):
-        targets = [{"player": rest[0].seat}]
+    first = rest[0] if rest else None
+    if len(rest) == 1 and isinstance(first, Player):
+        targets = [{"player": first.seat}]
     elif len(rest) == 2 or (len(rest) == 3 and isinstance(rest[2], Constant)):
         # Java picks `(targetName, spellOnStack)` over `String... targetNames`.
         targets = _targets(rest[0])
