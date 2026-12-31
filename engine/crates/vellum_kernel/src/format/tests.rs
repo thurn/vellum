@@ -315,11 +315,8 @@ fn invalid_teams_are_refused() {
             "the poison limit must be positive",
         ),
     ] {
-        let refused = std::panic::catch_unwind(|| Format::new(rules)).expect_err("accepted");
-        assert_eq!(
-            refused.downcast_ref::<&str>(),
-            Some(&message),
-            "for {rules:?}"
-        );
+        assert_eq!(Format::checked(rules), Err(message), "for {rules:?}");
+        let refused = std::panic::catch_unwind(|| Format::new(rules));
+        assert!(refused.is_err(), "`new` accepted {rules:?}");
     }
 }

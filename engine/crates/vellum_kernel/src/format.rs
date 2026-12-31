@@ -11,6 +11,28 @@ use crate::decision::Outcome;
 use crate::ids::Seat;
 use crate::player_set::PlayerSet;
 
+/// What a check of a format's rules returns: why it refuses them, if it does.
+type Refusal = Result<(), &'static str>;
+
+/// Returns `$reason` as the refusal unless `$holds`. A `const fn` can't return for its caller,
+/// and `?` is not allowed in one.
+macro_rules! require {
+    ($holds:expr, $reason:expr $(,)?) => {
+        if !$holds {
+            return Err($reason);
+        }
+    };
+}
+
+/// Returns the refusal of another check, as `?` would.
+macro_rules! accept {
+    ($check:expr) => {
+        if let Err(reason) = $check {
+            return Err(reason);
+        }
+    };
+}
+
 mod teams;
 
 /// The variable rules of a mode. A game keeps the checked value on its table.
@@ -194,22 +216,31 @@ impl Format {
     ///
     /// Invalid ranges, incompatible roles and limits fail at constant evaluation.
     pub const fn new(rules: FormatRules) -> Self {
+        match Self::checked(rules) {
+            Ok(format) => format,
+            Err(reason) => panic!("{}", reason),
+        }
+    }
+
+    /// The format of `rules` that a program reads as it runs, such as a saved game's, or why
+    /// [`Format::new`] would refuse them.
+    pub const fn checked(rules: FormatRules) -> Result<Self, &'static str> {
         let SeatRange { min, max } = rules.seats;
-        assert!(
+        require!(
             min >= 2 && min <= max && max as usize <= Seat::MAX,
             "invalid seat range"
         );
-        teams::check_starting_life(&rules);
-        teams::check_starting_player(&rules);
-        teams::check(&rules);
-        assert!(rules.poison > 0, "the poison limit must be positive");
-        assert!(
+        accept!(teams::check_starting_life(&rules));
+        accept!(teams::check_starting_player(&rules));
+        accept!(teams::check(&rules));
+        require!(rules.poison > 0, "the poison limit must be positive");
+        require!(
             !matches!(rules.minimum_deck, Some(0)),
             "a deck minimum must be positive"
         );
         let shared = matches!(rules.zones, ZoneRule::SharedLibraryAndGraveyard);
-        assert!(!shared || max == 2, "a shared library requires two seats");
-        assert!(
+        require!(!shared || max == 2, "a shared library requires two seats");
+        require!(
             shared == matches!(rules.decks, DeckRoles::SharedLibrary),
             "incompatible library role"
         );
@@ -217,11 +248,11 @@ impl Format {
             rules.decks,
             DeckRoles::CommanderAndLibrary | DeckRoles::CommanderLibraryAndCompanion
         );
-        assert!(
+        require!(
             commanders == rules.commander_damage.is_some(),
             "incompatible commander role"
         );
-        assert!(
+        require!(
             !matches!(rules.commander_damage, Some(0)),
             "commander damage must be positive"
         );
@@ -235,8 +266,8 @@ impl Format {
                 outside == 0
             }
         };
-        assert!(valid, "incompatible sideboard limit");
-        Self(rules)
+        require!(valid, "incompatible sideboard limit");
+        Ok(Self(rules))
     }
 
     /// The choices a mode may reuse when defining another format.

@@ -8,8 +8,9 @@ use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
+use vellum_engine::{PlayerSet, Seat};
 
-use crate::protocol::{LossReason, OutcomeView, PlayerView, Side, Status};
+use crate::protocol::{LossReason, OutcomeView, PlayerView, Status};
 use crate::replay::write_atomic;
 use crate::{ReplayFile, journal};
 
@@ -37,14 +38,21 @@ pub(crate) struct Counts {
 }
 
 impl FinishedGame {
-    pub(crate) fn new(path: Option<&Path>, replay: &ReplayFile, view: &PlayerView) -> Option<Self> {
+    /// The entry for a game that is over in `view`, which `winners` won. A player whose teammate
+    /// is the winner that the view names has won too.
+    pub(crate) fn new(
+        path: Option<&Path>,
+        replay: &ReplayFile,
+        view: &PlayerView,
+        winners: PlayerSet,
+    ) -> Option<Self> {
         let Status::Over { outcome } = &view.status else {
             return None;
         };
+        // The view's own player, as `ReplayFile::seat_of` finds them.
+        let viewer = Seat::try_new(replay.human().unwrap_or(0))?;
         let result = match outcome {
-            OutcomeView::Win {
-                winner: Side::YOU, ..
-            } => "win",
+            OutcomeView::Win { .. } if winners.contains(viewer) => "win",
             OutcomeView::Win {
                 reason: LossReason::Concede,
                 ..

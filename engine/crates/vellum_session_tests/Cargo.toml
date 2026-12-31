@@ -43,6 +43,8 @@ vellum_messages = { path = "../vellum_messages", features = ["serde"] }
 vellum_protocol = { path = "../vellum_protocol", features = ["testing"] }
 # Mode descriptors and assignment callbacks replace per-format deck selection.
 vellum_module = { path = "../vellum_module" }
+# The team formats, whose rules a save states in full.
+vellum_module_testing = { path = "../vellum_module_testing" }
 vellum_save = { path = "../vellum_save" }
 vellum_search = { path = "../vellum_search" }
 vellum_threads = { path = "../vellum_threads" }

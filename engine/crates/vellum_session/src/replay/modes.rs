@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use vellum_module::ModuleId;
 use vellum_protocol::{CONSTRUCTED_MODE, SelectedMode};
 
-use super::{FORMAT_VERSION, Msg, ReplayFile, SessionError, format_name};
+use super::{FORMAT_VERSION, Msg, ReplayFile, SessionError, rules};
 
 /// Version one supports one setup module per game. Constructed needs none.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -55,15 +55,14 @@ impl ReplayFile {
                 .map_err(|reason| SessionError::BadReplay { reason })?;
         }
         let id = self.mode_id.as_str();
-        let rules = format_name::id(self.format);
+        let named = rules::id(self.format);
         let supported = match id {
-            CONSTRUCTED_MODE => self.modules.is_empty() && rules == Some(id),
+            CONSTRUCTED_MODE => self.modules.is_empty() && named == Some(id),
             _ => {
                 matches!(self.modules.as_slice(), [module]
                 if module.id == id && module.save_version == 1)
                     && ModuleId::parse(id).is_ok()
-                    && rules.is_some()
-                    && (!format_name::known(id) || rules == Some(id))
+                    && (!rules::known(id) || named == Some(id))
             }
         };
         if !supported {

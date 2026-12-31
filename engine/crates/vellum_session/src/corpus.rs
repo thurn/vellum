@@ -40,7 +40,7 @@ pub struct Ending {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Outcome {
-    /// Player `seat` won.
+    /// Player `seat` won or, in a game between teams, the team whose first seat is `seat`.
     Won {
         seat: u8,
     },
@@ -58,7 +58,7 @@ impl Ending {
             Status::Over {
                 outcome: OutcomeView::Win { winner, .. },
             } => Outcome::Won {
-                seat: file.seat_of(*winner),
+                seat: file.first_of_team(file.seat_of(*winner)),
             },
             Status::Over {
                 outcome: OutcomeView::Draw,

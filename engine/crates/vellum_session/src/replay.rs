@@ -15,6 +15,7 @@ use serde::{Deserialize, Serialize};
 use vellum_engine::card::Colors;
 use vellum_engine::chance::Random;
 use vellum_engine::{CardTable, Format, GameTable, LargeCardIx, Seat, TableError};
+use vellum_module::Teams;
 
 use crate::checkpoint::Checkpoint;
 use crate::game::with_stops_for;
@@ -25,6 +26,7 @@ use crate::{SeatSupplement, SessionError, StartGame};
 use crate::{migrate, perturb, supplement};
 
 mod modes;
+mod rules;
 pub use modes::SavedModule;
 
 /// A completed setup refers to the first matching library card from the top.
@@ -90,8 +92,9 @@ pub struct ReplayFile {
     /// Since version 23, the selected mode and the module that assigned the decks.
     pub mode_id: String,
     pub modules: Vec<SavedModule>,
-    /// The kernel rules needed to replay the deal without loading its author.
-    #[serde(rename = "rules", with = "format_name")]
+    /// The kernel rules needed to replay the deal without loading its author: a frozen name or,
+    /// since version 24, an object with every field of the rules.
+    #[serde(rename = "rules", with = "rules")]
     pub format: Format,
     /// Each seat's decklist, seat `i` playing `decks[i]`: (count, card name). The game seats
     /// one player for each.
@@ -166,7 +169,7 @@ pub struct StallReport {
 }
 
 /// The format this build writes. Raising it adds a migration ([`crate::migrate`]).
-pub const FORMAT_VERSION: u8 = 23;
+pub const FORMAT_VERSION: u8 = 24;
 
 fn version_1() -> u8 {
     1
@@ -178,45 +181,6 @@ fn no_sideboards(sideboards: &[Vec<(u8, String)>]) -> bool {
 
 fn no_supplements(supplements: &[SeatSupplement]) -> bool {
     supplements.iter().all(SeatSupplement::is_empty)
-}
-
-/// How a replay file names its [`ReplayFile::format`].
-mod format_name {
-    use serde::{Deserialize, Deserializer, Serializer};
-    use vellum_engine::Format;
-
-    /// Frozen names for the rules recorded in existing replay files.
-    const NAMES: [(&str, Format); 3] = [
-        ("constructed", Format::CONSTRUCTED),
-        (vellum_protocol::DANDAN_MODE, Format::shared_deck()),
-        (vellum_protocol::COMMANDER_FORMAT, Format::commander()),
-    ];
-
-    pub(super) fn known(id: &str) -> bool {
-        NAMES.iter().any(|&(name, _)| name == id)
-    }
-
-    pub(super) fn id(format: Format) -> Option<&'static str> {
-        NAMES
-            .iter()
-            .find(|(_, f)| *f == format)
-            .map(|&(name, _)| name)
-    }
-
-    pub(super) fn serialize<S: Serializer>(format: &Format, out: S) -> Result<S::Ok, S::Error> {
-        let name =
-            id(*format).ok_or_else(|| serde::ser::Error::custom("unsupported replay rules"))?;
-        out.serialize_str(name)
-    }
-
-    pub(super) fn deserialize<'de, D: Deserializer<'de>>(input: D) -> Result<Format, D::Error> {
-        let name = String::deserialize(input)?;
-        NAMES
-            .iter()
-            .find(|(n, _)| *n == name)
-            .map(|&(_, format)| format)
-            .ok_or_else(|| serde::de::Error::custom(format!("no format is named {name:?}")))
-    }
 }
 
 /// One entry of the choice log.
@@ -456,6 +420,17 @@ impl ReplayFile {
         u8::try_from((viewer + side.index()) % seats).expect("a seat fits in u8")
     }
 
+    /// The first seat of the team that `seat` is on, which is `seat` in a game without teams.
+    pub(crate) fn first_of_team(&self, seat: u8) -> u8 {
+        let Teams::Of(teams) = self.format.teams() else {
+            return seat;
+        };
+        let team = |seat: u8| teams.of_seat.get(usize::from(seat));
+        (0..seat)
+            .find(|&other| team(other) == team(seat))
+            .unwrap_or(seat)
+    }
+
     /// The local human's seat, the first of [`ReplayFile::humans`], if any.
     pub fn human(&self) -> Option<u8> {
         self.humans.first().copied()
@@ -470,7 +445,7 @@ impl ReplayFile {
 
     /// The replay of a new game dealt from `start`'s seed, before its first decision.
     pub fn dealt(start: &StartGame) -> ReplayFile {
-        let id = format_name::id(start.format).unwrap_or_default();
+        let id = rules::id(start.format).unwrap_or_default();
         ReplayFile {
             match_game: None,
             format_version: FORMAT_VERSION,

@@ -124,7 +124,7 @@ fn save_view(
         game.mark_ended();
     }
     let mut completion = shared.ledger.as_ref().and_then(|ledger| {
-        let finished = FinishedGame::new(replay, game.replay(), view)?;
+        let finished = FinishedGame::new(replay, game.replay(), view, game.winners())?;
         Some((Arc::clone(ledger), finished))
     });
     let mut replay_saved = replay.is_none();

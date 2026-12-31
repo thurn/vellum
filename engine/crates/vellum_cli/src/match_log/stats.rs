@@ -189,7 +189,10 @@ impl Tally {
             self.stats.seats[seat].prover = prover;
         }
         if let Outcome::Win(winner) = outcome
-            && let Some(loser) = s.players().in_seat_order().find(|&p| p != winner)
+            && let Some(loser) = s
+                .players()
+                .in_seat_order()
+                .find(|&p| !s.team(winner).contains(p))
         {
             let losses = t.format().losses();
             let p = s.player(loser);

@@ -2204,6 +2204,13 @@ zone.
   breaks a save adds a migration or, for a save of the frozen corpus that no
   migration can carry, an entry in `data/save-breaks.json` naming where it stops
   matching and why, in the same commit.
+- **A save states the rules it is played by** (`vellum_session::replay`). The
+  rules of Constructed, Dandân and Commander have a frozen name each. Since save
+  format 24, any other rules are an object with every field of `FormatRules`, so
+  a mode needs no name of its own to be saved. A new field of `FormatRules`
+  needs a new save format, whose migration adds it to such objects. A file is
+  refused when its rules have a field this build doesn't know, lack one, or
+  contradict each other (`Format::checked`), and the message names the reason.
 - **A frozen corpus of saves stays playable** (`vellum_session::corpus`,
   `vellum_session_tests/tests/saves/`): gzipped saves of every age, only ever
   added, which `tests/corpus.rs` holds to three levels without rebuilding

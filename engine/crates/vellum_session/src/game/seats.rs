@@ -6,7 +6,7 @@ use std::time::Instant;
 
 use serde_json::json;
 use vellum_engine::event::LossCause;
-use vellum_engine::{Choice, Large, Seat, Small};
+use vellum_engine::{Choice, Large, PlayerSet, Seat, Small};
 use vellum_search::{Agent, AgentDecision, GameAgent};
 
 use crate::ai::{self, AgentMove, AgentMoves, SearchView};
@@ -75,6 +75,11 @@ impl Game {
             At::Human(_, open @ Open::Halt) => Some(self.open_seat(open)),
             _ => None,
         }
+    }
+
+    /// Everyone who won the game ([`vellum_engine::State::winners`]): a team wins together.
+    pub(crate) fn winners(&self) -> PlayerSet {
+        on_board!(&self.board, b => b.state.winners())
     }
 
     /// Whether `seat` has left the game, which goes on without them (a game of more than
