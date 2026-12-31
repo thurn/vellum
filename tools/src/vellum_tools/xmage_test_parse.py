@@ -122,9 +122,7 @@ class _File:
                 opening += 1
             if opening < high and java.after(opening) == high:
                 owner = java.text(opening - 1)
-                inside = [
-                    java.text(index) for index in range(opening + 1, high - 1)
-                ]
+                inside = [java.text(index) for index in range(opening + 1, high - 1)]
                 if owner == "ObjectColor" and len(inside) == 1:
                     color = self.value(opening + 1, high - 1, names)
                     if isinstance(color, str):
@@ -315,7 +313,8 @@ def parse(source: str, path: str) -> list[Record]:
 
 def folder(root: Path, name: str) -> Iterator[Record]:
     """The records of every test in the folder `name` below `org/mage/test/` of the XMage
-    checkout at `root`, subfolders included, ordered by path and then by place in the file."""
+    checkout at `root`, subfolders included, ordered by path and then by place in the file.
+    """
     tests = root / TESTS
     files = sorted(
         (path.relative_to(tests).as_posix(), path)

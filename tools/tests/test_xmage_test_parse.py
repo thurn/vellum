@@ -59,28 +59,20 @@ class XmageTestParseTest(unittest.TestCase):
         self.assertEqual(record.get("answers"), {"A": {"choices": [{"x": 2}]}})
 
     def test_slashes_in_a_string_and_a_call_over_lines(self) -> None:
-        record = read(
-            java(
-                """
+        record = read(java("""
         castSpell(1, PhaseStep.PRECOMBAT_MAIN, playerA, // not the name
                 "Fire // Ice", "Bear^targetPlayer=PlayerB", /* ; */ true);
-"""
-            )
-        )
+"""))
         cast = record.get("actions", [])[0]
         self.assertEqual(cast.get("card"), "Fire // Ice")
         self.assertEqual(cast.get("targets"), ["Bear", {"player": "B"}])
         self.assertEqual([a["do"] for a in record.get("actions", [])], ["cast", "wait"])
 
     def test_nested_calls_are_named_and_left_out(self) -> None:
-        record = read(
-            java(
-                """
+        record = read(java("""
         Assert.assertEquals("x", 1, getPermanent("Bear", playerA).getPower().getValue());
         assertLife(playerA, 20);
-"""
-            )
-        )
+"""))
         self.assertEqual(
             record.get("unsupported"),
             ["call Assert.assertEquals", "assert before execute"],
