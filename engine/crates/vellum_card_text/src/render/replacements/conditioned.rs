@@ -20,9 +20,7 @@ impl Ctx {
                 && is_each_color_you_control(condition)
             {
                 if let Some(first) = clauses.first_mut() {
-                    *first = format!(
-                        "as long as you control a permanent of each color, {first}"
-                    );
+                    *first = format!("as long as you control a permanent of each color, {first}");
                 }
                 return;
             }

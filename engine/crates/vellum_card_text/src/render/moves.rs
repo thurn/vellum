@@ -243,7 +243,10 @@ impl Ctx {
         effect.any(&|effect| {
             matches!(
                 effect,
-                Effect::ChooseAtRandom(Objects::InZoneOf { zone: Zone::Hand, .. })
+                Effect::ChooseAtRandom(Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    ..
+                })
             )
         }) && effect.any(&|effect| matches!(effect, Effect::Reveal(Objects::Those)))
             && effect.any(&|effect| matches!(effect, Effect::Modify { .. }))

@@ -29,14 +29,22 @@ pub static CARD: CardDef = Printed::PlaneswalkersFavor
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "the revealed card's mana value is added",
-    )
-    .battlefield(P0, &[Card::PlaneswalkersFavor, Card::Forest, Card::Forest, Card::Forest, Card::Forest, Card::GrizzlyBears])
-    .hand(P1, &[Card::HillGiant])
-    .actions(&[
-        ME.activates(Card::PlaneswalkersFavor, 0),
-        Resolve,
-        ME.pt(Card::GrizzlyBears, 6, 6),
-    ])];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("the revealed card's mana value is added")
+        .battlefield(
+            P0,
+            &[
+                Card::PlaneswalkersFavor,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+                Card::Forest,
+                Card::GrizzlyBears,
+            ],
+        )
+        .hand(P1, &[Card::HillGiant])
+        .actions(&[
+            ME.activates(Card::PlaneswalkersFavor, 0),
+            Resolve,
+            ME.pt(Card::GrizzlyBears, 6, 6),
+        ])];
 }

@@ -86,7 +86,12 @@ impl Ctx {
                 condition: Condition::Is(Objects::Those, Filter::OneOf(chosen)),
                 then: Effect::Sequence([Effect::Sacrifice(lost), Effect::ReturnToHand(kept)]),
                 otherwise:
-                    Some(Effect::Sequence([Effect::Sacrifice(lost_else), Effect::ReturnToHand(kept_else)])),
+                    Some(Effect::Sequence(
+                        [
+                            Effect::Sacrifice(lost_else),
+                            Effect::ReturnToHand(kept_else),
+                        ],
+                    )),
             },
         ] = *effects
         else {
