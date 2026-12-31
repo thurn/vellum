@@ -24,6 +24,7 @@ use crate::facade::state::{Duration, Pending, TurnStep, Zone};
 use crate::facade::{CardTable, Choice, Decklist, Opt, PlayerSet, Profile, Seat};
 
 mod landwalk;
+mod one_landwalk;
 
 /// A creature card of the test pool.
 macro_rules! creature {

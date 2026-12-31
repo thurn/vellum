@@ -33,11 +33,15 @@ pub(super) fn add_adjective(noun: &mut Noun, filter: Filter) {
     noun.adjectives.splice(at..at, said);
 }
 
-/// The one adjective that alternatives of combat roles say together, as Divine Verdict's
-/// "target attacking or blocking creature": `None` unless `filters` is exactly attacking and
-/// blocking.
+/// The one adjective that alternatives of combat roles, or tapped and one, say together, as Divine Verdict's
+/// "target attacking or blocking creature", and Tetsuo Umezawa's "target tapped or blocking
+/// creature". `None` for any other alternatives.
 pub(super) fn alternatives(filters: &[Filter]) -> Option<&'static str> {
-    matches!(filters, [Filter::Attacking, Filter::Blocking]).then_some("attacking or blocking")
+    match filters {
+        [Filter::Attacking, Filter::Blocking] => Some("attacking or blocking"),
+        [Filter::Tapped, Filter::Blocking] => Some("tapped or blocking"),
+        _ => None,
+    }
 }
 
 /// Adds what an object did or what happened to it earlier in the turn or the combat: "that attacked

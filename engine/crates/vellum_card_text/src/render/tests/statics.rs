@@ -263,3 +263,29 @@ fn tokens_are_kept_from_their_controllers_triggers() {
          you control."
     );
 }
+
+/// Artifact Ward's ban stops everyone's abilities, and Undertow names one landwalk.
+#[test]
+fn bans_on_everyones_abilities_and_an_ignored_landwalk_say_so() {
+    static WARD: Ability = Ability::rule_change(&RuleChange {
+        players: Players::You,
+        what: Governed::CantBeTargetedByAbilities {
+            objects: Objects::AttachedTo,
+            sources: &Filter::Types(Types::ARTIFACT),
+        },
+        when: When::Never,
+    });
+    static UNDERTOW: Ability = Ability::rule_change(&RuleChange {
+        players: Players::EachPlayer,
+        what: Governed::BlockDespite(vellum_card::Keywords::ISLANDWALK),
+        when: When::AsUsual,
+    });
+    assert_eq!(
+        render_ability(&WARD),
+        "The permanent it's attached to can't be the target of abilities from artifact sources."
+    );
+    assert_eq!(
+        render_ability(&UNDERTOW),
+        "Creatures with islandwalk can be blocked as though they didn't have islandwalk."
+    );
+}

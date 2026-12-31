@@ -1,8 +1,8 @@
 //! Neighbours of combat requirements, restrictions and costs to attack.
 
 use vellum_card::{
-    BlockedBy, Chosen, CostAction, CostPart, Filter, Governed, ManaCost, Objects, Players,
-    SeatDirection,
+    BlockedBy, Chosen, CostAction, CostPart, Filter, Governed, Keywords, ManaCost, Objects,
+    Players, SeatDirection,
 };
 
 pub(super) use super::combat_bans::{
@@ -267,6 +267,11 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
         G::BlockDespiteLandwalk(blockers) => {
             vec![("shadow, no landwalk".to_owned(), G::BlocksShadow(blockers))]
         }
+        // Each other landwalk instead.
+        G::BlockDespite(walks) => (Keywords::LANDWALK.iter())
+            .filter(|&&(walk, _)| !walks.contains(walk))
+            .map(|&(walk, land)| (format!("{}walk", land.name()), G::BlockDespite(walk)))
+            .collect(),
         G::AttackDespiteDefender(o) => {
             let mut out = vec![(
                 "blocked by at least two".to_owned(),

@@ -196,8 +196,8 @@
 //! ([`crate::Objects::This`]) or those `CantBeTargetedByOpponents` takes. It stops each spell those
 //! players control that `spells` accepts, an Aura spell and a copy of a spell included, as its
 //! targets are chosen, changed ([CR 115.7a]) and checked again as it resolves ([CR 608.2b]). The
-//! filter asks only for the spell's colors and card types ([`crate::Filter::accepts_qualities`]),
-//! which a spell has before it is on the stack too, so a spell that is both black and green is a
+//! filter asks only for the spell's colors, card types and subtypes
+//! ([`crate::Filter::accepts_qualities`]), which a spell has before it is on the stack too, so a spell that is both black and green is a
 //! black spell. Abilities are not stopped, whatever the color of their source. It is not hexproof,
 //! so effects that ignore hexproof do not bypass it. Fiendslayer Paladin says it.
 //!
@@ -218,7 +218,7 @@
 //! each activated and triggered ability whose source `sources` accepts and an opponent of the
 //! rule's controller controls, as its targets are chosen, changed ([CR 115.7a]) and checked again
 //! as it resolves ([CR 608.2b]). The source's controller is asked then, who may no longer be the
-//! ability's. The filter asks only for the source's colors and card types
+//! ability's. The filter asks only for the source's colors, card types and subtypes
 //! ([`crate::Filter::accepts_qualities`]), and a source that has left the zone it was in is read as
 //! it last existed there. Spells, artifact spells included, may still target the objects. It is
 //! not hexproof, so effects that ignore hexproof do not bypass it. Species 8472 says it.
@@ -231,7 +231,7 @@
 //! ([CR 115.1], [CR 101.2]). Made with [`crate::When::Never`] for [`crate::Players::EachPlayer`],
 //! because it stops the spells and abilities of every player, the controller of the objects
 //! included. The objects are those `CantBeTargetedByOpponentsSpells` takes. The filter is asked of a
-//! spell itself and of the source of an ability, and asks only for colors and card types
+//! spell itself and of the source of an ability, and asks only for colors, card types and subtypes
 //! ([`crate::Filter::accepts_qualities`]). So a colorless Equipment is a nongreen source, and a red
 //! and green spell is not nongreen. Targets are checked as they are chosen ([CR 601.2c]), changed
 //! ([CR 115.7a]) and checked again on resolution ([CR 608.2b]), where the source of an ability that
@@ -327,6 +327,21 @@
 //! Objects can't be the targets of matching spells, whoever controls them, as "creatures you
 //! control can't be the targets of blue or black spells this turn" says of Autumn's Veil (see
 //! CR 115.4). Abilities still target them. Made with [`When::Never`].
+//!
+//! "[This creature] can't be the target of Aura spells" names a subtype: the spell's own, as it is on
+//! the stack, so a card cast with bestow is an Aura spell (see CR 702.103b). An Aura that is moved, or
+//! put onto the battlefield without being cast, targets nothing and can be attached. Bartel Runeaxe.
+//!
+//! # `CantBeTargetedByAbilities`
+//!
+//! These can't be the target of abilities from matching sources.
+//!
+//! "Enchanted creature can't be the target of abilities from artifact sources." ([CR 115.1c], [CR
+//! 115.1d], [CR 101.2]). As `CantBeTargetedByOpponentsAbilities`, but it stops the abilities of every
+//! player, the controller's own included. The objects may also be what the permanent with the
+//! ability is attached to ([`crate::Objects::AttachedTo`]). Spells from artifact cards may still
+//! target them. Made with [`When::Never`] for [`crate::Players::You`] by a static ability. Artifact
+//! Ward.
 //!
 //! # `CantBeTargetedByOnly`
 //!

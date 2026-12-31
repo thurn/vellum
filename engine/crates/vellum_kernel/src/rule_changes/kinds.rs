@@ -251,6 +251,7 @@ impl RuleKind {
                 | RuleKind::BlocksShadow
                 | RuleKind::BlockThoughTapped
                 | RuleKind::BlocksDespiteLandwalk
+                | RuleKind::LandwalkIgnored
                 | RuleKind::AttackCostPart
                 | RuleKind::BlockCostAgainst
         )
@@ -334,6 +335,7 @@ impl RuleKind {
                     | RuleKind::BlocksShadow
                     | RuleKind::BlockThoughTapped
                     | RuleKind::BlocksDespiteLandwalk
+                    | RuleKind::LandwalkIgnored
                     | RuleKind::BlockCostAgainst
             ))
     }
@@ -376,6 +378,7 @@ impl RuleKind {
                 | RuleKind::BlocksShadow
                 | RuleKind::BlockThoughTapped
                 | RuleKind::BlocksDespiteLandwalk
+                | RuleKind::LandwalkIgnored
                 | RuleKind::BlockCostAgainst
         )
     }

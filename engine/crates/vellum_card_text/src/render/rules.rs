@@ -225,6 +225,7 @@ impl Ctx {
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
             | Governed::CantBeTargetedByOpponentsAbilities { .. }
+            | Governed::CantBeTargetedByAbilities { .. }
             | Governed::CantBeTargetedByOnly(..)
             | Governed::CantBeTargetedBySpells { .. }
             | Governed::TargetedBySource(..)
@@ -506,6 +507,7 @@ impl Ctx {
             | Governed::BlocksAsThoughShadow(_)
             | Governed::BlockThoughTapped(_)
             | Governed::BlockDespiteLandwalk(_)
+            | Governed::BlockDespite(_)
             | Governed::AttackDespiteDefender(_)
             | Governed::AttackAsThoughHasty { .. }
             | Governed::AttackDespiteDefenderAgainst(_)

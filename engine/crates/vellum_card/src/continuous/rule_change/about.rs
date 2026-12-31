@@ -323,6 +323,7 @@ impl Governed {
             | Governed::GainControl(objects)
             | Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantBeTargetedByOpponentsAbilities { objects, .. }
+            | Governed::CantBeTargetedByAbilities { objects, .. }
             | Governed::CantBeTargetedByOpponentsSpells { objects, .. }
             | Governed::CantBeTargetedBySpells { objects, .. }
             | Governed::TargetedBySource(objects, _)
@@ -359,6 +360,7 @@ impl Governed {
             | Governed::SearchLibraries
             | Governed::ControlSearchAndExileFound
             | Governed::BlockSameSector
+            | Governed::BlockDespite(_)
             | Governed::CycleCards
             | Governed::MayVoteAgain
             | Governed::VotesAgain

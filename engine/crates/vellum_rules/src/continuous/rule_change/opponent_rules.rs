@@ -10,7 +10,9 @@ use super::{GameTable, Layout, RuleKind, Rules, Seat, State, makers};
 use crate::bitboard::Bitboard;
 use crate::card::Words;
 use crate::filter::{self, Evaluate};
+use crate::query::Copiable;
 use crate::table::Capability;
+use vellum_kernel::subtypes::GameSubtypes;
 
 /// Whether spells and abilities `controller` controls can't cause `controller` to search their
 /// library (see [CR 101.2], see [CR 701.23]). One test while no card of the game says it.
@@ -71,15 +73,33 @@ fn says_discard<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
         .any(|id| matches!(t.rule(id).what, Governed::CantCauseDiscardOrSacrifice))
 }
 
+/// What a rule about what can't be targeted reads of a spell, or of the source of an ability.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Qualities {
+    pub(crate) colors: Colors,
+    pub(crate) types: Types,
+    pub(crate) subtypes: GameSubtypes,
+}
+
+impl Qualities {
+    /// Those of a copy of the spell with the copiable values `what`, before it has an object of its
+    /// own.
+    pub(crate) fn copied<L: Layout>(what: Copiable<L>, t: &GameTable) -> Self {
+        Self {
+            colors: what.colors(t),
+            types: what.types(t),
+            subtypes: what.subtypes(t),
+        }
+    }
+}
+
 /// What is choosing or checking targets, as a rule about what can't be targeted asks of it.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Targeting {
     /// Whether it is an ability, not a spell or a copy of one.
     pub(crate) ability: bool,
-    /// The colors of the spell, or of the source of the ability.
-    pub(crate) colors: Colors,
-    /// The card types of the same.
-    pub(crate) types: Types,
+    /// Those of the spell, or of the source of the ability.
+    pub(crate) qualities: Qualities,
     /// Who controls the source of the ability, where that is known.
     pub(crate) source_controller: Option<Seat>,
 }
@@ -87,9 +107,10 @@ pub(crate) struct Targeting {
 /// Removes battlefield permanents and graveyard cards that the spell or ability `you` control
 /// can't target because of a [`Governed::CantBeTargetedByOpponents`] or a
 /// [`Governed::TargetedBySource`] rule, if it is an ability a
-/// [`Governed::CantTargetWithAbilities`] or a [`Governed::CantBeTargetedByOpponentsAbilities`]
-/// rule, or if it is a spell a [`Governed::CantBeTargetedByOpponentsSpells`] rule. `source` gives the colors and card types of
-/// the spell or of the ability's source (see [CR 101.2], see [CR 115.1]). Targets are
+/// [`Governed::CantTargetWithAbilities`], a [`Governed::CantBeTargetedByOpponentsAbilities`] or a
+/// [`Governed::CantBeTargetedByAbilities`] rule, or if it is a spell a
+/// [`Governed::CantBeTargetedByOpponentsSpells`] or a [`Governed::CantBeTargetedBySpells`] rule.
+/// `source` gives the [`Qualities`] of the spell or of the ability's source (see [CR 101.2], see [CR 115.1]). Targets are
 /// chosen, changed and checked again through this, so a permanent that comes under such a rule
 /// is an illegal target from then on (see [CR 608.2b]). Not hexproof, so effects that ignore
 /// hexproof do not bypass it. One test while no card of the game says one.
@@ -112,7 +133,7 @@ pub(crate) fn without_untargetable<L: Layout>(
     filter_untargetable(s, t, objects, you, source, only)
 }
 
-/// Whether a rule of the game may ask for the colors and card types of a copy of a spell as its
+/// Whether a rule of the game may ask for the [`Qualities`] of a copy of a spell as its
 /// targets are chosen: hexproof from a quality,
 /// [`Governed::CantBeTargetedByOpponentsSpells`], [`Governed::TargetedBySource`] or
 /// [`Governed::BecomeEnchanted`], which stops an Aura spell.
@@ -143,14 +164,13 @@ fn filter_untargetable<L: Layout>(
     let by = source();
     let Targeting {
         ability,
-        colors,
-        types,
+        qualities,
         source_controller,
     } = by;
     for (maker, id, controller) in makers(s, t, RuleKind::CantBeTargeted) {
         let rule = t.rule(id);
         let words = s.words_of(maker);
-        let accepts = |filter| accepts_source(filter, colors, types, &words);
+        let accepts = |filter| accepts_source(t, filter, qualities, &words);
         let (spec, stopped) = if let Governed::CantTargetWithAbilities(spec) = rule.what {
             let stopped = ability && filter::is_for(&rule.players, you, controller);
             (spec, stopped)
@@ -166,6 +186,8 @@ fn filter_untargetable<L: Layout>(
             (objects, stopped)
         } else if let Governed::CantBeTargetedBySpells { objects, spells } = rule.what {
             (objects, !ability && accepts(spells))
+        } else if let Governed::CantBeTargetedByAbilities { objects, sources } = rule.what {
+            (objects, ability && accepts(*sources))
         } else if let Governed::TargetedBySource(objects, sources) = rule.what {
             (objects, accepts(sources))
         } else if let Governed::CantBeTargetedByOnly(objects, what) = rule.what {
@@ -230,7 +252,7 @@ fn without_shielded<L: Layout>(
         for id in s.started_rules_for(controller).common(of_kind).iter() {
             let what = t.rule(id).what;
             let spell =
-                |spells| !by.ability && accepts_source(spells, by.colors, by.types, &Words::NONE);
+                |spells| !by.ability && accepts_source(t, spells, by.qualities, &Words::NONE);
             let (stopped, everyones) =
                 if let Governed::CantBeTargetedByOpponentsSpells { spells, .. } = what {
                     (spell(spells), false)
@@ -253,10 +275,11 @@ fn without_shielded<L: Layout>(
     objects
 }
 
-/// Whether `filter`, of a spell or of an ability's source, accepts these colors and card types.
-fn accepts_source(filter: Filter, colors: Colors, types: Types, words: &Words) -> bool {
-    (filter.accepts_qualities(colors, types, words))
-        .expect("a filter of colors and types, as its check asks")
+/// Whether `filter`, of a spell or of an ability's source, accepts these qualities of it.
+fn accepts_source(t: &GameTable, filter: Filter, of: Qualities, words: &Words) -> bool {
+    let has = |subtype| of.subtypes.contains(t.subtypes(), subtype);
+    (filter.accepts_qualities((of.colors, of.types), &has, words))
+        .expect("a filter of colors, card types and subtypes, as its check asks")
 }
 
 /// Whether `objects`, said by `maker`, which `controller` controls, names the object in `slot`.

@@ -117,6 +117,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::BlocksAsThoughShadow(..)
         | Governed::BlockThoughTapped(..)
         | Governed::BlockDespiteLandwalk(..)
+        | Governed::BlockDespite(..)
         | Governed::BlocksAnyIfAble(..)
         | Governed::AttackerChoosesBlocks
         | Governed::BlocksIfAble { .. }
@@ -278,6 +279,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantBeTargetedByOpponentsAbilities { .. }
+        | Governed::CantBeTargetedByAbilities { .. }
         | Governed::CantBeTargetedByOnly(..)
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)

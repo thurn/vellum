@@ -438,6 +438,7 @@ impl RuleChange {
                 | Governed::BlocksShadow(_)
                 | Governed::BlocksAsThoughShadow(_)
                 | Governed::BlockDespiteLandwalk(_)
+                | Governed::BlockDespite(_)
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AttackAsThoughHasty { .. }
                 | Governed::AttackDespiteDefenderAgainst(_)
@@ -629,6 +630,9 @@ impl RuleChange {
             }
             (Governed::CantBeTargetedByOpponentsAbilities { .. }, _) => {
                 "with objects some abilities opponents control can't target".to_owned()
+            }
+            (Governed::CantBeTargetedByAbilities { .. }, _) => {
+                "with objects some abilities can't target".to_owned()
             }
             (Governed::CantBeTargetedByOnly(..), _) => {
                 "with objects some spells and abilities can't target".to_owned()

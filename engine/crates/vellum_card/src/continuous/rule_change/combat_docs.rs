@@ -166,6 +166,18 @@
 //! ([CR 609.4]), and whatever else limits its blockers still does. Made with [`When::AsUsual`]
 //! for "you" by a static ability. Street Savvy.
 //!
+//! # `BlockDespite`
+//!
+//! "Creatures with mountainwalk can be blocked as though they didn't have mountainwalk."
+//!
+//! The landwalk keywords named stop no block, whoever controls the attacker or the blocker (see CR
+//! 702.14c). Another landwalk that the attacker has still does, so one with islandwalk and
+//! mountainwalk can't be blocked while the defending player controls an Island. The attacker keeps
+//! the ability for everything else that asks ([CR 609.4]). A text change of the permanent that says
+//! it changes which landwalk it names. Landwalk of a kind of land with no keyword of its own, as
+//! legendary landwalk, is not among them. Made with [`When::AsUsual`] for [`Players::EachPlayer`] by
+//! a static ability of a permanent. Crevasse.
+//!
 //! # `BlocksAnyIfAble`
 //!
 //! "[Objects] blocks this turn if able", whatever it blocks.

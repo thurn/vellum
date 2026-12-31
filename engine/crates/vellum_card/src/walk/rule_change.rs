@@ -385,7 +385,11 @@ impl crate::RuleChange {
             Governed::CantBeTargetedByOpponents(objects)
             | Governed::CantTargetWithAbilities(objects)
             | Governed::MustTarget(objects) => objects.walk(visit),
-            Governed::CantBeTargetedByOnly(objects, only) => {
+            Governed::CantBeTargetedByOnly(objects, only)
+            | Governed::CantBeTargetedByAbilities {
+                objects,
+                sources: only,
+            } => {
                 objects.walk(visit);
                 only.walk(visit);
             }
@@ -436,6 +440,7 @@ impl crate::RuleChange {
             | Governed::ControlSearchAndExileFound
             | Governed::UntapOnlyChosenType(_)
             | Governed::BlockSameSector
+            | Governed::BlockDespite(_)
             | Governed::CycleCards
             | Governed::MayVoteAgain
             | Governed::VotesAgain

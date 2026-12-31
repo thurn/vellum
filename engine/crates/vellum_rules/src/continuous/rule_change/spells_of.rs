@@ -138,6 +138,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantBeTargetedByOpponentsAbilities { .. }
+        | Governed::CantBeTargetedByAbilities { .. }
         | Governed::CantBeTargetedByOnly(..)
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
@@ -179,6 +180,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BlocksShadow(_)
         | Governed::BlocksAsThoughShadow(_)
         | Governed::BlockDespiteLandwalk(_)
+        | Governed::BlockDespite(_)
         | Governed::AttackDespiteDefender(_)
         | Governed::AttackAsThoughHasty { .. }
         | Governed::AttackDespiteDefenderAgainst(_)

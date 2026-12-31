@@ -17,6 +17,8 @@ use crate::facade::ids::{Seat, Slot};
 use crate::facade::state::Zone;
 use crate::facade::{CardTable, DecisionKind, Opt, Profile};
 
+mod auras;
+
 const fn card(name: &'static str, face: &'static Face) -> CardDef {
     vellum_card::prelude::card(name, std::slice::from_ref(face))
 }
