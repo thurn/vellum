@@ -48,3 +48,65 @@ pub static CARD: CardDef = Printed::UnleashTheInferno
             .effect(&destroy(target())),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Unleash the Inferno's excess damage reaches Crucible of Worlds, not Vedalken Orrery",
+    )
+    .interaction(&[
+        Card::CrucibleOfWorlds,
+        Card::StoneGolem,
+        Card::VedalkenOrrery,
+    ])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .battlefield(
+        P0,
+        &[Card::Island, Card::Swamp, Card::Mountain, Card::Forest],
+    )
+    .hand(P0, &[Card::UnleashTheInferno])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(
+        P1,
+        &[
+            Card::StoneGolem,
+            Card::CrucibleOfWorlds,
+            Card::VedalkenOrrery,
+        ],
+    )
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P0, Card::UnleashTheInferno),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some(Card::UnleashTheInferno),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some(Card::StoneGolem),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some(Card::CrucibleOfWorlds),
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: Card::VedalkenOrrery,
+            count: 1,
+        }),
+    ])];
+}

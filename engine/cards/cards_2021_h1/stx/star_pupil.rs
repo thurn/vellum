@@ -23,3 +23,51 @@ pub static CARD: CardDef = Printed::StarPupil
             .effect(&put_counters_of(this(), target())),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Star Pupil passes its counter on when Murder destroys it")
+                .interaction(&[Card::Murder, Card::Scrubland, Card::SilvercoatLion])
+                .seed(0)
+                .at(1, P0, TurnStep::Untap)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Scrubland,
+                        Card::Scrubland,
+                        Card::Scrubland,
+                        Card::Scrubland,
+                        Card::SilvercoatLion,
+                    ],
+                )
+                .hand(P0, &[Card::StarPupil, Card::Murder])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::StarPupil),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::Murder),
+                    Action::choose(P0, DecisionKind::Target, Card::StarPupil),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::SilvercoatLion,
+                        kind: CounterKind::PlusOne,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

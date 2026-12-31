@@ -122,5 +122,74 @@ pub mod scenarios {
                 THEM.pt(Prop::Vanilla, 5, 4),
                 THEM.pt(KNIGHT, 2, 2),
             ]),
+        Scenario::new("Glamer Spinners moves Feral Invocation from Memnite to another creature")
+            .interaction(&[Card::FeralInvocation, Card::KrakenHatchling, Card::Memnite])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &[Card::Island; 5])
+            .hand(P0, &[Card::GlamerSpinners])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Memnite,
+                    Card::KrakenHatchling,
+                ],
+            )
+            .hand(P1, &[Card::FeralInvocation])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::cast(P1, Card::FeralInvocation),
+                Action::choose(P1, DecisionKind::Target, Card::Memnite),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: Card::Memnite,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::GlamerSpinners),
+                Action::choose(P0, DecisionKind::Target, Card::Memnite),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::GlamerSpinners,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: Card::Memnite,
+                    token: false,
+                    power: 1,
+                    toughness: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: Card::KrakenHatchling,
+                    token: false,
+                    power: 2,
+                    toughness: 6,
+                }),
+            ]),
     ];
 }

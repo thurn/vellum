@@ -20,3 +20,176 @@ pub static CARD: CardDef = Printed::FracturingGust
         },
     ]))])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Fracturing Gust destroys Witch Hunt and gains 2 life for it")
+            .interaction(&[Card::WitchHunt])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &[Card::Forest; 5])
+            .hand(P0, &[Card::FracturingGust])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::WitchHunt])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::FracturingGust),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::FracturingGust),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::WitchHunt),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 22,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+            ]),
+        Scenario::new("Guardian Automaton's death trigger adds to the life Fracturing Gust gains")
+            .interaction(&[Card::GuardianAutomaton])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::GuardianAutomaton,
+                ],
+            )
+            .hand(P0, &[Card::FracturingGust])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::FracturingGust),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::FracturingGust),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::GuardianAutomaton),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 25,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+            ]),
+        Scenario::new("Fracturing Gust gains no life for a Darksteel Gargoyle that survives it")
+            .interaction(&[Card::DarksteelGargoyle])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &[Card::Forest; 5])
+            .hand(P0, &[Card::FracturingGust])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::DarksteelGargoyle])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::FracturingGust),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::FracturingGust),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::DarksteelGargoyle,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+            ]),
+        Scenario::new("Fracturing Gust counts permanents that Rest in Peace sends to exile")
+            .interaction(&[Card::RestInPeace])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &[Card::Forest; 5])
+            .hand(P0, &[Card::FracturingGust])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Ornithopter, Card::RestInPeace])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::FracturingGust),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::FracturingGust),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Ornithopter),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::Ornithopter),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 24,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+            ]),
+    ];
+}

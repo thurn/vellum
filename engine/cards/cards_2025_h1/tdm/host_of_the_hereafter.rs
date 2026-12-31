@@ -32,3 +32,104 @@ pub static CARD: CardDef = Printed::HostOfTheHereafter
         .effect(&put_counters_of(Objects::TriggeredOn, target())),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Host of the Hereafter moves its counters when Hero's Downfall destroys it")
+            .interaction(&[Card::Bayou, Card::BearCub, Card::HerosDownfall])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::BearCub,
+                ],
+            )
+            .hand(P0, &[Card::HostOfTheHereafter, Card::HerosDownfall])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::HostOfTheHereafter),
+                Action::pass(P0),
+                Action::cast(P0, Card::HerosDownfall),
+                Action::choose(P0, DecisionKind::Target, Card::HostOfTheHereafter),
+                Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::BearCub,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::BearCub,
+                    kind: CounterKind::PlusOne,
+                    count: 2,
+                }),
+            ]),
+        Scenario::new("Host of the Hereafter moves no counters when Feed the Serpent exiles it")
+            .interaction(&[Card::Bayou, Card::BearCub, Card::FeedTheSerpent])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::Bayou,
+                    Card::BearCub,
+                ],
+            )
+            .hand(P0, &[Card::HostOfTheHereafter, Card::FeedTheSerpent])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::HostOfTheHereafter),
+                Action::pass(P0),
+                Action::cast(P0, Card::FeedTheSerpent),
+                Action::choose(P0, DecisionKind::Target, Card::HostOfTheHereafter),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::BearCub,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::BearCub,
+                    kind: CounterKind::PlusOne,
+                    count: 0,
+                }),
+            ]),
+    ];
+}

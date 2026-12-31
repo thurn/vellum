@@ -37,3 +37,99 @@ pub static CARD: CardDef = Printed::TheGitrogMonster
         .effect(&draw(you(), 1)),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "A taken Gitrog Monster draws nothing for its owner's land dying with it",
+            )
+            .interaction(&[Card::DryadArbor, Card::RagsRiches, Card::ToxicDeluge])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Forest, Card::Forest])
+            .hand(
+                P0,
+                &[
+                    Card::TheGitrogMonster,
+                    Card::ToxicDeluge,
+                    Card::DryadArbor,
+                    Card::Swamp,
+                ],
+            )
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Island; 7])
+            .graveyard(P1, &[Card::RagsRiches])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::PlayLand {
+                    player: P0,
+                    card: Card::Swamp,
+                },
+                Action::cast(P0, Card::TheGitrogMonster),
+                Action::pass(P0),
+                Action::PlayLand {
+                    player: P0,
+                    card: Card::DryadArbor,
+                },
+                Action::Cast {
+                    player: P1,
+                    card: Card::RagsRiches,
+                    face: FaceIx::BACK,
+                    costs: Castings::only(0),
+                },
+                Action::choose(P0, DecisionKind::ChooseObject, Card::TheGitrogMonster),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::cast(P0, Card::ToxicDeluge),
+                Action::answer(P0, DecisionKind::X, Pick::Number { n: 6 }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::RagsRiches),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::ToxicDeluge),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 14,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::TheGitrogMonster),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::DryadArbor),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+            ]),
+        ];
+}

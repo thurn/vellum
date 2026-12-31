@@ -143,5 +143,86 @@ pub mod scenarios {
                 ME.controls(AMALGAM, 0),
                 ME.has(Zone::Exile, AMALGAM, 1),
             ]),
+        Scenario::new("Prized Amalgam returns after Gravecrawler is cast from the graveyard")
+            .interaction(&[Card::GnawingZombie, Card::Gravecrawler])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &[Card::GnawingZombie, Card::Swamp])
+            .graveyard(P0, &[Card::Gravecrawler, Card::PrizedAmalgam])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Gravecrawler),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::Gravecrawler,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::PrizedAmalgam,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::PrizedAmalgam,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new(
+            "Prized Amalgam returns after an opponent reanimates a card from its graveyard",
+        )
+        .interaction(&[Card::MerfolkLooter, Card::NecromanticSummons])
+        .seed(0)
+        .at(1, P0, TurnStep::Untap)
+        .battlefield(P0, &[Card::Swamp; 5])
+        .hand(P0, &[Card::NecromanticSummons])
+        .library(P0, &[Card::Island; 20])
+        .graveyard(P1, &[Card::MerfolkLooter, Card::PrizedAmalgam])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P0, Card::NecromanticSummons),
+            Action::choose(P0, DecisionKind::Target, Card::MerfolkLooter),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::MerfolkLooter,
+                count: 1,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P1,
+                card: Card::PrizedAmalgam,
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::PrizedAmalgam),
+                count: 0,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P1,
+                card: Card::PrizedAmalgam,
+                count: 1,
+            }),
+        ]),
     ];
 }

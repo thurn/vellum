@@ -48,3 +48,45 @@ pub static CARD: CardDef = Printed::RhinosRampage
             .effect(&destroy(target())),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Excess damage from Rhino's Rampage destroys Tormod's Crypt")
+                .interaction(&[Card::BearCub, Card::FugitiveWizard, Card::TormodsCrypt])
+                .seed(0)
+                .at(1, P0, TurnStep::Untap)
+                .battlefield(P0, &[Card::Forest, Card::BearCub])
+                .hand(P0, &[Card::RhinosRampage])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::FugitiveWizard, Card::TormodsCrypt])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::cast(P0, Card::RhinosRampage),
+                    Action::pass(P1),
+                    Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                    Action::pass(P1),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::FugitiveWizard),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::TormodsCrypt),
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

@@ -72,5 +72,46 @@ pub mod scenarios {
                 ME.controls(BEARS, 0),
                 THEM.controls(BEARS, 1),
             ]),
+        Scenario::new("Essence Flux adds a counter to Abuelo, a Spirit, but not to Memnite")
+            .interaction(&[Card::AbueloAncestralEcho, Card::Memnite])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Memnite,
+                    Card::AbueloAncestralEcho,
+                ],
+            )
+            .hand(P0, &[Card::EssenceFlux, Card::EssenceFlux])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::EssenceFlux),
+                Action::choose(P0, DecisionKind::Target, Card::Memnite),
+                Action::pass(P0),
+                Action::cast(P0, Card::EssenceFlux),
+                Action::choose(P0, DecisionKind::Target, Card::AbueloAncestralEcho),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::Memnite,
+                    kind: CounterKind::PlusOne,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::AbueloAncestralEcho,
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
+            ]),
     ];
 }

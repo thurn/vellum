@@ -26,3 +26,42 @@ pub static CARD: CardDef = Printed::SouthPoleVoyager
         ),
     ]))])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "South Pole Voyager draws a card when its trigger resolves a second time",
+            )
+            .interaction(&[Card::UniversalAutomaton])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &[Card::SouthPoleVoyager, Card::Wastes, Card::Wastes])
+            .hand(P0, &[Card::UniversalAutomaton, Card::UniversalAutomaton])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::UniversalAutomaton),
+                Action::cast(P0, Card::UniversalAutomaton),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 22,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+            ]),
+        ];
+}

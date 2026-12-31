@@ -30,3 +30,100 @@ pub static CARD: CardDef = Printed::SuperiorSpiderMan
     ])])
     .flavor_words(&[FlavorWord::new(0, "Mind Swap")])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Superior Spider-Man copying Adelbert Steiner stays a 4/4 Spider Human Hero",
+    )
+    .interaction(&[Card::AdelbertSteiner, Card::UndergroundSea])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .battlefield(P0, &[Card::UndergroundSea; 4])
+    .hand(P0, &[Card::SuperiorSpiderMan])
+    .graveyard(P0, &[Card::AdelbertSteiner])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::cast(P0, Card::SuperiorSpiderMan),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::choose(P0, DecisionKind::ChooseUpTo, Card::AdelbertSteiner),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Exile,
+            card: None,
+            count: 1,
+        }),
+        Action::assert(Assertion::Subtype {
+            player: P0,
+            card: Card::SuperiorSpiderMan,
+            subtype: vellum_card::Subtype::Knight,
+            has: true,
+        }),
+        Action::assert(Assertion::Subtype {
+            player: P0,
+            card: Card::SuperiorSpiderMan,
+            subtype: vellum_card::Subtype::Spider,
+            has: true,
+        }),
+        Action::assert(Assertion::Subtype {
+            player: P0,
+            card: Card::SuperiorSpiderMan,
+            subtype: vellum_card::Subtype::Hero,
+            has: true,
+        }),
+        Action::assert(Assertion::Subtype {
+            player: P0,
+            card: Card::SuperiorSpiderMan,
+            subtype: vellum_card::Subtype::Human,
+            has: true,
+        }),
+        Action::assert(Assertion::PermanentState {
+            object: SnapshotRef {
+                zone: Zone::Battlefield,
+                player: P0,
+                name: Some(Card::SuperiorSpiderMan),
+                index: 0,
+            },
+            state: vellum_scenario_types::PermanentState {
+                colors: vellum_card::Colors(1),
+                types: vellum_card::Types(4),
+                subtypes: vellum_card::Subtypes([
+                    0,
+                    0,
+                    0,
+                    0,
+                    289356276058554368,
+                    32768,
+                    0,
+                    67108864,
+                    0,
+                ]),
+                all_creature_types: false,
+                keywords: vellum_card::Keywords(4096),
+                damage: 0,
+                attached_to: None,
+                enchanted_player: None,
+                pt: Some((4, 4)),
+            },
+        }),
+    ])];
+}

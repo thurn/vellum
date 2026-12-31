@@ -27,3 +27,40 @@ pub static CARD: CardDef = Printed::StalwartSuccessor
     .only_if(&Condition::FirstCountersThisTurn(Objects::TriggeredOn))
     .effect(&add_counters(Objects::TriggeredOn, CounterKind::PlusOne, 1))])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Stalwart Successor adds a counter to a Purestrain Genestealer that enters with some",
+    )
+    .interaction(&[Card::PurestrainGenestealer])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .battlefield(
+        P0,
+        &[
+            Card::StalwartSuccessor,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+        ],
+    )
+    .hand(P0, &[Card::PurestrainGenestealer])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::PurestrainGenestealer),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::PurestrainGenestealer,
+            kind: CounterKind::PlusOne,
+            count: 3,
+        }),
+    ])];
+}
