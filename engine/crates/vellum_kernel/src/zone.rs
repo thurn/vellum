@@ -154,14 +154,8 @@ impl<L: Layout> State<L> {
             None
         };
         leave::<L, SHARED>(self, slot, to);
-        // A merged token ceases to exist and its cards go to a graveyard, and a commander card
-        // under a permanent bound for a hidden zone goes to the command zone: either may keep
-        // the permanent's stickers.
         let lifted = self.keyed.contains(slot) && {
-            let parted = pile.as_ref().is_some_and(|pile| {
-                to == Zone::Nowhere
-                    || (pile.as_slice().iter()).any(|&card| sink.command_bound.contains(card))
-            });
+            let parted = parts_to_public(sink, to, pile.as_ref());
             self.forget_but_stickers(slot, to, parted)?
         };
         let o = self.object_mut(slot);
@@ -688,6 +682,17 @@ impl<L: Layout> State<L> {
         self.only_cards(self.zone(ZoneKey::Of(player, Zone::Hand)))
             .count()
     }
+}
+
+/// Whether a card of `pile`, the others of a merged permanent bound for `to`, goes to a public
+/// zone even if its own card goes to none: a merged token ceases to exist and its cards go to a
+/// graveyard, and a commander card may go to the command zone while the permanent goes to a
+/// hidden zone. Either may keep the permanent's stickers.
+fn parts_to_public<L: Layout>(sink: &Sink<L>, to: Zone, pile: Option<&Pile<L>>) -> bool {
+    pile.is_some_and(|pile| {
+        to == Zone::Nowhere
+            || (pile.as_slice().iter()).any(|&card| sink.command_bound.contains(card))
+    })
 }
 
 /// A card put from its owner's hand into their library unrevealed (see [CR 400.2], see [CR 402.3]):
