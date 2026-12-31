@@ -2,13 +2,14 @@
 
 The goal is every card that Scryfall lists as legal, restricted or banned in Commander or Vintage,
 except conspiracies and sticker sheets. A sticker sheet is not a card (CR 123), though Scryfall
-lists it as one. Acorn and silver-bordered cards are `not_legal` in both formats, and so is a card
+lists it as one. A card that `data/card-pool-exclusions.json` names is not in the goal either:
+Vellum has decided not to implement it. Acorn and silver-bordered cards are `not_legal` in both formats, and so is a card
 from a set that is not out yet, so the number grows as sets are released.
 
 The dashboard's Cards page runs `python -m vellum_tools.card_goal <commit>` once a day. The output
 is `{"count": <cards>, "outside": <cards>}`. `outside` is how many cards are implemented at the
-commit although the goal leaves them out, such as the dungeons: the page's count of
-implemented cards includes them.
+commit although the goal leaves them out, such as the dungeons. The page counts every implemented
+card, so it needs this number to compare that count with the goal.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from typing import cast
 from . import cards, fileless_history, paths, scryfall, store_cards
 
 FORMATS = ("commander", "vintage")
+EXCLUSIONS = "data/card-pool-exclusions.json"
 LEFT_OUT = ("Conspiracy", "Stickers")
 # The page asks once a day. Slightly less, so that its next run finds the last file too old.
 MAX_AGE = 23 * 3600
@@ -39,7 +41,12 @@ def in_goal(card: scryfall.Json) -> bool:
 
 def count(bulk: Iterable[scryfall.Json], repo: Path, tip: str) -> dict[str, int]:
     """The output the module's docstring describes, from the cards of a bulk file."""
-    goal = {cards.oracle_id(card) for card in bulk if in_goal(card)}
+    excluded = json.loads(fileless_history.git(repo, "show", f"{tip}:{EXCLUSIONS}"))
+    goal = {
+        cards.oracle_id(card)
+        for card in bulk
+        if in_goal(card) and card["name"] not in excluded
+    }
     known = fileless_history.keywords_at(repo, tip)
     outside = sum(
         record["oracle_id"] not in goal

@@ -29,7 +29,7 @@ def stored(name: str, type_line: str) -> bytes:
     return card_store.line("card", name, record)
 
 
-def test_the_goal_leaves_out_conspiracies_stickers_and_cards_in_neither_format(
+def test_the_goal_leaves_out_what_vellum_does_not_mean_to_implement(
     tmp_path: Path,
 ) -> None:
     reversible: scryfall.Json = {
@@ -46,8 +46,10 @@ def test_the_goal_leaves_out_conspiracies_stickers_and_cards_in_neither_format(
         card("Plot", "Conspiracy", "banned", "banned"),
         card("Sheet", "Stickers", "legal", "legal"),
         card("Acorn", "Instant"),
+        card("Digital Stand-in", "Creature", "legal", "banned"),
     ]
     files = {
+        card_goal.EXCLUSIONS: b'{"Digital Stand-in": "not a real card"}',
         fileless_history.KEYWORDS[0]: b"bitset! {\n    Keywords(u64) {\n    }\n}\n",
         "engine/cards/cards_2014/cns/legal.rs": b"card",
         "engine/cards/cards_2014/cns/plot.rs": b"card",

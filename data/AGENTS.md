@@ -45,7 +45,7 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
 - `catalogs.json`, also written by `just cards`: Scryfall's type and keyword
   catalogs plus the counter kinds the pool uses (`catalogs.py`).
 - `card-pool-exclusions.json`: cards that qualify for the pool but are left out
-  by name, with the reason. It names none today.
+  by name, with the reason. The Cards page's goal leaves them out too.
 - `dungeon-rooms.json`: each room of each dungeon card, with the rectangle it
   takes up on the card's scan as `[left, top, right, bottom]` in thousandths of
   the scan's width and height, measured by hand on the printing that
