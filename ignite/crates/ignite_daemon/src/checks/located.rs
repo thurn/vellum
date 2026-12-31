@@ -145,6 +145,11 @@ fn holders(
         .split_once(':')
         .filter(|(prefix, _)| *prefix == family)
         .map(|(_, rest)| rest);
+    // A Rust check is named `<package>::<binary>::<path>::<test>`, so a word without the prefix
+    // that holds `/` or `.`, such as the path of another family's test file, names none.
+    if body.is_none() && word.contains(['/', '.']) {
+        return Some(BTreeSet::new());
+    }
     if let Some(body) = body
         && let Some(head) = body.split(['*', '?']).next().filter(|h| !h.is_empty())
     {

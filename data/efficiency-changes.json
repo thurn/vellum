@@ -6220,5 +6220,10 @@
     "label": "A replay that owes a switched-off check of its ticket, or a repair, runs to its end although `staging` moves. Each pass is kept, the next one runs only the checks whose inputs changed, in the same tree, and the time of the last build decides about a turn. On December 30, 2026 one such landing built `rust-tests` 11 times in its replays (36 minutes) before it landed.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test` still builds only the named tests' packages when another word of the request is a path, such as a Python test file beside `rust:vellum_card_text::*render*`. Before, that word cancelled the narrowing and every changed package was built, card crates included.",
+    "metric": "ignite.rust-test-builds",
+    "expect": "down"
   }
 ]

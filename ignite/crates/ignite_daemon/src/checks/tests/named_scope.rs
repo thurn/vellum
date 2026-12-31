@@ -587,3 +587,33 @@ fn a_prefixed_name_no_package_holds_builds_nothing() {
         assert_eq!(list_commands(&world).len(), listed);
     }
 }
+
+/// A word for another family's check, such as the path of a Python test, used to be read as a
+/// Rust test name. Its `/` or `.` is in no identifier, so nothing was narrowed, and a run that
+/// named tests needing no cards built every changed package.
+#[test]
+fn another_familys_name_or_path_does_not_widen_a_prefixed_name() {
+    for other in ["unit", "tools/a.py"] {
+        let (world, checks) = tested_world();
+        gate_listing(&world, &checks);
+        change_both(&world, "#[test]\nfn unit() {}\n");
+        *world.launcher.listing.lock().unwrap() =
+            format!("{{\"check\": \"unit:tools/a.py\"}}\n{CARDS_TEST}\n");
+        let before = list_commands(&world).len();
+        let verb = TestVerb {
+            checks: Arc::clone(&checks),
+            express: None,
+        };
+        let request = test_request(&world, &["rs:cards::exiles_it", other]);
+        let reply = verb.run(&world.ctx, &request);
+
+        let lists = list_commands(&world);
+        let listed: Vec<_> = lists[before..]
+            .iter()
+            .filter(|args| args[0] == "cargo")
+            .flat_map(|args| args.windows(2).filter(|pair| pair[0] == "-p"))
+            .map(|pair| pair[1].clone())
+            .collect();
+        assert_eq!(listed, ["cards"], "{other}: {}", reply.text);
+    }
+}
