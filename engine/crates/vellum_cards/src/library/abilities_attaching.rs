@@ -16,7 +16,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
                 "Auriok Windwalker attaches Excalibur to a creature that isn't legendary",
             )
             .interaction(&["Excalibur, Sword of Eden"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .library(P0, &[ISLAND; 20])
             .battlefield(
                 P1,
@@ -30,16 +30,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
             )
             .library(P1, &[ISLAND; 20])
             .actions(&[
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
                 Action::AdvanceTo {
                     turn: 2,
                     step: TurnStep::PrecombatMain,
@@ -71,7 +61,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
                 "Konda's Banner attaches once On Serra's Wings makes the creature legendary",
             )
             .interaction(&["On Serra's Wings"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -137,15 +127,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
             &[
                 Scenario::new("Magnetic Theft moves an opponent's O-Naginata between creatures")
                     .interaction(&["O-Naginata"])
-                    .at(1, P0, TurnStep::Upkeep)
+                    .at(1, P0, TurnStep::PrecombatMain)
                     .battlefield(P0, &["O-Naginata", "Mountain", "Mountain"])
                     .hand(P0, &["Magnetic Theft", "Magnetic Theft"])
                     .library(P0, &[ISLAND; 20])
                     .battlefield(P1, &["Craw Wurm", "Memnite"])
                     .library(P1, &[ISLAND; 20])
                     .actions(&[
-                        Action::pass(P0),
-                        Action::pass(P0),
                         Action::cast(P0, "Magnetic Theft"),
                         Action::choose(P0, DecisionKind::Target, "Craw Wurm"),
                         Action::pass(P0),
@@ -182,14 +170,12 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
             &[
                 Scenario::new("O-Naginata stays on a creature whose power it keeps high enough")
                     .interaction(&["Giant Growth"])
-                    .at(1, P0, TurnStep::Upkeep)
+                    .at(1, P0, TurnStep::PrecombatMain)
                     .battlefield(P0, &["Forest", "Forest", "Forest", "Memnite", "O-Naginata"])
                     .hand(P0, &["Giant Growth"])
                     .library(P0, &[ISLAND; 20])
                     .library(P1, &[ISLAND; 20])
                     .actions(&[
-                        Action::pass(P0),
-                        Action::pass(P0),
                         Action::cast(P0, "Giant Growth"),
                         Action::activate(P0, "O-Naginata", 2),
                         Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -225,7 +211,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
                 "Golem-Skin Gauntlets counts each other Equipment moved onto its creature",
             )
             .interaction(&["Heavy Arbalest", "Shuko"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -297,7 +283,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
                 "Scythe of the Wretched returns a creature its wielder killed and moves to it",
             )
             .interaction(&["Serra Angel"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Serra Angel"])
             .library(P0, &[ISLAND; 20])
             .battlefield(

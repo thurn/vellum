@@ -14,7 +14,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("A blinked creature can block after Fervent Cathar said it couldn't")
                 .interaction(&["Fervent Cathar", "Timberland Guide"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Plains", "Timberland Guide"])
                 .hand(P0, &["Cloudshift"])
                 .library(P0, &[ISLAND; 20])
@@ -22,10 +22,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .hand(P1, &["Fervent Cathar"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                     Action::pass(P0),
                     Action::pass(P0),
@@ -71,7 +67,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "Cloudshift returns a stolen creature under the control of the player who cast it",
             )
             .interaction(&["Act of Treason"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -121,7 +117,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "Cloudshift frees a creature from Lignify and its enters ability triggers",
             )
             .interaction(&["Lignify", "Lone Missionary", "Savannah"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Savannah", "Savannah", "Savannah", "Lone Missionary"])
             .hand(P0, &["Lignify", "Cloudshift"])
             .library(P0, &[ISLAND; 20])
@@ -195,7 +191,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     "Savannah",
                     "Orchard Warden",
                 ])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[
@@ -283,7 +279,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Conjurer's Closet keeps a creature stolen by Act of Treason")
                 .interaction(&["Act of Treason"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &["Mountain", "Mountain", "Mountain", "Conjurer's Closet"],
@@ -330,7 +326,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             "A creature returned by Turn to Mist has its enters ability despite Lignify",
         )
         .interaction(&["Lignify", "Lone Missionary"])
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
@@ -413,15 +409,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Gisa returns the creature she exiled at her controller's next upkeep")
                 .interaction(&["Lightning Bolt"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Gisa, Glorious Resurrector", "Mountain"])
                 .hand(P0, &["Lightning Bolt"])
                 .library(P0, &[ISLAND; 20])
                 .battlefield(P1, &["Memnite"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Lightning Bolt"),
                     Action::choose(P0, DecisionKind::Target, "Memnite"),
                     Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -439,7 +433,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 ]),
             Scenario::new("A blinked Gisa no longer returns what she exiled before")
                 .interaction(&["Flicker", "Lightning Bolt"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[
@@ -455,8 +449,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .battlefield(P1, &["Memnite"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Lightning Bolt"),
                     Action::choose(P0, DecisionKind::Target, "Memnite"),
                     Action::pass(P0),
@@ -481,7 +473,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         "Myr Superion",
         &[Scenario::new("Mana from Palladium Myr casts Myr Superion")
             .interaction(&["Palladium Myr"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Palladium Myr"])
             .hand(P0, &["Myr Superion"])
             .library(P0, &[ISLAND; 20])

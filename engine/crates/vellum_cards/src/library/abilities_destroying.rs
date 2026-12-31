@@ -14,7 +14,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Bane of Progress destroys a copy of an artifact and counts it")
                 .interaction(&["Crucible of Worlds", "Stolen Identity"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[
@@ -71,15 +71,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Boil destroys every land with the Island type")
                 .interaction(&["Breeding Pool"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Island", "Breeding Pool", "Mountain", "Mountain"])
                 .hand(P0, &["Boil"])
                 .library(P0, &[ISLAND; 20])
                 .battlefield(P1, &["Island", "Breeding Pool", "Mountain", "Mountain"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Boil"),
                     Action::AdvanceTo {
                         turn: 1,
@@ -123,7 +121,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Destroy the Evidence mills for an indestructible land that survives")
                 .interaction(&["Darksteel Citadel"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[SWAMP; 5])
                 .hand(P0, &["Destroy the Evidence"])
                 .library(P0, &[ISLAND; 20])
@@ -199,7 +197,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 ]),
             Scenario::new("Destroy the Evidence does nothing when its land is blinked")
                 .interaction(&["Ghostly Flicker"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[SWAMP; 5])
                 .hand(P0, &["Destroy the Evidence"])
                 .library(P0, &[ISLAND; 20])
@@ -234,8 +232,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     ],
                 )
                 .actions(&[
-                    Action::pass(P1),
-                    Action::pass(P1),
                     Action::cast(P0, "Destroy the Evidence"),
                     Action::choose(P0, DecisionKind::Target, "Mountain"),
                     Action::cast(P1, "Ghostly Flicker"),
@@ -285,15 +281,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Hideous End destroys an artifact creature that isn't black")
                 .interaction(&["Copper Myr"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[SWAMP; 3])
                 .hand(P0, &["Hideous End"])
                 .library(P0, &[ISLAND; 20])
                 .battlefield(P1, &["Copper Myr"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Hideous End"),
                     Action::AdvanceTo {
                         turn: 1,
@@ -316,15 +310,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Leave No Trace spares an enchantment of another color")
                 .interaction(&["Back from the Brink", "Asceticism", "Awakening Zone"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Plains", "Plains"])
                 .hand(P0, &["Leave No Trace"])
                 .library(P0, &[ISLAND; 20])
                 .battlefield(P1, &["Asceticism", "Awakening Zone", "Back from the Brink"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Leave No Trace"),
                     Action::choose(P0, DecisionKind::Target, "Asceticism"),
                     Action::AdvanceTo {
@@ -356,14 +348,12 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "Nature's Claim destroys an artifact creature and its controller gains life",
             )
             .interaction(&["Gold-Forged Sentinel"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Forest", "Gold-Forged Sentinel"])
             .hand(P0, &["Nature's Claim"])
             .library(P0, &[ISLAND; 20])
             .library(P1, &[ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Nature's Claim"),
                 Action::AdvanceTo {
                     turn: 1,
@@ -392,14 +382,12 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             ]),
             Scenario::new("Nature's Claim gains life when its target is indestructible")
                 .interaction(&["Darksteel Gargoyle"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Forest", "Darksteel Gargoyle"])
                 .hand(P0, &["Nature's Claim"])
                 .library(P0, &[ISLAND; 20])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Nature's Claim"),
                     Action::AdvanceTo {
                         turn: 1,
@@ -433,15 +421,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             "Unlicensed Disintegration spares an indestructible creature and still drains",
         )
         .interaction(&["Avacyn, Angel of Hope", "Sol Ring"])
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &["Mountain", "Swamp", "Swamp", "Sol Ring"])
         .hand(P0, &["Unlicensed Disintegration"])
         .library(P0, &[ISLAND; 20])
         .battlefield(P1, &["Balduvian Bears", "Avacyn, Angel of Hope"])
         .library(P1, &[ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
             Action::cast(P0, "Unlicensed Disintegration"),
             Action::choose(P0, DecisionKind::Target, "Balduvian Bears"),
             Action::answer(P0, DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
@@ -480,7 +466,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Wrath of God spares only the indestructible creatures")
                 .interaction(&["Darksteel Gargoyle", "Mossbridge Troll"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[
@@ -545,14 +531,12 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             "Martyr's Bond makes a player sacrifice a creature with protection from white",
         )
         .interaction(&["Bottle Gnomes", "Stormbreath Dragon"])
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &["Martyr's Bond", "Bottle Gnomes"])
         .library(P0, &[ISLAND; 20])
         .battlefield(P1, &["Stormbreath Dragon"])
         .library(P1, &[ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
             Action::activate(P0, "Bottle Gnomes", 0),
             Action::AdvanceTo {
                 turn: 1,

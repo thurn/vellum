@@ -17,15 +17,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             "Unlicensed Disintegration drains with Dragon's Claw gaining its caster life",
         )
         .interaction(&["Dragon's Claw"])
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &["Swamp", "Swamp", "Mountain", "Dragon's Claw"])
         .hand(P0, &["Unlicensed Disintegration"])
         .library(P0, &[ISLAND; 20])
         .battlefield(P1, &["Silvercoat Lion"])
         .library(P1, &[ISLAND; 20])
         .actions(&[
-            Action::pass(P0),
-            Action::pass(P0),
             Action::cast(P0, "Unlicensed Disintegration"),
             Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
             Action::AdvanceTo {
@@ -60,7 +58,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             "Converge counters on Woodland Wanderer grow Fairgrounds Trumpeter at end step",
         )
         .interaction(&["Woodland Wanderer"])
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[FOREST; 7])
         .hand(P0, &["Fairgrounds Trumpeter", "Woodland Wanderer"])
         .library(P0, &[ISLAND; 20])
@@ -99,7 +97,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("A counter moved from Weapon Rack grows Fathom Mage")
                 .interaction(&["Fathom Mage"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Wastes", "Wastes", "Wastes", "Wastes", "Fathom Mage"])
                 .hand(P0, &["Weapon Rack"])
                 .library(P0, &[ISLAND; 20])
@@ -135,7 +133,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Arcbound Fiend takes a counter from Hagra Constrictor in its upkeep")
                 .interaction(&["Hagra Constrictor"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[SWAMP; 9])
                 .hand(P0, &["Arcbound Fiend", "Hagra Constrictor"])
                 .library(P0, &[ISLAND; 20])
@@ -176,7 +174,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             "Fate Transfer moves Noxious Hatchling's -1/-1 counters to another creature",
         )
         .interaction(&["Noxious Hatchling", "Ruin Processor"])
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &["Forest", "Forest", "Forest", "Forest", "Ruin Processor"],
@@ -223,15 +221,13 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Leech Bonder moves a -1/-1 counter to shrink an opponent's creature")
                 .interaction(&["Ley Druid"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[ISLAND; 3])
                 .hand(P0, &["Leech Bonder"])
                 .library(P0, &[ISLAND; 20])
                 .battlefield(P1, &["Ley Druid"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P1),
-                    Action::pass(P1),
                     Action::cast(P0, "Leech Bonder"),
                     Action::pass(P1),
                     Action::pass(P1),
@@ -297,7 +293,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("A creature exiled by Roon returns under its owner's control")
                 .interaction(&["Perplexing Chimera"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[
@@ -312,10 +308,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .hand(P1, &["Silvercoat Lion"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                     Action::pass(P0),
                     Action::pass(P0),
@@ -378,7 +370,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Surgical Extraction exiles every copy of a split card")
                 .interaction(&["Breaking // Entering"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .hand(P0, &["Surgical Extraction"])
                 .library(P0, &[ISLAND; 20])
                 .hand(P1, &["Breaking // Entering"])
@@ -410,8 +402,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     ],
                 )
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Surgical Extraction"),
                     Action::choose(P0, DecisionKind::ChooseUpTo, "Breaking // Entering"),
                     Action::choose(P0, DecisionKind::ChooseUpTo, "Breaking // Entering"),
@@ -465,7 +455,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Test of Talents exiles every copy of a split card after countering it")
                 .interaction(&["Ready // Willing"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Island", "Island"])
                 .hand(P0, &["Test of Talents"])
                 .library(P0, &[ISLAND; 20])
@@ -499,8 +489,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                     ],
                 )
                 .actions(&[
-                    Action::pass(P1),
-                    Action::pass(P1),
                     Action::cast(P1, "Ready // Willing"),
                     Action::cast(P0, "Test of Talents"),
                     Action::choose(P0, DecisionKind::ChooseUpTo, "Ready // Willing"),
@@ -552,7 +540,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "Test of Talents does not find a modal double-faced card by its back face",
             )
             .interaction(&["Flamescroll Celebrant"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Island", "Island"])
             .hand(P0, &["Test of Talents"])
             .library(P0, &[ISLAND; 20])
@@ -586,8 +574,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 ],
             )
             .actions(&[
-                Action::pass(P1),
-                Action::pass(P1),
                 Action::Cast {
                     player: P1,
                     card: "Flamescroll Celebrant",

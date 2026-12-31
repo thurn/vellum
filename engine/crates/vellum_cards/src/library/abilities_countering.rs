@@ -14,7 +14,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Counterspell resolves without countering Loxodon Smiter")
                 .interaction(&[])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Forest", "Forest", "Plains", "Plains"])
                 .hand(P0, &["Loxodon Smiter"])
                 .library(P0, &[ISLAND; 20])
@@ -55,7 +55,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Counterbalance counters with a split card of the same total mana value")
                 .interaction(&["Wear // Tear"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[FOREST; 3])
                 .hand(P0, &["Nessian Courser"])
                 .library(P0, &[ISLAND; 20])
@@ -132,7 +132,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Counterspell counters one half of a split card")
                 .interaction(&["Boom // Bust"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Mountain", "Mountain"])
                 .hand(P0, &["Boom // Bust"])
                 .library(P0, &[ISLAND; 20])
@@ -186,7 +186,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "A copied Memory Lapse puts the original Memory Lapse on top of its library",
             )
             .interaction(&["Lightning Bolt", "Memory Lapse"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &["Mountain", "Island", "Island"])
             .hand(P0, &["Lightning Bolt", "Twincast"])
             .library(P0, &[ISLAND; 20])
@@ -194,8 +194,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             .hand(P1, &["Memory Lapse"])
             .library(P1, &[ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Lightning Bolt"),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::pass(P0),
@@ -236,7 +234,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             ]),
             Scenario::new("A copied Dissipate exiles the original Dissipate")
                 .interaction(&["Dissipate", "Lightning Bolt"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Mountain", "Island", "Island"])
                 .hand(P0, &["Lightning Bolt", "Twincast"])
                 .library(P0, &[ISLAND; 20])
@@ -244,8 +242,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .hand(P1, &["Dissipate"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Lightning Bolt"),
                     Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                     Action::pass(P0),
@@ -291,14 +287,12 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Second Guess counters the second spell of a turn")
                 .interaction(&["Lightning Bolt", "Shock"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Mountain", "Mountain", "Island", "Island"])
                 .hand(P0, &["Lightning Bolt", "Shock", "Second Guess"])
                 .library(P0, &[ISLAND; 20])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Lightning Bolt"),
                     Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                     Action::cast(P0, "Shock"),

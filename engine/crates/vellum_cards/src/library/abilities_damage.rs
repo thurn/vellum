@@ -14,7 +14,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Flameheart Werewolf damages the creatures that block it")
                 .interaction(&["Explosive Apparatus", "Stern Constable", "Wily Bandar"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Kessig Forgemaster", "Island"])
                 .hand(P0, &["Explosive Apparatus"])
                 .library(P0, &[ISLAND; 20])
@@ -22,8 +22,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .hand(P1, &["Explosive Apparatus"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P1),
-                    Action::pass(P1),
                     Action::cast(P0, "Explosive Apparatus"),
                     Action::pass(P1),
                     Action::pass(P1),
@@ -108,7 +106,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Izzet Staticaster damages every creature with the target's name")
                 .interaction(&["Birds of Paradise"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[
@@ -121,8 +119,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .battlefield(P1, &["Birds of Paradise", "Birds of Paradise"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::activate(P0, "Izzet Staticaster", 0),
                     Action::choose(P0, DecisionKind::Target, "Birds of Paradise"),
                     Action::AdvanceTo {
@@ -149,7 +145,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("Death Pits of Rath destroys each creature that Jaya Ballard damages")
                 .interaction(&["Death Pits of Rath"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[
@@ -169,8 +165,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .battlefield(P1, &["Pillarfield Ox"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::activate(P0, "Jaya Ballard, Task Mage", 2),
                     Action::choose(P0, DecisionKind::TriggerOrder, "Death Pits of Rath"),
                     Action::AdvanceTo {
@@ -213,7 +207,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "Repercussion deals Jaya Ballard's creature damage to the controllers too",
             )
             .interaction(&["Repercussion"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -233,8 +227,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             .battlefield(P1, &["Pillarfield Ox", "Pillarfield Ox"])
             .library(P1, &[ISLAND; 20])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::activate(P0, "Jaya Ballard, Task Mage", 2),
                 Action::choose(P0, DecisionKind::TriggerOrder, "Repercussion"),
                 Action::AdvanceTo {
@@ -280,7 +272,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("A Tarmogoyf survives a Lightning Bolt that grows it as it resolves")
                 .interaction(&["Clear a Path", "Tarmogoyf"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &["Mountain"])
                 .hand(P0, &["Lightning Bolt"])
                 .library(P0, &[ISLAND; 20])
@@ -288,8 +280,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .graveyard(P1, &["Forest", "Clear a Path"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Lightning Bolt"),
                     Action::choose(P0, DecisionKind::Target, "Tarmogoyf"),
                     Action::AdvanceTo {

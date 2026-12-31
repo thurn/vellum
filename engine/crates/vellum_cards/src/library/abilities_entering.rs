@@ -16,7 +16,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("A Banisher Priest that dies before its trigger resolves exiles nothing")
                 .interaction(&["Incinerate", "Rockslide Elemental"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[PLAINS; 3])
                 .hand(P0, &["Banisher Priest"])
                 .library(P0, &[ISLAND; 20])
@@ -24,8 +24,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .hand(P1, &["Incinerate"])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P1),
-                    Action::pass(P1),
                     Action::cast(P0, "Banisher Priest"),
                     Action::pass(P1),
                     Action::cast(P1, "Incinerate"),
@@ -68,7 +66,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
         &[
             Scenario::new("A Bronzehide Lion that dies returns as an Aura on another creature")
                 .interaction(&["Terror"])
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[
@@ -90,8 +88,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 .library(P0, &[ISLAND; 20])
                 .library(P1, &[ISLAND; 20])
                 .actions(&[
-                    Action::pass(P0),
-                    Action::pass(P0),
                     Action::cast(P0, "Terror"),
                     Action::choose(P0, DecisionKind::Target, "Bronzehide Lion"),
                     Action::AdvanceTo {
@@ -124,7 +120,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "Gather Specimens takes a creature that Dread Return puts onto the battlefield",
             )
             .interaction(&["Dread Return"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[ISLAND; 6])
             .hand(P0, &["Gather Specimens"])
             .library(
@@ -149,14 +145,6 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 ],
             )
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
                 Action::cast(P0, "Gather Specimens"),
                 Action::cast(P1, "Dread Return"),
                 Action::pass(P1),
@@ -180,7 +168,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "A creature taken by Gather Specimens stays taken when it returns from exile",
             )
             .interaction(&["Disenchant", "Oblivion Ring"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -246,7 +234,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
                 "A Greenbelt Rampager cast by another player returns to its owner's hand",
             )
             .interaction(&["Gonti, Lord of Luxury"])
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[SWAMP; 10])
             .hand(P0, &["Gonti, Lord of Luxury"])
             .library(P0, &[ISLAND; 20])
@@ -315,7 +303,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
             "Corpsejack Menace doubles the counters Master Biomancer gives a creature",
         )
         .interaction(&["Corpsejack Menace", "Mindeye Drake"])
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
