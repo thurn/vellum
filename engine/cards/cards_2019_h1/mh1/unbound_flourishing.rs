@@ -124,7 +124,7 @@ pub mod scenarios {
         Scenario::new("Unbound Flourishing doubles the X of Wan Shi Tong, Librarian")
             .interaction(&[Card::WanShiTongLibrarian])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[

@@ -158,7 +158,7 @@ pub mod scenarios {
         Scenario::new("A card Phelia exiled returns though Phelia dies afterwards")
             .interaction(&[Card::Memnite, Card::DoomBlade])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -217,7 +217,7 @@ pub mod scenarios {
         Scenario::new("A card Phelia exiled returns though Ephemerate blinks Phelia afterwards")
             .interaction(&[Card::Memnite, Card::Ephemerate])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[Card::PheliaExuberantShepherd, Card::Memnite, Card::Plains],

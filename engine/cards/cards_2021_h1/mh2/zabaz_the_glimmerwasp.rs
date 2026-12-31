@@ -63,7 +63,7 @@ pub mod scenarios {
         Scenario::new("Zabaz adds a counter as a sacrificed Arcbound Worker moves its counters")
             .interaction(&[Card::Atog, Card::ArcboundWorker])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .permanents(
                 P0,
                 &[

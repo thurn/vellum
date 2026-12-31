@@ -48,7 +48,7 @@ pub mod scenarios {
             Scenario::new("A discarded Emrakul cast for madness takes the opponent's creatures")
                 .interaction(&[Card::OneWithNothing, Card::Memnite, Card::DiabolicEdict])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[

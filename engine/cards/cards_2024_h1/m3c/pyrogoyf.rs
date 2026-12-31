@@ -55,7 +55,7 @@ pub mod scenarios {
         Scenario::new("A dying Pyrogoyf deals its last power in damage")
             .interaction(&[Card::Badlands, Card::DoomBlade, Card::Bitterblossom])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -95,7 +95,7 @@ pub mod scenarios {
         Scenario::new("Pyrogoyf triggers again as Cloudshift returns it")
             .interaction(&[Card::Plateau, Card::Cloudshift, Card::Bitterblossom])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[

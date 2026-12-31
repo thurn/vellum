@@ -61,14 +61,9 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Ulamog's annihilator counts a counter Luminarch Aspirant adds")
-                .interaction(&[
-                    Card::LuminarchAspirant,
-                    Card::EliteVanguard,
-                    Card::GrizzlyBears,
-                    Card::Taiga,
-                ])
+                .interaction(&[Card::LuminarchAspirant, Card::EliteVanguard, Card::Taiga])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[

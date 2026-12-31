@@ -248,7 +248,7 @@ pub mod scenarios {
         Scenario::new("Tamiyo transforms on the third card drawn with Divination")
             .interaction(&[Card::Divination])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[

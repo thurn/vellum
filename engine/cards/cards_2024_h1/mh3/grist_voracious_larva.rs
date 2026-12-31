@@ -95,7 +95,7 @@ pub mod scenarios {
         Scenario::new("Grist transforms when Unearth returns a creature and its cost is paid")
             .interaction(&[Card::Unearth])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[Card::Swamp, Card::Forest])
             .hand(P0, &[Card::Unearth])
             .graveyard(P0, &[Card::GristVoraciousLarva])
@@ -120,7 +120,7 @@ pub mod scenarios {
         Scenario::new("Grist sees Bloodghast return from the graveyard")
             .interaction(&[Card::Bloodghast])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[Card::GristVoraciousLarva])
             .hand(P0, &[Card::Forest])
             .graveyard(P0, &[Card::Bloodghast])
@@ -147,7 +147,7 @@ pub mod scenarios {
         Scenario::new("Grist sees Gravecrawler cast from the graveyard")
             .interaction(&[Card::Bayou, Card::Gravecrawler])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -182,7 +182,7 @@ pub mod scenarios {
         Scenario::new("Grist ignores a noncreature card Muldrotha casts from the graveyard")
             .interaction(&[Card::MuldrothaTheGravetide, Card::MoxJet])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[

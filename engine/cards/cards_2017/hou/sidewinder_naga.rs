@@ -51,7 +51,7 @@ pub mod scenarios {
             Scenario::new("Planar Nexus in a graveyard is a Desert card for Sidewinder Naga")
                 .interaction(&[Card::PlanarNexus])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[Card::SidewinderNaga])
                 .graveyard(P0, &[Card::PlanarNexus])
                 .library(P0, &[Card::Island; 20])

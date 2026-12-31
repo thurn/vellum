@@ -34,7 +34,7 @@ pub mod scenarios {
             Scenario::new("Abstruse Appropriation lets colorless mana pay a gold creature's color")
                 .interaction(&[Card::DarkheartSliver])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(
                     P0,
                     &[

@@ -43,7 +43,7 @@ pub mod scenarios {
     )
     .interaction(&[Card::Concentrate])
     .seed(0)
-    .at(1, P0, TurnStep::Upkeep)
+    .at(1, P0, TurnStep::PrecombatMain)
     .battlefield(
         P0,
         &[

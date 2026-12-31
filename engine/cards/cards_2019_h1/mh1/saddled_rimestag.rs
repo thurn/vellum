@@ -33,7 +33,7 @@ pub mod scenarios {
         Scenario::new("Saddled Rimestag sees itself enter again after Cloudshift")
             .interaction(&[Card::Savannah, Card::GarruksUprising, Card::Cloudshift])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -111,7 +111,7 @@ pub mod scenarios {
         Scenario::new("Saddled Rimestag counts a creature that entered and then died")
             .interaction(&[Card::Taiga, Card::Memnite, Card::LightningBolt])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[Card::Taiga, Card::Taiga, Card::Taiga])
             .hand(
                 P0,

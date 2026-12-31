@@ -36,7 +36,7 @@ pub mod scenarios {
             Scenario::new("Planar Nexus completes the Urza lands of Urza's Tower")
                 .interaction(&[Card::UrzasTower, Card::GildedSentinel])
                 .seed(0)
-                .at(1, P0, TurnStep::Upkeep)
+                .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(P0, &[Card::PlanarNexus, Card::UrzasTower])
                 .hand(P0, &[Card::GildedSentinel])
                 .library(P0, &[Card::Island; 20])

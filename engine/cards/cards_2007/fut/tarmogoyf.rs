@@ -149,7 +149,7 @@ pub mod scenarios {
         )
         .interaction(&[Card::DisaTheRestless, Card::GoForTheThroat])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
