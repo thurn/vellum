@@ -181,6 +181,18 @@
   },
   {
     "oracle": "forge",
+    "card": "Chain Stasis",
+    "scenario": "generated 24: cast from hand with filter partners",
+    "gap": "The script stops with the opponent's new target for the copy unanswered, as for Chain of Vapor."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain Stasis",
+    "scenario": "generated 24: cast from hand with filter partners",
+    "gap": "The script stops with the opponent's new target for the copy unanswered, as for Chain of Vapor. XMage's ChainStasis.java#apply also charges {2}{U} to the wrong player."
+  },
+  {
+    "oracle": "forge",
     "card": "Choking Vines",
     "scenario": "generated 24: deal 1 to an attacker that survives from hand",
     "gap": "Forge's script for Choking Vines reads X from the number of targets chosen, so it never asks for X on its own, and our exporter's answer for X leaves the recorded target answer with no question to meet."
@@ -772,6 +784,12 @@
     "card": "Kitt Kanto, Mayhem Diva",
     "scenario": "generated 5: cast and on to the next upkeep from hand",
     "gap": "Forge scripts the tap of two creatures as the cost of an ImmediateTrigger that its phase trigger plays, and the harness scripts a tap cost only where an effect asks a player to pay it, so Forge's AI taps without asking and the scripted picks go unused. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lake of the Dead",
+    "scenario": "generated 2: activate ability 2 on the battlefield",
+    "gap": "XMage asks which Swamp to sacrifice for the mana ability, and the script gives no answer to that choice. Forge plays the scenario."
   },
   {
     "oracle": "xmage",

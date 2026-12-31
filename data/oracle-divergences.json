@@ -24396,5 +24396,89 @@
       "Modifiers may also come from other sources. After considering all ",
       "applicable modifiers, the final number is the result of the die roll.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Balduvian Trading Post",
+    "scenario": "generated 1: play from hand",
+    "reason": [
+      "The card says to sacrifice, with no \"may\", but this effect asks the ",
+      "player whether to pay and lets them decline while able to."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "EnterBattlefieldPayCostOrPutGraveyardEffect.java#replaceEvent"
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lake of the Dead",
+    "scenario": "generated 1: play from hand",
+    "reason": [
+      "The card says to sacrifice, with no \"may\", but this effect asks the ",
+      "player whether to pay and lets them decline while able to."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "EnterBattlefieldPayCostOrPutGraveyardEffect.java#replaceEvent"
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soldevi Excavations",
+    "scenario": "generated 1: play from hand",
+    "reason": [
+      "The card says to sacrifice, with no \"may\", but this effect asks the ",
+      "player whether to pay and lets them decline while able to."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/",
+      "EnterBattlefieldPayCostOrPutGraveyardEffect.java#replaceEvent"
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chain Stasis",
+    "scenario": [
+      "Chain Stasis taps a creature whose controller declines to pay for a ",
+      "copy"
+    ],
+    "reason": [
+      "The effect charges {2}{U} to the spell's controller, so the target ",
+      "creature's controller is never offered the payment."
+    ],
+    "code": "Mage.Sets/src/mage/cards/c/ChainStasis.java#apply",
+    "cr": [
+      "CR 118.12 (https://yawgatog.com/resources/magic-rules/#R11812): \"Some ",
+      "spells, activated abilities, and triggered abilities read, '[Do ",
+      "something]. If [a player] [does, doesn't, or can't], [effect].' Or '[A ",
+      "player] may [do something]. If [that player] [does, doesn't, or ",
+      "can't], [effect].' The action [do something] is a cost, paid when the ",
+      "spell or ability resolves. The 'If [a player] [does, doesn't, or ",
+      "can't]' clause checks whether the player chose to pay an optional cost ",
+      "or started to pay a mandatory cost, regardless of what events actually ",
+      "occurred.\""
+    ]
   }
 ]
