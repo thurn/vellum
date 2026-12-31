@@ -361,8 +361,12 @@ fn numbers() {
         (Memo::StoredDie(6, 3), 161),
         (
             Memo::NotedCounters(vellum_card::CounterKind::PlusOne, 1),
-            161,
+            162,
         ),
+        (Memo::LastDrawn, 163),
+        (Memo::OwesSacrifice(crate::ids::CardIx::default(), 1), 164),
+        (Memo::SacrificedWith(link), 165),
+        (Memo::ResolvingTarget(link), 166),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

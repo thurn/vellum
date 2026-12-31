@@ -81,13 +81,38 @@ pub(super) fn asks_only_what_it_was(a: &Ability) -> bool {
 }
 
 /// Whether `a` reads the total power of what a cost sacrificed ([`PaidAmount::TotalPowerPaid`]), which
-/// only a spell keeps ([`keeps`]).
+/// a spell keeps ([`keeps`]) and an ability that sacrifices its source with the others
+/// ([`keeps_with_source`]).
 pub(super) fn reads(a: &Ability) -> bool {
     let mut reads = false;
     a.walk(&mut |node| {
         reads |= matches!(node, Node::Amount(Amount::Paid(PaidAmount::TotalPowerPaid)));
     });
     reads
+}
+
+/// Whether the engine keeps what the activated ability `a` reads of the permanents its cost
+/// sacrificed with its source, "sacrifice this artifact and any number of creatures you control"
+/// ([`vellum_card::Cost::sacrifices_this_and_others`]): their total power, in the place of the stack
+/// entry's X, and their cards in the graveyard, each linked to the source
+/// ([`crate::Memo::SacrificedWith`]). The cost has no {X} of its own.
+pub(super) fn keeps_with_source(a: &Ability) -> bool {
+    let mut others = false;
+    a.walk(&mut |node| {
+        if let Node::Objects(Objects::Paid(action)) = node {
+            others |= *action != CostAction::Sacrifice;
+        }
+        others |= matches!(
+            node,
+            Node::Amount(Amount::X | Amount::Count(Objects::Paid(_)))
+        );
+    });
+    a.kind() == AbilityKind::Activated
+        && a.cost().sacrifices_this_and_others()
+        && !a.cost().announces_x()
+        && !a.takes_x_from_cost()
+        && reads(a)
+        && !others
 }
 
 /// Whether the engine keeps what the spell ability `a` of `face` reads of what a cost took, where

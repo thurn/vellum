@@ -105,6 +105,7 @@ pub(super) fn not_parts(
                 | Filter::HasDealtDamage
                 | Filter::HasDealtCombatDamage
                 | Filter::DealtDamageAsSourceThisTurn
+                | Filter::LastCardDrawnThisTurn
                 | Filter::DealtCombatDamageToYouThisTurn
                 | Filter::AttackedYouThisTurn
                 | Filter::DealtDamageToYouThisTurn

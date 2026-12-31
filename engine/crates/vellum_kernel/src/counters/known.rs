@@ -26,17 +26,41 @@ impl Copy for KnownCounts<Small> {}
 struct CountOf<L: Layout>(Kind, L::Count);
 
 /// The nonzero counts share space in the snapshot. An attachment is never a counter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum Kind {
-    Counter(CounterKind),
-    Aura,
-    Equipment,
-    Both,
+/// The three attachment counts are written as kinds that only a player has (see CR 122.1), because the
+/// kinds of counter fill nearly every value of their byte and a tag of its own would widen each row.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Kind(CounterKind);
+
+impl Kind {
+    const AURA: Kind = Kind(CounterKind::Poison);
+    const EQUIPMENT: Kind = Kind(CounterKind::Energy);
+    const BOTH: Kind = Kind(CounterKind::Experience);
+
+    /// The kind of counter, or `None` for a count of attachments.
+    fn counter(self) -> Option<CounterKind> {
+        (![Self::AURA, Self::EQUIPMENT, Self::BOTH].contains(&self)).then_some(self.0)
+    }
+}
+
+/// A counter is hashed as 0 and its kind, and the attachment counts as 1, 2 and 3, so a pinned
+/// position hash doesn't depend on which kinds stand for them.
+impl std::hash::Hash for Kind {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        match *self {
+            Self::AURA => h.write_isize(1),
+            Self::EQUIPMENT => h.write_isize(2),
+            Self::BOTH => h.write_isize(3),
+            Self(kind) => {
+                h.write_isize(0);
+                kind.hash(h);
+            }
+        }
+    }
 }
 
 impl<L: Layout> Default for CountOf<L> {
     fn default() -> Self {
-        Self(Kind::Counter(CounterKind::ALL[0]), L::Count::ZERO)
+        Self(Kind(CounterKind::ALL[0]), L::Count::ZERO)
     }
 }
 
@@ -46,7 +70,7 @@ impl<L: Layout> std::hash::Hash for KnownCounts<L> {
     fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
         let mut fields = Counters::<L>::NONE;
         for &CountOf(kind, n) in self.0.iter() {
-            let Kind::Counter(kind) = kind else {
+            let Some(kind) = kind.counter() else {
                 (kind, n).hash(h);
                 continue;
             };
@@ -64,21 +88,23 @@ impl<L: Layout> KnownCounts<L> {
     pub(crate) fn capture(counters: CountersOf<'_, L>) -> Result<Self, Full> {
         let mut saved = Self::default();
         for (kind, n) in counters.iter() {
-            saved.0.push(CountOf(Kind::Counter(kind), n))?;
+            let kind = Kind(kind);
+            debug_assert!(kind.counter().is_some(), "only a player has {kind:?}");
+            saved.0.push(CountOf(kind, n))?;
         }
         Ok(saved)
     }
 
     /// Whether the permanent had a counter of any kind.
     pub fn any(&self) -> bool {
-        self.0.iter().any(|row| matches!(row.0, Kind::Counter(_)))
+        self.0.iter().any(|row| row.0.counter().is_some())
     }
 
     /// How many counters of this kind the permanent had.
     pub fn get(&self, kind: CounterKind) -> L::Count {
         self.0
             .iter()
-            .find(|row| row.0 == Kind::Counter(kind))
+            .find(|row| row.0.counter() == Some(kind))
             .map_or(L::Count::ZERO, |row| row.1)
     }
 
@@ -86,7 +112,7 @@ impl<L: Layout> KnownCounts<L> {
     pub fn total(&self) -> u64 {
         self.0
             .iter()
-            .filter(|row| matches!(row.0, Kind::Counter(_)))
+            .filter(|row| row.0.counter().is_some())
             .map(|row| row.1.to_i64().unsigned_abs())
             .sum()
     }
@@ -154,10 +180,10 @@ impl Attachments {
             .0
             .iter()
             .filter(|row| match row.0 {
-                Kind::Counter(_) => false,
-                Kind::Aura => !matches!(self, Self::Equipment),
-                Kind::Equipment => !matches!(self, Self::Auras),
-                Kind::Both => true,
+                Kind::AURA => !matches!(self, Self::Equipment),
+                Kind::EQUIPMENT => !matches!(self, Self::Auras),
+                Kind::BOTH => true,
+                Kind(_) => false,
             })
             .map(|row| row.1.to_i64())
             .sum()
@@ -197,7 +223,7 @@ impl<L: Layout> State<L> {
             .iter_mut()
             .find(|row| row.object() == source)
         {
-            for (kind, n) in [Kind::Aura, Kind::Equipment, Kind::Both]
+            for (kind, n) in [Kind::AURA, Kind::EQUIPMENT, Kind::BOTH]
                 .into_iter()
                 .zip(counts)
             {

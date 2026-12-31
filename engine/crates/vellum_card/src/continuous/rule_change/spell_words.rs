@@ -124,6 +124,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::LastCardDrawnThisTurn
         | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

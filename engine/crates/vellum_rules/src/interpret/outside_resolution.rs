@@ -510,6 +510,18 @@ pub(crate) fn players_named<L: Layout>(
     without_resolution(s, t, &subject, None, |scene| scene.players(players))
 }
 
+/// The players that `players` names for a static ability of the permanent in `slot`, with it as "this"
+/// and its controller as "you".
+pub(crate) fn players_for<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    players: Players,
+) -> PlayerSet {
+    let subject = of_player(s, t, slot, s.controller(slot));
+    without_resolution(s, t, &subject, None, |scene| scene.players(players))
+}
+
 /// [`holds`] with the condition read through `words`, those of the text that granted the ability,
 /// or through its source's if there are none.
 pub(crate) fn holds_through<L: Layout>(

@@ -196,7 +196,15 @@ impl Ctx {
             _ => (accept, &[][..]),
         };
         let mut out = Vec::new();
-        if let Effect::PutIntoGraveyard(objects) = *first {
+        let either = self.offered_either(first);
+        let does = if either.is_some() {
+            "does either"
+        } else {
+            "does"
+        };
+        if let Some(either) = either {
+            out.push(format!("{who} may {either}"));
+        } else if let Effect::PutIntoGraveyard(objects) = *first {
             let whose = if self.those_yours || self.revealed_yours {
                 "your graveyard"
             } else {
@@ -213,7 +221,7 @@ impl Ctx {
             self.plural = false;
             let rest_text = self.sequence(rest).join(", and ");
             self.plural = saved;
-            out.push(format!("if a player does, {rest_text}"));
+            out.push(format!("if a player {does}, {rest_text}"));
         }
         if !matches!(decline, Effect::Sequence([])) {
             let decline_text = self.effect(decline).join(", and ");
@@ -221,6 +229,33 @@ impl Ctx {
         }
         out
     }
+    /// "Sacrifice two lands of their choice or have this enchantment deal 5 damage to that player":
+    /// a choice between instructions, each to the player it is offered to. `None` for anything else.
+    fn offered_either(&mut self, first: &Effect) -> Option<String> {
+        let Effect::Choice(crate::ChoiceEffect::OneOfBy {
+            player: Players::ThatPlayer,
+            effects,
+            villainous: false,
+        }) = *first
+        else {
+            return None;
+        };
+        let options: Vec<String> = effects
+            .iter()
+            .map(|option| {
+                let said = self.effect(option).join(" and ");
+                if let Some(act) = said.strip_prefix("that player sacrifices ") {
+                    format!("sacrifice {act}")
+                } else if let Some((source, dealt)) = said.split_once(" deals ") {
+                    format!("have {source} deal {dealt}")
+                } else {
+                    said
+                }
+            })
+            .collect();
+        Some(super::super::words::list(&options, "or"))
+    }
+
     /// "[Player] may choose any number of tapped creatures they control and pay {2} for each
     /// creature chosen this way", a choice the next instruction asks to be paid for.
     pub(super) fn choose_and_pay(

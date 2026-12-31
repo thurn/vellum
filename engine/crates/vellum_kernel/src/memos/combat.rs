@@ -301,12 +301,14 @@ impl<L: Layout> State<L> {
                 | Memo::DelvedKeywords(_)
                 | Memo::DelvedHexproof(_)
                 | Memo::ControlledBy(_)
+                | Memo::OwesSacrifice(..)
                 | Memo::PutOntoBattlefieldBy(_)
                 | Memo::Convoked(_)
                 | Memo::ChosenAsEntered(_)
                 | Memo::WasAttachedTo(_)
                 | Memo::CrewedBy(_)
                 | Memo::CrewedByKinds(_)
+                | Memo::SacrificedWith(_)
                 | Memo::BuriedWith(_)
                 | Memo::Mounted(_)
                 | Memo::Crewed(_)
@@ -341,6 +343,7 @@ impl<L: Layout> State<L> {
                 | Memo::EnteredSinceTurnOf(_)
                 | Memo::Modes(_)
                 | Memo::ColorsSpent(_)
+                | Memo::LastDrawn
                 | Memo::Drawn
                 | Memo::DiscardedOn { .. }
                 | Memo::LorePutBy(_)

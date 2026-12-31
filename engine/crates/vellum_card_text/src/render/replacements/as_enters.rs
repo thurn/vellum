@@ -4,12 +4,59 @@
 use super::super::Ctx;
 use super::super::abilities::sentences;
 use super::super::filters::Kind;
+use super::super::words::with_article;
 use crate::ability::Ability;
 use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::effect::Players;
 use crate::filter::Filter;
 
 impl Ctx {
+    /// "If an opponent who controls at least as many lands as you do would put a land onto the
+    /// battlefield, that player instead puts that land onto the battlefield then sacrifices a land of
+    /// their choice".
+    pub(super) fn puts_then_sacrifices(
+        &mut self,
+        objects: &crate::Filter,
+        players: crate::Players,
+        sacrificed: crate::Filter,
+    ) -> String {
+        let kind = Kind::Permanent;
+        let object = self.noun(*objects, kind).singular(kind);
+        let sacrificed = self.noun(sacrificed, kind).singular(kind);
+        format!(
+            "if {} would put {} onto the battlefield, that player instead puts that {object} onto the \
+             battlefield then sacrifices {} of their choice",
+            self.putting_player(players),
+            with_article(&object),
+            with_article(&sacrificed),
+        )
+    }
+
+    /// "An opponent who controls at least as many lands as you do", or "an opponent" or "a player".
+    fn putting_player(&mut self, players: crate::Players) -> String {
+        use crate::{Amount, Comparison, Condition, Objects, Players};
+        match players {
+            Players::Who(
+                among,
+                Condition::Compare(
+                    Amount::Count(theirs),
+                    Comparison::AtLeast,
+                    Amount::Count(Objects::InZoneOf {
+                        players: Players::ControllerOf(Objects::This),
+                        ..
+                    }),
+                ),
+            ) => {
+                let who = self.putting_player(*among);
+                let theirs = self.objects(**theirs);
+                let theirs = theirs.trim_end_matches(" you control");
+                format!("{who} who controls at least as many {theirs} as you do")
+            }
+            Players::EachOpponent => "an opponent".to_owned(),
+            _ => "a player".to_owned(),
+        }
+    }
+
     /// "If this land would enter, you may sacrifice an untapped Island instead. If you do, put
     /// this land onto the battlefield. If you don't, put it into its owner's graveyard."
     pub(super) fn enters_unless(
@@ -18,6 +65,16 @@ impl Ctx {
         cost: &crate::cost::CostPart,
         may: bool,
     ) -> Vec<String> {
+        // "Exile X creature cards" is what it does as it enters, not what it does instead.
+        if let Some((crate::CostAction::Exile, _)) = cost.paid_to_enter() {
+            let cost = self.cost_part(*cost).unwrap_or_default();
+            return vec![
+                format!("as {this} enters, {cost}"),
+                format!(
+                    "if you can't, put {this} into its owner's graveyard instead of onto the battlefield"
+                ),
+            ];
+        }
         let may = if may { "you may " } else { "" };
         let cost = self.cost_part(*cost).unwrap_or_default();
         vec![

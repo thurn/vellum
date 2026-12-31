@@ -131,6 +131,7 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::DealtDamageByMatchingThisTurn(_)
         | Filter::ControlledByDealtCombatDamageBy { .. }
         | Filter::BlockedOrBlockedByMatchingThisTurn(_)
+        | Filter::LastCardDrawnThisTurn
         | Filter::DealtCombatDamageToYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::EnteredUnderYouThisTurn

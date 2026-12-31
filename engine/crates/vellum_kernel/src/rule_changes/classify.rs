@@ -57,6 +57,7 @@ impl RuleKind {
             (Governed::PlayFromZone { zones }, When::Never) if !zones.is_empty() => {
                 for_players(RuleKind::CantCastFromZone)
             }
+            (Governed::Enter(_), When::Never) => for_players(RuleKind::CantEnterFromZone),
             (Governed::EnterFromZone { from, .. }, When::Never) if !from.is_empty() => {
                 for_players(RuleKind::CantEnterFromZone)
             }
@@ -625,6 +626,7 @@ impl RuleKind {
                 | Governed::CastNamed(_)
                 | Governed::CastFromZone { .. }
                 | Governed::PlayFromZone { .. }
+                | Governed::Enter(_)
                 | Governed::EnterFromZone { .. }
                 | Governed::SpellCap { .. }
                 | Governed::Counter(_)

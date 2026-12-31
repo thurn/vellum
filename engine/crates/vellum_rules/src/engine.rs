@@ -367,7 +367,7 @@ fn state_checks<L: Layout>(
     a: &mut dyn Answers<L>,
 ) -> Result<bool, Full> {
     // One AND on the state while no object has a mark, so the table is not asked too.
-    if !s.returning().is_empty() {
+    if s.awaits_run(|| t.can(Capability::OwesSacrifices)) {
         return paused_step::return_exiled(s, t, x, a).map(|()| true);
     }
     if t.replaces_any()

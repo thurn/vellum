@@ -116,6 +116,12 @@ impl Ctx {
                 }
                 format!("play cards from {from}")
             }
+            // The type alone: "lands can't enter the battlefield", never "land cards".
+            Governed::Enter(objects) => {
+                let kind = Kind::Permanent;
+                let objects = self.noun(objects, kind).plural(kind);
+                return format!("{objects} can't enter the battlefield");
+            }
             Governed::EnterFromZone { objects, from } => {
                 let cards = Kind::Card(None);
                 let objects = self.noun(objects, cards).plural(cards);

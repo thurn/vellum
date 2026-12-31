@@ -63,6 +63,7 @@ mod marks;
 mod memo;
 mod met;
 mod noted;
+mod owed;
 mod paired;
 mod piles;
 mod preparation;
@@ -245,7 +246,9 @@ impl<L: Layout> Store<L> for Memos<L> {
                         | Memo::WasAttachedTo(_)
                         | Memo::WasBlocking(_)
                         | Memo::WasBlockedBy(_)
+                        | Memo::SacrificedWith(_)
                         | Memo::BuriedWith(_)
+                        | Memo::LastDrawn
                         | Memo::Drawn
                 )
             }));

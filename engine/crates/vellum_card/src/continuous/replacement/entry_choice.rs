@@ -647,6 +647,7 @@ impl Rewrite {
                 | Rewrite::LookAtHand(_)
                 | Rewrite::NameFromHands(..)
                 | Rewrite::EntersWithChoiceOfCounters(_)
+                | Rewrite::EntersWithChosenCounters { .. }
                 | Rewrite::EntersWithCounterChoice { .. }
         )
     }

@@ -72,6 +72,14 @@ pub enum Replaced {
     /// An object the filter accepts entering from exile or after being cast from exile
     /// ([`Replacement::shuffled_entering_from_exile`]), read as [`Replaced::Enters`] says.
     EntersFromExile(&'static Filter),
+    /// One of these players putting an object the filter accepts onto the battlefield: the player who
+    /// plays it, or whom an effect tells to put it there, whoever controls it afterwards
+    /// ([`Replacement::entering_costs_sacrifice`]). The players are read as the battlefield is before
+    /// it enters, so the object itself is never counted.
+    EntersFor {
+        objects: &'static Filter,
+        players: Players,
+    },
     /// The controller of this permanent beginning their turn.
     BeginTurn,
     /// "If you would begin your [draw] step": the controller of this permanent beginning this step of

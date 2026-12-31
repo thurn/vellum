@@ -121,6 +121,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::LastCardDrawnThisTurn
         | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

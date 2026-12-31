@@ -5,6 +5,7 @@
 //! Implements: CR 400.6
 
 use vellum_kernel::Attachment;
+use vellum_kernel::Number as _;
 use vellum_kernel::reference::Exile;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -13,7 +14,7 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::{self, event::Sink};
-use crate::state::{State, Zone};
+use crate::state::{RuleKind, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zone::Place;
 
@@ -103,7 +104,13 @@ pub(super) fn prepare_move<L: Layout>(
             m.entry.face,
         )
     {
-        return Ok(None);
+        // A spell can't stay on the stack once it has resolved, so it goes where an Aura spell with
+        // nothing to enchant goes (see CR 303.4g).
+        if from != Zone::Stack {
+            return Ok(None);
+        }
+        m.to = Zone::Graveyard;
+        m.entry = Entry::default();
     }
     // An Aura with nothing legal to enchant stays where it is (see CR 303.4g), so it never
     // enters, and its controller makes none of the choices it would make as it enters (see
@@ -123,9 +130,18 @@ pub(super) fn prepare_move<L: Layout>(
         replacement::sacrificing_first(s, t, sink, m)?;
     }
     if m.to == Zone::Battlefield && !m.entry.cost_paid && t.can(Capability::ChoosesAsEnters) {
-        let Some(paid) = replacement::paying_to_enter(s, t, sink, m)? else {
+        if !t.rules_of(RuleKind::CantEnterFromZone).is_empty()
+            && let Some(copied) = replacement::selected_copy(sink, slot)
+            && crate::continuous::rule_change::prohibits_copy(s, t, slot, m.entry, copied)?
+        {
+            return copy_cant_enter(s, t, sink, m);
+        }
+        let Some(mut paid) = replacement::paying_to_enter(s, t, sink, m, batch)? else {
             return Ok(None);
         };
+        if paid.to == Zone::Battlefield && !paid.entry.x.is_zero() {
+            paid = replacement::with_chosen_counters(s, t, sink, paid)?;
+        }
         m = replacement::for_each(s, t, sink, paid, batch)?;
         m = replacement::adding_counter(s, t, sink, m)?;
         m = replacement::tribute(s, t, sink, m)?;
@@ -182,6 +198,24 @@ pub(super) fn prepare_move<L: Layout>(
     }
     let mult = L::Multiplicity::of(s.multiplicity(m.slot)).unwrap_or(L::Multiplicity::ONE);
     Ok(Some((m.slot, m.from, m.to, m.entry, mult)))
+}
+
+/// Leaves `m` out, a permanent that would enter as a copy of what can't enter, as a land is (see CR
+/// 614.12). A spell goes to its owner's graveyard, and anything else stays where it is.
+#[cold]
+#[inline(never)]
+fn copy_cant_enter<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    m: replacement::Move<L>,
+) -> Result<Option<PreparedMove<L>>, Full> {
+    let (slot, spell) = (m.slot, m.from == Zone::Stack);
+    let Some(gone) = replacement::declined(s, t, sink, m)?.filter(|_| spell) else {
+        return Ok(None);
+    };
+    let mult = L::Multiplicity::of(s.multiplicity(slot)).unwrap_or(L::Multiplicity::ONE);
+    Ok(Some((slot, gone.from, gone.to, gone.entry, mult)))
 }
 
 /// Leaves an Aura with nothing to enchant where it is (see CR 303.4g). A card exiled until

@@ -22,6 +22,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         Governed::CastNamed(_)
         | Governed::CastFromZone { .. }
         | Governed::PlayFromZone { .. }
+        | Governed::Enter(_)
         | Governed::EnterFromZone { .. }
         | Governed::ActivateLoyaltyAbilities(_)
         | Governed::Block(_)

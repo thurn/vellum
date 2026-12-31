@@ -72,7 +72,8 @@ impl<L: Layout> Memo<L> {
             | Memo::Marks(_)
             | Memo::Sector(_)
             | Memo::WorldRank(_)
-            | Memo::RingBearer(_) => Kinds::SOLVED,
+            | Memo::RingBearer(_)
+            | Memo::OwesSacrifice(..) => Kinds::SOLVED,
             Memo::CombatBand(_)
             | Memo::LeftRight(_)
             | Memo::RecentAttacks(..)
@@ -142,6 +143,7 @@ impl<L: Layout> Memo<L> {
             | Memo::WasBlockedBy(_)
             | Memo::ChosenAsEntered(_)
             | Memo::WasAttachedTo(_)
+            | Memo::SacrificedWith(_)
             | Memo::BuriedWith(_)
             | Memo::ExiledFaceDownWith(_)
             | Memo::ReducedWith(_)
@@ -164,7 +166,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicateCost(..)
             | Memo::AddedParts(_)
             | Memo::GrantedReplicateLife(_) => Kinds::MANA_SPENT,
-            Memo::Drawn | Memo::AssistUndone(_) => Kinds::DRAWN,
+            Memo::Drawn | Memo::LastDrawn | Memo::AssistUndone(_) => Kinds::DRAWN,
             Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_) => Kinds::COST_ATTACKED,
         }
     }

@@ -339,6 +339,7 @@ impl Filter {
             | Filter::Renowned
             | Filter::Stickered(_)
             | Filter::Suspected
+            | Filter::LastCardDrawnThisTurn
             | Filter::Prepared
             | Filter::Greatest(..)
             | Filter::SameNameAsSpellCastThisTurn

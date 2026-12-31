@@ -198,6 +198,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::LastCardDrawnThisTurn
         | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

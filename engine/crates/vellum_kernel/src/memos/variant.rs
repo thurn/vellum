@@ -74,6 +74,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ChosenAsEntered(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
+            | Memo::SacrificedWith(_)
             | Memo::BuriedWith(_)
             | Memo::ExiledFaceDownWith(_)
             | Memo::Mounted(_)
@@ -96,6 +97,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)
+            | Memo::OwesSacrifice(..)
             | Memo::PutOntoBattlefieldBy(_)
             | Memo::Morphed
             | Memo::TurnsUpWhenUsed
@@ -124,6 +126,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Monstrous
             | Memo::AttackedBattle
             | Memo::DealtCombatDamage
+            | Memo::LastDrawn
             | Memo::Drawn
             | Memo::CombatBand(_)
             | Memo::LeftRight(_)
@@ -349,8 +352,10 @@ impl<L: Layout> Memo<L> {
             | (Memo::NotedManaOf(a, _), Memo::NotedManaOf(b, _)) => a == b,
             (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _))
             | (Memo::NotedCounters(a, _), Memo::NotedCounters(b, _)) => a == b,
+            // Two enchantments that are different cards may each ask for a sacrifice.
             // The abilities of two cards may each have exiled one card with another object.
-            (Memo::ExiledByAbilityOf(a), Memo::ExiledByAbilityOf(b))
+            (Memo::OwesSacrifice(a, _), Memo::OwesSacrifice(b, _))
+            | (Memo::ExiledByAbilityOf(a), Memo::ExiledByAbilityOf(b))
             | (Memo::ExiledBeforeShuffle(a), Memo::ExiledBeforeShuffle(b)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
             | (Memo::RecentAttacks(a, _), Memo::RecentAttacks(b, _))
@@ -425,6 +430,9 @@ impl<L: Layout> Memo<L> {
             Memo::PhasedOutUnder(player) => Memo::PhasedOutUnder(player),
             Memo::ControlledBy(player) => Memo::ControlledBy(player),
             Memo::PutOntoBattlefieldBy(player) => Memo::PutOntoBattlefieldBy(player),
+            Memo::OwesSacrifice(card, n) => {
+                Memo::OwesSacrifice(crate::relayout::card(card), number(n))
+            }
             Memo::PartOf(of) => Memo::PartOf(slot(of)),
             Memo::ExiledFromPileOf(by) => Memo::ExiledFromPileOf(by.relayout()),
             Memo::FaceDownUnder(knew) => Memo::FaceDownUnder(knew),
@@ -488,6 +496,7 @@ impl<L: Layout> Memo<L> {
             Memo::Met(players, number) => Memo::Met(players, number),
             Memo::EnteredSinceTurnOf(players) => Memo::EnteredSinceTurnOf(players),
             Memo::BuriedWith(link) => Memo::BuriedWith(link.relayout()),
+            Memo::SacrificedWith(link) => Memo::SacrificedWith(link.relayout()),
             Memo::ExiledFaceDownWith(link) => Memo::ExiledFaceDownWith(link.relayout()),
             Memo::Mounted(link) => Memo::Mounted(link.relayout()),
             Memo::Crewed(link) => Memo::Crewed(link.relayout()),
@@ -503,6 +512,7 @@ impl<L: Layout> Memo<L> {
             Memo::DelvedKeywords(packed) => Memo::DelvedKeywords(packed),
             Memo::DelvedHexproof(packed) => Memo::DelvedHexproof(packed),
             Memo::Drawn => Memo::Drawn,
+            Memo::LastDrawn => Memo::LastDrawn,
             Memo::CostAttackedPlayer(player) => Memo::CostAttackedPlayer(player),
             Memo::CostAttackedPlaneswalker(link) => Memo::CostAttackedPlaneswalker(link.relayout()),
             Memo::PairedWith(link) => Memo::PairedWith(link.relayout()),
@@ -620,6 +630,7 @@ impl<L: Layout> Memo<L> {
             | Memo::PhasedOutUntil(_)
             | Memo::PhasesInTapped
             | Memo::ControlledBy(_)
+            | Memo::OwesSacrifice(..)
             | Memo::PutOntoBattlefieldBy(_)
             | Memo::FaceDownUnder(_)
             | Memo::Morphed
@@ -729,6 +740,7 @@ impl<L: Layout> Memo<L> {
             Memo::PartOf(_) => Zone::Merged,
             Memo::EmblemOf(_) | Memo::Attraction(_) => Zone::Command,
             Memo::DiscardedOn { .. }
+            | Memo::SacrificedWith(_)
             | Memo::BuriedWith(_)
             | Memo::DiedDamagedBy(_)
             | Memo::PutIntoGraveyardThisCombat
@@ -757,6 +769,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GrantedReplicateLife(_)
             | Memo::TimesPaid(..) => Zone::Stack,
             Memo::Drawn
+            | Memo::LastDrawn
             | Memo::AssistUndone(_)
             | Memo::CostAttackedPlayer(_)
             | Memo::CostAttackedPlaneswalker(_) => Zone::Hand,

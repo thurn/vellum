@@ -590,6 +590,14 @@ with_first_capabilities! {
     /// ([`vellum_card::Condition::OneSourceDealtAtLeast`]), so all damage dealt is added up by its
     /// source and that source's controller ([`crate::State::note_controlled_damage`]).
     DamageByControlledSource = 447,
+    /// A card has a player who puts a permanent onto the battlefield sacrifice one for it
+    /// ([`vellum_card::Replaced::EntersFor`]), so each batch of entries looks for such an ability and
+    /// each instruction ends with what is owed ([`crate::State::take_owed_sacrifices`]).
+    OwesSacrifices = 428,
+    /// A card asks for the last card a player drew this turn
+    /// ([`vellum_card::Filter::LastCardDrawnThisTurn`]), so each card drawn remembers that it is
+    /// ([`crate::State::remember_last_drawn`]).
+    ReadsLastDrawn = 427,
     /// A card grants a replacement effect about something other than the permanent that gains it
     /// ([`crate::listener::replaces_another_event`]).
     GrantsOtherReplacement = 446,

@@ -19,8 +19,8 @@
 //! [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
 //! [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
 
-use vellum_kernel::Number as _;
 use vellum_kernel::query::Copiable;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
@@ -91,12 +91,22 @@ pub fn entering_cost<L: Layout>(
 }
 
 /// The action and the objects of `cost`, which the card table accepted as one paid as a
-/// permanent enters, and how many objects pay it.
-fn parts_of(cost: &CostPart) -> (CostAction, &Chosen, u8) {
+/// permanent enters, and how many objects pay it, where `x` is the X of the spell that becomes the
+/// permanent and 0 for any other (see [CR 107.3m]): "If an object's enters-the-battlefield triggered
+/// ability or replacement effect refers to X, and the spell that became that object as it resolved
+/// had a value of X chosen for any of its costs, the value of X for that ability is the same as the
+/// value of X for that spell, although the value of X for that permanent is 0."
+///
+/// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
+fn parts_of(cost: &CostPart, x: u32) -> (CostAction, &Chosen, u32) {
     let Some((action, chosen)) = cost.paid_to_enter() else {
         unreachable!("the card table refuses any other cost to enter")
     };
-    let Measure::Count(n) = chosen.measure else {
+    let n = if let Measure::Count(n) = chosen.measure {
+        u32::from(n)
+    } else if chosen.measure == Measure::ExactlyX {
+        x
+    } else {
         unreachable!("a cost to enter pays with a number of objects")
     };
     (action, chosen, n)
@@ -104,17 +114,27 @@ fn parts_of(cost: &CostPart) -> (CostAction, &Chosen, u8) {
 
 /// The objects `player` may pay `cost` with for the object in `slot`, or `None` when there
 /// are too few to pay it all (see CR 118.3: "A player can't pay a cost without having the
-/// necessary resources to pay it fully.").
+/// necessary resources to pay it fully."). A cost of X objects is paid with `x` of them. None of
+/// `entering`, the objects that enter with it, can pay (see [CR 614.13a]): "You can't choose the
+/// object that will become that permanent or any other object entering or leaving any zone at the
+/// same time that object is entering."
+///
+/// [CR 614.13a]: https://yawgatog.com/resources/magic-rules/#R61413a
 pub(crate) fn payable_with<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    slot: L::Slot,
+    (slot, entering): (L::Slot, &[L::Slot]),
     cost: &CostPart,
+    x: u32,
 ) -> Option<Bitboard<L::Slot>> {
-    let (action, chosen, n) = parts_of(cost);
-    let able = parts::outside_casting(s, t, player, slot, action, chosen);
-    (able.count() >= u32::from(n)).then_some(able)
+    let (action, chosen, n) = parts_of(cost, x);
+    let mut able = parts::outside_casting(s, t, player, slot, action, chosen);
+    able.remove(slot);
+    for &other in entering {
+        able.remove(other);
+    }
+    (able.count() >= n).then_some(able)
 }
 
 /// Whether to pay a cost to enter, before its picks: a yes or no about the objects `able`
@@ -124,12 +144,12 @@ pub(crate) fn whether<L: Layout>(
     cost: &CostPart,
     able: Bitboard<L::Slot>,
 ) -> Result<Decision<L>, Full> {
-    let (action, chosen, n) = parts_of(cost);
+    let (action, chosen, n) = parts_of(cost, 0);
     let mut list = <L::Queue<Opt<L>, OPTIONS>>::default();
     list.push(Opt::Yes)?;
     list.push(Opt::No)?;
     let prompt = Prompt::new(parts::purpose(action, chosen))
-        .most(u16::from(n))
+        .most(u16::try_from(n).unwrap_or(u16::MAX))
         .part(Part::Whether);
     Ok(Decision::options(player, DecisionKind::YesNo, list, prompt).about(able))
 }
@@ -141,9 +161,10 @@ pub(crate) fn pick<L: Layout>(
     cost: &CostPart,
     able: Bitboard<L::Slot>,
     picked: Bitboard<L::Slot>,
+    x: u32,
 ) -> Decision<L> {
-    let (action, chosen, n) = parts_of(cost);
-    let left = u32::from(n).saturating_sub(picked.count());
+    let (action, chosen, n) = parts_of(cost, x);
+    let left = n.saturating_sub(picked.count());
     let prompt = Prompt::new(parts::purpose(action, chosen)).most(u16::try_from(left).unwrap_or(1));
     Decision::objects(
         player,
@@ -154,8 +175,8 @@ pub(crate) fn pick<L: Layout>(
 }
 
 /// Whether `picked` is enough to pay `cost`.
-pub(crate) fn enough<L: Layout>(cost: &CostPart, picked: Bitboard<L::Slot>) -> bool {
-    picked.count() >= u32::from(parts_of(cost).2)
+pub(crate) fn enough<L: Layout>(cost: &CostPart, picked: Bitboard<L::Slot>, x: u32) -> bool {
+    picked.count() >= parts_of(cost, x).2
 }
 
 /// `player` pays `cost` with `objects` for the permanent in `slot`. The batch of moves under
@@ -171,7 +192,7 @@ pub(crate) fn pay<L: Layout>(
     cost: &CostPart,
     objects: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    let (action, chosen, _) = parts_of(cost);
+    let (action, chosen, _) = parts_of(cost, 0);
     let values = std::mem::take(&mut sink.chosen);
     let copies = std::mem::take(&mut sink.copies);
     let copied_counters = std::mem::take(&mut sink.copied_counters);
@@ -238,7 +259,7 @@ pub(crate) fn sacrificing_first<L: Layout>(
             measure: Measure::Count(1),
         },
     );
-    let (action, chosen, _) = parts_of(&each);
+    let (action, chosen, _) = parts_of(&each, 0);
     let others = parts::outside_casting(s, t, player, m.slot, action, chosen);
     if others.is_empty() {
         return Ok(());
@@ -260,25 +281,30 @@ pub(crate) fn paying_to_enter<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     m: Move<L>,
+    batch: &[L::Slot],
 ) -> Result<Option<Move<L>>, Full> {
     let copied = selected_copy(sink, m.slot);
     let Some((cost, may)) = cost_to_enter(s, t, m.slot, m.entry, copied)? else {
         return Ok(Some(m));
     };
     let player = super::entering_player(s, m.slot, m.entry.controller);
-    if let Some(able) = payable_with(s, t, player, m.slot, cost) {
+    let x = u32::try_from(m.entry.x.to_u64()).unwrap_or(u32::MAX);
+    if let Some(able) = payable_with(s, t, player, (m.slot, batch), cost, x) {
         let yes = !may || {
             let d = whether(player, cost, able)?;
             d.candidates.option(answer(s, sink, &d)?) == Some(Opt::Yes)
         };
         if yes {
             let mut picked = Bitboard::EMPTY;
-            while !enough::<L>(cost, picked) {
-                let d = pick(s, player, cost, able, picked);
+            while !enough::<L>(cost, picked, x) {
+                let d = pick(s, player, cost, able, picked, x);
                 let c = answer(s, sink, &d)?;
                 picked.insert(d.candidates.object(c).expect("an object picked"));
             }
-            pay(s, t, sink, m.slot, player, cost, picked)?;
+            // An X of 0 takes no card, which is nothing exiled.
+            if !picked.is_empty() {
+                pay(s, t, sink, m.slot, player, cost, picked)?;
+            }
             return Ok(Some(m));
         }
     }
@@ -288,7 +314,7 @@ pub(crate) fn paying_to_enter<L: Layout>(
 /// The move of a permanent whose cost to enter was not paid: to its owner's graveyard
 /// instead, with that move's own replacements applied, or none for a card in that graveyard
 /// already. What it chose as it would have entered is forgotten.
-fn declined<L: Layout>(
+pub(crate) fn declined<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -300,6 +326,7 @@ fn declined<L: Layout>(
     sink.chosen_secretly.retain(|&(by, ..)| by != m.slot);
     sink.chosen_permanents.retain(|&(by, _)| by != m.slot);
     sink.emblems.retain(|&(by, ..)| by != m.slot);
+    sink.exiled.retain(|&(by, _)| by != m.slot);
     if m.from == Zone::Graveyard {
         return Ok(None);
     }

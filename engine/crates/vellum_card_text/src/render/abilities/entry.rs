@@ -21,7 +21,7 @@ impl Ctx {
         ability: &Ability,
         reminder: bool,
     ) -> Option<String> {
-        if let Some((per, filter)) = ability.replacement().and_then(devour_of) {
+        if let Some((per @ 1.., filter)) = ability.replacement().and_then(devour_of) {
             return Some(self.devour_line(per, filter, reminder));
         }
         if let Some(filter) = ability.replacement().and_then(devours_that_many) {
@@ -196,6 +196,10 @@ impl Ctx {
         filter: &Filter,
     ) -> Vec<String> {
         let (_, those) = self.devoured_nouns(filter);
+        // With no counters it is no devour: the number sacrificed is read by another ability.
+        if per == 0 {
+            return vec![format!("as {this} enters, sacrifice any number of {those}")];
+        }
         vec![
             format!("as {this} enters, you may sacrifice any number of {those}"),
             format!(

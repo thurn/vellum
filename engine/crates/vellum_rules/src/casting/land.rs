@@ -362,7 +362,7 @@ fn asks_cost<L: Layout>(
     let Some((cost, may)) = replacement::cost_to_enter(s, t, slot, entry, copied)? else {
         return Ok(false);
     };
-    if replacement::payable_with(s, t, s.turn().active(), slot, cost).is_none() {
+    if replacement::payable_with(s, t, s.turn().active(), (slot, &[]), cost, 0).is_none() {
         decline(s, t, sink, slot, asked.face)?;
         return Ok(true);
     }
@@ -462,10 +462,11 @@ pub(crate) fn paying_decision<L: Layout>(
     let entry = played(s, slot, asked.face);
     let (cost, _) = replacement::cost_to_enter(s, t, slot, entry, copied)?
         .expect("a land that enters only if paid");
-    let able = replacement::payable_with(s, t, player, slot, cost).unwrap_or(Bitboard::EMPTY);
+    let able =
+        replacement::payable_with(s, t, player, (slot, &[]), cost, 0).unwrap_or(Bitboard::EMPTY);
     match picked {
         None => replacement::whether_to_enter(player, cost, able),
-        Some(picked) => Ok(replacement::pick_to_enter(s, player, cost, able, picked)),
+        Some(picked) => Ok(replacement::pick_to_enter(s, player, cost, able, picked, 0)),
     }
 }
 
@@ -497,7 +498,7 @@ pub(crate) fn answer_paying<L: Layout>(
     let Some(picked) = paying else {
         return decline(s, t, sink, slot, asked.face);
     };
-    if !replacement::enough_to_enter::<L>(cost, picked) {
+    if !replacement::enough_to_enter::<L>(cost, picked, 0) {
         s.ask(Pending::EnterPaying {
             slot,
             face: asked.face,

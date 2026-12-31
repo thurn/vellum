@@ -139,6 +139,9 @@ pub enum LinkKind {
     /// The card one manifest dread put into the graveyard with the source
     /// ([`Memo::BuriedWith`]).
     Buried,
+    /// The cards that the cost of an ability of the source sacrificed with it
+    /// ([`Memo::SacrificedWith`]).
+    SacrificedWith,
     /// A creature was tapped to crew or saddle the source this turn ([`Memo::Mounted`]).
     Mounted,
     /// A creature was tapped to crew the source this turn ([`Memo::Crewed`]).
@@ -195,6 +198,7 @@ impl LinkKind {
             | LinkKind::WasAttachedTo
             | LinkKind::ChosenAsEntered
             | LinkKind::ExiledFaceDown
+            | LinkKind::SacrificedWith
             | LinkKind::Buried => Kinds::CONVOKED,
         }
     }
@@ -240,6 +244,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)
+            | Memo::OwesSacrifice(..)
             | Memo::PutOntoBattlefieldBy(_)
             | Memo::ExileViewers(_)
             | Memo::FaceDownUnder(_)
@@ -276,6 +281,7 @@ impl<L: Layout> Memo<L> {
             | Memo::EmergeToughness(_)
             | Memo::DelvedKeywords(_)
             | Memo::DelvedHexproof(_)
+            | Memo::LastDrawn
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)
             | Memo::RingBearer(_)
@@ -364,6 +370,7 @@ impl<L: Layout> Memo<L> {
             | Memo::WasAttachedTo(link)
             | Memo::ChosenAsEntered(link)
             | Memo::CrewedBy(link)
+            | Memo::SacrificedWith(link)
             | Memo::BuriedWith(link)
             | Memo::ExiledFaceDownWith(link)
             | Memo::Mounted(link)
@@ -402,6 +409,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::Convoked => Memo::Convoked(link),
             LinkKind::Crewed => Memo::CrewedBy(link),
             LinkKind::Buried => Memo::BuriedWith(link),
+            LinkKind::SacrificedWith => Memo::SacrificedWith(link),
             LinkKind::ExiledFaceDown => Memo::ExiledFaceDownWith(link),
             LinkKind::Mounted => Memo::Mounted(link),
             LinkKind::CrewOf => Memo::Crewed(link),

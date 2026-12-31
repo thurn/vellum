@@ -49,6 +49,7 @@ impl Count {
             | Rewrite::PlusTokenEach(_)
             | Rewrite::ReplaceWithTokens(_)
             | Rewrite::EntersWithChoiceOfCounters(_)
+            | Rewrite::EntersWithChosenCounters { .. }
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne
@@ -181,6 +182,7 @@ impl Count {
             | Rewrite::EffectDiscardToTop
             | Rewrite::EntersUnless { .. }
             | Rewrite::SacrificeAllFirst(_)
+            | Rewrite::ThenSacrifice(_)
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent
@@ -245,6 +247,7 @@ impl Ctx {
             | Replaced::Enters { .. }
             | Replaced::EntersNotCastFromHand(_)
             | Replaced::EntersPlayed(_)
+            | Replaced::EntersFor { .. }
             | Replaced::EntersFromExile(_)
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent

@@ -57,6 +57,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::CouldBeTargetedBy(_)
         | Filter::PaidWithManaFrom(_)
         | Filter::SpellCastOrdinalThisTurn(_)
+        | Filter::LastCardDrawnThisTurn
         | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
@@ -480,6 +481,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::LastCardDrawnThisTurn
         | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

@@ -147,7 +147,7 @@ use worded::accepts_by_any_maker;
 pub(crate) use worded::any_accepts;
 pub(crate) use zone::{
     graveyard_to_play, may_use, played_from, plays_as_held, prohibits_cast_from_zone,
-    prohibits_entry_move, prohibits_land_from_zone, prohibits_play_land_from_zone,
+    prohibits_copy, prohibits_entry_move, prohibits_land_from_zone, prohibits_play_land_from_zone,
     usable_permissions, zone_for,
 };
 
@@ -480,6 +480,7 @@ fn accepts_face(filter: Filter, face: &Face, x: u64, words: &Words) -> bool {
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::CouldBeTargetedBy(_)
+        | Filter::LastCardDrawnThisTurn
         | Filter::TargetedByAbilityOf(_)
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)

@@ -111,6 +111,7 @@ impl<L: Layout> State<L> {
                 | Memo::PhasedOutUntil(_)
                 | Memo::PhasesInTapped
                 | Memo::ControlledBy(_)
+                | Memo::OwesSacrifice(..)
                 | Memo::PutOntoBattlefieldBy(_)
                 | Memo::PartOf(_)
                 | Memo::ExileViewers(_)
@@ -140,6 +141,7 @@ impl<L: Layout> State<L> {
                 | Memo::EmergeToughness(_)
                 | Memo::DelvedKeywords(_)
                 | Memo::DelvedHexproof(_)
+                | Memo::LastDrawn
                 | Memo::Drawn
                 | Memo::DiscardedOn { .. }
                 | Memo::LorePutBy(_)
@@ -162,6 +164,7 @@ impl<L: Layout> State<L> {
                 | Memo::WasAttachedTo(_)
                 | Memo::CrewedBy(_)
                 | Memo::CrewedByKinds(_)
+                | Memo::SacrificedWith(_)
                 | Memo::BuriedWith(_)
                 | Memo::ExiledFaceDownWith(_)
                 | Memo::Mounted(_)

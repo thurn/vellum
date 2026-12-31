@@ -792,6 +792,12 @@
     "gap": "Forge gives the other player priority in the upkeep where Vellum does not ask, and the harness passes over the scripted answer to the draw replacement there, so Forge draws the card. XMage plays the scenario."
   },
   {
+    "oracle": "forge",
+    "card": "Jandor's Ring",
+    "scenario": "the last of three cards drawn is discarded for a card",
+    "gap": "Forge names the card in the cost as LastDrawn, which is no property that the harness's list of the cards to discard can match, so the harness finds no card to pick."
+  },
+  {
     "oracle": "xmage",
     "card": "Journey for the Elixir",
     "scenario": "generated 1: cast from hand",
@@ -910,6 +916,12 @@
     "card": "Lake of the Dead",
     "scenario": "generated 2: activate ability 2 on the battlefield",
     "gap": "XMage asks which Swamp to sacrifice for the mana ability, and the script gives no answer to that choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Land Equilibrium",
+    "scenario": "a player whom opponents can't cause to sacrifice keeps every land",
+    "gap": "XMage asks the player for a land and then lets Sigarda, Host of Herons stop the sacrifice, so its test player lacks an answer to a question that changes nothing."
   },
   {
     "oracle": "xmage",
@@ -2208,6 +2220,42 @@
     "card": "Winter's Chill",
     "scenario": "Winter's Chill destroys an unpaid creature and stops the damage of one paid {1}",
     "gap": "Forge asks the caster no order of one player's creatures, so the script's answer finds no question."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Worms of the Earth",
+    "scenario": "the opponent sacrifices two lands in their upkeep to destroy it",
+    "gap": "XMage asks a second yes or no for the sacrifice, and the exporter has no answer to it for the choice that Vellum asks, so the player takes the damage."
+  },
+  {
+    "oracle": "forge",
+    "card": "Worms of the Earth",
+    "scenario": "a player with one land can only take the damage",
+    "gap": "Forge has each player choose between two effects that each destroy Worms of the Earth and only then asks whether to pay for the one chosen, so the harness has no question to answer with the yes or no that Vellum asks first, nor with the choice that follows it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Worms of the Earth",
+    "scenario": "it stays when every player declines",
+    "gap": "Forge has each player choose between two effects that each destroy Worms of the Earth and only then asks whether to pay for the one chosen, so the harness has no question to answer with the yes or no that Vellum asks first, nor with the choice that follows it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Worms of the Earth",
+    "scenario": "its controller may be the one who takes the damage",
+    "gap": "Forge has each player choose between two effects that each destroy Worms of the Earth and only then asks whether to pay for the one chosen, so the harness has no question to answer with the yes or no that Vellum asks first, nor with the choice that follows it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Worms of the Earth",
+    "scenario": "the opponent sacrifices two lands in their upkeep to destroy it",
+    "gap": "Forge has each player choose between two effects that each destroy Worms of the Earth and only then asks whether to pay for the one chosen, so the harness has no question to answer with the yes or no that Vellum asks first, nor with the choice that follows it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Worms of the Earth",
+    "scenario": "a land card an effect finds stays in the library",
+    "gap": "The harness sets up the battlefield by moving each card there, and Worms of the Earth keeps the Forests that the scenario starts with from entering, so nothing can pay for Rampant Growth."
   },
   {
     "oracle": "forge",

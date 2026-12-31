@@ -151,6 +151,7 @@ pub(super) fn combined<L: Layout>(
         Filter::Stickered(kind) => s.is_stickered(slot, kind),
         // See CR 701.60b: "Only permanents can have the suspected designation." The mark
         // ends with its permanent, so a card elsewhere has none.
+        Filter::LastCardDrawnThisTurn => s.last_drawn().contains(slot),
         Filter::Suspected => s.marks(slot).contains(crate::memos::ObjectMarks::SUSPECTED),
         Filter::Prepared => s.is_prepared(slot) || s.is_prepare_spell(t, slot),
         // See CR 702.95e: a creature that is no longer paired is unpaired, and a card off the

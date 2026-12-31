@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The second effect of a pair that `objects::one_shot` starts (see CR 610.3).
 
-use super::{Entry, Reason, Sink, move_batch};
+use super::{Entry, Reason, Sink, move_batch, then_sacrifice};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::layout::Layout;
@@ -44,14 +44,19 @@ pub(super) fn exiler_left<L: Layout>(
     s.wait_to_return(returning)
 }
 
-/// Returns the cards that waited for a run that can stop at a question ([`exiler_left`]). One
-/// that can't enter stays in exile and waits no longer.
+/// Does what waited for a run that can stop at a question: the sacrifices owed for permanents that
+/// players put onto the battlefield ([`then_sacrifice`]), and then the return of cards from exile
+/// ([`exiler_left`]). A card that can't enter stays in exile and waits no longer.
 pub(crate) fn return_waiting<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
+    then_sacrifice::settle(s, t, sink)?;
     let waiting = s.take_returning();
+    if waiting.is_empty() {
+        return Ok(());
+    }
     return_exiled(s, t, sink, waiting)
 }
 

@@ -423,6 +423,25 @@ impl Scope<'_> {
                 Rewrite::AdjustDie { .. } => Err(Malformed::NotYet(
                     "a change to a die's result for no payment",
                 )),
+                Rewrite::EntersWithChosenCounters { kinds, count } => {
+                    if !matches!(replacement.replaces, Replaced::ThisEnters) || kinds.is_empty() {
+                        return Err(Malformed::NoCounters);
+                    }
+                    match super::counters::listed_kinds(self.face, kinds) {
+                        Ok(()) => self.amount(count),
+                        Err(error) => Err(error),
+                    }
+                }
+                // The two halves of one sentence, so neither is read without the other.
+                Rewrite::ThenSacrifice(filter) => {
+                    let Replaced::EntersFor { objects, .. } = replacement.replaces else {
+                        return Err(Malformed::EntersWith);
+                    };
+                    match self.filter(objects) {
+                        Ok(()) => self.filter(filter),
+                        Err(error) => Err(error),
+                    }
+                }
                 Rewrite::EnterAsCopyOf(of) => super::next_enter::static_copies(replacement.replaces, of),
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
                 // The one who would create the tokens chooses, for the first of their own turn.

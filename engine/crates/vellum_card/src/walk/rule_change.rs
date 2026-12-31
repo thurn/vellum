@@ -123,6 +123,7 @@ impl crate::RuleChange {
             | Governed::CastFromLibraryTopWithHaste(filter)
             | Governed::GraveyardKeyed { cards: filter, .. }
             | Governed::CastFromZone { spells: filter, .. }
+            | Governed::Enter(filter)
             | Governed::EnterFromZone {
                 objects: filter, ..
             }

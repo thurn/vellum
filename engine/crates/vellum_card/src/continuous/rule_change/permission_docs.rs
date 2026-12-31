@@ -187,6 +187,19 @@
 //!
 //! Matching cards in these zones can't enter the battlefield (see CR 101.2).
 //!
+//! # `Enter`
+//!
+//! "Lands can't enter the battlefield": no matching object enters, from any zone or as a token, with
+//! `When::Never`. What would enter is read as it would exist on the battlefield, so the face it
+//! enters with, and what it enters as a copy of, decide. It stays where it is, a token is not
+//! created, and a spell goes to its owner's graveyard, as an Aura spell with nothing to enchant does
+//! (see [CR 303.4g]): "the Aura is put into its owner's graveyard instead of entering the battlefield." The
+//! rest of an effect still happens (see [CR 101.3]): "Any part of an instruction that's impossible to
+//! perform is ignored."
+//!
+//! [CR 101.3]: https://yawgatog.com/resources/magic-rules/#R1013
+//! [CR 303.4g]: https://yawgatog.com/resources/magic-rules/#R3034g
+//!
 //! # `PlayOpponentLibraryTop`
 //!
 //! Looking at and playing that top card: [`crate::phrases::PLAY_TOP_OF_THEIR_LIBRARY`] has its

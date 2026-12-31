@@ -90,6 +90,8 @@ impl Ctx {
             format!("that {} was spent to cast", mana_from(types))
         } else if filter == Filter::SameNameAsSpellCastThisTurn {
             "with the same name as a spell that was cast this turn".to_owned()
+        } else if filter == Filter::LastCardDrawnThisTurn {
+            "you drew last this turn".to_owned()
         } else if let Filter::Greatest(stat, _) = filter {
             // The noun says which permanents: "each creature with the greatest mana value".
             format!("with the greatest {}", stat_name(stat))

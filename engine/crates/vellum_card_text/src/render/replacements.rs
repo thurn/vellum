@@ -18,18 +18,21 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::{number, with_article};
 use crate::ability::Ability;
-use crate::continuous::{ChosenKind, Duration, Replaced, Replacement, Rewrite};
+use crate::continuous::{Duration, Replaced, Replacement, Rewrite};
 use crate::effect::{Amount, Players};
-use crate::filter::Filter;
 use crate::ids::Zone;
 
+mod chosen_as_enters;
+mod copying;
 mod count;
 mod counters;
+mod dying;
 mod happening;
 mod unless;
 pub(super) use count::Count;
-use happening::{card_type_among, creature_type_among, shuffled_instead, would_die};
+use dying::this_dies;
 pub(super) use happening::{lasting_tokens, replacement_destination};
+use happening::{shuffled_instead, would_die};
 
 impl Ctx {
     /// A replacement effect's clauses, such as "this land enters tapped" or "if you would
@@ -190,6 +193,16 @@ impl Ctx {
                 let choice = super::words::list(&counters, "or");
                 vec![format!("{this} enters with your choice of {choice} on it")]
             }
+            (_, Rewrite::EntersWithChosenCounters { kinds, .. }) => {
+                let names: Vec<_> = kinds.iter().map(|kind| kind.name().to_owned()).collect();
+                let choice = super::words::list(&names, "or");
+                vec![format!(
+                    "for each creature card exiled this way, {this} enters with a {choice} counter on it"
+                )]
+            }
+            (Replaced::EntersFor { objects, players }, Rewrite::ThenSacrifice(sacrificed)) => {
+                vec![self.puts_then_sacrifices(objects, players, *sacrificed)]
+            }
             (_, Rewrite::EntersWithCounterChoice { kinds, count }) => {
                 let names: Vec<_> = kinds.iter().map(|kind| kind.name().to_owned()).collect();
                 let choice = super::words::list(&names, "and");
@@ -226,17 +239,7 @@ impl Ctx {
                 vec![self.others_enter_with_counters(*objects, kind, *n)]
             }
             (Replaced::EntersNotCastFromHand(objects), Rewrite::EntersWithCounters(kind, n)) => {
-                let mut text = self.each_enters_with_counters(*objects, kind, *n);
-                if let Some(rest) = text.strip_prefix("each ") {
-                    if let Some((subj, tail)) = rest.split_once(" enters with ") {
-                        text = format!(
-                            "each {subj} that wasn't cast from your hand enters with {tail}"
-                        );
-                    }
-                } else if let Some((subj, tail)) = text.split_once(" enters with ") {
-                    text = format!("{subj} that wasn't cast from your hand enters with {tail}");
-                }
-                vec![text]
+                vec![self.not_cast_enter_with_counters(*objects, kind, *n)]
             }
             (Replaced::Enters { objects, .. }, Rewrite::EntersWithCountersAs(kind, n, subtype)) => {
                 vec![self.others_enter_as(*objects, kind, *n, subtype)]
@@ -326,48 +329,19 @@ impl Ctx {
             (Replaced::ThisAttaches(_), rewrite) | (_, rewrite @ Rewrite::ChooseCard(_)) => {
                 vec![self.chooses_as_attached(&this, replaces, rewrite)]
             }
-            (_, Rewrite::ChooseKeywords { among, count }) => {
-                let words: Vec<String> = (among.iter())
-                    .flat_map(|&keyword| super::words::keywords(keyword))
-                    .collect();
-                vec![format!(
-                    "as {this} enters, choose {} abilities from among {}",
-                    number(count),
-                    super::words::list(&words, "and")
-                )]
-            }
-            (_, Rewrite::ChooseSharedCardType(n)) => {
-                vec![super::chosen::shared_type_as_enters(&this, n)]
+            (_, Rewrite::ChooseKeywords { .. } | Rewrite::ChooseSharedCardType(_)) => {
+                self.chosen_as_enters(&this, rewrite)
             }
             (Replaced::ThisTransforms, rewrite) => self.as_transforms(&this, rewrite, ability),
-            (_, Rewrite::Choose(kind @ (ChosenKind::Anchor | ChosenKind::WordOfEach), _)) => {
-                let words = self.face.map_or(&[][..], |face| face.anchors);
-                vec![super::chosen::of_words(&this, kind, words)]
-            }
-            (_, Rewrite::Choose(ChosenKind::Color, None)) if self.chooses_color_word() => {
-                vec![format!("as {this} enters, choose a color word")]
-            }
-            (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
-            (_, Rewrite::Choose(ChosenKind::Color, Some(&Filter::Not(&Filter::ColorWords(w))))) => {
-                vec![super::chosen::as_enters_other_than(&this, w.printed())]
-            }
-            // "As this enchantment enters, choose black or red".
-            (_, Rewrite::Choose(ChosenKind::Color, Some(&Filter::ColorWords(w)))) => {
-                let colors = super::chosen::one_of_colors(w.printed());
-                vec![format!("as {this} enters, choose {colors}")]
-            }
-            (_, Rewrite::ChooseNamesWithOpponent { among }) => {
-                let name = self.card_name_among(&among);
-                vec![format!(
-                    "as {this} enters, you and an opponent each choose {name}"
-                )]
-            }
-            (_, Rewrite::ChooseOpponentSecretly) => {
-                vec![format!("as {this} enters, secretly choose an opponent")]
-            }
-            (_, Rewrite::ChooseByOpponent(kind)) => {
-                vec![super::chosen::as_enters_of_opponent(&this, kind)]
-            }
+            (
+                _,
+                Rewrite::Choose(..)
+                | Rewrite::ChooseNamesWithOpponent { .. }
+                | Rewrite::ChooseOpponentSecretly
+                | Rewrite::ChooseByOpponent(_)
+                | Rewrite::ChooseRandomNumber { .. }
+                | Rewrite::ChoosePermanent { .. },
+            ) => self.chosen_as_enters(&this, rewrite),
             (_, Rewrite::EnterWithRolledCounters(crate::ReplacementRoll { count, sides })) => {
                 let dice = self.amount(*count);
                 vec![
@@ -376,33 +350,10 @@ impl Ctx {
                         .to_owned(),
                 ]
             }
-            (_, Rewrite::ChooseRandomNumber { min, max }) => {
-                let choices = if max - min <= 5 {
-                    let nums: Vec<String> = (min..=max).map(|n| n.to_string()).collect();
-                    super::words::list(&nums, "or")
-                } else {
-                    format!("a number between {min} and {max}")
-                };
-                vec![format!("as {this} enters, choose {choices} at random")]
-            }
             (Replaced::ThisEnters, Rewrite::Also) => {
                 let mut clauses = self.body(ability.body());
                 super::clauses::prefix(&mut clauses, &format!("as {this} enters, "));
                 clauses
-            }
-            (_, Rewrite::ChoosePermanent { among, optional }) => {
-                let kind = Kind::Permanent;
-                let what = self.noun(*among, kind).singular(kind);
-                if optional {
-                    vec![format!("as {this} enters, you may choose a {what}")]
-                } else {
-                    let article = if self.is_one_of(among) {
-                        "another"
-                    } else {
-                        "a"
-                    };
-                    vec![format!("as {this} enters, choose {article} {what}")]
-                }
             }
             (_, Rewrite::ExchangeRulesTextWithChosen(among)) => {
                 let kind = Kind::Permanent;
@@ -424,78 +375,12 @@ impl Ctx {
             (_, Rewrite::NameFromHands(players, among)) => {
                 self.name_from_hands(&this, players, *among)
             }
-            // "As this creature enters, choose a card type other than creature".
-            (_, Rewrite::Choose(ChosenKind::CardType, Some(among))) => {
-                vec![format!(
-                    "as {this} enters, choose {}",
-                    card_type_among(among)
-                )]
-            }
-            // "As this land enters, choose Elemental, Elf, or Goblin".
-            (
-                _,
-                Rewrite::Choose(ChosenKind::CreatureType | ChosenKind::BasicLandType, Some(among)),
-            ) => {
-                vec![format!(
-                    "as {this} enters, choose {}",
-                    creature_type_among(among)
-                )]
-            }
-            // "As this creature enters, choose a nonland card name", as Meddling Mage says.
-            (_, Rewrite::Choose(_, Some(among))) => {
-                let name = self.card_name_among(among);
-                vec![format!("as {this} enters, choose {name}")]
-            }
             (_, Rewrite::EntersUnless { cost, may }) => self.enters_unless(&this, cost, may),
             (_, Rewrite::SacrificeAllFirst(of)) => self.sacrifice_all_first(&this, *of),
             (Replaced::ThisTurnedFaceUp, Rewrite::EnterAsCopy { of, except, .. }) => {
                 self.turned_up_as_copy("is turned face up", *of, except)
             }
-            (
-                _,
-                Rewrite::EnterAsCopy {
-                    of,
-                    zone,
-                    tapped,
-                    except,
-                    when_you_do,
-                    duration,
-                    type_counters,
-                },
-            ) => {
-                let mut copy = self.enter_as_copy(*of, zone, tapped, except, duration);
-                if ability.is_only_if_embalmed() {
-                    let condition = format!(", except if {this} was embalmed, ");
-                    copy = (copy.replacen(", except ", &condition, 1)).replacen(
-                        "it has no mana cost",
-                        "the token has no mana cost",
-                        1,
-                    );
-                }
-                let mut clauses = vec![super::copies::with_type_counters(copy, type_counters)];
-                if let Some(linked) = when_you_do {
-                    // What that ability calls the object it carries is what was copied.
-                    let noun = self.noun(*of, Kind::Permanent).singular(Kind::Permanent);
-                    let copied = format!("the copied {noun}");
-                    let mut after: Vec<String> = Vec::new();
-                    let said = self.reflexive_after(None, linked, true);
-                    // A card copied where it lies stays "that card".
-                    let permanent = zone == Zone::Battlefield;
-                    for clause in said {
-                        let rest = clause.strip_prefix("that card ").filter(|_| permanent);
-                        match (after.last_mut(), rest) {
-                            // "Tap the copied creature and it doesn't untap ...".
-                            (Some(last), Some(rest)) => {
-                                *last = format!("{last} and it {rest}");
-                            }
-                            _ if permanent => after.push(clause.replacen("that card", &copied, 1)),
-                            _ => after.push(clause),
-                        }
-                    }
-                    clauses.extend(after);
-                }
-                clauses
-            }
+            (_, Rewrite::EnterAsCopy { .. }) => self.enters_as_copy(&this, rewrite, ability),
             (
                 _,
                 Rewrite::EnterAsCopyWithCounter { .. } | Rewrite::EnterAsCopyWithCounters { .. },
@@ -535,12 +420,6 @@ impl Ctx {
             (Replaced::PutInto(&objects, zone), Rewrite::ToZoneWithCounters(instead, kind, n)) => {
                 vec![self.replaced_put_into(objects, zone, instead, Some((kind, n)))]
             }
-            (Replaced::ThisDies, Rewrite::ToZoneWithCounters(Zone::Exile, kind, n)) => {
-                let counters = super::arrival::render_counters(kind, n);
-                vec![format!(
-                    "if {this} would die, instead exile it with {counters} on it"
-                )]
-            }
             (Replaced::Dies(&objects), Rewrite::ExileLinked) => {
                 vec![self.exiled_dying(objects, ability)]
             }
@@ -566,31 +445,17 @@ impl Ctx {
             (Replaced::DestroyedMatching(&objects), Rewrite::Instead) => {
                 vec![self.instead_of_destroying_another(objects, ability)]
             }
-            // A card moved into a library without shuffling goes on top of it.
-            (Replaced::ThisDies, Rewrite::ToZone(Zone::Library)) => vec![format!(
-                "if {this} would die, put it on top of its owner's library instead"
-            )],
-            (Replaced::ThisDies, Rewrite::ToZone(instead)) => vec![would_die(&this, instead)],
+            (Replaced::ThisDies, rewrite) if let Some(clause) = this_dies(&this, rewrite) => {
+                vec![clause]
+            }
             (Replaced::ThisLeaves, Rewrite::ToZone(Zone::Exile)) => vec![format!(
                 "if {this} would leave the battlefield, exile it instead of putting it anywhere \
                  else"
-            )],
-            (Replaced::ThisDies, Rewrite::ToLibraryBottom) => vec![format!(
-                "if {this} would die, put it on the bottom of its owner's library instead"
-            )],
-            (Replaced::ThisDies, Rewrite::ToHandRevealedUnplayable) => vec![format!(
-                "if {this} would die, return it to its owner's hand instead. Until that player's \
-                 next turn, that player plays with that card revealed in their hand and can't \
-                 play it"
             )],
             (Replaced::BeginStep(step), Rewrite::MaySkipStepForLife(life)) => vec![format!(
                 "if you would begin your {}, you may skip that step instead. If you do, you gain \
                  {life} life",
                 super::words::step_name(step)
-            )],
-            (Replaced::ThisDies, Rewrite::MayToLibraryTop) => vec![format!(
-                "if {this} would be put into a graveyard, you may put it on top of its owner's \
-                 library instead"
             )],
             (Replaced::ThisPutInto(zone), Rewrite::RevealAndShuffleIntoLibrary) => {
                 vec![shuffled_instead(&this, zone)]
@@ -635,10 +500,6 @@ impl Ctx {
             (Replaced::BeginExtraTurn(players), Rewrite::SkipExtraTurn) => {
                 vec![self.skipped_extra_turn(players)]
             }
-            (Replaced::ThisDies, Rewrite::ExileAndTakeTurn) => vec![format!(
-                "if {this} would be put into a graveyard from the battlefield, instead exile it \
-                 and take an extra turn after this one"
-            )],
             (
                 Replaced::Damage(_)
                 | Replaced::DamageTo(_)
@@ -676,6 +537,7 @@ impl Ctx {
                 | Replaced::Enters { .. }
                 | Replaced::EntersPlayed(_)
                 | Replaced::EntersNotCastFromHand(_)
+                | Replaced::EntersFor { .. }
                 | Replaced::EntersFromExile(_)
                 | Replaced::Discarded
                 | Replaced::DiscardedByOpponent
@@ -850,7 +712,8 @@ impl Ctx {
                 | Rewrite::ShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(_)
                 | Rewrite::ReturnToBattlefield
-                | Rewrite::OrderPlanarTopTwo,
+                | Rewrite::OrderPlanarTopTwo
+                | Rewrite::ThenSacrifice(_),
             ) => self.body(ability.body()),
         };
         self.conditioned(ability, &mut clauses);

@@ -231,6 +231,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CastSpells(_)
         | Governed::CastFromZone { .. }
         | Governed::PlayFromZone { .. }
+        | Governed::Enter(_)
         | Governed::EnterFromZone { .. }
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)

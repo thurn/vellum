@@ -120,12 +120,12 @@ pub(crate) use entering::{
 };
 use entering::{entering, entering_as, entering_destinations, selected_copy};
 pub(crate) use entry_choice::{
-    adding_counter, for_each, holds_to_reveal, reveal_question, tribute,
+    adding_counter, for_each, holds_to_reveal, reveal_question, tribute, with_chosen_counters,
 };
 pub use paid_entry::entering_cost;
 pub(crate) use paid_entry::{
-    cost_to_enter, enough as enough_to_enter, pay as pay_to_enter, payable_with, paying_to_enter,
-    pick as pick_to_enter, sacrificing_first, tapped_for_counters_question,
+    cost_to_enter, declined, enough as enough_to_enter, pay as pay_to_enter, payable_with,
+    paying_to_enter, pick as pick_to_enter, sacrificing_first, tapped_for_counters_question,
     whether as whether_to_enter,
 };
 pub use protection::protected;

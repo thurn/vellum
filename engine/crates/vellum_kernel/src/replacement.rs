@@ -335,6 +335,7 @@ fn kinds(
                 | Rewrite::EntersUnderChosenOpponent
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersWithChoiceOfCounters([_, _, ..])
+                | Rewrite::EntersWithChosenCounters { .. }
                 | Rewrite::EntersWithCounterChoice { .. }
                 | Rewrite::EnterAsCopy { .. }
                 | Rewrite::EnterAsCopyWithCounter { .. }
@@ -391,7 +392,21 @@ fn kinds(
             | (Replaced::ControllerDiscardsByEffect, Rewrite::EffectDiscardToTop) => {
                 mask = mask | ReplacementKind::Discard | ReplacementKind::MoveChoice;
             }
-            // The engine pays a discard from the hand or a sacrifice, of a number of objects.
+            // The player chooses what they sacrifice once the instruction that put the permanent
+            // there is done, so the runs of a game with one must be able to wait for the answer.
+            // The interpreter reads the players, "an opponent who controls at least as many lands as
+            // you do" among them.
+            (Replaced::EntersFor { players, .. }, Rewrite::ThenSacrifice(_)) => {
+                let whose = if let Players::Who(&whose, _) = players {
+                    whose
+                } else {
+                    players
+                };
+                reads_players(whose)?;
+                mask = mask | ReplacementKind::Entry | ReplacementKind::MoveChoice;
+            }
+            // The engine pays a discard from the hand, a sacrifice or an exile from the graveyard, of
+            // a number of objects.
             (Replaced::ThisEnters, Rewrite::EntersUnless { cost, .. })
                 if cost.paid_to_enter().is_some() => {}
             (Replaced::Draw(players, _), rewrite @ (Rewrite::Instead | Rewrite::MayInstead)) => {

@@ -62,6 +62,7 @@ impl Ctx {
             (
                 Rewrite::EntersWithCounters(..)
                 | Rewrite::EntersWithChoiceOfCounters(_)
+                | Rewrite::EntersWithChosenCounters { .. }
                 | Rewrite::EntersWithCounterChoice { .. },
                 crate::Condition::Paid(CastingKind::Escape),
             ) => Some(first.replacen(" enters with ", " escapes with ", 1)),

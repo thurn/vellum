@@ -255,6 +255,7 @@ pub(super) fn with_objects(
             | Replaced::Enters { .. }
             | Replaced::EntersNotCastFromHand(_)
             | Replaced::EntersPlayed(_)
+            | Replaced::EntersFor { .. }
             | Replaced::EntersFromExile(_)
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent
@@ -327,6 +328,7 @@ pub(super) fn with_objects(
             | Rewrite::Sunburst
             | Rewrite::Compleated
             | Rewrite::OrderPlanarTopTwo
+            | Rewrite::ThenSacrifice(_)
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent
@@ -390,6 +392,7 @@ pub(super) fn with_objects(
             | Rewrite::PlusTokenEach(_)
             | Rewrite::ReplaceWithTokens(_)
             | Rewrite::EntersWithChoiceOfCounters(_)
+            | Rewrite::EntersWithChosenCounters { .. }
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::WinFlips
             | Rewrite::FlipTwoIgnoreOne

@@ -193,6 +193,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastNamed(_)
         | Governed::CastFromZone { .. }
         | Governed::PlayFromZone { .. }
+        | Governed::Enter(_)
         | Governed::EnterFromZone { .. }
         | Governed::TakeStep(_)
         | Governed::TakePhase(_)

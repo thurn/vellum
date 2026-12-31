@@ -126,6 +126,7 @@ impl Change {
             | Rewrite::CreateInstead(_)
             | Rewrite::ReplaceWithTokens(_)
             | Rewrite::EntersWithChoiceOfCounters(_)
+            | Rewrite::EntersWithChosenCounters { .. }
             | Rewrite::EntersWithCounterChoice { .. }
             | Rewrite::ScryFirst(_)
             | Rewrite::ExploreTwice
@@ -141,6 +142,7 @@ impl Change {
             | Rewrite::Sunburst
             | Rewrite::Compleated
             | Rewrite::OrderPlanarTopTwo
+            | Rewrite::ThenSacrifice(_)
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent

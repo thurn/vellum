@@ -31,7 +31,7 @@ impl Ctx {
 }
 
 /// Whether an instruction of `ability`, or one in its sequence, is carried out for each player
-/// in turn.
+/// in turn, or offered to each until one accepts.
 fn loops_over_players(ability: &crate::Ability) -> bool {
     let crate::Behavior::Data(effect) = ability.body() else {
         return false;
@@ -41,9 +41,12 @@ fn loops_over_players(ability: &crate::Ability) -> bool {
     } else {
         std::slice::from_ref(effect)
     };
-    steps
-        .iter()
-        .any(|step| matches!(step, Effect::ForEachPlayer { .. }))
+    steps.iter().any(|step| {
+        matches!(
+            step,
+            Effect::ForEachPlayer { .. } | Effect::FirstWilling(..)
+        )
+    })
 }
 
 /// Whether `ability` triggers at a step of each player's turn and its effect refers to the

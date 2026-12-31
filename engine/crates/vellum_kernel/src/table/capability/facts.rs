@@ -105,6 +105,17 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         })
     );
     found |= Capabilities::when(played, Capability::RemembersCast);
+    // Who puts a permanent there, the caster of a permanent spell among them.
+    let owes = matches!(
+        ability.replacement(),
+        Some(vellum_card::Replacement {
+            replaces: vellum_card::Replaced::EntersFor { .. },
+            ..
+        })
+    );
+    found |= Capabilities::when(owes, Capability::OwesSacrifices);
+    found |= Capabilities::when(owes, Capability::NotesPutters);
+    found |= Capabilities::when(owes, Capability::RemembersCast);
     if (ability.trigger()).is_some_and(counts_a_zone_change_once) {
         found |= Capability::BatchedZoneTriggers.bit();
         found |= Capabilities::when(
@@ -671,6 +682,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Filter(Filter::CreatedWithThis) => {
             Capability::SameName.bit() | Capability::LinksCreatedTokens.bit()
         }
+        Node::Filter(Filter::LastCardDrawnThisTurn) => Capability::ReadsLastDrawn.bit(),
         Node::Filter(Filter::Suspected) => Capability::ReadsSuspected.bit(),
         Node::Filter(Filter::Modified) => Capability::ReadsModified.bit(),
         Node::Condition(Condition::WasBlockingAtDeath) => Capability::ReadsBlockingAtDeath.bit(),

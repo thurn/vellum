@@ -120,11 +120,28 @@ impl Replacement {
     /// "If this would enter, [cost] instead. If you do, put this onto the battlefield. If you
     /// don't, put it into its owner's graveyard." (Lotus Vale, Scorched Ruins: "sacrifice two
     /// untapped lands"). Its controller pays the cost if they can, and it never enters if they
-    /// can't. The cost is the discard of cards from their hand or the sacrifice of permanents
-    /// they control, a number of them that a filter accepts: the engine's card table refuses any
-    /// other.
+    /// can't. The cost is the discard of cards from their hand, the sacrifice of permanents they
+    /// control, or the exile of X cards from their graveyard, where X is the X of the spell that
+    /// becomes the permanent and 0 for any other (see [CR 107.3m]): a number of them that a filter
+    /// accepts. The engine's card table refuses any other.
+    ///
+    /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
     pub const fn enters_unless(cost: &'static CostPart) -> Replacement {
         Replacement::this_enters(Rewrite::EntersUnless { cost, may: false })
+    }
+
+    /// "If [players] would put a land onto the battlefield, that player instead puts that land onto
+    /// the battlefield then sacrifices a land of their choice." (Land Equilibrium). The sacrifice
+    /// follows at once, before anything else is done, and may be of the object that entered.
+    pub const fn entering_costs_sacrifice(
+        players: Players,
+        objects: &'static Filter,
+        sacrificed: &'static Filter,
+    ) -> Replacement {
+        Replacement {
+            replaces: Replaced::EntersFor { objects, players },
+            rewrite: Rewrite::ThenSacrifice(sacrificed),
+        }
     }
 
     /// "If this would enter, you may [cost] instead. If you do, put this onto the battlefield.

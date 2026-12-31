@@ -152,6 +152,7 @@ fn draw_cards<L: Layout>(
     let table_replacements = game.table.replaces_any();
     let dredge = game.table.can(Capability::Dredge);
     let remembers = game.table.can(Capability::DrawnMemo);
+    let remembers_last = game.table.can(Capability::ReadsLastDrawn);
     let miracle = game.table.can(Capability::Miracle);
     let watched = game.table.can(Capability::WatchesDraws);
     let watches_top = game.table.looks_at_library_top();
@@ -220,6 +221,7 @@ fn draw_cards<L: Layout>(
                 if remembers {
                     s.remember_drawn(slot)?;
                 }
+                (remembers_last.then(|| s.remember_last_drawn(slot))).transpose()?;
                 s.count(game.table, Count::CardsDrawn, player)?;
                 if in_draw_step {
                     s.count(game.table, Count::DrewInDrawStep, player)?;

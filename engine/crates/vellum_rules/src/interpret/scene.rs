@@ -36,7 +36,7 @@ pub(crate) use registers::DieGroup;
 pub(crate) use sacrificed::Sacrificed;
 
 use vellum_card::{
-    CastingKind, Colors, Objects, Players, SpecIx, Subject, TriggerEvent, Types, Words,
+    CastingKind, Colors, CostAction, Objects, Players, SpecIx, Subject, TriggerEvent, Types, Words,
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Names;
@@ -487,6 +487,12 @@ impl<L: Layout> Scene<'_, L> {
             // What granted the ability is kept in the same place (see CR 201.5a).
             Objects::Paid(_) if self.subject.info.carries_group() => self.paid_group_slots(),
             Objects::ExiledForThisCost => self.exiled_for_this_cost(),
+            // "Exile this artifact and those creature cards": those its cost sacrificed with it.
+            // The source is among them, so it is a new object by now (see CR 400.7).
+            Objects::Paid(CostAction::Sacrifice) if self.paid_object().is_none() => {
+                (self.subject.of.source)
+                    .map_or(Bitboard::EMPTY, |by| s.linked(LinkKind::SacrificedWith, by))
+            }
             Objects::Paid(_) | Objects::Granter => self
                 .paid_object()
                 .and_then(|paid| s.current(paid))

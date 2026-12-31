@@ -7,6 +7,7 @@ use crate::effect::Players;
 use crate::effect::{Amount, PaidAmount};
 use crate::filter::Filter;
 use crate::ids::Zone;
+use crate::render::filters::Kind;
 
 impl Ctx {
     /// A number as Oracle text says it after "equal to": "3", "X", "the number of creatures
@@ -89,6 +90,9 @@ impl Ctx {
                 format!("the number of {} counters removed this way", kind.name())
             }
             Amount::Paid(PaidAmount::CountersPaid) => "the amount of {E} paid this way".to_owned(),
+            Amount::Paid(PaidAmount::TotalPowerPaid) if self.where_x => {
+                "the total power of the creatures sacrificed this way".to_owned()
+            }
             Amount::Paid(PaidAmount::TotalPowerPaid) => {
                 "the total power of the sacrificed creatures".to_owned()
             }
@@ -283,6 +287,20 @@ impl Ctx {
                 )
             }
             Amount::Count(objects) => format!("the number of {}", self.tallied(*objects)),
+            // A sacrifice as it entered that gives it no counters is not called devour.
+            Amount::Devoured(Objects::This)
+                if let Some(filter) = self.face.and_then(|face| {
+                    (face.abilities.iter())
+                        .filter_map(crate::Ability::replacement)
+                        .find_map(|r| match crate::ability::devour_of(r) {
+                            Some((0, filter)) => Some(untapped_aside(*filter)),
+                            _ => None,
+                        })
+                }) =>
+            {
+                let those = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                format!("the number of {those} sacrificed as it entered")
+            }
             Amount::Devoured(objects) => {
                 format!("the number of creatures {} devoured", self.objects(objects))
             }
@@ -618,5 +636,13 @@ impl Ctx {
             Amount::ManaSymbols { objects, colors } => self.mana_symbols(objects, colors),
             Amount::If { .. } => self.amount_if(amount),
         }
+    }
+}
+
+/// `filter` without "untapped", which a permanent already sacrificed is not called.
+fn untapped_aside(filter: Filter) -> Filter {
+    match filter {
+        Filter::All(&[kind, Filter::Not(&Filter::Tapped)]) => kind,
+        other => other,
     }
 }

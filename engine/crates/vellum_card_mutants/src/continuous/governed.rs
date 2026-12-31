@@ -83,6 +83,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastFromZone { .. } | G::PlayFromZone { .. } | G::EnterFromZone { .. } => {
             zone_governed(what)
         }
+        G::Enter(f) => filters_of(f, G::Enter),
         G::CastSpells(f) => filters_of(f, G::CastSpells),
         G::CastNamed(named) => {
             let mut out = vec![spells::another_named_ban(named)];

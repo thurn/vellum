@@ -4,6 +4,10 @@
 #[allow(clippy::too_many_lines, reason = "one arm per rule change")]
 pub(in crate::check) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     if let Some(rule) = rule
+        && let crate::Governed::Enter(_) = rule.what
+    {
+        matches!(rule.when, crate::When::Never)
+    } else if let Some(rule) = rule
         && let crate::Governed::CastFromZone { zones, .. }
         | crate::Governed::PlayFromZone { zones }
         | crate::Governed::EnterFromZone { from: zones, .. } = rule.what

@@ -473,6 +473,7 @@ impl Scope<'_> {
                 "a creature dealt damage by this outside a \"dies\" trigger or replacement",
             )),
             Filter::Any
+            | Filter::LastCardDrawnThisTurn
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
             | Filter::Types(_)

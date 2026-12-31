@@ -165,8 +165,9 @@ pub(super) fn instruction<L: Layout>(
 }
 
 /// Whether `effect` can be done at all: a choice of an object needs one to choose, and a door
-/// to unlock or lock needs such a door. A sequence is as possible as its first instruction. An
-/// instruction that only does nothing, as drawing no cards does, is still possible.
+/// to unlock or lock needs such a door. A sacrifice of some number needs that many. A sequence is
+/// as possible as its first instruction. An instruction that only does nothing, as drawing no cards
+/// does, is still possible.
 fn possible<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &Effect,
@@ -181,6 +182,25 @@ fn possible<L: Layout>(
     } = *effect
     {
         return Ok(!run.scene().objects(among).is_empty());
+    }
+    // "Sacrifice two lands" needs two to sacrifice (see CR 608.2d): "The player can't choose an option
+    // that's illegal or impossible".
+    if let Effect::SacrificeChosen {
+        player: players,
+        filter,
+        count,
+        other,
+        ..
+    } = *effect
+    {
+        for player in run.in_turn_order(players) {
+            let count = run.count_for(player, count)?;
+            let able = crate::actions::sacrifice::candidates(run, player, filter, other);
+            if run.state().count_objects(able) < u64::from(count) {
+                return Ok(false);
+            }
+        }
+        return Ok(true);
     }
     if let Effect::Doors { rooms, how } = *effect {
         return Ok(!crate::objects::room::doors(run, rooms, how)?.is_empty());

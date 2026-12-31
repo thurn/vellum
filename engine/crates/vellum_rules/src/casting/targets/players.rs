@@ -240,6 +240,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::SharesColorWithObjects(_)
             | Filter::SharesOneOf(..)
             | Filter::CouldBeTargetedBy(_)
+            | Filter::LastCardDrawnThisTurn
             | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)

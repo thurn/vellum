@@ -539,6 +539,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
             | Filter::NameNotedInDraft(_)
+            | Filter::LastCardDrawnThisTurn
             | Filter::TargetedByAbilityOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)

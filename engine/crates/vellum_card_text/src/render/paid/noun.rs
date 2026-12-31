@@ -85,6 +85,14 @@ impl Ctx {
     /// ("sacrifice another creature or artifact"), says "the sacrificed permanent".
     #[allow(clippy::too_many_lines, reason = "one arm per action")]
     pub(in crate::render) fn paid_noun(&mut self, action: CostAction) -> String {
+        // "Sacrifice this artifact and any number of creatures you control" put cards in graveyards.
+        if action == CostAction::Sacrifice
+            && self
+                .ability
+                .is_some_and(|a| a.cost().sacrifices_this_and_others())
+        {
+            return format!("{} and those creature cards", self.this);
+        }
         // "Sacrifice up to three permanents" took "the sacrificed permanents".
         if action == CostAction::Sacrifice
             && self.ability.is_some_and(|a| a.cost().sacrifices_up_to())

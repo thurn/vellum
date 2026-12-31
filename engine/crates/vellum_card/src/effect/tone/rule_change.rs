@@ -286,6 +286,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::PlayMatchingLandsFrom { .. }
         | Governed::CastFromZone { .. }
         | Governed::PlayFromZone { .. }
+        | Governed::Enter(_)
         | Governed::EnterFromZone { .. }
         | Governed::AttacksPlayerIfAble(_)
         | Governed::AttacksPermanentIfAble(..)

@@ -59,6 +59,7 @@ mod face_down;
 use face_down::face_down;
 mod start_copy;
 mod state_based;
+pub(crate) mod then_sacrifice;
 mod topped;
 use start_copy::start_copy;
 use state_based::MoveReasons;
@@ -462,6 +463,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if !sink.exiled_by.is_empty() {
         super::exiled_by::keep(s, t, &sink.exiled_by)?;
     }
+    let asking = if t.can(Capability::OwesSacrifices) {
+        then_sacrifice::before(s, t, sink, moves.as_slice())?
+    } else {
+        Vec::new()
+    };
     leaving::look_back(
         s,
         t,
@@ -666,6 +672,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             .iter()
             .map(|&(slot, from, dest, entry, _)| (slot, from, dest, entry.controller));
         trigger::put_by::note(s, sink.taker, entries, reasons.ordinary)?;
+        if !asking.is_empty() {
+            then_sacrifice::after(s, t, &asking, arrived.as_slice())?;
+        }
     }
     if !arrived.is_empty() && left::counts_entered(t) {
         left::note_entered(s, t, arrived.as_slice())?;

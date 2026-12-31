@@ -25453,5 +25453,45 @@
       "exists--or as it most recently existed--that does it, not the ",
       "ability.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Jandor's Ring",
+    "scenario": "once the last card drawn has left the hand no other card pays",
+    "reason": [
+      "XMage's watcher keeps every card drawn this turn, not only the last, ",
+      "so another card drawn this turn still pays the cost once the last one ",
+      "has left the hand."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/j/JandorsRing.java#JandorsRingWatcher.watch"
+    ],
+    "cr": [
+      "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A ",
+      "player can't pay a cost without having the necessary resources to pay ",
+      "it fully. For example, a player with only 1 life can't pay a cost of 2 ",
+      "life, and a permanent that's already tapped can't be tapped to pay a ",
+      "cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating ",
+      "Activated Abilities.'\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Land Equilibrium",
+    "scenario": "a land that a spell puts onto the battlefield costs one too",
+    "reason": [
+      "XMage's ability is a trigger on a land being played, so a land that a ",
+      "spell puts onto the battlefield costs its player nothing."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/l/LandEquilibrium.java#LandEquilibriumAbility",
+      ".checkEventType"
+    ],
+    "cr": [
+      "CR 614.1a (https://yawgatog.com/resources/magic-rules/#R6141a): ",
+      "\"Effects that use the word 'instead' are replacement effects. Most ",
+      "replacement effects use the word 'instead' to indicate what events ",
+      "will be replaced with other events.\""
+    ]
   }
 ]

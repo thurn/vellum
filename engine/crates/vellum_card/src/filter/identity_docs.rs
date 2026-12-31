@@ -262,6 +262,16 @@
 //! (see CR 608.2b).
 //!
 //! [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+//!
+//! # `LastCardDrawnThisTurn`
+//!
+//! "The last card you drew this turn" (Jandor's Ring): the card in a player's hand that they drew
+//! after every other card they drew this turn. A card that left the hand is a new object (see CR
+//! 400.7), so once the last card drawn is gone no card in the hand is the last one drawn, even if
+//! that card came back. A card put into a hand without being drawn is not one (see [CR 121.1]):
+//! "A player draws a card by putting the top card of their library into their hand."
+//!
+//! [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
 
 // The names that the sections link to.
 #[cfg(doc)]

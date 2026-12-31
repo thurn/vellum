@@ -3,6 +3,7 @@
 //! and a scry before an explore.
 
 use super::{Replaced, Replacement, Rewrite};
+use crate::Amount;
 use crate::characteristics::{Subtype, Types};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
@@ -394,6 +395,16 @@ impl Replacement {
         count: u8,
     ) -> Replacement {
         Replacement::this_enters(Rewrite::EntersWithCounterChoice { kinds, count })
+    }
+
+    /// "For each creature card exiled this way, this creature enters with a +2/+0, +1/+1, or +0/+2
+    /// counter on it." (Frankenstein's Monster): `count` counters, each of a kind among `kinds` that
+    /// the permanent's controller chooses as it enters (see CR 614.12a).
+    pub const fn enters_with_chosen_counters(
+        kinds: &'static [CounterKind],
+        count: &'static Amount,
+    ) -> Replacement {
+        Replacement::this_enters(Rewrite::EntersWithChosenCounters { kinds, count })
     }
 
     /// "If [players] would create one or more [types] tokens, instead create those tokens plus an

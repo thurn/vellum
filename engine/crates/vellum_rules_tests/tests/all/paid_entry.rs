@@ -3,8 +3,12 @@
 //! onto the battlefield. If you don't, put it into its owner's graveyard." One that is not paid
 //! for never enters, so nothing sees it enter.
 
-use vellum_card::effect::build::{gain_life, return_to_battlefield, target, you};
-use vellum_card::{Amount, Effect, Part, Players, Trigger};
+use vellum_card::effect::build::{
+    gain_life, onto_battlefield_under, return_to_battlefield, target, you,
+};
+use vellum_card::{
+    Amount, Comparison, Condition, CounterKind, Effect, Objects, Part, Players, Trigger,
+};
 
 use super::cast::{Game, cast, index_of};
 use super::{DUAL, LAND};
@@ -108,8 +112,91 @@ static MIMIC: CardDef = vellum_card::card(
     }],
 );
 
+/// "As this artifact enters, exile X artifact cards from your graveyard. If you can't, put this
+/// artifact into its owner's graveyard instead of onto the battlefield. For each artifact card exiled
+/// this way, this artifact enters with a +2/+0, +1/+1, or +0/+2 counter on it."
+static STITCHED: CardDef = vellum_card::card(
+    "Test Stitched",
+    &[Face {
+        types: Types::ARTIFACT,
+        cost: ManaCost {
+            x: 1,
+            ..ManaCost::NONE
+        },
+        abilities: &[
+            Ability::replacing(&Replacement::enters_unless(
+                &CostPart::exile_x_from_graveyard(Filter::Types(Types::ARTIFACT)),
+            )),
+            Ability::replacing(&Replacement::enters_with_chosen_counters(
+                &[
+                    CounterKind::PlusTwoPlusZero,
+                    CounterKind::PlusOne,
+                    CounterKind::PlusZeroPlusTwo,
+                ],
+                &Amount::X,
+            )),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static YOUR_LANDS: Objects = Objects::InZoneOf {
+    zone: Zone::Battlefield,
+    players: &Players::ControllerOf(Objects::This),
+    filter: LANDS,
+};
+static THEIR_LANDS: Objects = Objects::InZoneOf {
+    zone: Zone::Battlefield,
+    players: &Players::You,
+    filter: LANDS,
+};
+
+/// "If an opponent who controls at least as many lands as you do would put a land onto the
+/// battlefield, that player instead puts that land onto the battlefield then sacrifices a land of
+/// their choice."
+static TOLL: CardDef = vellum_card::card(
+    "Test Toll",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::replacing(&Replacement::entering_costs_sacrifice(
+            Players::Who(
+                &Players::EachOpponent,
+                &Condition::Compare(
+                    Amount::Count(&THEIR_LANDS),
+                    Comparison::AtLeast,
+                    Amount::Count(&YOUR_LANDS),
+                ),
+            ),
+            &LANDS,
+            &LANDS,
+        ))],
+        ..Face::EMPTY
+    }],
+);
+
+static GIVE_LAND: Effect = Effect::PutOntoBattlefield(&onto_battlefield_under(
+    Objects::All {
+        zone: Zone::Graveyard,
+        filter: LANDS,
+    },
+    Players::EachOpponent,
+));
+
+/// "Put all land cards from all graveyards onto the battlefield under your opponent's control."
+static GIFT: CardDef = vellum_card::card(
+    "Test Land Gift",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::NONE,
+        abilities: &[Ability::spell().effect(&GIVE_LAND)],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &DUAL, &DIAMOND, &VALE, &REANIMATE, &DUPLICATE, &MIMIC,
+    &LAND, &DUAL, &DIAMOND, &VALE, &REANIMATE, &DUPLICATE, &MIMIC, &STITCHED, &TOLL, &GIFT,
 ]);
 const DECK: &Decklist = &[
     (28, "Test Land"),
@@ -119,6 +206,9 @@ const DECK: &Decklist = &[
     (2, "Test Artifact Return"),
     (2, "Test Artifact Copy"),
     (1, "Test Mimic"),
+    (2, "Test Stitched"),
+    (2, "Test Toll"),
+    (1, "Test Land Gift"),
 ];
 
 fn game() -> Game {
@@ -336,4 +426,81 @@ fn a_land_that_copies_nothing_asks_nothing_more() {
     assert_eq!(g.s.object(mimic).zone(), Zone::Battlefield);
     assert!(!g.s.object(mimic).is_tapped());
     assert!(g.s.stack().is_empty());
+}
+
+/// One whose cost is X cards of a graveyard takes the X of the spell: its controller exiles that many
+/// and then chooses a kind of counter for each, the same kind again if they like.
+#[test]
+fn a_cost_of_x_cards_takes_the_x_of_the_spell() {
+    let mut g = game();
+    let first = g.give(g.me, DIAMOND.name, Zone::Graveyard);
+    let second = g.give(g.me, VALE.name, Zone::Graveyard);
+    let spell = g.give(g.me, STITCHED.name, Zone::Hand);
+    for _ in 0..2 {
+        g.give(g.me, LAND.name, Zone::Battlefield);
+    }
+    g.pick(cast(spell));
+    while g.current().kind != DecisionKind::Priority {
+        let d = g.current();
+        let one = Opt::Number(1);
+        let asks_for_x = d.candidates.options().any(|option| option == one);
+        g.pick(if asks_for_x { one } else { Opt::Done });
+    }
+    g.pass_both();
+    let d = g.current();
+    assert_eq!(d.prompt.purpose, Purpose::AddCounterKind, "{d:?}");
+    g.pick(Opt::Number(CounterKind::PlusZeroPlusTwo as u8));
+    assert_eq!(g.s.object(first).zone(), Zone::Exile);
+    assert_eq!(g.s.object(second).zone(), Zone::Graveyard, "a land");
+    assert_eq!(g.s.object(spell).zone(), Zone::Battlefield);
+    assert_eq!(g.s.counters_of(spell, CounterKind::PlusZeroPlusTwo), 1);
+}
+
+/// Put onto the battlefield by an effect, or created as a token copy, it was no spell with an X, so it
+/// exiles nothing, asks nothing and enters with no counter (see CR 107.3m).
+#[test]
+fn an_x_that_no_spell_chose_is_zero() {
+    for name in [REANIMATE.name, DUPLICATE.name] {
+        let mut g = game();
+        let returned = name == REANIMATE.name;
+        let zone = if returned {
+            Zone::Graveyard
+        } else {
+            Zone::Battlefield
+        };
+        g.give(g.me, STITCHED.name, zone);
+        let spell = g.give(g.me, name, Zone::Hand);
+        cast_and_resolve(&mut g, spell);
+        assert_eq!(g.current().kind, DecisionKind::Priority, "{name}");
+        let expected = if returned { 1 } else { 2 };
+        assert_eq!(on_battlefield(&g, STITCHED.name), expected, "{name}");
+    }
+}
+
+/// The sacrifice is asked of the player who puts the land onto the battlefield, and not of the one
+/// who controls it there (see CR 110.2a).
+#[test]
+fn a_land_put_under_an_opponents_control_costs_the_player_who_put_it() {
+    for tolled in [true, false] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        // The Toll's controller has one land and the player who casts the sorcery two, or none.
+        g.give(them, TOLL.name, Zone::Battlefield);
+        g.give(them, LAND.name, Zone::Battlefield);
+        for _ in 0..if tolled { 2 } else { 0 } {
+            g.give(me, LAND.name, Zone::Battlefield);
+        }
+        let gift = g.give(me, LAND.name, Zone::Graveyard);
+        let spell = g.give(me, GIFT.name, Zone::Hand);
+        cast_and_resolve(&mut g, spell);
+        assert_eq!(g.s.controller(gift), them);
+        let lands = |player| {
+            (g.s.battlefield().iter())
+                .filter(|&&p| g.s.controller(p) == player)
+                .filter(|&&p| g.s.definition_name(&g.t, p) == LAND.name)
+                .count()
+        };
+        assert_eq!(lands(me), usize::from(tolled));
+        assert_eq!(lands(them), 2);
+    }
 }

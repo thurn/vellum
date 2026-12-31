@@ -206,6 +206,9 @@ impl RuleChange {
             (Governed::EnterFromZone { .. }, _) => {
                 "with cards that can't enter the battlefield from certain zones".to_owned()
             }
+            (Governed::Enter(_), _) => {
+                "with permanents that can't enter the battlefield".to_owned()
+            }
             (
                 Governed::CastNamed(_),
                 When::Never | When::OnlyAsSorcery | When::OnlyOnOwnTurn | When::AsInstant,

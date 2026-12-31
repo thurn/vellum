@@ -160,6 +160,7 @@ impl Filter {
             Filter::CreatedWithThis
             | Filter::CrewedOrSaddledThisThisTurn
             | Filter::CrewedThisThisTurn
+            | Filter::LastCardDrawnThisTurn
             | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)

@@ -254,7 +254,11 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     if let Some(part) = refused_for_mana(a, cost) {
         return Err(Unpayable::Part(part));
     }
-    if a.names_paid() && !keeps_paid_object(a) && !paid_power::keeps_each_paid(a) {
+    if a.names_paid()
+        && !keeps_paid_object(a)
+        && !paid_power::keeps_each_paid(a)
+        && !paid_power::keeps_with_source(a)
+    {
         return Err(Unpayable::Named);
     }
     // No payment plans the mana of a player its controller chooses, which only an outlet's can be.

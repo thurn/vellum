@@ -232,8 +232,8 @@ impl CostPart {
         }
     }
 
-    /// The cards to discard or permanents to sacrifice as a permanent enters under
-    /// [`crate::Rewrite::EntersUnless`]. Other parts return `None`.
+    /// The cards to discard, the permanents to sacrifice or the X cards to exile from a graveyard as
+    /// a permanent enters under [`crate::Rewrite::EntersUnless`]. Other parts return `None`.
     pub const fn paid_to_enter(&self) -> Option<(CostAction, &Chosen)> {
         match self {
             Self::Chosen(
@@ -249,6 +249,14 @@ impl CostPart {
                 chosen @ Chosen {
                     zone: Zone::Battlefield,
                     measure: Measure::Count(1..),
+                    ..
+                },
+            )
+            | Self::Chosen(
+                action @ CostAction::Exile,
+                chosen @ Chosen {
+                    zone: Zone::Graveyard,
+                    measure: Measure::ExactlyX,
                     ..
                 },
             ) => Some((*action, chosen)),

@@ -337,6 +337,9 @@ impl Ctx {
                 "with a name not originally printed in the {} expansion",
                 set.name
             )),
+            Filter::LastCardDrawnThisTurn => {
+                noun.suffix("you didn't draw last this turn".to_owned());
+            }
             Filter::TargetedByAbilityOf(source) => {
                 let from = self.ability_source(*source);
                 noun.numbered_suffix(

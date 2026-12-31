@@ -14,6 +14,7 @@ use super::{
     part_being_paid, pay, pay_with_all, remember_cost_pick, step, substitute_options, top, totals,
 };
 use crate::layout::Queue as _;
+use crate::state::{LinkKind, Memo};
 use vellum_kernel::Number as _;
 
 /// Applies an answer to [`CastStep::Objects`] for a part paid with objects.
@@ -336,7 +337,8 @@ pub(super) fn take_every<L: Layout>(
 /// Pays the part at `index`, which takes any number of objects, with `taken`, all at once. "This
 /// creature and any number of other creatures" takes the ability's source with them
 /// ([`vellum_card::Cost::sacrifices_this_and_others`]), so each of them sees the others die, and
-/// the effect counts it too.
+/// the effect counts it too. Where the effect reads their total power, it may name the cards too
+/// ([`vellum_card::Objects::Paid`]), so each that a graveyard then holds remembers the source.
 #[cold]
 #[inline(never)]
 pub(super) fn take_all<L: Layout>(
@@ -348,11 +350,15 @@ pub(super) fn take_all<L: Layout>(
     (action, chosen): (CostAction, &Chosen),
     mut taken: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
+    let mut linked = None;
     if takes_source_too(t, top(s))
         && let Some(source) = top(s).object().filter(|&source| s.is_current(source))
     {
         super::source::keep_watched_source(s, t, sink)?;
         taken.insert(source.slot);
+        if reads_total_power(t, top(s)) {
+            linked = Some((source, s.with_piles(taken)));
+        }
     }
     if keeps_paid(t, top(s), action, part_at(s, t, top(s), index)) {
         let kept = if action == CostAction::Sacrifice && reads_total_power(t, top(s)) {
@@ -363,6 +369,14 @@ pub(super) fn take_all<L: Layout>(
         s.announce_x(L::Count::try_from_u64(kept).ok_or(Full::here())?);
     }
     pay_with_all(s, t, sink, action, chosen, c.player, taken)?;
+    if let Some((source, cards)) = linked {
+        // A token is no card, and a card that went to another zone is not in a graveyard to find.
+        for slot in (cards & s.in_zone(Zone::Graveyard)).sorted(|slot| slot) {
+            if !s.object(slot).is_token() {
+                s.remember(slot, Memo::linked(LinkKind::SacrificedWith, source))?;
+            }
+        }
+    }
     link_paid(s, t, sink, action, taken)
 }
 

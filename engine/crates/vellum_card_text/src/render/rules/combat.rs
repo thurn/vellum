@@ -428,6 +428,7 @@ impl Ctx {
             | Governed::CastNamed(_)
             | Governed::CastFromZone { .. }
             | Governed::PlayFromZone { .. }
+            | Governed::Enter(_)
             | Governed::EnterFromZone { .. }
             | Governed::TakeStep(_)
             | Governed::TakePhase(_)

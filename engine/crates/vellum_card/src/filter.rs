@@ -701,6 +701,9 @@ pub enum Filter {
     /// or last was: "that isn't the target of an ability from another creature named Goblin Artisans".
     /// [Rules](identity_docs#targetedbyabilityof).
     TargetedByAbilityOf(&'static Filter),
+    /// "The last card you drew this turn", while it has stayed in its owner's hand.
+    /// [Rules](identity_docs#lastcarddrawnthisturn).
+    LastCardDrawnThisTurn,
     /// "With a name originally printed in the Homelands expansion" ([`crate::SetCode`], CR 201.2).
     NameFirstPrintedIn(&'static crate::SetCode),
     /// Could be every target of this spell or ability: "that spell could target" (see CR 707.10c).

@@ -48,26 +48,39 @@ counter_kinds!(vocabulary);
 
 // The catalog stays alphabetical for lookups and oracle exports. A position hash numbers the
 // kinds as they were before ember and the "hexproof from" kinds joined, then ember, then
-// those, so adding them changed no hash of a game with energy, ice or stun counters.
+// those, then "+0/+2" and "+2/+0", so adding them changed no hash of a game with energy, ice or
+// stun counters.
 impl std::hash::Hash for CounterKind {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        const FIRST: u8 = CounterKind::HexproofFromActivatedAndTriggeredAbilities as u8;
-        const LAST: u8 = CounterKind::HexproofFromWhite as u8;
+        // The place a kind had before the two kinds numbered last joined.
+        const fn place(kind: CounterKind) -> u8 {
+            let index = kind as u8;
+            index
+                - (index > CounterKind::PlusZeroPlusTwo as u8) as u8
+                - (index > CounterKind::PlusTwoPlusZero as u8) as u8
+        }
+        const FIRST: u8 = place(CounterKind::HexproofFromActivatedAndTriggeredAbilities);
+        const LAST: u8 = place(CounterKind::HexproofFromWhite);
         const HEXPROOF_FROM: u8 = LAST - FIRST + 1;
         // Ember's number: the last of the kinds that are not "hexproof from".
         #[allow(
             clippy::cast_possible_truncation,
             reason = "`repr(u8)` numbers every kind, so the last place fits"
         )]
-        const EMBER: u8 = (CounterKind::ALL.len() - 1) as u8 - HEXPROOF_FROM;
-        let index = *self as u8;
-        let number = if *self == Self::Ember {
+        const KINDS: u8 = (CounterKind::ALL.len() - 2) as u8;
+        const EMBER: u8 = KINDS - 1 - HEXPROOF_FROM;
+        let index = place(*self);
+        let number = if *self == Self::PlusZeroPlusTwo {
+            KINDS
+        } else if *self == Self::PlusTwoPlusZero {
+            KINDS + 1
+        } else if *self == Self::Ember {
             EMBER
         } else if (FIRST..=LAST).contains(&index) {
             EMBER + 1 + (index - FIRST)
         } else {
             let skipped = if index > LAST { HEXPROOF_FROM } else { 0 };
-            index - skipped - u8::from(index > Self::Ember as u8)
+            index - skipped - u8::from(index > place(Self::Ember))
         };
         state.write_u8(number);
     }

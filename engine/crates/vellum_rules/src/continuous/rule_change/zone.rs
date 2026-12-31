@@ -5,11 +5,15 @@ use vellum_card::{Governed, PermitStatus, RuleChange};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Face, FaceIx, Words};
+use crate::continuous::layers;
 use crate::filter::Evaluate;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Entry;
 use crate::state::{Permitted, RuleKind, Rules, State, Zone, ZoneKey};
 use crate::table::GameTable;
+use vellum_kernel::query::Copiable;
 
 use super::{accepts_through, any_accepts, permissions};
 use crate::casting::land::face::only_prohibited_names;
@@ -205,7 +209,56 @@ fn prohibits_enter_from_zone<L: Layout>(
     controller: Option<Seat>,
 ) -> bool {
     let kind = t.rules_of(RuleKind::CantEnterFromZone);
-    !kind.is_empty() && enter_from_zone(s, t, kind, slot, from, controller)
+    let entry = Entry {
+        controller,
+        ..Entry::default()
+    };
+    !kind.is_empty()
+        && (enter_from_zone(s, t, kind, slot, from, controller)
+            || cant_enter(s, t, kind, slot, entry, None).unwrap_or(false))
+}
+
+/// Whether the object in `slot`, about to enter as `entry` says and as a copy of `copied`, can't enter
+/// the battlefield as that ([`Governed::Enter`]): "Lands can't enter the battlefield."
+#[cold]
+#[inline(never)]
+pub(crate) fn prohibits_copy<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Copiable<L>,
+) -> Result<bool, Full> {
+    let kind = t.rules_of(RuleKind::CantEnterFromZone);
+    cant_enter(s, t, kind, slot, entry, Some(copied))
+}
+
+/// Whether a rule change in force stops the object in `slot` from entering at all, from whatever zone
+/// or as a token ([`Governed::Enter`]). The object is read as it would exist on the battlefield (see
+/// CR 614.12), so a land card that would enter face down, as a creature, may.
+#[cold]
+#[inline(never)]
+fn cant_enter<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    kind: Rules,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<bool, Full> {
+    let Some(player) = entry.controller.or_else(|| s.object(slot).owner()) else {
+        return Ok(false);
+    };
+    for id in s.rules_for(player).common(kind).iter() {
+        let Governed::Enter(objects) = t.rule(id).what else {
+            continue;
+        };
+        let accepts = |state: &State<L>| objects.matches(state, t, slot, player, &Words::NONE);
+        if layers::entered(s, t, slot, entry, copied, accepts)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Read the card's characteristics before applying its own enters replacement effects.
@@ -233,6 +286,14 @@ fn entry_move<L: Layout>(
     controller: Option<Seat>,
     face: FaceIx,
 ) -> bool {
+    let entry = Entry {
+        controller,
+        face,
+        ..Entry::default()
+    };
+    if cant_enter(s, t, kind, slot, entry, None).unwrap_or(false) {
+        return true;
+    }
     let prohibited = |state: &State<L>| enter_from_zone(state, t, kind, slot, from, controller);
     if face.is_face_down() {
         s.read_as_face_down(slot, face, prohibited)

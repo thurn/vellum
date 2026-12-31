@@ -434,6 +434,7 @@ impl Evaluate for Filter {
             | Filter::CouldBeTargetedBy(_)
             | Filter::PaidWithManaFrom(_)
             | Filter::SpellCastOrdinalThisTurn(_)
+            | Filter::LastCardDrawnThisTurn
             | Filter::TargetedByAbilityOf(_)
             | Filter::EnchantableByAll(_)
             | Filter::CouldEnchant(_)

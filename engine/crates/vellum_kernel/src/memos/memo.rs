@@ -458,11 +458,6 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
     SoleTarget(Link<L>),
-    /// This instant or sorcery spell targets the object the link names, one memo for each.
-    /// Written as the spell starts to resolve, for its stack entry is gone by the time it deals
-    /// damage, only in a game with a card that asks
-    /// ([`crate::Capability::ReadsResolvingTargets`]), and ended as it leaves the stack.
-    ResolvingTarget(Link<L>),
     /// This card in exile was exiled to pay the cost of a craft ability (see CR 702.167c),
     /// beside the [`Memo::ExiledWith`] that names the permanent.
     CraftMaterial,
@@ -829,4 +824,23 @@ pub enum Memo<L: Layout = Small> {
     /// effect that exiled it noted ([`vellum_card::Bring::ExileNoting`]). One memo for each kind. It
     /// ends as the card leaves exile (see CR 400.7), and is written only by that instruction.
     NotedCounters(vellum_card::CounterKind, L::Count),
+    /// This card in a hand is the last one its owner drew this turn
+    /// ([`vellum_card::Filter::LastCardDrawnThisTurn`]). A later draw ends it, and so do cleanup
+    /// and the card's leaving the hand. Written only with [`crate::Capability::ReadsLastDrawn`].
+    LastDrawn,
+    /// The player who put this permanent onto the battlefield still has to sacrifice this many
+    /// permanents for it, each one that the [`vellum_card::Rewrite::ThenSacrifice`] of this card
+    /// accepts. It lasts until the instruction that put the permanent there is done
+    /// ([`State::take_owed_sacrifices`]). Written only with [`crate::Capability::OwesSacrifices`].
+    OwesSacrifice(L::Card, L::Count),
+    /// The cost of an ability of the object the link names sacrificed this card and that object
+    /// together, so the ability finds the card in its graveyard
+    /// ([`vellum_card::Objects::Paid`]). The object's own card remembers it too. It ends as the
+    /// card leaves the graveyard or at cleanup.
+    SacrificedWith(Link<L>),
+    /// This instant or sorcery spell targets the object the link names, one memo for each.
+    /// Written as the spell starts to resolve, for its stack entry is gone by the time it deals
+    /// damage, only in a game with a card that asks
+    /// ([`crate::Capability::ReadsResolvingTargets`]), and ended as it leaves the stack.
+    ResolvingTarget(Link<L>),
 }

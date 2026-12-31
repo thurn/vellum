@@ -256,6 +256,10 @@ impl Ability {
             ) => {
                 filter.walk(visit);
             }
+            Some(Replaced::EntersFor { objects, players }) => {
+                objects.walk(visit);
+                players.walk(visit);
+            }
             // The subtype is one the game numbers, as one a filter names is.
             Some(Replaced::TokensOfSubtype { players, subtype }) => {
                 players.walk(visit);
@@ -378,7 +382,8 @@ impl Ability {
                 | Rewrite::MayAttachTo(filter)
                 | Rewrite::FirstTokensAsChosenCopies(filter)
                 | Rewrite::EntersTappedUnlessRevealOrControl(filter)
-                | Rewrite::EntersTappedUnlessReveal(filter) => filter.walk(visit),
+                | Rewrite::EntersTappedUnlessReveal(filter)
+                | Rewrite::ThenSacrifice(filter) => filter.walk(visit),
                 Rewrite::PutCounterOnControlled { among, kind } => {
                     among.walk(visit);
                     visit(Node::PlacedCounter(*kind));
@@ -432,6 +437,12 @@ impl Ability {
                 // "Put it onto the battlefield with two +1/+1 counters on it instead".
                 | Rewrite::ToZoneWithCounters(Zone::Battlefield, kind, _) => {
                     visit(Node::PlacedCounter(*kind));
+                }
+                Rewrite::EntersWithChosenCounters { kinds, count } => {
+                    for &kind in *kinds {
+                        visit(Node::PlacedCounter(kind));
+                    }
+                    count.walk(visit);
                 }
                 Rewrite::Sunburst => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));

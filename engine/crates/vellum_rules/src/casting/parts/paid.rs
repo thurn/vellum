@@ -96,18 +96,20 @@ pub(in crate::casting) fn casualty_x<L: Layout>(
     L::Count::try_from_u64(u64::try_from(power).unwrap_or(0)).ok_or_else(Full::here)
 }
 
-/// Whether the spell that `entry` is asks for the total power of what its additional cost sacrificed
-/// ([`PaidAmount::TotalPowerPaid`]), rather than for how many permanents that was. The card table allows
+/// Whether the spell or activated ability that `entry` is asks for the total power of what its cost
+/// sacrificed ([`PaidAmount::TotalPowerPaid`]), rather than for how many permanents that was. The card table allows
 /// only one of the two (`vellum_kernel`'s `payable`).
 #[cold]
 #[inline(never)]
 #[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 pub(super) fn reads_total_power<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {
-    let StackItem::Spell { card, face, .. } = entry.item else {
-        return false;
+    let abilities = match entry.item {
+        StackItem::Spell { card, face, .. } => t.def(card).face(face).abilities,
+        StackItem::Activated { .. } => entry.ability_in(t).map_or(&[][..], core::slice::from_ref),
+        StackItem::Triggered { .. } => return false,
     };
     let mut reads = false;
-    for ability in t.def(card).face(face).abilities {
+    for ability in abilities {
         ability.walk(&mut |node| {
             reads |= matches!(node, Node::Amount(Amount::Paid(PaidAmount::TotalPowerPaid)));
         });

@@ -48,6 +48,7 @@ impl Filter {
             | Filter::HasDealtDamage
             | Filter::HasDealtCombatDamage
             | Filter::DealtDamageAsSourceThisTurn
+            | Filter::LastCardDrawnThisTurn
             | Filter::DealtCombatDamageToYouThisTurn
             | Filter::AttackedYouThisTurn
             | Filter::DealtDamageToYouThisTurn

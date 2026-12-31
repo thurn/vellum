@@ -26024,5 +26024,16 @@
       "stickered"
     ],
     "order": "sticker, exile, activate -> exile, activate"
+  },
+  "Sword of the Ages": {
+    "reason": "wording",
+    "note": "The renderer says the damage is equal to the total power where Oracle calls that X, and says \"other creatures\" of a sacrifice that names this artifact too. Only the player who pays can sacrifice what they control.",
+    "missing": [
+      "control",
+      "you"
+    ],
+    "extra": [
+      "other"
+    ]
   }
 }

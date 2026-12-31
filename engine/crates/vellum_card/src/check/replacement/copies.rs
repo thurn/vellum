@@ -180,6 +180,9 @@ pub(super) const fn damaged_by_this(replaces: Replaced) -> Checked {
         | Replaced::EntersNotCastFromHand(filter)
         | Replaced::EntersPlayed(filter)
         | Replaced::EntersFromExile(filter)
+        | Replaced::EntersFor {
+            objects: filter, ..
+        }
         | Replaced::Counters {
             objects: filter, ..
         }

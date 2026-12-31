@@ -556,6 +556,12 @@ impl Ctx {
                 self.this
             ),
             CostPart::Chosen(..) if let Some(words) = evidence_words(part) => words,
+            // The filter names one card, so no count or article goes before it.
+            CostPart::Chosen(CostAction::Discard, chosen)
+                if chosen.filter == crate::Filter::LastCardDrawnThisTurn =>
+            {
+                "discard the last card you drew this turn".to_owned()
+            }
             CostPart::Chosen(action, chosen) => return self.chosen(action, chosen),
             CostPart::Materials(chosen) => return self.materials(chosen),
             CostPart::Choose(objects) => return self.chooses(*objects),

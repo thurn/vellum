@@ -550,4 +550,16 @@ pub enum Rewrite {
     /// Before you planeswalk, put one of the top two planar cards on the bottom and keep one on
     /// top (CR 701.31a, CR 901.3).
     OrderPlanarTopTwo,
+    /// "For each creature card exiled this way, this creature enters with a +2/+0, +1/+1, or +0/+2
+    /// counter on it": this many counters, each of a kind its controller chooses from `kinds`, the
+    /// same kind as often as they like ([`Replacement::enters_with_chosen_counters`]). They choose
+    /// once the cost to enter is paid.
+    EntersWithChosenCounters {
+        kinds: &'static [CounterKind],
+        count: &'static Amount,
+    },
+    /// "Instead puts that land onto the battlefield then sacrifices a land of their choice": the
+    /// player who put it there sacrifices a permanent this filter accepts, once for each permanent
+    /// put ([`Replacement::entering_costs_sacrifice`]).
+    ThenSacrifice(&'static Filter),
 }

@@ -519,6 +519,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::EntersAsForm(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::SacrificeAllFirst(_)
+            | Rewrite::ThenSacrifice(_)
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent
@@ -650,6 +651,8 @@ pub(super) fn entering<L: Layout>(
             // Read as the counters alone, above.
             | Rewrite::EntersWithCountersAnd(..)
             | Rewrite::EntersWithCountersAndAbility(..)
+            // Chosen after its cost to enter is paid ([`super::with_chosen_counters`]).
+            | Rewrite::EntersWithChosenCounters { .. }
             // What other permanents enter with: [`others`] reads it.
             | Rewrite::EntersTappedAndAttacking
             | Rewrite::EntersWithCountersAs(..)

@@ -319,6 +319,7 @@ pub enum Governed {
         objects: Filter,
         from: ZoneSet,
     },
+    Enter(Filter),
     AttacksPlayerIfAble(Objects),
     AttackHighestLifeOpponent,
     AttacksPermanentIfAble(Objects, Objects),

@@ -71,11 +71,13 @@ impl<L: Layout> Memo<L> {
             | Memo::Prepared(_)
             | Memo::CastFromGraveyard(_)
             | Memo::ControlledBy(_)
+            | Memo::OwesSacrifice(..)
             | Memo::PutOntoBattlefieldBy(_)
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
             | Memo::CrewedByKinds(_)
+            | Memo::SacrificedWith(_)
             | Memo::BuriedWith(_)
             | Memo::Mounted(_)
             | Memo::Crewed(_)
@@ -102,6 +104,7 @@ impl<L: Layout> Memo<L> {
             | Memo::NumberForSpell(_)
             | Memo::ConvokedBy(_)
             | Memo::EmergeToughness(_)
+            | Memo::LastDrawn
             | Memo::Drawn
             | Memo::CostAttackedPlayer(_)
             | Memo::CostAttackedPlaneswalker(_)
