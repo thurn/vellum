@@ -41,6 +41,7 @@ impl<L: Layout> Payload<L> {
                 | ShieldFilter::SourceDealsTo(_)
                 | ShieldFilter::SourceDealsToPlayer(_)
                 | ShieldFilter::ByObject(_)
+                | ShieldFilter::InCombatWith(..)
                 | ShieldFilter::Follows(_) => AS_PRINTED,
             },
             Payload::Layer(_)

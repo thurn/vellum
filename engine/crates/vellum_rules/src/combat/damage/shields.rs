@@ -6,8 +6,8 @@
 //! Implements: CR 609.7a, CR 615.3
 
 use vellum_card::{
-    AbilityIx, ChosenKind, Effect, Filter, Follow, Objects, Players, PreventSide, Prevention,
-    Recipients, SpecIx, Zone,
+    AbilityIx, ChosenKind, CombatSide, Effect, Filter, Follow, Objects, Players, PreventSide, Prevention,
+    Recipients, SpecIx, Types, Zone,
 };
 
 use crate::bitboard::Bitboard;
@@ -290,6 +290,11 @@ pub(crate) fn prevent_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     if limit == ShieldLimit::All && chosen.is_none() {
+        if side == PreventSide::By
+            && let Some((block_side, of)) = in_combat_with_target(objects)
+        {
+            return in_combat_shield(run, objects, (block_side, of), shield);
+        }
         let source = run.resolution().entry.object();
         let filter = match (objects, source) {
             (Objects::Other(_), Some(object)) => {
@@ -548,6 +553,53 @@ fn shield_you<L: Layout>(run: &mut Run<'_, '_, L>, shield: Shield<L>) -> Result<
     let effect = Continuous::Prevent(Subject::Player(resolution.controller()), shield);
     continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
     Ok(Outcome::NOTHING)
+}
+
+/// The side and the target of "creatures blocking it" or "creatures it's blocking", where "it" is a
+/// target: the permanents, or the creatures, that are on that side of a block with it.
+fn in_combat_with_target(objects: Objects) -> Option<(CombatSide, Objects)> {
+    let Objects::All {
+        zone: Zone::Battlefield,
+        filter,
+    } = objects
+    else {
+        return None;
+    };
+    let filter = match filter {
+        Filter::All([Filter::Types(types), filter]) if *types == Types::CREATURE => *filter,
+        filter => filter,
+    };
+    match filter {
+        Filter::InCombatWith(side, of @ Objects::Target(_)) => Some((side, *of)),
+        _ => None,
+    }
+}
+
+/// "Prevent all damage that would be dealt this turn by [...] each creature blocking it": one
+/// shield for the controller ([`ShieldFilter::InCombatWith`]), which keeps the target, since the
+/// spell's targets can't be read once it has left the stack. It reads the blocks as damage would
+/// be dealt (see CR 611.2c), so it covers a creature that blocks after it began. The outcome is
+/// the permanents it covers now.
+#[cold]
+#[inline(never)]
+fn in_combat_shield<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    (side, of): (CombatSide, Objects),
+    shield: Shield<L>,
+) -> Result<Outcome<L>, Stop> {
+    let Some(slot) = run.scene().objects(of).sole() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let filter = ShieldFilter::InCombatWith(side, run.state().object_ref(slot));
+    let you = run.resolution().controller();
+    let (game, resolution) = run.resolving();
+    let effect = Continuous::Prevent(Subject::Player(you), Shield { filter, ..shield });
+    continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+    Ok(Outcome::acted_on(
+        run.state(),
+        run.permanents(objects).slots(),
+    ))
 }
 
 /// Starts one shield for all damage to or by the permanents `objects` names by a filter, which is
