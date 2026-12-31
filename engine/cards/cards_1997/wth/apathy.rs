@@ -10,21 +10,21 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Apathy
-    .abilities(&[
+pub static CARD: CardDef = Printed::Apathy.abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
         Ability::rule_change(&RuleChange {
             players: Players::You,
             what: Governed::UntapInUntapStep(Objects::AttachedTo),
             when: When::Never,
         }),
+        Ability::triggered(&Trigger::step(
+            TurnStep::Upkeep,
+            controller_of(Objects::AttachedTo),
+        ))
+        .effect(&sequence(&[
+            may(that_player(), &discard_at_random(that_player(), Amount::Fixed(1))),
+            if_then(Condition::Did, &Effect::Untap(Objects::AttachedTo)),
+        ])),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
