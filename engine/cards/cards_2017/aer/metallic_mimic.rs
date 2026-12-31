@@ -227,5 +227,27 @@ pub mod scenarios {
                 toughness: 3,
             }),
         ]),
+Scenario::new("Hardened Scales adds to the counters of a creature Vigor Mortis returns beside Metallic Mimic").interaction(&[Card::SilvercoatLion, Card::HardenedScales, Card::VigorMortis])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::HardenedScales, Card::Forest, Card::Forest, Card::Swamp, Card::Swamp])
+    .hand(P0, &[Card::MetallicMimic, Card::VigorMortis])
+    .graveyard(P0, &[Card::SilvercoatLion])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::MetallicMimic),
+        Action::answer(P0, DecisionKind::ChooseObject, Pick::Named { name: "Cat" }),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::cast(P0, Card::VigorMortis),
+        Action::pass(P0),
+        Action::AdvanceTo { turn: 3, step: TurnStep::BeginningOfCombat },
+        Action::assert(Assertion::Controls { player: P0, card: Card::MetallicMimic, count: 1 }),
+        Action::assert(Assertion::Controls { player: P0, card: Card::SilvercoatLion, count: 1 }),
+        Action::assert(Assertion::Counters { player: P0, card: Card::SilvercoatLion, kind: CounterKind::PlusOne, count: 3 }),
+        Action::assert(Assertion::Pt { player: P0, card: Card::SilvercoatLion, token: false, power: 5, toughness: 5 }),
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(Card::VigorMortis), count: 1 }),
+    ]),
     ];
 }

@@ -257,6 +257,12 @@
     "hash": "99a8f7a09411",
     "unsupported": "unsupported: helper method"
   },
+  "cards/replacement/DrawEffectsTest.java::testRiverSong": {
+    "hash": "04b478d8a460",
+    "scenario": [
+      "River Song draws Radical Idea's card from the bottom of the library"
+    ]
+  },
   "cards/replacement/DrawEffectsTest.java::testRiverSongExtended": {
     "hash": "6ecbee255cbe",
     "unsupported": "unmatched_ability: Sacrifice"
@@ -489,6 +495,12 @@
       "Pulmonic Sliver lets a destroyed Sliver go to the top of its owner's library"
     ]
   },
+  "cards/replacement/RegenerateTest.java::test_Attached_Blinked": {
+    "hash": "f08ad3b362b6",
+    "scenario": [
+      "Regeneration's shields do not follow a creature Cloudshift returns"
+    ]
+  },
   "cards/replacement/RegenerateTest.java::test_Attached_Moved": {
     "hash": "3193cc9449b0",
     "harness": "XMage asks which of two identical regeneration shields applies; Vellum does not ask between identical effects, so the answer is unused (see CR 616.1)"
@@ -535,12 +547,22 @@
     "hash": "325147335d94",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/replacement/SanctifierEnVecTest.java::testReplacementEffect": {
+    "hash": "86ea3ef9a051",
+    "scenario": [
+      "Sanctifier en-Vec exiles black and red cards that would reach a graveyard"
+    ]
+  },
   "cards/replacement/SanctifierEnVecTest.java::testReplacementWithPaintersServant": {
     "hash": "b8b24ae2010a",
     "unsupported": "unanswered: ChooseObject"
   },
   "cards/replacement/ScorchingLavaTest.java::testTargetGetExiled": {
     "hash": "dbef047f7365",
+    "passes": true
+  },
+  "cards/replacement/ShieldCounterTest.java::testCombatDamage": {
+    "hash": "81b55d585d72",
     "passes": true
   },
   "cards/replacement/ShieldCounterTest.java::testDamagePrevention": {
@@ -552,6 +574,10 @@
     "scenario": [
       "A shield counter saves Disciplined Duelist from Murder"
     ]
+  },
+  "cards/replacement/ShieldCounterTest.java::testNoncombatDamage": {
+    "hash": "74770d309fda",
+    "passes": true
   },
   "cards/replacement/SigardaHostOfHeronsTest.java::testCard": {
     "hash": "5c5fedb43d4b",
@@ -566,6 +592,12 @@
   "cards/replacement/SigardaHostOfHeronsTest.java::testUseWithMercilessExecutioner": {
     "hash": "c1d1d5ccd09b",
     "unsupported": "unanswered: YesNo"
+  },
+  "cards/replacement/SkullbriarTest.java::testHumilityAndSkullbriarCloudshift": {
+    "hash": "bf75f1d96678",
+    "scenario": [
+      "Skullbriar under Humility loses its counters when Cloudshift moves it"
+    ]
   },
   "cards/replacement/SkullbriarTest.java::testSkullbriarCloudshift": {
     "hash": "bee777662f4c",
@@ -687,6 +719,12 @@
       "Progenitus under Humility goes to the graveyard when sacrificed"
     ]
   },
+  "cards/replacement/ZoneChangeReplacementTest.java::testPermanentNewInstanceAndKumano": {
+    "hash": "ed926a066e3d",
+    "scenario": [
+      "A creature that left and returned is no longer one Kumano's Pupils damaged"
+    ]
+  },
   "cards/replacement/ZoneChangeReplacementTest.java::testWhipOfErebos": {
     "hash": "db9ca5f8392b",
     "scenario": [
@@ -805,6 +843,12 @@
       "Hardened Scales adds to the counter Metallic Mimic gives an entering Construct"
     ]
   },
+  "cards/replacement/entersBattlefield/HardenedScaleTest.java::testWithVigorMortis": {
+    "hash": "69619ffa1cd4",
+    "scenario": [
+      "Hardened Scales adds to the counters of a creature Vigor Mortis returns beside Metallic Mimic"
+    ]
+  },
   "cards/replacement/entersBattlefield/KjeldoranOutpostTest.java::testNoPlainsAvailable": {
     "hash": "669c21be56ac",
     "passes": true
@@ -892,6 +936,10 @@
     "scenario": [
       "Deflecting Palm prevents a bolt and deals its damage to the bolt's controller"
     ]
+  },
+  "cards/replacement/prevent/DeflectingPalmTest.java::testPreventDamageFromSpell": {
+    "hash": "aa63865c20c3",
+    "passes": true
   },
   "cards/replacement/prevent/DeflectingPalmTest.java::testPreventDamageWithDromokasCommand": {
     "hash": "874dff6b5a42",

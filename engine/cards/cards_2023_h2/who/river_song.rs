@@ -96,5 +96,48 @@ pub mod scenarios {
                 THEM.pt(RIVER, 3, 3),
                 ME.life(17),
             ]),
+        Scenario::new("River Song draws Radical Idea's card from the bottom of the library")
+            .interaction(&[
+                Card::HealingSalve,
+                Card::GiantGrowth,
+                Card::Shock,
+                Card::RadicalIdea,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Island, Card::Island, Card::RiverSong])
+            .hand(P0, &[Card::RadicalIdea])
+            .library(P0, &[Card::Shock, Card::GiantGrowth, Card::HealingSalve])
+            .actions(&[
+                Action::cast(P0, Card::RadicalIdea),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::RadicalIdea),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: Some(Card::HealingSalve),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Library,
+                    card: Some(Card::Shock),
+                    count: 1,
+                }),
+            ]),
     ];
 }
