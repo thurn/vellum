@@ -145,6 +145,49 @@ const SHARING: &[Scenario] = &[
             advance_to(1, TurnStep::EndOfCombat),
             THEM.life(14),
         ]),
+    // The changeling is chosen first, so it is no longer among the creatures left to choose. Each
+    // of the two with a type no card names still shares that type with it.
+    Scenario::new("A changeling chosen first leaves a type no card names to choose")
+        .interaction(&[SELECTION, COLOSSUS])
+        .battlefield(
+            P0,
+            &[
+                TUNNEL,
+                SELECTION,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                BEARS,
+                WATCHWOLF,
+                COLOSSUS,
+            ],
+        )
+        .battlefield(P1, &[WATCHWOLF])
+        .actions(&[
+            ME.activates(SELECTION, 0),
+            ME.targets(BEARS),
+            Resolve,
+            ME.chooses_named("Another creature type"),
+            ME.activates(SELECTION, 0),
+            ME.targets(WATCHWOLF),
+            Resolve,
+            ME.chooses_named("Another creature type"),
+            ME.activates(TUNNEL, 2),
+            ME.targets(COLOSSUS),
+            ME.deciding(DecisionKind::Target, 2),
+            ME.targets(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(BEARS),
+            ME.attacks_with(COLOSSUS),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::EndOfCombat),
+            THEM.life(14),
+        ]),
     Scenario::new("Two creatures that each have a type no card names share none")
         .interaction(&[SELECTION])
         .battlefield(
