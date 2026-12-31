@@ -41,7 +41,6 @@ pub mod scenarios {
         THEM.targets(Card::AbyssalHunter),
         Resolve,
         ME.has(Zone::Hand, Card::AbyssalHunter, 1),
-        Resolve,
         THEM.has(Zone::Graveyard, Prop::Flier, 1),
     ])];
 }
