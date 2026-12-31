@@ -314,6 +314,7 @@ pub(super) fn delve_most<L: Layout>(
             | CostPart::OpponentGainsLife(_)
             | CostPart::EachOtherPlayerGainsLife(_)
             | CostPart::TargetOpponentDraws(_)
+            | CostPart::ManaCostOf(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)

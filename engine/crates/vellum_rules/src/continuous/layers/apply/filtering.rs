@@ -17,9 +17,9 @@ use crate::table::GameTable;
 
 mod counts;
 pub(super) use counts::{
-    count_attached, count_counters, count_kin, count_named_as_exiled, count_namesakes,
-    count_others, count_others_counters, count_permanents, devotion, greatest_mana_value,
-    most_common_colors, party,
+    chosen_color_most_common, count_attached, count_by_hosts_attack, count_counters, count_kin,
+    count_named_as_exiled, count_namesakes, count_others, count_others_counters, count_permanents,
+    devotion, greatest_mana_value, most_common_colors, party,
 };
 
 /// The player the permanent with the ability chose, if it has chosen one.

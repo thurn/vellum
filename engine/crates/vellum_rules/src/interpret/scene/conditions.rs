@@ -618,6 +618,8 @@ impl<L: Layout> Scene<'_, L> {
             Condition::StartingDeckAtLeast(n) => {
                 self.s.starting_deck_len(self.t, self.you()) >= usize::from(n)
             }
+            Condition::ChosenColorMostCommon => (self.subject.of.source)
+                .is_some_and(|source| self.s.chosen_color_most_common(self.t, source)),
             // See CR 105.2: a permanent of several colors counts for each.
             Condition::MostCommonColor(color) => {
                 self.s.most_common_colors(self.t).intersects(color)

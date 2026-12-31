@@ -562,7 +562,10 @@ impl Scope<'_> {
                 otherwise,
             } => both(
                 self.condition(condition),
-                both(self.amount(then), self.amount(otherwise)),
+                both(
+                    self.while_host_attacks(condition).amount(then),
+                    self.amount(otherwise),
+                ),
             ),
             // Read from the last known information once a permanent that is the source has left
             // (see CR 608.2h), as "return it to its owner's hand. If you do, create ... equal to

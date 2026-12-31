@@ -325,6 +325,7 @@ impl Ctx {
                 modification,
                 Modification::Grant(_)
                     | Modification::AddKeywords(_)
+                    | Modification::SnowLandwalkOfChosenType
                     | Modification::HexproofFromChosenColor
             );
             match said_part {
@@ -419,6 +420,7 @@ impl Ctx {
                 | Modification::SwitchPt
                 | Modification::AddProtection(_)
                 | Modification::GrantEscape
+                | Modification::SnowLandwalkOfChosenType
                 | Modification::HexproofFromChosenColor
                 | Modification::ColorOfManaProduced
                 | Modification::HexproofFromOwnColors
@@ -708,6 +710,14 @@ impl Ctx {
                     verb("gains", "gain"),
                     hexproof_from_color(modification)
                 )
+            }
+            // "Gains landwalk of the chosen type", of the land type the resolution chose before.
+            Modification::Chosen {
+                kind: crate::ChosenKind::LandType,
+                ..
+            } => format!("{} landwalk of the chosen type", verb("gains", "gain")),
+            Modification::SnowLandwalkOfChosenType => {
+                format!("{} snow landwalk of the chosen type", verb("gains", "gain"))
             }
             Modification::Chosen { kind, set } => {
                 let earlier = self.chose == Some(kind);

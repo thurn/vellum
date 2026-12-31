@@ -17,6 +17,15 @@ pub(super) fn check(a: &Ability) -> Result<(), Unpayable> {
     if a.cost().is_paid_card_mana_cost() && !pays_for_paid_card(a) {
         return Err(Unpayable::Part(CostPart::PaidCardManaCost));
     }
+    // The stack entry keeps the creature where it would keep an object that another part chose.
+    if let Some(of) = a.cost().mana_cost_of()
+        && (*of != vellum_card::Objects::AttachedTo
+            || a.kind() != AbilityKind::Activated
+            || !a.cost().mana.is_zero()
+            || a.cost().parts().len() != 1)
+    {
+        return Err(Unpayable::Part(CostPart::ManaCostOf(of)));
+    }
     if let Some(part) = refused_for_an_opponent(a) {
         return Err(Unpayable::Part(part));
     }

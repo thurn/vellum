@@ -73,6 +73,7 @@ pub(super) fn ability_payable<L: Layout>(
         | CostPart::OpponentGainsLife(_)
         | CostPart::EachOtherPlayerGainsLife(_)
         | CostPart::TargetOpponentDraws(_)
+        | CostPart::ManaCostOf(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
@@ -207,6 +208,7 @@ pub(super) fn player_resources_payable<L: Layout>(
         | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::ManaCostOf(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::ManaForOthersInGraveyard(_)

@@ -232,6 +232,7 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::ManaCostOf(_)
         | CostPart::PaidCardManaCost
         | CostPart::DiscardHand
         | CostPart::RevealHand

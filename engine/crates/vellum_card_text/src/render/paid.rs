@@ -11,7 +11,7 @@ mod noun;
 use crate::characteristics::Types;
 use crate::continuous::Governed;
 use crate::cost::{CastingKind, CastingOption, CostAction, CostPart};
-use crate::effect::{Amount, Condition, Objects, PaidAmount};
+use crate::effect::{Amount, Condition, Objects, PaidAmount, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::trigger::{DealtTo, Subject, TriggerEvent};
@@ -743,6 +743,19 @@ impl Ctx {
     }
 }
 
+/// Whether the one player who may activate `ability` is the controller of the creature that its
+/// permanent enchants, whoever controls that permanent.
+pub(super) fn is_for_hosts_controller(ability: &crate::Ability) -> bool {
+    ability.is_for_any_player()
+        && matches!(
+            ability.condition(),
+            Some(Condition::Is(
+                Objects::AttachedTo,
+                Filter::Whose(Players::You)
+            ))
+        )
+}
+
 /// Which players may activate `ability`, where it is not its controller alone: " Any player may
 /// activate this ability." An ability for opponents alone says its timing in the same sentence, and
 /// one of a spell says that the spell, called `this`, must be on the stack.
@@ -756,7 +769,9 @@ pub(super) fn who_may_activate(ability: &crate::Ability, this: &str) -> Cow<'sta
             format!(" Activate {where_}.")
         });
     }
-    Cow::Borrowed(if ability.is_for_any_player() {
+    Cow::Borrowed(if is_for_hosts_controller(ability) {
+        " Only the controller of the enchanted creature may activate this ability."
+    } else if ability.is_for_any_player() {
         " Any player may activate this ability."
     } else if ability.is_for_owner() {
         return Cow::Owned(format!(" Only {this}'s owner may activate this ability."));

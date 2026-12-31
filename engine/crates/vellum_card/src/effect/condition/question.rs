@@ -753,6 +753,13 @@ pub enum Condition {
     /// "That color is the most common color among all permanents or is tied for most common": a
     /// permanent counts once for each of its colors (see CR 105.2). No color is, with none colored.
     MostCommonColor(Colors),
+    /// "The chosen color is the most common color among nontoken permanents the chosen player
+    /// controls but isn't tied for most common": the color and the player are those that the
+    /// permanent with the ability chose as it entered, whoever controls it now. Each nontoken
+    /// permanent counts once for each of its colors (see CR 105.2), and a colorless one for none.
+    /// False for a tie, with no colored permanent there, and with no color or player chosen. Call
+    /// to Arms.
+    ChosenColorMostCommon,
     /// What dealt "you" damage this turn or this game ([`super::PlayerDamage`]).
     DamageHistory(super::PlayerDamage),
     /// "During the declare attackers step and only if you're attacking two or more opponents":

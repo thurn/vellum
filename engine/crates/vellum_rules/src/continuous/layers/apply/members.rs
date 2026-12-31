@@ -641,6 +641,10 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         })
     }
 
+    fn chosen_color_most_common(&self) -> bool {
+        filtering::chosen_color_most_common(self.s, self.at)
+    }
+
     fn most_common_colors(&self) -> vellum_card::Colors {
         filtering::most_common_colors(self.s)
     }

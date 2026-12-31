@@ -109,6 +109,20 @@ pub(super) fn defined<L: Layout>(
                 .expect("a layer changes a permanent on the battlefield");
             s.rows()[at].colors.0.count_ones() as usize
         }
+        // The toughness that the effects and counters of layer 7c before this one left the permanent
+        // (`super::super::own_toughness`). A negative one reads as 0 (see CR 107.1b).
+        Amount::Toughness(Objects::Those) => {
+            use vellum_kernel::Number as _;
+            let at = (s.battlefield_position(read_member(member)))
+                .expect("a layer changes a permanent on the battlefield");
+            usize::try_from(s.rows()[at].toughness.to_i64()).unwrap_or(0)
+        }
+        Amount::Difference(a, b) => {
+            defined(s, t, a, by, member)?.saturating_sub(defined(s, t, b, by, member)?)
+        }
+        ref sized if let Some(filters) = static_ability::host_attacking(sized) => {
+            super::filtering::count_by_hosts_attack(s, t, filters, by)
+        }
         // "For each time it has attacked this turn", of each permanent the ability affects.
         Amount::AttacksThisTurn(Objects::Those) => {
             use vellum_kernel::Number as _;
@@ -590,7 +604,6 @@ pub(super) fn defined<L: Layout>(
         | Amount::GreatestExiledThisTurn(_)
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::AsCast(_)
-        | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
         | Amount::DieResult
         | Amount::WereAttached(_)

@@ -205,7 +205,7 @@ impl<L: Layout> State<L> {
     }
 
     #[inline]
-    fn still_playing(&self, chosen: Option<ChosenValue<L>>) -> Option<Seat> {
+    pub(crate) fn still_playing(&self, chosen: Option<ChosenValue<L>>) -> Option<Seat> {
         let seat = chosen?.player()?;
         self.players().contains(seat).then_some(seat)
     }

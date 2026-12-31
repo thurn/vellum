@@ -5,11 +5,12 @@
 use vellum_card::mana::devotion_symbols;
 use vellum_card::{Colors, Types};
 use vellum_kernel::derive::Rederive;
-use vellum_kernel::query::{most_common_among, party_among, party_roles};
+use vellum_kernel::query::{is_most_common_alone, most_common_among, party_among, party_roles};
 use vellum_kernel::static_ability;
 
 use super::super::Reader;
 use super::passes;
+use crate::continuous::layers::player_rules::attacked_by;
 use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -51,6 +52,56 @@ pub(in crate::continuous::layers::apply) fn devotion<L: Layout>(
         }
     }
     total
+}
+
+/// Whether the color that the permanent at battlefield position `at` chose is more common than any
+/// other among the nontoken permanents that the player it chose controls, by the colors and
+/// controllers the layers so far left them (see CR 105.2).
+#[cold]
+#[inline(never)]
+pub(in crate::continuous::layers::apply) fn chosen_color_most_common<L: Layout>(
+    s: &Rederive<'_, L>,
+    at: usize,
+) -> bool {
+    let source = s.battlefield()[at];
+    let Some(player) = s.chosen_player(source) else {
+        return false;
+    };
+    let theirs = (s.battlefield().iter().zip(s.rows()))
+        .filter(|&(&slot, row)| row.controller == player && !s.object(slot).is_token());
+    is_most_common_alone(
+        s.chosen_color(source),
+        &mut theirs.map(|(_, row)| (row.colors, 1)),
+    )
+}
+
+/// The number of permanents that pass the first of `filters` and that defending player controls,
+/// while the permanent that the one with the ability is attached to is attacking, or else of those
+/// that pass the second and that its controller controls (see CR 508.5), by the controllers layer 2
+/// left. An attack and the end of one mark the results stale
+/// ([`vellum_kernel::static_ability::Inputs::ATTACKERS`]).
+#[cold]
+#[inline(never)]
+pub(in crate::continuous::layers::apply) fn count_by_hosts_attack<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    (attacking, otherwise): (Filter, Filter),
+    by: Reader,
+) -> usize {
+    let host = (by.at).and_then(|at| s.object(s.battlefield()[at]).attached_to());
+    let Some(host) = host else {
+        return 0;
+    };
+    let controller = |slot| (s.battlefield_position(slot)).map(|at| s.rows()[at].controller);
+    let (filter, player) = if s.object(host).is_attacking() {
+        (attacking, attacked_by(s, host, &controller))
+    } else {
+        (otherwise, controller(host))
+    };
+    (s.battlefield().iter().zip(s.rows()).enumerate())
+        .filter(|&(i, (_, row))| player == Some(row.controller) && passes(s, t, filter, i, by))
+        .map(|(_, (&slot, _))| usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX))
+        .fold(0, usize::saturating_add)
 }
 
 /// The most common color among all permanents by the colors the layers so far left each, with every

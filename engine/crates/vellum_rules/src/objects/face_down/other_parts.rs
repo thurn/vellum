@@ -68,6 +68,7 @@ pub(super) fn other_parts_payable<L: Layout>(
         | CostPart::OpponentGainsLife(_)
         | CostPart::EachOtherPlayerGainsLife(_)
         | CostPart::TargetOpponentDraws(_)
+        | CostPart::ManaCostOf(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         | CostPart::Granter(_)
@@ -141,6 +142,7 @@ pub(super) fn pay_other_parts<L: Layout>(
             | CostPart::OpponentGainsLife(_)
             | CostPart::EachOtherPlayerGainsLife(_)
             | CostPart::TargetOpponentDraws(_)
+            | CostPart::ManaCostOf(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)

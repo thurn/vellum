@@ -36,6 +36,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         // "As long as you've completed a dungeon": completing one marks the results stale.
         | Condition::CompletedDungeon(Players::You)
         // Counted among the permanents' colors as the layers so far left them.
+        | Condition::ChosenColorMostCommon
         | Condition::MostCommonColor(_)
         // "During extra turns", settled as the turn begins.
         | Condition::IsExtraTurn => true,

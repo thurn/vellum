@@ -281,6 +281,16 @@ pub enum CostPart {
     ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     PaidCardManaCost,
+    /// "Pay enchanted creature's mana cost": the mana cost of the one object named, with its
+    /// colored symbols, as the ability is activated. A copy has the mana cost it copied, and an
+    /// {X} is 0 (see CR 107.3g). An object with no mana cost, as most tokens have none, can't be
+    /// paid for, but one that costs {0} can ([CR 118.6]): "Some objects have no mana cost. This
+    /// represents an unpayable cost." What raises or lowers the costs of spells changes nothing
+    /// here. [`Cost::mana`] is empty beside it. It is a cost of an activated ability, and the object
+    /// is [`Objects::AttachedTo`]. Merseine.
+    ///
+    /// [CR 118.6]: https://yawgatog.com/resources/magic-rules/#R1186
+    ManaCostOf(&'static Objects),
     /// Generic mana equal to an amount that the text works out, as "{X}" is where "X is the mana
     /// value of the exiled card" ([CR 107.3c]): "The controller of that spell or ability doesn’t
     /// get to choose the value." So the player who activates it announces no X, and the amount is
@@ -433,6 +443,7 @@ impl Cost {
                 | CostPart::OpponentGainsLife(_)
                 | CostPart::EachOtherPlayerGainsLife(_)
                 | CostPart::TargetOpponentDraws(_)
+                | CostPart::ManaCostOf(_)
                 | CostPart::PaidCardManaCost
                 | CostPart::GenericMana(_)
                 | CostPart::Granter(_)
@@ -673,6 +684,7 @@ impl Cost {
             | CostPart::OpponentGainsLife(_)
             | CostPart::EachOtherPlayerGainsLife(_)
             | CostPart::TargetOpponentDraws(_)
+            | CostPart::ManaCostOf(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)

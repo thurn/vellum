@@ -16,6 +16,7 @@ impl Modification {
                 | Protection::ArtifactOrChosenColor
                 | Protection::From(crate::Filter::Chosen(ChosenKind::CardType)),
             )
+            | Modification::SnowLandwalkOfChosenType
             | Modification::HexproofFromChosenColor
             | Modification::Chosen { .. } = modifications[i]
             {

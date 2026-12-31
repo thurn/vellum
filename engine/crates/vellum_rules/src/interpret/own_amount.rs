@@ -379,6 +379,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::ChosenColorMostCommon
         | Condition::MostCommonColor(_)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)

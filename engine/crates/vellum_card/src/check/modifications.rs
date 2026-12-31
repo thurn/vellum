@@ -80,6 +80,18 @@ impl Scope<'_> {
                     ..
                 }
                 | Modification::HexproofFromChosenColor => Ok(()),
+                Modification::Chosen {
+                    kind: crate::ChosenKind::LandType,
+                    set: false,
+                } if self.face.grants.len() == crate::phrases::NONBASIC_LANDWALK_TYPES.len() => {
+                    Ok(())
+                }
+                Modification::SnowLandwalkOfChosenType
+                    if self.face.grants.len() == crate::phrases::SNOW_LANDWALKS.len() =>
+                {
+                    Ok(())
+                }
+                Modification::SnowLandwalkOfChosenType => Err(Malformed::Grant),
                 Modification::Chosen { .. } => Err(Malformed::ChosenColor),
                 Modification::ColorOfManaProduced => self.color_of_mana(),
                 // "This card's other abilities" are the face's grants, all but its last
@@ -418,6 +430,9 @@ impl Scope<'_> {
                 set: false,
             } if self.face.grants.len() == crate::phrases::NONBASIC_LANDWALK_TYPES.len() => Ok(()),
             Modification::Chosen { .. } => Err(Malformed::ChosenColor),
+            Modification::SnowLandwalkOfChosenType => Err(Malformed::NotYet(
+                "a static ability that gives snow landwalk of the type chosen as its permanent entered",
+            )),
             Modification::ColorOfManaProduced => Err(Malformed::NotYet(
                 "a static ability that reads the color of the mana an ability produced",
             )),

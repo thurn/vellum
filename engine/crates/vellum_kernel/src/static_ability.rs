@@ -44,7 +44,8 @@ mod results;
 mod unlocked_doors;
 mod while_attacking;
 use member::reads_member;
-pub use while_attacking::while_attacking;
+pub use member::reads_own_toughness;
+pub use while_attacking::{host_attacking, while_attacking};
 
 use affected::found_by_the_layers;
 pub use attached::{ATTACHED_TO_IT, attached_to_a, attached_to_it};

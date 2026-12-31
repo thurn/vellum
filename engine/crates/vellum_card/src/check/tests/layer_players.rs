@@ -72,6 +72,35 @@ fn only_a_bonus_to_the_attacker_counts_for_the_defending_player() {
     assert_eq!(checked(HOSTS), Err(Malformed::DefendingPlayer));
 }
 
+/// "If that creature is attacking, X is the number of snow lands defending player controls": only
+/// that amount of an Aura's bonus has a defending player.
+#[test]
+fn only_the_amount_while_the_host_attacks_counts_for_the_defending_player() {
+    const CONDITION: Condition = Condition::Is(Objects::AttachedTo, Filter::Attacking);
+    /// A static ability that gives the attached creature +X/+0 of one of two amounts.
+    macro_rules! bonus {
+        ($then:expr, $otherwise:expr) => {
+            &[Ability::static_ability(&LayerSpec {
+                affected: Objects::AttachedTo,
+                condition: None,
+                modifications: &[Modification::ModifyPtBy {
+                    power: &Amount::If {
+                        condition: &CONDITION,
+                        then: $then,
+                        otherwise: $otherwise,
+                    },
+                    toughness: &Amount::Fixed(0),
+                    signs: crate::continuous::PtSigns::Plus,
+                }],
+            })]
+        };
+    }
+    const ATTACKING: &[Ability] = bonus!(&THEIRS, &Amount::Fixed(1));
+    const NOT: &[Ability] = bonus!(&Amount::Fixed(1), &THEIRS);
+    assert_eq!(checked(ATTACKING), Ok(()));
+    assert_eq!(checked(NOT), Err(Malformed::DefendingPlayer));
+}
+
 /// A token is created as the copy, so it had no color to keep.
 #[test]
 fn a_created_copy_keeps_no_color() {

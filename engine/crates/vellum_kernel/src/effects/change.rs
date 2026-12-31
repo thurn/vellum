@@ -442,6 +442,13 @@ impl<L: Layout> LayerChange<L> {
                 }
                 _ => return Ok(Resolved::Skip),
             },
+            // The source's face grants one for each land type, in the order of the values.
+            Modification::SnowLandwalkOfChosenType => match chosen(ChosenKind::LandType) {
+                Some(ChosenValue::LandType(n)) => {
+                    LayerChange::Grant(GrantIx::new(n), Words::NONE)
+                }
+                _ => return Ok(Resolved::Skip),
+            },
             Modification::HexproofFromChosenColor => match chosen(ChosenKind::Color) {
                 Some(ChosenValue::Color(colors)) => {
                     LayerChange::AddKeywords(Keywords::hexproof_from(colors))
@@ -637,6 +644,7 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::SwitchPt
         | Modification::AddProtection(_)
         | Modification::GrantEscape
+        | Modification::SnowLandwalkOfChosenType
         | Modification::HexproofFromChosenColor
         | Modification::ColorOfManaProduced
         | Modification::GrantRetrace

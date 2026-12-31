@@ -80,3 +80,30 @@ fn asks(amount: &Amount, is: impl Fn(Filter) -> bool) -> bool {
     });
     found
 }
+
+/// The filters of the permanents that `amount` counts, if it is two counts by whether the permanent
+/// that the one with the ability is attached to is attacking: the first of what defending player
+/// controls (see CR 508.5), the second of what the controller of that permanent controls. "If that
+/// creature is attacking, X is the number of snow lands defending player controls. Otherwise, X is
+/// the number of snow lands its controller controls."
+pub fn host_attacking(amount: &Amount) -> Option<(Filter, Filter)> {
+    let Amount::If {
+        condition: Condition::Is(Objects::AttachedTo, Filter::Attacking),
+        then:
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                players: Players::DefendingPlayer,
+                filter: theirs,
+            }),
+        otherwise:
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Battlefield,
+                players: Players::ControllerOf(Objects::AttachedTo),
+                filter: controlled,
+            }),
+    } = amount
+    else {
+        return None;
+    };
+    Some((*theirs, *controlled))
+}

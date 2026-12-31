@@ -10,7 +10,7 @@ use super::graveyards::{
 use super::namesakes::{
     counted_for_each, counts_named_as_exiled, others_than_it, permanents_or_others,
 };
-use super::{LifeThreshold, Settled, Unapplied};
+use super::{LifeThreshold, Settled, Unapplied, host_attacking};
 use crate::filter::foretold_you_own;
 use crate::query::ExiledCards;
 use vellum_card::{Amount, Objects, PaidAmount, Stat, Zone};
@@ -36,6 +36,20 @@ pub(super) fn read_as_the_layer_applies(
         Amount::Sum(a, b) => {
             read_as_the_layer_applies(a, settled)
                 .and_then(|()| read_as_the_layer_applies(b, settled))
+        }
+        // "X or ... toughness minus 1, whichever is smaller", said as what one is over the other.
+        Amount::Difference(a, b) if settled == Settled::BasePt => {
+            read_as_the_layer_applies(a, settled)
+                .and_then(|()| read_as_the_layer_applies(b, settled))
+        }
+        // The toughness that the rest of layer 7c left ([`super::reads_own_toughness`]).
+        Amount::Toughness(Objects::Those) if settled == Settled::BasePt => Ok(()),
+        ref sized if let Some((theirs, controlled)) = host_attacking(sized) => {
+            if read_when(theirs, settled) && read_when(controlled, settled) {
+                Ok(())
+            } else {
+                Err(Unapplied::Amount)
+            }
         }
         Amount::Greatest(Stat::ManaValue, &Objects::And(a, b)) => {
             read_as_the_layer_applies(&Amount::Greatest(Stat::ManaValue, a), settled)

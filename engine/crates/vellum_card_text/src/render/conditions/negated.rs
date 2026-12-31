@@ -252,6 +252,11 @@ impl Ctx {
             Condition::CompletedDungeonNamed(players, name) => {
                 self.completed_dungeon(players, name, true)
             }
+            Condition::ChosenColorMostCommon => {
+                "the chosen color isn't the most common color among nontoken permanents the chosen \
+                 player controls or is tied for most common"
+                    .to_owned()
+            }
             Condition::MostCommonColor(color) => format!(
                 "{} is neither the most common color among all permanents nor tied for most common",
                 color_words(color)

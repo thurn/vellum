@@ -29,7 +29,9 @@ pub use attacked::{
 mod becomes_aura;
 mod chosen_landwalk;
 pub use becomes_aura::LOSES_THIS_AND_BECOMES_AURA;
-pub use chosen_landwalk::{NONBASIC_LANDWALK_TYPES, NONBASIC_LANDWALKS};
+pub use chosen_landwalk::{
+    NONBASIC_LANDWALK_TYPES, NONBASIC_LANDWALKS, SNOW_LANDWALKS, lists_chosen_landwalks,
+};
 mod commanders;
 pub use commanders::{
     COMMANDERS_IN_COMMAND_ZONE_OR_GRAVEYARD, COMMANDERS_IN_PLAY_OR_COMMAND_ZONE,

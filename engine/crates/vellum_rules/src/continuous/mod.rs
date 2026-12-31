@@ -371,9 +371,13 @@ pub(crate) fn instruction<L: Layout>(
             {
                 change
             }
-            Modification::Chosen { .. } | Modification::HexproofFromChosenColor => {
+            Modification::Chosen { .. }
+            | Modification::HexproofFromChosenColor
+            | Modification::SnowLandwalkOfChosenType => {
                 let kind = if let Modification::Chosen { kind, .. } = modification {
                     kind
+                } else if let Modification::SnowLandwalkOfChosenType = modification {
+                    vellum_card::ChosenKind::LandType
                 } else {
                     vellum_card::ChosenKind::Color
                 };
@@ -591,6 +595,7 @@ fn on_spells<L: Layout>(
                     | Modification::ModifyPtBy { .. }
                     | Modification::MultiplyPt { .. }
                     | Modification::Chosen { .. }
+                    | Modification::SnowLandwalkOfChosenType
                     | Modification::HexproofFromChosenColor
                     | Modification::ColorOfManaProduced
             ) && !matches!(

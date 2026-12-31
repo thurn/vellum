@@ -50,7 +50,7 @@ impl CostPart {
             }
             CostPart::Materials(chosen) => chosen.filter.walk(visit),
             CostPart::ExileTopOfGraveyard { filter, .. } => filter.walk(visit),
-            CostPart::Choose(objects) => objects.walk(visit),
+            CostPart::Choose(objects) | CostPart::ManaCostOf(objects) => objects.walk(visit),
             CostPart::Behold(quality)
             | CostPart::BeholdAndExile(quality)
             | CostPart::BeholdMany {

@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A cost that is the mana cost of an object read the object's printed card, so
+  the enchanted token that embalm made, which has no mana cost, could be paid
+  for with nothing. The cost also turned into that of the card itself when a
+  Clone was sacrificed for mana while its cost was being paid. The mana cost is
+  now read from the copy, and from its last known information once it has left.
+  Guard: the scenarios of Merseine with an embalmed creature and with a Clone.
+  No type tells a printed mana cost from a copied one.
+
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
   that landed close together each took keyword bit 58, and the merge of the two

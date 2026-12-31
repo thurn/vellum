@@ -29,7 +29,8 @@ impl Modification {
                     .subtypes()
                     .fold(Subtypes::NONE, Subtypes::with),
             ),
-            Modification::Chosen {
+            Modification::SnowLandwalkOfChosenType
+            | Modification::Chosen {
                 kind: ChosenKind::LandType,
                 ..
             } => Some(
@@ -109,6 +110,7 @@ impl Modification {
     pub(crate) fn helps_target(&self) -> bool {
         match *self {
             Modification::AddKeywords(_)
+            | Modification::SnowLandwalkOfChosenType
             | Modification::HexproofFromChosenColor
             | Modification::HexproofFromOwnColors
             | Modification::MultiplyPt { .. } => true,

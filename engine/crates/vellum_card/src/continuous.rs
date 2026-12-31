@@ -362,6 +362,16 @@ pub enum Modification {
     ///
     /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
     HexproofFromChosenColor,
+    /// Layer 6: "gains snow landwalk of the chosen type", of the land type
+    /// ([`ChosenKind::LandType`]) that a [`crate::Effect::ChooseValue`] earlier in the same
+    /// resolution chose ([CR 702.14c]): "A creature with landwalk can’t be blocked as long as the
+    /// defending player controls at least one land ... with both the specified type or supertype
+    /// and the specified subtype (as in “snow swampwalk”)." The effect keeps the type it began with.
+    /// The face lists the abilities it grants with `.grants(&SNOW_LANDWALKS)`
+    /// ([`crate::phrases::SNOW_LANDWALKS`]). Barbarian Guides.
+    ///
+    /// [CR 702.14c]: https://yawgatog.com/resources/magic-rules/#R70214c
+    SnowLandwalkOfChosenType,
     /// Layer 5: "becomes that color", of the mana that the resolving mana ability added
     /// ([CR 105.3]): "If an effect gives an object a new color, the new color replaces all
     /// previous colors the object had". Only an instruction after the mana of a mana ability
