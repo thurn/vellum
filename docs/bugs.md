@@ -6,13 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
-- A card that sacrificed its own Aura and then named "that creature's controller"
-  would have been accepted and done nothing, because the engine can find a
-  permanent that the Aura was attached to only if that permanent left too. The
-  check of card definitions had been relaxed for Orcish Mine, which destroys the
-  enchanted land and keeps its Aura, and the relaxation also let in the opposite
-  order. It now requires that the source is still there. No card was affected.
-  Guard: `what_a_moved_object_was_is_refused_where_it_is_not_kept`.
+- A card that sacrificed its own Aura and then named "that creature's
+  controller" would have been accepted and done nothing, because the engine can
+  find a permanent that the Aura was attached to only if that permanent left
+  too. The check of card definitions had been relaxed for Orcish Mine, which
+  destroys the enchanted land and keeps its Aura, and the relaxation also let in
+  the opposite order. It now requires that the source is still there. No card
+  was affected. Guard:
+  `what_a_moved_object_was_is_refused_where_it_is_not_kept`.
 
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just
