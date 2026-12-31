@@ -52,6 +52,13 @@ was not found and fixed in the same session. Newest first.
   offered. CR 601.3e reads it off the spell, but the card check refused that
   bound in `CastTerms::spell`. Guard: the check now accepts it, and a scenario
   shows that the offer leaves out a spell of mana value 0.
+- A definition that delayed `that_card()` from a "dies" trigger, as
+  Lifeline's first one did, returned nothing at the next end step: the delayed
+  ability carried the permanent that had left, not the card in the graveyard
+  (CR 400.7). No card in the tree still did so. Guard: the card check refuses a
+  delayed ability that moves such a carried permanent (`Malformed::Departed`),
+  and scenarios play the delayed returns of Shirei, Daretti's emblem and
+  Resurrection Orb.
 
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
