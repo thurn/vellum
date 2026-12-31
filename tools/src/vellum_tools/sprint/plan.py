@@ -19,7 +19,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from .. import bugs, card_files, card_store, paths
 from . import calendar, depth
@@ -234,13 +234,16 @@ class Ops:
         """Adds a ticket and returns the name later operations use for it."""
         if self.pin and fields.get("type") != "epic":
             account = ACCOUNTS[self.pinned % len(ACCOUNTS)]
-            fields["labels"] = [*fields["labels"], f"provider:{account}"]
+            fields["labels"] = [
+                *cast(list[str], fields["labels"]),
+                f"provider:{account}",
+            ]
             self.pinned += 1
         op: Json = {"op": "create", "fields": {"status": "open", **fields}}
         if parent is not None:
             op["parent"] = parent
-        if deps := [{"on": on} for on in deps]:
-            op["deps"] = deps
+        if wanted := [{"on": on} for on in deps]:
+            op["deps"] = wanted
         self.ops.append(op)
         return f"${len(self.ops) - 1}"
 
@@ -253,8 +256,10 @@ class Ops:
         parent: str | None,
         deps: Iterable[str] = (),
         sections: Iterable[str] = (),
-        **extra: object,
+        parked: bool = False,
+        extra: Json | None = None,
     ) -> str:
+        """Adds a ticket of this kind. A `parked` one waits until the steward opens it."""
         labels, estimate = KINDS[kind]
         fields: Json = {
             "title": title,
@@ -268,13 +273,10 @@ class Ops:
                 *(f"design:{key}" for key in sections),
             ],
             "estimate_minutes": estimate,
-            **extra,
+            **({"allocation": 0} if parked else {}),
+            **(extra or {}),
         }
         return self.create(fields, parent, deps)
-
-
-def parked(yes: bool) -> Json:
-    return {"allocation": 0} if yes else {}
 
 
 def day_tickets(
@@ -321,7 +323,7 @@ def day_tickets(
         "Every mechanic of the family has a record and a level, and its builds are filed.",
         epic,
         sections=("principles", "critic"),
-        **parked(start and n != 3),
+        parked=start and n != 3,
     )
     vocabulary = ops.ticket(
         "vocabulary",
@@ -330,7 +332,7 @@ def day_tickets(
         "Each clause of the family has one spelling.",
         epic,
         sections=("common",),
-        **parked(start),
+        parked=start,
     )
     opened: set[str] = set()
     cards: list[str] = []
@@ -355,7 +357,7 @@ def day_tickets(
                 # The first night has no vocabulary to wait for.
                 deps=() if first_night else (vocabulary,),
                 sections=(f"cards-{number}", "reading"),
-                **parked(start and n == 1 and not first_night),
+                parked=start and n == 1 and not first_night,
             )
         )
     ops.ticket(
@@ -403,9 +405,11 @@ def sprint_tickets(ops: Ops, sources: Sources) -> str:
         template("steward", run="This is the daily run."),
         "The day is measured, the day after next is filed and the notes are rewritten.",
         None,
-        type="meta",
-        every_hours=24,
-        labels=[*ROUTING, "sprint:steward", "tier:light"],
+        extra={
+            "type": "meta",
+            "every_hours": 24,
+            "labels": [*ROUTING, "sprint:steward", "tier:light"],
+        },
     )
     monday = calendar.start(sources.sprint) + MONDAY
     ops.ticket(
@@ -417,7 +421,7 @@ def sprint_tickets(ops: Ops, sources: Sources) -> str:
         ),
         "The first three batches are compared, and the rest of day 1 is open.",
         epic,
-        defer_until=monday.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        extra={"defer_until": monday.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")},
     )
     return epic
 
