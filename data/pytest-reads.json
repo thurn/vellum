@@ -1863,6 +1863,10 @@
     "tools/tests/test_specs.py": [
       "data/card-store.tsv"
     ],
+    "tools/tests/test_sprint_calendar.py": [
+      "data/catalogs.json",
+      "data/proven-sprint.json"
+    ],
     "tools/tests/test_ssd_writes.py": [
       "tools/src/vellum_tools/bug_receiver.py",
       "tools/src/vellum_tools/card_new.py",
