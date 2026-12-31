@@ -179,9 +179,23 @@
     "hash": "782ba55ade7f",
     "passes": true
   },
+  "cards/abilities/enters/AugurOfBolasTest.java::testAbility": {
+    "hash": "136b49f48e12",
+    "harness": "XMage asks a question that Vellum answers itself or words differently, so an answer goes unused; every check holds"
+  },
   "cards/abilities/enters/BanisherPriestTest.java::testBanisherPriestToken": {
     "hash": "d7f766f6bf08",
     "unsupported": "unknown card Seance"
+  },
+  "cards/abilities/enters/BanisherPriestTest.java::testDoNotExileIfBanisherPriestLeavesBattlefieldBeforeResolve": {
+    "hash": "ff153ace6ac1",
+    "scenario": [
+      "A Banisher Priest that dies before its trigger resolves exiles nothing"
+    ]
+  },
+  "cards/abilities/enters/BanisherPriestTest.java::testReturningTargetDoesNotTriggerDieEventOfBanisherPriest": {
+    "hash": "7620b95ae121",
+    "harness": "stack_size just after a cast is read once the spell has resolved: neither player could respond, so Vellum passes for both"
   },
   "cards/abilities/enters/BloodMoonTest.java::testBloodMoonAfterPithingNeedle": {
     "hash": "3f2d780da69f",
@@ -223,6 +237,16 @@
     "hash": "a0e3e56a7042",
     "unsupported": "unsupported: call Assert.assertTrue"
   },
+  "cards/abilities/enters/BronzehideLionTest.java::returnAsAura": {
+    "hash": "6f94c9f98205",
+    "scenario": [
+      "A Bronzehide Lion that dies returns as an Aura on another creature"
+    ]
+  },
+  "cards/abilities/enters/BronzehideLionTest.java::stayInGraveyard": {
+    "hash": "566ef5f6715e",
+    "passes": true
+  },
   "cards/abilities/enters/ClementTheWorrywortTest.java::castBounce": {
     "hash": "f5bf600096f6",
     "unsupported": "permanent_count with no card"
@@ -247,6 +271,18 @@
     "hash": "3fff356b7000",
     "unsupported": "unknown card Human Token"
   },
+  "cards/abilities/enters/GatherSpecimensTest.java::testFromExileEffect": {
+    "hash": "4a7682e38b66",
+    "scenario": [
+      "A creature taken by Gather Specimens stays taken when it returns from exile"
+    ]
+  },
+  "cards/abilities/enters/GatherSpecimensTest.java::testFromGraveyardEffect": {
+    "hash": "5a09785e7b78",
+    "scenario": [
+      "Gather Specimens takes a creature that Dread Return puts onto the battlefield"
+    ]
+  },
   "cards/abilities/enters/GatherSpecimensTest.java::testFromHandEffect": {
     "hash": "6b633924c369",
     "passes": true
@@ -254,6 +290,12 @@
   "cards/abilities/enters/GatherSpecimensTest.java::testTokenCreatedFromSpellEffect": {
     "hash": "79f7bb686952",
     "unsupported": "unknown card Spirit Token"
+  },
+  "cards/abilities/enters/GreenbeltRampagerTest.java::testCastNotOwned": {
+    "hash": "6b550ff21332",
+    "scenario": [
+      "A Greenbelt Rampager cast by another player returns to its owner's hand"
+    ]
   },
   "cards/abilities/enters/GreenbeltRampagerTest.java::testFirstCast": {
     "hash": "839151dc6472",
@@ -266,6 +308,20 @@
   "cards/abilities/enters/GreenbeltRampagerTest.java::testThirdCast": {
     "hash": "9c67706ce4c7",
     "passes": true
+  },
+  "cards/abilities/enters/MasterBiomancerTest.java::testCreatureGetsCounters": {
+    "hash": "639114ab5992",
+    "passes": true
+  },
+  "cards/abilities/enters/MasterBiomancerTest.java::testCreatureGetsDoubleCountersFromCorpsejackMenace": {
+    "hash": "81837031d090",
+    "scenario": [
+      "Corpsejack Menace doubles the counters Master Biomancer gives a creature"
+    ]
+  },
+  "cards/abilities/enters/MasterBiomancerTest.java::testWithProgenitorMimic": {
+    "hash": "85c3bc424e22",
+    "harness": "power_toughness reads the first card of that name; the copy and its token have the expected values"
   },
   "cards/abilities/enters/NayaSoulbeastTest.java::testNayaEntersWithTwoCounters": {
     "hash": "449335a60c65",
@@ -303,6 +359,14 @@
     "hash": "ea43f8bf47c0",
     "unsupported": "unknown card Whenever a Mountain"
   },
+  "cards/abilities/enters/ValakutTheMoltenPinnacleTest.java::fiveMountainsDamageToPlayerB": {
+    "hash": "20ba116c1d2d",
+    "harness": "the test plays a Mountain drawn from XMage's filler deck, and Vellum's filler is Islands"
+  },
+  "cards/abilities/enters/ValakutTheMoltenPinnacleTest.java::onlyFourMountainsNoDamage": {
+    "hash": "34898cf80e87",
+    "harness": "the test plays a Mountain drawn from XMage's filler deck, and Vellum's filler is Islands"
+  },
   "cards/abilities/enters/ValakutTheMoltenPinnacleTest.java::sixAndValakutEnterWithScapeshiftDamageToPlayerB": {
     "hash": "9d56626f45b4",
     "unsupported": "unanswered: ChooseUpTo"
@@ -310,6 +374,10 @@
   "cards/abilities/enters/ValakutTheMoltenPinnacleTest.java::sixEnterWithScapeshiftDamageToPlayerB": {
     "hash": "10181aafa433",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/enters/ValakutTheMoltenPinnacleTest.java::sixWithShocklandsAndValakutEnterWithScapeshiftDamageToPlayerB": {
+    "hash": "93296261ea84",
+    "harness": "XMage passes the library search picks as targets, so the search found nothing"
   },
   "cards/abilities/enters/ValakutTheMoltenPinnacleTest.java::withPrismaticOmen": {
     "hash": "d25895c36ed8",
@@ -331,9 +399,39 @@
     "hash": "1b63b5c2bbc8",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
   },
+  "cards/abilities/equipped/EquipRestrictedTest.java::testEquipKondasBannerFollowsLegendarySupertype": {
+    "hash": "54dba0ccb517",
+    "scenario": [
+      "Konda's Banner attaches once On Serra's Wings makes the creature legendary"
+    ]
+  },
   "cards/abilities/equipped/EquipRestrictedTest.java::testEquipKondasBannerToNonLegendary": {
     "hash": "5f79dd4455ed",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/abilities/equipped/EquipRestrictedTest.java::testEquipONaginataSustainsItsOwnHost": {
+    "hash": "79160ec0e3ec",
+    "scenario": [
+      "O-Naginata stays on a creature whose power it keeps high enough"
+    ]
+  },
+  "cards/abilities/equipped/EquipRestrictedTest.java::testEquipQualityRestrictionDoesNotBlockDirectAttach": {
+    "hash": "d98a07c345e2",
+    "scenario": [
+      "Auriok Windwalker attaches Excalibur to a creature that isn't legendary"
+    ]
+  },
+  "cards/abilities/equipped/EquipRestrictedTest.java::testMagneticTheftAttachesAcrossControllers": {
+    "hash": "9a675b0dc72c",
+    "scenario": [
+      "Magnetic Theft moves an opponent's O-Naginata between creatures"
+    ]
+  },
+  "cards/abilities/equipped/GolemSkinGauntletsTest.java::testBoostOnEquip": {
+    "hash": "fa9d1b0bf2b5",
+    "scenario": [
+      "Golem-Skin Gauntlets counts each other Equipment moved onto its creature"
+    ]
   },
   "cards/abilities/equipped/HeavyArbalestTest.java::testNotUntapping": {
     "hash": "17503f45954a",
@@ -359,6 +457,12 @@
     "hash": "f49d46d4ce38",
     "passes": true
   },
+  "cards/abilities/equipped/ScytheOfTheWretchedTest.java::testEquipDiedInCombat": {
+    "hash": "595e074c5cb4",
+    "scenario": [
+      "Scythe of the Wretched returns a creature its wielder killed and moves to it"
+    ]
+  },
   "cards/abilities/equipped/ScytheOfTheWretchedTest.java::testEquipDiedInCombat2": {
     "hash": "c63d1dcda1df",
     "unsupported": "unknown card Whenever a creature dealt damage"
@@ -379,6 +483,12 @@
     "hash": "0789e9f9fcf6",
     "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertTrue, call Assert.assertFalse"
   },
+  "cards/abilities/flicker/CloudshiftTest.java::testCreatureCanBlockAgainAfterCloudshift": {
+    "hash": "c311e76f0663",
+    "scenario": [
+      "A blinked creature can block after Fervent Cathar said it couldn't"
+    ]
+  },
   "cards/abilities/flicker/CloudshiftTest.java::testDontApplyEffectToNewInstanceOfPreviousEquipedPermanent": {
     "hash": "296a8c48fedd",
     "unsupported": "unsupported: local variable, call Assert.assertTrue, call Assert.assertNull"
@@ -386,6 +496,28 @@
   "cards/abilities/flicker/CloudshiftTest.java::testDontApplyEffectToNewInstanceOfPreviousEquipedPermanentFlickerwisp": {
     "hash": "a65fbcd87601",
     "unsupported": "unsupported: local variable, call Assert.assertTrue, call Assert.assertNull"
+  },
+  "cards/abilities/flicker/CloudshiftTest.java::testDoubleFlickerwisp": {
+    "hash": "94ea1dd67db0",
+    "harness": "XMage asks a question that Vellum answers itself or words differently, so an answer goes unused; every check holds"
+  },
+  "cards/abilities/flicker/CloudshiftTest.java::testEntersSubtype": {
+    "hash": "068ac6ca04a5",
+    "scenario": [
+      "A blinked Elvish Mystic is an Elf again after Lignify falls off"
+    ]
+  },
+  "cards/abilities/flicker/CloudshiftTest.java::testEntersTriggerNotSuppressed": {
+    "hash": "8dc0cc67b0bd",
+    "scenario": [
+      "Cloudshift frees a creature from Lignify and its enters ability triggers"
+    ]
+  },
+  "cards/abilities/flicker/CloudshiftTest.java::testEntersTriggerNotSuppressedDelayed": {
+    "hash": "79fc129faf70",
+    "scenario": [
+      "A creature returned by Turn to Mist has its enters ability despite Lignify"
+    ]
   },
   "cards/abilities/flicker/CloudshiftTest.java::testEquipmentDetached": {
     "hash": "12ab0b384b2d",
@@ -395,6 +527,18 @@
     "hash": "81b234fcee1e",
     "passes": true
   },
+  "cards/abilities/flicker/CloudshiftTest.java::testReturnOfOwnerIsAnotherPlayer": {
+    "hash": "dfb0e77f84c4",
+    "scenario": [
+      "Cloudshift returns a stolen creature under the control of the player who cast it"
+    ]
+  },
+  "cards/abilities/flicker/CloudshiftTest.java::testReturnOfOwnerIsAnotherPlayerConjurersCloset": {
+    "hash": "07adc36ca90d",
+    "scenario": [
+      "Conjurer's Closet keeps a creature stolen by Act of Treason"
+    ]
+  },
   "cards/abilities/flicker/CloudshiftTest.java::testSpellFizzle": {
     "hash": "0c02b26f9b96",
     "passes": true
@@ -402,6 +546,18 @@
   "cards/abilities/flicker/CloudshiftTest.java::testThatCardIsHandledAsNewInstanceAfterCloudshift": {
     "hash": "bd542b4d9c96",
     "unsupported": "unsupported: spell on top of the stack"
+  },
+  "cards/abilities/flicker/GisaGloriousResurrectorBlinkedTest.java::testBlinkedGisa": {
+    "hash": "002da0ed28c7",
+    "scenario": [
+      "A blinked Gisa no longer returns what she exiled before"
+    ]
+  },
+  "cards/abilities/flicker/GisaGloriousResurrectorBlinkedTest.java::testNormalCastAndRetrieve": {
+    "hash": "1f49001d1f1e",
+    "scenario": [
+      "Gisa returns the creature she exiled at her controller's next upkeep"
+    ]
   },
   "cards/abilities/flicker/TokenCopyFlickerTest.java::testCopyTokenFlicker": {
     "hash": "6f216da91ced",
@@ -4151,9 +4307,19 @@
     "hash": "a7d5b2da3442",
     "unsupported": "unsupported: branch, call Assert.assertEquals"
   },
+  "cards/abilities/mana/SpendOnlyManaProducedByTest.java::castMyrSuperion": {
+    "hash": "c58af4ff70b6",
+    "scenario": [
+      "Mana from Palladium Myr casts Myr Superion"
+    ]
+  },
   "cards/abilities/mana/SpendOnlyManaProducedByTest.java::castMyrSuperionWithConvoke": {
     "hash": "6bcaeb87c5d2",
     "unsupported": "unanswered: ManaPayment"
+  },
+  "cards/abilities/mana/SpendOnlyManaProducedByTest.java::castSecurityRhox": {
+    "hash": "0953d9d32f7f",
+    "harness": "XMage asks a question that Vellum answers itself or words differently, so an answer goes unused; every check holds"
   },
   "cards/abilities/mana/SpendOnlyManaProducedByTest.java::imperiosaurManamorphose": {
     "hash": "5bee9dee2684",
@@ -4179,6 +4345,12 @@
     "hash": "03cb09a4a19a",
     "unsupported": "unsupported: branch, call Assert.assertEquals"
   },
+  "cards/abilities/oneshot/ConditionalOneShotEffectTest.java::testDisintegrationWithArtifact": {
+    "hash": "eda33659f3fa",
+    "scenario": [
+      "Unlicensed Disintegration drains with Dragon's Claw gaining its caster life"
+    ]
+  },
   "cards/abilities/oneshot/ConditionalOneShotEffectTest.java::testDisintegrationWithoutArtifact": {
     "hash": "7d37bacb87e2",
     "passes": true
@@ -4202,6 +4374,14 @@
   "cards/abilities/oneshot/OneShotNonTargetTest.java::ModeSelectionTest": {
     "hash": "dcae049c5659",
     "unsupported": "unknown card Soldier Token"
+  },
+  "cards/abilities/oneshot/OneShotNonTargetTest.java::MuseVesselTest": {
+    "hash": "0efc86e51415",
+    "harness": "XMage asks a question that Vellum answers itself or words differently, so an answer goes unused; every check holds"
+  },
+  "cards/abilities/oneshot/OneShotNonTargetTest.java::NonTargetAdjusterTest": {
+    "hash": "3908401e9a13",
+    "harness": "the two yes answers for the kickers are not read, so the spell was kicked once"
   },
   "cards/abilities/oneshot/OneShotNonTargetTest.java::YorionChooseAfterTriggerTest": {
     "hash": "c2798ee5bbb0",
@@ -4243,6 +4423,12 @@
     "hash": "72879e5f9333",
     "passes": true
   },
+  "cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java::testFairgroundsTrumpeter": {
+    "hash": "a43c2e7a6db9",
+    "scenario": [
+      "Converge counters on Woodland Wanderer grow Fairgrounds Trumpeter at end step"
+    ]
+  },
   "cards/abilities/oneshot/counter/AddingCountersToPermanentsTest.java::testSoulstinger": {
     "hash": "7888bb3a9898",
     "unsupported": "unanswered: YesNo"
@@ -4251,13 +4437,43 @@
     "hash": "abfb27ae43db",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/abilities/oneshot/counter/MovingCounterTest.java::testArcboundFiend": {
+    "hash": "747bbbbad795",
+    "scenario": [
+      "Arcbound Fiend takes a counter from Hagra Constrictor in its upkeep"
+    ]
+  },
   "cards/abilities/oneshot/counter/MovingCounterTest.java::testCantBeCounteredNormal": {
     "hash": "3c07633001d2",
     "unsupported": "unanswered: Mode"
   },
+  "cards/abilities/oneshot/counter/MovingCounterTest.java::testFateTransfer": {
+    "hash": "bfcaad5f385c",
+    "scenario": [
+      "Fate Transfer moves Noxious Hatchling's -1/-1 counters to another creature"
+    ]
+  },
+  "cards/abilities/oneshot/counter/MovingCounterTest.java::testLeechBonder": {
+    "hash": "2b9a810b8953",
+    "scenario": [
+      "Leech Bonder moves a -1/-1 counter to shrink an opponent's creature"
+    ]
+  },
+  "cards/abilities/oneshot/counter/MovingCounterTest.java::testWeaponRack": {
+    "hash": "f916a2ba5ba1",
+    "scenario": [
+      "A counter moved from Weapon Rack grows Fathom Mage"
+    ]
+  },
   "cards/abilities/oneshot/counterspell/AutumnsVeilTest.java::testCantBeCounteredNormal": {
     "hash": "2bf972541953",
     "passes": true
+  },
+  "cards/abilities/oneshot/counterspell/CantCounterTest.java::testCantCounterLoxodon": {
+    "hash": "dc36412cc898",
+    "scenario": [
+      "Counterspell resolves without countering Loxodon Smiter"
+    ]
   },
   "cards/abilities/oneshot/counterspell/CardMovementTest.java::testCounterWithRestInPeace": {
     "hash": "fb46d631a8f7",
@@ -4271,9 +4487,33 @@
     "hash": "1027e2741026",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/abilities/oneshot/counterspell/CounterbalanceTest.java::testSplitCard": {
+    "hash": "5ed0091f304a",
+    "scenario": [
+      "Counterbalance counters with a split card of the same total mana value"
+    ]
+  },
+  "cards/abilities/oneshot/counterspell/CounterspellTest.java::testCopyCounterToCounter": {
+    "hash": "76e00fdaedd0",
+    "scenario": [
+      "A copied Memory Lapse puts the original Memory Lapse on top of its library"
+    ]
+  },
+  "cards/abilities/oneshot/counterspell/CounterspellTest.java::testCopyCounterToCounterExile": {
+    "hash": "7cc0c8e879fb",
+    "scenario": [
+      "A copied Dissipate exiles the original Dissipate"
+    ]
+  },
   "cards/abilities/oneshot/counterspell/CounterspellTest.java::testCopyCounterToCounterGraveyard": {
     "hash": "b2bb4c7ea12d",
     "passes": true
+  },
+  "cards/abilities/oneshot/counterspell/CounterspellTest.java::testCounterSplitSpell": {
+    "hash": "a23d630a3b3f",
+    "scenario": [
+      "Counterspell counters one half of a split card"
+    ]
   },
   "cards/abilities/oneshot/counterspell/CrypticCommandTest.java::testCommand": {
     "hash": "044fb21c0fcb",
@@ -4290,6 +4530,18 @@
   "cards/abilities/oneshot/counterspell/DisruptingShoalTest.java::testWithBlueCardsInHand": {
     "hash": "8152de8b61ce",
     "unsupported": "unanswered: which way to cast Disrupting Shoal"
+  },
+  "cards/abilities/oneshot/counterspell/DisruptingShoalTest.java::testWithFuseCardCounterCMC_LeftIgnore": {
+    "hash": "33c0e36bc856",
+    "harness": "XMage asks a question that Vellum answers itself or words differently, so an answer goes unused; every check holds"
+  },
+  "cards/abilities/oneshot/counterspell/DisruptingShoalTest.java::testWithFuseCardCounterCMC_RightIgnore": {
+    "hash": "70f354624fc5",
+    "harness": "XMage asks a question that Vellum answers itself or words differently, so an answer goes unused; every check holds"
+  },
+  "cards/abilities/oneshot/counterspell/DisruptingShoalTest.java::testWithFuseCardShouldNotCounterCMC_BothUses": {
+    "hash": "192baa64557e",
+    "harness": "XMage asks a question that Vellum answers itself or words differently, so an answer goes unused; every check holds"
   },
   "cards/abilities/oneshot/counterspell/DisruptingShoalTest.java::testWithManaPaymentDifferent": {
     "hash": "2b8ea6494a83",
@@ -4319,6 +4571,10 @@
     "hash": "8833445b25da",
     "unsupported": "unsupported: call playerA.addChoice, branch"
   },
+  "cards/abilities/oneshot/counterspell/NotOfThisWorldTest.java::testCounterFirstSpell": {
+    "hash": "57d961f16ee4",
+    "harness": "XMage asks a question that Vellum answers itself or words differently, so an answer goes unused; every check holds"
+  },
   "cards/abilities/oneshot/counterspell/ResetTest.java::testResetShouldNotWork": {
     "hash": "bafaf23c76e1",
     "passes": true
@@ -4331,9 +4587,19 @@
     "hash": "08202a7b8bd0",
     "unsupported": "unknown card Second"
   },
+  "cards/abilities/oneshot/counterspell/SecondGuessTest.java::testCounterSecondSpell": {
+    "hash": "fe4cdff04f74",
+    "scenario": [
+      "Second Guess counters the second spell of a turn"
+    ]
+  },
   "cards/abilities/oneshot/counterspell/SecondGuessTest.java::testCounterThirdSpell": {
     "hash": "3dfd81b0f7e7",
     "unsupported": "unknown card Second"
+  },
+  "cards/abilities/oneshot/counterspell/SecondGuessTest.java::testOverallCount": {
+    "hash": "d96ed198979c",
+    "passes": true
   },
   "cards/abilities/oneshot/damage/CitadelOfPainTest.java::testDamage": {
     "hash": "a9a99642bd82",
@@ -4347,9 +4613,33 @@
     "hash": "fc6ab57805fa",
     "unsupported": "unknown card Flameheart Werewolf"
   },
+  "cards/abilities/oneshot/damage/FlameheartWerewolfTest.java::testKessigForgemaster": {
+    "hash": "7f4220a96187",
+    "scenario": [
+      "Flameheart Werewolf damages the creatures that block it"
+    ]
+  },
+  "cards/abilities/oneshot/damage/IzzetStaticasterTest.java::testAllReceiveDamage": {
+    "hash": "e7c196975fe0",
+    "scenario": [
+      "Izzet Staticaster damages every creature with the target's name"
+    ]
+  },
   "cards/abilities/oneshot/damage/JayaBallardTaskMageTest.java::testDamageNormal": {
     "hash": "75766af1fa7c",
     "passes": true
+  },
+  "cards/abilities/oneshot/damage/JayaBallardTaskMageTest.java::testDamageWithDeathPitsOfRath": {
+    "hash": "76abd9cd946e",
+    "scenario": [
+      "Death Pits of Rath destroys each creature that Jaya Ballard damages"
+    ]
+  },
+  "cards/abilities/oneshot/damage/JayaBallardTaskMageTest.java::testDamageWithRepercussion": {
+    "hash": "2b5d00bf08af",
+    "scenario": [
+      "Repercussion deals Jaya Ballard's creature damage to the controllers too"
+    ]
   },
   "cards/abilities/oneshot/damage/LightningBoltTest.java::testDamageBigCreature": {
     "hash": "3634e466876e",
@@ -4370,6 +4660,12 @@
   "cards/abilities/oneshot/damage/LightningBoltTest.java::testDamageSmallCreature": {
     "hash": "cf45d446ad52",
     "passes": true
+  },
+  "cards/abilities/oneshot/damage/LightningBoltTest.java::testDamageTarmagoyf": {
+    "hash": "0189519ab571",
+    "scenario": [
+      "A Tarmogoyf survives a Lightning Bolt that grows it as it resolves"
+    ]
   },
   "cards/abilities/oneshot/damage/PowerSurgeTest.java::testDamageInPlayer": {
     "hash": "b512576ae75d",
@@ -4455,9 +4751,33 @@
     "hash": "0f0cdf715902",
     "passes": true
   },
+  "cards/abilities/oneshot/destroy/BaneOfProgessTest.java::testDestroy": {
+    "hash": "3e9c693f46ea",
+    "scenario": [
+      "Bane of Progress destroys a copy of an artifact and counts it"
+    ]
+  },
+  "cards/abilities/oneshot/destroy/BoilTest.java::testDestroy": {
+    "hash": "0901de71c01f",
+    "scenario": [
+      "Boil destroys every land with the Island type"
+    ]
+  },
   "cards/abilities/oneshot/destroy/DestroyTheEvidanceTest.java::testLandIsDestroyed": {
     "hash": "346c0cf54328",
     "passes": true
+  },
+  "cards/abilities/oneshot/destroy/DestroyTheEvidanceTest.java::testLandIsExiled": {
+    "hash": "72a01e10d31f",
+    "scenario": [
+      "Destroy the Evidence does nothing when its land is blinked"
+    ]
+  },
+  "cards/abilities/oneshot/destroy/DestroyTheEvidanceTest.java::testLandIsIndestructible": {
+    "hash": "07978ff1822d",
+    "scenario": [
+      "Destroy the Evidence mills for an indestructible land that survives"
+    ]
   },
   "cards/abilities/oneshot/destroy/HeatStrokeTest.java::testWithValidTarget": {
     "hash": "8fd3c566849f",
@@ -4471,9 +4791,53 @@
     "hash": "dd0a0b3c4c8b",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/abilities/oneshot/destroy/HideousEndTest.java::testWithValidTarget": {
+    "hash": "d643c3672bed",
+    "scenario": [
+      "Hideous End destroys an artifact creature that isn't black"
+    ]
+  },
+  "cards/abilities/oneshot/destroy/LeaveNoTraceTest.java::testDestroy": {
+    "hash": "e45a2f46a645",
+    "scenario": [
+      "Leave No Trace spares an enchantment of another color"
+    ]
+  },
+  "cards/abilities/oneshot/destroy/NaturesClaimTest.java::testTargetDestroyable": {
+    "hash": "744d9b2558ef",
+    "scenario": [
+      "Nature's Claim destroys an artifact creature and its controller gains life"
+    ]
+  },
+  "cards/abilities/oneshot/destroy/NaturesClaimTest.java::testTargetUndestroyable": {
+    "hash": "3ee8e0c07a05",
+    "scenario": [
+      "Nature's Claim gains life when its target is indestructible"
+    ]
+  },
+  "cards/abilities/oneshot/destroy/UnlicensedDisintegrationTest.java::testDestroyCreatureLifeLoss": {
+    "hash": "e52898871a39",
+    "passes": true
+  },
+  "cards/abilities/oneshot/destroy/UnlicensedDisintegrationTest.java::testDestroyCreatureLifeLossIndestructible": {
+    "hash": "e8c81d3e94a5",
+    "scenario": [
+      "Unlicensed Disintegration spares an indestructible creature and still drains"
+    ]
+  },
   "cards/abilities/oneshot/destroy/UnlicensedDisintegrationTest.java::testDestroyCreatureNoLifeLossNoArtifact": {
     "hash": "21dc398d8bf6",
     "passes": true
+  },
+  "cards/abilities/oneshot/destroy/UnlicensedDisintegrationTest.java::testDestroyCreatureNoLifeLossNoArtifactIndestructible": {
+    "hash": "d07896494f3b",
+    "passes": true
+  },
+  "cards/abilities/oneshot/destroy/WrathOfGodTest.java::testDestroy": {
+    "hash": "6ad97af8b250",
+    "scenario": [
+      "Wrath of God spares only the indestructible creatures"
+    ]
   },
   "cards/abilities/oneshot/exile/CelestialPurgeTest.java::testExileWorks": {
     "hash": "12b3b4ce31e9",
@@ -4506,6 +4870,30 @@
   "cards/abilities/oneshot/exile/OblivionSowerTest.java::testPlayLandsFromExile": {
     "hash": "401c268bc738",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/oneshot/exile/RoonOfTheHiddenRealmTest.java::testReturnToBattlefieldForOwner": {
+    "hash": "c433ad0aa777",
+    "scenario": [
+      "A creature exiled by Roon returns under its owner's control"
+    ]
+  },
+  "cards/abilities/oneshot/exile/SearchNameExileTests.java::testFailSearchAndExileMDFCSpell": {
+    "hash": "7616aa0387ac",
+    "scenario": [
+      "Test of Talents does not find a modal double-faced card by its back face"
+    ]
+  },
+  "cards/abilities/oneshot/exile/SearchNameExileTests.java::testSearchAndExileSplitCards": {
+    "hash": "ec785207c7fe",
+    "scenario": [
+      "Surgical Extraction exiles every copy of a split card"
+    ]
+  },
+  "cards/abilities/oneshot/exile/SearchNameExileTests.java::testSearchAndExileSplitSpell": {
+    "hash": "a271209e84a8",
+    "scenario": [
+      "Test of Talents exiles every copy of a split card after countering it"
+    ]
   },
   "cards/abilities/oneshot/exile/SearchNameExileTests.java::testSearchAndExileSplitSpellNonstrict": {
     "hash": "c8960eb2b5d5",
@@ -4590,6 +4978,12 @@
   "cards/abilities/oneshot/sacrifice/ProtectionSacrificeTest.java::gethVerdictVersusProtectionFromBlack": {
     "hash": "6da33d44cbf4",
     "passes": true
+  },
+  "cards/abilities/oneshot/sacrifice/ProtectionSacrificeTest.java::martyrBondVersusProtectionFromWhite": {
+    "hash": "a4e9e98fe63b",
+    "scenario": [
+      "Martyr's Bond makes a player sacrifice a creature with protection from white"
+    ]
   },
   "cards/abilities/oneshot/sacrifice/ProtectionSacrificeTest.java::martyrBondVersusShroud": {
     "hash": "f0b6669b8115",
