@@ -61,6 +61,7 @@ mod left_right;
 mod link;
 mod marks;
 mod memo;
+pub mod memo_docs;
 mod met;
 mod noted;
 mod owed;
