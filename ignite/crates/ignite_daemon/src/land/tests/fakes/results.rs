@@ -166,6 +166,41 @@ impl CacheGate {
         }
     }
 
+    /// What each of `checks` says of the files in `path`, leaving the cache as it was.
+    pub(super) fn judged(
+        &self,
+        ctx: &Context,
+        path: &Path,
+        checks: &[CheckName],
+    ) -> Vec<CheckVerdict> {
+        let named = |name: &str| checks.iter().any(|check| check.as_str() == name);
+        let judged = self.checks.iter().filter(|(name, _)| named(name));
+        judged
+            .map(|(name, paths)| {
+                let key = key(ctx, path, name, paths);
+                let outcome = if self.broken(ctx, path, name) {
+                    Outcome::Fail
+                } else {
+                    Outcome::Pass
+                };
+                CheckVerdict {
+                    check: key.check.clone(),
+                    outcome,
+                    absent: false,
+                    failed_key: (outcome == Outcome::Fail).then_some(key),
+                    platform: None,
+                    inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
+                    comparison_patterns: Some([].into()),
+                    output: format!("{name} at {}", path.display()),
+                    build_failed: false,
+                    compile_errors: BTreeSet::new(),
+                    seen_at: None,
+                    took_ms: 0,
+                }
+            })
+            .collect()
+    }
+
     pub(super) fn run_selected(
         &self,
         ctx: &Context,

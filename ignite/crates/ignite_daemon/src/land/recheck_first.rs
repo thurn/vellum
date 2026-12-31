@@ -189,7 +189,9 @@ impl Landing {
         }
         steps::step("running the checks that can refuse the landing before any build");
         let started = ctx.clock.now();
-        let verdicts = self.gate.run_checks(ctx, pass.tree, &checks, pass.options);
+        let verdicts = self
+            .gate
+            .run_before_building(ctx, pass.tree, &checks, pass.options);
         let failed: Vec<CheckName> = (verdicts.iter())
             .filter(|verdict| verdict.outcome == Outcome::Fail)
             .map(|verdict| verdict.check.clone())

@@ -771,6 +771,18 @@ impl LandGate for CacheGate {
             .collect()
     }
 
+    /// Judges each check by what `tree` holds. It runs no hook and keeps no record, so the
+    /// hooks and records of the rechecks see only rechecks.
+    fn run_before_building(
+        &self,
+        ctx: &Context,
+        tree: &GateTree,
+        checks: &[CheckName],
+        _options: &RunOptions,
+    ) -> Vec<CheckVerdict> {
+        self.judged(ctx, &tree.path, checks)
+    }
+
     /// Answers each check from a cached result for its key in `tree`, or runs it and caches
     /// what it did.
     fn run_checks(
