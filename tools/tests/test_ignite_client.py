@@ -1070,6 +1070,9 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
     corpus.write_text("fixture\n")
     monkeypatch.setattr(client_validation.paths, "DATA", tmp_path)
     monkeypatch.setattr(client_validation, "unmade_fixtures", lambda *_: [])
+    # The mechanic records have their own tests (`test_client_mechanics.py`).
+    monkeypatch.setattr(client_validation.mechanics, "problems", lambda *_: [])
+    monkeypatch.setattr(client_validation.calendar, "all_mechanics", frozenset)
     commands: list[str] = []
 
     def run(command: list[str], **_options: object) -> subprocess.CompletedProcess[str]:
@@ -1105,7 +1108,7 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
             outcomes[check.check.split(":")[1]] = cache[key].outcome
         return outcomes, commands[before:]
 
-    passed = {"tuning": "pass", "corpus": "pass"}
+    passed = {"tuning": "pass", "corpus": "pass", "mechanics": "pass"}
     assert landing_pass() == (passed, ["data", pack.MANIFEST])
     tree[tuning_file] = "edited"
     assert landing_pass() == (passed, ["data"])
@@ -1121,13 +1124,22 @@ def test_validation_and_landing_replay_reuse_unchanged_results(
     assert landing_pass() == (passed, ["data", pack.MANIFEST])
 
     corpus.write_text("missing\n")
-    assert landing_pass() == ({"tuning": "pass", "corpus": "fail"}, [pack.MANIFEST])
+    assert landing_pass() == (
+        {"tuning": "pass", "corpus": "fail", "mechanics": "pass"},
+        [pack.MANIFEST],
+    )
     corpus.write_text("fixture\n")
     tree[fixture_file] = "removed"
-    assert landing_pass() == ({"tuning": "pass", "corpus": "fail"}, [pack.MANIFEST])
+    assert landing_pass() == (
+        {"tuning": "pass", "corpus": "fail", "mechanics": "pass"},
+        [pack.MANIFEST],
+    )
     tree[fixture_file] = "edited"
     tree[tuning_file] = "bad"
-    assert landing_pass() == ({"tuning": "fail", "corpus": "pass"}, ["data"])
+    assert landing_pass() == (
+        {"tuning": "fail", "corpus": "pass", "mechanics": "pass"},
+        ["data"],
+    )
 
 
 def test_a_landing_retry_reads_unchanged_card_references_once(

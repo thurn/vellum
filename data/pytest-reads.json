@@ -509,7 +509,11 @@
       "Cargo.lock",
       "client/.cargo/config.toml",
       "client/crates",
-      "data/client"
+      "data/audio/manifest.json",
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "data/client",
+      "engine/cards"
     ],
     "tools/tests/test_ignite_client_phone.py": [
       "ignite/checks/client.toml"
