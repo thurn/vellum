@@ -17,46 +17,20 @@ use super::State;
 /// new variants and record their numbers in `table/tests/layout_contract.rs`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Memo<L: Layout = Small> {
-    /// The permanent's spell was cast with these kinds of cost paid, a kicker cost among
-    /// them or an evoke cost
-    /// (see [CR 702.33d](https://yawgatog.com/resources/magic-rules/#R70233d): "If a spell's
-    /// controller declares the intention to pay any of that spell's kicker costs, that
-    /// spell has been 'kicked.'"). Never the empty set: a permanent whose spell paid none
-    /// remembers nothing.
+    /// The permanent's spell was cast with these kinds of cost paid, a kicker cost among them or
+    /// an evoke cost. [Rules](super::memo_docs#paid).
     Paid(CastingKinds),
-    /// The value of X the permanent's spell was cast with, for its enters abilities
-    /// (see [CR 107.3m](https://yawgatog.com/resources/magic-rules/#R1073m)): "the value of X
-    /// for that ability is the same as the value of X for that spell". Never 0, which is
-    /// what a permanent with no such memo answers. An instant or sorcery spell remembers its X from
-    /// when it starts to resolve, for its stack entry is gone by the time it deals damage, only in a
-    /// game with a card that may have protection from a mana value
-    /// ([`crate::Capability::ClassProtection`]).
+    /// The value of X the permanent's spell was cast with, for its enters abilities.
+    /// [Rules](super::memo_docs#x).
     X(L::Count),
-    /// The card in exile was exiled by an ability of the object in this slot, whose linked
-    /// ability refers to the cards "exiled with" it
-    /// (see [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "If an object has
-    /// an activated or triggered ability printed on it that instructs a player to exile one
-    /// or more cards and an ability printed on it that refers either to 'the exiled cards'
-    /// or to cards 'exiled with [this object],' these abilities are linked."
-    ///
-    /// It names one object ([`Link`]): the card stays exiled with it after it has left its zone or
-    /// ceased to exist, and is never exiled with a new object in the same slot.
+    /// The card in exile was exiled by an ability of the object in this slot, whose linked ability
+    /// refers to the cards "exiled with" it. [Rules](super::memo_docs#exiledwith).
     ExiledWith(Link<L>),
-    /// The card in exile was exiled until this permanent leaves the battlefield, which
-    /// returns it
-    /// (see [CR 610.3](https://yawgatog.com/resources/magic-rules/#R6103)): "Some one-shot
-    /// effects cause an object to change zones 'until' a specified event occurs."
-    ///
-    /// It names one object ([`Link`]): a new permanent in the same slot (see CR 400.7) is never
-    /// the one the card waits for, even if the card was not returned as the old one left.
+    /// The card in exile was exiled until this permanent leaves the battlefield, which returns it.
+    /// [Rules](super::memo_docs#exileduntil).
     ExiledUntil(Link<L>),
-    /// The value the permanent chose as it entered: a color, a creature type or a card name
-    /// (see [CR 614.12a](https://yawgatog.com/resources/magic-rules/#R61412a)): "If a replacement
-    /// effect that modifies how a permanent enters the battlefield requires a choice, that
-    /// choice is made before the permanent enters the battlefield." It is no copiable value (see
-    /// CR 707.2): a copy of the permanent makes its own choice as it enters, and a permanent that
-    /// becomes a copy keeps this one. Or the creature type chosen for the targets of the spell, as
-    /// it was cast (see CR 601.2c).
+    /// The value the permanent chose as it entered: a color, a creature type or a card name.
+    /// [Rules](super::memo_docs#chosen).
     Chosen(ChosenValue<L>),
     /// The card the permanent really is, at this game index, while a copy effect gives it the
     /// values of another ([`crate::effects::copy`]): its definition field names the one it
@@ -71,53 +45,23 @@ pub enum Memo<L: Layout = Small> {
     Really(L::Card),
     /// The permanent was put onto the battlefield by an ability of this object, whose other
     /// abilities refer to it: an Aura's "enchant creature put onto the battlefield with this
-    /// Aura", and its "that creature" once the Aura has left. It names one object ([`Link`]), as
-    /// [`Memo::ExiledWith`] does: an ability of the Aura still on the stack after the Aura left
-    /// finds the permanent, and a new object in the Aura's slot (see CR 400.7) never does. A token
-    /// that an ability of the object created has one too, as "all tokens created with this
-    /// enchantment" asks ([`vellum_card::Filter::CreatedWithThis`]), in a game with
-    /// [`crate::Capability::LinksCreatedTokens`].
+    /// Aura", and its "that creature" once the Aura has left.
+    /// [Rules](super::memo_docs#putontobattlefieldwith).
     PutOntoBattlefieldWith(Link<L>),
-    /// The phased-out permanent phased out under this player's control, who is not the player
-    /// who put it onto the battlefield: it phases in during that player's untap step
-    /// (see [CR 702.26a]): "all phased-out permanents that had phased out under that player's
-    /// control “phase in.”" A permanent without it phased out under its base controller's
-    /// control, or indirectly ([`crate::phasing`]). An attachment that phased out directly also has
-    /// it, whoever the player is, once what it is attached to has phased out after it.
-    ///
-    /// [CR 702.26a]: https://yawgatog.com/resources/magic-rules/#R70226a
+    /// The phased-out permanent phased out under this player's control, who is not the player who
+    /// put it onto the battlefield: it phases in during that player's untap step.
+    /// [Rules](super::memo_docs#phasedoutunder).
     PhasedOutUnder(Seat),
-    /// The card is one of the cards of the merged permanent in this slot, other than the
-    /// card in the permanent's own slot (see [CR 731.2]): "That permanent becomes a merged
-    /// permanent represented by the card or copy that represented that object in addition to
-    /// any other components that were representing it." It waits in [`Zone::Merged`], in no
-    /// battlefield list, and goes where the permanent goes as it leaves the battlefield
-    /// ([`State::pile`]). Which card is on top is the permanent's copiable values' to say
-    /// ([`crate::query::Copiable::merged_with`]).
-    ///
-    /// [CR 731.2]: https://yawgatog.com/resources/magic-rules/#R7312
+    /// The card is one of the cards of the merged permanent in this slot, other than the card in
+    /// the permanent's own slot. [Rules](super::memo_docs#partof).
     PartOf(L::Slot),
-    /// The card the permanent really is ([`Memo::Really`]) was face down when a card merged
-    /// over it, and stays a face-down component of the merged permanent, which only these
-    /// players know (see [CR 731.2e]): "If a merged permanent contains face-up and face-down
-    /// components, the permanent's status is determined by its topmost component." The
-    /// merged permanent itself is face up, so its slot is known to all ([`State::knows`]); this
-    /// says who knows the card behind it ([`State::knows_card_really_is`]). It is revealed as the
-    /// permanent leaves the battlefield (see CR 708.9).
-    ///
-    /// [CR 731.2e]: https://yawgatog.com/resources/magic-rules/#R7312e
+    /// The card the permanent really is ([`Memo::Really`]) was face down when a card merged over
+    /// it, and stays a face-down component of the merged permanent, which only these players know.
+    /// [Rules](super::memo_docs#facedownunder).
     FaceDownUnder(PlayerSet),
     /// The card was under the merged or melded permanent whose own card this is when that
-    /// permanent was exiled, and the two went to exile together. It names that card in exile
-    /// by its slot and incarnation ([`Link`]): once the card leaves exile, it and any later
-    /// object in its slot are no longer part of the group, even if the card is exiled again. An effect that can
-    /// find one of the cards the permanent became finds every one of them (see [CR 713.8c]):
-    /// "If an effect can find the new object that a melded permanent becomes as it leaves the
-    /// battlefield, it finds both cards." The same holds of a merged permanent (see
-    /// [CR 731.3c]). Kept while the card stays in exile.
-    ///
-    /// [CR 713.8c]: https://yawgatog.com/resources/magic-rules/#R7138c
-    /// [CR 731.3c]: https://yawgatog.com/resources/magic-rules/#R7313c
+    /// permanent was exiled, and the two went to exile together.
+    /// [Rules](super::memo_docs#exiledfrompileof).
     ExiledFromPileOf(Link<L>),
     /// This permanent entered by resolving a face-down spell cast for morph (see CR 702.37c),
     /// or by resolving one an effect cast face down.
@@ -130,15 +74,8 @@ pub enum Memo<L: Layout = Small> {
     /// permanent's own, which outlasts the effect that made it (`vellum_card`'s
     /// `CastFace::DownTurnedUpWhenUsed`), kept by the spell and then by the permanent.
     TurnsUpWhenUsed,
-    /// This permanent was a spell that its controller cast, which became it as it resolved:
-    /// what "if you cast it" asks ([`vellum_card::Condition::Cast`]). A copy of a spell was
-    /// not cast (see [CR 707.10]): "a copy of a spell isn't cast". A copy of a card that a
-    /// player casts was (see [CR 707.12]), and it is a token like any copy, so its spell
-    /// keeps this too while it is on the stack. Kept only in a game with a card that asks
-    /// ([`crate::Capability::RemembersCast`]).
-    ///
-    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
-    /// [CR 707.12]: https://yawgatog.com/resources/magic-rules/#R70712
+    /// This permanent was a spell that its controller cast, which became it as it resolved: what
+    /// "if you cast it" asks ([`vellum_card::Condition::Cast`]). [Rules](super::memo_docs#cast).
     Cast,
     /// A Class level (see [CR 717.2b]): "A level is a designation that any permanent can
     /// have." The memo stays with the same object through copy and type changes.
@@ -176,12 +113,7 @@ pub enum Memo<L: Layout = Small> {
     /// ([`crate::event::EventKind::ControlChanged`]).
     ControlledBy(Seat),
     /// This creature was tapped to convoke the spell named by the link, or the permanent that
-    /// spell became as it resolved (see [CR 702.51a]). Written only in a game with a card
-    /// that reads [`vellum_card::Objects::Convoked`] ([`crate::Capability::ReadsConvokers`]),
-    /// re-pointed when the spell enters the battlefield, and removed when the spell leaves the
-    /// stack any other way or at cleanup.
-    ///
-    /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
+    /// spell became as it resolved. [Rules](super::memo_docs#convoked).
     Convoked(Link<L>),
     /// The modes chosen for a spell on the stack (see CR 601.2b).
     Modes(ModePicks),
@@ -195,21 +127,12 @@ pub enum Memo<L: Layout = Small> {
     /// Per-color mana spent to cast the spell or permanent (`Condition::SpentMana`). Never 0.
     ColorSpent(ManaColor, L::Count),
     /// This card in a hand was drawn this turn: what "cards drawn this turn" reads
-    /// (`vellum_card`'s `Objects::DrawnThisTurn`). Written as a card is drawn, only in a game
-    /// with a card that reads it ([`crate::Capability::DrawnMemo`]), and ended at cleanup or
-    /// as the card leaves the hand, after which it is a new object (see CR 400.7) that was
-    /// never drawn. A card put into a hand any other way was not drawn (see [CR 121.1]): "A
-    /// player draws a card by putting the top card of their library into their hand."
-    ///
-    /// [CR 121.1]: https://yawgatog.com/resources/magic-rules/#R1211
+    /// (`vellum_card`'s `Objects::DrawnThisTurn`). [Rules](super::memo_docs#drawn).
     Drawn,
     /// The card in its owner's hand has an ability on the stack whose cost returned a creature
-    /// that was attacking this player, so the ability puts the card onto the battlefield
-    /// attacking the same one, as ninjutsu does (see CR 702.49c). Written as the cost is paid,
-    /// only in a game with [`crate::Capability::Ninjutsu`]; ends as the card leaves the hand.
-    /// A permanent spell cast for its sneak cost remembers it too, on the stack, so it enters
-    /// attacking the same one (see CR 702.190b), in a game with
-    /// [`crate::Capability::SneakWindow`]; it ends as the spell leaves the stack.
+    /// that was attacking this player, so the ability puts the card onto the battlefield attacking
+    /// the same one, as ninjutsu does (see CR 702.49c).
+    /// [Rules](super::memo_docs#costattackedplayer).
     CostAttackedPlayer(Seat),
     /// As [`Memo::CostAttackedPlayer`], of a returned creature that was attacking this
     /// planeswalker. It names the planeswalker by a [`Link`], so a planeswalker that has left
@@ -240,10 +163,7 @@ pub enum Memo<L: Layout = Small> {
     /// yet.
     Manifested,
     /// The zone this spell was cast from, kept by the spell only where its face reads it:
-    /// rebound's "if this spell was cast from your hand". Aftermath needs none, since its half
-    /// is cast only from a graveyard. In a game with a card that asks it of a permanent
-    /// ([`vellum_card::Condition::CastFrom`]), every spell keeps it, and so does the permanent
-    /// the spell becomes ([`crate::Capability::RemembersCastZone`]).
+    /// rebound's "if this spell was cast from your hand". [Rules](super::memo_docs#castfrom).
     CastFrom(Zone),
     /// One card spliced onto this spell: the spell has that card's effects after its own.
     /// One memo for each spliced card, in the order they were spliced.
@@ -262,17 +182,9 @@ pub enum Memo<L: Layout = Small> {
     /// once, as exhaust and power-up abilities can. The turn does not end it, unlike
     /// [`Memo::AbilityUsedThisTurn`].
     AbilityUsedOnce(super::AbilityKey<L>),
-    /// This permanent was chosen to be sacrificed for the emerge cost, or tapped for the
-    /// harmonize cost, of the spell the link names, which is being cast (see [CR 702.119c]):
-    /// "You choose which permanent to sacrifice as you choose to pay a spell's emerge cost (see
-    /// rule 601.2b), and you sacrifice that permanent as you pay the total cost (see rule
-    /// 601.2h)." Harmonize's creature is chosen and tapped the same way (see [CR 702.180b]):
-    /// "You choose which creature to tap as you choose to pay a spell's harmonize cost (see
-    /// rule 601.2b), and then tap that creature as you pay the total cost." Written only in a game with a face that has emerge or harmonize, and gone
-    /// when the permanent is sacrificed or the spell leaves the stack.
-    ///
-    /// [CR 702.119c]: https://yawgatog.com/resources/magic-rules/#R702119c
-    /// [CR 702.180b]: https://yawgatog.com/resources/magic-rules/#R702180b
+    /// This permanent was chosen to be sacrificed for the emerge cost, or tapped for the harmonize
+    /// cost, of the spell the link names, which is being cast.
+    /// [Rules](super::memo_docs#reducedwith).
     ReducedWith(Link<L>),
     /// The player who controlled both creatures of a pair when soulbond paired them, on each
     /// of the two beside its [`Memo::PairedWith`]. The pair holds only while both are still
@@ -284,26 +196,15 @@ pub enum Memo<L: Layout = Small> {
     /// `WhileSourceHere` and `WhileSourceTapped`): leaving the battlefield, untapping or a
     /// control change ends the effect. No rule writes it yet.
     Holds([u8; 2]),
-    /// Tribute was paid as this permanent entered: the chosen opponent had it enter with the
-    /// +1/+1 counters its tribute ability names (see [CR 702.104b]): "This condition is true
-    /// if the opponent chosen as a result of the tribute ability didn't have the creature
-    /// enter the battlefield with +1/+1 counters as specified by the creature's tribute
-    /// ability." No rule writes it yet.
-    ///
-    /// [CR 702.104b]: https://yawgatog.com/resources/magic-rules/#R702104b
+    /// Tribute was paid as this permanent entered: the chosen opponent had it enter with the +1/+1
+    /// counters its tribute ability names. [Rules](super::memo_docs#tributepaid).
     TributePaid,
     /// Successful resolutions of one ability of this permanent since the turn began.
     Resolutions(u8, L::Count),
     /// The permanent was dealt damage this turn, including damage from a source with infect.
     Damaged,
-    /// The card in a graveyard was discarded by this player this turn: what mayhem asks (see
-    /// CR 702.187b). `turn` is the low byte of the number of the turn it was discarded on, so
-    /// that the memo stays within the store's room for one; the start of each turn ends the
-    /// memos of earlier ones ([`State::forget_used_this_turn`]), so no two turns that share a
-    /// byte are ever confused. Written once the card has reached the graveyard, only in a game
-    /// with [`crate::Capability::Mayhem`], and ended as the card leaves the graveyard, after
-    /// which it is a new object that nobody discarded (see CR 400.7). It names the player
-    /// because a card in a shared graveyard has no owner.
+    /// The card in a graveyard was discarded by this player this turn: what mayhem asks (see CR
+    /// 702.187b). [Rules](super::memo_docs#discardedon).
     DiscardedOn { turn: u8, by: Seat },
     /// This permanent's modal triggered or activated ability `ability`, by its number
     /// ([`crate::state::TriggeredAbility::number`]), had `mode` chosen for it, where the
@@ -321,35 +222,17 @@ pub enum Memo<L: Layout = Small> {
     /// where they are. An object has one such card ([`State::choose_last`]).
     LastChosenBy(Link<L>),
     /// This permanent was attached to the object the link names as that object left the
-    /// battlefield (see [CR 400.7] and see [CR 608.2h]), for
-    /// [`vellum_card::Objects::WasAttachedToThis`], and for an ability of this permanent that
-    /// names what it is attached to ([`State::departed_host`]). Written only in a game with a
-    /// card that reads it ([`crate::Capability::ReadsFormerAttachments`],
-    /// [`crate::Capability::ReadsDepartedHost`]), and removed at cleanup. An Aura put into a
-    /// graveyard because its host left keeps it there (see CR 400.7f), so an ability that
-    /// triggered on the host can find "Aura cards that were attached to it".
-    ///
-    /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
-    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    /// battlefield. [Rules](super::memo_docs#wasattachedto).
     WasAttachedTo(Link<L>),
     /// The creature the link names was tapped this turn to pay the cost of this Vehicle's crew
-    /// ability (see [CR 702.122b]). Written only in a game with a card that reads
-    /// [`vellum_card::Filter::CrewedByThisThisTurn`] ([`crate::Capability::ReadsCrewedBy`]),
-    /// and removed at cleanup or when the Vehicle leaves the battlefield.
-    ///
-    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+    /// ability. [Rules](super::memo_docs#crewedby).
     CrewedBy(Link<L>),
     /// This player put a lore counter on this Saga this turn, or, of a card in exile, on the Saga
-    /// it was exiled with: what [`vellum_card::Condition::PutCounterThisTurn`] reads. The card
-    /// remembers it too, because it may be played after the Saga has left. One memo for each
-    /// player. Written only in a game with a card that asks ([`crate::Capability::LorePutBy`]),
-    /// and ended as the next turn begins.
+    /// it was exiled with: what [`vellum_card::Condition::PutCounterThisTurn`] reads.
+    /// [Rules](super::memo_docs#loreputby).
     LorePutBy(Seat),
-    /// The kinds of spell this spell was the first and the second of that its caster cast
-    /// this turn, as bits of `Count::SpellKindsCast`. Written as it becomes cast (see
-    /// [CR 601.2i]), only in a game with a card that asks.
-    ///
-    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// The kinds of spell this spell was the first and the second of that its caster cast this
+    /// turn, as bits of `Count::SpellKindsCast`. [Rules](super::memo_docs#castrank).
     CastRank(L::Count, L::Count),
     /// The player who cast the spell this permanent was, and the kinds of which that spell was
     /// the first, which may be none. Ends as the next turn begins. Written only in a game with a
@@ -363,31 +246,17 @@ pub enum Memo<L: Layout = Small> {
     /// begins ([`State::forget_used_this_turn`]).
     ModeChosenThisTurn { ability: u8, mode: ModeIx },
     /// The face of the Room this permanent is under a copy effect, which says which of its doors
-    /// are unlocked: the face it has again as the effect ends. The designations are the
-    /// permanent's own, whatever it copies (see [CR 709.5b]). Only a permanent whose own card is
-    /// a Room, and that is a copy, has one.
-    ///
-    /// [CR 709.5b]: https://yawgatog.com/resources/magic-rules/#R7095b
+    /// are unlocked: the face it has again as the effect ends. [Rules](super::memo_docs#doors).
     Doors(vellum_card::FaceIx),
     /// Which of the conditions this spell's face asks "as you cast this spell"
     /// ([`vellum_card::Condition::AsCast`]) held as it became cast, a bit each
-    /// ([`crate::GameTable::asked_as_cast`]). Never 0. A copy of the spell has none (see
-    /// CR 707.10). The permanent a spell becomes has the memo of its spell if an enters ability of
-    /// its own asks it.
+    /// ([`crate::GameTable::asked_as_cast`]). [Rules](super::memo_docs#heldascast).
     HeldAsCast(u8),
-    /// This card and the card the link names were put into a graveyard together by one
-    /// manifest dread that could manifest neither (see [CR 701.62a]), so an ability that
-    /// triggered on it, which records the card the link names, finds this one too
-    /// ([`vellum_card::Objects::TriggeredOn`]). Written only in a game with a card that listens
-    /// for acts, and removed as the card leaves the graveyard or at cleanup.
-    ///
-    /// [CR 701.62a]: https://yawgatog.com/resources/magic-rules/#R70162a
+    /// This card and the card the link names were put into a graveyard together by one manifest
+    /// dread that could manifest neither. [Rules](super::memo_docs#buriedwith).
     BuriedWith(Link<L>),
-    /// This creature was tapped this turn to crew or saddle the permanent the link names (see
-    /// [CR 702.171c]), the reverse of [`Memo::CrewedBy`]. Written only in a game with a card that
-    /// reads it ([`crate::Capability::ReadsMountedBy`]), and removed at cleanup.
-    ///
-    /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
+    /// This creature was tapped this turn to crew or saddle the permanent the link names.
+    /// [Rules](super::memo_docs#mounted).
     Mounted(Link<L>),
     /// This permanent became the target of a spell or ability this player controlled this turn,
     /// whoever controlled the permanent then. One memo for each player. Written only in a game
@@ -395,10 +264,8 @@ pub enum Memo<L: Layout = Small> {
     /// ended as the next turn begins.
     TargetedBy(Seat),
     /// The card was put into the graveyard it is in this turn, from this zone
-    /// ([`vellum_card::Filter::PutIntoGraveyardThisTurn`]). It ends as the card leaves the
-    /// graveyard, after which it is a new object (see CR 400.7), or as the next turn begins.
-    /// Written only in a game with a card that asks
-    /// ([`crate::Capability::ReadsGraveyardArrivals`]).
+    /// ([`vellum_card::Filter::PutIntoGraveyardThisTurn`]).
+    /// [Rules](super::memo_docs#putintograveyardthisturn).
     PutIntoGraveyardThisTurn(Zone),
     /// The object the link names dealt damage to this permanent this turn
     /// ([`vellum_card::Filter::DealtDamageByThisThisTurn`]). One memo for each source. Written
@@ -414,17 +281,11 @@ pub enum Memo<L: Layout = Small> {
     /// only in a game with a card that asks ([`crate::Capability::RemembersEntryZone`]).
     EnteredFrom(Zone),
     /// This ability of the permanent, one that triggers only once or twice each turn, triggered
-    /// once this turn, or one that counts its activations was activated: one memo for each time. The ability is named by the card it is printed on
-    /// and its number there ([`vellum_card::FaceAbility::number`]), which tells apart abilities
-    /// that two cards grant and does not change as other grants come and go. An ability that
-    /// another object grants is noted with that object instead ([`State::note_grant_triggered`]). An entry of the
-    /// store has no room for a count beside the two.
+    /// once this turn, or one that counts its activations was activated: one memo for each time.
+    /// [Rules](super::memo_docs#abilitytriggered).
     AbilityTriggered { card: L::Card, ability: u8 },
-    /// An effect turned this permanent face down on the battlefield
-    /// ([`State::turn_face_down`]) or returned it to the battlefield face down. It was neither manifested nor cast face down as it is now, so
-    /// it can't be turned face up for its mana cost (see CR 701.40a), and how it came to be face
-    /// down says nothing of its card. It stays after the permanent is turned face up again,
-    /// when nothing reads it.
+    /// An effect turned this permanent face down on the battlefield ([`State::turn_face_down`]) or
+    /// returned it to the battlefield face down. [Rules](super::memo_docs#turnedfacedown).
     TurnedFaceDown,
     /// How much of the mana spent to cast the spell or permanent was made by a permanent of the
     /// subtype or card type whose mark has this number ([`crate::GameTable::mana_marks`]), for
@@ -433,36 +294,18 @@ pub enum Memo<L: Layout = Small> {
     ManaSpentFrom(u8, L::Count),
     /// The creature type a player secretly chose for this permanent, by the game's number for it
     /// ([`ChosenValue::CreatureType`]), and who chose it
-    /// ([`vellum_card::ChoiceEffect::ChooseSecretly`]). Only that player knows the type
-    /// ([`State::secret_choice`]), and only an ability of the permanent they activate reads it
-    /// (see [CR 607.2d]): "The second ability refers only to a choice made as a result of the
-    /// first ability." It is no copiable value, so a copy has none until it chooses.
-    ///
-    /// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+    /// ([`vellum_card::ChoiceEffect::ChooseSecretly`]). [Rules](super::memo_docs#secretchoice).
     SecretChoice { number: u8, by: Seat },
     /// A player who controlled this spell on the stack as another player gained control of it, one
-    /// memo for each time, in turn: the first is who cast it, or put the copy there. They say
-    /// whether its controller cast it ([`State::spell_taken_from`]) and whom it returns to if its
-    /// controller leaves the game (see [CR 800.4a]): "any effects which give that player control
-    /// of any objects or players end". Written by [`State::take_spell`], and they end as the
-    /// spell leaves the stack. The permanent that a spell cast by one player becomes under
-    /// another's control keeps the caster in one, in a game with
-    /// [`crate::Capability::RemembersCast`] ([`State::was_cast_by_anyone`]).
-    ///
-    /// [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+    /// memo for each time, in turn: the first is who cast it, or put the copy there.
+    /// [Rules](super::memo_docs#spelltakenfrom).
     SpellTakenFrom(Seat),
     /// The kinds of creature that crewed this Vehicle this turn, one bit for each filter a card
     /// asks about ([`crate::trackers::Tallies::crewer_filters`]) that accepted a creature as it
-    /// was tapped for the cost (see [CR 702.122c]). Written only in a game with a card that asks
-    /// ([`crate::Capability::ReadsCrewerKinds`]), and removed at cleanup.
-    ///
-    /// [CR 702.122c]: https://yawgatog.com/resources/magic-rules/#R702122c
+    /// was tapped for the cost. [Rules](super::memo_docs#crewedbykinds).
     CrewedByKinds(L::Count),
-    /// Every target chosen for this instant or sorcery spell is the object the link names (see
-    /// [CR 115.9c]). Written as the spell starts to resolve, only in a game with a card that asks
-    /// ([`crate::Capability::ReadsSoleTargets`]), and ended as it leaves the stack.
-    ///
-    /// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
+    /// Every target chosen for this instant or sorcery spell is the object the link names.
+    /// [Rules](super::memo_docs#soletarget).
     SoleTarget(Link<L>),
     /// This card in exile was exiled to pay the cost of a craft ability (see CR 702.167c),
     /// beside the [`Memo::ExiledWith`] that names the permanent.
@@ -472,12 +315,7 @@ pub enum Memo<L: Layout = Small> {
     /// [`crate::Capability::ReadsDamageTaken`], and ended as the next turn begins.
     DamageTaken(L::Count),
     /// How many of the Phyrexian symbols of this spell's cost its player paid 2 life each for as
-    /// they cast it (see [CR 107.4f]), which compleated reads as the permanent enters
-    /// ([`vellum_card::Rewrite::Compleated`]). Never 0, and only with
-    /// [`crate::Capability::Compleated`]. A copy of the spell was not cast (see [CR 707.10]).
-    ///
-    /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
-    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    /// they cast it. [Rules](super::memo_docs#phyrexianlife).
     PhyrexianLife(u8),
     /// This creature was blocking the attacking creature the link names as that creature left
     /// the battlefield ([`vellum_card::Filter::InCombatWith`]; see [CR 608.2h]): "if it's no
@@ -513,13 +351,8 @@ pub enum Memo<L: Layout = Small> {
     /// The object the link names chose this permanent as it entered (see CR 607.2d), for
     /// [`vellum_card::Objects::ChosenPermanent`], one memo for each that did.
     ChosenAsEntered(Link<L>),
-    /// How many creatures convoked the spell, or the spell that became the permanent
-    /// (see [CR 702.51a]), for a count of [`vellum_card::Objects::Convoked`]. Never 0. Each
-    /// creature has its own [`Memo::Convoked`], which ends as it leaves the battlefield, so this
-    /// also counts those that have left. Written only in a game with
-    /// [`crate::Capability::ReadsConvokers`]; a copy of the spell has the original's.
-    ///
-    /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
+    /// How many creatures convoked the spell, or the spell that became the permanent.
+    /// [Rules](super::memo_docs#convokedby).
     ConvokedBy(L::Count),
     /// The last life total noted for this permanent. A copy starts with no note.
     NotedLife(super::PackedLife<L::Life>),
@@ -530,12 +363,8 @@ pub enum Memo<L: Layout = Small> {
     /// itself be phased out, and the permanent then waits on, since that is no leaving
     /// (see CR 702.26d). It names one object ([`Link`]), and may name the permanent itself.
     PhasedOutUntil(Link<L>),
-    /// The effect that exiled this card created this token for it, one memo for each token. The
-    /// ability that effect gave the token names the card "the exiled card", and an ability the
-    /// token copied, which would name what the token itself exiled, does not
-    /// (see [CR 607.5]). It names one object, as [`Memo::ExiledWith`] does.
-    ///
-    /// [CR 607.5]: https://yawgatog.com/resources/magic-rules/#R6075
+    /// The effect that exiled this card created this token for it, one memo for each token.
+    /// [Rules](super::memo_docs#exiledfor).
     ExiledFor(Link<L>),
     /// The players this permanent attacked this turn, and how many times, never 0, it was declared
     /// as an attacker ([`State::count_attack`]). The layers read the number. Only with
@@ -585,19 +414,13 @@ pub enum Memo<L: Layout = Small> {
     /// [`Memo::FirstEntry`] of the turn before this one, kept only in a game with a card that asks
     /// about last turn ([`State::age_first_entries`]). Ends as the next turn begins.
     FirstEntryLastTurn(Seat, L::Count),
-    /// The card in exile is encoded on the permanent the link names (see [CR 702.99b]). It stays so
-    /// "even if it changes controller or stops being a creature, as long as it remains on the
-    /// battlefield" (see [CR 702.99c]), and is encoded on nothing once that permanent has left.
-    /// Written only in a game with [`crate::Capability::HasCipher`].
-    ///
-    /// [CR 702.99b]: https://yawgatog.com/resources/magic-rules/#R70299b
-    /// [CR 702.99c]: https://yawgatog.com/resources/magic-rules/#R70299c
+    /// The card in exile is encoded on the permanent the link names.
+    /// [Rules](super::memo_docs#encodedon).
     EncodedOn(Link<L>),
     /// The token was created by an ability of the object the link names, or is a copy of a token
     /// that was, and an ability of the token refers to that object by name
-    /// ([`vellum_card::Objects::Creator`], [`State::created_by`]). It names one object ([`Link`]),
-    /// so a new object in the same slot (see CR 400.7) is never taken for the creator. Written
-    /// only for a permanent whose face has such an ability.
+    /// ([`vellum_card::Objects::Creator`], [`State::created_by`]).
+    /// [Rules](super::memo_docs#createdby).
     CreatedBy(Link<L>),
     /// This spell was the nth spell cast this turn by any player, and the nth by its caster. Never
     /// 0. Written as it becomes cast (see CR 601.2i), only in a game with
@@ -672,11 +495,8 @@ pub enum Memo<L: Layout = Small> {
     /// read it. [`ObjectMarks`] has no bit left for it. Written only in a game with
     /// [`crate::Capability::ReadsDealtCombatDamage`].
     DealtCombatDamage,
-    /// This creature was tapped this turn to pay the crew cost of the Vehicle the link names (see
-    /// [CR 702.122b]), and not a saddle cost, which [`Memo::Mounted`] counts too. Written only in a
-    /// game with a card that reads it ([`crate::Capability::ReadsCrewOfThis`]), and removed at cleanup.
-    ///
-    /// [CR 702.122b]: https://yawgatog.com/resources/magic-rules/#R702122b
+    /// This creature was tapped this turn to pay the crew cost of the Vehicle the link names.
+    /// [Rules](super::memo_docs#crewed).
     Crewed(Link<L>),
     /// Whom this permanent attacked in the current and the last combat of this player's turns, never
     /// neither. It outlasts the turn, and a permanent has one for each player under whose control
