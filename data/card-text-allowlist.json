@@ -14,6 +14,20 @@
     "extra": [],
     "order": "exile -> exile, exile"
   },
+  "Awesome Presence": {
+    "reason": "wording",
+    "note": "Every creature pays {3} to block the enchanted creature, so the player who pays is the defending player who controls the blockers.",
+    "missing": [
+      "blocked",
+      "defending",
+      "player"
+    ],
+    "extra": [
+      "among",
+      "block",
+      "controller"
+    ]
+  },
   "Blood Artist": {
     "reason": "wording",
     "note": "\"Whenever this creature or another creature dies\" and \"whenever a creature dies\" are the same trigger, since \"a creature\" includes the creature the ability is on; the renderer says it the second way.",
@@ -97,6 +111,21 @@
     "note": "A cost reduction that applies \"as long as\" a condition holds applies \"if\" it holds as the cost is determined.",
     "missing": [
       "long"
+    ],
+    "extra": []
+  },
+  "Dwarven Sea Clan": {
+    "reason": "wording",
+    "note": "The target's restriction is in the ability's target specification, which the renderer leaves out of the sentence about the delayed damage; \"it\" is that target.",
+    "missing": [
+      "attacking",
+      "blocking",
+      "control",
+      "controller",
+      "creature",
+      "island",
+      "target",
+      "whose"
     ],
     "extra": []
   },
@@ -226,6 +255,14 @@
       "otherwise"
     ]
   },
+  "Soldevi Digger": {
+    "reason": "wording",
+    "note": "The top card of your graveyard is a card you own, so its owner's library is your library.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
   "Swift Reconfiguration": {
     "reason": "wording",
     "note": "The Aura's one Oracle sentence is three static abilities in the definition (set types to artifact, add Vehicle, grant crew 5), each rendered as its own sentence.",
@@ -252,6 +289,14 @@
     ],
     "extra": [],
     "order": "lose 1, draw -> lose, draw"
+  },
+  "Thought Lash": {
+    "reason": "wording",
+    "note": "Only the player who controls Thought Lash pays its cumulative upkeep, and the ability is theirs, so \"you\" is the player who did not pay.",
+    "missing": [],
+    "extra": [
+      "your"
+    ]
   },
   "Time Spiral": {
     "reason": "wording",
