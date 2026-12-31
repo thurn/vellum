@@ -17,17 +17,20 @@ use super::{ability, enqueue_caused, of_permanent, other_zones};
 use crate::card::{Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::{EventKind, Listens, Reason};
+use crate::replacement::event::{Entry, EventKind, Listens, Reason};
 use crate::state::{
-    AbilityRef, ObjectRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone,
+    AbilityRef, ObjectRef, PendingTrigger, RuleKind, State, TriggerInfo, TriggeredAbility, Zone,
 };
 use crate::table::{Capabilities, Capability, GameTable};
+
+/// A card leaving a graveyard: its slot, the zone it goes to, why, and how it would enter.
+type LeavingGraveyard<L> = (<L as Layout>::Slot, Zone, Reason, Entry<L>);
 
 /// Matches abilities that look back in time and keeps the last-known information of
 /// departing permanents their effects read ([`kept`]).
 ///
 /// `leaving_graveyards` are the cards of the batch that leave a graveyard, each with the zone it
-/// goes to and why, read only in a game with an ability that triggers on one
+/// goes to, why and how it would enter the battlefield, read only in a game with an ability that triggers on one
 /// ([`match_leaving_graveyards`]).
 /// `exiled` are the objects of the batch that go to exile, each with the zone it leaves, read only
 /// in a game with an ability that triggers on those ([`super::exiled::match_batched_exiles`]).
@@ -35,7 +38,7 @@ pub(crate) fn match_look_back<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone,
-    leaving_graveyards: impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone,
+    leaving_graveyards: impl Iterator<Item = LeavingGraveyard<L>> + Clone,
     exiled: &(impl Iterator<Item = (L::Slot, Zone)> + Clone),
 ) -> Result<(), Full> {
     let to = |(slot, to, _): (L::Slot, Zone, Reason)| (slot, to);
@@ -565,13 +568,15 @@ pub(super) fn keep_last_known<L: Layout>(
 fn match_leaving_graveyards<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    leaving: impl Iterator<Item = (L::Slot, Zone, Reason)>,
+    leaving: impl Iterator<Item = LeavingGraveyard<L>>,
 ) -> Result<(), Full> {
-    for (slot, to, _reason) in leaving {
+    for (slot, to, _reason, entry) in leaving {
         let e = crate::replacement::event::MatchedEvent::LeavesGraveyard {
             object: s.object_ref(slot),
             to,
             multiplicity: Default::default(),
+            face: entry.face,
+            under: entry.controller.filter(|&under| under != s.owner(slot)),
         };
         super::match_kind(s, t, &e)?;
     }
@@ -587,7 +592,8 @@ fn carry_greatest_mana_value<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     (trigger, of, words): (&Trigger, AbilityRef<L, TriggeredAbility>, Option<Words>),
-    leaving: &(impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone),
+    leaving: &(impl Iterator<Item = LeavingGraveyard<L>> + Clone),
+    caused: Caused<L>,
 ) -> Result<(), Full> {
     let source = of.source.map(|source| source.slot);
     let mut first_match = None;
@@ -610,9 +616,43 @@ fn carry_greatest_mana_value<L: Layout>(
     }
     if let Some(mut info) = first_match {
         info.amount = L::Count::try_from_u64(greatest).ok_or(Full::here())?;
-        super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, Caused::Otherwise)?;
+        super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
     }
     Ok(())
+}
+
+/// What the cards `trigger` is about, among those leaving a graveyard, cause by entering the
+/// battlefield, which only a game with an effect that has abilities trigger again asks.
+fn arrivals<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (trigger, of, words): (&Trigger, &AbilityRef<L, TriggeredAbility>, Option<Words>),
+    leaving: &(impl Iterator<Item = LeavingGraveyard<L>> + Clone),
+) -> Caused<L> {
+    let mut caused = Caused::Otherwise;
+    if t.rules_of(RuleKind::TriggersAgain).is_empty() {
+        return caused;
+    }
+    let source = of.source.map(|source| source.slot);
+    for (slot, to, _reason, entry) in leaving.clone() {
+        if to != Zone::Battlefield {
+            continue;
+        }
+        let subject = MatchSubject {
+            state: s,
+            table: t,
+            subject: &trigger.subject,
+            source,
+            controller: of.controller.seat(),
+        };
+        let object = s.object_ref(slot);
+        let words = || words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)));
+        if super::graveyard::departure(s, object, &trigger.whose, &subject, words).is_some() {
+            let under = entry.controller.filter(|&under| under != s.owner(slot));
+            caused = caused.arriving(slot, entry.face, under);
+        }
+    }
+    caused
 }
 
 /// Matches each "one or more cards leave a graveyard" listener against all the cards of the batch
@@ -626,7 +666,7 @@ fn carry_greatest_mana_value<L: Layout>(
 fn match_batched_leaving_graveyards<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    leaving: &(impl Iterator<Item = (L::Slot, Zone, Reason)> + Clone),
+    leaving: &(impl Iterator<Item = LeavingGraveyard<L>> + Clone),
 ) -> Result<(), Full> {
     if leaving.clone().next().is_none() {
         return Ok(());
@@ -640,6 +680,7 @@ fn match_batched_leaving_graveyards<L: Layout>(
                 return Ok(());
             }
             let source = of.source.map(|source| source.slot);
+            let caused = arrivals(s, t, (trigger, &of, words), leaving);
             if t.can(Capability::CarriesCardsThatLeftGraveyard)
                 && let Some(matching) = super::ability(t, &of).copy_card_that_left_filter()
             {
@@ -681,19 +722,12 @@ fn match_batched_leaving_graveyards<L: Layout>(
                     if !cards.is_empty() {
                         info = s.carry_printed_cards(info, &cards)?;
                     }
-                    super::zone_batch::queue_batched_zone_trigger(
-                        s,
-                        t,
-                        of,
-                        info,
-                        words,
-                        Caused::Otherwise,
-                    )?;
+                    super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
                 }
                 return Ok(());
             }
             if super::ability(t, &of).reads_greatest_moved_mana_value() {
-                return carry_greatest_mana_value(s, t, (trigger, of, words), leaving);
+                return carry_greatest_mana_value(s, t, (trigger, of, words), leaving, caused);
             }
             for (slot, ..) in leaving.clone() {
                 let subject = MatchSubject {
@@ -708,14 +742,7 @@ fn match_batched_leaving_graveyards<L: Layout>(
                     words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                 });
                 if let Some(info) = info
-                    && super::zone_batch::queue_batched_zone_trigger(
-                        s,
-                        t,
-                        of,
-                        info,
-                        words,
-                        Caused::Otherwise,
-                    )?
+                    && super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?
                 {
                     break;
                 }

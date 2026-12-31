@@ -32,3 +32,30 @@ pub static CARD: CardDef = Printed::SyrKonradTheGrim
         Ability::activated(Cost::mana(mana("{1}{B}"))).effect(&mill(each_player(), 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const KONRAD: &str = Card::SyrKonradTheGrim;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    // The Bears leaving the graveyard is the Bears entering, so Panharmonicon doubles it.
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Panharmonicon doubles Syr Konrad when a creature returns from the graveyard",
+    )
+    .interaction(&[Card::Panharmonicon, Card::Reanimate])
+    .hand(P0, &[Card::Reanimate])
+    .graveyard(P0, &[BEARS])
+    .battlefield(P0, &[KONRAD, Card::Panharmonicon, Card::Swamp])
+    .library(P0, &[Card::Island])
+    .library(P1, &[Card::Island])
+    .actions(&[
+        ME.casts(Card::Reanimate),
+        ME.targets(BEARS),
+        Resolve,
+        Resolve,
+        Resolve,
+        THEM.life(18),
+    ])];
+}

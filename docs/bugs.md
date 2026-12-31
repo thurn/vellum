@@ -29,6 +29,14 @@ was not found and fixed in the same session. Newest first.
   War's third chapter did the same. Guard: the card definition check refuses a
   "for each object" whose whole instruction is that object dealing damage.
 
+- With Panharmonicon out, an ability that triggers when a card leaves your
+  graveyard triggered once, not twice, when that card left for the battlefield,
+  as Thran Vigil does when Reanimate returns a creature card. These abilities
+  are matched before the card moves and were told nothing of what caused them.
+  They are now told which cards are about to enter, and an effect that asks
+  reads each as it would exist there. Guard: a scenario in Thran Vigil's
+  file, for an ability that triggers on a batch of cards, and one in Syr
+  Konrad's, for an ability that triggers on each card.
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took

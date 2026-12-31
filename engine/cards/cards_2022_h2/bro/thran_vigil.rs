@@ -29,5 +29,28 @@ pub static CARD: CardDef = Printed::ThranVigil
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const VIGIL: &str = Card::ThranVigil;
+    const BEARS: &str = Card::GrizzlyBears;
+    const THOPTER: &str = Card::Ornithopter;
+
+    // The Bears leaving the graveyard is the Bears entering, so Panharmonicon doubles it.
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Panharmonicon doubles Thran Vigil when a creature returns from the graveyard",
+    )
+    .interaction(&[Card::Panharmonicon, Card::Reanimate])
+    .hand(P0, &[Card::Reanimate])
+    .graveyard(P0, &[BEARS])
+    .battlefield(P0, &[VIGIL, THOPTER, Card::Panharmonicon, Card::Swamp])
+    .library(P0, &[Card::Island])
+    .library(P1, &[Card::Island])
+    .actions(&[
+        ME.casts(Card::Reanimate),
+        ME.targets(BEARS),
+        Resolve,
+        ME.targets(THOPTER),
+        ME.targets(THOPTER),
+        Resolve,
+        Resolve,
+        ME.counters(THOPTER, CounterKind::PlusOne, 2),
+    ])];
 }

@@ -4,12 +4,13 @@
 //! Implements: none. The trigger module declares the rules of occurrences and additional times.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Trigger, TriggerEvent};
+use crate::card::{FaceIx, Trigger, TriggerEvent};
+use crate::continuous::layers::entering::entered;
 use crate::continuous::rule_change::makers;
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::replacement::event::{MatchedEvent, Recipient};
+use crate::replacement::event::{Entry, MatchedEvent, Recipient};
 use crate::state::{LastKnown, ObjectRef, RuleKind, State, Zone};
 use crate::table::GameTable;
 use vellum_card::{Filter, Governed, TriggerCause, Types};
@@ -49,6 +50,14 @@ pub(in super::super) enum Caused<L: Layout> {
     },
     /// A face-down permanent turned face up (see CR 708.8).
     TurnedUp,
+    /// These cards, still in a graveyard, are about to enter the battlefield at once, showing
+    /// `face` and under the control of `under`, or of their owners. One effect puts them all
+    /// there, so they share both.
+    Arriving {
+        cards: Bitboard<L::Slot>,
+        face: FaceIx,
+        under: Option<Seat>,
+    },
 }
 
 impl<L: Layout> Caused<L> {
@@ -61,6 +70,15 @@ impl<L: Layout> Caused<L> {
             && s.is_current(object)
         {
             Caused::Entering(Bitboard::single(object.slot))
+        } else if let MatchedEvent::LeavesGraveyard {
+            object,
+            to: Zone::Battlefield,
+            face,
+            under,
+            ..
+        } = *e
+        {
+            Caused::Otherwise.arriving(object.slot, face, under)
         } else if let MatchedEvent::PutIntoGraveyard { object, from, .. } = *e {
             Caused::arrived(object.slot, from)
         } else if let MatchedEvent::Attack { player, .. } = *e {
@@ -195,6 +213,59 @@ impl<L: Layout> Caused<L> {
         Caused::Leaving { dying, away }
     }
 
+    /// Adds the card in `slot`, about to leave its graveyard for the battlefield, where it shows
+    /// `face` under the control of `under`, or of its owner. Leaving and entering are one event,
+    /// so an ability that triggers on the leaving was caused by the entering too
+    /// ([CR 603.2d]): "An ability may state that a triggered ability triggers additional
+    /// times."
+    ///
+    /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+    pub(in super::super) fn arriving(
+        self,
+        slot: L::Slot,
+        face: FaceIx,
+        under: Option<Seat>,
+    ) -> Self {
+        let (mut cards, under) = match self {
+            Caused::Arriving {
+                cards,
+                under: earlier,
+                ..
+            } => (cards, earlier.or(under)),
+            _ => (Bitboard::EMPTY, under),
+        };
+        cards.insert(slot);
+        Caused::Arriving { cards, face, under }
+    }
+
+    /// Whether `filter` accepts one of `cards` as it would exist on the battlefield, as said by
+    /// the permanent `maker` that `you` control. A copy too large to build fails the move
+    /// itself, so it matches nothing here.
+    #[cold]
+    #[inline(never)]
+    #[expect(clippy::too_many_arguments, reason = "the arrival and who asks of it")]
+    fn would_enter(
+        s: &State<L>,
+        t: &GameTable,
+        (cards, face, under): (Bitboard<L::Slot>, FaceIx, Option<Seat>),
+        filter: &'static Filter,
+        maker: L::Slot,
+        you: Seat,
+    ) -> bool {
+        let words = s.words_of(maker);
+        cards.any(|slot| {
+            let entry = Entry {
+                face,
+                controller: under,
+                ..Entry::default()
+            };
+            entered(s, t, slot, entry, None, |copy| {
+                filter.matches(copy, t, slot, you, &words)
+            })
+            .unwrap_or(false)
+        })
+    }
+
     /// What the object in `slot`, which came to its graveyard from `from`, has caused.
     #[inline]
     pub(in super::super) fn arrived(slot: L::Slot, from: Zone) -> Self {
@@ -234,6 +305,7 @@ impl<L: Layout> Caused<L> {
             | Caused::Room
             | Caused::Damage { .. }
             | Caused::TurnedUp
+            | Caused::Arriving { .. }
             | Caused::Otherwise => false,
         }
     }
@@ -253,6 +325,9 @@ impl<L: Layout> Caused<L> {
         let now = |slot| filter.matches(s, t, slot, you, &words);
         match self {
             Caused::Entering(entered) => entered.any(now),
+            Caused::Arriving { cards, face, under } => {
+                Self::would_enter(s, t, (cards, face, under), filter, maker, you)
+            }
             Caused::Leaving { dying, away } => (dying | away).any(now),
             Caused::Died(cards) => cards.any(|slot| {
                 Caused::as_it_died(s, slot).is_some_and(|row| {
@@ -298,6 +373,9 @@ impl<L: Layout> Caused<L> {
             | (TriggerCause::TurningFaceUp, Caused::TurnedUp) => true,
             (TriggerCause::PermanentEntering(filter), Caused::Entering(entered)) => {
                 entered.any(|slot| filter.matches(s, t, slot, you, &s.words_of(maker)))
+            }
+            (TriggerCause::PermanentEntering(filter), Caused::Arriving { cards, face, under }) => {
+                Self::would_enter(s, t, (cards, face, under), filter, maker, you)
             }
             (TriggerCause::PermanentEnteringOrLeaving(filter), caused) => {
                 caused.moves_a(s, t, filter, maker, you)
