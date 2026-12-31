@@ -68,6 +68,9 @@ fn add_designations(input: &CardInputs<'_>, lines: &mut Vec<String>) {
         };
         lines.push(words.format(&label));
     }
+    if let Some(noted) = object.noted.as_deref() {
+        lines.push(words.format(&Msg::hud_inspector_noted(noted.replace('\n', ", "))));
+    }
 }
 
 /// The lines under the face that say what the face cannot, in the web's order: the value it

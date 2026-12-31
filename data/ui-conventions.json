@@ -6091,6 +6091,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "Notes made during a draft",
+      "rule": "A card that reads what its player noted as they drafted shows it on one line of the card, for every player, where a permanent's chosen value stands: the highest number noted, or the names or creature types. A list that doesn't fit ends with the number of values left out, as \"Grizzly Bears, +2\". The inspection panel shows \"Noted:\" and the whole list. The notes are those of the card's present controller, so the line changes with control; a controller without notes sees \"Noted: 0\" for a number and no line for names or types. A card in a hand or a spell on the stack carries the same line. The draft sentences stay in the card's text and offer no button."
+    },
+    {
+      "kind": "not-seen",
       "name": "Opening a dropdown",
       "rule": "A dropdown's list on the menu card, such as a deck on a format's deck screen or a setting in Settings, appears in the frame that answers the press, with no entrance, so that it never lags the click. It closes in 110 ms, fading as it slides 6 points back into the field, down from a field above it or up from a field below it, and takes no presses while it closes. The field's arrow fades from pointing down to pointing up as the list opens, and back as it closes. Nothing else moves. With reduced motion the list goes at once. Arena's menus have no such lists in the recordings."
     },

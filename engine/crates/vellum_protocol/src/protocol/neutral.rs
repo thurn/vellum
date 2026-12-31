@@ -160,6 +160,7 @@ impl ObjectView {
             chosen: None,
             chosen_player: false,
             anchored: None,
+            noted: None,
             text: None,
             type_line: None,
             granted: Vec::new(),
