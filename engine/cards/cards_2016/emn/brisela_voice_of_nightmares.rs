@@ -95,6 +95,25 @@ pub mod scenarios {
                 THEM.life(11),
                 ME.life(29),
             ]),
+        // Fireball is mana value 1 before X is chosen, but X counts while it is on the stack
+        // (see CR 202.3e), so P1 may cast it with X 3 or more. Five Mountains pay for X = 3
+        // and X = 4 only.
+        MELDED
+            .titled("Brisela allows an X spell whose X takes its mana value past 3")
+            .interaction(&[GISELA, BRUNA, Card::Fireball])
+            .battlefield(P1, &[Card::Mountain; 5])
+            .hand(P1, &[Card::Fireball])
+            .actions(&[
+                MELD[0],
+                MELD[1],
+                advance_to(2, TurnStep::PrecombatMain),
+                THEM.casts(Card::Fireball),
+                THEM.deciding(DecisionKind::X, 2),
+                THEM.x(4),
+                THEM.targets_player(P0),
+                Resolve,
+                ME.life(16),
+            ]),
         // P1's Galedrifter (mana value 4) costs {4}{U} to disturb. Cast transformed it has no
         // mana cost, but its mana value is still the front face's (see CR 712.6b), so Brisela
         // allows it.
