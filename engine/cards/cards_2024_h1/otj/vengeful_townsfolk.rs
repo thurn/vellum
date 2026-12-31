@@ -4,7 +4,7 @@
 //!
 //! Whenever one or more other creatures you control die, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Provisional (unread 0ea2d45eb21c, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

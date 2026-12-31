@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, add {C}{C}{C}{C}.
 // End of the generated card header.
-// Provisional (unread 8901d20e54d1, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

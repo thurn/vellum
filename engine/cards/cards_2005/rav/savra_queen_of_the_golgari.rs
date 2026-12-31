@@ -6,7 +6,7 @@
 //! sacrifices a creature of their choice.
 //! Whenever you sacrifice a green creature, you may gain 2 life.
 // End of the generated card header.
-// Provisional (unread 29538c9cad91, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::sacrifices(

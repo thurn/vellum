@@ -59,58 +59,58 @@ pub mod scenarios {
                     count: 1,
                 }),
             ]),
-Scenario::new(
-        "Synod Centurion is sacrificed once Shatter destroys the only other artifact",
-    )
-    .interaction(&[Card::DemonsHorn, Card::Shatter])
-    .seed(0)
-    .at(1, P0, TurnStep::PrecombatMain)
-    .battlefield(
-        P0,
-        &[
-            "Mountain",
-            "Mountain",
-            "Mountain",
-            "Mountain",
-            "Mountain",
-            "Mountain",
-            "Demon's Horn",
-        ],
-    )
-    .hand(P0, &["Shatter", "Synod Centurion"])
-    .library(P0, &["Island"; 20])
-    .library(P1, &["Island"; 20])
-    .actions(&[
-        Action::cast(P0, "Synod Centurion"),
-        Action::pass(P0),
-        Action::pass(P0),
-        Action::pass(P0),
-        Action::pass(P0),
-        Action::pass(P0),
-        Action::cast(P0, "Shatter"),
-        Action::choose(P0, DecisionKind::Target, "Demon's Horn"),
-        Action::AdvanceTo {
-            turn: 1,
-            step: TurnStep::End,
-        },
-        Action::assert(Assertion::Count {
-            player: P0,
-            zone: Zone::Graveyard,
-            card: Some("Demon's Horn"),
-            count: 1,
-        }),
-        Action::assert(Assertion::Count {
-            player: P0,
-            zone: Zone::Graveyard,
-            card: Some("Shatter"),
-            count: 1,
-        }),
-        Action::assert(Assertion::Count {
-            player: P0,
-            zone: Zone::Graveyard,
-            card: Some("Synod Centurion"),
-            count: 1,
-        }),
-    ],
+        Scenario::new(
+            "Synod Centurion is sacrificed once Shatter destroys the only other artifact",
+        )
+        .interaction(&[Card::DemonsHorn, Card::Shatter])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                "Mountain",
+                "Mountain",
+                "Mountain",
+                "Mountain",
+                "Mountain",
+                "Mountain",
+                "Demon's Horn",
+            ],
+        )
+        .hand(P0, &["Shatter", "Synod Centurion"])
+        .library(P0, &["Island"; 20])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::cast(P0, "Synod Centurion"),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::cast(P0, "Shatter"),
+            Action::choose(P0, DecisionKind::Target, "Demon's Horn"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some("Demon's Horn"),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some("Shatter"),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some("Synod Centurion"),
+                count: 1,
+            }),
+        ]),
     ];
 }

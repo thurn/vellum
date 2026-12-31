@@ -4,7 +4,7 @@
 //!
 //! Sacrifice a creature: Put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Provisional (unread eb4b7801824c, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

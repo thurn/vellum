@@ -4,7 +4,7 @@
 //!
 //! Whenever one or more cards leave your graveyard, this creature deals 1 damage to each opponent.
 // End of the generated card header.
-// Provisional (unread 2c611f6391dd, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

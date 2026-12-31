@@ -5,7 +5,7 @@
 //! Until end of turn, creatures you control gain "When this creature dies, it deals 2 damage to
 //! target creature an opponent controls."
 // End of the generated card header.
-// Provisional (unread cb1890396961, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

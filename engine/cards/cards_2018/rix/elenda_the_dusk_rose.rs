@@ -7,7 +7,7 @@
 //! When Elenda dies, create X 1/1 white Vampire creature tokens with lifelink, where X is Elenda's
 //! power.
 // End of the generated card header.
-// Provisional (unread eea6b6377d04, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Elenda, the Dusk Rose

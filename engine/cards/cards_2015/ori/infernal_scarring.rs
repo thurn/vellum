@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +2/+0 and has "When this creature dies, draw a card."
 // End of the generated card header.
-// Provisional (unread 4583d1bd22b0, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -11,7 +11,7 @@
 //! Destroy target creature or planeswalker. You lose 2 life. (Then exile this card. You may cast
 //! the creature later from exile.)
 // End of the generated card header.
-// Provisional (unread a081f8458d07, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! token.
 //! Whenever Omnath or another Elemental you control dies, Omnath deals 3 damage to any target.
 // End of the generated card header.
-// Provisional (unread 669a53bb643a, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Omnath, Locus of Rage
