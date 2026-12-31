@@ -23,6 +23,7 @@ use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::layout::Number as _;
 use crate::memos::Memo;
 use crate::observation::Observation;
 use crate::player_set::PlayerSet;
@@ -31,6 +32,8 @@ use crate::seating::Seating as _;
 use crate::state::{Flag, State, Zone};
 use crate::store::Duration;
 use crate::table::GameTable;
+use crate::trackers::{Count, Trackers};
+use vellum_card::Span;
 
 /// Phased-out slots selected to phase in. Use within the current instruction.
 #[repr(transparent)]
@@ -149,7 +152,13 @@ impl<L: Layout> State<L> {
     /// [CR 800.4m]: https://yawgatog.com/resources/magic-rules/#R8004m
     #[cold]
     #[inline(never)]
-    pub(crate) fn pass_departed_turns(&mut self, last: Seat, next: Seat) -> Result<(), Full> {
+    pub(crate) fn pass_departed_turns(
+        &mut self,
+        t: &GameTable,
+        last: Seat,
+        next: Seat,
+        trackers: &mut Trackers<L>,
+    ) -> Result<(), Full> {
         let seats = self.seated().union(self.seating.left());
         let mut passed = PlayerSet::NOBODY;
         for seat in self.seating.in_turn_order(seats, last).skip(1) {
@@ -167,6 +176,18 @@ impl<L: Layout> State<L> {
             self.expire(Duration::end_of_your_next_turn(seat));
             self.expire(Duration::during_next_turn(seat));
             self.expire(Duration::through_next_turns_combat(seat));
+            // What they did during their last turn is no longer found (see
+            // [CR 800.4i]): "If an effect requires information from the game about actions
+            // players have taken during their “last turn,” it can find the actions that
+            // were taken by a player who has left the game only until that player’s next
+            // turn after leaving the game would have begun."
+            //
+            // [CR 800.4i]: https://yawgatog.com/resources/magic-rules/#R8004i
+            for (_, kept) in Count::OWN_TURN {
+                if let Some(place) = t.tally_place(kept, Span::ThisTurn) {
+                    trackers.set_place(usize::from(place), seat, L::Count::ZERO);
+                }
+            }
         }
         for slot in self.phased_out.iter() {
             let base = self.object(slot).base_controller;

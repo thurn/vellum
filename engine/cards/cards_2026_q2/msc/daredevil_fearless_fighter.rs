@@ -39,3 +39,42 @@ pub static CARD: CardDef = Printed::DaredevilFearlessFighter
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DAREDEVIL: &str = Card::DaredevilFearlessFighter;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::setup()
+            .titled("damage you deal to yourself is dealt to the opponent too")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[DAREDEVIL, "Mountain"])
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets_player(ME),
+                Resolve,
+                Resolve,
+                ME.life(17),
+                THEM.life(17),
+            ]),
+        Scenario::setup()
+            .titled("the card it exiles as it attacks can be cast after its damage")
+            .battlefield(P0, &[DAREDEVIL, "Forest", "Forest"])
+            .library(P0, &[BEARS])
+            .library(P1, &["Mountain"])
+            .actions(&[
+                ME.attacks_with(DAREDEVIL),
+                advance_to(1, TurnStep::PostcombatMain),
+                ME.life(18),
+                THEM.life(15),
+                THEM.has(Zone::Exile, "Mountain", 0),
+                ME.casts(BEARS),
+                Resolve,
+                ME.has(Zone::Battlefield, BEARS, 1),
+            ]),
+    ];
+}

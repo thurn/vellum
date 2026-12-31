@@ -58,5 +58,58 @@ pub mod scenarios {
                 Resolve,
                 ME.life(20),
             ]),
+        Scenario::new("Shadowbane gains life from a black spell it prevents")
+            .interaction(&["Agonizing Syphon"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Plains", "Plains"])
+            .hand(P0, &["Shadowbane"])
+            .library(
+                P0,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .battlefield(P1, &["Swamp", "Swamp", "Swamp", "Swamp"])
+            .hand(P1, &["Agonizing Syphon"])
+            .library(
+                P1,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P1, "Agonizing Syphon"),
+                Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::cast(P0, "Shadowbane"),
+                Action::choose(P0, DecisionKind::ChooseObject, "Agonizing Syphon"),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 23,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 23,
+                }),
+            ]),
     ];
 }

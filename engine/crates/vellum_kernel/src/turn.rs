@@ -369,7 +369,7 @@ impl<L: Layout> State<L> {
     /// [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
     #[inline]
     pub fn begin_turn(&mut self, t: &GameTable) -> Result<Seat, Full> {
-        let trackers = self.trackers.next_turn(t, self.turn.active)?;
+        let mut trackers = self.trackers.next_turn(t, self.turn.active)?;
         if self.turn.number > 0 && t.can(Capability::ReadsEntriesSinceTurn) {
             self.note_turn_ended(self.turn.active);
         }
@@ -410,7 +410,7 @@ impl<L: Layout> State<L> {
                 self.turn.extra = false;
                 self.turn.active = self.next_player(regular);
                 if self.has_departures() {
-                    self.pass_departed_turns(regular, self.turn.active)?;
+                    self.pass_departed_turns(t, regular, self.turn.active, &mut trackers)?;
                 }
             }
         }

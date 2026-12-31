@@ -65,5 +65,52 @@ pub static CARD: CardDef = Printed::KangDynasty
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new(
+                "Kang Dynasty draws once for each combat damage step of a double striker",
+            )
+            .interaction(&["Fencing Ace"])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Island", "Island", "Island", "Island"])
+            .hand(P0, &["Kang Dynasty"])
+            .library(
+                P0,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .battlefield(P1, &["Fencing Ace"])
+            .library(
+                P1,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .actions(&[
+                Action::cast(P0, "Kang Dynasty"),
+                Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 18,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 2,
+                }),
+            ]),
+        ];
 }

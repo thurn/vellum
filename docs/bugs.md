@@ -38,6 +38,21 @@ was not found and fixed in the same session. Newest first.
   for an ability that triggers on a batch of cards, and one in Syr Konrad's, for
   an ability that triggers on each card.
 
+- **Avenge stayed cheaper for good after the attacker left the game.** "This
+  spell costs {2} less to cast if a player attacked you during their last turn."
+  The game kept what a departed player did during their last turn, since no turn
+  of theirs ever replaced it. It is now forgotten when their next turn would
+  have begun (see CR 800.4i). Guard: the scenario "once that turn would have
+  begun the attacker no longer counts".
+
+- **The card Daredevil, Fearless Fighter exiles could not be played.** "Exile
+  the top card of your library. Daredevil deals damage to you equal to that
+  card's mana value. You may play it this turn." The damage step named no
+  object, so "it" in the next sentence was nothing and the permission covered no
+  card. Damage to players now leaves "that card" as the instruction before it
+  named it. Guard: the card's scenario "the card it exiles as it attacks can be
+  cast after its damage".
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took

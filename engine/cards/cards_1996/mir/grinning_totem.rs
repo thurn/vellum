@@ -66,5 +66,63 @@ pub mod scenarios {
                 advance_to(3, TurnStep::PrecombatMain),
                 ME.controls(Card::Mountain, 1),
             ]),
+        Scenario::new("Tormod's Crypt exiles what Grinning Totem puts into the graveyard")
+            .interaction(&["Tormod's Crypt"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Mountain", "Mountain", "Grinning Totem"])
+            .library(
+                P0,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .battlefield(P1, &["Tormod's Crypt"])
+            .library(
+                P1,
+                &[
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island",
+                    "Island", "Island", "Island", "Island",
+                ],
+            )
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::activate(P0, "Grinning Totem", 0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::activate(P1, "Tormod's Crypt", 0),
+                Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: None,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: None,
+                    count: 2,
+                }),
+            ]),
     ];
 }
