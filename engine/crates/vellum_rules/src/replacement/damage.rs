@@ -20,9 +20,9 @@ use crate::state::{
     CounterKind, ObjectRef, RuleKind, ShieldFilter, ShieldFollow, ShieldLimit, State, Subject,
 };
 use crate::table::{Capability, GameTable};
-use vellum_kernel::{Number as _, UnsignedNumber as _};
-use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_card::Types;
+use vellum_kernel::stacks::TokenMultiplicity as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 mod alike;
 mod by_maker;

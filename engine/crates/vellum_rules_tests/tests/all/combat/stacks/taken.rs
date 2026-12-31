@@ -80,10 +80,12 @@ static WARDEN: CardDef = vellum_card::definition::card(
     &[Face::EMPTY
         .types(Types::CREATURE)
         .power_toughness(6, 16)
-        .abilities(&[Ability::replacing(&Replacement::redirects_damage_matching(
-            &YOURS,
-            Objects::This,
-        ))])],
+        .abilities(
+            &[Ability::replacing(&Replacement::redirects_damage_matching(
+                &YOURS,
+                Objects::This,
+            ))],
+        )],
 );
 const EACH_CREATURE: Objects = Objects::All {
     zone: vellum_card::Zone::Battlefield,
@@ -205,11 +207,10 @@ fn all_the_damage_of_a_stack_is_dealt_to_the_creature_it_is_redirected_to() {
         let dead = g.s.zone(ZoneKey::Of(you, Zone::Graveyard));
         let dead = dead.filter(|slot| g.s.definition_name(&g.t, slot) == creature.name);
         assert_eq!(g.s.count_objects(dead).to_u64(), 1, "{}", creature.name);
-        let tokens: u64 =
-            (g.s.battlefield().iter())
-                .filter(|&&slot| g.s.object(slot).is_token())
-                .map(|&slot| g.s.multiplicity(slot))
-                .sum();
+        let tokens: u64 = (g.s.battlefield().iter())
+            .filter(|&&slot| g.s.object(slot).is_token())
+            .map(|&slot| g.s.multiplicity(slot))
+            .sum();
         assert_eq!(tokens, 3, "{}", creature.name);
     }
 }
