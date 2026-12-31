@@ -15210,6 +15210,15 @@
       "untestable": "Who may look at a hidden card is private knowledge that neither oracle reports, so no scenario can compare it. Vellum lets the player who exiled the card keep knowing it; a later controller of the land does not learn it."
     }
   ],
+  "Shimmer": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "9425e0c27237",
+      "scenario": [
+        "a nonbasic land type can be chosen"
+      ]
+    }
+  ],
   "Show and Tell": [
     {
       "published_at": "2004-10-04",

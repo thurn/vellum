@@ -7,6 +7,7 @@
 //! during each of their untap steps. While it's phased out, it's treated as though it doesn't
 //! exist.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
