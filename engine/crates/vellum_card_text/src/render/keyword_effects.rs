@@ -63,6 +63,13 @@ impl Ctx {
             }
             KeywordEffect::Bolster { player, count } => vec![self.bolster(player, count)],
             KeywordEffect::Blight { player, count } => vec![self.blight(player, count)],
+            KeywordEffect::MillUntil {
+                player,
+                filter,
+                most,
+            } => vec![self.mill_until(player, filter, most)],
+            // The card does not say that its new object remembers who chose.
+            KeywordEffect::RememberPlayer { .. } => Vec::new(),
             KeywordEffect::Behold { filter } => {
                 vec![self.clause(Players::You, ("behold", "beholds"), |c| c.beheld(*filter))]
             }

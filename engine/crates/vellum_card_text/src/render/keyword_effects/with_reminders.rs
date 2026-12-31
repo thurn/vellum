@@ -1,6 +1,8 @@
 //! The keyword actions that Oracle text prints with reminder text: attached tokens, bolster, blight,
 //! connive, endure, learn and clash.
 
+use super::super::filters::Kind;
+use crate::filter::Filter;
 use super::super::Ctx;
 use super::super::words::{number, with_article};
 use crate::ability::AbilityKind;
@@ -89,6 +91,19 @@ impl Ctx {
 
     /// "Blight 2. (To blight 2, put two -1/-1 counters on a creature you control.)" (see
     /// CR 701.68a), and the bare verb for another player or a count that is not a number.
+    /// "[Player] mills a card, then repeats this process until a [filter] card or X cards have
+    /// been put into their graveyard this way, whichever comes first."
+    pub(super) fn mill_until(&mut self, player: Players, filter: &Filter, most: Amount) -> String {
+        let first = self.clause(player, ("mill", "mills"), |_| "a card".to_owned());
+        let kind = Kind::Card(None);
+        let wanted = self.noun(*filter, kind).indefinite(kind);
+        let most = self.amount(most);
+        format!(
+            "{first}, then repeats this process until {wanted} or {most} cards have been put into \
+             their graveyard this way, whichever comes first"
+        )
+    }
+
     pub(super) fn blight(&mut self, player: Players, count: Amount) -> String {
         let clause = self.clause(player, ("blight", "blights"), |c| c.amount(count));
         let counters = match (player, count) {

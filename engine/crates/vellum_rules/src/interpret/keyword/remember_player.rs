@@ -27,10 +27,9 @@ pub(super) fn instruction<L: Layout>(
     let Some(player) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };
-    for slot in slots {
-        run.game()
-            .state
-            .link_chosen(slot, ChosenValue::Player(player))?;
+    let mut permanents = run.state().permanents_in(slots);
+    while let Some(permanent) = run.state().next_permanent(&mut permanents) {
+        (run.game().state).link_chosen(permanent.slot(), ChosenValue::Player(player))?;
     }
     Ok(Outcome::acted_on(run.state(), slots))
 }

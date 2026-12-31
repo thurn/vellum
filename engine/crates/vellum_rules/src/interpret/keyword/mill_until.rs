@@ -6,7 +6,6 @@
 //! [`KeywordEffect::MillUntil`]: vellum_card::KeywordEffect::MillUntil
 
 use vellum_card::{Amount, Filter, Players};
-use vellum_kernel::Number as _;
 
 use crate::actions::mill::mill;
 use crate::bitboard::Bitboard;
@@ -39,7 +38,7 @@ pub(super) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut stalled = 0;
-    while run.state().count_objects(reached) < most {
+    while run.state().count_objects(reached) < u64::from(most) {
         let held = run.state().library(player).len();
         if held == 0 {
             break;

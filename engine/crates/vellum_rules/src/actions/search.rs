@@ -520,6 +520,7 @@ pub(crate) fn instruction<L: Layout>(
             count,
             &described,
             purpose(found),
+            None,
         )?;
         if exiled {
             if !matches!(
