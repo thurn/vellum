@@ -7,6 +7,7 @@ use crate::Amount;
 use crate::characteristics::{Subtype, Types};
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
+use crate::effect::Objects;
 use crate::effect::Players;
 use crate::filter::Filter;
 
@@ -82,6 +83,23 @@ impl Replacement {
             },
             rewrite,
         }
+    }
+
+    /// Whether this changes only the counters put on the permanent that has the ability: "If one or
+    /// more +1/+1 counters would be put on Mowu". Such an effect also applies as that permanent
+    /// enters with counters, and one about a group of permanents that includes it does not
+    /// ([CR 614.12]): "Such effects may come from the permanent itself if they affect only that
+    /// permanent (as opposed to a general subset of permanents that includes it)."
+    ///
+    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+    pub const fn is_of_its_own_counters(&self) -> bool {
+        matches!(
+            self.replaces,
+            Replaced::Counters {
+                objects: Filter::OneOf(Objects::This),
+                ..
+            }
+        )
     }
 
     /// "If [players] would get one or more [kind] counters, they get [rewrite] instead": Izzet

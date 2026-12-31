@@ -26189,5 +26189,33 @@
       "determine the controller of a delayed triggered ability, see rules ",
       "603.7d-g.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mowu, Loyal Companion",
+    "scenario": "Mowu enters under Humility with the Jade Orb counter alone",
+    "reason": [
+      "XMage applies the entering Mowu's own replacement effect of counters ",
+      "without asking whether Humility, already in force, would have removed ",
+      "the ability, so Mowu enters with two +1/+1 counters."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/ContinuousEffects.java",
+      "#getApplicableReplacementEffects"
+    ],
+    "cr": [
+      "CR 614.12 (https://yawgatog.com/resources/magic-rules/#R61412): \"Some ",
+      "replacement effects modify how a permanent enters the battlefield. ",
+      "(See rules 614.1c-d.) Such effects may come from the permanent itself ",
+      "if they affect only that permanent (as opposed to a general subset of ",
+      "permanents that includes it). They may also come from other sources. ",
+      "To determine which replacement effects apply and how they apply, check ",
+      "the characteristics of the permanent as it would exist on the ",
+      "battlefield, taking into account replacement effects that have already ",
+      "modified how it enters the battlefield (see rule 616.1), continuous ",
+      "effects from the permanent's own static abilities that would apply to ",
+      "it once it's on the battlefield, and continuous effects that already ",
+      "exist and would apply to the permanent.\""
+    ]
   }
 ]

@@ -8,7 +8,15 @@ use super::unreplaced::Unreplaced;
 use super::{damage, reads_players};
 use crate::event::{ReplacementKind, Replaces};
 use crate::filter::reads;
-use vellum_card::{Players, Replaced, Rewrite};
+use vellum_card::{Filter, Objects, Players, Replaced, Rewrite};
+
+/// Whether a filter of the permanents that get counters names an object the rules can't read: a
+/// filter read without a resolution knows no object, so it would accept no permanent. The rules
+/// compare the permanent with the ability themselves
+/// ([`vellum_card::Replacement::is_of_its_own_counters`]).
+fn names_unread_object(objects: &Filter) -> bool {
+    matches!(objects, Filter::OneOf(of) if **of != Objects::This)
+}
 
 /// `mask` with the kinds of event that a replacement adds, for one that `kinds` does not
 /// classify itself: of damage, tokens, counters and turns. It refuses every pair of event and
@@ -204,6 +212,9 @@ pub(super) fn with_objects(
         ) => {
             reads_players(players)?;
             mask = mask | ReplacementKind::Tokens;
+        }
+        (Replaced::Counters { objects, .. }, _) if names_unread_object(objects) => {
+            return Err(Unreplaced::Rewrite);
         }
         (Replaced::Counters { by, players, .. }, Rewrite::Multiply(n)) if n > 1 => {
             for named in [by, players].into_iter().flatten() {

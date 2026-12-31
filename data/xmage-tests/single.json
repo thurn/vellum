@@ -1631,6 +1631,13 @@
     "hash": "5c8a085ac86b",
     "unsupported": "unknown card Servo Token"
   },
+  "cards/single/clb/JadeOrbOfDragonkindTest.java::comboMowuAndMaskwoodNexus": {
+    "hash": "3f8ab50e9e5e",
+    "scenario": [
+      "Mowu made a Dragon enters with the Jade Orb counter and one more of its own"
+    ],
+    "bug": true
+  },
   "cards/single/clb/JadeOrbOfDragonkindTest.java::hexproofDropOff": {
     "hash": "d6fec169b9ff",
     "unsupported": "unsupported: call after execute, second execute"

@@ -92,6 +92,16 @@ was not found and fixed in the same session. Newest first.
   each copy. Guard: the `batched_targeting` tests in `vellum_rules_tests`, which
   play the same game in `Small` and in `Large` below and above that number.
 
+- **Mowu, Loyal Companion never added a counter to its own.** Entering with a
+  +1/+1 counter, or given one on the battlefield, it got no more. The filter
+  "this permanent" was asked where no permanent is named as "this", which always
+  answers no, and a permanent that was only entering was not asked for its own
+  replacement effects of counters (see CR 614.12). The engine now compares the
+  two permanents itself, and reads the entering permanent's abilities as they
+  would be on the battlefield. Guard: the scenarios in `Mowu, Loyal Companion`'s
+  file, and the card table refuses a replacement of counters whose filter names
+  an object in any other way. Found by XMage's tests.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR

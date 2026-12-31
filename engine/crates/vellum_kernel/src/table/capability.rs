@@ -511,6 +511,10 @@ with_first_capabilities! {
     /// does ([`crate::listener::enters_with_fixed_counters`]), so the grants an entering permanent
     /// would have are read for them.
     GrantsEntryCounters = 392,
+    /// A permanent changes the number of counters put on itself
+    /// ([`vellum_card::Replacement::is_of_its_own_counters`]), so an entering permanent's own
+    /// abilities are read for the counters it enters with.
+    ReplacesOwnCounters = 411,
     /// Exercises the seventh word of [`Capabilities`] in kernel tests.
     #[cfg(test)]
     TestSeventhWord = 384,

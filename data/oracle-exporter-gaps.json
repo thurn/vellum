@@ -18135,5 +18135,11 @@
     "card": "Kairi, the Swirling Sky",
     "scenario": "Kairi dying returns two permanents with total mana value four",
     "gap": "The Forge harness does not answer the second target of \"any number of target nonland permanents with total mana value 6 or less\": its game ends before the answer. XMage plays the scenario, and Forge plays the one with a single target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mowu, Loyal Companion",
+    "scenario": "Clone enters as Mowu with one more counter than Master Biomancer gives",
+    "gap": "XMage asks Clone's controller whether Clone's own effect or Master Biomancer's applies first. Vellum has the copy chosen first without asking, so the exporter sends its \"Yes\" for the copy to that question and XMage fails with \"Missing CHOICE def\". Forge plays the scenario."
   }
 ]

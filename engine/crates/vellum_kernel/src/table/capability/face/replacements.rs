@@ -43,6 +43,10 @@ pub(super) fn replacement_capabilities(
     if matches!(replacement.rewrite, Rewrite::DamageLifeFloor(_)) {
         found |= Capability::DamageLifeFloor.bit() | Capability::GatherDamage.bit();
     }
+    found |= Capabilities::when(
+        replacement.is_of_its_own_counters(),
+        Capability::ReplacesOwnCounters,
+    );
     let dredges = matches!(replacement.rewrite, Rewrite::Dredge(_));
     found |= Capabilities::when(dredges, Capability::Dredge);
     if let Rewrite::EnterTappedForCounters(kind, _) = replacement.rewrite {
