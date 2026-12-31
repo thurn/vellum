@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's single card tests, sets ACR to C18, third part.
+//! Interactions translated from `XMage`'s single card tests, sets ACR to C18, third part.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};
@@ -603,7 +603,17 @@ const HALIMAR_TIDECALLER: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(16),
                         types: vellum_card::Types(36),
-                        subtypes: vellum_card::Subtypes([0, 0, 17592186044416, 0, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            17_592_186_044_416,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                        ]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(2304),
                         damage: 0,
@@ -622,7 +632,17 @@ const HALIMAR_TIDECALLER: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(16),
                         types: vellum_card::Types(36),
-                        subtypes: vellum_card::Subtypes([0, 0, 17592186044416, 0, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            17_592_186_044_416,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                        ]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(2304),
                         damage: 0,
