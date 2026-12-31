@@ -36,6 +36,7 @@ const fn is_drop(change: SpellCost, before: bool, after: bool) -> bool {
         | SpellCost::PerExtraTarget(_)
         | SpellCost::PartPerSymbol(..)
         | SpellCost::Life(_)
+        | SpellCost::LifePerTarget(_)
         | SpellCost::MorePerTarget(_) => before && !after,
     }
 }

@@ -15,7 +15,7 @@ use crate::facade::card::{Ability, CardDef, Cost, Face, Types};
 use crate::facade::filter::Filter;
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
-use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Payment, Profile};
 
 /// "Spells your opponents cast that target this creature cost an additional 3 life to cast."
 static LIFE: RuleChange =
@@ -232,4 +232,58 @@ fn symbols_of_a_color_paid_with_life_leave_the_life_for_the_target() {
     assert!(g.offers_cast(smite));
     g.pick(cast(smite));
     assert_eq!(g.s.player(g.me).life(), 0);
+}
+
+/// "This spell costs 3 life more to cast for each target. Destroy any number of target
+/// creatures."
+static PURGE: CardDef = vellum_card::card(
+    "Test Purge",
+    &[Face::EMPTY
+        .cost(mana("{1}"))
+        .types(Types::INSTANT)
+        .abilities(&[
+            Ability::rule_change(&RuleChange::spell_costs(
+                Players::You,
+                Filter::Any,
+                SpellCost::LifePerTarget(3),
+            ))
+            .on_the_stack(),
+            Ability::spell()
+                .target(&TargetSpec {
+                    count: u8::MAX,
+                    optional: true,
+                    ..TargetSpec::creature()
+                })
+                .effect(&destroy(target())),
+        ])],
+);
+
+static PURGE_CARDS: CardTable = CardTable::new(&[&LAND, &TERROR, &PURGE]);
+const PURGE_DECK: &Decklist = &[(20, "Test Land"), (2, "Test Terror"), (1, "Test Purge")];
+
+/// Only as many targets as their caster has the life for are offered, no targets cost nothing,
+/// and an agent that plays by itself keeps its last life.
+#[test]
+fn a_spell_is_cast_at_no_more_targets_than_its_life_pays_for() {
+    let greedy = Profile {
+        payment: Payment::Greedy,
+        ..Profile::EXACT
+    };
+    for (profile, life, counts) in [
+        (Profile::EXACT, 5, 2),
+        (Profile::EXACT, 6, 3),
+        (greedy, 6, 2),
+    ] {
+        let mut g = Game::with(&PURGE_CARDS, PURGE_DECK, profile);
+        g.s.board().set_life(g.me, life);
+        // Terrors of my own, whose life is asked of opponents alone.
+        g.give(g.me, "Test Terror", Zone::Battlefield);
+        g.give(g.me, "Test Terror", Zone::Battlefield);
+        g.give(g.me, "Test Land", Zone::Battlefield);
+        let purge = g.give(g.me, "Test Purge", Zone::Hand);
+        g.pick(cast(purge));
+        let d = g.current();
+        assert_eq!(d.kind, DecisionKind::TargetCount, "{d:?}");
+        assert_eq!(d.len(), counts, "{life} life: {d:?}");
+    }
 }

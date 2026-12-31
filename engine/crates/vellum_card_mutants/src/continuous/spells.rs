@@ -338,6 +338,7 @@ pub(super) fn spell_cost_neighbours(
         | SpellCost::Less(n)
         | SpellCost::AtLeast(n)
         | SpellCost::Life(n)
+        | SpellCost::LifePerTarget(n)
         | SpellCost::LessPerTarget(n)
         | SpellCost::LessPerCreatureTarget(n)
         | SpellCost::MorePerTarget(n) => {
@@ -346,6 +347,7 @@ pub(super) fn spell_cost_neighbours(
                 SpellCost::MoreOffTurn(_) => SpellCost::MoreOffTurn,
                 SpellCost::Less(_) => SpellCost::Less,
                 SpellCost::Life(_) => SpellCost::Life,
+                SpellCost::LifePerTarget(_) => SpellCost::LifePerTarget,
                 SpellCost::LessPerTarget(_) => SpellCost::LessPerTarget,
                 SpellCost::LessPerCreatureTarget(_) => SpellCost::LessPerCreatureTarget,
                 SpellCost::MorePerTarget(_) => SpellCost::MorePerTarget,
@@ -373,7 +375,7 @@ pub(super) fn spell_cost_neighbours(
             };
             costs::unsigned(n)
                 // The card table refuses a cost of no life.
-                .filter(|&n| n > 0 || !matches!(change, SpellCost::Life(_)))
+                .filter(|&n| n > 0 || !matches!(change, SpellCost::Life(_) | SpellCost::LifePerTarget(_)))
                 .map(|n| {
                     (
                         n.to_string(),

@@ -464,6 +464,17 @@ impl Capability {
             }
             found |=
                 Capabilities::when(a.taxes_spells_that_target_it(), Capability::TaxesFromStack);
+            // A spell's own price for each target, which no rule of a permanent says.
+            if a.is_static_on_the_stack()
+                && a.rule().is_some_and(|rule| {
+                    matches!(rule.what, vellum_card::Governed::SpellCosts {
+                        change: vellum_card::SpellCost::LifePerTarget(_),
+                        ..
+                    })
+                })
+            {
+                found |= Capability::PricesByTargets.bit();
+            }
             let eminence = crate::elsewhere::cheapens_from_command_zone(a);
             found |= Capabilities::when(eminence, Capability::Eminence);
             if a.rule()

@@ -46,6 +46,7 @@ pub(super) fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe
                 | SpellCost::PerExtraTarget(_)
                 | SpellCost::PartPerSymbol(..)
                 | SpellCost::Life(_)
+                | SpellCost::LifePerTarget(_)
                 | SpellCost::LessPerTarget(_)
                 | SpellCost::LessPerCreatureTarget(_)
                 | SpellCost::LessPerSameNameInGraveyard { .. }

@@ -15,11 +15,32 @@ impl Scope<'_> {
             ..
         } = what
         else {
-            return true;
+            return self.life_per_target_checked(what);
         };
         life > 0
             && spells.needs_a_target()
             && matches!(self.ability.kind(), crate::AbilityKind::Static)
+    }
+
+    /// Whether a cost of life for each target ([`SpellCost::LifePerTarget`]) is some life, said
+    /// by a spell's own static ability that works only on the stack, of that spell. True of any
+    /// other change.
+    const fn life_per_target_checked(self, what: Governed) -> bool {
+        let Governed::SpellCosts {
+            spells,
+            change: SpellCost::LifePerTarget(life),
+            nth,
+        } = what
+        else {
+            return true;
+        };
+        let zones = self.ability.zones();
+        life > 0
+            && nth.is_none()
+            && matches!(spells, Filter::Any)
+            && matches!(self.ability.kind(), crate::AbilityKind::Static)
+            && zones.contains(Zone::Stack)
+            && crate::ZoneSet::STACK.includes(zones)
     }
 
     /// Whether a change for each target is a permanent's, of every spell: the spell's own
@@ -29,7 +50,9 @@ impl Scope<'_> {
         let Governed::SpellCosts { change, nth, .. } = what else {
             return true;
         };
-        !change.counts_targets() || nth.is_none() && !self.ability.zones().contains(Zone::Stack)
+        matches!(change, SpellCost::LifePerTarget(_))
+            || !change.counts_targets()
+            || nth.is_none() && !self.ability.zones().contains(Zone::Stack)
     }
 
     /// Whether a reduction for who controls a target ([`SpellCost::LessIfTargetController`]) is a

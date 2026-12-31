@@ -418,7 +418,8 @@ impl<L: Layout> SpellCosts<L> {
                     | SpellCost::PartPerSymbol(..)
                     | SpellCost::LessIfTargetController { .. }
                     | SpellCost::NextUndaunted
-                    | SpellCost::Life(_) => 0,
+                    | SpellCost::Life(_)
+                    | SpellCost::LifePerTarget(_) => 0,
                 };
                 changes.add(change, by);
             }

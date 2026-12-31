@@ -141,7 +141,7 @@ impl<'a, L: Layout> TargetPrices<'a, L> {
                 let wide = |n: u64| i64::try_from(n).unwrap_or(i64::MAX);
                 let by = Raise {
                     mana: wide(changes.more).saturating_sub(wide(changes.less_in_all())),
-                    life: if let SpellCost::Life(n) = change {
+                    life: if let SpellCost::Life(n) | SpellCost::LifePerTarget(n) = change {
                         n
                     } else {
                         0
@@ -402,6 +402,7 @@ pub(crate) fn targets_only_raise(t: &GameTable) -> bool {
                     | SpellCost::MoreOffTurn(_)
                     | SpellCost::MoreBy(_)
                     | SpellCost::Life(_)
+                    | SpellCost::LifePerTarget(_)
                     | SpellCost::MorePerTarget(_)
             )
     })

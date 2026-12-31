@@ -463,7 +463,7 @@ impl Malformed {
                 "`SpellCost::PerExtraTarget` belongs only in a spell's own cost increase, `Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, SpellCost::PerExtraTarget(&cost))).on_the_stack().strive()`: file a ticket for any other per-target cost change"
             }
             Malformed::TargetLife => {
-                "`SpellCost::Life` takes some life for the spells a static ability's filter accepts for what they target (`Filter::Targets`, alone or in `Filter::All`): file a ticket for any other life cost"
+                "`SpellCost::Life` takes some life for the spells a static ability's filter accepts for what they target (`Filter::Targets`, alone or in `Filter::All`): a spell's own `SpellCost::LifePerTarget` takes some life for each of its targets, of `Filter::Any`, on the stack alone: file a ticket for any other life cost"
             }
             Malformed::ReductionSymbols => {
                 "`SpellCost::LessMana` takes generic, colored and colorless symbols alone, and `SpellCost::LessColoredMana` and `SpellCost::MoreColoredMana` colored ones, for spells whose filter reads no target: file a ticket for a change with an {X}, hybrid or Phyrexian symbol"

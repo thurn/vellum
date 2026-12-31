@@ -289,7 +289,7 @@ impl Ctx {
             SpellCost::MorePerTarget(n) => {
                 format!("{plural} cost {{{n}}} more to cast for each target")
             }
-            SpellCost::LessIfTargetController { .. } => {
+            SpellCost::LessIfTargetController { .. } | SpellCost::LifePerTarget(_) => {
                 unreachable!("the load check keeps it on the spell")
             }
         }
@@ -460,6 +460,7 @@ impl Ctx {
             SpellCost::AtLeast(n) => format!("{one} at least {} mana to cast", number(n)),
             SpellCost::PerExtraTarget(_)
             | SpellCost::PartPerSymbol(..)
+            | SpellCost::LifePerTarget(_)
             | SpellCost::LessIfTargetController { .. } => {
                 unreachable!("the load check keeps it on the spell")
             }
@@ -779,6 +780,9 @@ impl Ctx {
                 super::super::words::mana_text(*cost)
             ),
             SpellCost::Life(n) => format!("this spell costs an additional {n} life to cast"),
+            SpellCost::LifePerTarget(n) => {
+                format!("this spell costs {n} life more to cast for each target")
+            }
             SpellCost::LessPerSameNameInGraveyard { whose } => {
                 format!("this spell costs {}", less_per_same_name(whose))
             }
