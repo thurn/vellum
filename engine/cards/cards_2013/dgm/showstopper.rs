@@ -32,3 +32,70 @@ pub static CARD: CardDef = Printed::Showstopper
             amount: Amount::Fixed(2),
         })])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "a creature given Showstopper's ability deals damage as it dies to Lightning Bolt",
+    )
+    .interaction(&[Card::LightningBolt])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            "Mountain",
+            "Mountain",
+            "Mountain",
+            "Swamp",
+            "Silvercoat Lion",
+        ],
+    )
+    .hand(P0, &["Showstopper", "Lightning Bolt"])
+    .library(P0, &["Island"; 20])
+    .battlefield(P1, &["Ornithopter"])
+    .library(P1, &["Island"; 20])
+    .actions(&[
+        Action::cast(P0, "Showstopper"),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P0, "Lightning Bolt"),
+        Action::choose(P0, DecisionKind::Target, "Silvercoat Lion"),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 20,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 20,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some("Showstopper"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some("Silvercoat Lion"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some("Ornithopter"),
+            count: 1,
+        }),
+    ])];
+}

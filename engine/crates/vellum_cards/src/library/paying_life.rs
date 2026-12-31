@@ -141,13 +141,13 @@ const SEVERAL: &[Scenario] = &[
         // Each Defiler draws a card.
         .library(P0, &[FOREST, FOREST, FOREST])
         .actions(&[ME.casts(ELEMENTAL), ME.life(16), ME.tapped(FOREST, 3)]),
-    Scenario::new("two Defilers of Dreams take one symbol from a spell with one")
+    Scenario::new("two Defilers of Dreams each take life for a spell with one symbol")
         .interaction(&[MERFOLK])
         .battlefield(P0, &[DREAMS, DREAMS])
         .hand(P0, &[MERFOLK])
         // Each Defiler draws a card.
         .library(P0, &[FOREST, FOREST, FOREST])
-        .actions(&[ME.casts(MERFOLK), ME.life(18)]),
+        .actions(&[ME.casts(MERFOLK), paying(2), ME.life(16)]),
     // The minimum applies after the reduction, so the spell still costs three mana.
     Scenario::new("Defiler of Dreams takes the blue symbol of a spell under Trinisphere")
         .interaction(&[TRINISPHERE, MERFOLK])

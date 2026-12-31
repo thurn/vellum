@@ -88,5 +88,52 @@ pub mod scenarios {
                 THEM.life(19),
                 ME.counters(JITTE, CounterKind::Charge, 2),
             ]),
+        Scenario::new(
+            "Umezawa's Jitte gets counters when its bearer deals combat damage to Wall of Blossoms",
+        )
+        .interaction(&[Card::WallOfBlossoms, Card::FelixFiveBoots])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                "Felix Five-Boots",
+                "Umezawa's Jitte",
+                "Swamp",
+                "Swamp",
+                "Elite Vanguard",
+                "Raging Goblin",
+            ],
+        )
+        .library(P0, &["Island"; 20])
+        .battlefield(P1, &["Wall of Blossoms"])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::activate(P0, "Umezawa's Jitte", 2),
+            Action::choose(P0, DecisionKind::Target, "Elite Vanguard"),
+            Action::choose(P0, DecisionKind::Attacker, "Elite Vanguard"),
+            Action::choose(P0, DecisionKind::Attacker, "Raging Goblin"),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::choose(P1, DecisionKind::Blocker, "Wall of Blossoms"),
+            Action::choose(P1, DecisionKind::BlockTarget, "Elite Vanguard"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::CombatDamage,
+            },
+            Action::assert(Assertion::Stack { count: 1 }),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: "Umezawa's Jitte",
+                kind: CounterKind::Charge,
+                count: 2,
+            }),
+        ]),
     ];
 }

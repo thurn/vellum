@@ -99,6 +99,16 @@
     "hash": "cb59fba47533",
     "unsupported": "unknown card LLanowar Elves"
   },
+  "cards/cost/additional/CollectEvidenceTest.java::testConspiracyUnraveler": {
+    "hash": "3592345e8927",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testFumingEffigy": {
+    "hash": "dfaa769e52f5",
+    "scenario": [
+      "Fuming Effigy triggers when collecting evidence exiles cards from the graveyard"
+    ]
+  },
   "cards/cost/additional/CollectEvidenceTest.java::testMonitorTrigger": {
     "hash": "33724ffdadd3",
     "unsupported": "unknown card Thopter Token"
@@ -107,9 +117,41 @@
     "hash": "040b9581ba94",
     "unsupported": "unsupported: call after execute, second execute"
   },
+  "cards/cost/additional/CollectEvidenceTest.java::testNoPay": {
+    "hash": "0f4241b5925f",
+    "passes": true
+  },
   "cards/cost/additional/CollectEvidenceTest.java::testNonDirectConditionalOnStack": {
     "hash": "33eded862a47",
     "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testPayWith1111": {
+    "hash": "2c3e725605d7",
+    "passes": true
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testPayWith211": {
+    "hash": "ae6105039aa5",
+    "passes": true
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testPayWith22": {
+    "hash": "abe27890a0e7",
+    "passes": true
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testPayWith31": {
+    "hash": "2b32d89efbdb",
+    "passes": true
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testPayWith4": {
+    "hash": "c1b71f77b0bc",
+    "passes": true
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testPayWith411": {
+    "hash": "2a34c3002cc0",
+    "passes": true
+  },
+  "cards/cost/additional/CollectEvidenceTest.java::testPayWith5": {
+    "hash": "f7321697244a",
+    "passes": true
   },
   "cards/cost/additional/CollectEvidenceTest.java::testSpriteNoPay": {
     "hash": "3e386098d0a5",
@@ -118,6 +160,21 @@
   "cards/cost/additional/CollectEvidenceTest.java::testSpritePay": {
     "hash": "3ce522b7262c",
     "passes": true
+  },
+  "cards/cost/additional/DefilersTest.java::testDoubleReduceBoth": {
+    "hash": "d6d76056c073",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
+  "cards/cost/additional/DefilersTest.java::testDoubleReduceOne": {
+    "hash": "0587665d69e9",
+    "scenario": [
+      "two Defilers of Vigor each take 2 life for Grizzly Bears"
+    ],
+    "bug": true
+  },
+  "cards/cost/additional/DefilersTest.java::testRegularAccept": {
+    "hash": "c44d72978cd9",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
   },
   "cards/cost/additional/DefilersTest.java::testRegularDecline": {
     "hash": "422c7bb7ce2a",
@@ -139,9 +196,31 @@
     "hash": "d70da7738d5b",
     "unsupported": "unknown card Living"
   },
+  "cards/cost/additional/PayXLifeTest.java::testToxicDeluge": {
+    "hash": "097ab22a4880",
+    "scenario": [
+      "Toxic Deluge's life payment sets how much Serra Angel shrinks"
+    ]
+  },
+  "cards/cost/additional/PhyrexianPurgeTest.java::bouncedCreatureStillPaysFullCost": {
+    "hash": "7be0d463f693",
+    "scenario": [
+      "Phyrexian Purge costs life for a target that Unsummon returns"
+    ]
+  },
+  "cards/cost/additional/PhyrexianPurgeTest.java::counteredSpellStillPaysFullCost": {
+    "hash": "3c18b2ee94dc",
+    "scenario": [
+      "a countered Phyrexian Purge has still cost its life"
+    ]
+  },
   "cards/cost/additional/PhyrexianPurgeTest.java::simpleTest": {
     "hash": "559e0598a324",
     "passes": true
+  },
+  "cards/cost/additional/RemoveCounterCostTest.java::testNovijenSages": {
+    "hash": "6dac7607d8ed",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
   },
   "cards/cost/additional/RevealedOrControlledDragonTest.java::chooseNotToReveal": {
     "hash": "33d7639d27be",
@@ -345,6 +424,24 @@
     "hash": "6a6b848484aa",
     "passes": true
   },
+  "cards/cost/alternate/BolassCitadelTest.java::testArtifactCast": {
+    "hash": "41145efcfd13",
+    "scenario": [
+      "Bolas's Citadel casts Fellwar Stone from the top of the library for life"
+    ]
+  },
+  "cards/cost/alternate/BolassCitadelTest.java::testCardWithAdventure": {
+    "hash": "6afad88514cc",
+    "scenario": [
+      "Bolas's Citadel casts Giant Killer from the top of the library for life"
+    ]
+  },
+  "cards/cost/alternate/BolassCitadelTest.java::testCardWithCycling": {
+    "hash": "a25d5f6b7d4b",
+    "scenario": [
+      "Bolas's Citadel casts Archfiend of Ifnir from the top of the library for life"
+    ]
+  },
   "cards/cost/alternate/BolassCitadelTest.java::testCastAdventure": {
     "hash": "2e28b18f37a8",
     "unsupported": "unknown card Food Token"
@@ -373,6 +470,10 @@
     "hash": "6c6b97ef9d55",
     "unsupported": "unanswered: which way to cast Fire"
   },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingUnpayableCost": {
+    "hash": "de64a28e5df6",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
   "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingWithCyclonicRiftWithOverload": {
     "hash": "228ca755235d",
     "unsupported": "unanswered: which way to cast Barbed Lightning"
@@ -385,6 +486,14 @@
     "hash": "a9638d553000",
     "unsupported": "unanswered: which way to cast Silvercoat Lion"
   },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testColorlessMana": {
+    "hash": "4f151d20f92a",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testJelevaCastingSavageBeatingFromExile": {
+    "hash": "1d9120f94def",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
   "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testMonocoloredHybridMana": {
     "hash": "3d3345016b59",
     "unsupported": "unanswered: ChooseUpTo"
@@ -392,6 +501,14 @@
   "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testSpellHasCostIfCastFromGraveyard": {
     "hash": "31291c5a029c",
     "unsupported": "no card with the ability Knight of the White Orchid"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testSpellNoCost": {
+    "hash": "82f706119c22",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
+  "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::test_OmniscienceAndJodah": {
+    "hash": "579874de4c6b",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
   },
   "cards/cost/alternate/CastFromLibraryWithoutPayingManaCostTest.java::testCastCardFromHandAndThenFromLibrary": {
     "hash": "60b1c5a4e17c",
@@ -405,9 +522,17 @@
     "hash": "ee4e71a070cf",
     "passes": true
   },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::DreamHallsCastColoredSpell": {
+    "hash": "0fae1403854c",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
   "cards/cost/alternate/UseAlternateSourceCostsTest.java::DreamHallsCastWithFutureSight": {
     "hash": "b05ba9f7fff7",
     "unsupported": "unanswered: which way to cast Gray Ogre"
+  },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::testSetXOnStack": {
+    "hash": "4c46808acb30",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
   },
   "cards/cost/alternate/UseAlternateSourceCostsTest.java::test_Not_Playable_WithOpponentGainingLive": {
     "hash": "2e2c1db36928",
@@ -420,6 +545,10 @@
   "cards/cost/alternate/UseAlternateSourceCostsTest.java::test_Playable_WithMana": {
     "hash": "882cffa3ba6d",
     "unsupported": "unmatched_ability: Cast Abolish"
+  },
+  "cards/cost/alternate/UseAlternateSourceCostsTest.java::test_Playable_WithOpponentGainingLive": {
+    "hash": "a26285924b37",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
   },
   "cards/cost/alternate/UseAlternateSourceCostsTest.java::test_Playable_WithoutMana": {
     "hash": "b8b8f2d9dab4",

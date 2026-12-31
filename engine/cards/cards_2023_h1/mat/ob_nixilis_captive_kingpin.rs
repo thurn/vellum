@@ -99,5 +99,210 @@ pub mod scenarios {
                 Resolve,
                 ME.pt(OB, 5, 4),
             ]),
+        Scenario::new("Orzhov Guildmage draining each player for 1 triggers Ob Nixilis")
+            .interaction(&[Card::OrzhovGuildmage])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .seats(4)
+            .format(GameFormat::Commander)
+            .life(P0, 20)
+            .battlefield(
+                P0,
+                &[
+                    "Ob Nixilis, Captive Kingpin",
+                    "Swamp",
+                    "Swamp",
+                    "Swamp",
+                    "Orzhov Guildmage",
+                ],
+            )
+            .library(P0, &["Island"; 20])
+            .command_zone(P0, &["Isamaru, Hound of Konda"])
+            .life(P1, 20)
+            .library(P1, &["Island"; 20])
+            .command_zone(P1, &["Isamaru, Hound of Konda"])
+            .life(P2, 20)
+            .library(P2, &["Island"; 20])
+            .command_zone(P2, &["Isamaru, Hound of Konda"])
+            .life(P3, 20)
+            .library(P3, &["Island"; 20])
+            .command_zone(P3, &["Isamaru, Hound of Konda"])
+            .actions(&[
+                Action::activate(P0, "Orzhov Guildmage", 1),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Ob Nixilis, Captive Kingpin",
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Crushing Disappointment's 2 life lost does not trigger Ob Nixilis")
+            .interaction(&[Card::CrushingDisappointment])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .seats(4)
+            .format(GameFormat::Commander)
+            .life(P0, 20)
+            .battlefield(
+                P0,
+                &[
+                    "Ob Nixilis, Captive Kingpin",
+                    "Swamp",
+                    "Swamp",
+                    "Swamp",
+                    "Swamp",
+                ],
+            )
+            .hand(P0, &["Crushing Disappointment"])
+            .library(P0, &["Island"; 20])
+            .command_zone(P0, &["Isamaru, Hound of Konda"])
+            .life(P1, 20)
+            .library(P1, &["Island"; 20])
+            .command_zone(P1, &["Isamaru, Hound of Konda"])
+            .life(P2, 20)
+            .library(P2, &["Island"; 20])
+            .command_zone(P2, &["Isamaru, Hound of Konda"])
+            .life(P3, 20)
+            .library(P3, &["Island"; 20])
+            .command_zone(P3, &["Isamaru, Hound of Konda"])
+            .actions(&[
+                Action::cast(P0, "Crushing Disappointment"),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Ob Nixilis, Captive Kingpin",
+                    kind: CounterKind::PlusOne,
+                    count: 0,
+                }),
+            ]),
+        Scenario::new("an opponent paying 2 life for Book of Rass does not trigger Ob Nixilis")
+            .interaction(&[Card::BookOfRass])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .seats(4)
+            .format(GameFormat::Commander)
+            .life(P0, 20)
+            .battlefield(P0, &["Ob Nixilis, Captive Kingpin"])
+            .library(P0, &["Island"; 20])
+            .command_zone(P0, &["Isamaru, Hound of Konda"])
+            .life(P1, 20)
+            .library(P1, &["Island"; 20])
+            .command_zone(P1, &["Isamaru, Hound of Konda"])
+            .life(P2, 20)
+            .library(P2, &["Island"; 20])
+            .command_zone(P2, &["Isamaru, Hound of Konda"])
+            .life(P3, 20)
+            .battlefield(P3, &["Forest", "Forest", "Book of Rass"])
+            .library(P3, &["Island"; 20])
+            .command_zone(P3, &["Isamaru, Hound of Konda"])
+            .actions(&[
+                Action::activate(P3, "Book of Rass", 0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Ob Nixilis, Captive Kingpin",
+                    kind: CounterKind::PlusOne,
+                    count: 0,
+                }),
+            ]),
+        Scenario::new("1 life lost to Acolyte of Xathrid triggers Ob Nixilis")
+            .interaction(&[Card::AcolyteOfXathrid])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .seats(4)
+            .format(GameFormat::Commander)
+            .life(P0, 20)
+            .battlefield(
+                P0,
+                &[
+                    "Ob Nixilis, Captive Kingpin",
+                    "Swamp",
+                    "Swamp",
+                    "Acolyte of Xathrid",
+                ],
+            )
+            .library(P0, &["Island"; 20])
+            .command_zone(P0, &["Isamaru, Hound of Konda"])
+            .life(P1, 20)
+            .library(P1, &["Island"; 20])
+            .command_zone(P1, &["Isamaru, Hound of Konda"])
+            .life(P2, 20)
+            .library(P2, &["Island"; 20])
+            .command_zone(P2, &["Isamaru, Hound of Konda"])
+            .life(P3, 20)
+            .library(P3, &["Island"; 20])
+            .command_zone(P3, &["Isamaru, Hound of Konda"])
+            .actions(&[
+                Action::activate(P0, "Acolyte of Xathrid", 0),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P2 }),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Ob Nixilis, Captive Kingpin",
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Blood Pact making an opponent lose 2 life does not trigger Ob Nixilis")
+            .interaction(&[Card::BloodPact])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .seats(4)
+            .format(GameFormat::Commander)
+            .life(P0, 20)
+            .battlefield(
+                P0,
+                &["Ob Nixilis, Captive Kingpin", "Swamp", "Swamp", "Swamp"],
+            )
+            .hand(P0, &["Blood Pact"])
+            .library(P0, &["Island"; 20])
+            .command_zone(P0, &["Isamaru, Hound of Konda"])
+            .life(P1, 20)
+            .library(P1, &["Island"; 20])
+            .command_zone(P1, &["Isamaru, Hound of Konda"])
+            .life(P2, 20)
+            .library(P2, &["Island"; 20])
+            .command_zone(P2, &["Isamaru, Hound of Konda"])
+            .life(P3, 20)
+            .library(P3, &["Island"; 20])
+            .command_zone(P3, &["Isamaru, Hound of Konda"])
+            .actions(&[
+                Action::cast(P0, "Blood Pact"),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Ob Nixilis, Captive Kingpin",
+                    kind: CounterKind::PlusOne,
+                    count: 0,
+                }),
+            ]),
     ];
 }

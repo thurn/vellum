@@ -12211,13 +12211,6 @@
     "gap": "The XMage exporter does not supply a choice definition for selecting a nonland card from the opponent's revealed hand when Tidehollow Sculler's enters ability resolves."
   },
   {
-    "oracle": "xmage",
-    "card": "Tidehollow Sculler",
-    "scenario": "generated 5: target the source with removal from hand",
-    "failure": "Missing CHOICE def for turn 1, step PRECOMBAT_MAIN, PlayerA",
-    "gap": "The XMage exporter does not supply a choice definition for selecting a nonland card from the opponent's revealed hand when Tidehollow Sculler's enters ability resolves."
-  },
-  {
     "oracle": "forge",
     "card": "Relic Crush",
     "scenario": "generated 3: cast from hand with regeneration shields",
@@ -18189,5 +18182,17 @@
     "card": "Mowu, Loyal Companion",
     "scenario": "Clone enters as Mowu with one more counter than Master Biomancer gives",
     "gap": "XMage asks Clone's controller whether Clone's own effect or Master Biomancer's applies first. Vellum has the copy chosen first without asking, so the exporter sends its \"Yes\" for the copy to that question and XMage fails with \"Missing CHOICE def\". Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Fuming Effigy",
+    "scenario": "Fuming Effigy triggers when collecting evidence exiles cards from the graveyard",
+    "gap": "The XMage exporter scripts a skipped choice for collecting evidence that XMage never asks for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Jinxed Ring",
+    "scenario": "Jinxed Ring given away by Legerdemain damages its new controller as Shatterstorm resolves",
+    "gap": "Forge's harness has no answer for Legerdemain's second target, chosen apart from the first, so the game ends before step 3. XMage plays the scenario."
   }
 ]

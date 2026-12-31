@@ -37,3 +37,64 @@ pub static CARD: CardDef = Printed::OmnathLocusOfRage
     ])
     .card()
     .creating(&[&ELEMENTAL]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Omnath sees no Elemental die after Omnath has already died")
+                .interaction(&[Card::BlastfireBolt, Card::LightningBolt])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &["Omnath, Locus of Rage", "Lightning Elemental"])
+                .library(P0, &["Island"; 20])
+                .battlefield(P1, &["Mountain"; 7])
+                .hand(P1, &["Blastfire Bolt", "Lightning Bolt"])
+                .library(P1, &["Island"; 20])
+                .actions(&[
+                    Action::cast(P1, "Lightning Bolt"),
+                    Action::choose(P1, DecisionKind::Target, "Lightning Elemental"),
+                    Action::cast(P1, "Blastfire Bolt"),
+                    Action::choose(P1, DecisionKind::Target, "Omnath, Locus of Rage"),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some("Lightning Bolt"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some("Blastfire Bolt"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Omnath, Locus of Rage"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Lightning Elemental"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 17,
+                    }),
+                ]),
+        ];
+}

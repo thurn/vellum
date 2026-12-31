@@ -64,5 +64,40 @@ pub mod scenarios {
                 advance_to(3, TurnStep::Upkeep),
                 ME.has(Zone::Hand, PARADISE, 1),
             ]),
+        Scenario::new(
+            "Undiscovered Paradise stays on the battlefield until its controller's next untap step",
+        )
+        .interaction(&[Card::HonorGuard])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &["Undiscovered Paradise"])
+        .hand(P0, &["Honor Guard"])
+        .library(P0, &["Island"; 20])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::cast(P0, "Honor Guard"),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::AdvanceTo {
+                turn: 3,
+                step: TurnStep::Draw,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Honor Guard",
+                count: 1,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Undiscovered Paradise",
+                count: 0,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Hand,
+                card: Some("Undiscovered Paradise"),
+                count: 1,
+            }),
+        ]),
     ];
 }

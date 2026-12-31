@@ -157,5 +157,65 @@ pub mod scenarios {
                 THEM.life(20),
                 ME.life(20),
             ]),
+        Scenario::new(
+            "Blood Artist sacrificed to Bone Splinters drains once though Terror also waits on it",
+        )
+        .interaction(&[Card::BoneSplinters, Card::Terror])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &["Swamp", "Swamp", "Swamp", "Blood Artist"])
+        .hand(P0, &["Bone Splinters", "Terror"])
+        .library(P0, &["Island"; 20])
+        .battlefield(P1, &["Pillarfield Ox", "Silvercoat Lion"])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::cast(P0, "Bone Splinters"),
+            Action::choose(P0, DecisionKind::Target, "Pillarfield Ox"),
+            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+            Action::cast(P0, "Terror"),
+            Action::choose(P0, DecisionKind::Target, "Silvercoat Lion"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some("Bone Splinters"),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some("Terror"),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some("Blood Artist"),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some("Pillarfield Ox"),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some("Silvercoat Lion"),
+                count: 1,
+            }),
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 21,
+            }),
+            Action::assert(Assertion::Life {
+                player: P1,
+                life: 19,
+            }),
+        ]),
     ];
 }

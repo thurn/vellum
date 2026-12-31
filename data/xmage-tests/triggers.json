@@ -917,6 +917,18 @@
     "hash": "26b468c480b6",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/triggers/damage/ChandrasPhoenixTest.java::testReturnByInstantSpell": {
+    "hash": "2c6288a4a662",
+    "scenario": [
+      "Lightning Bolt to an opponent returns Chandra's Phoenix"
+    ]
+  },
+  "cards/triggers/damage/ChandrasPhoenixTest.java::testReturnByPlaneswalkerDamage": {
+    "hash": "b6d3af0421f1",
+    "scenario": [
+      "Chandra Nalaar's damage to an opponent returns Chandra's Phoenix"
+    ]
+  },
   "cards/triggers/damage/DamageMultiLifelinkTriggerTest.java::testCreatureDamageTargetAndSelf": {
     "hash": "33b94391dd0d",
     "unsupported": "unsupported: ignored by XMage, call assertDamageReceived"
@@ -981,6 +993,10 @@
     "hash": "2e86248349ec",
     "passes": true
   },
+  "cards/triggers/damage/DealsCombatDamageTriggerTest.java::triggerTwoSourcesDealDamage": {
+    "hash": "cf6d4464f559",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
   "cards/triggers/damage/DestroyPlaneswalkerWhenDamagedTest.java::nullFilterTest": {
     "hash": "3233d5438dce",
     "unsupported": "unsupported: custom card"
@@ -997,13 +1013,33 @@
     "hash": "6ec8d750f8fe",
     "unsupported": "unsupported: unresolved value"
   },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testBasicFelixFunctionality": {
+    "hash": "25a330401d28",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
   "cards/triggers/damage/FelixFiveBootsTest.java::testBatchEvent": {
     "hash": "812d48485432",
     "unsupported": "unknown card Blood Token"
   },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testDoubleTriggerDeadAttacker": {
+    "hash": "f3a1c0632bf3",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
   "cards/triggers/damage/FelixFiveBootsTest.java::testNoBonusTriggerForEnemy": {
     "hash": "b1c3e92413a6",
     "passes": true
+  },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testNoTriggerOnNonCombatDamage": {
+    "hash": "2f6f0ab1c657",
+    "scenario": [
+      "Curiosity draws when Nettle Drone's noncombat damage reaches an opponent"
+    ]
+  },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testSelectRightPartOfBatch": {
+    "hash": "127d012ba0f3",
+    "scenario": [
+      "Umezawa's Jitte gets counters when its bearer deals combat damage to Wall of Blossoms"
+    ]
   },
   "cards/triggers/damage/GravebladeMarauderTest.java::testTwoAttackers": {
     "hash": "62403e04d6da",
@@ -1016,6 +1052,12 @@
   "cards/triggers/damage/HixusPrisonWardenTest.java::testCreatureIsExiledAndDoesReturn": {
     "hash": "2f3fc34d28d7",
     "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/triggers/damage/HuntersInsightTest.java::testDrawingCards": {
+    "hash": "909292f45789",
+    "scenario": [
+      "Hunter's Insight draws cards equal to Stampeding Rhino's combat damage"
+    ]
   },
   "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage1Opp1Point": {
     "hash": "86ffd7f1359e",
@@ -1033,6 +1075,11 @@
     "hash": "53dfc98a226e",
     "passes": true
   },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage2Opp1Point1Opp2Points": {
+    "hash": "912650ca9088",
+    "disputed": "expects no counter when one opponent loses 2 life and another loses exactly 1, but the ability triggers for the one that lost 1",
+    "cr": "603.2c"
+  },
   "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage2Opp2Points": {
     "hash": "9993d3b8aac1",
     "passes": true
@@ -1040,6 +1087,40 @@
   "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damageController1Point": {
     "hash": "efb1f36af158",
     "passes": true
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::loseLife1Opp1Point": {
+    "hash": "b7c2d1f684d6",
+    "scenario": [
+      "1 life lost to Acolyte of Xathrid triggers Ob Nixilis"
+    ]
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::loseLife1Opp2Point": {
+    "hash": "988033506fcd",
+    "scenario": [
+      "Blood Pact making an opponent lose 2 life does not trigger Ob Nixilis"
+    ]
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::loseLifeAll1Point": {
+    "hash": "c3655c88bb5d",
+    "scenario": [
+      "Orzhov Guildmage draining each player for 1 triggers Ob Nixilis"
+    ]
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::loseLifeAll2Point": {
+    "hash": "92ff320ba080",
+    "scenario": [
+      "Crushing Disappointment's 2 life lost does not trigger Ob Nixilis"
+    ]
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::payLife1Opp1Point": {
+    "hash": "6d7c40f31a42",
+    "harness": "the test searches for a Mountain in the default library, and the filler library holds none"
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::payLife1Opp2Point": {
+    "hash": "92d96e5ae55f",
+    "scenario": [
+      "an opponent paying 2 life for Book of Rass does not trigger Ob Nixilis"
+    ]
   },
   "cards/triggers/damage/OsseousSticktwisterTest.java::testDamage": {
     "hash": "10972d8b97c0",
@@ -1060,6 +1141,12 @@
   "cards/triggers/damage/OsseousSticktwisterTest.java::testSacrifice": {
     "hash": "76adb36c0363",
     "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/triggers/damage/SeraphAndSengirVampireTest.java::testBothDieButTriggersStillFire": {
+    "hash": "e9c111b396e4",
+    "scenario": [
+      "Seraph and Sengir Vampire kill each other and both still trigger"
+    ]
   },
   "cards/triggers/damage/SpitemareTest.java::combatDamageTargetCreature": {
     "hash": "a053a67a6ff0",
@@ -1097,6 +1184,12 @@
     "hash": "7e0883df652b",
     "unsupported": "unsupported: unresolved value"
   },
+  "cards/triggers/delayed/GlimpseOfNatureTest.java::testCardsAreDrawnFromCreatureCasting": {
+    "hash": "c28e93ea79ff",
+    "scenario": [
+      "Glimpse of Nature draws as Benalish Knight is cast"
+    ]
+  },
   "cards/triggers/delayed/MeriekeRiBeritTest.java::testCreatureWasDestroyed": {
     "hash": "4a38ab5d4205",
     "passes": true
@@ -1121,6 +1214,18 @@
     "hash": "0f04d14a67a9",
     "unsupported": "unanswered: Mode"
   },
+  "cards/triggers/delayed/ReturnToHandTest.java::testExilesCreatureAtEndStep": {
+    "hash": "e6486d7540e3",
+    "scenario": [
+      "Undiscovered Paradise stays on the battlefield until its controller's next untap step"
+    ]
+  },
+  "cards/triggers/dies/AngelicDestinyTest.java::testDisabledEffectOnChangeZone": {
+    "hash": "c32f76705326",
+    "scenario": [
+      "Angelic Destiny returns when Terminate kills the Champion of the Parish it enchants"
+    ]
+  },
   "cards/triggers/dies/AshenRiderTest.java::cartelAristrocraftInteractionOpponentDoesNotPayLife": {
     "hash": "a4ce78bfdbea",
     "unsupported": "unsupported: copy mark"
@@ -1133,21 +1238,79 @@
     "hash": "9bd72c54f598",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/triggers/dies/BloodArtistTest.java::testDisabledEffectOnChangeZone": {
+    "hash": "ae801b73f202",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
+  "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters": {
+    "hash": "649d1f4d244f",
+    "passes": true
+  },
+  "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters2": {
+    "hash": "7e63599138fc",
+    "passes": true
+  },
+  "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters3": {
+    "hash": "d3aeda322c73",
+    "scenario": [
+      "Blood Artist sacrificed to Bone Splinters drains once though Terror also waits on it"
+    ]
+  },
   "cards/triggers/dies/BloodCultistTest.java::testDiedByDirectDamageAfterCombatDamage": {
     "hash": "73566947466e",
     "passes": true
+  },
+  "cards/triggers/dies/BloodCultistTest.java::testDiedByTwoDirectDamage": {
+    "hash": "e29c0c873f19",
+    "scenario": [
+      "Blood Cultist gets no counter from a creature it never damaged"
+    ]
   },
   "cards/triggers/dies/BloodCultistTest.java::testDiedFromCombatAfterDirectDamageDamage": {
     "hash": "72ec1100cd98",
     "passes": true
   },
+  "cards/triggers/dies/BloodCultistTest.java::testDiedFromCombatDamage": {
+    "hash": "4e1cddc05b19",
+    "scenario": [
+      "Blood Cultist grows when a creature it damaged in combat dies"
+    ]
+  },
   "cards/triggers/dies/BloodCultistTest.java::testDiedFromDirectDamage": {
     "hash": "0f757430bcb9",
     "passes": true
   },
+  "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiled": {
+    "hash": "c6d022f63b1f",
+    "passes": true
+  },
+  "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiledAndReturn": {
+    "hash": "5c3b29fdecad",
+    "scenario": [
+      "Brain Maggot killed by Lightning Bolt returns the card it exiled"
+    ]
+  },
+  "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiledAndReturnMesmericFiend": {
+    "hash": "4b4c5a7cf757",
+    "scenario": [
+      "Mesmeric Fiend killed by Lightning Bolt returns the exiled Bloodflow Connoisseur"
+    ]
+  },
+  "cards/triggers/dies/ChildOfAlaraTest.java::testChildOfAlaraOblivionRingInteraction": {
+    "hash": "5352e23cb11f",
+    "scenario": [
+      "Daring Demolition destroying a creature leaves the card under Oblivion Ring exiled"
+    ]
+  },
   "cards/triggers/dies/ChronozoaTest.java::testTriggerOtherCreature": {
     "hash": "da4a05cf45a7",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/dies/ElendaTheDuskRoseTest.java::testAddCounter": {
+    "hash": "8ce32e0e94d1",
+    "scenario": [
+      "Elenda gets a counter when Lightning Bolt kills another creature"
+    ]
   },
   "cards/triggers/dies/ElendaTheDuskRoseTest.java::testCreateVampireTokens": {
     "hash": "eb99cfabbd87",
@@ -1173,6 +1336,12 @@
     "hash": "beaa33b4bc0d",
     "passes": true
   },
+  "cards/triggers/dies/GainedDiesTriggersTest.java::testInfernalScarring": {
+    "hash": "3f7deb24da23",
+    "scenario": [
+      "a creature enchanted by Infernal Scarring draws a card when Lightning Bolt kills it"
+    ]
+  },
   "cards/triggers/dies/GenjuOfTheSpiresTest.java::testGenjuReturnsToHand": {
     "hash": "f35d37ed0e93",
     "unsupported": "unsupported: stack clause"
@@ -1181,13 +1350,57 @@
     "hash": "183cee4271ca",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/triggers/dies/JinxedRingTest.java::testShatterstorm": {
+    "hash": "94dcfabfbdac",
+    "passes": true
+  },
+  "cards/triggers/dies/JinxedRingTest.java::testShatterstormControlledByOpponent": {
+    "hash": "566486fed383",
+    "scenario": [
+      "Jinxed Ring given away by Legerdemain damages its new controller as Shatterstorm resolves"
+    ]
+  },
+  "cards/triggers/dies/KravenTheHunterTest.java::testKraven": {
+    "hash": "167b8e9d9c84",
+    "scenario": [
+      "Fell destroys Kraven the Hunter's victim without Kraven dealing damage"
+    ]
+  },
+  "cards/triggers/dies/MoonshadowTest.java::testTriggerFromAllZones": {
+    "hash": "bcfb2d21058d",
+    "scenario": [
+      "Moonshadow loses a counter for permanent cards reaching its owner's graveyard from any zone"
+    ]
+  },
   "cards/triggers/dies/MurderousRiderTest.java::testAlreadyMoved": {
     "hash": "b7086a59b625",
     "unsupported": "unanswered: TriggerOrder"
   },
+  "cards/triggers/dies/MurderousRiderTest.java::testStandard": {
+    "hash": "f72e11864aa5",
+    "scenario": [
+      "Murderous Rider goes to the bottom of its owner's library when Murder kills it"
+    ]
+  },
+  "cards/triggers/dies/OmnathLocusOfRageTest.java::testDiesTriggeredAbility": {
+    "hash": "efa8adbbf2d0",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
+  "cards/triggers/dies/OmnathLocusOfRageTest.java::testDiesTriggeredAbilityOnlyIfPresent": {
+    "hash": "c5406f24f7d7",
+    "scenario": [
+      "Omnath sees no Elemental die after Omnath has already died"
+    ]
+  },
   "cards/triggers/dies/OmnathLocusOfRageTest.java::testDiesTriggeredAbilityProtection": {
     "hash": "c64fa57ea306",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/triggers/dies/PutIntoGraveTest.java::testDiesTriggeredAbility": {
+    "hash": "783c219c4502",
+    "scenario": [
+      "Chromatic Star draws when Nature's Claim destroys it"
+    ]
   },
   "cards/triggers/dies/ReefWormTest.java::testDiesTriggeredAbility": {
     "hash": "3a60d0812e7f",
@@ -1221,6 +1434,12 @@
     "hash": "01a040f259ad",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_DiesTrigger_ResponseOfSacrifice": {
+    "hash": "19c9e9d24c76",
+    "scenario": [
+      "Footlight Fiend sacrificed to Phyrexian Vault deals damage before the Vault draws"
+    ]
+  },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_IndustrialAdvancement": {
     "hash": "5aee1f5454d2",
     "unsupported": "unanswered: YesNo"
@@ -1233,13 +1452,47 @@
     "hash": "455f198dac0f",
     "unsupported": "unsupported: custom card"
   },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SingleEvent_SavraQueenOfTheGolgari_SacrificeAnother": {
+    "hash": "9ddfd0822329",
+    "scenario": [
+      "Savra triggers when Phyrexian Vault sacrifices another creature"
+    ]
+  },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SingleEvent_SavraQueenOfTheGolgari_SacrificeItself": {
     "hash": "002103e78a8a",
     "unsupported": "unanswered: TriggerOrder"
   },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam": {
+    "hash": "09af092203e4",
+    "passes": true
+  },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_10OtherTriggers": {
     "hash": "0b7b2e475d2a",
     "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_BlinkBefore": {
+    "hash": "185f0795d19e",
+    "scenario": [
+      "Su-Chi blinked by Ephemerate still adds mana when Sage of Lat-Nam sacrifices it"
+    ]
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_BlinkBefore_SameStep": {
+    "hash": "6b4f77b2540c",
+    "passes": true
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_Cast": {
+    "hash": "c4ff8935470b",
+    "passes": true
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_FlameSlashSage_SacInResponse": {
+    "hash": "9ef75d059cd1",
+    "scenario": [
+      "Su-Chi sacrificed to Sage of Lat-Nam in response to Flame Slash still adds mana"
+    ]
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_FlameSlash_SacInResponse": {
+    "hash": "a5a45f98fb55",
+    "passes": true
   },
   "cards/triggers/dies/SeerOfStolenSightTest.java::test_MultipleDies": {
     "hash": "c244294a53aa",
@@ -1273,6 +1526,20 @@
     "hash": "3cc3533f15de",
     "passes": true
   },
+  "cards/triggers/dies/ShowstopperTest.java::test_OneTrigger": {
+    "hash": "df96f5f7b562",
+    "scenario": [
+      "a creature given Showstopper's ability deals damage as it dies to Lightning Bolt"
+    ]
+  },
+  "cards/triggers/dies/ShowstopperTest.java::test_TwoTriggers": {
+    "hash": "baa75a325c95",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
+  "cards/triggers/dies/ShowstopperTest.java::test_TwoTriggersAndCopies": {
+    "hash": "bc19baec1d44",
+    "harness": "Vellum answers itself where only one payment, candidate or order of identical triggers is possible"
+  },
   "cards/triggers/dies/SidisiBroodTyrantTest.java::testDiesTriggeredAbility": {
     "hash": "2cf6f79e1cc0",
     "unsupported": "unknown card Whenever {this} enters"
@@ -1289,9 +1556,25 @@
     "hash": "bea6108cc6da",
     "passes": true
   },
+  "cards/triggers/dies/StoneHavenOutfitterTest.java::testEquipped": {
+    "hash": "8718be5dd160",
+    "passes": true
+  },
+  "cards/triggers/dies/StoneHavenOutfitterTest.java::testEquippedDied": {
+    "hash": "20522c258e8f",
+    "scenario": [
+      "Stone Haven Outfitter draws when an equipped creature dies to Lightning Bolt"
+    ]
+  },
   "cards/triggers/dies/SunderingTitanTest.java::testComesIntoTriggeredAbility": {
     "hash": "b7fe95c80903",
     "passes": true
+  },
+  "cards/triggers/dies/SupernaturalStaminaTest.java::testChanneler": {
+    "hash": "58339e38d07f",
+    "scenario": [
+      "Supernatural Stamina returns a creature killed by Shock"
+    ]
   },
   "cards/triggers/dies/ThragtuskTest.java::testPhyrexianMetamorph": {
     "hash": "1e04eb6e0e42",
@@ -1300,6 +1583,12 @@
   "cards/triggers/dies/ThragtuskTest.java::testPhyrexianMetamorphTurnToFrog": {
     "hash": "3c1b37b2b2db",
     "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/dies/TidehollowScullerTest.java::test_CastOneCardFromHandWillBeExiled": {
+    "hash": "ee14db19f6fd",
+    "scenario": [
+      "Tidehollow Sculler sacrificed to Bloodflow Connoisseur returns the card it exiled"
+    ]
   },
   "cards/triggers/dies/TidehollowScullerTest.java::test_CastTwoCardFromHandWillBeExiled": {
     "hash": "2f0d11d1cd8a",
@@ -1329,6 +1618,16 @@
     "hash": "a5bb2f65fbfb",
     "unsupported": "permanent_count with no card"
   },
+  "cards/triggers/dies/VengefulTownsfolkTest.java::testReplacedDieEvent_Multiple": {
+    "hash": "c3fb4b83ec79",
+    "passes": true
+  },
+  "cards/triggers/dies/VengefulTownsfolkTest.java::testReplacedDieEvent_Single": {
+    "hash": "741d3a03aef9",
+    "scenario": [
+      "Vengeful Townsfolk gets no counter for a creature card exiled instead of dying"
+    ]
+  },
   "cards/triggers/dies/VengefulTownsfolkTest.java::testTwoSeparateDestroy": {
     "hash": "512c5b884c2c",
     "unsupported": "permanent_count with no card"
@@ -1353,6 +1652,11 @@
     "hash": "83578ea8bc47",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/triggers/events/SearchShuffleTest.java::testEvent": {
+    "hash": "3241d49c110e",
+    "disputed": "expects Cosi's Trickster to get a counter when only its controller shuffles, but it triggers on an opponent's shuffle",
+    "cr": "603.2"
+  },
   "cards/triggers/events/UnequipEventTest.java::testGraftedExoskeletonAndBeastWithinEvent": {
     "hash": "9c8742cedb77",
     "unsupported": "unknown card Beast Token"
@@ -1364,6 +1668,12 @@
   "cards/triggers/state/PhyrexianDevourerTest.java::testBoostChecked": {
     "hash": "4a9712715063",
     "passes": true
+  },
+  "cards/triggers/state/SynodCenturionTest.java::testAlone": {
+    "hash": "acbc55c102bd",
+    "scenario": [
+      "Synod Centurion is sacrificed once Shatter destroys the only other artifact"
+    ]
   },
   "cards/triggers/state/SynodCenturionTest.java::testWithFlicker": {
     "hash": "d65e5e54bd2b",

@@ -31,5 +31,58 @@ pub static CARD: CardDef = Printed::StoneHavenOutfitter
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Stone Haven Outfitter draws when an equipped creature dies to Lightning Bolt",
+    )
+    .interaction(&[Card::LightningBolt, Card::SwiftfootBoots])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            "Stone Haven Outfitter",
+            "Mountain",
+            "Mountain",
+            "Swiftfoot Boots",
+            "Silvercoat Lion",
+        ],
+    )
+    .hand(P0, &["Lightning Bolt"])
+    .library(P0, &["Island"; 20])
+    .library(P1, &["Island"; 20])
+    .actions(&[
+        Action::activate(P0, "Swiftfoot Boots", 1),
+        Action::choose(P0, DecisionKind::Target, "Silvercoat Lion"),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P0, "Lightning Bolt"),
+        Action::choose(P0, DecisionKind::Target, "Silvercoat Lion"),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some("Lightning Bolt"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some("Silvercoat Lion"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Hand,
+            card: None,
+            count: 1,
+        }),
+    ])];
 }

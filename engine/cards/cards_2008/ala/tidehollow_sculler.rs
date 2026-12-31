@@ -45,5 +45,82 @@ pub static CARD: CardDef = Printed::TidehollowSculler
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Tidehollow Sculler sacrificed to Bloodflow Connoisseur returns the card it exiled",
+    )
+    .interaction(&[Card::BloodflowConnoisseur, Card::LightningBolt])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            "Swamp", "Swamp", "Island", "Island", "Plains", "Plains", "Plains", "Mountain",
+        ],
+    )
+    .hand(P0, &["Tidehollow Sculler", "Lightning Bolt"])
+    .library(P0, &["Island"; 20])
+    .hand(P1, &["Bloodflow Connoisseur"])
+    .library(P1, &["Island"; 20])
+    .actions(&[
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Hand,
+            card: Some("Bloodflow Connoisseur"),
+            count: 1,
+        }),
+        Action::cast(P0, "Tidehollow Sculler"),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Hand,
+            card: Some("Bloodflow Connoisseur"),
+            count: 0,
+        }),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::EndOfCombat,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: "Tidehollow Sculler",
+            count: 1,
+        }),
+        Action::pass(P0),
+        Action::cast(P0, "Lightning Bolt"),
+        Action::choose(P0, DecisionKind::Target, "Tidehollow Sculler"),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: "Tidehollow Sculler",
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Hand,
+            card: Some("Bloodflow Connoisseur"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Hand,
+            card: Some("Bloodflow Connoisseur"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: "Tidehollow Sculler",
+            count: 0,
+        }),
+    ])];
 }

@@ -25,3 +25,46 @@ pub static CARD: CardDef = Printed::KravenTheHunter
         add_counters(this(), CounterKind::PlusOne, 1),
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Fell destroys Kraven the Hunter's victim without Kraven dealing damage")
+                .interaction(&[Card::Fell])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &["Kraven the Hunter", "Swamp", "Swamp"])
+                .hand(P0, &["Fell"])
+                .library(P0, &["Island"; 20])
+                .battlefield(P1, &["Balduvian Bears"])
+                .library(P1, &["Island"; 20])
+                .actions(&[
+                    Action::cast(P0, "Fell"),
+                    Action::choose(P0, DecisionKind::Target, "Balduvian Bears"),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: "Kraven the Hunter",
+                        token: false,
+                        power: 5,
+                        toughness: 4,
+                    }),
+                ]),
+        ];
+}

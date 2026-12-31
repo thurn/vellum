@@ -25,3 +25,92 @@ pub static CARD: CardDef = Printed::OblivionRing
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Daring Demolition destroying a creature leaves the card under Oblivion Ring exiled",
+    )
+    .interaction(&[
+        Card::DaringDemolition,
+        Card::ChildOfAlara,
+        Card::TamiyoFieldResearcher,
+    ])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            "Plains",
+            "Plains",
+            "Island",
+            "Island",
+            "Forest",
+            "Forest",
+            "Hill Giant",
+            "Child of Alara",
+        ],
+    )
+    .hand(P0, &["Tamiyo, Field Researcher"])
+    .library(P0, &["Island"; 20])
+    .battlefield(
+        P1,
+        &[
+            "Swamp", "Swamp", "Swamp", "Swamp", "Plains", "Plains", "Plains", "Plains", "Memnite",
+        ],
+    )
+    .hand(P1, &["Daring Demolition", "Oblivion Ring"])
+    .library(P1, &["Island"; 20])
+    .actions(&[
+        Action::cast(P0, "Tamiyo, Field Researcher"),
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P0),
+        Action::cast(P1, "Oblivion Ring"),
+        Action::choose(P1, DecisionKind::Target, "Tamiyo, Field Researcher"),
+        Action::cast(P1, "Daring Demolition"),
+        Action::choose(P1, DecisionKind::Target, "Child of Alara"),
+        Action::pass(P1),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some("Daring Demolition"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some("Child of Alara"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some("Oblivion Ring"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some("Memnite"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some("Hill Giant"),
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: "Tamiyo, Field Researcher",
+            count: 1,
+        }),
+    ])];
+}

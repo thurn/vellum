@@ -34,3 +34,24 @@ pub static CARD: CardDef =
             ),
         ])
         .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Life is paid for each Defiler, though the spell has one {G} to take off.
+        Scenario::new("two Defilers of Vigor each take 2 life for Grizzly Bears")
+            .battlefield(
+                P0,
+                &[Card::DefilerOfVigor, Card::DefilerOfVigor, Card::Forest],
+            )
+            .hand(P0, &[Card::GrizzlyBears])
+            .actions(&[
+                ME.casts(Card::GrizzlyBears),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                ME.life(16),
+                ME.tapped(Card::Forest, 1),
+            ]),
+    ];
+}

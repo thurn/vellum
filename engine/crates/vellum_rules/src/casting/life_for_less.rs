@@ -9,8 +9,10 @@
 //! [`CastStep::LifeForLess`]: once every other choice that changes the total cost is made, and
 //! before any of it is paid. The spell keeps the answers ([`CostChange::LifeForLess`]) and
 //! [`Casting::target_life`] their life. Only a number of times that the cost can then be paid with
-//! is offered, and none beyond the symbols of the color in the cost, since "This effect reduces only
-//! the amount of blue mana you pay."
+//! is offered. A payment may be made where no symbol of the color is left for it to take: it is an
+//! additional cost, which the caster announces whatever it goes on to reduce (CR 601.2b: "If the
+//! spell has alternative or additional costs that will be paid as it's being cast ... the player
+//! announces their intentions to pay any or all of those costs").
 //!
 //! A color whose symbols a rule in force lets life pay for one by one
 //! ([`super::color_for_life`]) isn't asked about here: that payment takes the same life for the
@@ -35,7 +37,7 @@ use crate::state::{
 use crate::table::GameTable;
 
 use super::color_for_life::{self, pays_none, prompt};
-use super::costs::{Payability, as_mana_pays, symbols_of_x, total_cost};
+use super::costs::{Payability, as_mana_pays, total_cost};
 use super::owed;
 use super::steps::top;
 
@@ -69,11 +71,10 @@ impl Offers {
     pub(super) fn any<C: Copy>(
         self,
         cost: C,
-        symbols: &dyn Fn(C, ManaColor) -> u64,
         take: &dyn Fn(C, ManaColor, u8) -> C,
         pays: &mut dyn FnMut(C, u8) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
-        self.any_from(0, cost, 0, symbols, take, pays)
+        self.any_from(0, cost, 0, take, pays)
     }
 
     fn any_from<C: Copy>(
@@ -81,7 +82,6 @@ impl Offers {
         from: usize,
         cost: C,
         paid: u8,
-        symbols: &dyn Fn(C, ManaColor) -> u64,
         take: &dyn Fn(C, ManaColor, u8) -> C,
         pays: &mut dyn FnMut(C, u8) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
@@ -89,9 +89,9 @@ impl Offers {
             return pays(cost, paid);
         };
         let color = ManaColor::ALL[at];
-        for n in 0..=most(self.0[at], symbols(cost, color)) {
+        for n in 0..=self.0[at] {
             let left = if n == 0 { cost } else { take(cost, color, n) };
-            if self.any_from(at + 1, left, paid.saturating_add(n), symbols, take, pays)? {
+            if self.any_from(at + 1, left, paid.saturating_add(n), take, pays)? {
                 return Ok(true);
             }
         }
@@ -127,7 +127,8 @@ impl Left {
             0
         };
         let plain = self.base.symbols[at].saturating_sub(phyrexian);
-        let after = most(n.saturating_sub(plain), self.added[at]);
+        let added = u8::try_from(self.added[at]).unwrap_or(u8::MAX);
+        let after = n.saturating_sub(plain).min(added);
         self.base = self.base.less_symbols_of(color, n - after);
         self.after.symbols[at] = after;
         self
@@ -161,18 +162,8 @@ impl Offers {
             after: ManaCost::NONE,
             added: ManaColor::ALL.map(more),
         };
-        self.any(
-            left,
-            &|_, color| total.symbols_of(color),
-            &|left, color, n| left.paying(color, n),
-            pays,
-        )
+        self.any(left, &|left, color, n| left.paying(color, n), pays)
     }
-}
-
-/// How many of the `offered` payments of a color have one of its `symbols` to take.
-fn most(offered: u8, symbols: u64) -> u8 {
-    offered.min(u8::try_from(symbols).unwrap_or(u8::MAX))
 }
 
 /// What `player` is offered as they cast a spell of `face`: a payment for each permanent they
@@ -268,10 +259,14 @@ fn less<L: Layout>(
     least: u64,
 ) -> PaymentCost<L> {
     let mut left = cost.less_symbols_of(color, times);
+    let symbols = cost
+        .symbols_of(color)
+        .saturating_sub(left.symbols_of(color));
+    let taken = u8::try_from(symbols).unwrap_or(times);
     let short = least.saturating_sub(left.total(0));
     if short > 0 {
         // No more than the symbols taken, so it fits wherever the cost did.
-        left.generic += L::Mana::from(u8::try_from(short).unwrap_or(times).min(times));
+        left.generic += L::Mana::from(u8::try_from(short).unwrap_or(taken).min(taken));
     }
     left
 }
@@ -352,7 +347,6 @@ fn covers_after<L: Layout>(
     let settled = c.settle_life_for_less();
     offers.any(
         cost,
-        &|cost, color| cost.symbols_of(color),
         &|cost, color, n| less::<L>(cost, color, n, least),
         &mut |left, times| {
             let Some(chosen) = owing(s, t, entry, &settled, times) else {
@@ -397,9 +391,7 @@ fn numbers<L: Layout>(
     let offers = offers_of_entry(s, t, entry);
     let payability = Payability::of(s, t, entry);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let of_x = symbols_of_x(s, t, entry, c, color)?;
-    let symbols = cost.symbols_of(color).saturating_sub(of_x.into());
-    for n in 0..=most(offers.0[color.index()], symbols) {
+    for n in 0..=offers.0[color.index()] {
         let Some(chosen) = owing(s, t, entry, c, n) else {
             break;
         };

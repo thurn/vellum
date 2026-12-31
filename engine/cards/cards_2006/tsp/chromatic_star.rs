@@ -49,5 +49,43 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(Prop::Artifact, 1),
             ]),
+        Scenario::new("Chromatic Star draws when Nature's Claim destroys it")
+            .interaction(&[Card::NaturesClaim])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Forest", "Chromatic Star"])
+            .hand(P0, &["Nature's Claim"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::cast(P0, "Nature's Claim"),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 24,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Nature's Claim"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Chromatic Star"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+            ]),
     ];
 }

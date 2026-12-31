@@ -38,3 +38,128 @@ pub static CARD: CardDef = Printed::BolassCitadel
         .effect(&lose_life(each_opponent(), 10)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Bolas's Citadel casts Fellwar Stone from the top of the library for life")
+            .interaction(&[Card::FellwarStone])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Bolas's Citadel"])
+            .library(P0, &["Fellwar Stone"])
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: "Fellwar Stone",
+                    face: FaceIx::FRONT,
+                    costs: Castings::FREE,
+                },
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Fellwar Stone",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 18,
+                }),
+            ]),
+        Scenario::new(
+            "Bolas's Citadel casts Archfiend of Ifnir from the top of the library for life",
+        )
+        .interaction(&[Card::ArchfiendOfIfnir])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &["Bolas's Citadel"])
+        .library(P0, &["Archfiend of Ifnir"])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: "Archfiend of Ifnir",
+                face: FaceIx::FRONT,
+                costs: Castings::FREE,
+            },
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Archfiend of Ifnir",
+                count: 1,
+            }),
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 15,
+            }),
+        ]),
+        Scenario::new("Bolas's Citadel casts Giant Killer from the top of the library for life")
+            .interaction(&[Card::GiantKiller])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Bolas's Citadel", "Ferocious Zheng", "Plains"])
+            .library(P0, &["Giant Killer"])
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: "Giant Killer",
+                    face: FaceIx::BACK,
+                    costs: Castings::FREE,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Ferocious Zheng",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Giant Killer"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Giant Killer"),
+                    count: 0,
+                }),
+                Action::cast(P0, "Giant Killer"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Giant Killer",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Ferocious Zheng"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 17,
+                }),
+            ]),
+    ];
+}

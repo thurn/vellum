@@ -40,3 +40,44 @@ pub static CARD: CardDef = Printed::SavraQueenOfTheGolgari
         Ability::triggered(&TRIGGER_1).effect(&may(you(), &gain_life(you(), 2))),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Savra triggers when Phyrexian Vault sacrifices another creature")
+                .interaction(&[Card::PhyrexianVault])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        "Savra, Queen of the Golgari",
+                        "Phyrexian Vault",
+                        "Mountain",
+                        "Mountain",
+                        "Grizzly Bears",
+                    ],
+                )
+                .library(P0, &["Island"; 20])
+                .library(P1, &["Island"; 20])
+                .actions(&[
+                    Action::activate(P0, "Phyrexian Vault", 0),
+                    Action::choose(P0, DecisionKind::ChooseObject, "Grizzly Bears"),
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 22,
+                    }),
+                ]),
+        ];
+}

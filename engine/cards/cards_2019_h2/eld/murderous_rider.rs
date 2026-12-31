@@ -38,3 +38,44 @@ pub static CARD: CardDef = card_with_shape(
             .effect(&sequence(&[destroy(target()), lose_life(you(), 2)]))]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Murderous Rider goes to the bottom of its owner's library when Murder kills it",
+    )
+    .interaction(&[Card::Murder])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &["Murderous Rider"])
+    .library(P0, &["Island"; 20])
+    .battlefield(P1, &["Swamp", "Swamp", "Swamp"])
+    .hand(P1, &["Murder"])
+    .library(P1, &["Island"; 20])
+    .actions(&[
+        Action::cast(P1, "Murder"),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: "Murderous Rider",
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some("Murderous Rider"),
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Library,
+            card: Some("Murderous Rider"),
+            count: 1,
+        }),
+    ])];
+}

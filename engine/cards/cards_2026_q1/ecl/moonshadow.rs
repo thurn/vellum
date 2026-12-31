@@ -156,5 +156,33 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, Card::Forest, 3),
                 stack(0),
             ]),
-    ];
+Scenario::new("Moonshadow loses a counter for permanent cards reaching its owner's graveyard from any zone")
+    .interaction(&[Card::LightningBolt, Card::OneWithNothing, Card::ThoughtScour])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .permanents(P0, &[Permanent::new("Moonshadow").counters(CounterKind::MinusOne, 6), Permanent::new("Silvercoat Lion"), Permanent::new("Mountain"), Permanent::new("Island"), Permanent::new("Swamp")])
+    .hand(P0, &["Lightning Bolt", "Thought Scour", "One with Nothing"])
+    .library(P0, &["Grizzly Bears", "Grizzly Bears", "Grizzly Bears", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"])
+    .library(P1, &["Island"; 20])
+    .actions(&[
+        Action::cast(P0, "Lightning Bolt"),
+        Action::choose(P0, DecisionKind::Target, "Silvercoat Lion"),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P0, "Thought Scour"),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P0, "One with Nothing"),
+        Action::AdvanceTo { turn: 1, step: TurnStep::End },
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Silvercoat Lion"), count: 1 }),
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some("Grizzly Bears"), count: 3 }),
+        Action::assert(Assertion::Counters { player: P0, card: "Moonshadow", kind: CounterKind::MinusOne, count: 3 }),
+    ]),
+];
 }

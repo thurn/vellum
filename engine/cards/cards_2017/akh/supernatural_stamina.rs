@@ -32,3 +32,61 @@ pub static CARD: CardDef = Printed::SupernaturalStamina
         })),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Supernatural Stamina returns a creature killed by Shock")
+                .interaction(&[Card::Shock, Card::ChannelerInitiate])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &["Forest", "Forest", "Mountain", "Mountain", "Swamp", "Swamp"],
+                )
+                .hand(P0, &["Channeler Initiate", "Supernatural Stamina", "Shock"])
+                .library(P0, &["Island"; 20])
+                .library(P1, &["Island"; 20])
+                .actions(&[
+                    Action::cast(P0, "Channeler Initiate"),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, "Supernatural Stamina"),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, "Shock"),
+                    Action::choose(P0, DecisionKind::Target, "Channeler Initiate"),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Supernatural Stamina"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Shock"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: "Channeler Initiate",
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: "Channeler Initiate",
+                        token: false,
+                        power: 0,
+                        toughness: 1,
+                    }),
+                ]),
+        ];
+}

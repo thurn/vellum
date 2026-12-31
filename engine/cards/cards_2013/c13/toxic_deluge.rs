@@ -17,3 +17,39 @@ pub static CARD: CardDef = Printed::ToxicDeluge
         Duration::EndOfTurn,
     ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Toxic Deluge's life payment sets how much Serra Angel shrinks")
+                .interaction(&[Card::SerraAngel])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &["Swamp"; 5])
+                .hand(P0, &["Toxic Deluge"])
+                .library(P0, &["Island"; 20])
+                .battlefield(P1, &["Serra Angel"])
+                .library(P1, &["Island"; 20])
+                .actions(&[
+                    Action::cast(P0, "Toxic Deluge"),
+                    Action::answer(P0, DecisionKind::X, Pick::Number { n: 4 }),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 16,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some("Serra Angel"),
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

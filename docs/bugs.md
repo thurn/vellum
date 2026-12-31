@@ -394,6 +394,14 @@ was not found and fixed in the same session. Newest first.
   forgets split cards with their owner. Guard: the test
   `a_teammate_forgets_cards_arranged_out_of_their_sight`.
 
+- With two `Defiler of Vigor`, a player casting `Grizzly Bears` could pay 2 life
+  for only one of them, since the Bears have one {G} to take off. Each is an
+  optional additional cost that may be paid whatever it goes on to reduce (CR
+  601.2b), and the payment was offered only as often as the cost had symbols of
+  the color. It is now offered once for each Defiler. Guard: the scenario in
+  `Defiler of Vigor`'s file and "two Defilers of Dreams each take life for a
+  spell with one symbol"; no type ties an offer to the rule that allows it.
+  Found by XMage's Defiler tests.
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took
