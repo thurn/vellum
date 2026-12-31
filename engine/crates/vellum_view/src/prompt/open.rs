@@ -641,9 +641,9 @@ pub fn halt_prompt() -> PromptView {
 
 /// The choice among the ways to use the card in `slot`, which a click on it opens over a priority (`Purpose::Act`), before its state: its buttons
 /// are the ways ([`Mode::act`](super::mode::Mode::act)).
-pub fn act_prompt(slot: ObjectId) -> PromptView {
+pub fn act_prompt(slot: Option<ObjectId>) -> PromptView {
     PromptView {
-        about: vec![slot],
+        about: slot.into_iter().collect(),
         ..worded(&Prompt::new(Purpose::Act), None, &Holes::default())
     }
 }

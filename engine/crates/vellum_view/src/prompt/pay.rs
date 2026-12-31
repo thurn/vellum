@@ -257,7 +257,7 @@ impl Pay {
                                 available
                             })
                     {
-                        let mut prompt = act_prompt(slot);
+                        let mut prompt = act_prompt(Some(slot));
                         let mode =
                             Mode::payment_role(self.base.purpose, slot, mana, &prompt.words.cancel);
                         mode.show(&mut prompt);
