@@ -409,7 +409,8 @@ fn phase_for_active<L: Layout>(
     tell_phased_in(s, t, phasing_in)
 }
 
-/// The phased-in permanents with phasing that `active` controls (see [CR 702.26a]): "all phased-in
+/// The phased-in permanents with phasing that `active` controls, or a player who takes their turn
+/// with them (see [CR 702.26a]): "all phased-in
 /// permanents with phasing that player controls “phase out.”" Printed or given, the keyword is
 /// read through the layers, so they are brought up to date first.
 ///
@@ -426,7 +427,8 @@ fn with_phasing<L: Layout>(
     layers::refresh(s, t, sink)?;
     let phasing = s.in_zone(Zone::Battlefield).filter(|slot| {
         let derived = s.derived(slot);
-        derived.controller == active && derived.keywords.contains(Keywords::PHASING)
+        s.takes_turn_with(derived.controller, active)
+            && derived.keywords.contains(Keywords::PHASING)
     });
     Ok(free_to_phase_out(s, t, s.permanents_in(phasing)))
 }

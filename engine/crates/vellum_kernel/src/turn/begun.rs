@@ -62,12 +62,12 @@ impl<L: Layout> TurnsBegun<L> {
         self.beyond.iter().all(|&n| n == 0)
     }
 
-    /// Notes that `player` began an extra turn. Out of line: only a game with a card that asks
-    /// calls it.
+    /// Notes that the players of `team` began an extra turn. Out of line: only a game with a card
+    /// that asks calls it.
     #[cold]
     #[inline(never)]
-    pub(crate) fn note_extra(&mut self, player: Seat) {
-        self.extra.insert(player);
+    pub(crate) fn note_extra(&mut self, team: PlayerSet) {
+        self.extra = self.extra.union(team);
     }
 
     pub(crate) fn relayout<M: Layout>(&self) -> TurnsBegun<M> {
@@ -176,9 +176,11 @@ impl<L: Layout> State<L> {
     /// The turns of the game `player` has begun, this one included: extra turns count, and a
     /// skipped turn does not. Right only in a game with [`Capability::TurnsBegun`].
     pub fn turns_begun(&self, player: Seat) -> u16 {
-        let players = usize::try_from(self.seated().count()).expect("a seat count");
-        let start = usize::from(self.turn.starting_player.get());
-        let after = (usize::from(player.get()) + players - start) % players;
+        let player = self.turn_seat(player);
+        let players = self.turn_seats().count();
+        let after = (self.turn_place(player) + players
+            - self.turn_place(self.turn.starting_player))
+            % players;
         let number = usize::from(self.turn.number);
         let by_order = (number + players - 1 - after) / players;
         let by_order = i64::try_from(by_order).unwrap_or(i64::MAX);
@@ -192,15 +194,32 @@ impl<L: Layout> State<L> {
         self.turns_begun.extra.contains(player)
     }
 
+    /// The seat that counts the turns of `player`: their own, or the first of their team's where
+    /// teams share their turns, whoever of the team has left.
+    fn turn_seat(&self, player: Seat) -> Seat {
+        (self.turn_team(player).in_seat_order().next()).unwrap_or(player)
+    }
+
+    /// Each [`State::turn_seat`] of the game in seat order.
+    fn turn_seats(&self) -> impl Iterator<Item = Seat> + '_ {
+        (self.seated().in_seat_order()).filter(|&seat| self.turn_seat(seat) == seat)
+    }
+
+    /// Where the turns of `player` come in a round that begins at the first seat.
+    fn turn_place(&self, player: Seat) -> usize {
+        let seat = self.turn_seat(player);
+        self.turn_seats().take_while(|&other| other != seat).count()
+    }
+
     /// Notes the turn that just began, if it is another player's than the turn order alone
     /// would give. Out of line: only a game with a card that asks calls it.
     #[cold]
     #[inline(never)]
     pub(crate) fn note_turn_begun(&mut self) {
-        let players = usize::try_from(self.seated().count()).expect("a seat count");
-        let start = usize::from(self.turn.starting_player.get());
-        let in_order = (start + usize::from(self.turn.number) - 1) % players;
-        let active = self.turn.active.index();
+        let start = self.turn_place(self.turn.starting_player);
+        let place = (start + usize::from(self.turn.number) - 1) % self.turn_seats().count();
+        let in_order = (self.turn_seats().nth(place)).map_or(0, Seat::index);
+        let active = self.turn_seat(self.turn.active).index();
         if in_order != active {
             let beyond = self.turns_begun.beyond.as_mut_slice();
             beyond[active] = beyond[active].saturating_add(1);

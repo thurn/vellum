@@ -161,8 +161,13 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         let seats = self.seated().union(self.seating.left());
         let mut passed = PlayerSet::NOBODY;
-        for seat in self.seating.in_turn_order(seats, last).skip(1) {
-            if seat == next {
+        // A team that shares its turns took its last one together, and takes the next one together.
+        let ended = self.turn_team(last);
+        for seat in self.seating.in_turn_order(seats, last) {
+            if ended.contains(seat) {
+                continue;
+            }
+            if self.takes_turn_with(seat, next) {
                 break;
             }
             passed.insert(seat);
@@ -176,6 +181,11 @@ impl<L: Layout> State<L> {
             self.expire(Duration::end_of_your_next_turn(seat));
             self.expire(Duration::during_next_turn(seat));
             self.expire(Duration::through_next_turns_combat(seat));
+        }
+        // The turn of a teammate who has left begins with `next`'s, so what they did in their last
+        // one ends here too, and what phased out under them waits for this untap step.
+        passed = passed.union(self.turn_team(next).intersection(self.seating.left()));
+        for seat in passed.in_seat_order() {
             // What they did during their last turn is no longer found (see
             // [CR 800.4i]): "If an effect requires information from the game about actions
             // players have taken during their “last turn,” it can find the actions that
@@ -271,7 +281,7 @@ impl<L: Layout> State<L> {
             let base = self.object(slot).base_controller;
             !held.contains(slot)
                 && !self.phased_out_indirectly(slot)
-                && self.phased_out_under(slot).unwrap_or(base) == player
+                && self.takes_turn_with(self.phased_out_under(slot).unwrap_or(base), player)
         });
         self.phasing_in_among(direct)
     }
@@ -307,7 +317,7 @@ impl<L: Layout> State<L> {
     pub fn reset_phased_out_for_turn(&mut self, active: Seat) {
         for slot in self.phased_out.iter() {
             let base = self.object(slot).base_controller;
-            if self.phased_out_under(slot).unwrap_or(base) == active {
+            if self.takes_turn_with(self.phased_out_under(slot).unwrap_or(base), active) {
                 self.object_mut(slot).flags.set(Flag::SummoningSick, false);
             }
         }

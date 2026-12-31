@@ -495,11 +495,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn begin_controllers_turn(&mut self) {
-        self.shorten_controlled(
-            self.turn.active(),
-            Duration::ControllersNextTurn,
-            Duration::EndOfTurn,
-        );
+        self.shorten_controlled(Duration::ControllersNextTurn, Duration::EndOfTurn);
     }
 
     /// Has every rule change that waited for this combat phase apply until it ends, as a combat
@@ -508,23 +504,19 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn begin_awaited_combat(&mut self) {
-        self.shorten_controlled(
-            self.turn.active(),
-            Duration::ControllersNextCombat,
-            Duration::EndOfCombat,
-        );
+        self.shorten_controlled(Duration::ControllersNextCombat, Duration::EndOfCombat);
     }
 
-    /// Makes every effect that lasts for `from`, on a permanent `player` controls now, last for
-    /// `to` instead ([`State::shorten`]).
+    /// Makes every effect that lasts for `from`, on a permanent the active player controls now,
+    /// last for `to` instead ([`State::shorten`]).
     #[cold]
     #[inline(never)]
-    fn shorten_controlled(&mut self, player: Seat, from: Duration, to: Duration) {
+    fn shorten_controlled(&mut self, from: Duration, to: Duration) {
         for index in 0..self.effects.entries.len() {
             let entry = self.effects.entries.as_slice()[index];
             if entry.duration == from
                 && let Affects::Object { slot, .. } = entry.affected
-                && self.controller(slot) == player
+                && self.is_active(self.controller(slot))
             {
                 self.effects.entries.as_mut_slice()[index].duration = to;
             }

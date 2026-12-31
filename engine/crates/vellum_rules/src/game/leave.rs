@@ -137,6 +137,8 @@ pub(crate) fn leave<L: Layout>(
     crate::game::designations::pass_on(s, t, sink, leaving)?;
     s.record_player_lost(t, player);
     s.mark_left(player);
+    // A team that takes its turns together goes on without them.
+    s.pass_on_turns_of_departed(player);
     // CR 800.4d: "If a triggered ability that would be controlled by a player who has left the
     // game would be put onto the stack, it isn't put on the stack." That holds for those already
     // waiting and for delayed ones too.

@@ -22,6 +22,8 @@ vellum_card = { path = "../vellum_card" }
 vellum_card_text = { path = "../vellum_card_text" }
 vellum_engine = { path = "../vellum_engine" }
 vellum_kernel = { path = "../vellum_kernel" }
+# The team formats that the tests of teams deal.
+vellum_module_testing = { path = "../vellum_module_testing" }
 vellum_rules = { path = "../vellum_rules" }
 # Opens repository files and records each read, so Ignite reruns the tests when one changes.
 vellum_test_files = { path = "../vellum_test_files" }

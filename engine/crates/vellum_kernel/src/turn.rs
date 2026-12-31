@@ -11,6 +11,7 @@
 
 pub(crate) mod begun;
 pub(crate) mod plan;
+mod shared;
 
 use vellum_card::TurnStep;
 
@@ -242,7 +243,8 @@ impl Turn {
     /// empty, and since then no player has taken an action (a spell, an ability, a special
     /// action) and no creature has been declared as an attacker. Their postcombat main phase
     /// then shows them what they already passed on, so a player whose profile says so
-    /// ([`crate::profile::Profile::passes_quiet_main`]) passes it without being asked.
+    /// ([`crate::profile::Profile::passes_quiet_main`]) passes it without being asked. It stays false
+    /// where teams share their turns, because it says nothing of the active player's teammates.
     #[inline]
     pub fn quiet_main(self) -> bool {
         self.quiet_main
@@ -275,6 +277,7 @@ impl<L: Layout> State<L> {
     /// take the first turn is the starting player."
     #[inline]
     pub fn set_starting_player(&mut self, starting: Seat) {
+        let starting = self.turn_taker(starting);
         self.turn.starting_player = starting;
         self.turn.active = starting;
     }
@@ -288,7 +291,7 @@ impl<L: Layout> State<L> {
             return self.turn.starting_player;
         }
         self.effects.next_extra_turn().map_or_else(
-            || self.next_player(self.turn.after_extra.unwrap_or(self.turn.active)),
+            || self.next_turn_after(self.turn.after_extra.unwrap_or(self.turn.active)),
             |(_, extra)| extra.player,
         )
     }
@@ -298,7 +301,7 @@ impl<L: Layout> State<L> {
         if self.turn.number == 0 && self.turn.after_extra.is_none() {
             return self.turn.starting_player;
         }
-        self.next_player(self.turn.after_extra.unwrap_or(self.turn.active))
+        self.next_turn_after(self.turn.after_extra.unwrap_or(self.turn.active))
     }
 
     /// The players of the extra turns that wait, from the one taken first to the one taken last.
@@ -325,7 +328,7 @@ impl<L: Layout> State<L> {
             self.turn.after_extra = Some(if before_first {
                 self.turn.starting_player
             } else {
-                self.next_player(last_regular)
+                self.next_turn_after(last_regular)
             });
         }
     }
@@ -369,9 +372,10 @@ impl<L: Layout> State<L> {
     /// [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
     #[inline]
     pub fn begin_turn(&mut self, t: &GameTable) -> Result<Seat, Full> {
-        let mut trackers = self.trackers.next_turn(t, self.turn.active)?;
+        let ending = self.turn_team(self.turn.active);
+        let mut trackers = self.trackers.next_turn(t, ending)?;
         if self.turn.number > 0 && t.can(Capability::ReadsEntriesSinceTurn) {
-            self.note_turn_ended(self.turn.active);
+            self.note_turn_ended(ending);
         }
         if self.turn.starting_draw_later
             && self.turn.number > 0
@@ -389,7 +393,8 @@ impl<L: Layout> State<L> {
                 self.turn.extra = true;
                 self.turn.active = extra.player;
                 if t.can(Capability::BegunExtraTurn) {
-                    self.turns_begun.note_extra(extra.player);
+                    let team = self.turn_team(extra.player);
+                    self.turns_begun.note_extra(team);
                 }
                 if let Some((source, rule)) = extra.rule {
                     self.change_rule_this_turn(source, rule)?;
@@ -408,13 +413,14 @@ impl<L: Layout> State<L> {
             } else {
                 self.turn.after_extra = None;
                 self.turn.extra = false;
-                self.turn.active = self.next_player(regular);
+                self.turn.active = self.next_turn_after(regular);
                 if self.has_departures() {
                     self.pass_departed_turns(t, regular, self.turn.active, &mut trackers)?;
                 }
             }
         }
-        let controller = self.effects.take_control(self.turn.active);
+        let controller = (self.effects.take_control(self.turn.active))
+            .filter(|&controller| controller != self.turn.active || self.shares_turns());
         self.turn.scoped_control = None;
         self.set_turn_controller(controller);
         self.turn.number += 1;
@@ -508,19 +514,19 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn sharer(&self, player: Seat) -> Option<Seat> {
         if let Some((controlled, controller)) = self.turn.scoped_control
-            && controlled == player
+            && self.takes_turn_with(player, controlled)
         {
             return Some(controller);
         }
-        self.turn.controller.filter(|_| player == self.turn.active)
+        self.turn.controller.filter(|_| self.is_active(player))
     }
 
     /// The player who answers a decision that belongs to `player`: the player controlling
     /// them this turn, or `player` themselves (see [CR 724.5]): "While controlling another
     /// player, a player makes all choices and decisions the controlled player is allowed to
     /// make or is told to make by the rules or by any objects." Only the active player is
-    /// ever controlled ([`Turn::controller`]), and a controller still makes their own
-    /// decisions (see [CR 724.8]). Control for part of a resolution goes first
+    /// ever controlled ([`Turn::controller`]), with their teammates where teams share their turns
+    /// (see CR 805.8), and a controller still makes their own decisions (see [CR 724.8]). Control for part of a resolution goes first
     /// ([`State::begin_scoped_control`]), and may be of any player.
     ///
     /// [CR 724.5]: https://yawgatog.com/resources/magic-rules/#R7245
@@ -539,12 +545,12 @@ impl<L: Layout> State<L> {
             player
         };
         if let Some((controlled, controller)) = self.turn.scoped_control
-            && player == controlled
+            && self.takes_turn_with(player, controlled)
         {
             return controller;
         }
         match self.turn.controller {
-            Some(controller) if player == self.turn.active => controller,
+            Some(controller) if self.is_active(player) => controller,
             _ => player,
         }
     }
@@ -586,9 +592,14 @@ impl<L: Layout> State<L> {
     /// the game does (see [CR 800.4j]): "If the active player would receive priority, instead
     /// the next player in turn order receives priority".
     ///
+    /// Where teams share their turns, a team has priority and not one player (see [CR 805.5]), and it
+    /// is asked from its primary player on, also after a teammate has acted.
+    ///
     /// [CR 800.4j]: https://yawgatog.com/resources/magic-rules/#R8004j
+    /// [CR 805.5]: https://yawgatog.com/resources/magic-rules/#R8055
     #[inline]
     pub fn give_priority(&mut self, player: Seat) {
+        let player = self.turn_taker(player);
         self.turn.priority = if self.has_departures() {
             self.still_in_game(player)
         } else {
@@ -619,11 +630,15 @@ impl<L: Layout> State<L> {
     /// next player in turn order receives priority." Once all have passed, priority stays
     /// where it is for the rules to resolve the stack's top or end the step
     /// (see [CR 117.4](https://yawgatog.com/resources/magic-rules/#R1174)).
+    ///
+    /// Where teams share their turns, the next member of the same team is asked, and after the last
+    /// one the next team's primary player ([`State::next_player`]).
     #[inline]
     pub fn pass_priority(&mut self) -> bool {
         if self.turn.step == TurnStep::PrecombatMain
             && self.turn.priority == self.turn.active
             && self.stack.is_empty()
+            && !self.shares_turns()
         {
             self.turn.quiet_main = true;
         }

@@ -123,8 +123,8 @@ fn decision_of<L: Layout>(
             }
         },
         Pending::Discard(_) => {
-            let p = s.turn().active();
-            let count = turn::cleanup_discards(s, t);
+            // An open question always has someone with a card to discard.
+            let (p, count) = turn::cleanup_discarder(s, t).unwrap_or((s.turn().active(), 0));
             Ok(Decision::objects(
                 p,
                 DecisionKind::ChooseObject,
@@ -142,16 +142,24 @@ fn decision_of<L: Layout>(
         Pending::ChooseSector { creature } => sba::sectors::decision(s, creature),
         Pending::Exert { attacker } => combat::attack_choices::decision(s, attacker),
         Pending::Enlist { attacker, .. } => combat::attack_choices::enlist_decision(s, attacker),
-        Pending::KeepTapped { kept, types } => turn::untap_choice::decision(s, t, kept, types),
-        Pending::UntapOfType { asked, .. } => turn::untap_type::decision(s, t, asked),
-        Pending::LimitUntap { kept, picked } => turn::untap_limit::decision(s, t, kept, picked),
+        Pending::KeepTapped {
+            kept,
+            types,
+            teammate,
+        } => turn::untap_choice::decision(s, t, kept, types, teammate),
+        Pending::UntapOfType {
+            asked, teammate, ..
+        } => turn::untap_type::decision(s, t, asked, teammate),
+        Pending::LimitUntap {
+            kept,
+            picked,
+            teammate,
+        } => turn::untap_limit::decision(s, t, kept, picked, teammate),
         Pending::ReplaceDestruction { ref chosen } => {
             sba::replaced::decision(s, t, chosen.as_slice())
         }
-        // The active player plays the land (see CR 305.3). A shared graveyard card
-        // has no owner until the move, and a card played from exile may belong to someone else.
         Pending::EnterPayingLife { slot, life, .. } => Ok(options(
-            s.turn().active(),
+            casting::land::land_player(s, slot),
             DecisionKind::YesNo,
             &[Opt::Yes, Opt::No],
             Prompt::new(Purpose::PayLife).count(u16::from(life)),

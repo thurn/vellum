@@ -487,9 +487,9 @@ fn a_count_since_your_own_turn_lasts_until_that_turn_ends() {
     );
     let mut trackers = Trackers::<Small>::empty();
     trackers.set_place(place, Seat::P0, 2);
-    let theirs = trackers.next_turn(&t, Seat::P1).unwrap();
+    let theirs = trackers.next_turn(&t, PlayerSet::only(Seat::P1)).unwrap();
     assert_eq!(theirs.counts[0].as_ref()[place], 2);
-    let own = theirs.next_turn(&t, Seat::P0).unwrap();
+    let own = theirs.next_turn(&t, PlayerSet::only(Seat::P0)).unwrap();
     assert_eq!(own.counts[0].as_ref()[place], 0);
 }
 
@@ -509,11 +509,11 @@ fn what_a_player_did_last_turn_is_kept_until_their_next_turn_ends() {
             let counts = trackers.counts[1].as_ref();
             (counts[turn], counts[kept])
         };
-        let acted = trackers.next_turn(&t, Seat::P1).unwrap();
+        let acted = trackers.next_turn(&t, PlayerSet::only(Seat::P1)).unwrap();
         assert_eq!(after(&acted), (0, 1), "{count:?}");
-        let others = acted.next_turn(&t, Seat::P0).unwrap();
+        let others = acted.next_turn(&t, PlayerSet::only(Seat::P0)).unwrap();
         assert_eq!(after(&others), (0, 1), "{count:?}");
-        let idle = others.next_turn(&t, Seat::P1).unwrap();
+        let idle = others.next_turn(&t, PlayerSet::only(Seat::P1)).unwrap();
         assert_eq!(after(&idle), (0, 0), "{count:?}");
     }
 }
@@ -525,7 +525,7 @@ fn the_turn_clears_turn_flags_and_colors_cast_but_keeps_game_spells_cast() {
     trackers.turn_flags[0] = TurnFlag::LeftBattlefield.bit() | TurnFlag::LifeGained.bit();
     trackers.game_spells_cast[1] = 1;
     trackers.colors_cast[0] = vellum_card::Colors::BLUE;
-    let trackers = trackers.next_turn(&t, Seat::P0).unwrap();
+    let trackers = trackers.next_turn(&t, PlayerSet::only(Seat::P0)).unwrap();
     assert_eq!(trackers.turn_flags, [0, 0]);
     assert_eq!(trackers.colors_cast, [vellum_card::Colors::NONE; 2]);
     assert_eq!(trackers.game_spells_cast, [0, 1]);

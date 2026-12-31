@@ -97,7 +97,7 @@ fn dealt_to_a_stack(token: &'static CardDef) -> (u64, u64) {
     );
     let mut game = crate::facade::game::Game::new(&mut s, &t, &mut x.events);
     let dealt = crate::facade::combat::damage::deal(&mut game, source, to, 2_u8.into(), true);
-    assert_eq!(dealt.unwrap(), 0_u8.into());
+    assert_eq!(dealt.unwrap(), 0);
     left(&t, &s, token)
 }
 

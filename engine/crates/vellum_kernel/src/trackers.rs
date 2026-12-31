@@ -26,6 +26,7 @@ use crate::ids::{Seat, SlotId};
 use crate::invariants::{At, Violation, check};
 use crate::layout::{Layout, Number, Small, Table};
 use crate::observation::Observation;
+use crate::player_set::PlayerSet;
 use crate::reference::Permanent;
 use crate::relayout::{Relayout, bits, number, per_player};
 use crate::rule_changes::RuleId;
@@ -190,10 +191,10 @@ const _: () = assert!(size_of::<Trackers<Small>>() == 32 * Tracker::ALL.len() + 
 impl<L: Layout> Trackers<L> {
     /// The store as the next turn begins: nothing has happened in it, and each count `t` keeps
     /// of last turn is what this turn's was. What `t` keeps of the time since a player's own turn
-    /// goes on for everyone but `ending`, whose turn this was. [`Full`] if a count kept on has no
+    /// goes on for everyone but those of `ending`, whose turn this was. [`Full`] if a count kept on has no
     /// place in [`Small`]. Made apart from the state, which changes only once it is made.
     #[inline]
-    pub(crate) fn next_turn(&self, t: &GameTable, ending: Seat) -> Result<Self, Full> {
+    pub(crate) fn next_turn(&self, t: &GameTable, ending: PlayerSet) -> Result<Self, Full> {
         let mut next = Trackers {
             game_spells_cast: self.game_spells_cast.clone(),
             game_names: self.game_names.clone(),
@@ -208,11 +209,16 @@ impl<L: Layout> Trackers<L> {
     }
 
     /// Keeps in `next` what each player did during their own last turn ([`Count::OWN_TURN`]): of
-    /// `ending`, whose turn ends, what they did in it, and of every other player what was kept
+    /// those in `ending`, whose turn ends, what they did in it, and of every other player what was kept
     /// before.
     #[cold]
     #[inline(never)]
-    fn carry_own_turn(&self, t: &GameTable, ending: Seat, next: &mut Self) -> Result<(), Full> {
+    fn carry_own_turn(
+        &self,
+        t: &GameTable,
+        ending: PlayerSet,
+        next: &mut Self,
+    ) -> Result<(), Full> {
         let place = |count| t.tally_place(count, Span::ThisTurn).map(usize::from);
         for (turn, kept) in Count::OWN_TURN {
             let (Some(kept), Some(turn)) = (place(kept), place(turn)) else {
@@ -220,7 +226,11 @@ impl<L: Layout> Trackers<L> {
             };
             let players = self.counts.iter().zip(next.counts.as_mut_slice());
             for (seat, (from, to)) in players.enumerate() {
-                let read = if seat == ending.index() { turn } else { kept };
+                let read = if ending.contains(Seat::ALL[seat]) {
+                    turn
+                } else {
+                    kept
+                };
                 let did = (from.as_ref().get(read).copied()).unwrap_or(L::Count::ZERO);
                 if did > L::Count::ZERO {
                     *to.as_mut().get_mut(kept).ok_or(Full::here())? = did;
@@ -231,13 +241,13 @@ impl<L: Layout> Trackers<L> {
     }
 
     /// Copies the combat damage dealt to each player since their own last turn into `next`, but
-    /// not that of `ending`, whose turn ends.
+    /// not that of those in `ending`, whose turn ends.
     #[cold]
     #[inline(never)]
     fn carry_since_own_turn(
         &self,
         t: &GameTable,
-        ending: Seat,
+        ending: PlayerSet,
         next: &mut Self,
     ) -> Result<(), Full> {
         let count = Count::CombatDamageSinceOwnTurn;
@@ -247,7 +257,7 @@ impl<L: Layout> Trackers<L> {
         let players = self.counts.iter().zip(next.counts.as_mut_slice());
         for (seat, (from, to)) in players.enumerate() {
             let n = from.as_ref().get(place).copied().unwrap_or(L::Count::ZERO);
-            if seat != ending.index() && n > L::Count::ZERO {
+            if !ending.contains(Seat::ALL[seat]) && n > L::Count::ZERO {
                 *to.as_mut().get_mut(place).ok_or(Full::here())? = n;
             }
         }
@@ -458,10 +468,9 @@ impl<L: Layout> Store<L> for Trackers<L> {
             None,
         )?;
         // A player's draw step is in their own turn (see CR 504.1).
-        let active = s.turn().active();
         check(
             s.players().in_seat_order().all(|p| {
-                p == active
+                s.is_active(p)
                     || self
                         .counted(t, Count::DrewInDrawStep, Span::ThisTurn, p)
                         .is_zero()

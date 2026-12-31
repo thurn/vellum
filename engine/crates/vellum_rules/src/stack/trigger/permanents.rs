@@ -19,7 +19,7 @@ use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
 use crate::table::GameTable;
 
-/// Matches the active player's permanents in `tapped` that are untapped now, which all untapped
+/// Matches the permanents of `player`, an active player, in `tapped` that are untapped now, which all untapped
 /// together (see [CR 502.3]: "Then they untap them all simultaneously"), as one event. One that a
 /// stun counter or an effect kept tapped is not among them, and with none there is no event.
 /// Called only in a game with an ability that listens for it.
@@ -30,13 +30,13 @@ use crate::table::GameTable;
 pub(crate) fn untapped_together<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    player: Seat,
     tapped: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let permanents = tapped.filter(|slot| !s.object(slot).is_tapped());
     if permanents.is_empty() {
         return Ok(());
     }
-    let player = s.turn().active();
     super::match_kind(s, t, &MatchedEvent::UntappedInStep { player, permanents })
 }
 

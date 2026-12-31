@@ -47,9 +47,8 @@ pub(crate) fn may_ask<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 #[cold]
 #[inline(never)]
 fn any_offer<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    let active = s.turn().active();
     s.battlefield().iter().any(|&slot| {
-        s.controller(slot) == active && may_replace(s, t, slot, ReplacementKind::BeginStep)
+        s.is_active(s.controller(slot)) && may_replace(s, t, slot, ReplacementKind::BeginStep)
     })
 }
 
@@ -67,10 +66,10 @@ pub(crate) fn ask<L: Layout>(
     step: TurnStep,
 ) -> Result<Option<Skipped<L>>, Full> {
     crate::continuous::layers::refresh(s, t, sink)?;
-    let player = s.turn().active();
     for index in 0..s.battlefield().len() {
         let slot = s.battlefield()[index];
-        if s.controller(slot) != player || !may_replace(s, t, slot, ReplacementKind::BeginStep) {
+        let player = s.controller(slot);
+        if !s.is_active(player) || !may_replace(s, t, slot, ReplacementKind::BeginStep) {
             continue;
         }
         let Some((_, ability, life)) = statics(s, t, slot, |_, replacement| {

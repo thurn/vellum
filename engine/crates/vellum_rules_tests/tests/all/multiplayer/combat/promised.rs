@@ -68,7 +68,7 @@ fn sworn(active: Seat) -> (Pod, Slot) {
     g.put(Seat::P1, "Test Ledger");
     let oath = g.put(Seat::P1, "Test Oath");
     g.resolve(oath, &PROMISE, None);
-    assert_eq!(g.s.counters(bear).get(CounterKind::Vow), 1u8.into());
+    assert_eq!(g.s.counters(bear).get(CounterKind::Vow), 1);
     (g, bear)
 }
 

@@ -199,22 +199,36 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::ChooseSector { creature } => Pending::ChooseSector {
                 creature: slot(creature),
             },
-            &Pending::KeepTapped { kept, types } => Pending::KeepTapped {
+            &Pending::KeepTapped {
+                kept,
+                types,
+                teammate,
+            } => Pending::KeepTapped {
                 kept: bits(kept),
                 types,
+                teammate,
             },
             &Pending::UntapOfType {
                 asked,
                 times,
                 types,
+                kept,
+                teammate,
             } => Pending::UntapOfType {
                 asked: bits(asked),
                 times,
                 types,
+                kept: bits(kept),
+                teammate,
             },
-            &Pending::LimitUntap { kept, picked } => Pending::LimitUntap {
+            &Pending::LimitUntap {
+                kept,
+                picked,
+                teammate,
+            } => Pending::LimitUntap {
                 kept: bits(kept),
                 picked: bits(picked),
+                teammate,
             },
             Pending::ReplaceDestruction { chosen } => Pending::ReplaceDestruction {
                 chosen: queue(chosen.as_slice(), |&(saved, by)| {

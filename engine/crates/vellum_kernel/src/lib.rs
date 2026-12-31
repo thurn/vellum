@@ -702,7 +702,10 @@
 //! | who acts for a team (see CR 805.2), who loses with a player (see CR 810.8a) | [`State::primary`], [`State::lose_together`] |
 //! | the defending players of this turn's combat (see CR 506.2, 802.2) | [`State::defending_players`] |
 //! | the defending player an attacker attacks (see CR 508.5) | [`State::defending_player`] |
-//! | the next player in turn order: who takes the next turn, who gets priority on a pass (see CR 103.1, 117.3d) | [`State::next_player`] |
+//! | whether it is a player's turn, and whose turn it is: one player, or a team that shares its turns (see CR 805.4a) | [`State::is_active`], [`State::active_players`] |
+//! | the next player in turn order, who gets priority on a pass (see CR 103.1, 117.3d) | [`State::next_player`] |
+//! | whose regular turn follows a player's (see CR 103.1, 805.4) | [`State::next_turn_after`] |
+//! | whom an extra turn, a skipped turn or the control of a turn waits for (see CR 805.8) | [`State::turn_takers`] |
 //! | players in the order they act, from the active player (see CR 101.4) | [`State::players_in_turn_order`] |
 //! | the same from a named player, as from the starting player (see CR 103.5) | [`State::players_in_turn_order_from`] |
 //! | players by seat: a decision's candidates, the events of one simultaneous happening | [`PlayerSet::in_seat_order`] |

@@ -449,8 +449,8 @@ fn the_table_has_each_sheet_once() {
     };
     assert_eq!(grants(KEYWORD_SHEET, FIRST), [0, 1]);
     assert_eq!(grants(KEYWORD_SHEET, SECOND), [2]);
-    assert_eq!(grants(OTHER_SHEET, SMALL), []);
-    assert_eq!(grants(SheetId::new(3), FIRST), []);
+    assert!(grants(OTHER_SHEET, SMALL).is_empty());
+    assert!(grants(SheetId::new(3), FIRST).is_empty());
 }
 
 /// The definition that holds a sheet's abilities is no card, so a player who chooses a card name is

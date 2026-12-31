@@ -11,7 +11,8 @@ use crate::replacement::event::Sink;
 use crate::state::{RuleKind, State};
 use crate::table::GameTable;
 
-/// Whether the active player skips a step ([`Governed::TakeStep`]), or any phase of a kind
+/// Whether the active player, or one of them where teams share their turns (see [CR 805.8]: "If an
+/// effect causes a player to skip a step, phase, or turn, that player’s team does so."), skips a step ([`Governed::TakeStep`]), or any phase of a kind
 /// ([`Governed::TakePhase`]), under a rule in force that `is_it` accepts
 /// (see [CR 500.11]): "To skip a step, phase, or turn is to proceed past it as though
 /// it didn’t exist."
@@ -24,6 +25,7 @@ use crate::table::GameTable;
 ///
 /// [CR 500.11]: https://yawgatog.com/resources/magic-rules/#R50011
 /// [CR 511.3]: https://yawgatog.com/resources/magic-rules/#R5113
+/// [CR 805.8]: https://yawgatog.com/resources/magic-rules/#R8058
 pub(crate) fn skips<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -35,6 +37,8 @@ pub(crate) fn skips<L: Layout>(
         return Ok(false);
     }
     layers::refresh(s, t, sink)?;
-    let active = s.rules_for(s.turn().active()).common(of_kind);
-    Ok(active.iter().any(|id| is_it(t.rule(id).what)))
+    Ok(s.active_players().any(|player| {
+        let rules = s.rules_for(player).common(of_kind);
+        rules.iter().any(|id| is_it(t.rule(id).what))
+    }))
 }

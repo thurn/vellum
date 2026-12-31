@@ -129,8 +129,8 @@ fn a_copy_enters_with_every_kind_of_counter() {
     let copier = copy_of(&mut g, bear);
     settle(&mut g);
     for &(kind, n) in KINDS {
-        assert_eq!(counters(&g, copier, kind), n.into(), "{kind:?}");
-        assert_eq!(counters(&g, bear, kind), n.into(), "{kind:?}");
+        assert_eq!(counters(&g, copier, kind), u32::from(n), "{kind:?}");
+        assert_eq!(counters(&g, bear, kind), u32::from(n), "{kind:?}");
     }
     let copy = g.s.derived(copier);
     assert_eq!((copy.power, copy.toughness), (4, 4));

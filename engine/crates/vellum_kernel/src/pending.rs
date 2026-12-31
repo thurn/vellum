@@ -509,28 +509,37 @@ pub enum Pending<L: Layout = Small> {
     /// permanents with "You may choose not to untap this artifact during your untap step"
     /// stay tapped. `kept` holds those chosen so far; once they are done, the rest untap
     /// together. `types` are the card types they chose for this step ([`Pending::UntapOfType`]).
+    ///
+    /// Where teams share their turns, the active players are asked one after the other before
+    /// anything untaps. `teammate` is the one asked if it isn't [`crate::state::Turn::active`], here
+    /// and in the step's two other questions, and `kept` holds what the players before them keep tapped too.
     KeepTapped {
         kept: Bitboard<L::Slot>,
         types: vellum_card::Types,
+        teammate: Option<Seat>,
     },
     /// The untap step's first question to the active player (see CR 502.3): which card type they
     /// untap, asked once for each permanent that has them choose one ("each player chooses
     /// artifact, creature, or land during their untap step"). `asked` holds the permanents whose
     /// questions are answered, `times` how many answers the one asking now has, of a stack of
     /// identical tokens, and `types` the types named: a permanent untaps only if it has all of
-    /// them.
+    /// them. `kept` and `teammate` are as in [`Pending::KeepTapped`].
     UntapOfType {
         asked: Bitboard<L::Slot>,
         times: u8,
         types: vellum_card::Types,
+        kept: Bitboard<L::Slot>,
+        teammate: Option<Seat>,
     },
     /// The untap step's other question to the active player (see CR 502.3): which of the
     /// permanents that a rule lets them untap only some of ("Players can't untap more than one
     /// nonbasic land during their untap steps") untap. `kept` holds those that stay tapped by an
-    /// answer so far, and `picked` those chosen to untap under the limit asked about.
+    /// answer so far, and `picked` those chosen to untap under the limit asked about. `teammate` is
+    /// as in [`Pending::KeepTapped`].
     LimitUntap {
         kept: Bitboard<L::Slot>,
         picked: Bitboard<L::Slot>,
+        teammate: Option<Seat>,
     },
     /// State-based actions would destroy a permanent for its damage, several effects would
     /// replace that (umbra armor of several Auras, or of one beside a regeneration shield), and

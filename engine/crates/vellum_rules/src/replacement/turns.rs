@@ -6,8 +6,8 @@ use vellum_card::prompt::Purpose;
 use vellum_card::{Ability, Prompt, Replaced, Replacement, Rewrite};
 
 use super::{may_replace, replacements, statics};
+use crate::PlayerSet;
 use crate::decision::{Decision, DecisionKind, Opt};
-use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
@@ -28,7 +28,9 @@ fn skips_extra<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Option<&
         Replacement {
             replaces: Replaced::BeginExtraTurn(players),
             rewrite: Rewrite::SkipExtraTurn,
-        } if is_for(&players, player, s.controller(slot)) => Some(()),
+        } if (s.turn_team(player)).any(|member| s.is_for(&players, member, s.controller(slot))) => {
+            Some(())
+        }
         _ => None,
     };
     replacements(s, t, ReplacementKind::BeginTurn, pick)
@@ -126,12 +128,12 @@ pub fn next_turn_player<L: Layout>(s: &State<L>, t: &GameTable) -> Seat {
     }
     let mut player = s.next_regular_turn_player();
     while consume(&mut skips, player) {
-        player = s.next_player(player);
+        player = s.next_turn_after(player);
     }
     player
 }
 
-/// The affected player can take the turn or pick one of their tapped permanents whose
+/// The affected player, or the team that would take the turn, can take it or pick one of their tapped permanents whose
 /// ability replaces the turn. See [CR 616.1]: "the affected player chooses one to apply".
 /// Under [CR 614.10]: "Once a step, phase, or turn has started, it can no longer be skipped".
 ///
@@ -141,11 +143,12 @@ fn choose<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Option<Decision<L>>,
     if !may_replace_turns(s) {
         return Ok(None);
     }
-    let player = s.next_turn_player();
+    let taker = s.next_turn_player();
+    let mut controllers = PlayerSet::NOBODY;
     let mut options = <L::Queue<Opt<L>, { crate::decision::OPTIONS }>>::default();
     options.push(Opt::Done)?;
     for &slot in s.battlefield() {
-        if s.controller(slot) == player
+        if s.takes_turn_with(s.controller(slot), taker)
             && s.object(slot).is_tapped()
             && may_replace(s, t, slot, ReplacementKind::BeginTurn)
             && let Some((_, ability, ())) = statics(s, t, slot, |_, replacement| {
@@ -162,8 +165,11 @@ fn choose<L: Layout>(s: &State<L>, t: &GameTable) -> Result<Option<Decision<L>>,
         {
             crate::coverage::hit(ability);
             options.push(Opt::Object(slot))?;
+            controllers.insert(s.controller(slot));
         }
     }
+    // The primary player decides between teammates' permanents (see CR 805.2).
+    let player = controllers.sole().unwrap_or(taker);
     Ok((options.len() > 1).then(|| {
         Decision::options(
             player,

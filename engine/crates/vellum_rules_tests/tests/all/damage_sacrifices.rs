@@ -212,7 +212,7 @@ fn the_controller_sacrifices_that_many_permanents_of_their_choice() {
 fn with_no_more_permanents_than_that_all_are_sacrificed_and_nothing_is_asked() {
     for lands in [0, 1] {
         let (mut g, player, _, _) = game(lands, false);
-        assert_eq!(sweep(&mut g, &[]), []);
+        assert!(sweep(&mut g, &[]).is_empty());
         assert_eq!(controlled(&g, player), 0);
     }
 }
