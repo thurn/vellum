@@ -18,3 +18,45 @@ pub static CARD: CardDef = Printed::DeadeyeTormentor
         .target(&TargetSpec::opponent())
         .effect(&discard(target_player(), 1))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Deadeye Tormentor's raid discards after an attack")
+                .interaction(&[Card::RagingGoblin])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[Card::Swamp, Card::Swamp, Card::Swamp, "Raging Goblin"],
+                )
+                .hand(P0, &[Card::DeadeyeTormentor])
+                .library(P0, &[Card::Island; 20])
+                .hand(P1, &["Ornithopter"])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Attacker, "Raging Goblin"),
+                    Action::cast(P0, Card::DeadeyeTormentor),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Hand,
+                        card: Some("Ornithopter"),
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some("Ornithopter"),
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

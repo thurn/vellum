@@ -28,5 +28,55 @@ pub static CARD: CardDef = Printed::LaquatussChampion
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Terminating Laquatus's Champion gives back the life it took")
+                .interaction(&[Card::Terminate])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::LaquatussChampion, Card::Terminate])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::cast(P0, Card::LaquatussChampion),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::Terminate),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 20,
+                    }),
+                ]),
+        ];
 }

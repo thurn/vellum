@@ -25,3 +25,141 @@ pub static CARD: CardDef = Printed::NoRestForTheWicked
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("No Rest for the Wicked leaves a borrowed Memnite with its owner")
+                .interaction(&[Card::BeaconOfUnrest, Card::MoorlandInquisitor])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::MoorlandInquisitor,
+                    ],
+                )
+                .hand(P0, &[Card::NoRestForTheWicked, Card::BeaconOfUnrest])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::MoorlandInquisitor, "Memnite"])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::cast(P0, Card::NoRestForTheWicked),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::choose(P1, DecisionKind::Attacker, "Memnite"),
+                    Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Blocker, Card::MoorlandInquisitor),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::BeaconOfUnrest),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Attacker, "Memnite"),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::choose(P1, DecisionKind::Blocker, Card::MoorlandInquisitor),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::activate(P0, Card::NoRestForTheWicked, 0),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 7,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some("Memnite"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Hand,
+                        card: Some("Memnite"),
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::NoRestForTheWicked,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: None,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::NoRestForTheWicked),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Memnite"),
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: Some("Memnite"),
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

@@ -91,5 +91,127 @@ pub mod scenarios {
                 Resolve,
                 ME.counters(DON, CounterKind::PlusOne, 3),
             ]),
+        Scenario::new("Donatello's counters leave Ornithopter's own power and toughness")
+            .interaction(&[])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::DonatelloMutantMechanic, "Ornithopter"])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, Card::DonatelloMutantMechanic, 0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some("Ornithopter"),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(0),
+                        types: vellum_card::Types(5),
+                        subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 0, 281474976710656, 0]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(256),
+                        damage: 0,
+                        attached_to: None,
+                        enchanted_player: None,
+                        pt: Some((3, 5)),
+                    },
+                }),
+                Action::assert(Assertion::Creature {
+                    player: P0,
+                    card: "Ornithopter",
+                    creature: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Ornithopter",
+                    subtype: vellum_card::Subtype::Thopter,
+                    has: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: "Ornithopter",
+                    subtype: vellum_card::Subtype::Robot,
+                    has: false,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: "Ornithopter",
+                    token: false,
+                    power: 3,
+                    toughness: 5,
+                }),
+            ]),
+        Scenario::new("Donatello turns Sol Ring into a 3/3 Robot creature")
+            .interaction(&[Card::SolRing])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::DonatelloMutantMechanic, Card::SolRing])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, Card::DonatelloMutantMechanic, 0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some(Card::SolRing),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(0),
+                        types: vellum_card::Types(5),
+                        subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 0, 140737488355328, 0, 0]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(0),
+                        damage: 0,
+                        attached_to: None,
+                        enchanted_player: None,
+                        pt: Some((3, 3)),
+                    },
+                }),
+                Action::assert(Assertion::Creature {
+                    player: P0,
+                    card: Card::SolRing,
+                    creature: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: Card::SolRing,
+                    subtype: vellum_card::Subtype::Robot,
+                    has: true,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::SolRing,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+            ]),
     ];
 }

@@ -40,3 +40,53 @@ pub static CARD: CardDef = Printed::SpiritMirror
     ])
     .card()
     .creating(&[&REFLECTION]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Spirit Mirror destroys Chameleon Colossus as a Reflection")
+                .interaction(&[Card::ChameleonColossus])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::ChameleonColossus])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::SpiritMirror])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::activate(P1, Card::SpiritMirror, 1),
+                    Action::choose(P1, DecisionKind::Target, Card::ChameleonColossus),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::ChameleonColossus,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::ChameleonColossus),
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

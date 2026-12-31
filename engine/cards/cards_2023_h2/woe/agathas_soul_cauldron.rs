@@ -466,5 +466,61 @@ pub mod scenarios {
                 THEM.life(20),
                 THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
             ]),
+        Scenario::new("Agatha's Soul Cauldron lends Stone Haven Medic's ability")
+            .interaction(&[Card::StoneHavenMedic])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[Card::Mountain, Card::AgathasSoulCauldron, "Grizzly Bears"],
+            )
+            .graveyard(P0, &[Card::StoneHavenMedic])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, Card::AgathasSoulCauldron, 2),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::Activate {
+                    player: P0,
+                    card: "Grizzly Bears",
+                    ability: vellum_card::ObjectAbility::Lent(0, 0),
+                },
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::AgathasSoulCauldron,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: "Grizzly Bears",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Grizzly Bears",
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 21,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::StoneHavenMedic),
+                    count: 1,
+                }),
+            ]),
     ];
 }

@@ -35,3 +35,44 @@ pub static CARD: CardDef = Printed::WeepingAngel
         })),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Weeping Angel shuffles away an indestructible Impervious Greatwurm")
+                .interaction(&[Card::ImperviousGreatwurm])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::WeepingAngel])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &["Impervious Greatwurm"])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::choose(P0, DecisionKind::Attacker, Card::WeepingAngel),
+                    Action::choose(P1, DecisionKind::Blocker, "Impervious Greatwurm"),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Library,
+                        card: Some("Impervious Greatwurm"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: "Impervious Greatwurm",
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::WeepingAngel,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

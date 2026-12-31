@@ -128,5 +128,149 @@ pub mod scenarios {
                 Player(P1).life(16),
                 Player(P2).life(17),
             ]),
+        Scenario::new("Kira Nerys has a Cackling Counterpart token enter attacking")
+            .interaction(&[Card::CacklingCounterpart])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::KiraNerysFirebrand,
+                    "Grizzly Bears",
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .hand(P0, &[Card::CacklingCounterpart])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, "Grizzly Bears"),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::cast(P0, Card::CacklingCounterpart),
+                Action::choose(P0, DecisionKind::Target, "Grizzly Bears"),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::EndOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Grizzly Bears",
+                    count: 2,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: "Grizzly Bears",
+                    count: 2,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: "Grizzly Bears",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 15,
+                }),
+            ]),
+        Scenario::new("An Ambush Viper and its Double Major copy both enter attacking")
+            .interaction(&[Card::AmbushViper, Card::DoubleMajor])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::KiraNerysFirebrand,
+                    "Grizzly Bears",
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Island,
+                ],
+            )
+            .hand(P0, &["Ambush Viper", Card::DoubleMajor])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, "Grizzly Bears"),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::activate(P0, Card::Forest, 0),
+                Action::activate(P0, Card::Forest, 0),
+                Action::cast(P0, "Ambush Viper"),
+                Action::answer(P0, DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+                Action::activate(P0, Card::Forest, 0),
+                Action::activate(P0, Card::Island, 0),
+                Action::cast(P0, Card::DoubleMajor),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::EndOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Ambush Viper",
+                    count: 2,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: "Ambush Viper",
+                    count: 2,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: "Ambush Viper",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 12,
+                }),
+            ]),
     ];
 }

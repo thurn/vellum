@@ -84,5 +84,66 @@ pub mod scenarios {
                 stack(0),
                 THEM.controls(WOLF, 1),
             ]),
+        Scenario::new("Murdering Savior of Ollenbock returns the card it exiled to its owner")
+            .interaction(&[Card::Murder])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::SaviorOfOllenbock,
+                    "Silvercoat Lion",
+                ],
+            )
+            .hand(P0, &[Card::Murder])
+            .library(P0, &[Card::Island; 20])
+            .graveyard(P1, &["Grizzly Bears"])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, Card::SaviorOfOllenbock),
+                Action::choose(P0, DecisionKind::Attacker, "Silvercoat Lion"),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                Action::choose(P0, DecisionKind::Target, "Grizzly Bears"),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Murder),
+                Action::choose(P0, DecisionKind::Target, Card::SaviorOfOllenbock),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::SaviorOfOllenbock,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Silvercoat Lion",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: "Grizzly Bears",
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Murder),
+                    count: 1,
+                }),
+            ]),
     ];
 }

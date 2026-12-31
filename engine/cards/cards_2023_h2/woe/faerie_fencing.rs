@@ -34,3 +34,43 @@ pub static CARD: CardDef = Printed::FaerieFencing
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Faerie Fencing stays stronger when its Faerie dies in response")
+                .interaction(&[Card::LightningBolt, Card::FaerieMiscreant])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::FaerieMiscreant])
+                .hand(P0, &[Card::FaerieFencing])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::Mountain, "Silvercoat Lion"])
+                .hand(P1, &[Card::LightningBolt])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::cast(P0, Card::FaerieFencing),
+                    Action::answer(P0, DecisionKind::X, Pick::Number { n: 1 }),
+                    Action::choose(P0, DecisionKind::Target, "Silvercoat Lion"),
+                    Action::cast(P1, Card::LightningBolt),
+                    Action::choose(P1, DecisionKind::Target, Card::FaerieMiscreant),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some("Silvercoat Lion"),
+                        count: 1,
+                    }),
+                ]),
+        ];
+}
