@@ -51,6 +51,7 @@ pub mod scenarios {
             .library(P0, &[Card::Island, Card::Island])
             .actions(&[
                 ME.passes(),
+                ME.passes(),
                 ME.done_attacking(),
                 advance_to(1, TurnStep::End),
                 stack(1),
