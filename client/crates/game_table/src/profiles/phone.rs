@@ -676,7 +676,11 @@ pub(super) fn layout(
     }
     let (camera, land_rows) = fit_camera(profile, window, area);
     let lands = land_rows.map_or(table.lands, |lands| lands.row);
-    let bands = bands_with(&camera, sizes, table.creatures.y, table.others.y);
+    let mut bands = bands_with(&camera, sizes, table.creatures.y, table.others.y);
+    if floor.is_some() {
+        // The opponent's strip keeps its height, so the piles stay above the badges' line.
+        bands.opponent_strip = strip_with(window, Side::OPPONENT, (sizes, table.camera.card));
+    }
     let (piles, pile_scale) = piles(&camera, &bands, data);
     let (shared_piles, shared_pile_scale) = shared_piles(&camera, &bands, data);
     let target = profile.checks.target_points;
