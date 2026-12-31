@@ -10214,7 +10214,8 @@ removing an account's table, set its share to 0 and let its sessions end,
 because only its own loop takes back the ticket of a session that goes silent.
 The hub keeps each session's account with its transcript, so the dashboard still
 names it after the ticket closes. Sessions from before the hub did so show none.
-The cost reports do not say which account a cloud session ran in.
+Each row of cloud usage that the hub serves to the cost reports' store names
+that account in `account`, which is null where none was recorded.
 
 A container whose installed tools do not match a check's calibration gives its
 ticket back in `ignite start`, and the release names the mismatch. The second

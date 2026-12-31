@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use ignite_core::config::Config;
 use ignite_hub::server::HubServer;
-use ignite_store::hub::{self, tokens};
+use ignite_store::hub::{self, tokens, transcripts};
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 
@@ -324,6 +324,27 @@ fn efficiency_usage_pages_never_split_one_arrival() {
     }
     let page = fixture.get(addr, &format!("usage?after={later}"));
     assert_eq!(requests(&page), ["slow", "a", "b", "c", "d"]);
+    private.stop();
+}
+
+#[test]
+fn efficiency_usage_names_the_account_of_each_session() {
+    let fixture = Fixture::new("usage-account");
+    let conn = fixture.db();
+    transcripts::record_account(&conn, "cse_1", "claude-b", NOW.parse().unwrap()).unwrap();
+    for session in ["cse_1", "cse_2"] {
+        conn.execute(
+            "INSERT INTO cloud_usage (session, request, ticket, model, at, input_tokens,
+                 output_tokens, cache_creation_input_tokens, cache_read_input_tokens, stored_at)
+             VALUES (?1, 'a', 'FIX', 'claude-x', ?2, 1, 2, 3, 4, ?2)",
+            params![session, NOW],
+        )
+        .unwrap();
+    }
+    let private = fixture.server.start().unwrap();
+    let page = fixture.get(private.address(), "usage");
+    assert_eq!(page["requests"][0]["account"], "claude-b");
+    assert_eq!(page["requests"][1]["account"], Value::Null);
     private.stop();
 }
 
