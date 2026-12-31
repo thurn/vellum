@@ -118,21 +118,31 @@ def test_a_four_seat_commander_game_is_set_up_and_its_final_state_asserted() -> 
 
 
 @pytest.mark.parametrize(
-    ("step", "skipped"), [("PrecombatMain", True), ("Upkeep", False)]
+    ("seats", "turn", "step", "skipped"),
+    [
+        (4, 3, "PrecombatMain", True),
+        (4, 3, "Upkeep", False),
+        (4, 1, "Upkeep", False),
+        (2, 1, "Upkeep", True),
+        (2, 3, "Upkeep", False),
+    ],
 )
-def test_a_free_for_all_skips_the_draw_its_setup_has_already_passed(
-    step: str, skipped: bool
+def test_a_seats_game_skips_the_draw_that_xmages_free_for_all_would_add(
+    seats: int, turn: int, step: str, skipped: bool
 ) -> None:
-    """XMage's free-for-all games draw on the first turn (CR 103.8c), so a setup that starts
-    after the draw step skips XMage's draw, and one that starts before it keeps it."""
+    """XMage's free-for-all games, two-player Commander included, draw on the first turn (CR
+    103.8c). A setup that starts after the draw step skips that draw, as does turn 1 of a
+    two-player game (CR 103.8a); any other setup that starts before the draw step keeps it.
+    """
     entry = pod()
     setup = cast(Json, entry["setup"])
-    setup["step"] = step
-    entry["trace"] = [
-        position(turn=3, step=step) for _ in cast(list[Json], entry["actions"])
-    ]
-    joined = "\n".join(export(entry).body)
-    assert ("withSkipStep(PhaseStep.DRAW)" in joined) == skipped
+    setup.update(step=step, turn=turn, active=0)
+    setup["players"] = cast(list[Json], setup["players"])[:seats]
+    entry["actions"] = [assertion(**{"assert": "Life", "player": 0, "life": 21})]
+    entry["trace"] = [{**position(turn=turn, step=step), "active": 0, "decider": 0}]
+    result = export(entry)
+    assert result.unsupported is None, result.unsupported
+    assert ("withSkipStep(PhaseStep.DRAW)" in "\n".join(result.body)) == skipped
 
 
 def test_a_two_seat_game_has_no_seats_annotation() -> None:

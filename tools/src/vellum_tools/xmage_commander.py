@@ -75,11 +75,16 @@ def seats_annotation(setup: Json) -> str | None:
 
 def first_draw_lines(setup: Json) -> list[str]:
     """The command that skips the active player's draw in XMage's first turn, where XMage must
-    skip it. XMage's free-for-all games don't skip it (CR 103.8c: "In all other multiplayer
-    games, no player skips the draw step of their first turn"), while a Vellum setup that starts
-    after the draw step has already passed it. XMage's duel skips that draw itself (CR
-    103.8a)."""
-    if seats_annotation(setup) is None or setup["step"] in ("Untap", "Upkeep", "Draw"):
+    skip it. A `@Seats` game is a free-for-all to XMage, `CommanderFreeForAll` included, which
+    draws on the first turn (CR 103.8c: "In all other multiplayer games, no player skips the draw
+    step of their first turn"). The draw must be skipped when a Vellum setup starts after the draw
+    step, and on turn 1 of a two-player game, whichever step it starts in (CR 103.8a: "In a
+    two-player game, the player who plays first skips the draw step"). XMage's duel, the game
+    without `@Seats`, skips that draw itself."""
+    if seats_annotation(setup) is None:
+        return []
+    first_of_two = seat_count(setup) == 2 and setup["turn"] == 1
+    if setup["step"] in ("Untap", "Upkeep", "Draw") and not first_of_two:
         return []
     return [
         'runCode("skip the setup turn\'s draw", 1, PhaseStep.UPKEEP, playerA, '
