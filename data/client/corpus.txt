@@ -5033,6 +5033,7 @@ harmonic-sliver/a-non-sliver-entering-has-no-granted-enters-trigger
 harmonic-sliver/a-second-harmonic-sliver-enters-with-two-granted-triggers
 harmonic-sliver/a-second-harmonic-sliver-enters-with-two-granted-triggers-0
 harmonic-sliver/an-opponents-sliver-entering-triggers-for-the-opponent
+harmonic-sliver/each-sliver-gives-a-new-sliver-another-instance-of-its-ability
 harmonic-sliver/s-trigger-allows-its-target-to-regenerate
 harmonic-sliver/s-trigger-allows-its-target-to-regenerate-0
 harmonic-sliver/two-granting-slivers-make-a-third-slivers-enters-trigger-fire-twice
@@ -5237,6 +5238,7 @@ humility/an-activated-ability-cant-be-activated
 humility/an-anthems-bonus-applies-on-top-of-the-base-11
 humility/dryad-arbor-loses-the-mana-ability-of-its-land-type
 humility/every-creature-is-11-on-both-sides
+humility/makes-masumaro-11-whatever-its-controllers-hand-holds
 humility/tarmogoyf-under-it-is-11
 hydroblast/can-target-a-non-red-permanent-without-destroying-it
 hydroblast/can-target-a-non-red-spell-without-countering-it
@@ -10497,6 +10499,7 @@ white-knight/a-first-striker-deals-damage-once-and-the-other-creatures-deal-it-s
 white-knight/a-first-striker-kills-its-blocker-before-the-blocker-deals-damage
 white-knight/cant-be-targeted-by-a-black-spell
 wild-growth/a-lone-reflecting-pool-enchanted-by-wild-growth-cannot-pay-g
+wild-growth/codsworth-cant-move-wild-growth-from-its-land-onto-a-creature
 wild-growth/goes-to-the-graveyard-when-its-land-leaves-the-battlefield
 wild-growth/goes-to-the-graveyard-when-its-land-leaves-the-battlefield-0
 wild-growth/on-an-opponents-land-gives-the-g-to-that-lands-controller
