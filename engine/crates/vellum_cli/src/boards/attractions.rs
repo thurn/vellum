@@ -7,7 +7,7 @@ use vellum_card_names::names::{
 };
 use vellum_engine::card::AttractionPrint;
 use vellum_engine::{DecisionKind, TurnStep};
-use vellum_scenario::{Action, GameFormat, P0, P1, P2, P3, P4, P5, Scenario};
+use vellum_scenario::{Action, P0, P1, P2, P3, P4, P5, Scenario};
 
 use super::shorthand::{LANDS, choose};
 
@@ -21,7 +21,6 @@ const BOOTH_FOUR: AttractionPrint = AttractionPrint(51);
 /// deck, so their piles reach as far along their strip as any can.
 const ANTE_SIX: Scenario = Scenario::new("ante-six-players")
     .seats(6)
-    .format(GameFormat::Commander)
     .at(7, P0, TurnStep::PrecombatMain)
     .attractions(P1, &[BOOTH_TWO, BOOTH_THREE])
     .ante(P0, &[MOUNTAIN])
