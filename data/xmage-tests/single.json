@@ -8663,7 +8663,7 @@
   "cards/single/rtr/JaceArchitectOfThoughtTest.java::testAbility1AfterJacesWasExiled": {
     "hash": "19924869d825",
     "scenario": [
-      "Jace's +1 still weakens an attacker after Dreadbore destroys Jace in response"
+      "Jace's +1 still weakens an attacker after Dreadbore destroys Jace"
     ]
   },
   "cards/single/rtr/JaceArchitectOfThoughtTest.java::testAbility1normal": {
@@ -9665,7 +9665,7 @@
   "cards/single/thb/DevourerOfMemoryTest.java::test_CardsMilled_OneTrigger": {
     "hash": "22c1f5ed1471",
     "scenario": [
-      "Devourer of Memory grows once when Glimpse the Unthinkable mills ten cards"
+      "Devourer of Memory grows only once when Glimpse the Unthinkable mills three cards"
     ]
   },
   "cards/single/thb/DevourerOfMemoryTest.java::test_OpponentCardsMilled_NoTrigger": {
