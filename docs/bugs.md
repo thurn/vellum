@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- The game panicked when a resolving effect started a rule for the defending
+  player, as Stromgald Spy's does. The kernel's check of rule changes had just
+  begun to accept such a rule, but the function that finds a starting rule's
+  players still looked for the defending player without the ability that names
+  them. Guard: the tests in `revealed_defender.rs` in `vellum_rules_tests` start
+  one in a four-player game. No type ties the players that the check accepts to
+  those that the interpreter can find.
+
 - In a game where a replacement effect may ask a player something as a card is
   drawn or moves (one with a commander or a dredge card), an effect "until your
   next upkeep", "until your next end step" or "until its controller's next untap

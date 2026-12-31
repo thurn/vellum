@@ -289,7 +289,8 @@ fn is_about_attacking_you(rule: &RuleChange) -> bool {
 }
 
 /// The players `rule` is for as its effect begins. Those read for the controller are found without
-/// a scene, which only a rule change on a target, its owner or controller or "that player" needs.
+/// a scene, which only a rule change on a target, its owner or controller, "that player" or
+/// "defending player" (see CR 508.5) needs.
 #[inline]
 fn players_of<L: Layout>(run: &mut Run<'_, '_, L>, rule: &RuleChange) -> PlayerSet {
     if matches!(
@@ -298,6 +299,7 @@ fn players_of<L: Layout>(run: &mut Run<'_, '_, L>, rule: &RuleChange) -> PlayerS
             | Players::OwnerOf(_)
             | Players::ControllerOf(_)
             | Players::ThatPlayer
+            | Players::DefendingPlayer
             | Players::DamagedOpponents
             | Players::VotingWithYou(_)
             | Players::YouAnd(_)

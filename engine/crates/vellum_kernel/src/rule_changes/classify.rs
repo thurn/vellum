@@ -434,7 +434,10 @@ impl RuleKind {
             // player can't gain life for the rest of the game".
             (Governed::Player(_), When::AsUsual)
                 if supported_players
-                    || matches!(rule.players, Players::Target(_) | Players::ThatPlayer) =>
+                    || matches!(
+                        rule.players,
+                        Players::Target(_) | Players::ThatPlayer | Players::DefendingPlayer
+                    ) =>
             {
                 Ok(RuleKind::Player)
             }

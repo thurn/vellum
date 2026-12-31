@@ -424,8 +424,12 @@ fn number_for(
                         | vellum_card::Players::OpponentsWhoAttackedYou
                         | vellum_card::Players::OpponentsWho(_)
                         | vellum_card::Players::OpponentsControllingMore(_) | vellum_card::Players::ControllingMostPermanents
-                        | vellum_card::Players::DefendingPlayer
                 )
+                // The defending player is settled as the effect begins (see CR 508.5), and a rule
+                // about a player by themselves, as playing with their hand revealed is, stays with
+                // that player.
+                || (matches!(rule.players, vellum_card::Players::DefendingPlayer)
+                    && !matches!(rule.what, Governed::Player(_)))
                 // The player an instruction before chose is kept only as the one to attack.
                 || (matches!(rule.players, vellum_card::Players::Chosen)
                     && !matches!(rule.what, Governed::AttacksPlayerIfAble(_)))
