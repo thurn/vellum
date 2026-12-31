@@ -184,11 +184,27 @@ impl<L: Layout> ManaActionStart<L> {
 }
 
 /// An action whose mana activation or discard asks a question, to replay with the replacement choices made so far.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ManaAction<L: Layout> {
     pub start: ManaActionStart<L>,
     pub choice: u16,
+    /// The answers so far, and among them the random outcomes that `random` marks.
     pub record: L::Queue<L::Index, 32>,
+    /// The record's entries, bit `i` for entry `i`, that hold a die rolled or a card picked at random
+    /// before the question, which a later run reads back ([`crate::asking`]).
+    pub random: u32,
+    /// Those of `random` that name a slot, which changes with the layout.
+    pub random_slots: u32,
+}
+
+// An action with no random outcome hashes as it did before it could keep one.
+impl<L: Layout> core::hash::Hash for ManaAction<L> {
+    fn hash<H: core::hash::Hasher>(&self, h: &mut H) {
+        (&self.start, self.choice, &self.record).hash(h);
+        if self.random != 0 {
+            self.random.hash(h);
+        }
+    }
 }
 
 impl Copy for ManaAction<Small> {}

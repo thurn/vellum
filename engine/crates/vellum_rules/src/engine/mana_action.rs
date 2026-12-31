@@ -77,6 +77,8 @@ pub(super) fn start<L: Layout>(
         start,
         choice,
         record: Default::default(),
+        random: 0,
+        random_slots: 0,
     })
 }
 
@@ -116,6 +118,9 @@ pub(super) fn perform<L: Layout>(
             }
             Ok(Some(question)) => {
                 x.events.truncate(mark);
+                // A die rolled before the question stays as it fell.
+                (action.record, action.random) = x.events.asking.take_record();
+                action.random_slots = x.events.asking.random_slots();
                 if !a.inline() {
                     s.ask(Pending::ManaAction(action));
                     return Ok(());
@@ -148,7 +153,7 @@ fn run<L: Layout>(
     } else {
         s.ask(pending);
     }
-    x.events.asking.begin(action.record.as_slice(), true)?;
+    (x.events.asking).begin_replaying(action.record.as_slice(), action.random, true)?;
     let scopes = x.events.save_scopes();
     let mut external = crate::decision::Replay;
     let done = if let ManaActionStart::Priority(player, option) = action.start {
