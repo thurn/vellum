@@ -4,8 +4,8 @@ use super::{ISLAND, LAND};
 use vellum_engine::{CardTable, TurnStep};
 use vellum_scenario::prelude::wins;
 use vellum_scenario::{
-    Action, Assertion, P0, P1, P2, P3, Scenario, TeamHands, TeamRules, run, setup_source,
-    team_wins, to_json,
+    Action, Assertion, Json, P0, P1, P2, P3, Scenario, TeamHands, TeamRules, run, setup_source,
+    team_wins,
 };
 
 static CARDS: CardTable = CardTable::new(&[&LAND, &ISLAND]);
@@ -58,10 +58,10 @@ fn a_game_in_progress_has_no_winning_team() {
 
 #[test]
 fn a_setup_with_teams_is_written_with_its_options() {
-    let json = to_json(&PAIRS);
+    let json = serde_json::to_string(&Json(&PAIRS)).unwrap();
     assert!(json.contains("\"shared_totals\":true"), "{json}");
     assert!(json.contains("\"hands\":\"All\""), "{json}");
     assert!(setup_source(&PAIRS).contains("hands: TeamHands::All,"));
-    let alone = to_json(&Scenario::new("alone"));
+    let alone = serde_json::to_string(&Json(&Scenario::new("alone"))).unwrap();
     assert!(!alone.contains("teams"), "{alone}");
 }
