@@ -50,3 +50,144 @@ pub static CARD: CardDef = Printed::IrmaPartTimeMutant
             ])),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Irma copying a Clone of Craw Wurm becomes a Wurm with a +1/+1 counter")
+            .interaction(&[Card::Clone, Card::CrawWurm])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::IrmaPartTimeMutant,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .hand(P0, &[Card::Clone])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::CrawWurm])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Clone),
+                Action::choose(P0, DecisionKind::ChooseUpTo, Card::CrawWurm),
+                Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::IrmaPartTimeMutant,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::IrmaPartTimeMutant,
+                    token: false,
+                    power: 7,
+                    toughness: 5,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: Card::IrmaPartTimeMutant,
+                    subtype: vellum_card::Subtype::Wurm,
+                    has: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: Card::IrmaPartTimeMutant,
+                    subtype: vellum_card::Subtype::Shapeshifter,
+                    has: false,
+                }),
+            ]),
+        Scenario::new("Irma copying a Synth Infiltrator copy of Craw Wurm is a Synth Wurm")
+            .interaction(&[Card::CrawWurm, Card::SynthInfiltrator])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::IrmaPartTimeMutant,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .hand(P0, &[Card::SynthInfiltrator])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::CrawWurm])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::SynthInfiltrator),
+                Action::choose(P0, DecisionKind::ChooseUpTo, Card::CrawWurm),
+                Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::IrmaPartTimeMutant,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::IrmaPartTimeMutant,
+                    token: false,
+                    power: 7,
+                    toughness: 5,
+                }),
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some(Card::IrmaPartTimeMutant),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(16),
+                        types: vellum_card::Types(5),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            274877906944,
+                            8388608,
+                        ]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(0),
+                        damage: 0,
+                        attached_to: None,
+                        enchanted_player: None,
+                        pt: Some((7, 5)),
+                    },
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: Card::IrmaPartTimeMutant,
+                    subtype: vellum_card::Subtype::Synth,
+                    has: true,
+                }),
+                Action::assert(Assertion::Subtype {
+                    player: P0,
+                    card: Card::IrmaPartTimeMutant,
+                    subtype: vellum_card::Subtype::Wurm,
+                    has: true,
+                }),
+            ]),
+    ];
+}

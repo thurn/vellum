@@ -54,5 +54,33 @@ pub static CARD: CardDef = Printed::BetorAncestorsVoice
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Betor counts the life gain that Rhox Faithmender doubled")
+                .interaction(&[Card::RhoxFaithmender])
+                .seed(0)
+                .at(1, P0, TurnStep::Untap)
+                .battlefield(P0, &[Card::BetorAncestorsVoice, Card::RhoxFaithmender])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::choose(P0, DecisionKind::Attacker, Card::BetorAncestorsVoice),
+                    Action::choose(P0, DecisionKind::Attacker, Card::RhoxFaithmender),
+                    Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 28,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::RhoxFaithmender,
+                        kind: CounterKind::PlusOne,
+                        count: 8,
+                    }),
+                ]),
+        ];
 }

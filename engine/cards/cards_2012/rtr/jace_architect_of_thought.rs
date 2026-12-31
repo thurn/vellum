@@ -57,5 +57,46 @@ pub static CARD: CardDef = Printed::JaceArchitectOfThought
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Jace's +1 still weakens an attacker after Dreadbore destroys Jace in response",
+    )
+    .interaction(&[Card::Dreadbore, Card::SilvercoatLion])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .battlefield(P0, &[Card::JaceArchitectOfThought])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::Mountain, Card::Swamp, Card::SilvercoatLion])
+    .hand(P1, &[Card::Dreadbore])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::activate(P0, Card::JaceArchitectOfThought, 0),
+        Action::cast(P1, Card::Dreadbore),
+        Action::choose(P1, DecisionKind::Target, Card::JaceArchitectOfThought),
+        Action::pass(P1),
+        Action::choose(P1, DecisionKind::Attacker, Card::SilvercoatLion),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::EndOfCombat,
+        },
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 19,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 20,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::JaceArchitectOfThought,
+            count: 0,
+        }),
+        Action::assert(Assertion::Pt {
+            player: P1,
+            card: Card::SilvercoatLion,
+            token: false,
+            power: 1,
+            toughness: 2,
+        }),
+    ])];
 }

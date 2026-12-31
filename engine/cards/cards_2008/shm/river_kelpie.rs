@@ -29,3 +29,41 @@ pub static CARD: CardDef = Printed::RiverKelpie
         Ability::persist(),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("River Kelpie draws when Reanimate returns a creature from a graveyard")
+                .interaction(&[Card::Reanimate])
+                .seed(0)
+                .at(1, P0, TurnStep::Untap)
+                .battlefield(P0, &[Card::RiverKelpie, Card::Swamp])
+                .hand(P0, &[Card::Reanimate])
+                .graveyard(P0, &[Card::GrizzlyBears])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::Reanimate),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::GrizzlyBears,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

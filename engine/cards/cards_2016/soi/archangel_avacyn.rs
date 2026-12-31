@@ -73,91 +73,147 @@ pub static CARD: CardDef = card_with_shape(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Archangel Avacyn blinked by Eldrazi Displacer does not transform from her old trigger",
-    )
-    .interaction(&[
-        Card::EldraziDisplacer,
-        Card::LightningBolt,
-        Card::SilvercoatLion,
-    ])
-    .seed(0)
-    .at(1, P0, TurnStep::Upkeep)
-    .battlefield(
-        P0,
-        &[Card::ArchangelAvacyn, Card::SilvercoatLion, Card::Mountain],
-    )
-    .hand(P0, &[Card::LightningBolt])
-    .library(P0, &[Card::Island; 20])
-    .battlefield(
-        P1,
-        &[
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Archangel Avacyn blinked by Eldrazi Displacer does not transform from her old trigger",
+        )
+        .interaction(&[
             Card::EldraziDisplacer,
-            Card::Wastes,
-            Card::Wastes,
-            Card::Wastes,
-        ],
-    )
-    .library(P1, &[Card::Island; 20])
-    .actions(&[
-        Action::pass(P0),
-        Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
-        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-        Action::pass(P0),
-        Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
-        Action::pass(P1),
-        Action::pass(P0),
-        Action::pass(P1),
-        Action::pass(P0),
-        Action::activate(P1, Card::EldraziDisplacer, 0),
-        Action::choose(P1, DecisionKind::Target, Card::ArchangelAvacyn),
-        Action::cast(P0, Card::LightningBolt),
-        Action::choose(P0, DecisionKind::Target, Card::SilvercoatLion),
-        Action::pass(P1),
-        Action::answer(P1, DecisionKind::Attacker, Pick::Done),
-        Action::pass(P1),
-        Action::AdvanceTo {
-            turn: 3,
-            step: TurnStep::PrecombatMain,
-        },
-        Action::assert(Assertion::Count {
-            player: P0,
-            zone: Zone::Graveyard,
-            card: Some(Card::LightningBolt),
-            count: 1,
-        }),
-        Action::assert(Assertion::Count {
-            player: P0,
-            zone: Zone::Graveyard,
-            card: Some(Card::SilvercoatLion),
-            count: 1,
-        }),
-        Action::assert(Assertion::Controls {
-            player: P1,
-            card: Card::EldraziDisplacer,
-            count: 1,
-        }),
-        Action::assert(Assertion::Controls {
-            player: P0,
-            card: Card::AvacynThePurifier,
-            count: 0,
-        }),
-        Action::assert(Assertion::Controls {
-            player: P0,
-            card: Card::ArchangelAvacyn,
-            count: 1,
-        }),
-    ])];
+            Card::LightningBolt,
+            Card::SilvercoatLion,
+        ])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[Card::ArchangelAvacyn, Card::SilvercoatLion, Card::Mountain],
+        )
+        .hand(P0, &[Card::LightningBolt])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(
+            P1,
+            &[
+                Card::EldraziDisplacer,
+                Card::Wastes,
+                Card::Wastes,
+                Card::Wastes,
+            ],
+        )
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P0),
+            Action::activate(P1, Card::EldraziDisplacer, 0),
+            Action::choose(P1, DecisionKind::Target, Card::ArchangelAvacyn),
+            Action::cast(P0, Card::LightningBolt),
+            Action::choose(P0, DecisionKind::Target, Card::SilvercoatLion),
+            Action::pass(P1),
+            Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+            Action::pass(P1),
+            Action::AdvanceTo {
+                turn: 3,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some(Card::LightningBolt),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some(Card::SilvercoatLion),
+                count: 1,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P1,
+                card: Card::EldraziDisplacer,
+                count: 1,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::AvacynThePurifier,
+                count: 0,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::ArchangelAvacyn,
+                count: 1,
+            }),
+        ]),
+        Scenario::new("Three creatures dying at once transform Archangel Avacyn only once")
+            .interaction(&[Card::EliteVanguard, Card::SeismicShudder, Card::WallOfRoots])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::ArchangelAvacyn,
+                    Card::WallOfRoots,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::EliteVanguard,
+                    Card::EliteVanguard,
+                    Card::EliteVanguard,
+                ],
+            )
+            .hand(P0, &[Card::SeismicShudder])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::SeismicShudder),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Draw,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::SeismicShudder),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::EliteVanguard),
+                    count: 3,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::WallOfRoots,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 17,
+                }),
+            ]),
+    ];
 }

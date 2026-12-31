@@ -165,5 +165,45 @@ pub mod scenarios {
                 ME.has(Zone::Exile, FANG, 1),
                 ME.controls(FANG, 0),
             ]),
+        Scenario::new("Tormod's Crypt exiling Fang in response stops Fang returning")
+            .interaction(&[Card::Murder, Card::TormodsCrypt])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[
+                    Card::FangRokusCompanion,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::TormodsCrypt,
+                ],
+            )
+            .hand(P0, &[Card::Murder])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Murder),
+                Action::pass(P0),
+                Action::activate(P0, Card::TormodsCrypt, 0),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::FangRokusCompanion,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::FangRokusCompanion),
+                    count: 1,
+                }),
+            ]),
     ];
 }

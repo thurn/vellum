@@ -63,5 +63,39 @@ pub mod scenarios {
                 THEM.life(17),
                 ME.controls(Prop::Vanilla, 1),
             ]),
+        Scenario::new("Casualty from Silverquill copies Chaplain's Blessing for 5 more life")
+            .interaction(&[Card::ChaplainsBlessing, Card::Squire])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(
+                P0,
+                &[Card::SilverquillTheDisputant, Card::Squire, Card::Plains],
+            )
+            .hand(P0, &[Card::ChaplainsBlessing])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: Card::ChaplainsBlessing,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                Action::choose(P0, DecisionKind::ChooseObject, Card::Squire),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 30,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Squire),
+                    count: 1,
+                }),
+            ]),
     ];
 }

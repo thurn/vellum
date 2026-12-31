@@ -136,5 +136,80 @@ pub mod scenarios {
                 // permission expired at P1's end step on turn 2.
                 THEM.deciding(DecisionKind::Priority, 2),
             ]),
+        Scenario::new("Only the player Casey & Raph chose may cast the exiled Lightning Bolt")
+            .interaction(&[Card::LightningBolt])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .seats(4)
+            .battlefield(P0, &[Card::Mountain; 5])
+            .hand(P0, &[Card::CaseyRaphHotheads])
+            .library(P0, &[Card::Island; 20])
+            .library(
+                P1,
+                &[
+                    Card::LightningBolt,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .library(P2, &[Card::Island; 20])
+            .library(P3, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::CaseyRaphHotheads),
+                Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 0 }),
+                Action::answer(P0, DecisionKind::Mode, Pick::Pass),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Card::LightningBolt,
+                    available: false,
+                }),
+                Action::pass(P0),
+                Action::assert(Assertion::CastAvailable {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Card::LightningBolt,
+                    available: true,
+                }),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::LightningBolt),
+                    count: 1,
+                }),
+            ]),
     ];
 }

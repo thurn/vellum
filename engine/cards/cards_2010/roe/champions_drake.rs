@@ -85,5 +85,140 @@ pub mod scenarios {
                 THEM.controls(STUDENT, 1),
                 ME.pt(DRAKE, 1, 1),
             ]),
+        Scenario::new(
+            "Champion's Drake grows only once Halimar Wavewatch has three level counters",
+        )
+        .interaction(&[Card::HalimarWavewatch])
+        .seed(0)
+        .at(1, P0, TurnStep::Untap)
+        .battlefield(
+            P0,
+            &[
+                Card::ChampionsDrake,
+                Card::HalimarWavewatch,
+                Card::Wastes,
+                Card::Wastes,
+                Card::Wastes,
+                Card::Wastes,
+            ],
+        )
+        .library(P0, &[Card::Island; 20])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::Upkeep,
+            },
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: Card::HalimarWavewatch,
+                kind: CounterKind::Level,
+                count: 0,
+            }),
+            Action::assert(Assertion::Pt {
+                player: P0,
+                card: Card::ChampionsDrake,
+                token: false,
+                power: 1,
+                toughness: 1,
+            }),
+            Action::pass(P0),
+            Action::activate(P0, Card::HalimarWavewatch, 0),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: Card::HalimarWavewatch,
+                kind: CounterKind::Level,
+                count: 1,
+            }),
+            Action::assert(Assertion::Pt {
+                player: P0,
+                card: Card::ChampionsDrake,
+                token: false,
+                power: 1,
+                toughness: 1,
+            }),
+            Action::pass(P0),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::activate(P0, Card::HalimarWavewatch, 0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: Card::HalimarWavewatch,
+                kind: CounterKind::Level,
+                count: 2,
+            }),
+            Action::assert(Assertion::Pt {
+                player: P0,
+                card: Card::ChampionsDrake,
+                token: false,
+                power: 1,
+                toughness: 1,
+            }),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::activate(P0, Card::HalimarWavewatch, 0),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 3,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: Card::HalimarWavewatch,
+                kind: CounterKind::Level,
+                count: 3,
+            }),
+            Action::assert(Assertion::Pt {
+                player: P0,
+                card: Card::ChampionsDrake,
+                token: false,
+                power: 4,
+                toughness: 4,
+            }),
+            Action::pass(P0),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::activate(P0, Card::HalimarWavewatch, 0),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 3,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: Card::HalimarWavewatch,
+                kind: CounterKind::Level,
+                count: 4,
+            }),
+            Action::assert(Assertion::Pt {
+                player: P0,
+                card: Card::ChampionsDrake,
+                token: false,
+                power: 4,
+                toughness: 4,
+            }),
+            Action::pass(P0),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::AdvanceTo {
+                turn: 4,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Pt {
+                player: P0,
+                card: Card::HalimarWavewatch,
+                token: false,
+                power: 0,
+                toughness: 6,
+            }),
+        ]),
     ];
 }

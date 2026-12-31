@@ -24,3 +24,37 @@ pub static CARD: CardDef = Printed::KarlovOfTheGhostCouncil
         .effect(&exile(target())),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Chaplain's Blessing gives Karlov of the Ghost Council two +1/+1 counters",
+    )
+    .interaction(&[Card::ChaplainsBlessing])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .battlefield(P0, &[Card::KarlovOfTheGhostCouncil, Card::Plains])
+    .hand(P0, &[Card::ChaplainsBlessing])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::ChaplainsBlessing),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 25,
+        }),
+        Action::assert(Assertion::Pt {
+            player: P0,
+            card: Card::KarlovOfTheGhostCouncil,
+            token: false,
+            power: 4,
+            toughness: 4,
+        }),
+    ])];
+}

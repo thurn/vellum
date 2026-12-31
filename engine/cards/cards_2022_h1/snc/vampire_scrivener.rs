@@ -23,3 +23,59 @@ pub static CARD: CardDef = Printed::VampireScrivener
             .effect(&COUNTER),
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Vampire Scrivener ignores Rakdos Charm's damage on another player's turn",
+    )
+    .interaction(&[Card::Badlands, Card::KoboldsOfKherKeep, Card::RakdosCharm])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .battlefield(
+        P0,
+        &[
+            Card::VampireScrivener,
+            Card::KoboldsOfKherKeep,
+            Card::KoboldsOfKherKeep,
+            Card::KoboldsOfKherKeep,
+            Card::Badlands,
+            Card::Badlands,
+        ],
+    )
+    .hand(P0, &[Card::RakdosCharm])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P1),
+        Action::cast(P0, Card::RakdosCharm),
+        Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 2 }),
+        Action::pass(P1),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 16,
+        }),
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::VampireScrivener,
+            kind: CounterKind::PlusOne,
+            count: 0,
+        }),
+    ])];
+}

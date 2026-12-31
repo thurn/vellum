@@ -36,5 +36,100 @@ pub static CARD: CardDef = Printed::KeranosGodOfStorms
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Keranos ignores Peek's draw when Keranos arrived after the turn's first draw",
+    )
+    .interaction(&[Card::Peek, Card::SilvercoatLion])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .library(P0, &[Card::Island; 20])
+    .battlefield(
+        P1,
+        &[
+            Card::Mountain,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+        ],
+    )
+    .hand(P1, &[Card::KeranosGodOfStorms, Card::Peek])
+    .library(
+        P1,
+        &[
+            Card::SilvercoatLion,
+            Card::SilvercoatLion,
+            Card::SilvercoatLion,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+        ],
+    )
+    .actions(&[
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::cast(P1, Card::KeranosGodOfStorms),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::cast(P1, Card::Peek),
+        Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: Card::KeranosGodOfStorms,
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some(Card::Peek),
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Hand,
+            card: Some(Card::SilvercoatLion),
+            count: 2,
+        }),
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 20,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 20,
+        }),
+    ])];
 }

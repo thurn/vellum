@@ -38,3 +38,106 @@ pub static CARD: CardDef = Printed::VraskaTheUnseen
     ])
     .card()
     .creating(&[&ASSASSIN]);
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Vraska the Unseen destroys a combat attacker but not Cinder Pyromancer for its ping",
+    )
+    .interaction(&[Card::BalduvianBears, Card::CinderPyromancer])
+    .seed(0)
+    .at(1, P0, TurnStep::Untap)
+    .battlefield(P0, &[Card::VraskaTheUnseen])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::BalduvianBears, Card::CinderPyromancer])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::activate(P0, Card::VraskaTheUnseen, 0),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PostcombatMain,
+        },
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::VraskaTheUnseen,
+            kind: CounterKind::Loyalty,
+            count: 6,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: Card::BalduvianBears,
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: Card::CinderPyromancer,
+            count: 1,
+        }),
+        Action::pass(P0),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::choose(P1, DecisionKind::Attacker, Card::BalduvianBears),
+        Action::choose(P1, DecisionKind::AttackTarget, Card::VraskaTheUnseen),
+        Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::PostcombatMain,
+        },
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: Card::BalduvianBears,
+            count: 0,
+        }),
+        Action::activate(P1, Card::CinderPyromancer, 0),
+        Action::choose(P1, DecisionKind::Target, Card::VraskaTheUnseen),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::PostcombatMain,
+        },
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::VraskaTheUnseen,
+            kind: CounterKind::Loyalty,
+            count: 4,
+        }),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: Card::CinderPyromancer,
+            count: 1,
+        }),
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::VraskaTheUnseen,
+            kind: CounterKind::Loyalty,
+            count: 3,
+        }),
+        Action::pass(P1),
+        Action::AdvanceTo {
+            turn: 3,
+            step: TurnStep::Upkeep,
+        },
+    ])];
+}

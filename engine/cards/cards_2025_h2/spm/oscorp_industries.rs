@@ -27,3 +27,43 @@ pub static CARD: CardDef = Printed::OscorpIndustries
         Ability::MAYHEM_LAND,
     ])
     .card();
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Oscorp Industries discarded to Thought Courier is played with mayhem")
+                .interaction(&[Card::ThoughtCourier])
+                .seed(0)
+                .at(1, P0, TurnStep::Untap)
+                .battlefield(P0, &[Card::ThoughtCourier])
+                .hand(P0, &[Card::OscorpIndustries])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::activate(P0, Card::ThoughtCourier, 0),
+                    Action::choose(P0, DecisionKind::ChooseObject, Card::OscorpIndustries),
+                    Action::pass(P0),
+                    Action::PlayLand {
+                        player: P0,
+                        card: Card::OscorpIndustries,
+                    },
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 18,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::OscorpIndustries,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}
