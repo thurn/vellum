@@ -314,6 +314,7 @@ impl Scope<'_> {
                     ..
                 }
                 | Rewrite::PaidRerollOnce(1..)
+                | Rewrite::ExchangeDieWithBasePt { sides: 2.. }
                 | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
@@ -442,6 +443,8 @@ impl Scope<'_> {
                 Rewrite::PaidRerollOnce(_) => {
                     Err(Malformed::NotYet("dice rolled again for no payment"))
                 }
+                Rewrite::EnterWithRolledBasePt { sides: 0 | 1 }
+                | Rewrite::ExchangeDieWithBasePt { .. } => Err(Malformed::DieTable),
                 Rewrite::EnterAsCopyOf(of) => super::next_enter::static_copies(replacement.replaces, of),
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
                 // The one who would create the tokens chooses, for the first of their own turn.
@@ -541,7 +544,10 @@ impl Scope<'_> {
                 | Rewrite::EnterWithRolledCounters(crate::ReplacementRoll {
                     count: Amount::Fixed(1..) | Amount::X,
                     sides: 2..,
-                }) if matches!(replacement.replaces, Replaced::ThisEnters) => Ok(()),
+                })
+                // "Roll a six-sided die twice. Its base power becomes the first result".
+                | Rewrite::EnterWithRolledBasePt { sides: 2.. }
+                    if matches!(replacement.replaces, Replaced::ThisEnters) => Ok(()),
                 Rewrite::EntersWithCounters(
                     _,
                     Amount::Paid(PaidAmount::TimesKicked) | Amount::Times(_, Amount::Paid(PaidAmount::TimesKicked)),
@@ -680,6 +686,7 @@ impl Scope<'_> {
                 }
                 Rewrite::EntersWithCounters(..)
                 | Rewrite::EnterWithRolledCounters(_)
+                | Rewrite::EnterWithRolledBasePt { .. }
                 | Rewrite::EnterModified(_)
                 | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)

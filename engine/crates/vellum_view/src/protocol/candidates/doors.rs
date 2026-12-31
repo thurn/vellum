@@ -13,6 +13,7 @@ use super::super::build::side;
 use super::super::face_name;
 use super::super::{Candidate, ObjectId};
 use super::{card_arg, card_label};
+use crate::prompt::rolled_dice;
 
 /// Unlocking the one door of a Room that can be unlocked.
 pub(super) fn unlock(slot: ObjectId, door: DoorSide) -> (Msg, Candidate) {
@@ -43,18 +44,6 @@ fn instruction_label<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u
         });
     }
     instruction(t, obs, place).map(Msg::literal)
-}
-
-/// Whether an option for `purpose` is a die or what is done to one.
-fn names_a_die(purpose: Purpose) -> bool {
-    matches!(
-        purpose,
-        Purpose::IgnoreDie
-            | Purpose::AdjustDie
-            | Purpose::DieDirection
-            | Purpose::RerollDice
-            | Purpose::RerollStoredDice
-    )
 }
 
 /// The die in `place` of those stored on the permanent `d` is about: its result, and its kind too
@@ -171,7 +160,7 @@ pub(crate) fn choice_label<L: Layout>(
             Some(Msg::prompt_letter_option(Purpose::letter(place)))
         }
         // Declining an optional instruction or an additional vote.
-        Opt::Number(place) if names_a_die(d.prompt.purpose) => {
+        Opt::Number(place) if rolled_dice::lists(d.prompt.purpose) => {
             stored_die(obs, d, place).or_else(|| super::worded_option(d, o))
         }
         Opt::Done if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {

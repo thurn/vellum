@@ -260,8 +260,8 @@ macro_rules! with_later_purposes {
             /// The prompt names who rolled ([`Prompt::die_roller`](super::Prompt::die_roller)).
             IgnoreDie = "ignore-die" => Mode,
             /// The permanent with which the player who rolled goes on to change a result
-            /// ([`crate::Rewrite::AdjustDie`]), where several can be paid for, or the end (see
-            /// CR 706.2b).
+            /// ([`crate::Rewrite::AdjustDie`], [`crate::Rewrite::ExchangeDieWithBasePt`]), where
+            /// several can be used, or the end (see CR 706.2b).
             DieModifier = "die-modifier" => Pick,
             /// The die whose result to pay to change, or the end, which pays nothing
             /// ([`crate::Rewrite::AdjustDie`], see CR 706.2a). The question is about the permanent
@@ -302,6 +302,15 @@ macro_rules! with_later_purposes {
             /// Asked in each combat damage step in which the creature assigns damage. The prompt is
             /// about the attacker.
             AssignToDefender = "assign-to-defender" => Pick,
+            /// The die whose result to exchange with the base power or toughness of the permanent the
+            /// question is about, or the end, which exchanges nothing
+            /// ([`crate::Rewrite::ExchangeDieWithBasePt`]). An option is a result, raised by
+            /// [`Prompt::most`](super::Prompt::most) as in [`Purpose::AdjustDie`].
+            ExchangeDie = "exchange-die" => Mode,
+            /// Whether the chosen result is exchanged with the base power, for option 0, or the base
+            /// toughness, for option 1, of the permanent the question is about. The prompt says both
+            /// numbers ([`Prompt::exchanged_base_stats`](super::Prompt::exchanged_base_stats)).
+            ExchangeBaseStat = "exchange-base-stat" => Mode,
         }
     };
 }

@@ -617,6 +617,8 @@ fn uses_modes(purpose: Purpose) -> bool {
                 | Purpose::RerollStoredDice
                 | Purpose::NamePosition
                 | Purpose::ChooseLetter
+                | Purpose::ExchangeDie
+                | Purpose::ExchangeBaseStat
                 | Purpose::Sector
         )
 }

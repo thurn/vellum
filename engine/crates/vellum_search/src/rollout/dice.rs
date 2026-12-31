@@ -15,12 +15,16 @@ pub(super) fn asks(purpose: Purpose) -> bool {
             | Purpose::AdjustDie
             | Purpose::RerollDice
             | Purpose::RerollStoredDice
+            | Purpose::ExchangeDie
+            | Purpose::ExchangeBaseStat
     )
 }
 
 /// Whether the higher or the lower number is better depends on the card that rolls. High rolls are
 /// better on nearly every one, so the player `me` ignores their own lowest and an opponent's
-/// highest, and pays for nothing, which is the first option of every question that takes a payment.
+/// highest, and neither pays for anything nor changes a result, which is the first option of the
+/// other questions. Which number to exchange is asked only after a die is chosen, and takes the
+/// first too.
 ///
 /// Of the results stored on a permanent, the player rerolls each one outside the largest group of
 /// equal results, since a reroll costs nothing and matching results are what the group counts.

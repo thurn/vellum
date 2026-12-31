@@ -506,9 +506,9 @@ vellum_card::bit_kinds! {
         /// A player beginning a step of their turn (`vellum_card`'s `Replaced::BeginStep`), which
         /// they may skip instead.
         BeginStep,
-        /// A choice made as dice are rolled: which roll to ignore, or whether to pay to change a
-        /// result (`vellum_card`'s `Rewrite::ExtraDieChooseIgnored` and `Rewrite::AdjustDie`). Each
-        /// such card also has [`ReplacementKind::RollDie`].
+        /// A choice made as dice are rolled: which roll to ignore, or whether to change a result
+        /// (`vellum_card`'s `Rewrite::ExtraDieChooseIgnored`, `Rewrite::AdjustDie` and
+        /// `Rewrite::ExchangeDieWithBasePt`). Each such card also has [`ReplacementKind::RollDie`].
         DieChoice,
     }
     /// The kind's bit in a [`Replaces`] mask.

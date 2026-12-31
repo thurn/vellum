@@ -243,9 +243,13 @@ fn show_answers<L: Layout>(
         | Purpose::NamePosition
         | Purpose::ChooseLetter
         | Purpose::Sector => show_choices(view, t, obs, d),
-        // Their `count` words the options (a result, or the kind of a counter) or their end: it
-        // is no number of picks, so a chooser must not lay out room for that many.
-        Purpose::AdjustDie | Purpose::DieDirection | Purpose::RerollDice => {
+        // Their `count` words the options (a result, a base size or the kind of a counter) or their
+        // end: it is no number of picks, so a chooser must not lay out room for that many.
+        Purpose::AdjustDie
+        | Purpose::DieDirection
+        | Purpose::RerollDice
+        | Purpose::ExchangeDie
+        | Purpose::ExchangeBaseStat => {
             show_choices(view, t, obs, d);
             view.count = None;
         }

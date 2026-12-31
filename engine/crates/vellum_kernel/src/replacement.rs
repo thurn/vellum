@@ -309,6 +309,7 @@ fn kinds(
                 | Rewrite::ReturnToBattlefield
                 | Rewrite::EntersWithCounters(..)
                 | Rewrite::EnterWithRolledCounters(_)
+                | Rewrite::EnterWithRolledBasePt { .. }
                 | Rewrite::EntersWithCountersAs(..)
                 | Rewrite::EntersWithCountersAnd(..)
                 | Rewrite::EntersWithCountersAndAbility(..)
@@ -656,11 +657,13 @@ fn kinds(
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie;
             }
-            // Its player is asked whether to pay as they roll, so the runs of a game with one must
-            // be able to wait for the answer.
+            // Its player is asked whether to change a result or roll again as they roll, so the runs
+            // of a game with one must be able to wait for the answer.
             (
                 Replaced::RollDie(players),
-                Rewrite::AdjustDie { .. } | Rewrite::PaidRerollOnce(_),
+                Rewrite::AdjustDie { .. }
+                | Rewrite::PaidRerollOnce(_)
+                | Rewrite::ExchangeDieWithBasePt { .. },
             ) => {
                 reads_players(players)?;
                 mask = mask | ReplacementKind::RollDie | ReplacementKind::DieChoice;

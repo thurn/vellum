@@ -201,6 +201,11 @@ prompt-die-direction =
 # Decline below them that becomes Done once one is chosen.
 prompt-reroll-stored = Reroll which results?
 prompt-stored-die = d{ $sides }: { $result }
+prompt-exchange-die =
+    .which-roll = Exchange which roll with base power or toughness?
+    .which-stat = Exchange the roll with which?
+    .power = Base power: { $stat }
+    .toughness = Base toughness: { $stat }
 
 prompt-guess-top-card =
     .land-title = Is the top card of their library a land?

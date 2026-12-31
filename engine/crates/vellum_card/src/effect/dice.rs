@@ -434,6 +434,30 @@ impl Replacement {
         }))
     }
 
+    /// "As this enters, roll a d[sides] twice. Its base power becomes the first result and its base
+    /// toughness becomes the second result." The rolls are separate, so whatever happens to the first
+    /// is over before the second is made. The two numbers are among its copiable values
+    /// ([CR 707.2]): "as modified by ... “as . . . enters” and “as . . . is turned face up” abilities
+    /// that set power and toughness". Each is held between -127 and 127. Vedalken Squirrel-Whacker.
+    ///
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    pub const fn enters_with_rolled_base_pt(sides: u8) -> Replacement {
+        Replacement::this_enters(Rewrite::EnterWithRolledBasePt { sides })
+    }
+
+    /// "If you would roll one or more d[sides], instead roll them and you may exchange one result
+    /// with this creature's base power or base toughness." The player sees every result first, and
+    /// exchanges one at most, however many dice they rolled at one time. The base power or toughness
+    /// becomes the result as it stands, for as long as the permanent is on the battlefield, and the
+    /// result becomes what the base power or toughness was: any number, on any die. The natural
+    /// result stays what it was. Vedalken Squirrel-Whacker.
+    pub const fn exchanges_die_with_base_pt(sides: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::RollDie(Players::You),
+            rewrite: Rewrite::ExchangeDieWithBasePt { sides },
+        }
+    }
+
     /// "If [players] would roll one or more dice, instead roll that many dice plus one and
     /// ignore the lowest roll." (CR 706.6): Barbarian Class and Pixie Guide.
     pub const fn roll_die_advantage(players: Players) -> Replacement {

@@ -87,6 +87,7 @@ impl Ctx {
                 | Rewrite::ExtraDieChooseIgnored
                 | Rewrite::AdjustDie { .. }
                 | Rewrite::PaidRerollOnce(_)
+                | Rewrite::ExchangeDieWithBasePt { .. }
                 | Rewrite::ExtraPlanarDie,
             )
             | (
@@ -339,13 +340,9 @@ impl Ctx {
                 | Rewrite::ChooseRandomNumber { .. }
                 | Rewrite::ChoosePermanent { .. },
             ) => self.chosen_as_enters(&this, rewrite),
-            (_, Rewrite::EnterWithRolledCounters(crate::ReplacementRoll { count, sides })) => {
-                let dice = self.amount(*count);
-                vec![
-                    format!("as {this} enters, roll {dice} d{sides}"),
-                    "it enters with a number of +1/+1 counters on it equal to the total of those results"
-                        .to_owned(),
-                ]
+            (_, Rewrite::EnterWithRolledCounters(roll)) => self.enters_with_rolled(&this, roll),
+            (_, Rewrite::EnterWithRolledBasePt { sides }) => {
+                as_enters::enters_with_rolled_size(&this, sides)
             }
             (Replaced::ThisEnters, Rewrite::Also) => {
                 let mut clauses = self.body(ability.body());
@@ -632,6 +629,7 @@ impl Ctx {
                 | Rewrite::ExtraDieChooseIgnored
                 | Rewrite::AdjustDie { .. }
                 | Rewrite::PaidRerollOnce(_)
+                | Rewrite::ExchangeDieWithBasePt { .. }
                 | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::BecomeCopyOf { .. }

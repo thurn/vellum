@@ -517,6 +517,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::SacrificeAllFirst(_)
             | Rewrite::ThenSacrifice(_)
             | Rewrite::ForEach { .. }
+            | Rewrite::EnterWithRolledBasePt { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent
             | Rewrite::EntersUnder(_)
@@ -534,6 +535,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ExtraDieChooseIgnored
             | Rewrite::AdjustDie { .. }
             | Rewrite::PaidRerollOnce(_)
+            | Rewrite::ExchangeDieWithBasePt { .. }
             | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

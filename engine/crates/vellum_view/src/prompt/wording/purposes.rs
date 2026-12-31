@@ -280,6 +280,16 @@ impl Holes<'_> {
                 title: Msg::prompt_reroll_stored(),
                 ..Said::default()
             },
+            Purpose::ExchangeDie => Said {
+                title: Msg::prompt_modes_title(1),
+                subtitle: Msg::prompt_exchange_die_which_roll(),
+                ..Said::default()
+            },
+            Purpose::ExchangeBaseStat => Said {
+                title: Msg::prompt_modes_title(1),
+                subtitle: Msg::prompt_exchange_die_which_stat(),
+                ..Said::default()
+            },
             Purpose::Sector => Said::chooses(
                 1,
                 self.what

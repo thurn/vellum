@@ -302,6 +302,8 @@ impl ChosenKind {
             | Purpose::AdjustDie
             | Purpose::DieDirection
             | Purpose::RerollStoredDice
+            | Purpose::ExchangeDie
+            | Purpose::ExchangeBaseStat
             | Purpose::GuessManaValue
             | Purpose::Vote
             | Purpose::Sector

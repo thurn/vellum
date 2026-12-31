@@ -230,6 +230,7 @@ mod everything_counters;
 mod excepted_copies;
 mod excess_and_free_exiles;
 pub mod excess_and_next_copies;
+mod exchanged_rolls;
 mod exchanged_text;
 pub mod exempted;
 mod exerts_and_named_finds;

@@ -25879,5 +25879,59 @@
       "resulting total cost becomes 'locked in.' If effects would change the ",
       "total cost after this time, they have no effect.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Vedalken Squirrel-Whacker",
+    "scenario": [
+      "an exchange replaces a size set until end of turn, and the result can ",
+      "be 7"
+    ],
+    "reason": [
+      "Exchanging a result with the base power also sets the base toughness, ",
+      "to what it is at that moment and for good. So a base toughness that an ",
+      "effect set until end of turn does not end as the turn does."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/RollDiceEffect.java",
+      "#rollDiceForPlayer"
+    ],
+    "cr": [
+      "CR 514.2 (https://yawgatog.com/resources/magic-rules/#R5142): ",
+      "\"Second, the following actions happen simultaneously: all damage ",
+      "marked on permanents (including phased-out permanents) is removed and ",
+      "all 'until end of turn' and 'this turn' effects end. This turn-based ",
+      "action doesn't use the stack.\""
+    ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Vedalken Squirrel-Whacker",
+    "scenario": "what becomes a copy later has the size that was rolled",
+    "reason": [
+      "The card's script sets the two rolled numbers with an effect on the ",
+      "permanent, which is no part of its copiable values, so a permanent ",
+      "that becomes a copy of it is 0/0 and dies."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/card/CardFactory.java",
+      "#getCloneStates"
+    ],
+    "cr": [
+      "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When ",
+      "copying an object, the copy acquires the copiable values of the ",
+      "original object's characteristics and, when copying a spell, choices ",
+      "made when casting or activating it (modes, targets, the value of X, ",
+      "whether it was kicked, how it will affect multiple targets, and so ",
+      "on). The copiable values are the values derived from the text printed ",
+      "on the object (that text being name, mana cost, color indicator, card ",
+      "type, subtype, supertype, rules text, power, toughness, loyalty, ",
+      "and/or defense), as modified by other copy effects, by its face-down ",
+      "status, and by 'as . . . enters' and 'as . . . is turned face up' ",
+      "abilities that set power and toughness (and may also set additional ",
+      "characteristics). Other effects (including type-changing and ",
+      "text-changing effects), status, counters, and stickers are not ",
+      "copied.\""
+    ]
   }
 ]

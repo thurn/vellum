@@ -320,6 +320,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::ExtraDieChooseIgnored
             | Rewrite::AdjustDie { .. }
             | Rewrite::PaidRerollOnce(_)
+            | Rewrite::ExchangeDieWithBasePt { .. }
             | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
@@ -363,6 +364,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
             | Rewrite::EnterWithRolledCounters(_)
+            | Rewrite::EnterWithRolledBasePt { .. }
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EnterModified(_)

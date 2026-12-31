@@ -189,7 +189,7 @@ fn asked_of_damage(rewrite: Rewrite) -> Capabilities {
 /// it replaces: which cards to exile
 /// or permanents to sacrifice for the damage, or what the cards drawn instead of the life ask. Or as
 /// a cost mills: whether it applies before an effect that adds to the cards (see CR 616.1). Or as a
-/// cost rolls a die: whether to pay to change its result.
+/// cost rolls a die: whether to change its result.
 fn asks_while_paying(replacement: &Replacement) -> bool {
     let multiplies_milling = matches!(replacement.replaces, Replaced::Mill(_))
         && matches!(replacement.rewrite, Rewrite::Multiply(_));
@@ -202,6 +202,7 @@ fn asks_while_paying(replacement: &Replacement) -> bool {
                 | Rewrite::DrawInstead
                 | Rewrite::AdjustDie { .. }
                 | Rewrite::PaidRerollOnce(_)
+                | Rewrite::ExchangeDieWithBasePt { .. }
         )
 }
 

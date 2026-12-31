@@ -1,6 +1,6 @@
 //! The dice one player rolls at one time, from the throw to the results that everything else reads:
-//! the rolls that an effect has its controller ignore, and what the player who rolled pays to raise
-//! or lower a result.
+//! the rolls that an effect has its controller ignore, and how the player who rolled changes a result:
+//! what they pay to raise or lower it, and the base power or toughness they exchange it with.
 //!
 //! Implements: none. The parent module declares the rule these optional and ordered modifiers follow.
 //!
@@ -11,7 +11,7 @@
 
 use vellum_card::{
     Ability, DieAdjustmentPayment, Limit, ObjectAbility, Players, Prompt, Purpose, Replaced,
-    Replacement, Rewrite,
+    Replacement, Rewrite, Types,
 };
 
 use crate::bitboard::Bitboard;
@@ -20,7 +20,7 @@ use crate::continuous::{layers, rule_change};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::filter::is_for;
 use crate::fixed::Full;
-use crate::game::{Game, life};
+use crate::game::{Game, designations, life};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::chance::{extra_dice_ignore_lowest, may_choose};
@@ -28,6 +28,8 @@ use crate::replacement::event::ReplacementKind;
 use crate::replacement::{self, lasting};
 use crate::zones::counters;
 use vellum_kernel::Number as _;
+use vellum_kernel::effects::{Continuous, LayerChange};
+use vellum_kernel::store::Duration;
 
 /// The most dice that a roll offers one by one to be ignored. Of more dice, each number is offered
 /// once, since dice that show the same number are interchangeable.
@@ -50,7 +52,7 @@ pub(super) struct Die {
     /// What it shows ([CR 706.2](https://yawgatog.com/resources/magic-rules/#R7062)): "the number
     /// indicated on the top face of the die before any modifiers is the natural result."
     pub(super) natural: u8,
-    /// What its player paid to add to that.
+    /// What its player added to that.
     change: i64,
 }
 
@@ -194,18 +196,19 @@ impl<L: Layout> Landed<L> {
             .unwrap_or(0))
     }
 
-    /// The player who rolled may pay to change results, where a permanent of theirs says so
+    /// The player who rolled may change results, where a permanent of theirs says so
     /// ([CR 706.2a]): "Modifiers may be optional and/or have associated costs." `modifier` is what
     /// the instruction adds to each die, which the questions count in. Of several permanents they
     /// choose which to apply next ([CR 706.2b]): "the player who rolled chooses one to apply". Each
     /// may change a die once, and is paid for as it does, so that what is left decides whether it
-    /// can change another.
+    /// can change another. The exchanges follow ([`Landed::exchange_each`]).
     ///
     /// [CR 706.2a]: https://yawgatog.com/resources/magic-rules/#R7062a
     /// [CR 706.2b]: https://yawgatog.com/resources/magic-rules/#R7062b
     pub(super) fn adjust(&mut self, game: &mut Game<'_, L>, modifier: i64) -> Result<(), Full> {
         if may_choose(game.table) {
             self.adjust_each(game, modifier)?;
+            self.exchange_each(game, modifier)?;
         }
         Ok(())
     }
@@ -217,9 +220,10 @@ impl<L: Layout> Landed<L> {
         let mut changed: Vec<(usize, L::Slot, ObjectAbility)> = Vec::new();
         let mut declined: Vec<(L::Slot, ObjectAbility)> = Vec::new();
         loop {
-            let mut open = modifiers(game, self.player)?;
+            let mut open = modifiers(game, self.player, self.sides)?;
             open.retain(|m| {
-                !declined.contains(&(m.slot, m.ability))
+                m.change != Change::Exchange
+                    && !declined.contains(&(m.slot, m.ability))
                     && (0..self.dice.len()).any(|die| !changed.contains(&(die, m.slot, m.ability)))
             });
             let slots: Vec<L::Slot> = open.iter().map(|m| m.slot).collect();
@@ -242,12 +246,17 @@ impl<L: Layout> Landed<L> {
                     offered.push(die);
                 }
             }
-            let Some(die) = self.die_to_change(game, &next, &offered, modifier)? else {
+            let Change::Pay(payment) = next.change else {
+                unreachable!("only what is paid for is open")
+            };
+            let raise = self.raise(&offered, modifier);
+            let prompt = Prompt::adjust_die(payment, raise);
+            let Some(die) = self.die_to_change(game, &next, &offered, modifier, prompt)? else {
                 declined.push((next.slot, next.ability));
                 continue;
             };
             let up = self.direction(game, &next, die, modifier)?;
-            next.pay(game, self.player)?;
+            next.pay(game, self.player, payment)?;
             self.dice[die].change += if up { 1 } else { -1 };
             crate::coverage::hit(next.rule);
             changed.push((die, next.slot, next.ability));
@@ -256,24 +265,107 @@ impl<L: Layout> Landed<L> {
         Ok(())
     }
 
-    /// The die of `offered` whose result the player pays `with` to change, or none.
+    /// Each permanent that exchanges a result may do so once for the whole roll, in the order the
+    /// player picks. An exchange comes after every change by an amount, with [CR 706.2b]'s second step
+    /// done: "consider any effects that modify the result of a die roll by increasing or decreasing
+    /// that result by a specified amount."
+    ///
+    /// [CR 706.2b]: https://yawgatog.com/resources/magic-rules/#R7062b
+    fn exchange_each(&mut self, game: &mut Game<'_, L>, modifier: i64) -> Result<(), Full> {
+        let mut asked: Vec<(L::Slot, ObjectAbility)> = Vec::new();
+        loop {
+            let mut open = modifiers(game, self.player, self.sides)?;
+            open.retain(|m| m.change == Change::Exchange && !asked.contains(&(m.slot, m.ability)));
+            let slots: Vec<L::Slot> = open.iter().map(|m| m.slot).collect();
+            let Some(next) = next_source(game, self.player, &slots)? else {
+                break;
+            };
+            let next = open[next];
+            asked.push((next.slot, next.ability));
+            // Dice that differ in nothing are one option.
+            let mut offered: Vec<usize> = Vec::new();
+            for die in 0..self.dice.len() {
+                if !(offered.iter()).any(|&other| self.dice[other] == self.dice[die]) {
+                    offered.push(die);
+                }
+            }
+            self.exchange(game, &next, &offered, modifier)?;
+        }
+        self.order();
+        Ok(())
+    }
+
+    /// The player may exchange the result of one die of `offered` with the base power or the base
+    /// toughness of the permanent `with` is on (see CR 701.12a): the result, with the `modifier` that
+    /// the instruction adds, becomes the base power or toughness from now on, and what that was becomes
+    /// the result. An effect that set it earlier, even for a turn alone, has an earlier timestamp (see
+    /// CR 613.7), and counters and other changes stay on top of the new number (see CR 613.4c).
+    fn exchange(
+        &mut self,
+        game: &mut Game<'_, L>,
+        with: &Modifier<L>,
+        offered: &[usize],
+        modifier: i64,
+    ) -> Result<(), Full> {
+        let prompt = Prompt::new(Purpose::ExchangeDie).most(self.raise(offered, modifier));
+        let Some(die) = self.die_to_change(game, with, offered, modifier, prompt)? else {
+            return Ok(());
+        };
+        let (s, t) = (game.state(), game.table);
+        let Some(permanent) = s.permanent_at(with.slot) else {
+            return Ok(());
+        };
+        let card = s.copiable(with.slot).record(t).0;
+        let base = [
+            s.base_power(t, with.slot).to_i64(),
+            s.base_toughness(t, with.slot).to_i64(),
+        ];
+        let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
+        for stat in [0, 1] {
+            options.push(Opt::Number(L::Count::from(stat)))?;
+        }
+        let prompt = Prompt::exchange_base_stat(base[0], base[1]);
+        let d = Decision::options(self.player, DecisionKind::Mode, options, prompt)
+            .about(Bitboard::single(with.slot));
+        let toughness = replacement::answer(game.state, game.sink, &d)?.index() == 1;
+        let result = self.dice[die].result() + modifier;
+        let new = L::Pt::try_from_i64(result).ok_or_else(Full::here)?;
+        let (change, old) = if toughness {
+            (LayerChange::SetBaseToughness(new), base[1])
+        } else {
+            (LayerChange::SetBasePower(new), base[0])
+        };
+        let effect = Continuous::Layer(permanent, change);
+        (game.state).start_effect(card, effect, Duration::Indefinite)?;
+        layers::refresh(game.state, game.table, game.sink)?;
+        designations::check_permanents(game.state, game.table, game.sink)?;
+        self.dice[die].change += old - result;
+        crate::coverage::hit(with.rule);
+        Ok(())
+    }
+
+    /// What is added to each result of `offered` in a question about them ([`raised`]).
+    fn raise(&self, offered: &[usize], modifier: i64) -> u16 {
+        let results = offered.iter().map(|&die| self.dice[die].result());
+        results.min().map_or(0, |lowest| raised(lowest + modifier))
+    }
+
+    /// The die of `offered` whose result the player uses `with` to change, or none. The most of
+    /// `prompt` is what every option is raised by.
     fn die_to_change(
         &self,
         game: &mut Game<'_, L>,
         with: &Modifier<L>,
         offered: &[usize],
         modifier: i64,
+        prompt: Prompt,
     ) -> Result<Option<usize>, Full> {
-        let results = offered
-            .iter()
-            .map(|&die| self.dice[die].result() + modifier);
-        let raise = results.clone().min().map_or(0, raised);
         let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
         options.push(Opt::Done)?;
-        for result in results {
-            options.push(Opt::Number(number::<L>(result, raise)?))?;
+        for &die in offered {
+            let result = self.dice[die].result() + modifier;
+            options.push(Opt::Number(number::<L>(result, prompt.most)?))?;
         }
-        let prompt = Prompt::adjust_die(with.payment, raise);
         let d = Decision::options(self.player, DecisionKind::Mode, options, prompt)
             .about(Bitboard::single(with.slot));
         let chosen = replacement::answer(game.state, game.sink, &d)?;
@@ -370,20 +462,30 @@ fn who_ignores<L: Layout>(
     Ok(ordered)
 }
 
-/// An ability that lets the player who rolled pay to change a result ([`Rewrite::AdjustDie`]).
+/// How an ability lets the player who rolled change a result.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Change {
+    /// By 1, for a payment ([`Rewrite::AdjustDie`]).
+    Pay(DieAdjustmentPayment),
+    /// Exchanging it with a base power or toughness ([`Rewrite::ExchangeDieWithBasePt`]).
+    Exchange,
+}
+
+/// An ability that lets the player who rolled change a result.
 #[derive(Clone, Copy)]
 struct Modifier<L: Layout> {
     slot: L::Slot,
     ability: ObjectAbility,
     rule: &'static Ability,
-    payment: DieAdjustmentPayment,
+    change: Change,
     once_each_turn: bool,
 }
 
 impl<L: Layout> Modifier<L> {
-    /// Whether `player` can pay for it now (see [CR 118.3]): "A player can't pay a cost without having
-    /// the necessary resources to pay it fully." One to be done once each turn is spent only by
-    /// paying, and a permanent that returns is a new object with its own (see CR 400.7).
+    /// Whether `player` can use it now. A permanent that is no creature has no power or toughness to
+    /// exchange (see CR 208.3). A payment must be one they can make (see [CR 118.3]): "A player can't
+    /// pay a cost without having the necessary resources to pay it fully." One to be done once each
+    /// turn is spent only by paying, and a permanent that returns is a new object with its own (see CR 400.7).
     ///
     /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
     fn is_open(&self, game: &Game<'_, L>, player: Seat) -> bool {
@@ -391,17 +493,23 @@ impl<L: Layout> Modifier<L> {
         if self.once_each_turn && s.used_this_turn(t, self.slot, self.ability) {
             return false;
         }
-        match self.payment {
-            DieAdjustmentPayment::Life(n) => life::can_pay(s, t, player, n),
-            DieAdjustmentPayment::RemoveCounter(kind) => {
+        match self.change {
+            Change::Exchange => s.types(t, self.slot).contains(Types::CREATURE),
+            Change::Pay(DieAdjustmentPayment::Life(n)) => life::can_pay(s, t, player, n),
+            Change::Pay(DieAdjustmentPayment::RemoveCounter(kind)) => {
                 !s.counters_of(self.slot, kind).is_zero()
                     && !rule_change::permanent_cant_remove_counters(s, t, self.slot, kind)
             }
         }
     }
 
-    /// `player` pays for it.
-    fn pay(&self, game: &mut Game<'_, L>, player: Seat) -> Result<(), Full> {
+    /// `player` makes its `payment`.
+    fn pay(
+        &self,
+        game: &mut Game<'_, L>,
+        player: Seat,
+        payment: DieAdjustmentPayment,
+    ) -> Result<(), Full> {
         let object = game.state().object_ref(self.slot);
         if self.once_each_turn {
             (game.state).mark_limited_use(
@@ -412,7 +520,7 @@ impl<L: Layout> Modifier<L> {
             )?;
         }
         game.sink.enter_source(|| object);
-        let paid = match self.payment {
+        let paid = match payment {
             DieAdjustmentPayment::Life(n) => life::pay(game, player, L::Life::from(n)),
             DieAdjustmentPayment::RemoveCounter(kind) => {
                 counters::remove_from_object(game, object, kind, L::Count::ONE, Some(player))
@@ -423,32 +531,41 @@ impl<L: Layout> Modifier<L> {
     }
 }
 
-/// The abilities with which `player` could pay to change a result now, in battlefield order.
-fn modifiers<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Vec<Modifier<L>>, Full> {
+/// The abilities with which `player` could change a result of a die with `sides` faces now, in
+/// battlefield order.
+fn modifiers<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    sides: u8,
+) -> Result<Vec<Modifier<L>>, Full> {
     layers::refresh(game.state, game.table, game.sink)?;
     let s = game.state();
-    let pick = |slot, _: &'static Ability, r: &'static Replacement| match *r {
-        Replacement {
-            replaces: Replaced::RollDie(players),
-            rewrite:
-                Rewrite::AdjustDie {
-                    payment,
-                    once_each_turn,
-                },
-        } if is_for(&players, player, s.controller(slot)) => Some((payment, once_each_turn)),
-        _ => None,
+    let pick = |slot, _: &'static Ability, r: &'static Replacement| {
+        let Replaced::RollDie(players) = r.replaces else {
+            return None;
+        };
+        let found = if let Rewrite::AdjustDie {
+            payment,
+            once_each_turn,
+        } = r.rewrite
+        {
+            (Change::Pay(payment), once_each_turn)
+        } else if r.rewrite == (Rewrite::ExchangeDieWithBasePt { sides }) {
+            (Change::Exchange, false)
+        } else {
+            return None;
+        };
+        is_for(&players, player, s.controller(slot)).then_some(found)
     };
     Ok(
         replacement::replacements(s, game.table, ReplacementKind::DieChoice, pick)
-            .map(
-                |(slot, ability, rule, (payment, once_each_turn))| Modifier {
-                    slot,
-                    ability,
-                    rule,
-                    payment,
-                    once_each_turn,
-                },
-            )
+            .map(|(slot, ability, rule, (change, once_each_turn))| Modifier {
+                slot,
+                ability,
+                rule,
+                change,
+                once_each_turn,
+            })
             .filter(|modifier| modifier.is_open(game, player))
             .collect(),
     )

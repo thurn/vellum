@@ -193,17 +193,9 @@ pub enum Chosen {
 /// Madness defaults to declining the cast. Anchor words, sectors and instructions chosen
 /// during resolution need an explicit choice.
 fn default_option(purpose: Purpose, decision: &DecisionView) -> Option<usize> {
-    if matches!(
-        purpose,
-        Purpose::Anchor
-            | Purpose::Sector
-            | Purpose::OneOf
-            | Purpose::IgnoreDie
-            | Purpose::AdjustDie
-            | Purpose::DieDirection
-            | Purpose::RerollStoredDice
-            | Purpose::RerollDice
-    ) || (purpose == Purpose::Modes && !decision.prompt.marks.is_empty())
+    if matches!(purpose, Purpose::Anchor | Purpose::Sector | Purpose::OneOf)
+        || super::rolled_dice::lists(purpose)
+        || (purpose == Purpose::Modes && !decision.prompt.marks.is_empty())
     {
         return None;
     }
@@ -581,6 +573,8 @@ impl Mode {
                     | Purpose::DieDirection
                     | Purpose::RerollStoredDice
                     | Purpose::RerollDice
+                    | Purpose::ExchangeDie
+                    | Purpose::ExchangeBaseStat
             );
         view.marks = (self.about.iter().filter(|_| marked))
             .map(|&slot| Marked {

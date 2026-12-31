@@ -1,7 +1,7 @@
-//! Whose dice a player chooses a roll to ignore of
-//! ([`Purpose::IgnoreDie`](vellum_engine::card::Purpose::IgnoreDie)), and which stored results they
-//! reroll ([`Purpose::RerollStoredDice`](vellum_engine::card::Purpose::RerollStoredDice)).
+//! The questions about dice that have landed: which roll to ignore, whether to change a result and
+//! how, and which results to reroll.
 
+use vellum_engine::card::Purpose;
 use vellum_engine::{Choice, Decision, GameTable, Layout, Observation, Opt};
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{ModeOption, ModeSelection, ShapeBody};
@@ -55,6 +55,24 @@ pub(super) fn show_stored<L: Layout>(
         }),
         displays: Vec::new(),
     };
+}
+
+/// Whether a question of `purpose` offers a result to change and a Decline.
+pub(crate) fn may_change(purpose: Purpose) -> bool {
+    matches!(purpose, Purpose::AdjustDie | Purpose::ExchangeDie)
+}
+
+/// Whether the chooser of `purpose` lists rolls or what to do with one.
+pub(crate) fn lists(purpose: Purpose) -> bool {
+    may_change(purpose)
+        || matches!(
+            purpose,
+            Purpose::IgnoreDie
+                | Purpose::DieDirection
+                | Purpose::RerollDice
+                | Purpose::RerollStoredDice
+                | Purpose::ExchangeBaseStat
+        )
 }
 
 /// "Choose one of your opponent's rolls to ignore." The player who chooses need not be the one who

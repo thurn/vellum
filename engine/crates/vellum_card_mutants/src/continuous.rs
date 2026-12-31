@@ -440,6 +440,12 @@ pub(super) fn replacements(
             payment: vellum_card::DieAdjustmentPayment::Life(n),
             once_each_turn,
         }),
+        Rewrite::EnterWithRolledBasePt { sides } => {
+            numbers(sides, &|sides| Rewrite::EnterWithRolledBasePt { sides });
+        }
+        Rewrite::ExchangeDieWithBasePt { sides } => {
+            numbers(sides, &|sides| Rewrite::ExchangeDieWithBasePt { sides });
+        }
         Rewrite::OneThenChangeRule | Rewrite::SplitOpponentDraw => numbers(1, &Rewrite::Plus),
         Rewrite::Choose(..)
         | Rewrite::ChooseNamesWithOpponent { .. }

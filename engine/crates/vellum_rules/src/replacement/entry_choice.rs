@@ -98,6 +98,25 @@ fn own_choice<L: Layout, T>(
     Ok(Some(found))
 }
 
+/// How many objects `action` may choose in all, for a permanent that enters with `x` as its X.
+fn most_chosen(action: EntryAction, x: u32) -> u32 {
+    match action {
+        EntryAction::Sacrifice
+        | EntryAction::SacrificeForThatMany
+        | EntryAction::SacrificeForSize
+        | EntryAction::RevealFromHand
+        | EntryAction::ExileAnyFromYourGraveyard
+        | EntryAction::RemoveAllCounters
+        | EntryAction::RemoveEveryCounter
+        | EntryAction::DiscardForCounters(_) => u32::MAX,
+        EntryAction::ExileFromGraveyard => x,
+        EntryAction::ExileOneFromAnyGraveyard
+        | EntryAction::ExileOneFromYourGraveyard
+        | EntryAction::ReturnToHand => 1,
+        EntryAction::Process(n) => u32::from(n),
+    }
+}
+
 /// Applies a [`Rewrite::ForEach`] replacement to `m`, a move onto the battlefield whose other
 /// replacements have applied: its controller chooses objects one pick at a time, each offering
 /// the end first, through the record of answers ([`answer`]), takes the replacement's action
@@ -120,7 +139,7 @@ fn own_choice<L: Layout, T>(
 ///
 /// "Sacrifice any number of creatures. This creature's power becomes the total power of those
 /// creatures" ([`EntryAction::SacrificeForSize`]) sacrifices as devour does and gives no counters
-/// ([`size::sacrificed`]).
+/// ([`size::sacrificed`]). A size that dice decide is settled here too ([`size::rolled`]).
 ///
 /// "Devour X, where X is the number of creatures devoured this way"
 /// ([`EntryAction::SacrificeForThatMany`]) is devour with that number as its N. "As this enters,
@@ -174,22 +193,24 @@ pub(crate) fn for_each<L: Layout>(
     mut m: Move<L>,
     batch: &[L::Slot],
 ) -> Result<Move<L>, Full> {
-    let Some((action, per, filter)) = own_choice(s, t, sink, &m, |rewrite| {
-        if let Rewrite::ForEach {
-            action,
-            per,
-            filter,
-        } = rewrite
-        {
-            Some((action, per, filter))
-        } else {
-            None
-        }
-    })?
+    let own = own_choice(s, t, sink, &m, |rewrite| {
+        let (Rewrite::ForEach { .. } | Rewrite::EnterWithRolledBasePt { .. }) = rewrite else {
+            return None;
+        };
+        Some(rewrite)
+    })?;
+    let player = super::entering_player(s, m.slot, m.entry.controller);
+    if let Some(Rewrite::EnterWithRolledBasePt { sides }) = own {
+        return size::rolled(s, t, sink, m, player, sides);
+    }
+    let Some(Rewrite::ForEach {
+        action,
+        per,
+        filter,
+    }) = own
     else {
         return Ok(m);
     };
-    let player = super::entering_player(s, m.slot, m.entry.controller);
     let able = candidates(s, t, m.slot, player, action, filter, batch);
     if let EntryAction::RemoveEveryCounter = action {
         let removed = all_counters::remove(s, t, sink, (m.slot, player), able)?;
@@ -238,22 +259,7 @@ pub(crate) fn for_each<L: Layout>(
             (Prompt::discard_any_number(), Bitboard::single(m.slot))
         }
     };
-    // How many it may choose in all.
-    let limit = match action {
-        EntryAction::Sacrifice
-        | EntryAction::SacrificeForThatMany
-        | EntryAction::SacrificeForSize
-        | EntryAction::RevealFromHand
-        | EntryAction::ExileAnyFromYourGraveyard
-        | EntryAction::RemoveAllCounters
-        | EntryAction::RemoveEveryCounter
-        | EntryAction::DiscardForCounters(_) => u32::MAX,
-        EntryAction::ExileFromGraveyard => m.entry.x.to_u32_saturating(),
-        EntryAction::ExileOneFromAnyGraveyard
-        | EntryAction::ExileOneFromYourGraveyard
-        | EntryAction::ReturnToHand => 1,
-        EntryAction::Process(n) => u32::from(n),
-    };
+    let limit = most_chosen(action, m.entry.x.to_u32_saturating());
     // The objects that can't be picked again. A stack of identical tokens can be, once for each.
     let mut picked = Bitboard::EMPTY;
     if let EntryAction::Process(_) = action

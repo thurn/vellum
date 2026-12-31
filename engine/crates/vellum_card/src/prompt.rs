@@ -668,6 +668,28 @@ impl Prompt {
         }
     }
 
+    /// Whether a die's result is exchanged with a base power of `power` or a base toughness of
+    /// `toughness` ([`Purpose::ExchangeBaseStat`]): the count and the most, each offset so that a
+    /// number below 0 fits, and held at the ends of that range.
+    pub fn exchange_base_stat(power: i64, toughness: i64) -> Prompt {
+        let offset = |stat: i64| {
+            let stat = stat.clamp(-Self::STAT_OFFSET, Self::STAT_OFFSET - 1);
+            u16::try_from(stat + Self::STAT_OFFSET).unwrap_or(0)
+        };
+        Self::new(Purpose::ExchangeBaseStat)
+            .count(offset(power))
+            .most(offset(toughness))
+    }
+
+    const STAT_OFFSET: i64 = 1 << 15;
+
+    /// The base power and base toughness that a [`Purpose::ExchangeBaseStat`] prompt offers, or
+    /// `None` for any other ([`Prompt::exchange_base_stat`]).
+    pub fn exchanged_base_stats(self) -> Option<[i64; 2]> {
+        (self.purpose == Purpose::ExchangeBaseStat)
+            .then(|| [self.count, self.most].map(|stat| i64::from(stat) - Self::STAT_OFFSET))
+    }
+
     /// The choice of one of two piles of permanents `player` controls, `count` in all
     /// ([`Purpose::ChooseRevealedPile`]): the most is one more than their seat, which tells it from
     /// a choice of cards on top of a library.

@@ -323,7 +323,10 @@ pub(crate) fn permanent(def: &'static CardDef, f: FaceIx) -> Permanent {
         .find_map(|r| match r.rewrite {
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => Some((kind, n)),
             Rewrite::EntersWithCounters(kind, _) => Some((kind, 1)),
-            Rewrite::EnterWithRolledCounters(_) => Some((CounterKind::PlusOne, 1)),
+            // One that starts on the battlefield rolled nothing, so its base size is 0/0.
+            Rewrite::EnterWithRolledCounters(_) | Rewrite::EnterWithRolledBasePt { .. } => {
+                Some((CounterKind::PlusOne, 1))
+            }
             // Sunburst's counters, as a spell cast with two colors of mana puts them on.
             Rewrite::Sunburst if face.types.contains(Types::CREATURE) => {
                 Some((CounterKind::PlusOne, 2))

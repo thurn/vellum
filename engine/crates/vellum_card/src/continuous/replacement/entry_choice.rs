@@ -609,7 +609,7 @@ impl Rewrite {
     /// look at, which revealed card to name, or which opponent controls it. Every place that decides whether an entering permanent may
     /// ask reads this one list, so a new entering choice cannot be missed by one of them. A form that
     /// a coin decides asks nobody and is listed too, because it is settled where the choice of a form
-    /// is, and each of several tokens flips a coin of its own.
+    /// is, and each of several tokens flips a coin of its own. So is a size that dice decide.
     pub const fn asks_as_enters(&self) -> bool {
         matches!(
             self,
@@ -641,6 +641,7 @@ impl Rewrite {
                 | Rewrite::PayLifeAsEntersUpTo(_)
                 | Rewrite::EnterTappedForCounters(..)
                 | Rewrite::ForEach { .. }
+                | Rewrite::EnterWithRolledBasePt { .. }
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::EntersUnderChosenOpponent

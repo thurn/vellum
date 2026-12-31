@@ -347,6 +347,7 @@ pub(super) fn with_objects(
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
             | Rewrite::EnterWithRolledCounters(_)
+            | Rewrite::EnterWithRolledBasePt { .. }
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EnterModified(_)
@@ -398,6 +399,7 @@ pub(super) fn with_objects(
             | Rewrite::ExtraDieChooseIgnored
             | Rewrite::AdjustDie { .. }
             | Rewrite::PaidRerollOnce(_)
+            | Rewrite::ExchangeDieWithBasePt { .. }
             | Rewrite::ExtraPlanarDie
             | Rewrite::ScryFirst(_)
             | Rewrite::ExploreTwice

@@ -161,9 +161,9 @@ fn option_label(option: &ModeOption, input: &HudIn<'_>) -> String {
         .format(&Msg::prompt_candidate_named(label, player))
 }
 
-/// The choices that a purpose lists as buttons of words in a way of its own: sectors, letters, the
-/// names a name sticker can make, and stickers on desktop. The phone, `compact`, lists stickers with
-/// the other choosers that show no card.
+/// The choices that a purpose lists as buttons of words in a way of its own: sectors, a base power
+/// or toughness, letters, the names a name sticker can make, and stickers on desktop. The phone,
+/// `compact`, lists stickers with the other choosers that show no card.
 fn word_choices(
     prompt: &PromptView,
     selection: &ModeSelection,
@@ -171,8 +171,8 @@ fn word_choices(
     panel: Panel,
     compact: bool,
 ) -> Option<Element> {
-    if prompt.is(Purpose::Sector) {
-        Some(sector_choices(selection, labels, panel))
+    if prompt.is(Purpose::Sector) || prompt.is(Purpose::ExchangeBaseStat) {
+        Some(button_choices(selection, labels, panel))
     } else if prompt.is(Purpose::ChooseSticker) && !compact {
         Some(word_rows(
             prompt.purpose,
@@ -265,8 +265,9 @@ fn word_rows(
 }
 
 /// Each sector has a button like the colors in a short catalog (`LegP5lqmrmY` 26:03.0,
-/// `lWgUE2pJg7o` 14:14.0). The choices stay in a single column even on desktop.
-fn sector_choices(selection: &ModeSelection, labels: &[String], panel: Panel) -> Element {
+/// `lWgUE2pJg7o` 14:14.0). The choices stay in a single column even on desktop. A base power and a
+/// base toughness are listed the same way, since the words are too long for a round tile on a phone.
+fn button_choices(selection: &ModeSelection, labels: &[String], panel: Panel) -> Element {
     let entries = selection.options.iter().zip(labels).map(|(option, label)| {
         let entry = catalog::entry(Purpose::Sector, label, false)
             .width(size::BUTTON_WIDTH.min(panel.area.width))
@@ -383,6 +384,7 @@ fn lights_legal(purpose: Purpose) -> bool {
                 | Purpose::DieDirection
                 | Purpose::RerollStoredDice
                 | Purpose::RerollDice
+                | Purpose::ExchangeDie
         )
 }
 

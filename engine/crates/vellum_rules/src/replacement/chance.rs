@@ -85,8 +85,9 @@ fn replaced_flips<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Fli
 }
 
 /// Whether the game has a card that asks a player something as dice are rolled: which roll to ignore
-/// ([`Rewrite::ExtraDieChooseIgnored`]), or whether to pay to change a result
-/// ([`Rewrite::AdjustDie`]) or to roll dice again ([`Rewrite::PaidRerollOnce`]). One AND.
+/// ([`Rewrite::ExtraDieChooseIgnored`]), or whether to change a result ([`Rewrite::AdjustDie`],
+/// [`Rewrite::ExchangeDieWithBasePt`]) or to pay to roll dice again ([`Rewrite::PaidRerollOnce`]).
+/// One AND.
 #[inline]
 pub(crate) fn may_choose(t: &GameTable) -> bool {
     t.replaces_any().replaces(ReplacementKind::DieChoice)

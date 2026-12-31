@@ -7,6 +7,7 @@ use vellum_engine::{
     state::{StackEntry, StackItem},
 };
 
+use super::super::rolled_dice;
 use super::{
     Choice, Decision, GameTable, Holes, Layout, ModeIx, ModeOption, ModePicks, ModeSelection, Msg,
     ObjectId, Observation, Opt, PromptView, Purpose, ShapeBody, budget_words, counters_or_tokens,
@@ -193,7 +194,7 @@ pub(super) fn show_choices<L: Layout>(
             view.subtitle = subtitle;
         }
     }
-    if matches!(purpose, Purpose::OneOf | Purpose::Vote | Purpose::AdjustDie)
+    if (matches!(purpose, Purpose::OneOf | Purpose::Vote) || rolled_dice::may_change(purpose))
         && d.candidates.options().any(|o| o == Opt::Done)
     {
         view.words.confirm = Msg::prompt_decline();

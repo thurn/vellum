@@ -55,6 +55,7 @@ impl Count {
             | Rewrite::ExtraDieChooseIgnored
             | Rewrite::AdjustDie { .. }
             | Rewrite::PaidRerollOnce(_)
+            | Rewrite::ExchangeDieWithBasePt { .. }
             | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }
@@ -86,6 +87,7 @@ impl Count {
             | Rewrite::ReturnToBattlefield
             | Rewrite::EntersWithCounters(..)
             | Rewrite::EnterWithRolledCounters(_)
+            | Rewrite::EnterWithRolledBasePt { .. }
             | Rewrite::EntersWithCountersAs(..)
             | Rewrite::WithEachCounterKindOn(_)
             | Rewrite::EnterModified(_)

@@ -18,7 +18,11 @@ pub(super) fn end_of(purpose: Purpose, words: &Words) -> Option<Candidate> {
         Purpose::RemoveCounterKind | Purpose::AddCounterKind | Purpose::RerollStoredDice => {
             Some(Candidate::Done)
         }
-        Purpose::OneOf | Purpose::Vote | Purpose::AdjustDie | Purpose::RerollDice
+        Purpose::OneOf
+        | Purpose::Vote
+        | Purpose::AdjustDie
+        | Purpose::RerollDice
+        | Purpose::ExchangeDie
             if !words.confirm.is_empty() =>
         {
             Some(Candidate::Done)

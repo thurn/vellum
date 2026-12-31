@@ -18708,6 +18708,75 @@
       "untestable": "A scenario cannot observe an intermediate reveal during the single search and shuffle action."
     }
   ],
+  "Vedalken Squirrel-Whacker": [
+    {
+      "published_at": "2022-10-07",
+      "hash": "3dfa8cba9ee0",
+      "scenario": [
+        "each roll of an entering Squirrel-Whacker is exchanged before the next is made",
+        "the first roll is its base power and the second its base toughness"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "9eeb9124e182",
+      "untestable": "No implemented effect rerolls a die beside this creature: the ruling is about a mechanic of other cards, and this one only exchanges a result that was kept."
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "d645d4948957",
+      "scenario": [
+        "a result is paid for before it is exchanged"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "b91f653ebc68",
+      "scenario": [
+        "an exchange replaces a size set until end of turn, and the result can be 7"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "9858a6f4b997",
+      "scenario": [
+        "each roll of an entering Squirrel-Whacker is exchanged before the next is made",
+        "the first roll is its base power and the second its base toughness"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "72070ad5c847",
+      "untestable": "Vellum has no planar die: no card or format it plays rolls one, so nothing can show a roll with no number."
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "ae60e955fd59",
+      "scenario": [
+        "an exchange replaces a size set until end of turn, and the result can be 7",
+        "a +1/+1 counter is no part of the exchanged base toughness"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "6109a7bb9811",
+      "untestable": "It says what a six-sided die is. Every die that Vellum rolls has equally likely faces, and a scenario fixes the faces that come up."
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "4830c0dfb76c",
+      "scenario": [
+        "a 3 exchanged with a base power of 2 is a 2",
+        "one result of two dice is exchanged",
+        "declining leaves the roll and the creature as they were"
+      ]
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "abc40a0e79be",
+      "untestable": "It is about dice that players roll outside the game's instructions, which Vellum has no way to do."
+    }
+  ],
   "Veil of Summer": [
     {
       "published_at": "2019-07-12",

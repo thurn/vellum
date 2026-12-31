@@ -14,7 +14,7 @@ mod rerolls;
 mod stored;
 mod tables;
 
-use self::changed::CHANGER;
+use self::changed::{CHANGER, EXCHANGER};
 use self::groups::{
     ASSIGNER, EVERYONE, HIGHEST, MODIFIED_READER, NO_DICE, PAIR_READER, SUMMED, TOP_ROLLERS,
 };
@@ -288,6 +288,7 @@ static CARDS: CardTable = CardTable::new(&[
     &REROLLER,
     &SHEET,
     &MANY_FACES,
+    &EXCHANGER,
 ]);
 const DECK: &[(u8, &str)] = &[
     (30, LAND.name),
@@ -327,6 +328,7 @@ const DECK: &[(u8, &str)] = &[
     (2, REROLLER.name),
     (1, SHEET.name),
     (1, MANY_FACES.name),
+    (1, EXCHANGER.name),
 ];
 
 /// A game whose events are kept, with `name` on the battlefield and the next die rolls

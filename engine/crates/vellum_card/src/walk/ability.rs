@@ -518,6 +518,8 @@ impl Ability {
                 | Rewrite::ExtraDieChooseIgnored
                 | Rewrite::AdjustDie { .. }
                 | Rewrite::PaidRerollOnce(_)
+                | Rewrite::EnterWithRolledBasePt { .. }
+                | Rewrite::ExchangeDieWithBasePt { .. }
                 | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)

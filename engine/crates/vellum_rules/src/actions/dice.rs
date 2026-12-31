@@ -445,6 +445,20 @@ pub(crate) fn total<L: Layout>(
     source: Option<ObjectRef<L>>,
     (count, sides): (u64, u8),
 ) -> Result<u32, Full> {
+    let total = rolled_total(game, player, source, (count, sides))?;
+    // A player pays or counts no less than 0 (see CR 107.1b).
+    Ok(u32::try_from(total.max(0)).unwrap_or(u32::MAX))
+}
+
+/// [`total`], which may be below 0, as a base power or toughness that it sets may be.
+#[cold]
+#[inline(never)]
+pub(crate) fn rolled_total<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    source: Option<ObjectRef<L>>,
+    (count, sides): (u64, u8),
+) -> Result<i64, Full> {
     let count = i64::try_from(count).unwrap_or(MOST_DICE).min(MOST_DICE);
     if count == 0 {
         return Ok(0);
@@ -470,6 +484,5 @@ pub(crate) fn total<L: Layout>(
         settle_die(game, player, result, rolled)?;
     }
     crate::stack::trigger::rolled(game.state, game.table, player, total)?;
-    // A player pays or counts no less than 0 (see CR 107.1b).
-    Ok(u32::try_from(total.max(0)).unwrap_or(u32::MAX))
+    Ok(total)
 }

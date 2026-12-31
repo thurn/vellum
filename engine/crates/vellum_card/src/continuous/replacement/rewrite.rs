@@ -94,6 +94,12 @@ pub enum Rewrite {
     /// Its controller rolls dice as it enters, and it enters with as many +1/+1 counters as their
     /// results add up to ([`Replacement::enters_with_rolled_counters`]).
     EnterWithRolledCounters(ReplacementRoll),
+    /// Its controller rolls a die with this many sides twice, one roll after the other, as it
+    /// enters: its base power becomes the first result and its base toughness the second
+    /// ([`Replacement::enters_with_rolled_base_pt`]).
+    EnterWithRolledBasePt {
+        sides: u8,
+    },
     /// [Rules](entry_docs#enterswithcountersas).
     EntersWithCountersAs(CounterKind, &'static Amount, Subtype),
     /// [Rules](entry_docs#enterswithcountersand).
@@ -478,6 +484,11 @@ pub enum Rewrite {
     /// The player who rolled may pay this much generic mana, once each turn, to roll any of the
     /// dice again ([`Replacement::rerolls_dice_once_each_turn`]).
     PaidRerollOnce(u8),
+    /// The player who rolled dice with this many sides may exchange one result with the base power
+    /// or the base toughness of the permanent ([`Replacement::exchanges_die_with_base_pt`]).
+    ExchangeDieWithBasePt {
+        sides: u8,
+    },
     /// [Rules](other_docs#extraplanardie).
     ExtraPlanarDie,
     /// Face the choice one more time ([`Replacement::faces_villainous_choice_again`]).

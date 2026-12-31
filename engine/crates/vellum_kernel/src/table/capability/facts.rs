@@ -32,6 +32,25 @@ use super::{Capabilities, Capability};
 use crate::mana_memory::marks::spends_snow_as_any_color;
 use crate::trackers::TurnFlag;
 
+/// What an ability reads to change the dice a player rolls. "Do this only once each turn" said of
+/// changing a result, or of rolling dice again, counts its uses, and an exchange reads the base power
+/// and toughness.
+fn die_facts(ability: &Ability) -> Capabilities {
+    match ability.replacement().map(|r| r.rewrite) {
+        Some(
+            vellum_card::Rewrite::AdjustDie {
+                once_each_turn: true,
+                ..
+            }
+            | vellum_card::Rewrite::PaidRerollOnce(_),
+        ) => Capability::AbilityUsedThisTurn.bit(),
+        Some(vellum_card::Rewrite::ExchangeDieWithBasePt { .. }) => {
+            Capability::ReadsBasePower.bit()
+        }
+        _ => Capabilities::NONE,
+    }
+}
+
 /// The facts an ability reads and the counter capabilities of any counters it places, whether
 /// they appear in its body, its modes, its replacement effect or its conditions.
 pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
@@ -75,19 +94,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             ability.trigger().map(|trigger| trigger.event),
         );
     }
-    // "Do this only once each turn" said of changing a die roll's result, or of rolling dice again.
-    found |= Capabilities::when(
-        matches!(
-            ability.replacement().map(|r| r.rewrite),
-            Some(
-                vellum_card::Rewrite::AdjustDie {
-                    once_each_turn: true,
-                    ..
-                } | vellum_card::Rewrite::PaidRerollOnce(_)
-            )
-        ),
-        Capability::AbilityUsedThisTurn,
-    );
+    found |= die_facts(ability);
     let origin = (ability.trigger()).is_some_and(Trigger::reads_cast_zone)
         || matches!(
             ability.replacement(),

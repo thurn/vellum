@@ -10,6 +10,16 @@ use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::effect::Players;
 use crate::filter::Filter;
 
+/// "As this creature enters, roll a six-sided die twice. Its base power becomes the first result and
+/// its base toughness becomes the second result."
+pub(super) fn enters_with_rolled_size(this: &str, sides: u8) -> Vec<String> {
+    vec![
+        format!("as {this} enters, roll a d{sides} twice"),
+        "its base power becomes the first result and its base toughness becomes the second result"
+            .to_owned(),
+    ]
+}
+
 impl Ctx {
     /// "If an opponent who controls at least as many lands as you do would put a land onto the
     /// battlefield, that player instead puts that land onto the battlefield then sacrifices a land of
@@ -55,6 +65,21 @@ impl Ctx {
             Players::EachOpponent => "an opponent".to_owned(),
             _ => "a player".to_owned(),
         }
+    }
+
+    /// "As this creature enters, roll X d6. It enters with a number of +1/+1 counters on it equal to
+    /// the total of those results."
+    pub(super) fn enters_with_rolled(
+        &mut self,
+        this: &str,
+        roll: crate::ReplacementRoll,
+    ) -> Vec<String> {
+        let dice = self.amount(*roll.count);
+        vec![
+            format!("as {this} enters, roll {dice} d{}", roll.sides),
+            "it enters with a number of +1/+1 counters on it equal to the total of those results"
+                .to_owned(),
+        ]
     }
 
     /// "If this land would enter, you may sacrifice an untapped Island instead. If you do, put

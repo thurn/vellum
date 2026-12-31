@@ -20,6 +20,7 @@ import forge.card.ColorSet;
 import forge.card.CardStateName;
 import forge.card.ICardFace;
 import forge.deck.Deck;
+import forge.game.ability.effects.RollDiceEffect;
 import forge.game.Game;
 import forge.game.GameEntity;
 import forge.game.GameEntityCounterTable;
@@ -6231,6 +6232,37 @@ public final class VellumForgeHarness {
         private boolean declinesRollChange() {
             JsonObject modifier = run.takeFor(player, "die-modifier");
             return modifier != null && !modifier.has("card");
+        }
+
+        /**
+         * The die whose result is exchanged with a base power or toughness (Vellum's purpose
+         * "exchange-die"), or none.
+         */
+        @Override
+        public RollDiceEffect.DieRollResult chooseRollToSwap(List<RollDiceEffect.DieRollResult> rolls) {
+            if (declinesRollChange()) {
+                return null;
+            }
+            JsonObject pick = run.takeFor(player, "exchange-die");
+            if (pick == null) {
+                throw new StepFailed("p" + run.seat(player) + " exchanges a roll where Vellum had no choice");
+            }
+            if (!pick.has("n")) {
+                return null;
+            }
+            int result = pick.get("n").getAsInt();
+            return rolls.stream().filter(roll -> roll.getModifiedValue() == result).findFirst()
+                    .orElseThrow(() -> new StepFailed("a roll of " + result + " is not among the results"));
+        }
+
+        /** Which of the two is exchanged with the die (Vellum's purpose "exchange-base-stat"). */
+        @Override
+        public String chooseRollSwapValue(List<String> swapChoices, Integer currentResult, int power, int toughness) {
+            JsonObject stat = run.takeFor(player, "exchange-base-stat");
+            if (stat == null) {
+                throw new StepFailed("p" + run.seat(player) + " exchanges a number where Vellum did not");
+            }
+            return swapChoices.get(stat.get("n").getAsInt());
         }
 
         private Integer rollAmong(List<Integer> rolls, JsonObject pick) {

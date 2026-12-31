@@ -193,6 +193,14 @@ impl Ctx {
             (Replaced::RollDie(_), Rewrite::PaidRerollOnce(n)) => {
                 format!("once each turn, you may pay {{{n}}} to reroll one or more dice you rolled")
             }
+            (Replaced::RollDie(players), Rewrite::ExchangeDieWithBasePt { sides }) => {
+                let (who, _) = self.who_would(players);
+                format!(
+                    "if {who} would roll one or more d{sides}, instead roll them and you may \
+                     exchange one result with {}'s base power or base toughness",
+                    self.this_word()
+                )
+            }
             (Replaced::RollDie(players), Rewrite::ExtraPlanarDie) => {
                 let (who, _) = self.who_would(players);
                 format!(

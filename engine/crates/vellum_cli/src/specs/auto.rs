@@ -287,6 +287,8 @@ fn is_about_card(view: &PlayerView, def: &'static CardDef) -> bool {
             | Purpose::IgnoreDie
             | Purpose::AdjustDie
             | Purpose::DieDirection
+            | Purpose::ExchangeDie
+            | Purpose::ExchangeBaseStat
     ) && view.objects.iter().any(|o| {
         decision.prompt.about.contains(&o.slot)
             && o.name

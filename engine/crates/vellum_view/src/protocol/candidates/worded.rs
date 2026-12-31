@@ -41,7 +41,10 @@ pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg
         && (d.prompt.purpose == Purpose::Choose && d.prompt.most == 1
             || matches!(
                 d.prompt.purpose,
-                Purpose::AdjustDie | Purpose::DieModifier | Purpose::RerollStoredDice
+                Purpose::AdjustDie
+                    | Purpose::DieModifier
+                    | Purpose::RerollStoredDice
+                    | Purpose::ExchangeDie
             ))
     {
         return Some(Msg::prompt_decline());
@@ -66,9 +69,17 @@ pub(super) fn worded_option<L: Layout>(d: &Decision<L>, o: Opt<L>) -> Option<Msg
         Purpose::GuessManaValue => Some(wording::guess_mana_value_option(d.prompt.count, option)),
         Purpose::Sector => wording::sector_option(option),
         Purpose::IgnoreDie | Purpose::RerollDice => Some(Msg::prompt_die_result(i64::from(option))),
-        Purpose::AdjustDie => {
+        Purpose::AdjustDie | Purpose::ExchangeDie => {
             let result = i64::from(option) - i64::from(d.prompt.most);
             Some(Msg::prompt_die_result(result))
+        }
+        Purpose::ExchangeBaseStat => {
+            let [power, toughness] = d.prompt.exchanged_base_stats()?;
+            Some(if option == 0 {
+                Msg::prompt_exchange_die_power(power)
+            } else {
+                Msg::prompt_exchange_die_toughness(toughness)
+            })
         }
         Purpose::DieDirection => {
             let result = i64::from(d.prompt.count) - i64::from(d.prompt.most);
