@@ -36,7 +36,21 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("spells that target it deal it no damage")
             .interaction(&[Card::LightningBolt])
-            .battlefield(P0, &[Card::GrizzlyBears, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    Card::GrizzlyBears,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .hand(P0, HAND)
             .actions(&[
                 ME.casts(Card::BronzeHorse),
@@ -51,7 +65,20 @@ pub mod scenarios {
             ]),
         Scenario::new("alone, it takes the damage of spells that target it")
             .interaction(&[Card::LightningBolt])
-            .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
             .hand(P0, HAND)
             .actions(&[
                 ME.casts(Card::BronzeHorse),
