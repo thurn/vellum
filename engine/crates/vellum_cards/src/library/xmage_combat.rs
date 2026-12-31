@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's continuous effect tests, third part.
+//! Interactions translated from `XMage`'s continuous effect tests, third part.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};
@@ -264,7 +264,9 @@ const SCALE_UP: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(16),
                         types: vellum_card::Types(5),
-                        subtypes: vellum_card::Subtypes([33554432, 0, 0, 0, 0, 0, 0, 0, 8388608]),
+                        subtypes: vellum_card::Subtypes([
+                            33_554_432, 0, 0, 0, 0, 0, 0, 0, 8_388_608,
+                        ]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(32768),
                         damage: 0,
@@ -283,7 +285,9 @@ const SCALE_UP: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(16),
                         types: vellum_card::Types(5),
-                        subtypes: vellum_card::Subtypes([33554432, 0, 0, 0, 0, 0, 0, 0, 8388608]),
+                        subtypes: vellum_card::Subtypes([
+                            33_554_432, 0, 0, 0, 0, 0, 0, 0, 8_388_608,
+                        ]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(32768),
                         damage: 0,
@@ -369,7 +373,7 @@ const SAGE_OF_THE_MAZE: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(0),
                         types: vellum_card::Types(36),
-                        subtypes: vellum_card::Subtypes([8, 0, 0, 2147483648, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([8, 0, 0, 2_147_483_648, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(4),
                         damage: 0,
@@ -412,7 +416,7 @@ const SAGE_OF_THE_MAZE: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(0),
                         types: vellum_card::Types(36),
-                        subtypes: vellum_card::Subtypes([8, 0, 0, 2147483648, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([8, 0, 0, 2_147_483_648, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(4),
                         damage: 0,
@@ -465,7 +469,7 @@ const MIND_TRANSFER_PROTOCOL: &[Scenario] =
                             0,
                             0,
                             0,
-                            72057594037927936,
+                            72_057_594_037_927_936,
                             0,
                             0,
                         ]),
@@ -511,7 +515,7 @@ const MIND_TRANSFER_PROTOCOL: &[Scenario] =
                             0,
                             0,
                             0,
-                            72057594037927936,
+                            72_057_594_037_927_936,
                             0,
                             0,
                         ]),

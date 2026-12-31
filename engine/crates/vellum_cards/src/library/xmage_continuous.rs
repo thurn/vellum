@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's continuous effect tests, second part.
+//! Interactions translated from `XMage`'s continuous effect tests, second part.
 
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
@@ -350,7 +350,7 @@ const TURN_TO_FROG: &[Scenario] = &[Scenario::new(
         state: vellum_scenario_types::PermanentState {
             colors: vellum_card::Colors(2),
             types: vellum_card::Types(5),
-            subtypes: vellum_card::Subtypes([33554432, 0, 0, 0, 2097152, 0, 0, 0, 0]),
+            subtypes: vellum_card::Subtypes([33_554_432, 0, 0, 0, 2_097_152, 0, 0, 0, 0]),
             all_creature_types: false,
             keywords: vellum_card::Keywords(0),
             damage: 0,
@@ -394,7 +394,7 @@ const TURN_TO_FROG: &[Scenario] = &[Scenario::new(
         state: vellum_scenario_types::PermanentState {
             colors: vellum_card::Colors(2),
             types: vellum_card::Types(5),
-            subtypes: vellum_card::Subtypes([33554432, 0, 0, 0, 2097152, 0, 0, 0, 0]),
+            subtypes: vellum_card::Subtypes([33_554_432, 0, 0, 0, 2_097_152, 0, 0, 0, 0]),
             all_creature_types: false,
             keywords: vellum_card::Keywords(0),
             damage: 0,
@@ -469,7 +469,7 @@ const LIZARD_CONNORSS_CURSE: &[Scenario] = &[Scenario::new(
         state: vellum_scenario_types::PermanentState {
             colors: vellum_card::Colors(16),
             types: vellum_card::Types(4),
-            subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 536870912, 0, 0, 0]),
+            subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 536_870_912, 0, 0, 0]),
             all_creature_types: false,
             keywords: vellum_card::Keywords(0),
             damage: 0,
@@ -494,7 +494,7 @@ const LIZARD_CONNORSS_CURSE: &[Scenario] = &[Scenario::new(
         state: vellum_scenario_types::PermanentState {
             colors: vellum_card::Colors(16),
             types: vellum_card::Types(4),
-            subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 536870912, 0, 0, 0]),
+            subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 536_870_912, 0, 0, 0]),
             all_creature_types: false,
             keywords: vellum_card::Keywords(0),
             damage: 0,
