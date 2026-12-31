@@ -26042,5 +26042,27 @@
     "diff": [
       "Ferris Wheel: visit — choose target creature that hasn't been phased out with [-this Attraction-] {+~+} . that creature phases out until you roll a 3 or less while rolling to visit your Attractions ."
     ]
+  },
+  "Wizards of the _____": {
+    "reason": "wording",
+    "note": "\"Look at the top X cards, where X is N\" is rendered as looking at N of those cards and putting one of them into the hand.",
+    "missing": [
+      "among"
+    ],
+    "extra": [
+      "1"
+    ]
+  },
+  "Wolf in _____ Clothing": {
+    "reason": "wording",
+    "note": "The reflexive ability carries the number of unique vowels on the placed sticker, which the renderer calls \"that many\".",
+    "missing": [
+      "unique",
+      "vowel"
+    ],
+    "extra": [
+      "many"
+    ],
+    "order": "sticker, sticker -> sticker"
   }
 }
