@@ -100,6 +100,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Difference(..)
             | Amount::AbsoluteDifference(..)
             | Amount::Sum(..)
+            | Amount::Quotient(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Fraction { .. }

@@ -25671,5 +25671,37 @@
     "extra": [
       "your"
     ]
+  },
+  "Dwarven Catapult": {
+    "reason": "wording",
+    "note": "\"X damage divided evenly, rounded down, among all creatures\" is rendered as that number of damage to each creature.",
+    "missing": [
+      "among"
+    ],
+    "extra": []
+  },
+  "Gauntlets of Chaos": {
+    "reason": "wording",
+    "note": "\"If those permanents are exchanged this way\" is rendered \"if you do\": both ask whether the exchange instruction did anything.",
+    "missing": [
+      "exchanged"
+    ],
+    "extra": [
+      "if-done"
+    ]
+  },
+  "Song of Blood": {
+    "reason": "wording",
+    "note": "The number carried is the creature cards put into your graveyard this way, fixed as the spell resolves; the delayed ability says it as \"+X/+0, where X is that amount\".",
+    "missing": [
+      "+1/+0",
+      "graveyard",
+      "thi",
+      "your"
+    ],
+    "extra": [
+      "+x/+0",
+      "amount"
+    ]
   }
 }

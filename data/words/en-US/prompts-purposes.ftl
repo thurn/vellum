@@ -49,6 +49,8 @@ prompt-repeat =
     .title = Repeat?
     .yes = Repeat
     .no = Stop
+# Composed: the stakes of the next flip of a doubling coin flip.
+prompt-repeat-stakes = Next flip: { $count } life
 
 # Composed: putting a card from hand on top of the library as a cost, using the discard-as-cost
 # prompt with its own words.

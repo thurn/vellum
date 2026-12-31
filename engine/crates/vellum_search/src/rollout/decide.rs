@@ -93,6 +93,17 @@ impl RolloutPolicy {
                     {
                         false
                     }
+                    // The stakes of a coin flip: go on unless losing it would kill the player
+                    // who decides, or that player is dead already. Stop too once another
+                    // player is at 0 or less, who loses as the spell ends.
+                    Purpose::Repeat if d.prompt.count > 0 => {
+                        let life = obs.player(p.me).life().quantity_i64();
+                        let won = obs
+                            .shown()
+                            .opponents_of(p.me)
+                            .any(|other| obs.player(other).life().quantity_i64() <= 0);
+                        life <= 0 || (!won && life > i64::from(d.prompt.count))
+                    }
                     Purpose::PayLife | Purpose::Repeat => {
                         obs.player(p.me).life() > L::Life::from(10u8)
                     }

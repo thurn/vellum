@@ -25,6 +25,7 @@ mod designation;
 mod destroy_then_damage;
 mod detain;
 mod dig_and_fight;
+mod doubling_flips;
 mod empower_jace;
 mod endure;
 mod exchange_blockers;
@@ -226,6 +227,9 @@ pub(crate) fn keyword<L: Layout>(
             crate::replacement::lasting::next_resolve::instruction(run, effect, player)?,
         ),
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
+        KeywordEffect::DoublingFlips { opponent, life } => {
+            Ok(doubling_flips::instruction(run, opponent, life)?)
+        }
         KeywordEffect::WishUnrevealed { filter, to } => {
             crate::zones::outside::wish_unrevealed(run, filter, to)
         }

@@ -349,6 +349,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Half { .. }
         | Amount::Fraction { .. }
         | Amount::Sum(..)
+        | Amount::Quotient(..)
         | Amount::Difference(..)
         | Amount::AbsoluteDifference(..)
         | Amount::Power(_)

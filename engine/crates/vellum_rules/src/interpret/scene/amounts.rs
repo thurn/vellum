@@ -290,6 +290,11 @@ impl<L: Layout> Scene<'_, L> {
                 .value(*a)?
                 .checked_add(self.value(*b)?)
                 .ok_or(Full::here())?,
+            // "Divided evenly, rounded down" (see CR 107.1a), and nothing to each of none.
+            Amount::Quotient(of, by) => {
+                let (of, by) = (self.value(*of)?, self.value(*by)?);
+                of.max(0).checked_div(by).unwrap_or(0)
+            }
             // See CR 107.1b: a negative result is 0.
             Amount::Difference(from, less) => {
                 (self.value(*from)?.saturating_sub(self.value(*less)?)).max(0)

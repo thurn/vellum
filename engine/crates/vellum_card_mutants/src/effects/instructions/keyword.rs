@@ -83,6 +83,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
         KeywordEffect::Pair { .. }
         | KeywordEffect::Exploit
+        | KeywordEffect::DoublingFlips { .. }
         | KeywordEffect::LookAgainForLife { .. }
         // Neither does anything outside a Planechase game, so no change to it can be seen.
         | KeywordEffect::MayPlaneswalk(_)

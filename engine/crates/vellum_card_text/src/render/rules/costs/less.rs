@@ -175,6 +175,7 @@ impl Ctx {
             | Amount::Difference(..)
             | Amount::AbsoluteDifference(..)
             | Amount::Sum(..)
+            | Amount::Quotient(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Fraction { .. }

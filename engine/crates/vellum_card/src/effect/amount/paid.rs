@@ -91,7 +91,8 @@ impl Amount {
             | Amount::AsCast(amount) => amount.names_paid(),
             Amount::Difference(from, less)
             | Amount::AbsoluteDifference(from, less)
-            | Amount::Sum(from, less) => from.names_paid() || less.names_paid(),
+            | Amount::Sum(from, less)
+            | Amount::Quotient(from, less) => from.names_paid() || less.names_paid(),
             Amount::Life(players)
             | Amount::UnspentMana(players)
             | Amount::UnspentManaOf(players, _)

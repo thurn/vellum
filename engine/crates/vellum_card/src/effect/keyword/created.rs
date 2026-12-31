@@ -30,6 +30,7 @@ impl KeywordEffect {
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
+            | KeywordEffect::DoublingFlips { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::PopulateArriving { .. }

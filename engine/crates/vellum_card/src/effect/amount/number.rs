@@ -136,6 +136,11 @@ pub enum Amount {
     /// [CR 107.1b](https://yawgatog.com/resources/magic-rules/#R1071b): "If a calculation that
     /// would determine the result of an effect yields a negative number, zero is used instead".
     Difference(&'static Amount, &'static Amount),
+    /// "Divided evenly, rounded down": the first divided by the second, and 0 when the second is
+    /// 0 ([CR 107.1a](https://yawgatog.com/resources/magic-rules/#R1071a)): "If a spell or
+    /// ability could generate a fractional number, the spell or ability will tell you whether to
+    /// round up or down." Dwarven Catapult.
+    Quotient(&'static Amount, &'static Amount),
     /// "The difference between [amount] and [amount]": how far apart the two are, whichever is
     /// greater, as Doran, Besieged by Time's ruling says: "subtract the smaller of those two
     /// numbers from the larger one." A number below zero counts as it is ([CR 107.1b]: "If a

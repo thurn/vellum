@@ -299,6 +299,19 @@ impl Ctx {
                 clauses
             }
             KeywordEffect::Clash { opponent } => vec![self.clash(opponent)],
+            KeywordEffect::DoublingFlips { opponent, life } => vec![
+                "flip a coin".to_owned(),
+                format!(
+                    "if you win the flip, you gain {life} life and {} loses {life} life, and you \
+                     decide whether to flip again",
+                    self.player(opponent)
+                ),
+                format!(
+                    "if you lose the flip, you lose {life} life and that opponent gains {life} \
+                     life, and that player decides whether to flip again"
+                ),
+                "double the life stakes with each flip".to_owned(),
+            ],
             KeywordEffect::ChooseSector => vec!["choose a sector".to_owned()],
             KeywordEffect::EmpowerJace(count) => vec![self.empower_jace(count)],
             KeywordEffect::Populate { player } => vec![self.populate(player, None)],

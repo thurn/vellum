@@ -358,6 +358,7 @@ pub(super) fn entering<L: Layout>(
                 | Amount::Times(..)
                 | Amount::Plus(..)
                 | Amount::Sum(..)
+                | Amount::Quotient(..)
                 // "Each other spell cast this turn": one less if this permanent's was cast.
                 | Amount::If { .. }
                 | Amount::DividedBy { .. }

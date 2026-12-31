@@ -42,6 +42,7 @@ impl KeywordEffect {
             | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
+            | KeywordEffect::DoublingFlips { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
