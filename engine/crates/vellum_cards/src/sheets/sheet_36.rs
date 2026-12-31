@@ -18,8 +18,10 @@ pub static SHEET: SheetEntry = SheetEntry::new(
             ]),
         ))
         .effect(&return_to_hand(target()))],
-    &[Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::Mill {
-        player: that_player(),
-        count: Amount::Times(2, &Amount::Carried),
-    })],
+    &[
+        Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect(&Effect::Mill {
+            player: that_player(),
+            count: Amount::Times(2, &Amount::Carried),
+        }),
+    ],
 );

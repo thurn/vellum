@@ -7,7 +7,11 @@
 use super::prelude::*;
 
 pub static SHEET: SheetEntry = SheetEntry::new(
-    &[whenever_attacks(&add_counters(this(), CounterKind::PlusOne, 1))],
+    &[whenever_attacks(&add_counters(
+        this(),
+        CounterKind::PlusOne,
+        1,
+    ))],
     &[Ability::static_ability(&LayerSpec {
         affected: Objects::This,
         condition: Some(Condition::Compare(
@@ -18,9 +22,11 @@ pub static SHEET: SheetEntry = SheetEntry::new(
             Comparison::AtLeast,
             Amount::Fixed(3),
         )),
-        modifications: &[Modification::AddProtection(Protection::From(&Filter::All(&[
-            Filter::InZone(Zone::Battlefield),
-            Filter::Not(&Filter::Types(Types::CREATURE)),
-        ])))],
+        modifications: &[Modification::AddProtection(Protection::From(&Filter::All(
+            &[
+                Filter::InZone(Zone::Battlefield),
+                Filter::Not(&Filter::Types(Types::CREATURE)),
+            ],
+        )))],
     })],
 );
