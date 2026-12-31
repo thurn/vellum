@@ -46,7 +46,10 @@ pub mod scenarios {
         .actions(&[
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
+            THEM.passes(),
             ME.attacks_with(SHAMAN),
+            ME.passes(),
+            THEM.passes(),
             THEM.chooses(DecisionKind::Blocker, WALL),
             advance_to(1, TurnStep::CombatDamage),
             ME.activates(SHAMAN, 0),
@@ -104,7 +107,10 @@ pub mod scenarios {
             .actions(&[
                 advance_to(1, TurnStep::BeginningOfCombat),
                 ME.passes(),
+                THEM.passes(),
                 ME.attacks_with(SHAMAN),
+                ME.passes(),
+                THEM.passes(),
                 THEM.chooses(DecisionKind::Blocker, WALL),
                 advance_to(1, TurnStep::CombatDamage),
                 ME.activates(SHAMAN, 0),
