@@ -215,6 +215,20 @@ pub(crate) fn sole_permanent<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) 
     }
 }
 
+/// The state with one token of the stack in `slot` in a slot of its own, and that slot: what a
+/// check of a payment asks of a token whose twins may pay for it, since activating its ability
+/// takes it off the stack first. `None` if there is no stack there, or no room to split it.
+#[cold]
+#[inline(never)]
+pub(crate) fn one_apart<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<(State<L>, L::Slot)> {
+    if !L::Multiplicity::SUPPORTED || s.multiplicity(slot) <= 1 {
+        return None;
+    }
+    let mut after = s.clone();
+    let one = split_one(&mut after, &mut Sink::off(), slot).ok()?;
+    Some((after, one))
+}
+
 /// [`split_one`] for a validated battlefield [`Permanent`], returning the peeled single-token
 /// permanent when `permanent` was a stack of `multiplicity > 1`.
 #[inline]

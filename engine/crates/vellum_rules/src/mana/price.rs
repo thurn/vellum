@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Pays the prices of the activations of CR 605.3, which `mana::pay` implements.
 
+use vellum_kernel::stacks::TokenMultiplicity as _;
+
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, ManaCost, ObjectAbility, Part, Prompt, Purpose};
 use crate::casting::color_for_life::{self, special};
@@ -34,6 +36,15 @@ pub(super) fn pays<L: Layout>(
     kept: Bitboard<L::Slot>,
     (slot, ability, a): (L::Slot, ObjectAbility, &Ability),
 ) -> bool {
+    // The twins of a token pay for it, so it alone is kept from its price (see CR 605.3).
+    if L::Multiplicity::SUPPORTED
+        && s.multiplicity(slot) > 1
+        && let Some((after, one)) = crate::zones::tokens::stack::one_apart(s, slot)
+    {
+        let kept = (kept & !Bitboard::single(slot)) | Bitboard::single(one);
+        return Funds::of(&after, t, player)
+            .is_ok_and(|funds| pays(&after, t, &funds, player, price, kept, (one, ability, a)));
+    }
     let paying = price_payment(s, t, slot, a);
     let beside = paying.owes();
     let pays = |price: ManaCost, life: u16| {
