@@ -77,13 +77,13 @@ def encode(folder: Path, count: int) -> tuple[str, bytes]:
 
 
 def test_changed_mechanics_are_chosen_with_signature_ones_first(tmp_path: Path) -> None:
-    repo = repository(tmp_path / "repo")
+    repo: Path = repository(tmp_path / "repo")
     found = gallery.chosen(repo, gallery.revision_before(repo, SINCE))
     assert [m.name for m in found] == ["void", "earthbend", "crew", "adapt"]
 
 
 def test_a_recording_that_did_not_exist_shows_new(tmp_path: Path) -> None:
-    repo = repository(tmp_path / "repo")
+    repo: Path = repository(tmp_path / "repo")
     trees: list[tuple[str, bool]] = []
 
     def watched(tree: Path, shown: gallery.Shown, layout: str, folder: Path) -> int:
@@ -103,7 +103,7 @@ def test_a_recording_that_did_not_exist_shows_new(tmp_path: Path) -> None:
 
 
 def test_a_page_that_is_too_large_has_its_longest_films_cut(tmp_path: Path) -> None:
-    repo = repository(tmp_path / "repo")
+    repo: Path = repository(tmp_path / "repo")
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     text = gallery.make(repo, SINCE, scratch, WEEK, shoot, encode, limit=150_000)
