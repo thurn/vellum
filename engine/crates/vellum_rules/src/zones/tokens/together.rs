@@ -118,7 +118,11 @@ pub(crate) fn split_hosts<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Objects,
 ) -> Result<Vec<L::Slot>, Full> {
-    let named = run.permanents(to).slots().sorted(|slot| slot);
+    let named = run
+        .permanents(to)
+        .slots()
+        .one_per_stack()
+        .sorted(|slot| slot);
     // "Attached to [the token just created]" is one token too, where a replacement effect had more
     // than one created: each copy is made once, and not once for each of them.
     let created = matches!(to, Objects::Those | Objects::Matching(&Objects::Those, _));
@@ -468,13 +472,18 @@ fn enter_together<L: Layout>(
                 (Hosts::Each(hosts), _) => Some(Attachment::Object(hosts[place % hosts.len()])),
                 _ => None,
             };
-            own.extend(made.sorted(|slot| slot).into_iter().map(|token| OwnEntry {
-                token,
-                face,
-                inherited: memory,
-                attach,
-                controller: None,
-            }));
+            own.extend(
+                made.one_per_stack()
+                    .sorted(|slot| slot)
+                    .into_iter()
+                    .map(|token| OwnEntry {
+                        token,
+                        face,
+                        inherited: memory,
+                        attach,
+                        controller: None,
+                    }),
+            );
             tokens |= made;
             if let Some(made_of) = made_of.as_deref_mut() {
                 made_of.push(made);

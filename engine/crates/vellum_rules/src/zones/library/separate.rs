@@ -125,7 +125,7 @@ pub(super) fn instruction_one_from_pile<L: Layout>(
         let (game, resolution) = run.resolving();
         let mut to_bottom = shown;
         if !chosen.is_empty() {
-            let picked = if chosen.count() == 1 {
+            let picked = if game.state.each_token(chosen).count() == 1 {
                 chosen.min(|slot| slot).expect("non-empty")
             } else {
                 let prompt =
@@ -256,7 +256,7 @@ pub(super) fn instruction_exiled<L: Layout>(
         }
         crate::interpret::note_guess_or_pile(run)?;
         let (game, resolution) = run.resolving();
-        let count = u16::try_from(cards.count()).unwrap_or(u16::MAX);
+        let count = u16::try_from(game.state.each_token(cards).count()).unwrap_or(u16::MAX);
         let turn = Prompt::new(Purpose::ExiledPiles)
             .part(Part::First)
             .count(count);
@@ -319,7 +319,7 @@ pub(super) fn instruction_search_one_pile<L: Layout>(
         let second = looked & !first;
         // Whatever the player knew of where their cards lay, the piles were made out of sight.
         run.game().state.forget_library_cards(player, looked);
-        let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
+        let count = u16::try_from(run.state().each_token(looked).count()).unwrap_or(u16::MAX);
         let prompt = Prompt::new(Purpose::ChoosePile)
             .count(count)
             .places(prompt::Place::Exile, prompt::Place::Exile);
@@ -382,7 +382,7 @@ pub(super) fn instruction_exiled_face_down<L: Layout>(
         let (game, resolution) = run.resolving();
         let choose = Prompt::new(Purpose::ExiledPiles)
             .part(Part::Second)
-            .count(u16::try_from((down | up).count()).unwrap_or(u16::MAX));
+            .count(u16::try_from(game.state.each_token(down | up).count()).unwrap_or(u16::MAX));
         let chosen = if choices::choose_pile(game, resolution, chooser, down, choose)? {
             down
         } else {
@@ -414,7 +414,8 @@ fn first_pile<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     crate::interpret::note_guess_or_pile(run)?;
     let (game, resolution) = run.resolving();
-    let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    let count =
+        |cards: Bitboard<L::Slot>| u16::try_from(cards.one_per_stack().count()).unwrap_or(u16::MAX);
     let mut prompt = Prompt::new(purpose).part(Part::First).count(count(cards));
     if both_face_down {
         prompt = prompt.places(prompt::Place::Exile, prompt::Place::Exile);
@@ -458,7 +459,8 @@ fn split_and_choose<L: Layout>(
         return Ok(None);
     }
     let first = first_pile(run, separator, cards, separate, false)?;
-    let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    let count =
+        |cards: Bitboard<L::Slot>| u16::try_from(cards.one_per_stack().count()).unwrap_or(u16::MAX);
     let game = run.game();
     let second = cards & !first;
     if separate == Purpose::Separate {
@@ -545,7 +547,7 @@ pub(crate) fn instruction_exile_piles<L: Layout>(
     let Some(chooser) = choices::choose_a_player(run, player, Players::EachOpponent)? else {
         return Ok(Outcome::NOTHING);
     };
-    let count = u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    let count = u16::try_from(run.state().each_token(cards).count()).unwrap_or(u16::MAX);
     let (game, resolution) = run.resolving();
     let choose = Prompt::new(Purpose::ExiledPiles)
         .part(Part::Second)

@@ -26,7 +26,7 @@ pub(in crate::actions) fn with_different_names<L: Layout>(
     n: u32,
     prompt: Prompt,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    while chosen.count() < n {
+    while game.state.unstacked(chosen).count() < n {
         let left = (found & !chosen).filter(|candidate| {
             let names = game.state.copiable(candidate).names(game.table);
             !chosen.any(|old| {
@@ -39,7 +39,7 @@ pub(in crate::actions) fn with_different_names<L: Layout>(
         if left.is_empty() {
             break;
         }
-        let remaining = u16::try_from(n - chosen.count()).unwrap_or(u16::MAX);
+        let remaining = u16::try_from(n - game.state.unstacked(chosen).count()).unwrap_or(u16::MAX);
         let Some(next) =
             choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
         else {

@@ -25,11 +25,14 @@ pub(crate) fn instruction<L: Layout>(
     sacrifice: Objects,
     give_back: Objects,
 ) -> Result<Outcome<L>, crate::fixed::Full> {
-    let named = run.permanents(sacrifice);
-    let Some(slot) = named.slots().sole() else {
+    let Some(slot) = crate::zones::tokens::stack::sole_permanent(run, sacrifice) else {
         return Ok(Outcome::NOTHING);
     };
-    let Some(card) = run.scene().objects(give_back).sole() else {
+    let Some(card) = run
+        .state()
+        .each_token(run.scene().objects(give_back))
+        .sole()
+    else {
         return Ok(Outcome::NOTHING);
     };
     let state = run.state();
@@ -42,7 +45,7 @@ pub(crate) fn instruction<L: Layout>(
     let player = state.controller(slot);
     // What a sacrifice instruction could take: not what can't be sacrificed, nor what this
     // player's effect can't make its controller sacrifice.
-    let able = !super::sacrifice::able(run, named).is_empty();
+    let able = !super::sacrifice::able(run, run.permanents(sacrifice)).is_empty();
     let you = run.you();
     let (game, _) = run.resolving();
     if able {

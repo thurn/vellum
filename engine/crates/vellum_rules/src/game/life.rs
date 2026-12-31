@@ -682,7 +682,7 @@ pub(crate) fn exchange_stat_instruction<L: Layout>(
     let Some(player) = run.one(player) else {
         return Ok(Outcome::NOTHING);
     };
-    let Some(slot) = run.permanents(object).slots().sole() else {
+    let Some(slot) = crate::zones::tokens::stack::sole_permanent(run, object) else {
         return Ok(Outcome::NOTHING);
     };
     let (game, resolution) = run.resolving();

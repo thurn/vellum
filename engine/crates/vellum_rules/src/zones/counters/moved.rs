@@ -299,7 +299,7 @@ pub(crate) fn distribute<L: Layout>(
     let mut named = run.permanents(to).slots();
     named.remove(source.slot());
     let mut recipients = Bitboard::EMPTY;
-    for slot in named.sorted(|slot| slot) {
+    for slot in named.one_per_stack().sorted(|slot| slot) {
         // Tokens of one stack are recipients apart, and no more than there are counters.
         let apart = run.state().multiplicity(slot).min(left);
         for _ in 0..apart {

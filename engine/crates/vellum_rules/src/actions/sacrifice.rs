@@ -423,7 +423,12 @@ pub(crate) fn by_filters<L: Layout>(
             let rest = &sets[i + 1..];
             // Those this filter can take and still leave as many of the others met.
             let offered = sets[i].filter(|slot| most_met(state, rest, Some(slot)) + 1 == most);
-            let Some(first) = offered.sorted(|slot| slot).into_iter().next() else {
+            let Some(first) = offered
+                .one_per_stack()
+                .sorted(|slot| slot)
+                .into_iter()
+                .next()
+            else {
                 continue;
             };
             let slot = if state.count_objects(offered) == 1 {
@@ -495,7 +500,7 @@ fn choose_by_type<L: Layout>(
     let (game, resolution) = run.resolving();
     let eligible = |game: &Game<'_, L>, slot| Types(game.state.types(game.table, slot).0 & types.0);
     candidates = candidates.filter(|slot| !eligible(game, slot).is_empty());
-    let (_, most) = candidates.fold(
+    let (_, most) = candidates.one_per_stack().fold(
         (DistinctTypes::default(), 0),
         |(mut matching, mut total), slot| {
             let card_types = eligible(game, slot);
@@ -731,12 +736,13 @@ pub(crate) fn keep_up_to<L: Layout>(
     count: u8,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut chosen = Bitboard::EMPTY;
-    while chosen.count() < u32::from(count) {
+    while game.state.each_token(chosen).count() < u64::from(count) {
         let offered = pool & !chosen;
         if offered.is_empty() {
             break;
         }
-        let left = u16::try_from(u32::from(count) - chosen.count()).unwrap_or(u16::MAX);
+        let left = u16::try_from(u64::from(count) - game.state.each_token(chosen).count())
+            .unwrap_or(u16::MAX);
         let prompt = Prompt::new(Purpose::KeepUpTo)
             .count(u16::from(count))
             .most(left);
@@ -792,7 +798,7 @@ fn keep_by_power<L: Layout>(
     loop {
         let left = pool & !chosen;
         let power = |slot| i128::from(game.state.power(game.table, slot).to_i64());
-        let minimum = left.fold(total, |sum, slot| {
+        let minimum = left.one_per_stack().fold(total, |sum, slot| {
             sum.saturating_add(power(slot).min(0) * i128::from(game.state.multiplicity(slot)))
         });
         let offered = left.filter(|slot| minimum + power(slot).max(0) <= limit);

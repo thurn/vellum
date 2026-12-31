@@ -72,11 +72,15 @@ fn settle_limits<L: Layout>(
             return Ok(Some(kept | (room.over & !picked)));
         }
         // A permanent that fewer would untap without is in every choice: it untaps unasked.
-        let most = fill(s, t, player, kept, picked, Bitboard::EMPTY).count();
+        let most = s
+            .each_token(fill(s, t, player, kept, picked, Bitboard::EMPTY))
+            .count();
         let forced = open.filter(|slot| {
             let mut without = Bitboard::EMPTY;
             without.insert(slot);
-            fill(s, t, player, kept, picked, without).count() < most
+            s.each_token(fill(s, t, player, kept, picked, without))
+                .count()
+                < most
         });
         if !forced.is_empty() {
             picked |= forced;
@@ -84,7 +88,7 @@ fn settle_limits<L: Layout>(
         }
         // Alike permanents need no question: any of them untaps.
         let offered = crate::engine::collapse(s, open);
-        if offered.count() > 1 {
+        if offered.one_per_stack().count() > 1 {
             s.ask(Pending::LimitUntap {
                 kept,
                 picked,
@@ -239,8 +243,11 @@ pub(crate) fn decision<L: Layout>(
     let left = crate::engine::collapse(s, open);
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     Candidates::<L>::extend_options(&mut list, left, |out, slot| out.push(Opt::Object(slot)))?;
-    let picks = fill(s, t, player, kept, picked, Bitboard::EMPTY).count() - picked.count();
-    let picks = if any_of(s, t, player, kept, picked, open, u64::from(picks)) {
+    let picks = s
+        .each_token(fill(s, t, player, kept, picked, Bitboard::EMPTY))
+        .count()
+        - s.each_token(picked).count();
+    let picks = if any_of(s, t, player, kept, picked, open, picks) {
         u16::try_from(picks).unwrap_or(u16::MAX)
     } else {
         1

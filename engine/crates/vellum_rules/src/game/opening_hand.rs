@@ -90,7 +90,7 @@ fn pick<L: Layout>(
     player: Seat,
     offered: Bitboard<L::Slot>,
 ) -> Result<L::Queue<L::Slot, PICKS>, Full> {
-    let most = u16::try_from(offered.count()).unwrap_or(u16::MAX);
+    let most = u16::try_from(s.unstacked(offered).count()).unwrap_or(u16::MAX);
     let prompt = Prompt::new(Purpose::OpeningHand).most(most);
     let mut picked = <L::Queue<L::Slot, PICKS>>::default();
     let mut left = offered;

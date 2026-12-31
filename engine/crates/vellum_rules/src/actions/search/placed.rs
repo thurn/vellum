@@ -46,7 +46,7 @@ pub(super) fn split<L: Layout>(
         }
         rest = PutTo::Hand { reveal: false };
     }
-    let to_first = if cards.count() > u32::from(count) {
+    let to_first = if game.state.unstacked(cards).count() > u32::from(count) {
         let prompt = Prompt::new(Purpose::Choose)
             .most(count.into())
             .places(library::place_of(first), library::place_of(rest));
@@ -72,7 +72,7 @@ pub(super) fn to_hand_or_graveyard<L: Layout>(
     player: Seat,
     card: Bitboard<L::Slot>,
 ) -> Result<(), Stop> {
-    let Some(slot) = card.sole() else {
+    let Some(slot) = game.state.unstacked(card).sole() else {
         return Ok(());
     };
     reveal::reveal(game, player, slot);
@@ -112,7 +112,7 @@ pub(crate) fn shuffle_then_put_on_top<L: Layout>(
         shuffle::shuffle(game, player)?;
         return Ok(cards);
     }
-    if cards.count() > 1 {
+    if game.state.unstacked(cards).count() > 1 {
         let prompt = Prompt::new(Purpose::Arrange).places(prompt::Place::Top, prompt::Place::Top);
         let mut unordered = cards;
         zones::library::order_on_top(game, resolution, player, &mut unordered, prompt, None)?;
@@ -121,14 +121,15 @@ pub(crate) fn shuffle_then_put_on_top<L: Layout>(
     shuffle::shuffled(game.state, game.table, game.sink, player)?;
     // Everyone can identify a single revealed card on top. For multiple cards,
     // only the ordering player knows which card is at each position (see CR 401.4).
-    if reveal_by.is_some() && placed.sole().is_some() {
+    if reveal_by.is_some() && game.state.unstacked(placed).sole().is_some() {
         for viewer in game.state.players().without(player).in_seat_order() {
             game.state.look(game.sink, viewer, placed);
         }
     }
     // Emit from the bottom up, so each card lands above the ones already placed.
     let library = game.state.library(player);
-    let start = library.len() - usize::try_from(placed.count()).expect("library count fits usize");
+    let start = library.len()
+        - usize::try_from(game.state.unstacked(placed).count()).expect("library count fits usize");
     for &slot in &library[start..] {
         game.sink
             .note(Event::LibraryCardPlacedOnTop { player, slot });
@@ -175,7 +176,7 @@ pub(super) fn enters_instead_of_hand<L: Layout>(
     condition: &Condition,
     filter: &Filter,
 ) -> Result<(), Stop> {
-    for slot in cards.sorted(|slot| slot) {
+    for slot in run.state().unstacked(cards).sorted(|slot| slot) {
         reveal::reveal(run.game(), player, slot);
     }
     let enters = if !cards.is_empty() && run.scene().try_holds(condition)? {

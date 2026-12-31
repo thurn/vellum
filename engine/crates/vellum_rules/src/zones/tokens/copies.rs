@@ -279,7 +279,7 @@ fn collect_non_battlefield_and_moved<L: Layout>(
                 zone != Zone::Battlefield
             }
         });
-        for card in cards.sorted(|card| card) {
+        for card in run.state().unstacked(cards).sorted(|card| card) {
             let what = run.state().copiable(card);
             copy(what, count, Inherited::NOTHING, None)?;
         }

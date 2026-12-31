@@ -31,6 +31,7 @@ pub(crate) fn exiled_colors<L: Layout>(s: &State<L>, t: &GameTable, source: Obje
     let linked = s.linked(LinkKind::ExiledWith, source);
     let (card, _) = s.definition(source.slot).record(t);
     s.referred_to(t, card, linked)
+        .one_per_stack()
         .fold(0, |colors, slot| colors | s.colors(t, slot).0)
 }
 

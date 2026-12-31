@@ -448,7 +448,7 @@ pub(crate) fn instruction<L: Layout>(
         {
             return Ok(to_player(run, objects, Players::Target(spec))?);
         }
-        let Some(attached) = attachments.sole() else {
+        let Some(attached) = run.state().each_token(attachments).sole() else {
             return Ok(Outcome::NOTHING);
         };
         let Some(host) = run.scene().objects(to).min(|slot| slot) else {
@@ -456,12 +456,12 @@ pub(crate) fn instruction<L: Layout>(
         };
         return Ok(attach_to_card(run, attached, host)?);
     };
-    let Some(attached) = attachments.sole() else {
+    let Some(attached) = run.state().each_token(attachments).sole() else {
         return Ok(several(run, attachments, host)?);
     };
     if objects == Objects::This
         && to == Objects::Those
-        && (hosts.several() || run.state().multiplicity(host) > 1)
+        && (run.state().each_token(hosts).several() || run.state().multiplicity(host) > 1)
         && run
             .game()
             .table
@@ -494,7 +494,7 @@ fn attach_to_one_of<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     if game.state.has_stacks() {
-        for slot in legal.sorted(|slot| slot) {
+        for slot in legal.one_per_stack().sorted(|slot| slot) {
             while game.state.multiplicity(slot) > 1 {
                 legal.insert(crate::zones::tokens::stack::split_one(
                     game.state, game.sink, slot,
@@ -502,10 +502,11 @@ fn attach_to_one_of<L: Layout>(
             }
         }
     }
-    let host = if let Some(only) = legal.sole() {
+    let host = if let Some(only) = game.state.each_token(legal).sole() {
         only
     } else {
-        let count = u16::try_from(legal.count()).expect("a count of permanent slots");
+        let count = u16::try_from(game.state.each_token(legal).count())
+            .expect("a count of permanent slots");
         let prompt = Prompt::new(Purpose::Attach).count(count).most(1);
         choices::pick_prepared(
             game,
@@ -592,7 +593,7 @@ pub(crate) fn equip_planeswalker<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Objects,
 ) -> Result<Outcome<L>, Full> {
-    let equipment = run.permanents(Objects::This).slots().sole();
+    let equipment = crate::zones::tokens::stack::sole_permanent(run, Objects::This);
     let host = run.permanents(to).slots().min(|slot| slot);
     let (Some(equipment), Some(host)) = (equipment, host) else {
         return Ok(Outcome::NOTHING);
@@ -784,7 +785,7 @@ pub(crate) fn reattach<L: Layout>(
     run: &mut Run<'_, '_, L>,
     aura: Objects,
 ) -> Result<Outcome<L>, Stop> {
-    let Some(aura) = run.permanents(aura).slots().sole() else {
+    let Some(aura) = crate::zones::tokens::stack::sole_permanent(run, aura) else {
         return Ok(Outcome::NOTHING);
     };
     let you = run.you();

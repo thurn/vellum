@@ -295,7 +295,13 @@ fn paid_for<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let (game, resolution) = run.resolving();
     let (s, t) = (&*game.state, game.table);
-    let most = casting::payment::most_times(s, t, player, cost, legal.count())?;
+    let most = casting::payment::most_times(
+        s,
+        t,
+        player,
+        cost,
+        u32::try_from(s.each_token(legal).count()).unwrap_or(u32::MAX),
+    )?;
     if most == 0 {
         return Ok(Bitboard::EMPTY);
     }
@@ -304,7 +310,8 @@ fn paid_for<L: Layout>(
     if chosen.is_empty() {
         return Ok(chosen);
     }
-    let total = (0..chosen.count()).fold(ManaCost::NONE, |total, _| total.plus(cost));
+    let total = (0..game.state.each_token(chosen).count())
+        .fold(ManaCost::NONE, |total, _| total.plus(cost));
     let prompt = Prompt::new(Purpose::MayPay);
     if !casting::payment::may_pay(game, resolution, player, total, prompt, chosen)? {
         return Ok(Bitboard::EMPTY);
@@ -430,7 +437,7 @@ fn put_each<L: Layout>(
     let added = copies.of_count(1, true)?;
     // Past the cap a player asked for each would never finish, so permanents that are alike have
     // their copies made together.
-    let apart = u64::from(left.count()) <= super::TARGETED_BATCH_CAP;
+    let apart = run.state().each_token(left).count() <= super::TARGETED_BATCH_CAP;
     while !left.is_empty() || !players.is_empty() {
         let aim = (original.as_ref())
             .filter(|_| extra > 0)

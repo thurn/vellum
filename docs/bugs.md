@@ -15759,3 +15759,18 @@ was not found and fixed in the same session. Newest first.
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
+
+- "That many" counters counted a stack of tokens once. With two new Soldiers in
+  one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
+  no card, and removing counters from a stack reported one token's counters.
+  `counters_on` in `zones/counters.rs` and the any-kind removal in
+  `zones/counters/any.rs` now count each token. Guard: the Guinan scenario and
+  `vellum_rules_tests`' `counter_total_stacks`; the walk itself is named by
+  `State::each_token`, `one_per_stack` or `unstacked`.
+
+- An effect on one permanent acted on a whole stack of tokens that it named. In
+  the `Large` layout, "exchange your life total with that creature's toughness"
+  naming two new tokens found one slot and exchanged, where two creatures give
+  no single toughness. The single-permanent effects now ask
+  `State::each_token(..).sole()`. Guard:
+  `an_exchange_with_two_stacked_tokens_does_nothing` in `counter_total_stacks`.

@@ -180,6 +180,7 @@ mod counter_protection;
 mod counter_removed;
 mod counter_replacements;
 mod counter_stacks;
+mod counter_total_stacks;
 mod counter_total_targets;
 mod counter_unless_hand;
 mod countered_controller;

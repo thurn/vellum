@@ -162,7 +162,7 @@ pub(super) fn take_by_type<L: Layout>(
     };
     // Each successful addition grows the matching by one. If no remaining card can extend
     // it, the matching is maximum.
-    let count = u16::try_from(revealed.count()).unwrap_or(u16::MAX);
+    let count = u16::try_from(game.state.unstacked(revealed).count()).unwrap_or(u16::MAX);
     let mut maximum = DistinctTypes::default();
     let most: u16 = game
         .state
@@ -240,7 +240,7 @@ pub(super) fn alternate<L: Layout>(
                     None => break,
                 }
             };
-            let card = if let Some(only) = left.sole() {
+            let card = if let Some(only) = run.state().unstacked(left).sole() {
                 only
             } else {
                 let (game, resolution) = run.resolving();
@@ -302,7 +302,7 @@ pub(super) fn choose_each_then_one<L: Layout>(
     let chosen = crate::actions::choose_cards::most_of_each(run, player, among, listed, prompt)?;
     let chosen = chosen.objects;
     let permanents = run.scene().passing(chosen, Filter::Types(Types::PERMANENT));
-    let one = if permanents.count() > 1 {
+    let one = if run.state().unstacked(permanents).count() > 1 {
         let prompt =
             Prompt::new(Purpose::Choose).places(prompt::Place::Battlefield, prompt::Place::Hand);
         let (game, resolution) = run.resolving();

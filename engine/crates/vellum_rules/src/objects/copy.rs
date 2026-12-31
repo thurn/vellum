@@ -152,7 +152,7 @@ pub(crate) fn instruction<L: Layout>(
         } else {
             Shares::default()
         };
-        if chosen.sole().is_some() {
+        if run.state().each_token(chosen).sole().is_some() {
             copies.make_replaced(run, &original, what, modes, &shares, &mut made)?;
         } else {
             let times = copies.count.to_u64();

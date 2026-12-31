@@ -37,7 +37,7 @@ pub(crate) fn bottomable<L: Layout>(
         return hand;
     }
     let acting = cards(s, t, player);
-    if acting.several() {
+    if s.unstacked(acting).several() {
         hand
     } else {
         hand & !acting

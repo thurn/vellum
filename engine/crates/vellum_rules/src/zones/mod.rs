@@ -328,7 +328,7 @@ pub(crate) fn put_onto<L: Layout>(
     let mut together = None;
     if let Some(host) = host {
         let cards = run.elsewhere_than(onto.objects, Zone::Battlefield);
-        if let Some(card) = cards.sole() {
+        if let Some(card) = run.state().each_token(cards).sole() {
             match attached::entry(run, card, host, entry, Bitboard::EMPTY)? {
                 Some(attached) => entry = attached,
                 None => return Ok(Outcome::NOTHING),

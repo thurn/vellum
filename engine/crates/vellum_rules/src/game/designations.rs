@@ -144,7 +144,7 @@ fn check_marks<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -
 /// get the city’s blessing for the rest of the game." Stacked tokens each count as a permanent.
 fn ascending<L: Layout>(s: &State<L>) -> PlayerSet {
     let battlefield = s.in_zone(Zone::Battlefield);
-    if !s.has_stacks() && battlefield.count() < 10 {
+    if !s.has_stacks() && battlefield.one_per_stack().count() < 10 {
         return PlayerSet::default();
     }
     let any = |_: &Derived<L>| true;
@@ -220,7 +220,7 @@ pub(crate) fn check_spell_ascend<L: Layout>(
 ) -> Result<(), Full> {
     let battlefield = s.in_zone(Zone::Battlefield);
     if !s.holds_designation(player, PlayerDesignation::CitysBlessing)
-        && (s.has_stacks() || battlefield.count() >= 10)
+        && (s.has_stacks() || battlefield.one_per_stack().count() >= 10)
         && s.count_objects(controlled(s, battlefield, player)) >= 10
     {
         grant(s, t, sink, PlayerSet::only(player), PlayerSet::default())?;

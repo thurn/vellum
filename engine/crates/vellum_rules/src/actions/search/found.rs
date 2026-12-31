@@ -36,14 +36,14 @@ pub(super) fn with_shared_land_type<L: Layout>(
     prompt: vellum_card::Prompt,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut chosen = first;
-    while chosen.count() < n {
+    while game.state.unstacked(chosen).count() < n {
         let left = (found & !chosen).filter(|candidate| {
             chosen.all(|old| shares_land_type(game.state, game.table, candidate, old))
         });
         if left.is_empty() {
             break;
         }
-        let remaining = u16::try_from(n - chosen.count()).unwrap_or(u16::MAX);
+        let remaining = u16::try_from(n - game.state.unstacked(chosen).count()).unwrap_or(u16::MAX);
         let Some(next) =
             super::choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
         else {
@@ -164,10 +164,10 @@ pub(super) fn attach_to_target<L: Layout>(
     player: Seat,
     cards: Bitboard<L::Slot>,
 ) -> Result<(), Stop> {
-    let host = run
-        .permanents(vellum_card::Objects::Target(vellum_card::SpecIx::new(0)))
-        .slots()
-        .sole();
+    let host = crate::zones::tokens::stack::sole_permanent(
+        run,
+        vellum_card::Objects::Target(vellum_card::SpecIx::new(0)),
+    );
     if let Some(host) = host {
         let host = Attachment::Object(host);
         zones::put_onto_battlefield_attached(run.game(), player, cards, host)?;
@@ -242,7 +242,7 @@ pub(super) fn random_distinct_to_hand<L: Layout>(
     let distinct = order.iter().enumerate().all(|(i, &a)| {
         (order.iter().skip(i + 1)).all(|&b| differ(game.state, game.table, Quality::Name, a, b))
     });
-    if required == 0 || cards.count() != u32::from(required) || !distinct {
+    if required == 0 || game.state.unstacked(cards).count() != u32::from(required) || !distinct {
         return Ok(());
     }
     let chosen = crate::chance::pick_at_random(game.state, game.table, game.sink, cards)?;

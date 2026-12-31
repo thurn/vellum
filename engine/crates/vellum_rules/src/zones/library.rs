@@ -235,7 +235,8 @@ pub fn dig<L: Layout>(
         LibraryRest::Shuffled | LibraryRest::TopOrBottom => prompt::Place::None,
     };
     let arrange = Prompt::new(Purpose::Arrange).places(prompt::Place::Hand, rest_place);
-    let cards = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    let cards =
+        |cards: Bitboard<L::Slot>| u16::try_from(cards.one_per_stack().count()).unwrap_or(u16::MAX);
     let mut taken = Bitboard::EMPTY;
     match take {
         Taken::None => {}
@@ -490,9 +491,14 @@ pub(crate) fn order_on_top<L: Layout>(
     prompt: Prompt,
     count: Option<u8>,
 ) -> Result<(), Stop> {
-    let cards = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    let cards =
+        |cards: Bitboard<L::Slot>| u16::try_from(cards.one_per_stack().count()).unwrap_or(u16::MAX);
     // Every other player forgets the cards' order before the arranger reorders them unseen (CR 401.4).
-    if crate::engine::collapse(game.state, *left).count() >= 2 {
+    if crate::engine::collapse(game.state, *left)
+        .one_per_stack()
+        .count()
+        >= 2
+    {
         game.state.hide_library_order(player, *left);
     }
     let mut order: L::Queue<L::Slot, 64> = Default::default();

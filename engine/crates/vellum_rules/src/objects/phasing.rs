@@ -130,7 +130,7 @@ pub(crate) fn until_this_leaves_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let outcome = instruction(run, objects)?;
-    for slot in outcome.objects.sorted(|slot| slot) {
+    for slot in outcome.objects.one_per_stack().sorted(|slot| slot) {
         let until = Memo::PhasedOutUntil(Link::to(source));
         run.game().state.remember(slot, until)?;
         if tapped {
@@ -166,7 +166,7 @@ pub(crate) fn until_visit_roll_instruction<L: Layout>(
     let (source, roller) = (entry.source(), entry.controller());
     let outcome = instruction(run, objects)?;
     let game = run.game();
-    for slot in outcome.objects.sorted(|slot| slot) {
+    for slot in outcome.objects.one_per_stack().sorted(|slot| slot) {
         (game.state).remember(slot, Memo::PhasedOutUntilRoll(roller, most))?;
         if let Some(source) = source
             && game.table.can(Capability::ReadsPhasedOutWith)
@@ -322,7 +322,7 @@ pub(crate) fn cant_phase_in<L: Layout>(
     let named = run.scene().objects(objects);
     let s = run.state();
     let named = named & (s.in_zone(Zone::Battlefield) | s.phased_out());
-    for slot in named.sorted(|slot| slot) {
+    for slot in named.one_per_stack().sorted(|slot| slot) {
         let (game, resolution) = run.resolving();
         let subject = Subject::Object(game.state.object_ref(slot));
         continuous::start(game, resolution, Continuous::Rule(subject, id), duration)?;

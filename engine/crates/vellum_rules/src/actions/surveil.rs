@@ -39,13 +39,13 @@ fn surveil<L: Layout>(
     let count = crate::replacement::surveil_count(game, player, count)?;
     let looked = library::top(game.state, player, count);
     let prompt = Prompt::new(Purpose::Surveil)
-        .count(u16::try_from(looked.count()).unwrap_or(u16::MAX))
+        .count(u16::try_from(game.state.unstacked(looked).count()).unwrap_or(u16::MAX))
         .places(Place::Graveyard, Place::Top);
     game.state.look(game.sink, player, looked);
     let mut left = looked;
     while !left.is_empty() {
         let pick = prompt
-            .most(u16::try_from(left.count()).unwrap_or(u16::MAX))
+            .most(u16::try_from(game.state.unstacked(left).count()).unwrap_or(u16::MAX))
             .part(Part::First);
         let Some(slot) = choices::pick_or_end(game, resolution, player, left, pick)? else {
             break;
@@ -62,7 +62,8 @@ fn surveil<L: Layout>(
     // CR 701.25d: "An ability that triggers whenever a player surveils triggers after the
     // process described in rule 701.25a is complete, even if some or all of those actions
     // were impossible."
-    let graveyard = L::Count::try_from_i64(i64::from(buried.count())).ok_or(Full::here())?;
+    let graveyard = L::Count::try_from_i64(i64::from(game.state.unstacked(buried).count()))
+        .ok_or(Full::here())?;
     game.sink.note(Event::Surveil {
         player,
         top,
