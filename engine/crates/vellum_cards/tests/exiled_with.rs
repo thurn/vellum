@@ -57,11 +57,13 @@ fn mindreaver_counters_a_namesake_of_a_card_it_exiled() {
                 names::FOREST,
                 names::FOREST,
                 names::FOREST,
+                names::FOREST,
+                names::FOREST,
                 names::ISLAND,
                 names::ISLAND,
             ],
         )
-        .hand(P0, &[names::GIANT_GROWTH, names::BALDUVIAN_BEARS])
+        .hand(P0, &[names::GIANT_GROWTH, names::BALDUVIAN_BEARS, names::LLANOWAR_ELVES])
         .library(
             P0,
             &[
@@ -75,6 +77,9 @@ fn mindreaver_counters_a_namesake_of_a_card_it_exiled() {
             ME.casts(names::GIANT_GROWTH),
             ME.targets_player(ME),
             Resolve,
+            Resolve,
+            ME.casts(names::LLANOWAR_ELVES),
+            ME.can_activate(names::MINDREAVER, false),
             Resolve,
             ME.casts(names::BALDUVIAN_BEARS),
             ME.activates(names::MINDREAVER, 1),

@@ -20,8 +20,8 @@ was not found and fixed in the same session. Newest first.
   with the names of the cards exiled with the ability's source. Dark Impostor,
   Patchwork Crawler, The Kenriths' Royal Funeral, Nyla and Ashiok, Nightmare
   Weaver's last ability also exiled without linking. Guard: the test
-  `a_card_that_reads_its_exiled_cards_links_what_it_exiles` and the scenarios
-  beside it.
+  `a_card_that_reads_its_exiled_cards_links_what_it_exiles`, which passes over
+  a card that links any of its exiles, and the scenarios beside it.
 
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
