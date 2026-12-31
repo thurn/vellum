@@ -295,6 +295,8 @@ pub(super) fn settle<L: Layout>(
         Pending::Resolving(_) => {
             if before.top_leaves {
                 s.settle_question();
+                // What the resolution opened stays in its deck.
+                s.forget_attraction_decks();
                 s.give_priority(active);
             } else {
                 s.forget_answers();

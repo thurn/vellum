@@ -267,7 +267,8 @@ impl<L: Layout> State<L> {
     /// Identities are dealt only from the shuffle stream ([`State::rebind_at_random`]). A card
     /// picked at random or a coin flip deals none, and a paused resolution replays them from
     /// its record ([`crate::state::Resolving`], "Random outcomes"), so the card a random pick
-    /// showed stays known.
+    /// showed stays known. An Attraction deck is never dealt anew as a game is played, so a
+    /// card the run opened from one stays known whatever was shuffled.
     pub fn keep_seen(&mut self, run: &State<L>) {
         let random = run.rng.shuffle != self.rng.shuffle;
         for p in self.seated().in_seat_order() {
@@ -276,7 +277,9 @@ impl<L: Layout> State<L> {
                 let (now, then) = (self.object(slot), run.object(slot));
                 if now.zone != crate::state::Zone::Nowhere
                     && now.card == then.card
-                    && (!random || now.incarnation == then.incarnation)
+                    && (!random
+                        || now.incarnation == then.incarnation
+                        || self.in_attraction_deck(slot))
                 {
                     self.knowledge[p.index()].insert(slot);
                 }

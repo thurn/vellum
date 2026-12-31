@@ -13,6 +13,15 @@ was not found and fixed in the same session. Newest first.
   `given_conspire::push` as the others do. Guard: the rules-library scenario "a
   card cast face down during a resolution can be kicked with sticker kicker".
 
+- A spell that opened an Attraction and then asked a question, as
+  `Command Performance` does when it places a sticker, broke the invariant "a
+  known card in an Attraction deck". The paused resolution keeps what it showed
+  known in the committed state, where the opened card is still in the deck. That
+  card now stays known while the resolution is paused, and determinization keeps
+  it in place, so every dealt state reaches the same question. Guard: the test
+  `a_question_after_an_opening_keeps_the_opened_attraction_known`. No type stops
+  the class: a paused state holds what was seen apart from where the card is.
+
 - A game with an Attraction deck whose save no longer replayed was rebuilt from
   the board as a turn began, although that board holds neither the printing of
   an opened Attraction, nor the junkyard, nor the order of the deck. The rebuilt
@@ -117,7 +126,6 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
-
 - `Jester's Mask` and `Head Games` left their target's library unshuffled when
   that player's hand was empty, so a known top card stayed on top. A search of a
   named player's zones stopped before the search and the shuffle when the number
@@ -126,7 +134,6 @@ was not found and fixed in the same session. Newest first.
   `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
   Guard: `Jester's Mask`'s scenario with an empty hand, in which
   `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
-
 - With three or more players, a cascade into Spoils of War, whose text defines
   X, offered an X that took the spell's mana value past cascade's limit when the
   opponents' graveyards differed. The limit was applied to the smallest X as the
