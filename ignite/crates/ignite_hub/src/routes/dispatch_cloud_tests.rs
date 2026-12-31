@@ -413,7 +413,7 @@ fn a_tiers_routine_is_stored_for_the_launcher_alone() {
 }
 
 /// `ignite fleet cloud launch <ticket>`'s request from `actor`.
-fn manual_launch(
+pub(super) fn manual_launch(
     conn: &mut Connection,
     actor: &str,
     ticket: &TicketId,

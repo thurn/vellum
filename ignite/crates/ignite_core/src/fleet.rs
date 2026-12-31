@@ -35,6 +35,11 @@ pub struct FleetSettings {
     /// by older fleet clients. Their writes leave the queues in place.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub queues: Option<BTreeMap<String, EpicQueue>>,
+    /// From provider to the label it is reserved for: it takes only tickets that have the label
+    /// or inherit it from an ancestor. Omitted by older fleet clients. Their writes leave the
+    /// reservations in place.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reservations: Option<BTreeMap<String, String>>,
 }
 
 /// Whether dispatch starts cloud sessions, and how many may be open at once. A session is open
@@ -63,6 +68,9 @@ impl Default for CloudPolicy {
         }
     }
 }
+
+/// The word that ends a provider's reservation where a label is expected.
+pub const NO_RESERVATION: &str = "none";
 
 /// The most cloud sessions the policy may allow at once.
 pub const MAX_CLOUD_SESSIONS: u32 = 100;
@@ -422,6 +430,22 @@ impl FleetSettings {
         self.cloud.unwrap_or_default()
     }
 
+    /// The label `provider` is reserved for, if it is reserved.
+    pub fn reservation(&self, provider: &str) -> Option<&str> {
+        self.reservations.as_ref()?.get(provider).map(String::as_str)
+    }
+
+    /// Reserves `provider` for `label`, or ends its reservation when `label` is
+    /// [`NO_RESERVATION`].
+    pub fn reserve(&mut self, provider: &str, label: &str) {
+        let reservations = self.reservations.get_or_insert_default();
+        if label == NO_RESERVATION {
+            reservations.remove(provider);
+        } else {
+            reservations.insert(provider.to_owned(), label.to_owned());
+        }
+    }
+
     /// Whether hub upkeep freezes ordinary landings when `master` falls behind `staging`.
     /// Defaults to true when not stored.
     pub fn freeze_landings(&self) -> bool {
@@ -494,6 +518,13 @@ impl FleetSettings {
                 source.label()
             ));
         }
+        for (name, label) in self.reservations.iter().flatten() {
+            if label.is_empty() || label == NO_RESERVATION || label.contains(char::is_whitespace) {
+                return Err(format!(
+                    "provider {name}: a reservation needs a label without spaces"
+                ));
+            }
+        }
         let mut placed = BTreeSet::new();
         for (name, queue) in self.queues.iter().flatten() {
             queue.validate(name)?;
@@ -523,161 +554,6 @@ impl FleetSettings {
             ));
         }
         Ok(())
-    }
-}
-
-/// Adds the changes to the General pool's weight and the sources' allocations to `changes`.
-fn allocation_changes(before: &FleetSettings, after: &FleetSettings, changes: &mut Vec<String>) {
-    let default = Allocations::default();
-    let old = before.allocations.as_ref().unwrap_or(&default);
-    let new = after.allocations.as_ref().unwrap_or(&default);
-    let describe =
-        |weight: Option<u32>| weight.map_or_else(|| "inherited".to_owned(), |n| n.to_string());
-    if old.general != new.general {
-        let weight =
-            |general: Option<u32>| general.unwrap_or(crate::shares::DEFAULT_GENERAL_ALLOCATION);
-        changes.push(format!(
-            "general pool weight {} -> {}",
-            weight(old.general),
-            weight(new.general)
-        ));
-    }
-    for source in Source::ALL {
-        if old.sources.get(&source) != new.sources.get(&source) {
-            changes.push(format!(
-                "{} allocation {}",
-                source.label(),
-                describe(new.sources.get(&source).copied())
-            ));
-        }
-    }
-}
-
-/// Adds the changes to the epic queues to `changes`.
-fn queue_changes(before: &FleetSettings, after: &FleetSettings, changes: &mut Vec<String>) {
-    let none = BTreeMap::new();
-    let old = before.queues.as_ref().unwrap_or(&none);
-    for (name, queue) in after.queues.iter().flatten() {
-        if old.get(name) != Some(queue) {
-            changes.push(format!("queue {name}: {}", queue.describe()));
-        }
-    }
-}
-
-/// One machine's entry in a fleet change log line.
-fn machine_change(name: &str, previous: &MachineSetting, setting: &MachineSetting) -> String {
-    let mut change = format!("machine {name}: {}", setting.state);
-    if let Some(until) = setting.state_until {
-        let _ = write!(change, " until {until}");
-    }
-    crate::shutdown::describe_change(previous.shutdown, setting.shutdown, &mut change);
-    if previous.part_time != setting.part_time {
-        let state = if setting.part_time { "on" } else { "off" };
-        let _ = write!(change, ", part-time {state}");
-    }
-    let trees = &setting.trees;
-    if previous.trees.trees_root != trees.trees_root {
-        let _ = write!(
-            change,
-            ", trees root {}",
-            trees.trees_root.as_deref().unwrap_or("repository default")
-        );
-    }
-    if previous.trees.tree_space_gb != trees.tree_space_gb {
-        let _ = write!(
-            change,
-            ", tree space {}",
-            trees
-                .tree_space_gb
-                .map_or_else(|| "unset".to_owned(), |space| space.to_string())
-        );
-    }
-    if previous.trees.tree_ceiling_gb != trees.tree_ceiling_gb {
-        let _ = write!(change, ", tree ceiling {} GB", trees.tree_ceiling_gb);
-    }
-    if previous.speed != setting.speed {
-        match setting.speed {
-            Some(speed) => {
-                let _ = write!(change, ", speed {speed}");
-            }
-            None => change.push_str(", speed measured"),
-        }
-    }
-    change
-}
-
-/// One line describing the entries changed in a fleet settings write.
-pub fn summary(before: &FleetSettings, after: &FleetSettings) -> String {
-    let mut changes = Vec::new();
-    for name in before
-        .machines
-        .keys()
-        .chain(after.machines.keys())
-        .collect::<BTreeSet<_>>()
-    {
-        match after.machines.get(name) {
-            Some(setting) if before.machines.get(name) != Some(setting) => {
-                changes.push(machine_change(name, &before.machine(name), setting));
-            }
-            None => changes.push(format!("machine {name}: defaults restored")),
-            Some(_) => {}
-        }
-    }
-    for name in before
-        .providers
-        .keys()
-        .chain(after.providers.keys())
-        .collect::<BTreeSet<_>>()
-    {
-        match after.providers.get(name) {
-            Some(setting) if before.providers.get(name) != Some(setting) => {
-                let cloud = setting.cloud_sessions.map_or_else(String::new, |most| {
-                    format!(", at most {most} cloud sessions")
-                });
-                changes.push(format!(
-                    "provider {name}: {}, share {}, {}{cloud}",
-                    setting.state(),
-                    setting.share,
-                    setting.usage_policy()
-                ));
-            }
-            None => changes.push(format!("provider {name}: defaults restored")),
-            Some(_) => {}
-        }
-    }
-    allocation_changes(before, after, &mut changes);
-    queue_changes(before, after, &mut changes);
-    if before.cloud() != after.cloud() {
-        let cloud = after.cloud();
-        let state = if cloud.enabled { "on" } else { "off" };
-        // `enabled` governs Claude sessions only, so the summary says that Codex sessions go on
-        // starting when the cloud is switched off: on 2026-12-08 "cloud: off" left four Codex
-        // sessions starting through a fleet-wide pause.
-        let codex = if cloud.codex_sessions > 0 || before.cloud().codex_sessions > 0 {
-            format!(
-                ", Codex keeps {} open whether the cloud is on or off",
-                cloud.codex_sessions
-            )
-        } else {
-            String::new()
-        };
-        changes.push(format!(
-            "cloud: {state}, at most {} sessions{codex}",
-            cloud.max_sessions
-        ));
-    }
-    if before.freeze_landings() != after.freeze_landings() {
-        let state = if after.freeze_landings() {
-            "enabled"
-        } else {
-            "disabled"
-        };
-        changes.push(format!("automatic landings freeze: {state}"));
-    }
-    if changes.is_empty() {
-        "No fleet settings changed".to_owned()
-    } else {
-        changes.join(" | ")
     }
 }
 
@@ -778,6 +654,10 @@ pub struct ProviderSample {
     pub resets_at: Option<String>,
     pub note: Option<String>,
 }
+
+#[path = "fleet_summary.rs"]
+mod change_summary;
+pub use change_summary::summary;
 
 #[cfg(test)]
 #[path = "fleet_tests.rs"]

@@ -257,6 +257,24 @@ pub(super) fn landers(conn: &Connection, heard: &HashSet<String>) -> Result<Hash
         .collect())
 }
 
+/// The providers that `reservations` (from provider to label) keep from `ticket`, each with
+/// its label: those reserved for a label that the ticket neither has nor inherits.
+pub(in crate::routes::dispatch) fn reserved_against(
+    conn: &Connection,
+    ticket: &str,
+    reservations: &BTreeMap<String, String>,
+) -> Result<Vec<(String, String)>> {
+    if reservations.is_empty() {
+        return Ok(Vec::new());
+    }
+    let labels = pins::lineage_labels(conn, ticket)?;
+    Ok(reservations
+        .iter()
+        .filter(|(_, label)| !labels.contains(*label))
+        .map(|(provider, label)| (provider.clone(), label.clone()))
+        .collect())
+}
+
 /// Adds the `tier:` and `effort:` labels `ticket` inherits from its nearest ancestor with one,
 /// for each kind it has no label of its own. Every check of a ready ticket's tier (which worker
 /// runs its model, which provider's table has it) then reads the tier the worker will use.

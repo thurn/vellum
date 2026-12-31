@@ -12608,6 +12608,25 @@ the previous ticket if its provider remains eligible. Older daemons that offer
 particular idle workers can still receive reservations when their providers are
 on with a positive share and clear of applicable usage holds.
 
+### Reserving a provider for a label
+
+`ignite fleet provider <name> --reserve-for <label>` reserves a provider: it then
+takes only tickets that have the label or inherit it from an ancestor.
+`--reserve-for none` ends the reservation. `ignite fleet` and the Fleet page show
+it, and an older client that writes the fleet settings leaves it in place.
+
+A reservation excludes the provider from every other ticket, in the mix, in
+cloud launches, including manual ones, as a fallback provider, and when the
+ticket would go back to the session that held it. It does not stop work that the
+provider already holds. It is stronger than a ticket's `provider:` label: such a
+ticket waits, and `ignite ticket show` says, for example, "claude-b is reserved
+for sprint:proven". The release train's bypass of inherited pins leaves it in
+place.
+
+A regression gets the reservation labels that its culprit has or inherits, both
+when it is filed with a culprit and when a later search finds one, so that the
+reserved provider can take the repair. Other providers can take it too.
+
 ### Usage and failover
 
 Every machine uses one shared plan per provider. The hub keeps the newest sample

@@ -722,3 +722,28 @@ fn an_exclusion_owner_preserves_ticket_level_pins() {
     let wrong_provider = ask_room(&mut conn, "m-1", Os::Macos, &["claude"], at(1.0));
     assert!(wrong_provider["ticket"].is_null(), "{wrong_provider}");
 }
+
+#[test]
+fn the_release_train_bypass_drops_an_inherited_pin_but_not_a_reservation() {
+    let mut conn = open();
+    register(&mut conn);
+    enable_providers(&mut conn, &["claude", "codex"]);
+    let mut settings = hub::fleet_settings::settings(&conn).unwrap();
+    settings.reserve("claude", "sprint:proven");
+    hub::fleet_settings::put(&mut conn, settings.version, settings, "operator", start()).unwrap();
+    let (epic, children) = file_under(&mut conn, Parent::Epic(Some(2)), &[("Owner", &[], &[])]);
+    conn.execute(
+        "UPDATE tickets SET labels = ?2 WHERE id = ?1",
+        rusqlite::params![
+            epic.unwrap().as_str(),
+            json!(["provider:gemini"]).to_string()
+        ],
+    )
+    .unwrap();
+    exclusion_conflict(&conn, &children[0]);
+
+    let reserved = ask_room(&mut conn, "m-1", Os::Macos, &["claude"], at(1.0));
+    assert!(reserved["ticket"].is_null(), "{reserved}");
+    let codex = ask_room(&mut conn, "m-1", Os::Macos, &["codex"], at(2.0));
+    assert_eq!(codex["ticket"], children[0].as_str(), "{codex}");
+}

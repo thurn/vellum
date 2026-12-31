@@ -1,20 +1,39 @@
 //! Only the outstanding platform-specific failures constrain dispatch. Verification still
 //! needs the platform of each check, even when the group can go to more than one OS.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
 
 use ignite_core::config::Os;
+use ignite_core::ids::TicketId;
 use ignite_core::protocol::hub::RegressionReport;
 use ignite_core::protocol::tickets::{Operation, Status, Ticket, TicketFields};
 use ignite_store::Result;
-use ignite_store::hub::{fleet, tickets, tips};
+use ignite_store::hub::{fleet, fleet_settings, pins, tickets, tips};
 
 use super::CULPRIT_CHECK_KEY;
 use crate::routes::dispatch::finding_routes;
 use crate::upkeep::culprit_affinity;
+
+/// The labels that providers are reserved for and that `culprit` has or inherits. Its repair
+/// gets them, so that those providers can take it too.
+pub(super) fn reservation_labels(
+    conn: &Connection,
+    culprit: Option<&TicketId>,
+) -> Result<Vec<String>> {
+    let reservations = fleet_settings::settings(conn)?.reservations;
+    let (Some(culprit), Some(reservations)) = (culprit, reservations) else {
+        return Ok(Vec::new());
+    };
+    let labels = pins::lineage_labels(conn, culprit.as_str())?;
+    let shared: BTreeSet<String> = reservations
+        .into_values()
+        .filter(|label| labels.contains(label))
+        .collect();
+    Ok(shared.into_iter().collect())
+}
 
 /// The last requirement Ignite chose. A different requirement is an explicit host override.
 pub(super) const AUTO_OS: &str = "ignite_regression_os";

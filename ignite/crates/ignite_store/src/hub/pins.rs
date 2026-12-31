@@ -67,6 +67,16 @@ pub fn model_labels(conn: &Connection, ticket: &str) -> Result<ModelLabels> {
     Ok(found)
 }
 
+/// The labels of the ticket and of all its ancestors.
+pub fn lineage_labels(conn: &Connection, ticket: &str) -> Result<HashSet<String>> {
+    let mut found = HashSet::new();
+    walk(conn, ticket, |_, labels| {
+        found.extend(labels);
+        false
+    })?;
+    Ok(found)
+}
+
 /// Visits labels from the ticket and then from its ancestors, nearest first.
 /// The first argument to `visit` marks the ticket itself. The walk stops when `visit` returns
 /// true, the chain ends, or a ticket is visited twice.

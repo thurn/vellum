@@ -1,3 +1,4 @@
+use ignite_core::fleet::CloudPolicy;
 use super::*;
 use clap::Parser;
 
@@ -149,6 +150,7 @@ fn a_conflict_reapplies_only_the_requested_fields_to_the_current_version() {
         fallback: None,
         monthly_dollars: None,
         cloud_sessions: None,
+        reserve_for: None,
     };
     let mut current = FleetSettings {
         version: 2,

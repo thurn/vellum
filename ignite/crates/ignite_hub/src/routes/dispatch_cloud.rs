@@ -281,6 +281,13 @@ pub(in crate::routes::dispatch) fn reserve_codex(
     };
     let provider = CloudProvider::Codex.as_str();
     let mut pins = ignite_store::hub::pins::of(conn, ticket.as_str())?;
+    pins.reserved = super::super::queue::pins::reserved_against(
+        conn,
+        ticket.as_str(),
+        &settings.reservations.clone().unwrap_or_default(),
+    )?;
+    let reserved = pins.reserved.iter().map(|(provider, _)| provider.clone());
+    pins.excluded.extend(reserved);
     if ignite_store::hub::train::nomination::holding_owner(conn)?.as_ref() == Some(&row.id) {
         let heard = super::super::queue::pins::heard_machines(conn, now)?;
         let routing = Routing::load(conn)?;

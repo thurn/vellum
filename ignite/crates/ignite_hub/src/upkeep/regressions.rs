@@ -199,7 +199,8 @@ fn file_report(
         (None, None) => {
             let pin = affinity(&tx, report, None, repair_os)?;
             let left = existing.as_ref().map(|(ticket, _)| ticket.as_str());
-            let op = create(report, pin, repair_os, overflow, left);
+            let reserved = routing::reservation_labels(&tx, report.caused_by.as_ref())?;
+            let op = create(report, pin, repair_os, overflow, left, reserved);
             (vec![op], Outcome::Created)
         }
         (None, Some(ticket)) => (
@@ -504,8 +505,12 @@ fn attribution(
             set_meta.insert("tell".to_owned(), json!(n));
         }
     }
-    let (add_labels, remove_labels, unset_meta) =
+    let (mut add_labels, remove_labels, unset_meta) =
         culprit_affinity::update(ticket, pin, &mut set_meta);
+    add_labels.extend(routing::reservation_labels(
+        conn,
+        report.caused_by.as_ref(),
+    )?);
     let set = ((cause_changed || reset) && ticket.title == format!("Regression: {}", report.check))
         .then(|| TicketFields {
             body: Some(details(report)),
@@ -638,6 +643,7 @@ fn create(
     repair_os: Option<Os>,
     overflow: bool,
     left: Option<&str>,
+    reserved: Vec<String>,
 ) -> Operation {
     let mut linked: Vec<String> = report.caused_by.iter().map(ToString::to_string).collect();
     for suspect in &report.suspects {
@@ -653,10 +659,11 @@ fn create(
             kind: Some(EdgeKind::DiscoveredFrom),
         })
         .collect();
-    let labels = vec![
+    let mut labels = vec![
         "regression".to_owned(),
         format!("check:{}", report.check.family()),
     ];
+    labels.extend(reserved);
     let mut metadata = BTreeMap::from([
         (CAUSED_BY_KEY.to_owned(), json!(report.caused_by)),
         (routing::AUTO_OS.to_owned(), json!(repair_os)),

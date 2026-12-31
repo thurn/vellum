@@ -12,9 +12,12 @@
 //! A machine's state does not matter here: a machine that is off or `checks-only` for an hour
 //! will take tickets again, so a ticket that only it can take is placeable.
 
+use std::fmt::Write as _;
+
 use crate::config::Os;
 use crate::dispatch::{self, CloudFitRefusal, ReadyTicket};
 use crate::needs::Capability;
+use crate::pins::Pins;
 
 /// The operating systems Ignite runs on, in the order reasons name them.
 const SYSTEMS: [Os; 3] = [Os::Macos, Os::Linux, Os::Windows];
@@ -65,6 +68,13 @@ pub fn unplaceable(
     source: impl Fn(&str) -> String,
     fleet: &Fleet<'_>,
 ) -> Option<String> {
+    // Before the machines: one that lists no providers would otherwise pass for one that runs
+    // the pinned provider's workers.
+    if let Some(provider) = &ticket.pins.provider
+        && let Some(label) = ticket.pins.reservation(provider)
+    {
+        return Some(format!("{provider} is reserved for {label}"));
+    }
     let admitted: Vec<&DeclaredMachine<'_>> = fleet
         .machines
         .iter()
@@ -144,6 +154,23 @@ fn system_conflict(ticket: &ReadyTicket, source: &impl Fn(&str) -> String) -> Op
     ))
 }
 
+/// The reason when the ticket excludes all of `providers`, naming those that are reserved.
+fn all_excluded(pins: &Pins, providers: &[impl AsRef<str>]) -> String {
+    let reserved: Vec<String> = providers
+        .iter()
+        .map(AsRef::as_ref)
+        .filter_map(|name| {
+            pins.reservation(name)
+                .map(|label| format!("{name} is reserved for {label}"))
+        })
+        .collect();
+    let mut reason = "the ticket excludes every available provider".to_owned();
+    if !reserved.is_empty() {
+        let _ = write!(reason, " ({})", reserved.join(", "));
+    }
+    reason
+}
+
 /// What keeps `machine` from taking the ticket, or `None` when nothing does.
 fn machine_refusal(
     ticket: &ReadyTicket,
@@ -170,7 +197,7 @@ fn machine_refusal(
             .iter()
             .all(|provider| ticket.pins.excludes_provider(provider))
     {
-        return Some("the ticket excludes every available provider".to_owned());
+        return Some(all_excluded(&ticket.pins, &machine.providers));
     }
     if let Some(provider) = &ticket.pins.provider
         && !machine.providers.is_empty()
@@ -198,7 +225,7 @@ fn cloud_refusal(
             .iter()
             .all(|provider| ticket.pins.excludes_provider(provider))
     {
-        return Some("the ticket excludes every available provider".to_owned());
+        return Some(all_excluded(&ticket.pins, cloud.providers));
     }
     if let Some(provider) = &ticket.pins.provider
         && !cloud

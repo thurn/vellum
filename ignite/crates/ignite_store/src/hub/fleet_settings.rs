@@ -451,6 +451,9 @@ fn write(
     if proposed.queues.is_none() {
         proposed.queues.clone_from(&before.queues);
     }
+    if proposed.reservations.is_none() {
+        proposed.reservations.clone_from(&before.reservations);
+    }
     if proposed.cloud.is_none() {
         proposed.cloud = before.cloud;
     }

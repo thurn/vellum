@@ -47,6 +47,9 @@ pub struct Pins {
     pub provider: Option<String>,
     /// Explicit exclusions accumulate across the ticket and its ancestors.
     pub excluded: Vec<String>,
+    /// The providers in `excluded` because they are reserved for a label that the ticket
+    /// neither has nor inherits, each with that label.
+    pub reserved: Vec<(String, String)>,
     /// A refusal applies only to this ticket. Children do not inherit it.
     pub refused: Vec<String>,
     /// Cloud accounts whose container refused the ticket's calibration more than once and is
@@ -77,6 +80,14 @@ impl Pins {
         self.excluded
             .iter()
             .any(|name| name.eq_ignore_ascii_case(provider))
+    }
+
+    /// The label `provider` is reserved for, when that is why the ticket excludes it.
+    pub fn reservation(&self, provider: &str) -> Option<&str> {
+        self.reserved
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(provider))
+            .map(|(_, label)| label.as_str())
     }
 
     pub fn admits_provider(&self, provider: &str) -> bool {

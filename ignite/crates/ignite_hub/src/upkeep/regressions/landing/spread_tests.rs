@@ -177,3 +177,50 @@ fn a_regression_with_no_queued_search_only_tests_the_named_landing() {
     assert_eq!(comments(&conn, &two).len(), before);
     assert_eq!(next(&conn, UPKEEP.machine, now).unwrap(), None);
 }
+
+/// A repair gets the reservation labels that its culprit inherits, whether the culprit is
+/// known when the regression is filed or a later search finds it.
+#[test]
+fn a_regression_gets_its_culprits_reservation_label() {
+    for found_later in [false, true] {
+        let now = start().now();
+        let mut conn = hub::open_in_memory().unwrap();
+        let mut settings = hub::fleet_settings::settings(&conn).unwrap();
+        settings.reserve("claude", "sprint:proven");
+        hub::fleet_settings::put(&mut conn, settings.version, settings, "operator", now).unwrap();
+        let epic = apply(
+            &mut conn,
+            vec![create("Sprint", TicketType::Epic, None, &[])],
+            now,
+        )
+        .remove(0);
+        let culprit = apply(
+            &mut conn,
+            vec![create("Payers", TicketType::Task, Some(&epic), &[])],
+            now,
+        )
+        .remove(0);
+        conn.execute(
+            "UPDATE tickets SET labels = '[\"sprint:proven\"]' WHERE id = ?1",
+            [&epic],
+        )
+        .unwrap();
+        let culprit = TicketId::new(&culprit).unwrap();
+
+        let id = if found_later {
+            let id = file(&mut conn, UPKEEP, &baseline("demo:check", "1111"), now).unwrap();
+            let pending = next(&conn, UPKEEP.machine, now).unwrap().unwrap();
+            name(&mut conn, pending, &culprit, "1111", now);
+            id
+        } else {
+            let mut report = baseline("demo:check", "1111").report;
+            report.caused_by = Some(culprit);
+            crate::upkeep::regressions::file(&mut conn, UPKEEP, &report, now)
+                .unwrap()
+                .0
+        };
+
+        let labels = tickets::load(&conn, &id).unwrap().unwrap().labels;
+        assert!(labels.contains(&"sprint:proven".to_owned()), "{labels:?}");
+    }
+}

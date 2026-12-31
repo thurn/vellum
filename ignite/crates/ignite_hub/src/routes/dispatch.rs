@@ -779,6 +779,10 @@ mod emergency_tests;
 mod cloud_tests;
 
 #[cfg(test)]
+#[path = "dispatch_reservation_tests.rs"]
+mod reservation_tests;
+
+#[cfg(test)]
 #[path = "dispatch_pins_tests.rs"]
 mod pins_tests;
 

@@ -8,14 +8,13 @@ use clap::{Subcommand, ValueEnum};
 use serde_json::{Value, json};
 
 use ignite_core::fleet::{
-    CloudPolicy, FleetSettings, FleetUpdate, FleetView, MachineState, ProviderSample,
+    FleetSettings, FleetUpdate, FleetView, MachineState, ProviderSample,
     SESSION_STATE_HOURS, TreeSpace, summary,
 };
 use ignite_core::machine_speed::Speed;
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::cloud::{
-    CloudManualLaunched, CloudProvider, CloudStatus, MANUAL_LAUNCH_ROUTE, MISROUTE_DAYS,
-    format_holding_sessions, session_url,
+    CloudManualLaunched, CloudProvider, MANUAL_LAUNCH_ROUTE, format_holding_sessions,
 };
 use ignite_core::shares::{DEFAULT_GENERAL_ALLOCATION, Source};
 use ignite_core::time::Timestamp;
@@ -106,6 +105,10 @@ pub enum FleetCommand {
         /// `claude` has `ignite fleet cloud --max-sessions` instead.
         #[arg(long)]
         cloud_sessions: Option<u32>,
+        /// Take only tickets that have this label or inherit it from an ancestor, even when no
+        /// other provider can take the rest. `none` ends the reservation.
+        #[arg(long, value_name = "LABEL")]
+        reserve_for: Option<String>,
     },
     /// Show or set the General pool's weight, the share of workers for tickets under no epic
     /// relative to the epics' weights.
@@ -273,6 +276,7 @@ impl FleetCommand {
                 fallback,
                 monthly_dollars,
                 cloud_sessions,
+                reserve_for,
             } => {
                 let edit = ProviderEdit {
                     on: *on,
@@ -286,6 +290,9 @@ impl FleetCommand {
                     cloud_sessions: *cloud_sessions,
                 };
                 edit.apply(settings, name);
+                if let Some(label) = reserve_for {
+                    settings.reserve(name, label);
+                }
             }
             Self::Pool { general, source } => apply_pool(settings, *general, source),
             Self::Cloud {
@@ -621,15 +628,19 @@ fn render(view: &FleetView) -> String {
         .keys()
         .chain(view.usage.iter().map(|sample| &sample.provider))
         .chain(view.holds.keys())
+        .chain(view.settings.reservations.iter().flatten().map(|(n, _)| n))
         .collect();
     for name in providers {
         let setting = view.settings.provider(name);
         let _ = writeln!(
             text,
-            "  provider {name}: {}, share {}, {}",
+            "  provider {name}: {}, share {}, {}{}",
             setting.state(),
             setting.share,
             setting.usage_policy(),
+            view.settings
+                .reservation(name)
+                .map_or_else(String::new, |label| format!(", reserved for {label}")),
         );
         for sample in view.usage.iter().filter(|sample| &sample.provider == name) {
             text.push_str(&sample_line(sample));
@@ -736,76 +747,9 @@ fn pool_line(settings: &FleetSettings) -> String {
     text
 }
 
-fn cloud_lines(text: &mut String, policy: CloudPolicy, status: &CloudStatus) {
-    let state = if policy.enabled { "on" } else { "off" };
-    let counted = |provider, limit| {
-        let (working, starting) = status.counts(provider);
-        format!("{working} working, {starting} starting, limit {limit}")
-    };
-    // With one account, or a hub that reports no limits, every Claude session is `claude`'s.
-    let claude = if status.accounts.is_empty() {
-        counted(CloudProvider::Claude, policy.max_sessions)
-    } else {
-        let accounts = status.accounts.iter().map(|(account, limit)| {
-            let (working, starting) = status.account_counts(account);
-            let limit = limit.map_or_else(String::new, |limit| format!(", limit {limit}"));
-            format!("{account} {working} working, {starting} starting{limit}")
-        });
-        accounts.collect::<Vec<_>>().join("; ")
-    };
-    let _ = writeln!(
-        text,
-        "  cloud: {state}, {claude}; codex: {}",
-        counted(CloudProvider::Codex, policy.codex_sessions)
-    );
-    for session in &status.sessions {
-        let _ = write!(text, "    {} since {}", session.ticket, session.since);
-        if let Some(id) = &session.session {
-            let _ = write!(text, ", {}", session_url(id));
-        } else {
-            text.push_str(if session.is_working() {
-                ", preparing its checkout"
-            } else {
-                ", starting"
-            });
-            if let Some(step) = &session.progress_verb {
-                let _ = write!(text, " ({step})");
-            }
-        }
-        if let Some(account) = &session.account
-            && !status.accounts.is_empty()
-        {
-            let _ = write!(text, ", account {account}");
-        }
-        if let Some(at) = session.last_post {
-            let _ = write!(text, ", last post {at}");
-        }
-        text.push('\n');
-    }
-    for (index, launch) in status.waiting.iter().enumerate() {
-        let _ = writeln!(
-            text,
-            "    waiting #{}: {} ({}) since {}",
-            index + 1,
-            launch.ticket,
-            launch.provider.as_str(),
-            launch.since
-        );
-    }
-    if let Some((at, reason)) = &status.refusal {
-        let _ = writeln!(text, "    Latest refusal: {reason} ({at})");
-    }
-    let misroutes = status.misroutes;
-    let rate = misroutes.per_hundred().map_or_else(
-        || "no claims".to_owned(),
-        |rate| format!("{rate:.0} per 100 claims"),
-    );
-    let _ = writeln!(
-        text,
-        "    Misroutes over {MISROUTE_DAYS} days: {} of {} claims released with --needs ({rate})",
-        misroutes.releases, misroutes.claims
-    );
-}
+#[path = "fleet_cloud_lines.rs"]
+mod cloud_lines;
+use cloud_lines::cloud_lines;
 
 #[cfg(test)]
 #[path = "fleet_settings_tests.rs"]

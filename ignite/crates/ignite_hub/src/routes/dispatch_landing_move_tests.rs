@@ -188,6 +188,16 @@ fn a_machine_without_a_free_build_slot_is_passed_over() {
 }
 
 #[test]
+fn a_machine_whose_provider_is_reserved_from_the_ticket_is_passed_over() {
+    let mut conn = fleet(["1.0", "0.79", "0.13"], at(1.0));
+    let id = claimed(&mut conn, "m-3", &[]);
+    let mut settings = hub::fleet_settings::settings(&conn).unwrap();
+    settings.reserve("claude", "sprint:proven");
+    hub::fleet_settings::put(&mut conn, settings.version, settings, "operator", at(2.0)).unwrap();
+    assert!(jarvis_reason(&mut conn, &id, at(3.0)).starts_with("offers no provider"));
+}
+
+#[test]
 fn a_machine_without_a_provider_for_the_tier_is_passed_over() {
     let mut conn = fleet(["1.0", "0.79", "0.13"], at(1.0));
     let id = claimed(&mut conn, "m-3", &["tier:high"]);

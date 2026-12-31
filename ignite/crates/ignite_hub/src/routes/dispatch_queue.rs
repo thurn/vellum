@@ -17,7 +17,7 @@
 //! machine's hand-offs are paused only a ticket that holds `master` back is offered, and nothing
 //! while every machine's are (see `dispatch_held.rs`).
 
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
 use rusqlite::Connection;
@@ -394,6 +394,8 @@ pub(super) struct Snapshot {
     /// Reserved tickets and the session each waits for.
     reserved: HashMap<String, String>,
     requirements: Requirements,
+    /// The fleet settings' reservations, from provider to label.
+    reservations: BTreeMap<String, String>,
     tip_blockers: HashSet<String>,
     /// The ticket the active train waits for to resolve a conflicting exclusion.
     exclusion_owner: Option<TicketId>,
@@ -427,6 +429,7 @@ impl Snapshot {
             top_epic_weight: held::top_epic_weight(conn, &queued)?,
             queued,
             allocations: settings.allocations.unwrap_or_default(),
+            reservations: settings.reservations.unwrap_or_default(),
             reserved,
             requirements: Requirements::load(conn)?,
             tip_blockers: held::tip_blockers(conn)?,
@@ -465,9 +468,13 @@ impl Snapshot {
                 }
             }
         }
+        let reserved = pins::reserved_against(conn, ticket.id.as_str(), &self.reservations)?;
+        excluded.extend(reserved.iter().map(|(provider, _)| provider.clone()));
         let bypass = (self.exclusion_owner.as_ref() == Some(&ticket.id))
             .then_some((&self.requirements.routing, asker));
-        pins::effective(conn, ticket, &self.heard, now, &excluded, bypass)
+        let mut pins = pins::effective(conn, ticket, &self.heard, now, &excluded, bypass)?;
+        pins.reserved = reserved;
+        Ok(pins)
     }
 
     /// Builds a [`Budget`] for `free`, reserving one build slot when `master` is held back by a

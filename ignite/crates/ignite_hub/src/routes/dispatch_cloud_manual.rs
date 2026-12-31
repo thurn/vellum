@@ -227,6 +227,9 @@ pub(super) fn ready_refusal(
     {
         return Some(format!("{ticket} is pinned to machine {pin}"));
     }
+    if let Some(label) = ready.pins.reservation(provider) {
+        return Some(format!("{provider} is reserved for {label}"));
+    }
     if ready.pins.excludes_provider(provider) {
         return Some(format!("{ticket} excludes provider {provider}"));
     }

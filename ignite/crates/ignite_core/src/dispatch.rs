@@ -242,7 +242,9 @@ impl ReadyTicket {
             && self.saved_files.is_empty()
             && self.pins.machine.is_none()
             && self.pins.provider.is_none()
-            && self.pins.excluded.is_empty()
+            // A reservation is fleet policy, not a choice about this ticket, so it alone does
+            // not end slicing. `adjacent_in_slice` keeps a bundle's reservations alike.
+            && self.pins.excluded.len() == self.pins.reserved.len()
             && self.pins.refused.is_empty()
             && self.id.parent().is_some()
             && !self.explicit_families
@@ -273,6 +275,7 @@ impl ReadyTicket {
             && other.allocation > 0
             && other.expected_cores <= self.expected_cores
             && self.families == other.families
+            && self.pins.reserved == other.pins.reserved
             && other
                 .needs
                 .iter()

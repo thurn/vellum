@@ -35,6 +35,7 @@ pub(super) fn section(
         // Their blocks hold the only controls for the cloud policy's session caps.
         names.extend([CloudProvider::Claude, CloudProvider::Codex].map(|p| p.as_str().to_owned()));
     }
+    names.extend(view.settings.reservations.iter().flatten().map(|(n, _)| n.clone()));
     for machine in machines {
         let apps: Vec<String> = serde_json::from_str(&machine.cli_apps)
             .map_err(|error| ReadError(error.to_string()))?;
@@ -70,11 +71,14 @@ pub(super) fn section(
             let workers = format!("{running} of {} by share", decimal(total_workers * fraction));
             let cap = fleet_cloud::session_cap(name, view, editable);
             let controls = settings_fields(name, setting, &share, workers, cap, editable);
+            let reserved = view.settings.reservation(name).map_or_else(String::new, |label| {
+                c::meta(&[("Reserved for".to_owned(), esc(label))])
+            });
             let holds = hold_rows(name, setting, view, &providers);
             let usage = usage_rows(name, setting, &view.usage);
             let probes = probe_rows(name, &view.machines);
             format!(
-                r#"<div class="c-fleet-provider" data-fleet-provider="{name}"><h3 class="c-fleet-provider-title">{name}</h3>{controls}{holds}{usage}{probes}</div>"#,
+                r#"<div class="c-fleet-provider" data-fleet-provider="{name}"><h3 class="c-fleet-provider-title">{name}</h3>{controls}{reserved}{holds}{usage}{probes}</div>"#,
                 name = esc(name)
             )
         }))

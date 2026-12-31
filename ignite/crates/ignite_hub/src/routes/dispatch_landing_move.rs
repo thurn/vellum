@@ -145,6 +145,13 @@ fn target(
     let reports = capacity::latest(conn, now)?;
     let holds = provider_usage::held(conn, &settings, now)?;
     let tier = dispatch::label(&ticket.labels, "tier:");
+    // A peer whose only usable providers are reserved from the ticket could not claim it.
+    let mut reserved = Pins::default();
+    let reservations = settings.reservations.clone().unwrap_or_default();
+    reserved.excluded = super::queue::pins::reserved_against(conn, ticket.id.as_str(), &reservations)?
+        .into_iter()
+        .map(|(provider, _)| provider)
+        .collect();
     let machines = fleet::machines(conn)?;
     let here = machines
         .iter()
@@ -176,7 +183,7 @@ fn target(
             } else if report.build_space.is_none_or(|space| space.free == 0) {
                 Some("has no free build slot".to_owned())
             } else {
-                mix::choose(&loads, &offers, tier, &Pins::default())
+                mix::choose(&loads, &offers, tier, &reserved)
                     .err()
                     .map(|why| format!("offers no provider for the ticket ({why})"))
             }
