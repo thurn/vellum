@@ -167,4 +167,7 @@ const fn lasts_with(
         || (object.is_some()
             && of_an_ability
             && trigger_checks::while_source(trigger))
+        // "When this creature leaves the battlefield this turn, sacrifice that creature": it
+        // watches its own source, and what it carries is for the effect.
+        || (object.is_some() && trigger_checks::leaves_this_turn(trigger))
 }

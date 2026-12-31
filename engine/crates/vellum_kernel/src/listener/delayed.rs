@@ -28,8 +28,10 @@ pub(super) fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<Event
         EventKind::Untapped | EventKind::ControlChanged if trigger.waits_on_its_source() => {
             Ok(None)
         }
+        // "When this creature leaves the battlefield this turn" too, which ends with the turn
+        // (see CR 603.7b).
         EventKind::Leaves
-            if once
+            if (once || matches!(trigger.until, Some(vellum_card::Duration::EndOfTurn)))
                 && trigger.event == TriggerEvent::Leaves
                 && matches!(trigger.subject, Subject::This) =>
         {
