@@ -79,6 +79,7 @@ impl Ctx {
         library: Players,
         count: Amount,
     ) -> Vec<String> {
+        let offered = self.may;
         let looks = self.clause(player, ("look", "looks"), |c| {
             format!("at {}", c.top_cards(library, count))
         });
@@ -91,12 +92,25 @@ impl Ctx {
         let puts = self.clause(player, ("put", "puts"), |c| {
             format!("{them} on the bottom of {} library", c.possessive(library))
         });
+        // "You may look at the top card of target opponent's library. If you do, you may put
+        // that card on the bottom": only a player who chose to look is asked.
+        let puts = if offered {
+            format!("if you do, {puts}")
+        } else {
+            puts
+        };
         vec![looks, puts]
     }
 
     /// Exile objects. A combat damage trigger's controller exiles from the damaged player's
     /// library. A group instruction such as "each player exiles" states the actors.
     pub(super) fn exile_clauses(&mut self, objects: Objects) -> Vec<String> {
+        // "Exile all creatures blocked by this creature", where damage is dealt to "each
+        // creature it blocked this combat".
+        if objects == Objects::BlockedEarlierBy(&Objects::This) {
+            self.plural = true;
+            return vec![format!("exile all creatures blocked by {}", self.this)];
+        }
         // "Exile cards equal to its mana value from the top of target player's library."
         let clause = if let Objects::LibraryTop {
             count: Amount::ManaValue(Objects::TriggeredOn),

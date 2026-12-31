@@ -85,6 +85,24 @@
   },
   {
     "oracle": "xmage",
+    "card": "Ancestral Knowledge",
+    "scenario": "generated 10: cast from hand with one creature among the top six cards",
+    "gap": "XMage asks for any number of the ten cards to exile, and the exporter does not send the answer that stops at none, so XMage exiles all ten."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ancestral Knowledge",
+    "scenario": "generated 47: target the source with removal from hand",
+    "gap": "XMage asks for any number of the ten cards to exile, and the exporter does not send the answer that stops at none, so XMage exiles all ten."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ancestral Knowledge",
+    "scenario": "generated 47: target the source with removal from hand",
+    "gap": "Forge's AI, which plays the harness's side, turns down every triggered ability whose first instruction is to shuffle (ShuffleAi.doTriggerNoCost), so the leaves-the-battlefield ability never goes on the stack and the harness stops with 'Resolve with an empty stack at step 15'."
+  },
+  {
+    "oracle": "xmage",
     "card": "Anrakyr the Traveller",
     "scenario": "Anrakyr casts an artifact from a graveyard for its mana value in life",
     "gap": "XMage's class asks which artifact to cast and then whether to pay life for it. The test player takes both answers, but no spell reaches the stack, so the actions after the cast are never reached. Forge plays the scenario."

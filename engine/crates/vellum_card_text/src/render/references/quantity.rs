@@ -53,6 +53,11 @@ impl Ctx {
             Amount::Distinct(Quality::CardType, &Objects::TriggeredOn) if unit == "life" => {
                 format!("1 {unit} for each card type among those cards")
             }
+            // "You gain life equal to the number of creature cards in your graveyard", where
+            // another card says "you gain 1 life for each".
+            Amount::Count(_) if unit == "life" && self.says_number_of() => {
+                format!("{unit} equal to {}", self.amount(amount))
+            }
             Amount::Count(objects) => {
                 format!("1 {unit} for each {}", self.one_of_counted(*objects))
             }
