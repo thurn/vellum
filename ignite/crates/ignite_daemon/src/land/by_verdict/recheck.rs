@@ -528,7 +528,7 @@ fn report_recheck(
                 // `staging` does not compile. A replay that compiles may repair it. One that
                 // does not may land with the errors of `staging`, but with none of its own.
                 Ok(Some(Outcome::Fail)) if at_base.is_some_and(|base| base.build_failed) => {
-                    let filed = at_base.map(report_broken).unwrap_or_default();
+                    let filed = at_base.map_or_default(report_broken);
                     let blamed = result
                         .filter(|v| v.build_failed)
                         .map_or(Blame::Staging, |v| blame(&v.compile_errors, at_base));
