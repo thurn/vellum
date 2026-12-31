@@ -8,6 +8,7 @@
 //! At the beginning of your upkeep, remove a pupa counter from this Aura. If you can't, sacrifice
 //! it, put a +1/+1 counter on enchanted creature, and that creature gains flying.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

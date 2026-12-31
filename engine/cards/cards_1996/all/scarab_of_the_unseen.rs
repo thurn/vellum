@@ -5,6 +5,7 @@
 //! {T}, Sacrifice this artifact: Return all Auras attached to target permanent you own to their
 //! owners' hands. Draw a card at the beginning of the next turn's upkeep.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

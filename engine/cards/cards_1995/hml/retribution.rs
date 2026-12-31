@@ -5,6 +5,7 @@
 //! Choose two target creatures controlled by the same opponent. That player chooses and sacrifices
 //! one of those creatures. Put a -1/-1 counter on the other.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

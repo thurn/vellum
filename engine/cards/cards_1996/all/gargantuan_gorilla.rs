@@ -8,6 +8,7 @@
 //! {T}: This creature deals damage equal to its power to another target creature. That creature
 //! deals damage equal to its power to this creature.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

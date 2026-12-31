@@ -4,6 +4,7 @@
 //!
 //! Green enchantment spells and white enchantment spells cost {2} more to cast.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

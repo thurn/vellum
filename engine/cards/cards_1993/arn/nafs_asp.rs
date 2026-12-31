@@ -5,6 +5,7 @@
 //! Whenever this creature deals damage to a player, that player loses 1 life at the beginning of
 //! their next draw step unless they pay {1} before that draw step.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
