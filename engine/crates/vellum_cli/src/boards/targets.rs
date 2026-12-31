@@ -1,7 +1,7 @@
 //! Boards that choose targets, and the arrows drawn to them.
 
 use vellum_card_names::names::{
-    ADELINE_RESPLENDENT_CATHAR, ANIMATE_DEAD, CHAMELEON_COLOSSUS, COUNTERSPELL, CRATERS_CLAWS,
+    ADELINE_RESPLENDENT_CATHAR, ANIMATE_DEAD, CALMING_LICID, CHAMELEON_COLOSSUS, COUNTERSPELL, CRATERS_CLAWS,
     ELVISH_VISIONARY, FOREST, FORK, GRIZZLY_BEARS, ISLAND, JACE_THE_MIND_SCULPTOR,
     JACE_VRYNS_PRODIGY, JACE_WIELDER_OF_MYSTERIES, KAPPA_CANNONEER, LIGHTNING_BOLT, LLANOWAR_ELVES,
     MANA_CRYPT, MOUNTAIN, ORNITHOPTER, OUST, PLAINS, REPRIEVE, RUMBLING_BALOTH, SECRET_TUNNEL,
@@ -16,6 +16,19 @@ use super::shorthand::{ISLAND_, LANDS, PLAINS_, choose};
 
 /// Boards that choose targets, and the arrows drawn to them.
 pub(super) const TARGETS: &[Scenario] = &[
+    // The human's Calming Licid is an Aura on the opponent's creature, and they can pay to end
+    // that effect by clicking it.
+    Scenario::new("priority-end-effect")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[CALMING_LICID, PLAINS, PLAINS])
+        .library(P0, LANDS)
+        .battlefield(P1, &[GRIZZLY_BEARS])
+        .library(P1, LANDS)
+        .actions(&[
+            Action::activate(P0, CALMING_LICID, 0),
+            choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
+            Action::Resolve,
+        ]),
     // The human can cast Crater's Claws with X of 1 at any creature or player.
     Scenario::new("any-target")
         .at(3, P0, TurnStep::PrecombatMain)

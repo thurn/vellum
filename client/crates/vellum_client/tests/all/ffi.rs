@@ -376,6 +376,21 @@ fn back_clears_the_land_type_search_before_confirmation() {
     });
 }
 
+/// The recording accepts only the click on the glowing Licid, which pays to end its effect.
+#[test]
+#[allow(unsafe_code)]
+fn one_click_on_a_licid_pays_to_end_its_effect() {
+    let mut app = app::TestApp::replay(&folder("ffi-end-effect"), "priority-end-effect");
+    app.wait_for("the Licid to glow", |app| {
+        app.names().iter().any(|name| name == "eligible") && app.can_press("Calming Licid")
+    });
+    assert!(!app.shows("{W} End this effect (Calming Licid)"));
+    app.click("Calming Licid");
+    app.wait_for("the effect to end", |app| {
+        !app.names().iter().any(|name| name == "eligible")
+    });
+}
+
 /// A layout check cannot tell whether Back sends an answer. Replay the recorded changes
 /// through the host and check that the full balance is still available after Back.
 #[test]
