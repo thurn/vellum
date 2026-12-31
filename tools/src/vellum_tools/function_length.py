@@ -121,7 +121,7 @@ def _without_generic_commas(skeleton: str) -> str:
 class _File:
     def __init__(self, text: str) -> None:
         code, skeleton = lex_c_like(text, True)
-        self.skeleton = _without_generic_commas(skeleton)
+        self.skeleton: str = _without_generic_commas(skeleton)
         self.written: list[bool] = [bool(line.strip()) for line in code.split("\n")]
         self.newlines: list[int] = [m.start() for m in re.finditer("\n", self.skeleton)]
         self.removed: set[int] = set()
