@@ -6,6 +6,7 @@
 //! deals 6 damage to you.
 //! This creature can't be blocked by red creatures.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
