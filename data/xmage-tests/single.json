@@ -2221,7 +2221,13 @@
   },
   "cards/single/frc/TheUrSphinxTest.java::test_ChooseNotToCast": {
     "hash": "7875182d5ee4",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
+  },
+  "cards/single/frc/TheUrSphinxTest.java::test_Eminence_Battlefield": {
+    "hash": "beeca57367bc",
+    "scenario": [
+      "the ur sphinx eminence cheapens a sphinx but no other creature"
+    ]
   },
   "cards/single/frc/TheUrSphinxTest.java::test_Eminence_CommandZone": {
     "hash": "bab8749a9d68",
@@ -2233,15 +2239,45 @@
   },
   "cards/single/frc/TheUrSphinxTest.java::test_OneSphinxAttacks_EachPlayerMillsOne_CastOnePerPlayer": {
     "hash": "d4d6d7ca542b",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/frc/TheUrSphinxTest.java::test_OnlyLandsMilled_NothingToCast": {
     "hash": "c290456de5bc",
     "passes": true
   },
+  "cards/single/frc/TheUrSphinxTest.java::test_TwoSphinxesAttack_EachPlayerMillsTwo_OnlyOneCastPerPlayer": {
+    "hash": "763e025e6c94",
+    "harness": "XMage asks a question that Vellum answers itself: choosing the card in the cast offer already says yes"
+  },
+  "cards/single/frc/VenserFerventForgerTest.java::testCantCopyOwnSpell": {
+    "hash": "0b4b512a800b",
+    "scenario": [
+      "venser cannot copy its controller's own spell"
+    ]
+  },
   "cards/single/frc/VenserFerventForgerTest.java::testCopyOpponentCreature": {
     "hash": "267f6c7702e1",
     "unsupported": "unsupported: lambda"
+  },
+  "cards/single/frc/VenserFerventForgerTest.java::testCopyOpponentNoncreature": {
+    "hash": "7725185f265b",
+    "harness": "XMage asks a question that Vellum answers itself: only one mode is legal"
+  },
+  "cards/single/frc/VenserFerventForgerTest.java::testCopyOpponentSpellTwiceWithFlash": {
+    "hash": "e52fcc25ecc9",
+    "scenario": [
+      "venser flashed in response copies an opponent's bolt twice over"
+    ]
+  },
+  "cards/single/frf/MobRuleTest.java::testMobRuleBig": {
+    "hash": "bdfb923f65b9",
+    "passes": true
+  },
+  "cards/single/frf/MobRuleTest.java::testMobRuleSmall": {
+    "hash": "8a6e2439c0df",
+    "scenario": [
+      "mob rule takes and untaps only the creatures of small power"
+    ]
   },
   "cards/single/fut/DaybreakCoronetTest.java::testCanBeCastIfEnchantedByAura": {
     "hash": "4e2970034964",
@@ -2250,6 +2286,12 @@
   "cards/single/fut/DaybreakCoronetTest.java::testCantEnchantTargetWithoutAura": {
     "hash": "3dd18cccc754",
     "unsupported": "unknown card Daybreak"
+  },
+  "cards/single/fut/DaybreakCoronetTest.java::testTargetGetsIllegal": {
+    "hash": "c7a32c419882",
+    "scenario": [
+      "daybreak coronet fizzles when the other aura is destroyed in response"
+    ]
   },
   "cards/single/fut/DustOfMomentsTest.java::testAddCounters": {
     "hash": "33d4f3defb19",
@@ -2271,6 +2313,10 @@
     "hash": "444e5ae78717",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/single/fut/MuragandaPetroglyphsTest.java::cipherTest": {
+    "hash": "65a2129cfee4",
+    "harness": "XMage asks a question that Vellum answers itself: one creature can be encoded on"
+  },
   "cards/single/fut/MuragandaPetroglyphsTest.java::faceDownCreaturesTest": {
     "hash": "54698008d500",
     "unsupported": "unsupported: unresolved value"
@@ -2278,6 +2324,18 @@
   "cards/single/fut/MuragandaPetroglyphsTest.java::faceDownGainedAbilityTest": {
     "hash": "aff80d334b7d",
     "unsupported": "unsupported: unresolved value"
+  },
+  "cards/single/fut/MuragandaPetroglyphsTest.java::grantAbilitiesTest": {
+    "hash": "deb66f129a27",
+    "scenario": [
+      "petroglyphs skips a creature that an aura gave an ability"
+    ]
+  },
+  "cards/single/fut/MuragandaPetroglyphsTest.java::loseAbilitiesTest": {
+    "hash": "b827d3f46076",
+    "scenario": [
+      "petroglyphs pumps a creature once ovinize takes its abilities"
+    ]
   },
   "cards/single/fut/MuragandaPetroglyphsTest.java::tokenTest": {
     "hash": "f0f960999875",
@@ -2295,8 +2353,47 @@
     "hash": "afbadb0dcb97",
     "unsupported": "unmatched_ability: {T}: Add {U}"
   },
+  "cards/single/fut/YixlidJailerTest.java::emrakulBaseCase": {
+    "hash": "cc9899494231",
+    "scenario": [
+      "a milled emrakul shuffles its owner's graveyard back"
+    ]
+  },
+  "cards/single/fut/YixlidJailerTest.java::emrakulWithJailer": {
+    "hash": "99c561e9ee6e",
+    "scenario": [
+      "yixlid jailer stops a milled emrakul from shuffling"
+    ]
+  },
+  "cards/single/fut/YixlidJailerTest.java::emrakulWrathBaseCase": {
+    "hash": "cd45ed567c6e",
+    "scenario": [
+      "emrakul destroyed by wrath of god shuffles the graveyard back"
+    ]
+  },
+  "cards/single/fut/YixlidJailerTest.java::emrakulWrathWithJailer": {
+    "hash": "dfe1acd8ecac",
+    "disputed": "Emrakul's \"put into a graveyard from anywhere\" ability does not look back, so Yixlid Jailer, which died at the same time, does not stop it",
+    "cr": "603.6c"
+  },
   "cards/single/fut/YixlidJailerTest.java::midnightReaperWithJailer": {
     "hash": "3fdd3adeadcc",
+    "passes": true
+  },
+  "cards/single/fut/YixlidJailerTest.java::midnightReaperWrathWithJailer": {
+    "hash": "5616023d3f21",
+    "scenario": [
+      "midnight reaper still triggers when it dies with yixlid jailer"
+    ]
+  },
+  "cards/single/fut/YixlidJailerTest.java::narcomoebaBaseCase": {
+    "hash": "39f5ef76504f",
+    "scenario": [
+      "narcomoeba milled by thought scour returns to the battlefield"
+    ]
+  },
+  "cards/single/fut/YixlidJailerTest.java::narcomoebaWithJailer": {
+    "hash": "a3946637592e",
     "passes": true
   },
   "cards/single/gnt/MilitantAngelTest.java::test_AttackedThisTurnOpponentsCount": {
@@ -2315,9 +2412,55 @@
     "hash": "f1c2dd73f674",
     "unsupported": "unanswered: Mode"
   },
+  "cards/single/grn/BeamsplitterMageTest.java::testLightningBolt": {
+    "hash": "95d9f574e735",
+    "scenario": [
+      "beamsplitter mage copies bolt onto another creature"
+    ]
+  },
+  "cards/single/grn/BeamsplitterMageTest.java::testSeedsOfStrength": {
+    "hash": "616e8909d748",
+    "scenario": [
+      "beamsplitter mage copies seeds of strength onto another creature"
+    ]
+  },
+  "cards/single/grn/PeltCollectorTest.java::testDiesTrigger": {
+    "hash": "ddd818be7606",
+    "scenario": [
+      "pelt collector grows when a bigger creature dies"
+    ]
+  },
+  "cards/single/grn/PeltCollectorTest.java::testDiesTrigger2": {
+    "hash": "7bb6c7c06b00",
+    "passes": true
+  },
+  "cards/single/grn/PeltCollectorTest.java::testDiesTrigger3": {
+    "hash": "8f9643053bf9",
+    "scenario": [
+      "pelt collector grows for a bigger creature entering and again dying"
+    ]
+  },
   "cards/single/grn/PeltCollectorTest.java::testEntersTrigger": {
     "hash": "58d6e9736396",
     "passes": true
+  },
+  "cards/single/grn/PeltCollectorTest.java::testEntersTrigger2": {
+    "hash": "6300ffa61ec0",
+    "scenario": [
+      "pelt collector grows when a bigger creature enters"
+    ]
+  },
+  "cards/single/grn/PeltCollectorTest.java::testInterveningIf": {
+    "hash": "a62f2d713c9e",
+    "scenario": [
+      "pelt collector ignores a creature no bigger than itself after giant growth"
+    ]
+  },
+  "cards/single/grn/PeltCollectorTest.java::testInterveningIf2": {
+    "hash": "e8106916eaf9",
+    "scenario": [
+      "pelt collector compares a dying creature shrunk by scar"
+    ]
   },
   "cards/single/grn/PeltCollectorTest.java::test_Simple": {
     "hash": "153762596c50",
@@ -2363,13 +2506,21 @@
     "hash": "a208917bf257",
     "passes": true
   },
+  "cards/single/grn/WandOfVertebraeTest.java::canChoosePreviouslyBuggedCard": {
+    "hash": "f341d7cd5f4c",
+    "scenario": [
+      "wand of vertebrae shuffles a chosen card back from the graveyard"
+    ]
+  },
   "cards/single/gtc/DiluvianPrimordialTest.java::test_Adventure": {
     "hash": "3b2a303e458e",
-    "unsupported": "unanswered: CastOffer"
+    "harness": "XMage asks a question that Vellum answers itself: the face to cast is not asked for by the name the test gives"
   },
   "cards/single/gtc/DiluvianPrimordialTest.java::test_MDFC": {
     "hash": "a2793cf07120",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "diluvian primordial casts an opponent's modal double faced sorcery"
+    ]
   },
   "cards/single/gtc/DiluvianPrimordialTest.java::test_Split": {
     "hash": "c6d2c19adcec",
@@ -2382,6 +2533,12 @@
   "cards/single/gtc/SpellRuptureTest.java::test_4_power": {
     "hash": "bebe895122b5",
     "unsupported": "unsupported: call disableManaAutoPayment"
+  },
+  "cards/single/gtc/SpellRuptureTest.java::test_no_creature": {
+    "hash": "2a7af32c08ed",
+    "scenario": [
+      "spell rupture asks zero of a caster who controls no creature"
+    ]
   },
   "cards/single/hob/BolgOfTheNorthTest.java::dealsFullDamageToIndestructibleCreature": {
     "hash": "83169f700d66",
@@ -2411,6 +2568,22 @@
     "hash": "adad123d7a9f",
     "unsupported": "unsupported: call checkManaPool"
   },
+  "cards/single/hob/BolgsCompanyTest.java::test_PaysWhileCastingASpell": {
+    "hash": "e700e9190e87",
+    "harness": "XMage asks a question that Vellum answers itself: one creature can pay"
+  },
+  "cards/single/hob/GandalfGoblinsBaneTest.java::testFlameshapeCardLeavesAndReturnsToExile": {
+    "hash": "60c9c73d140d",
+    "scenario": [
+      "a card shred memory returns to exile is no longer gandalf's to cast"
+    ]
+  },
+  "cards/single/hob/GandalfGoblinsBaneTest.java::testFlameshapeWizardRequirement": {
+    "hash": "a462ab1052e9",
+    "scenario": [
+      "gandalf lets the exiled spells be cast only while a wizard is around"
+    ]
+  },
   "cards/single/hob/StingBilbosSwordTest.java::testEtbAddsHoneByOppCreaturesAndAttaches": {
     "hash": "6ff74e00e53c",
     "passes": true
@@ -2423,9 +2596,25 @@
     "hash": "be58d0e4af21",
     "unsupported": "unknown card Bird Soldier Token"
   },
+  "cards/single/hob/WizardsStaffTest.java::testDeathTrigger": {
+    "hash": "9e1a7ac2485b",
+    "scenario": [
+      "wizard's staff doubles a death trigger of the equipped creature"
+    ]
+  },
+  "cards/single/hob/WizardsStaffTest.java::testNonWizard": {
+    "hash": "74d6b077b2d2",
+    "scenario": [
+      "wizard's staff gives a non wizard one prowess trigger"
+    ]
+  },
   "cards/single/hob/WizardsStaffTest.java::testOtherTrigger": {
     "hash": "51c3a7d7010e",
     "unsupported": "unsupported: call after execute, second execute"
+  },
+  "cards/single/hob/WizardsStaffTest.java::testSimultateousDeathTrigger": {
+    "hash": "231494dccd03",
+    "harness": "XMage asks a question that Vellum answers itself: only one mode is legal"
   },
   "cards/single/hob/WizardsStaffTest.java::testTwoWizards": {
     "hash": "95aeba8af206",
@@ -2450,6 +2639,12 @@
   "cards/single/hou/AbandonedSarcophagusTest.java::nonCycledCardGoesToExile": {
     "hash": "4af96e898d8d",
     "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/single/hou/BontusLastReckoningTest.java::testDelayedUntap": {
+    "hash": "7cba299731b1",
+    "scenario": [
+      "bontu's last reckoning keeps its controller's lands tapped"
+    ]
   },
   "cards/single/hou/ChampionOfWitsTest.java::testEternalize": {
     "hash": "8aae6164a280",
@@ -2527,13 +2722,54 @@
     "hash": "8c6d45fbe297",
     "unsupported": "unsupported: helper method"
   },
+  "cards/single/iko/SkycatSovereignTest.java::test_BoostFromFlyers": {
+    "hash": "30c677c224c9",
+    "scenario": [
+      "skycat sovereign counts another flier"
+    ]
+  },
   "cards/single/iko/SkycatSovereignTest.java::test_BoostFromToken": {
     "hash": "5b608ed0a13b",
     "unsupported": "unknown card Cat Bird Token"
   },
+  "cards/single/iko/SkycatSovereignTest.java::test_NoBoostIfFlyingLost": {
+    "hash": "0cbe783537d0",
+    "scenario": [
+      "skycat sovereign loses its boost when archetype takes flying away"
+    ]
+  },
+  "cards/single/iko/TheOzolithTest.java::testTheOzolithCantGiveAnyCounters": {
+    "hash": "aef4ce8db58e",
+    "scenario": [
+      "the ozolith keeps its counters when tatterkite can't have them"
+    ],
+    "bug": true
+  },
   "cards/single/iko/TheOzolithTest.java::testTheOzolithCantGiveSomeCounters": {
     "hash": "754c8c0eef75",
     "unsupported": "unanswered: Target"
+  },
+  "cards/single/iko/TheOzolithTest.java::testTheOzolithGetCounters": {
+    "hash": "55bdcda2a9fe",
+    "scenario": [
+      "the ozolith collects plus one and trample counters from a dead creature"
+    ]
+  },
+  "cards/single/iko/TheOzolithTest.java::testTheOzolithGiveCounters": {
+    "hash": "b4b65a14b9be",
+    "passes": true
+  },
+  "cards/single/iko/TheOzolithTest.java::testTheOzolithMinusPlus": {
+    "hash": "1d0d7c35c072",
+    "scenario": [
+      "an animated ozolith collects the counters of a creature killed by damage"
+    ]
+  },
+  "cards/single/iko/TheOzolithTest.java::testTheOzolithMultiples": {
+    "hash": "39be1c7c6723",
+    "scenario": [
+      "two ozoliths each collect the counters and both pass them on"
+    ]
   },
   "cards/single/iko/UnbreakableBondTest.java::testLifelinkCounter": {
     "hash": "7c40819928f1",
@@ -2541,10 +2777,32 @@
   },
   "cards/single/iko/UnpredictableCycloneTest.java::testCyclone": {
     "hash": "d2d51bebd38d",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/iko/UnpredictableCycloneTest.java::testLandCycle": {
     "hash": "196111ec3113",
+    "passes": true
+  },
+  "cards/single/iko/UnpredictableCycloneTest.java::testModifiedDraw": {
+    "hash": "1d32ec776960",
+    "scenario": [
+      "each draw thought reflection makes of a cycling draw is replaced"
+    ],
+    "bug": true
+  },
+  "cards/single/iko/UnpredictableCycloneTest.java::testModifiedDraw2": {
+    "hash": "d18f6ed22fc9",
+    "passes": true
+  },
+  "cards/single/iko/UnpredictableCycloneTest.java::testStolenDraw": {
+    "hash": "1dd016cf18b6",
+    "scenario": [
+      "unpredictable cyclone replaces a cycling draw that plagiarize takes"
+    ],
+    "bug": true
+  },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testAbsent_entersBattlefield_damageResolvesLethalityUsingToughness_thenCheckedAgainstPower": {
+    "hash": "7f115ef96851",
     "passes": true
   },
   "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testNotPresent_combatDamageResolvesLethalityAsNormal": {
@@ -2555,13 +2813,61 @@
     "hash": "c0aa4562b821",
     "passes": true
   },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_combatDamageResolvesLethalityUsingPower": {
+    "hash": "a366e0ae1db4",
+    "scenario": [
+      "zilortha makes combat damage lethal by power"
+    ]
+  },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_flameSpillResolvesUsingPower": {
+    "hash": "c4228ca3bd46",
+    "scenario": [
+      "zilortha makes flame spill's damage lethal by power"
+    ]
+  },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_leavesBattlefield_damageResolvesLethalityUsingPower_thenCheckedAgainstToughness": {
+    "hash": "c0ddab06115a",
+    "scenario": [
+      "damage is checked against toughness again once zilortha leaves"
+    ]
+  },
   "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_oneDamageRequiredToDestroyZeroPowerCreature": {
     "hash": "94dfbe090ea3",
     "passes": true
   },
+  "cards/single/iko/ZilorthaStrengthIncarnateTest.java::testPresent_ownedByBothPlayers": {
+    "hash": "344dac5a3fac",
+    "scenario": [
+      "each player's zilortha makes a maned serval's damage lethal by power"
+    ]
+  },
   "cards/single/iko/ZirdaTheDawnwakerCompanionTest.java::testCompanionAbility": {
     "hash": "2af33e83a641",
     "unsupported": "unsupported: base class CardTestPlayerAPIImpl, its own game setup"
+  },
+  "cards/single/iko/ZirdaTheDawnwakerTest.java::testCycling": {
+    "hash": "531c7d00fa6a",
+    "scenario": [
+      "zirda reduces the cost of cycling"
+    ]
+  },
+  "cards/single/iko/ZirdaTheDawnwakerTest.java::testReduceToOne": {
+    "hash": "f33fcf9508f1",
+    "scenario": [
+      "zirda never reduces an activation cost below one mana"
+    ]
+  },
+  "cards/single/iko/ZirdaTheDawnwakerTest.java::testWithGeth": {
+    "hash": "f2df34143193",
+    "harness": "XMage asks a question that Vellum answers itself: the value of X follows from the only target"
+  },
+  "cards/single/iko/ZirdaTheDawnwakerTest.java::testWithGeth2": {
+    "hash": "d3aab7d6ef31",
+    "harness": "XMage asks a question that Vellum answers itself: the value of X follows from the only target"
+  },
+  "cards/single/inv/ManaMazeTest.java::test_DeepCopy_WatcherWithSelfReference": {
+    "hash": "495f608a3447",
+    "harness": "the can't-cast check is in a step where the player got no priority, so it was not evaluated"
   },
   "cards/single/inv/ManaMazeTest.java::test_DeepCopy_WithSelfReference": {
     "hash": "58807141b8a8",
@@ -2583,13 +2889,29 @@
     "hash": "072e4252adb8",
     "unsupported": "unknown card Ooze Token"
   },
+  "cards/single/isd/HomicidalBruteTest.java::testCard": {
+    "hash": "17966a6e9914",
+    "scenario": [
+      "civilized scholar transforms after discarding a creature card"
+    ]
+  },
   "cards/single/isd/HomicidalBruteTest.java::testCardBlinkNotTransform": {
     "hash": "df653f278474",
     "unsupported": "unsupported: call checkPermanentTapped"
   },
+  "cards/single/isd/HomicidalBruteTest.java::testCardNegative": {
+    "hash": "fa093b46a5f7",
+    "scenario": [
+      "civilized scholar stays when it discards a noncreature card"
+    ]
+  },
   "cards/single/isd/HomicidalBruteTest.java::testCardNotTransform": {
     "hash": "9e3c61f1958d",
     "unsupported": "no permanents to read: the game is over (Win(P0))"
+  },
+  "cards/single/isd/HomicidalBruteTest.java::testCardTransform": {
+    "hash": "205a315efafb",
+    "passes": true
   },
   "cards/single/j22/AgrusKosEternalSoldierTest.java::testCopiedTriggerAbility": {
     "hash": "e2422fc4ae5c",
@@ -2603,17 +2925,31 @@
     "hash": "8e011c391a6d",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/single/j22/RunadiBehemothCallerTest.java::testSpellXChecked": {
+    "hash": "5e3d25ed9dfe",
+    "scenario": [
+      "kurgadon sees the mana value of an endless one cast for x"
+    ]
+  },
+  "cards/single/j22/RunadiBehemothCallerTest.java::testXEnters": {
+    "hash": "cf6bdc55f3e0",
+    "harness": "XMage asks a question that Vellum answers itself: the order of the two entry counter effects changes nothing"
+  },
   "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Artifact": {
     "hash": "51ec1ec22ebb",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "scholar of the lost trove returns an artifact to the battlefield"
+    ]
   },
   "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Artifact_ChooseNotToCast": {
     "hash": "5f300670b528",
-    "unsupported": "unanswered: CastOffer"
+    "passes": true
   },
   "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Sorcery": {
     "hash": "077c2944ec09",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "scholar of the lost trove casts a sorcery and exiles it"
+    ]
   },
   "cards/single/jmp/ScholarOfTheLostTroveTest.java::test_Target_Split": {
     "hash": "8ee3f6e364f0",
@@ -2634,6 +2970,12 @@
   "cards/single/jou/KruphixGodOfHorizonsTest.java::testKruphixRemoved": {
     "hash": "f26e16a3d0c8",
     "unsupported": "unsupported: call assertManaPool"
+  },
+  "cards/single/jou/SilenceTheBelieversTest.java::test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn": {
+    "hash": "6faafd3f7f6c",
+    "scenario": [
+      "ketramose draws once for creatures and an aura exiled together"
+    ]
   },
   "cards/single/jud/AnuridBarkripperTest.java::test_Threshold_Simple": {
     "hash": "911a979c1474",
@@ -2667,9 +3009,39 @@
     "hash": "18b6cc3defae",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/single/khc/HeroOfBretagardTest.java::test_CardExiledFromHand": {
+    "hash": "66033eb3a303",
+    "scenario": [
+      "hero of bretagard counts a card exiled from its controller's hand"
+    ]
+  },
+  "cards/single/khc/HeroOfBretagardTest.java::test_PermanentExiledByOpponentSpell_NoTrigger": {
+    "hash": "6e77efcd93bc",
+    "passes": true
+  },
+  "cards/single/khc/HeroOfBretagardTest.java::test_TwoPermanentsExiledByOwnSpell_ThatManyCounters": {
+    "hash": "debef39f9693",
+    "scenario": [
+      "hero of bretagard counts both permanents its controller's spell exiles"
+    ]
+  },
   "cards/single/khm/CodespellClericTest.java::testFirstSpell": {
     "hash": "b5739ba26733",
     "passes": true
+  },
+  "cards/single/khm/CodespellClericTest.java::testSecondSpell": {
+    "hash": "5e698aefe873",
+    "scenario": [
+      "codespell cleric cast as the second spell gets its counter"
+    ]
+  },
+  "cards/single/khm/CodespellClericTest.java::testThirdSpell": {
+    "hash": "4a7aef382206",
+    "passes": true
+  },
+  "cards/single/khm/CosimaGodOfTheVoyageTest.java::test_ExileAndReturnWithCounters": {
+    "hash": "ca8490c66c30",
+    "harness": "XMage fires upkeep triggers in the first turn's upkeep and the player starts after them, so Cosima is exiled two turns late"
   },
   "cards/single/khm/CripplingFearTest.java::testChooseCat": {
     "hash": "2ffec4d06779",
@@ -2683,6 +3055,14 @@
     "hash": "4a2e68ee2164",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastAdventureCreatureFromExile": {
+    "hash": "9b1ffecc5ca6",
+    "passes": true
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastAdventureCreatureFromExileWithSnow": {
+    "hash": "7317076c32a3",
+    "passes": true
+  },
   "cards/single/khm/DraugrNecromancerTest.java::testCastAdventureSpellFromExile": {
     "hash": "f54212b17276",
     "unsupported": "unknown card Food Token"
@@ -2691,9 +3071,37 @@
     "hash": "253c487266cb",
     "unsupported": "unknown card Food Token"
   },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastFromExile": {
+    "hash": "f5e0ed55bcf0",
+    "scenario": [
+      "draugr necromancer casts a creature its bolt exiled"
+    ]
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastFromExileWithSnow": {
+    "hash": "6be6d394cc7f",
+    "passes": true
+  },
   "cards/single/khm/DraugrNecromancerTest.java::testCastFromExileWithoutSnow": {
     "hash": "f8fbff68cad4",
     "unsupported": "unsupported: branch, assert before execute, call assertCounterOnExiledCardCount"
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastMDFCBackFromExile": {
+    "hash": "af1fa6ba4e97",
+    "passes": true
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastMDFCBackFromExileWithSnow": {
+    "hash": "3c9ef26dd048",
+    "passes": true
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastMDFCFrontFromExile": {
+    "hash": "8fbb78145b5f",
+    "scenario": [
+      "draugr necromancer casts the front face of an exiled double faced card"
+    ]
+  },
+  "cards/single/khm/DraugrNecromancerTest.java::testCastMDFCFrontFromExileWithSnow": {
+    "hash": "31bf0680bac8",
+    "passes": true
   },
   "cards/single/khm/DraugrNecromancerTest.java::testExilesWithCounter": {
     "hash": "9ae80d79e0b3",
@@ -2723,6 +3131,12 @@
     "hash": "5c5bc56c8fb2",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/single/khm/FrostpyreArcanistTest.java::testCantFind": {
+    "hash": "f4ca936ad0d8",
+    "scenario": [
+      "frostpyre arcanist fetches nothing with no matching card in the graveyard"
+    ]
+  },
   "cards/single/khm/GravenLoreTest.java::test_scry2": {
     "hash": "3c95f52ec191",
     "unsupported": "unanswered: ChooseUpTo"
@@ -2735,9 +3149,25 @@
     "hash": "5709ee8f91b7",
     "unsupported": "unknown card Flying"
   },
+  "cards/single/khm/KarfellHarbingerTest.java::testSpellMana": {
+    "hash": "c646f64f9fbb",
+    "scenario": [
+      "karfell harbinger's mana pays for an instant or sorcery"
+    ]
+  },
+  "cards/single/khm/KingNarfisBetrayalTest.java::test_SimplePlay": {
+    "hash": "8f3ec8a45447",
+    "harness": "XMage asks a question that Vellum answers itself: one card in each graveyard can be targeted"
+  },
   "cards/single/khm/MaskwoodNexusTest.java::magdaSearch": {
     "hash": "97412ec47db6",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/single/khm/MaskwoodNexusTest.java::maskwoodAndJadeOrbCounterTest": {
+    "hash": "4c0a241acb2f",
+    "scenario": [
+      "jade orb counts a monk that maskwood nexus makes a dragon"
+    ]
   },
   "cards/single/khm/MoritteOfTheFrostTest.java::test_MustBeAnyTypeAfterCopy": {
     "hash": "a47fa227238f",
@@ -2798,6 +3228,40 @@
   "cards/single/khm/ValorOfTheWorthyTest.java::test_DieTarget": {
     "hash": "2779a1bcf566",
     "unsupported": "unsupported: custom card, call checkStackObject, call assertTokenCount"
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testIDoubleCountersOnMyStuff": {
+    "hash": "31e8d6b744b2",
+    "scenario": [
+      "vorinclex doubles the counters dragonscale boon puts"
+    ]
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testIDoubleCountersOnMyself": {
+    "hash": "a9d4c767eebf",
+    "scenario": [
+      "vorinclex doubles the poison its controller gives each player"
+    ]
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testIDoubleCountersOnPlaneswalker": {
+    "hash": "45dce0b6ad6b",
+    "scenario": [
+      "vorinclex doubles the loyalty a planeswalker enters with"
+    ]
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testIDoubleCountersOnTheirStuff": {
+    "hash": "f9efede52a96",
+    "passes": true
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testTheyHalveCountersOnMyStuff": {
+    "hash": "ed02611fcfb8",
+    "passes": true
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testTheyHalveCountersOnMyself": {
+    "hash": "a05c48156512",
+    "passes": true
+  },
+  "cards/single/khm/VorinclexMonstrousRaiderTest.java::testTheyHalveCountersOnTheirStuff": {
+    "hash": "d4ed97c283ac",
+    "passes": true
   },
   "cards/single/kld/AnimationModuleTest.java::testGivePermanentCounter": {
     "hash": "a3e21cc99983",

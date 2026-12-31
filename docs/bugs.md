@@ -69,6 +69,19 @@ was not found and fixed in the same session. Newest first.
   code from asking `State::is_current` instead, because that is right for some
   effects, such as those that phase a permanent in.
 
+- **Unpredictable Cyclone ignored the draws made in place of a cycling draw.**
+  With Thought Reflection doubling a cycling draw, or Plagiarize taking it, the
+  player drew cards as usual. The instructions that replace a draw did not keep
+  which ability had caused it. They now carry the cycling draw to the draws they
+  make. Guard: the scenarios in `Unpredictable Cyclone`'s file. Found by XMage's
+  tests.
+
+- **The Ozolith lost its counters on a creature that can't have them.** Moving
+  them onto Tatterkite removed them and put none (see CR 122.5). The card put a
+  copy of the counters and then removed them all, instead of using the move in
+  the card vocabulary. Guard: the scenario in `The Ozolith`'s file. Found by
+  XMage's tests.
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took

@@ -30,3 +30,79 @@ pub static CARD: CardDef = Printed::ScholarOfTheLostTrove
             &const { CastTerms::FREE.exiled_instead_if(&INSTANT_OR_SORCERY) },
         ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("scholar of the lost trove casts a sorcery and exiles it")
+            .interaction(&["Divination"])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Island"; 7])
+            .hand(P0, &["Scholar of the Lost Trove"])
+            .graveyard(P0, &["Divination"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::cast(P0, "Scholar of the Lost Trove"),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Divination",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Divination"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 2,
+                }),
+            ]),
+        Scenario::new("scholar of the lost trove returns an artifact to the battlefield")
+            .interaction(&["Orzhov Signet"])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &["Island"; 7])
+            .hand(P0, &["Scholar of the Lost Trove"])
+            .graveyard(P0, &["Orzhov Signet"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::cast(P0, "Scholar of the Lost Trove"),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Orzhov Signet",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Orzhov Signet",
+                    count: 1,
+                }),
+            ]),
+    ];
+}

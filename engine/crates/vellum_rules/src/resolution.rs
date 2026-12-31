@@ -62,6 +62,9 @@ pub struct Resolution<'a, L: Layout = Small> {
     /// Whether this resolution has been counted among those that caused a player to guess or to
     /// group cards or permanents into a pile ([`crate::state::Count::GuessesAndPiles`]).
     pub(crate) guessed_or_piled: bool,
+    /// The cycling draw that these instructions happen instead of (see CR 702.29a), if any. A
+    /// draw they make is still one that the cycling ability would cause.
+    pub(crate) cycled: Option<crate::replacement::CycledDraw<L>>,
 }
 
 impl<'a, L: Layout> Resolution<'a, L> {
@@ -86,6 +89,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
             filter: None,
             text_of: None,
             guessed_or_piled: false,
+            cycled: None,
         }
     }
 

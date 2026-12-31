@@ -352,7 +352,7 @@ fn instead<L: Layout>(
             if next.instead.each_draw {
                 game.sink.applied_draws.push(next.timestamp);
             }
-            let done = next_instead(game, player, &next);
+            let done = next_instead(game, player, &next, cycled);
             game.sink.applied_draws.truncate(before);
             return done;
         }
@@ -392,6 +392,7 @@ fn next_instead<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     next: &NextDrawAt<L>,
+    cycled: Option<replacement::CycledDraw<L>>,
 ) -> Result<(), Full> {
     let of = next.instead;
     let Some(ability) = replacement::ability_of(game.table, next.source, of.face, of.ability)
@@ -411,7 +412,7 @@ fn next_instead<L: Layout>(
         ability: TriggeredAbility::of(number),
         controller: of.you.into(),
     };
-    instructions(game, player, made, ability, effect, None, Some(&of))
+    instructions(game, player, made, ability, effect, cycled, Some(&of))
 }
 
 /// Carries out the instructions of the static ability `replacement` in place of `player`'s draw
@@ -437,15 +438,7 @@ fn static_instructions<L: Layout>(
         ability: TriggeredAbility::of(index),
         controller: replacement.controller.into(),
     };
-    instructions(
-        game,
-        player,
-        of,
-        replacement.ability,
-        effect,
-        cycled.map(|c| c.current),
-        None,
-    )
+    instructions(game, player, of, replacement.ability, effect, cycled, None)
 }
 
 /// Carries out `effect`, instructions of `ability`, which `of` names, in place of `player`'s draw or
@@ -457,12 +450,12 @@ pub(crate) fn instructions<L: Layout>(
     of: AbilityRef<L, TriggeredAbility>,
     ability: &'static Ability,
     effect: &'static Effect,
-    cycled: Option<crate::state::ObjectRef<L>>,
+    cycled: Option<replacement::CycledDraw<L>>,
     next: Option<&NextDraw<L>>,
 ) -> Result<(), Full> {
     let source = of.source;
     let info = cycled.map_or_else(TriggerInfo::default, |card| {
-        TriggerInfo::new(Some(card), player, L::Count::ZERO)
+        TriggerInfo::new(Some(card.current), player, L::Count::ZERO)
     });
     let of = PendingTrigger {
         of,
@@ -478,6 +471,7 @@ pub(crate) fn instructions<L: Layout>(
         Some(Box::leak(Box::new(FirstAnswer)))
     };
     let mut resolution = Resolution::of_trigger(&of, ability).answered_by(answers);
+    resolution.cycled = cycled;
     if let Some(next) = next {
         resolution.entry.x = next.x();
     }
@@ -584,7 +578,10 @@ pub(crate) fn instruction<L: Layout>(
     let replaces = run.game().table.replaces_any();
     let cycled = if replaces.replaces_any([ReplacementKind::Draw, ReplacementKind::DrawCount]) {
         let (game, resolving) = run.resolving();
-        let cycled = cycling_source(game.state, game.table, &resolving.entry);
+        // A draw made in place of a cycling draw, as "draw two cards instead" makes, is
+        // still the cycling ability's (see CR 614.6).
+        let cycled =
+            (resolving.cycled).or_else(|| cycling_source(game.state, game.table, &resolving.entry));
         if replaces.replaces(ReplacementKind::DrawCount) {
             return replaced_count::instruction(game, drawers, count, cycled);
         }
