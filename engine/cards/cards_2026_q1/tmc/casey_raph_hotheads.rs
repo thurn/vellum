@@ -173,6 +173,10 @@ pub mod scenarios {
             .library(P2, &[Card::Island; 20])
             .library(P3, &[Card::Island; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, Card::CaseyRaphHotheads),
                 Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 0 }),
                 Action::answer(P0, DecisionKind::Mode, Pick::Pass),

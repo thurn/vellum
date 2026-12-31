@@ -69,6 +69,10 @@ pub mod scenarios {
     .hand(P1, &[Card::Dreadbore])
     .library(P1, &[Card::Island; 20])
     .actions(&[
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
         Action::activate(P0, Card::JaceArchitectOfThought, 0),
         Action::cast(P1, Card::Dreadbore),
         Action::choose(P1, DecisionKind::Target, Card::JaceArchitectOfThought),

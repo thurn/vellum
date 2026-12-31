@@ -61,6 +61,10 @@ pub mod scenarios {
                 .library(P0, &[Card::Island; 20])
                 .library(P1, &[Card::Island; 20])
                 .actions(&[
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PrecombatMain,
+                    },
                     Action::activate(P0, Card::DragonfireBlade, 1),
                     Action::choose(P0, DecisionKind::Target, Card::Ornithopter),
                     Action::activate(P0, Card::DragonfireBlade, 1),
