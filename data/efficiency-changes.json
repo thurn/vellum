@@ -6190,5 +6190,10 @@
     "label": "A landing by verdict that is first or second in the queue for its turn runs its recheck on the newest `staging` while it waits, so its turn finds the results. From 12:40 to 2:33 PM Pacific on December 30, 2026, 57 landings waited about 535 minutes for other landings' turns, and in 35 of them the turn that followed ran `clippy` for 17 to 205 seconds.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A check that the gate left to the replay runs to its end although `staging` moves, also when the landing owes other checks, and its pass is kept. From 7 AM to 4:33 PM Pacific on December 30, 2026, 32 of the 119 builds of the scenario program in replays (116 of 423 minutes, 6.9 of 25 CPU hours) were for such checks in passes that ended before the check had finished.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

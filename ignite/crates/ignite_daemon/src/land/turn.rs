@@ -252,6 +252,9 @@ pub(super) struct Turns {
     read: Option<read::Read>,
     /// Passing replay verdicts preserved across consecutive passes of this landing.
     verdicts: std::collections::HashMap<CheckName, read::SavedVerdict>,
+    /// The checks that count on any tip and passed in a run ahead of the turn, until the next pass
+    /// begins.
+    cleared_ahead: Vec<CheckName>,
     /// Whether a turn was cut off at its limit and no complete recheck has been timed since that
     /// may fit in one.
     outlasted: bool,

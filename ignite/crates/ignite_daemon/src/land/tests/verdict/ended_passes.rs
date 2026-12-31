@@ -36,19 +36,20 @@ fn replayed(world: &World) -> Vec<Vec<String>> {
     replays.iter().map(names).collect()
 }
 
-/// `staging` changes what the recheck reads while it runs, which ends the pass. The check that
-/// had passed by then does not run again, although its input changed too. The one that was
-/// stopped does, and so does the build family that every replay judges.
+/// `staging` changes what every check reads while the checks left to the replay run. A pass of
+/// those counts on any tip, so they are not ended, although the landing also owes a check of a
+/// build family. That one reads what both sides changed, and runs on the newest tip. The next
+/// replay then runs none of the others again.
 #[test]
-fn a_check_that_passed_before_a_moved_tip_ended_the_recheck_does_not_run_again() {
+fn a_moved_tip_ends_no_check_left_to_the_replay_and_the_next_replay_runs_only_the_rest() {
     let world = two_left_one_stopped();
     world.gate.replayed.lock().unwrap().push("lint");
     world
         .git
-        .land_other(&[("x.txt", "fixed"), ("rb.txt", "stopped")]);
+        .land_other(&[("x.txt", "fixed"), ("rb.txt", "good")]);
     let (hub, git, clock) = (world.hub.clone(), world.git.clone(), world.clock.clone());
     let moved = std::sync::atomic::AtomicBool::new(false);
-    world.gate.after_recheck(move || {
+    world.gate.during_recheck(move || {
         if moved.swap(true, std::sync::atomic::Ordering::SeqCst) {
             return;
         }
@@ -57,17 +58,64 @@ fn a_check_that_passed_before_a_moved_tip_ended_the_recheck_does_not_run_again()
         }));
         clock.advance(LONG_S);
         let activity = steps::current().expect("the landing's activity");
-        // Only a hang ends this wait without a stop.
-        assert!(activity.wait_stop_requested(std::time::Duration::from_secs(120)));
+        // A watcher that is wrong stops the recheck within this time.
+        assert!(!activity.wait_stop_requested(std::time::Duration::from_millis(500)));
     });
 
     let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert!(reply.text.contains("so it was ended"), "{}", reply.text);
     assert_eq!(
         replayed(&world),
-        [vec!["unit:a", "unit:b"], vec!["unit:b", "lint:size"]],
+        [vec!["unit:a", "unit:b"], vec!["lint:size"]],
+        "{}",
+        reply.text
+    );
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+}
+
+/// A tip that conflicts with the change ends the recheck, and the next one no longer conflicts.
+/// The check that had passed by then does not run again, although its input changed too. The one
+/// that was stopped does, and so does the build family that every replay judges.
+#[test]
+fn a_check_that_passed_before_a_conflict_ended_the_recheck_does_not_run_again() {
+    let world = two_left_one_stopped();
+    world.gate.replayed.lock().unwrap().push("lint");
+    world
+        .git
+        .land_other(&[("x.txt", "fixed"), ("rb.txt", "stopped")]);
+    let git = world.git.clone();
+    let ended = std::sync::atomic::AtomicBool::new(false);
+    world.gate.after_recheck(move || {
+        if ended.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
+        let conflict = (
+            "/ignite-test-trees/tree-01".into(),
+            vec!["c.txt".to_owned()],
+        );
+        git.repo.lock().unwrap().conflicts.extend([conflict]);
+        git.land_other(&[("c.txt", "theirs")]);
+        let activity = steps::current().expect("the landing's activity");
+        // Only a hang ends this wait without a stop.
+        assert!(activity.wait_stop_requested(std::time::Duration::from_secs(120)));
+        git.land_other(&[
+            ("c.txt", "reverted"),
+            ("ra.txt", "new"),
+            ("rb.txt", "new"),
+            ("r.txt", "new"),
+        ]);
+        git.repo.lock().unwrap().conflicts.clear();
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(
+        replayed(&world),
+        [vec!["unit:a", "unit:b"], vec!["unit:b"], vec!["lint:size"]],
+        "{}",
+        reply.text
     );
 }
 

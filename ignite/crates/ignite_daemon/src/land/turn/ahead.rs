@@ -164,6 +164,12 @@ impl Turns {
         self.has_turn() || self.ahead.spent
     }
 
+    /// Whether the lease was granted during the run ahead of the turn that is under way.
+    pub(in crate::land) fn granted_now(&self) -> bool {
+        let now = self.ahead.now.as_ref();
+        now.is_some_and(|waits| waits.granted.load(Ordering::SeqCst))
+    }
+
     /// The tip that the run ahead of the turn is for.
     pub(in crate::land) fn ahead_onto(&self) -> Option<Commit> {
         self.ahead.now.as_ref().map(|waits| waits.onto.clone())

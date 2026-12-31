@@ -94,105 +94,13 @@ impl Landing {
         }))
     }
 
-    /// Runs `recheck` on the replayed commit. A confirmed failure, or a build that fails, is
-    /// compared with the candidate's parent so a failure already on staging goes to its own
-    /// ticket. A failure ends the landing's turn before the comparison, except for a check that
+    /// Runs one part of a recheck on the replayed commit (see [`Landing::check_replay`]), which
+    /// has `more` parts to come. A confirmed failure, or a build that fails, is compared with the
+    /// candidate's parent so a failure already on staging goes to its own ticket. A failure ends
+    /// the landing's turn before the comparison, except for a check that
     /// [`Landing::judge_on_staging`] compared first.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn check_replay(
-        &self,
-        ctx: &Context,
-        holder: &str,
-        candidate: &Rebased,
-        recheck: &Recheck<'_>,
-        options: &RunOptions,
-        switch_on: &[CheckName],
-        turns: &mut Turns,
-    ) -> Result<Checked, Stop> {
-        steps::step(format!("checking replay {}", short(&candidate.head)));
-        let priority = &ctx.config.land.recheck_on_overlap;
-        let (early, rest): (Vec<_>, Vec<_>) = recheck.checks.iter().cloned().partition(|check| {
-            priority.contains(check)
-                && !recheck.held.contains(check)
-                && !recheck
-                    .families
-                    .iter()
-                    .any(|family| *family == check.family())
-        });
-        let mut replay_s = 0.0;
-        if early.is_empty()
-            || rest.is_empty() && recheck.families.is_empty() && recheck.held.is_empty()
-        {
-            return self.check_replay_part(
-                ctx,
-                holder,
-                candidate,
-                recheck,
-                options,
-                switch_on,
-                turns,
-                &mut replay_s,
-                false,
-            );
-        }
-
-        // Compare failures from the cheap checks with staging before deciding whether the
-        // rest can run. A check already failing there can be excused by the usual comparison.
-        let (early_repairs, rest_repairs): (Vec<_>, Vec<_>) = recheck
-            .repairs
-            .iter()
-            .cloned()
-            .partition(|check| early.contains(check));
-        let first = Recheck {
-            checks: &early,
-            repairs: &early_repairs,
-            families: &[],
-            held: &[],
-            merged: None,
-            ..*recheck
-        };
-        let first = self.check_replay_part(
-            ctx,
-            holder,
-            candidate,
-            &first,
-            options,
-            switch_on,
-            turns,
-            &mut replay_s,
-            true,
-        )?;
-        let Checked::Ready(mut lines, mut passes, cleared) = first else {
-            return Ok(first);
-        };
-        let rest = Recheck {
-            checks: &rest,
-            repairs: &rest_repairs,
-            ..*recheck
-        };
-        let mut second = self.check_replay_part(
-            ctx,
-            holder,
-            candidate,
-            &rest,
-            options,
-            switch_on,
-            turns,
-            &mut replay_s,
-            false,
-        )?;
-        if let Checked::Ready(rest_lines, rest_passes, _) = &mut second {
-            lines.append(rest_lines);
-            *rest_lines = lines;
-            passes.append(rest_passes);
-            *rest_passes = passes;
-        }
-        second.cleared_mut().extend(cleared);
-        Ok(second)
-    }
-
     #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
-    fn check_replay_part(
+    pub(super) fn check_replay_part(
         &self,
         ctx: &Context,
         holder: &str,

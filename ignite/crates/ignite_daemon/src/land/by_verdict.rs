@@ -76,6 +76,7 @@ pub(super) mod in_tree;
 mod lines;
 mod mixed;
 mod on_staging;
+mod parts;
 mod planned;
 mod rebased;
 pub(super) mod recheck;
@@ -557,6 +558,7 @@ impl Landing {
             let who = (&*holder, &ticket);
             self.begin_pass(ctx, who, &mut turns, &mut timeline, limit, Some(&ahead))
                 .map_err(io)?;
+            turns.settle_ahead(&mut left_to_replay);
             let tip = Self::staging_tip(ctx, Stage::BeforeChecks)?;
             Self::refuse_if_policy_changed(ctx)?;
             let candidate = replay_candidate(self, ctx, &source, &tip)?;

@@ -10,8 +10,9 @@ use ignite_store::hub::leases::WAITER_SECONDS;
 
 use super::super::fakes::LeaseHub;
 use super::super::watch::in_activity;
-use super::World;
+use super::super::world_with_checks;
 use super::turn::{SHORT_S, gated, other_lands};
+use super::{World, in_verdict_mode};
 use crate::steps;
 
 const OWN: &str = "m-1:t.1";
@@ -288,4 +289,72 @@ fn a_landing_that_gave_its_tree_away_builds_nothing_while_it_waits() {
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert!(!holds(&holders).iter().any(|holder| holder == BUSY));
+}
+
+/// Two passes are lost while the overlap check is listed, so the landing waits for its turn. The
+/// check that its gate left to the replay passes while it waits, and `staging` changes its input
+/// during that run. Its pass counts on any tip, so neither the next run nor the turn repeats it.
+#[test]
+fn a_check_left_to_the_replay_that_passes_before_the_turn_does_not_run_again() {
+    let mut world = in_verdict_mode(world_with_checks(vec![
+        ("unit:both", vec!["a.txt", "b.txt"]),
+        ("lint:size", vec!["d.txt", "c.txt"]),
+    ]));
+    world.ctx.config.land.recheck_on_overlap = vec!["lint:size".parse().unwrap()];
+    let incomplete = ("unit:both", "b.txt", "no-calibration");
+    world.gate.incomplete_by.lock().unwrap().push(incomplete);
+    world
+        .git
+        .land_other(&[("b.txt", "no-calibration"), ("d.txt", "old")]);
+    world.hold("tree-01", "t.1", "local_a", &[("d.txt", "mine")]);
+    world
+        .git
+        .land_other(&[("b.txt", "fixed"), ("d.txt", "theirs")]);
+    let merged =
+        std::iter::repeat_with(|| super::super::repo::edits(&[("d.txt", "both")])).take(20);
+    world.git.repo.lock().unwrap().replay_merges.extend(merged);
+    let mut hooks = world.gate.on_replay_listing.lock().unwrap();
+    for n in ["1", "2"] {
+        let (git, hub) = (world.git.clone(), world.hub.clone());
+        hooks.push_back(Box::new(move || {
+            assert!(hub.other_takes("staging", || {
+                git.land_other(&[("c.txt", n)]);
+            }));
+            if n == "2" {
+                lease_busy(&hub, 1);
+            }
+        }));
+    }
+    drop(hooks);
+    let (hub, git) = (world.hub.clone(), world.git.clone());
+    let holders = Holders::default();
+    let slot = holders.clone();
+    world.gate.during_recheck(move || {
+        let mut holders = slot.lock().unwrap();
+        holders.push(hub.holder("staging"));
+        if holders.len() == 1 {
+            git.land_other(&[("b.txt", "fixed again")]);
+        }
+    });
+    let (hub, clock, pauses) = (world.hub.clone(), world.clock.clone(), Mutex::new(0));
+    Arc::get_mut(&mut world.landing).unwrap().pause = Arc::new(move |seconds| {
+        clock.advance(seconds);
+        let mut pauses = pauses.lock().unwrap();
+        *pauses += 1;
+        if *pauses == 3 {
+            lease_free(&hub);
+        }
+    });
+
+    let (_, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let replays = world.gate.replayed_checks.lock().unwrap().clone();
+    let left: Vec<_> = replays
+        .iter()
+        .filter(|checks| checks.iter().any(|check| check.as_str() == "unit:both"))
+        .collect();
+    assert_eq!(left.len(), 1, "{replays:?}: {}", reply.text);
+    assert_eq!(holds(&holders)[0], BUSY, "{replays:?}: {}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
 }

@@ -4063,7 +4063,12 @@ The steps, in order:
    is not owed again, and one that was stopped, incomplete, flaky or never
    started is. Until December 30, 2026 only a replay ready to push kept these
    passes, so a pass ended a few seconds after a check had passed built and ran
-   it again. The list defaults to empty. In this repository it contains
+   it again. These checks run as a part of the recheck of their own, after the
+   checks of `recheck_on_overlap` and before everything else the replay owes, and
+   a `staging` that moves does not end that part (see
+   [A landing's turn](#a-landings-turn)). If it has moved by the time they pass,
+   the pass ends there, and the next one runs the rest on the new tip. The list
+   of `recheck_on_overlap` defaults to empty. In this repository it contains
    `source:file-length` because separate edits to one file can each pass that
    check and exceed its limit when combined. (Source files should be written
    under 800 lines; a landing is refused above 860, and a file someone else is
@@ -4352,8 +4357,9 @@ it waited.
   a waiter that has not asked for 60 seconds.
 - When it gets the lease during the run, its turn begins at that moment. A run
   on the present tip goes on as part of the turn and counts towards its 4
-  minutes. A run on an older tip is stopped. The turn continues in the same
-  tree, where the crates that Cargo had compiled are kept.
+  minutes. A run on an older tip is stopped, unless it is of checks that the gate
+  left to the replay, whose pass counts on any tip. The turn continues in the
+  same tree, where the crates that Cargo had compiled are kept.
 - When a check does not pass in the run, the landing leaves the queue, or gives
   the lease back. Its next pass runs that check again without the lease and
   compares it with `staging`. A check known to fail on `staging` too is left to
@@ -4405,11 +4411,22 @@ may hold the lease. Any other landing asks for a turn after one lost pass only
 when the lease is free.
 
 A check that the gate left to the replay because it could not judge it at its
-older base is different: the landing drops it once it passes on any replay. So a
-recheck of only such checks, once begun, runs to its end although `staging`
-moves, and the next pass only pushes, with the lease of the lost push. If the
-recheck outlasts the landing's turn, the lease is freed at 4 minutes and the
-recheck goes on without it. The time such a check took rules no later turn out.
+older base is different: the landing drops it once it passes on any replay. So
+such checks run by themselves, before the others of the recheck, and once begun
+they run to their end although `staging` moves. When the landing owes nothing
+else, the next pass only pushes, with the lease of the lost push. Otherwise the
+next pass runs the rest. If these checks outlast the landing's turn, the lease
+is freed at 4 minutes and they go on without it. The time such a check took
+rules no later turn out. In a run ahead of the turn they come first too, a pass
+there counts in the same way, and a turn that begins meanwhile does not stop
+them for being on an older tip.
+
+Until December 30, 2026 this held only for a recheck of nothing but such checks.
+Almost every landing also owes the `module` boundary or a Clippy check, so it
+rarely applied. From 7 AM to 4:33 PM Pacific that day, 119 builds of the scenario
+program ran in the replays of 39 landings. Of these, 32 builds (116 of 423
+minutes) were for checks left to the replay that never finished, because
+`staging` moved and ended the pass, and the next pass built the program again.
 These rechecks used to be ended like the others. On December 27, 2026, while a
 card reached `staging` every few minutes, one landing lost seven passes. Five of
 those rechecks were ended or cut off, and each compiled the scenario runner

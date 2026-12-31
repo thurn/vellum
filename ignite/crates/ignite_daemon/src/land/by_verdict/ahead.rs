@@ -4,7 +4,7 @@
 use ignite_core::ids::CheckName;
 
 use super::super::turn::ahead::Waits;
-use super::cleared::all_cleared;
+use super::cleared::{Ended, all_cleared, passed};
 use super::planned::{Planner, Recheck, replay_candidate};
 use super::turn::Turns;
 use super::{Landing, Stop, held, short};
@@ -51,9 +51,12 @@ impl Landing {
         };
         let planner = ahead.planner;
         let candidate = replay_candidate(self, ctx, planner.source, &tip)?;
-        let plan = planner.plan(self, ctx, candidate, ahead.left)?;
+        // A run for an earlier tip may have cleared some of them.
+        let mut owed_left = ahead.left.to_vec();
+        owed_left.retain(|check| !turns.is_cleared_ahead(check));
+        let plan = planner.plan(self, ctx, candidate, &owed_left)?;
         let candidate = &plan.candidate;
-        let recheck = planner.recheck(&plan, ahead.left);
+        let recheck = planner.recheck(&plan, &owed_left);
         // A check that fails on `staging` as well needs its ticket, or the lease to file one, so it
         // is left to the turn (see `Landing::judge_on_staging`).
         let must_pass = [planner.repairs, planner.held];
@@ -89,14 +92,58 @@ impl Landing {
             verb: "replay".into(),
             ..ahead.options.clone()
         };
-        let (reused, seconds) = (&reused, &mut 0.0);
-        let ran = self.replay_verdicts(
-            ctx, holder, candidate, &recheck, reused, &full, &options, turns, seconds, false,
-        )?;
+        let counting = recheck.counting(&ctx.config.land.recheck_on_overlap);
+        let mut rest = recheck.checks.to_vec();
+        rest.retain(|check| !counting.contains(check));
+        let alone = Recheck {
+            checks: &counting,
+            repairs: &[],
+            families: &[],
+            held: &[],
+            merged: None,
+            ..recheck
+        };
+        let rest = Recheck {
+            checks: &rest,
+            ..recheck
+        };
+        let run = |part: &Recheck<'_>, full: &Recheck<'_>, turns: &mut Turns, more: bool| {
+            let seconds = &mut 0.0;
+            self.replay_verdicts(
+                ctx, holder, candidate, part, &reused, full, &options, turns, seconds, more,
+            )
+        };
+        // As in `Landing::check_replay`, the checks whose pass counts on any tip run by
+        // themselves, so that no later pass runs them again.
+        if !counting.is_empty() {
+            let ran = run(&alone, &alone, turns, !rest.is_empty())?;
+            let (mut done, ended) = match &ran {
+                Ok((verdicts, _)) => (passed(verdicts), false),
+                Err(Ended { passed, .. }) => (passed.clone(), true),
+            };
+            done.retain(|check| counting.contains(check));
+            turns.cleared_ahead(done);
+            if let Ok((verdicts, _)) = &ran
+                && !all_cleared(&counting, full.left, verdicts)
+            {
+                return Ok(false);
+            }
+            // The turn that has begun meanwhile, or the run for the newer tip, does the rest.
+            let staging = &ctx.config.repository.staging;
+            if ended || rest.is_empty() {
+                return Ok(true);
+            }
+            if turns.granted_now() || ctx.git.tip(staging).is_ok_and(|now| now != tip) {
+                turns.owes_untimed();
+                return Ok(true);
+            }
+        }
+        let ran = run(&rest, &full, turns, false)?;
         // A run that ended early says nothing against the change.
         Ok(ran.map_or(true, |(verdicts, held)| {
-            held::unproven(&owed, &held).is_empty()
-                && all_cleared(&full.judged(&verdicts), full.left, &verdicts)
+            let mut judged = full.judged(&verdicts);
+            judged.retain(|check| !counting.contains(check));
+            held::unproven(&owed, &held).is_empty() && all_cleared(&judged, full.left, &verdicts)
         }))
     }
 }

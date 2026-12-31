@@ -166,11 +166,36 @@ impl Turns {
             return;
         }
         let rest = self.owes.took.values().copied().reduce(f64::max);
-        self.recheck_s = Some(rest.unwrap_or(0.0));
+        // Checks that the next recheck owes and that never ran have no time to go by.
+        let untimed = rest.is_none() && self.owes.untimed;
+        self.recheck_s = (!untimed).then(|| rest.unwrap_or(0.0));
         if rest.is_none() {
             self.outlasted = false;
             self.cut_off = false;
         }
+    }
+
+    /// Notes that a pass ended before some checks of its recheck began, so nothing says how long
+    /// they take.
+    pub(in crate::land) fn owes_untimed(&mut self) {
+        self.owes.untimed = true;
+    }
+
+    /// Notes that `passed` passed in a run ahead of the turn and count on any tip.
+    pub(in crate::land) fn cleared_ahead(&mut self, passed: Vec<CheckName>) {
+        self.cleared_ahead.extend(passed);
+    }
+
+    /// Whether `check` passed in a run ahead of the turn and counts on any tip.
+    pub(in crate::land) fn is_cleared_ahead(&self, check: &CheckName) -> bool {
+        self.cleared_ahead.contains(check)
+    }
+
+    /// Takes the checks that the runs ahead of the turn cleared out of `left` (see
+    /// [`Turns::settled`]).
+    pub(in crate::land) fn settle_ahead(&mut self, left: &mut Vec<CheckName>) {
+        let cleared = std::mem::take(&mut self.cleared_ahead);
+        self.settled(left, &cleared, false);
     }
 
     /// Finds what the next recheck has to run. The checks whose inputs `staging` has changed since
