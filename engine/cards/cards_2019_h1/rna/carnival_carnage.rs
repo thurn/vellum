@@ -10,7 +10,7 @@
 //!
 //! Carnage deals 3 damage to target opponent. That player discards two cards.
 // End of the generated card header.
-// Provisional (unread fb55f3eac4ad, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

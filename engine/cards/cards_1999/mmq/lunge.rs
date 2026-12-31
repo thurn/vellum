@@ -4,7 +4,7 @@
 //!
 //! Lunge deals 2 damage to target creature and 2 damage to target player or planeswalker.
 // End of the generated card header.
-// Provisional (unread 3db1cbfd25c7, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

@@ -331,7 +331,7 @@ fn preventing_a_spells_next_damage_covers_its_target_and_its_controller() {
     let creature = g.give(g.me, STORMER.name, Zone::Battlefield);
     let sear = g.give(g.me, SEAR.name, Zone::Hand);
     g.pick(cast(sear));
-    g.pick_object(creature);
+    g.pick(Opt::Object(creature));
     // The spell waits on the stack while its controller chooses it as the source.
     let chosen = g.give(g.me, CHOSEN.name, Zone::Hand);
     g.pick(cast(chosen));

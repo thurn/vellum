@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, it deals 1 damage to target creature and 1 damage to you.
 // End of the generated card header.
-// Provisional (unread 16a9cbc3e429, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,4 +18,5 @@ pub static CARD: CardDef = Printed::ForgeDevil
                 (Recipients::Players(you()), Amount::Fixed(1)),
             ],
         })])
+    .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();

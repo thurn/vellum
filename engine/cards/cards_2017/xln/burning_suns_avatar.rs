@@ -5,7 +5,7 @@
 //! When this creature enters, it deals 3 damage to target opponent or planeswalker and 3 damage to
 //! up to one target creature.
 // End of the generated card header.
-// Provisional (unread 88098b8d70da, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

@@ -17,23 +17,25 @@ use super::reach::{attacker, opening_for, prepare, present, reach};
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN};
 use crate::derive::recipe::Opening;
-use crate::derive::witness::damage::{add_permanent, pick_surviving_recipient, toughened};
+use crate::derive::witness::damage::{
+    add_permanent, dealt_by_this, pick_surviving_recipient, toughened,
+};
 
 /// The amount and the target's filter of the damage `effect` deals to one targeted permanent.
 fn dealt(effect: &Effect, targets: &[TargetSpec]) -> Option<(u8, Filter)> {
     let found = std::cell::Cell::new(None);
     effect.any(&|e| {
-        if let Effect::DealDamage {
-            to: Recipients::Permanents(Objects::Target(target)),
-            amount: Amount::Fixed(amount @ 1..),
-        } = *e
-        {
-            found.set(
-                targets
-                    .get(target.index())
-                    .filter(|spec| spec.kind == TargetKind::Permanent)
-                    .map(|spec| (amount, spec.filter)),
-            );
+        for dealt in dealt_by_this(e) {
+            if let (Recipients::Permanents(Objects::Target(target)), Amount::Fixed(amount @ 1..)) =
+                dealt
+            {
+                found.set(
+                    targets
+                        .get(target.index())
+                        .filter(|spec| spec.kind == TargetKind::Permanent)
+                        .map(|spec| (amount, spec.filter)),
+                );
+            }
         }
         found.get().is_some()
     });

@@ -4,7 +4,7 @@
 //!
 //! First Volley deals 1 damage to target creature and 1 damage to that creature's controller.
 // End of the generated card header.
-// Provisional (unread 39bfbafbb013, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

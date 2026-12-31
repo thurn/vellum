@@ -23,7 +23,7 @@ use super::sequences_board::ensure_tapped;
 use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN, always_shuffles, early, partners};
 use crate::derive::recipe::{Opening, cast_partner, matches, players};
-use crate::derive::witness::damage::{add_permanent, pick_surviving_recipient};
+use crate::derive::witness::damage::{add_permanent, dealt_by_this, pick_surviving_recipient};
 use crate::derive::witness::library::DIG_FILLER_POOL;
 use crate::{CARDS, names, props};
 
@@ -275,32 +275,34 @@ fn surviving_recipients(
 ) {
     let found = RefCell::new(Vec::new());
     has_effect(ability, &|e| {
-        let Effect::DealDamage {
-            to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
-            amount: Amount::Fixed(amount @ 1..),
-        } = *e
-        else {
-            return false;
-        };
-        let (filter, grouped) = match objects {
-            Objects::Target(target) => match ability.targets().get(target.index()) {
-                Some(spec)
-                    if matches!(
-                        spec.kind,
-                        TargetKind::Permanent | TargetKind::PermanentOrPlayer
-                    ) =>
-                {
-                    (spec.filter, false)
-                }
-                _ => return false,
-            },
-            Objects::Other(&Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            }) => (filter, true),
-            _ => return false,
-        };
-        found.borrow_mut().push((filter, amount, grouped));
+        for dealt in dealt_by_this(e) {
+            let (
+                Recipients::Permanents(objects) | Recipients::Both(_, objects),
+                Amount::Fixed(amount @ 1..),
+            ) = dealt
+            else {
+                continue;
+            };
+            let (filter, grouped) = match objects {
+                Objects::Target(target) => match ability.targets().get(target.index()) {
+                    Some(spec)
+                        if matches!(
+                            spec.kind,
+                            TargetKind::Permanent | TargetKind::PermanentOrPlayer
+                        ) =>
+                    {
+                        (spec.filter, false)
+                    }
+                    _ => continue,
+                },
+                Objects::Other(&Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                }) => (filter, true),
+                _ => continue,
+            };
+            found.borrow_mut().push((filter, amount, grouped));
+        }
         false
     });
     let unreached = ability

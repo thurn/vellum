@@ -5,7 +5,7 @@
 //! When this artifact enters, it deals 4 damage to any target and 3 damage to you.
 //! {2}, {T}, Sacrifice this artifact: You gain 3 life.
 // End of the generated card header.
-// Provisional (unread f9d66daebb17, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

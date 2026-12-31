@@ -5,7 +5,7 @@
 //! Punish the Enemy deals 3 damage to target player or planeswalker and 3 damage to target
 //! creature.
 // End of the generated card header.
-// Provisional (unread e36f6ff1168e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

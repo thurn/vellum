@@ -5,7 +5,7 @@
 //! Reckless Rage deals 4 damage to target creature you don't control and 2 damage to target
 //! creature you control.
 // End of the generated card header.
-// Provisional (unread 70172a7533f1, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

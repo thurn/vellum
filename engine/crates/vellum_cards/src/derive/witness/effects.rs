@@ -1,6 +1,7 @@
 //! Gated openings that exercise effect amounts, placed counters, conditional costs,
 //! sequences and searches whose results are otherwise hidden or saturated.
 
+use crate::derive::witness::damage::dealt_by_this;
 use vellum_card::words::Words;
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Condition, CostPart, CounterKind, Duration,
@@ -275,8 +276,7 @@ fn large_combat_target_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                 _ => {}
             });
         }
-        (combat && has_effect(ability, &|e| matches!(e, Effect::DealDamage { .. })))
-            .then_some(flying)
+        (combat && has_effect(ability, &|e| dealt_by_this(e).next().is_some())).then_some(flying)
     };
     let add_attacker = |opening: &mut Opening, flying: bool| {
         if flying {

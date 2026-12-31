@@ -6,7 +6,7 @@
 //! controller, where X is the number of creatures in your party. (Your party consists of up to one
 //! each of Cleric, Rogue, Warrior, and Wizard.)
 // End of the generated card header.
-// Provisional (unread c573f6b81d46, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

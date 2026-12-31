@@ -4,7 +4,7 @@
 //!
 //! Boulder Dash deals 2 damage to any target and 1 damage to any other target.
 // End of the generated card header.
-// Provisional (unread 9885ca1eef6c, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

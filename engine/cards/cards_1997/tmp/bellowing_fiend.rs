@@ -6,7 +6,7 @@
 //! Whenever this creature deals damage to a creature, this creature deals 3 damage to that
 //! creature's controller and 3 damage to you.
 // End of the generated card header.
-// Provisional (unread 2d08a8e48c69, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

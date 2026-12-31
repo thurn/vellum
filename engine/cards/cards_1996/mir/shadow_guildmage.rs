@@ -5,7 +5,7 @@
 //! {U}, {T}: Put target creature you control on top of its owner's library.
 //! {R}, {T}: This creature deals 1 damage to any target and 1 damage to you.
 // End of the generated card header.
-// Provisional (unread 020291b6b0be, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
