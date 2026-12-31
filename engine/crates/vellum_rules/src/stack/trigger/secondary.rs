@@ -5,7 +5,6 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
-use vellum_kernel::Number as _;
 use vellum_kernel::memos::Met;
 
 use super::{match_delayed_event, match_kind};
