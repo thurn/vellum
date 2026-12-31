@@ -30,8 +30,8 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Cause, StackIx};
 use crate::resolution::Resolution;
 use crate::state::{
-    CastReplacement, Continuous, CostChange, Duration, Memo, MoveReplacement, ObjectRef,
-    Permitted, SpendAs, State,
+    CastReplacement, Continuous, CostChange, Duration, Memo, MoveReplacement, ObjectRef, Permitted,
+    SpendAs, State,
 };
 use crate::table::{Capability, GameTable};
 

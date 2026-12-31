@@ -149,7 +149,9 @@ pub(super) fn fits_at<L: Layout>(
 )]
 fn value_at(face: &Face, x: u64) -> u8 {
     let x = u8::try_from(x).unwrap_or(u8::MAX);
-    super::costs::defined_x::with_value(face, x).cost.mana_value()
+    super::costs::defined_x::with_value(face, x)
+        .cost
+        .mana_value()
 }
 
 /// X is announced for the spell on top of the stack. Where its text defines X and it is cast

@@ -176,7 +176,8 @@ impl Table {
         let mut g = Table::new();
         g.put(Seat::P0, "Test Offered Raptor", 1, Zone::Battlefield);
         g.put(Seat::P0, "Test Offered Loot", 1, Zone::Hand);
-        g.s.add_player_counters(Seat::P0, ENERGY, energy.into()).unwrap();
+        g.s.add_player_counters(Seat::P0, ENERGY, energy.into())
+            .unwrap();
         g.answer(|o| matches!(o, Opt::Activate { .. }));
         g.until(DecisionKind::CastOffer);
         g.answer(|o| matches!(o, Opt::Cast { .. }));
