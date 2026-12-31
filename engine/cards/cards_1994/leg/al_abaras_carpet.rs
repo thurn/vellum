@@ -5,6 +5,7 @@
 //! {5}, {T}: Prevent all damage that would be dealt to you this turn by attacking creatures without
 //! flying.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

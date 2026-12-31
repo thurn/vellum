@@ -5,6 +5,7 @@
 //! {4}, {T}: Put a matrix counter on target creature and that creature gains "Remove a matrix
 //! counter from this creature: Regenerate this creature." Activate only during your upkeep.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

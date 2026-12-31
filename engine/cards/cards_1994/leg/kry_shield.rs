@@ -5,6 +5,7 @@
 //! {2}, {T}: Prevent all damage that would be dealt this turn by target creature you control. That
 //! creature gets +0/+X until end of turn, where X is its mana value.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

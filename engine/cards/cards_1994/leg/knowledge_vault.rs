@@ -8,6 +8,7 @@
 //! When this artifact leaves the battlefield, put all cards exiled with it into their owner's
 //! graveyard.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

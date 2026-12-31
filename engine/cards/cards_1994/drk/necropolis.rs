@@ -6,6 +6,7 @@
 //! Exile a creature card from your graveyard: Put X +0/+1 counters on this creature, where X is the
 //! exiled card's mana value.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

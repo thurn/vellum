@@ -5,6 +5,7 @@
 //! {G}{W}{U}, {T}: Prevent all combat damage that would be dealt this turn. Activate only before
 //! the combat damage step.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

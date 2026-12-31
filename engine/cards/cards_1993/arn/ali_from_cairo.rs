@@ -4,6 +4,7 @@
 //!
 //! Damage that would reduce your life total to less than 1 reduces it to 1 instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

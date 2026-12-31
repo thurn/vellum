@@ -6,6 +6,7 @@
 //! long as defending player controls a Forest.)
 //! {T}: Target creature loses forestwalk until end of turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! {G}: This creature deals 1 damage to each creature with flying and each player. Any player may
 //! activate this ability.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

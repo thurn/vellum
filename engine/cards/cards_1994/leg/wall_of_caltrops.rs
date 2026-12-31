@@ -8,6 +8,7 @@
 //! end of turn. (If any creatures with banding you control are blocking a creature, you divide that
 //! creature's combat damage, not its controller, among any of the creatures it's being blocked by.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
