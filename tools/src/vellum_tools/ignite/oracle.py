@@ -74,6 +74,7 @@ from .. import (
     oracle_exports,
     oracle_lists,
     oracle_runner,
+    oracle_summary,
     oracles,
     paths,
     system,
@@ -140,7 +141,8 @@ def side(repo: Path, engine: str) -> str:
 
 
 def allowlisted(repo: Path) -> dict[tuple[str, str], list[dict[str, str]]]:
-    """The entries of the disagreement and exporter-gap lists, by engine and "card / scenario"."""
+    """The entries of the disagreement and exporter-gap lists, by engine and "card / scenario",
+    which for the disagreements is `oracle_summary.match_key`."""
     found: dict[tuple[str, str], list[dict[str, str]]] = {}
     for name in (
         "oracle-divergences.json",
@@ -148,7 +150,10 @@ def allowlisted(repo: Path) -> dict[tuple[str, str], list[dict[str, str]]]:
         "oracle-exporter-gaps.json",
     ):
         for e in oracle_lists.entries(repo / "data" / name):
-            key = (e["oracle"], f"{e['card']} / {e['scenario']}")
+            label = f"{e['card']} / {e['scenario']}"
+            if name != "oracle-exporter-gaps.json":
+                label = oracle_summary.match_key(e["card"], e["scenario"])
+            key = (e["oracle"], label)
             found.setdefault(key, []).append({"list": name, **e})
     return found
 
@@ -216,6 +221,9 @@ def lines(
     out: list[dict[str, object]] = []
     for entry in entries:
         label = oracle_exports.label(entry)
+        # The labels that a list's entry for this scenario is filed under.
+        matched = oracle_summary.match_key(entry["card"], entry["name"])
+        labels = dict.fromkeys((label, matched))
         inputs: list[str] = []
         # Only the regression family has a gate; an exploration family's checks run once.
         if family != "oracle-generated" and entry["card"] == GENERATED:
@@ -236,7 +244,7 @@ def lines(
                     sides[engine],
                     exports[label],
                     engine,
-                    listed.get((engine, label), []),
+                    [e for x in labels for e in listed.get((engine, x), [])],
                 ),
             }
             if inputs:

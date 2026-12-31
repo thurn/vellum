@@ -35,6 +35,10 @@ fault and the rule stand alone. Once XMage implements the card, its result count
 `--code` for a scenario that is unconfirmed moves its
 entry to the rules bugs.
 
+An entry names a generated scenario by its number, but matches it by its label alone
+(`oracle_lists.unnumbered`), since a change to derivation renumbers the scenarios. Scenarios of
+one card with the same label share an entry, which is stale only when none of them fails.
+
 Two checks keep the files honest after that. `divergences` (a source check) fails an entry that
 is malformed, names no single card, scenario and oracle, names code that can't be a rules bug, is
 in both files, or whose `cr` does not quote the rule it names. The oracle run fails (`faults`)
@@ -59,6 +63,7 @@ from . import (
     card_store,
     citations,
     oracle_lists,
+    oracle_summary,
     paths,
     xmage_classes,
 )
@@ -273,7 +278,13 @@ def all_problems(
 
 
 def scenario_key(entry: Mapping[str, str]) -> tuple[str, str, str]:
-    return entry["card"], entry["scenario"], entry["oracle"]
+    """The card, scenario and oracle that `entry` matches, a generated scenario without
+    its number."""
+    return (
+        entry["card"],
+        oracle_lists.unnumbered(entry["scenario"]),
+        entry["oracle"],
+    )
 
 
 def faults(
@@ -362,25 +373,40 @@ def write(path: Path, entry: dict[str, str]) -> None:
 def remove_stale(
     path: Path, report: Mapping[str, object], name: str, scenario: str, oracle: str
 ) -> None:
-    """Remove an entry only after the named oracle passes that scenario."""
+    """Remove the entries matching a scenario only after the named oracle passes it, and
+    fails no other scenario that they match."""
     key = f"{name} / {scenario}"
-    if statuses(report, oracle).get(key) != "pass":
+    seen = statuses(report, oracle)
+    if seen.get(key) != "pass":
         raise Refused(f"{oracle} has not passed {key!r}")
+    matched = oracle_summary.match_key(name, scenario)
+    for played, status in seen.items():
+        card_name, _, other_scenario = played.partition(" / ")
+        if (
+            status in ("fail", "allowlisted")
+            and oracle_summary.match_key(card_name, other_scenario) == matched
+        ):
+            raise Refused(f"{oracle} still fails {played!r}, which shares the entry")
     if not take(path, (name, scenario, oracle)):
-        raise Refused(f"expected one divergence for {key!r}")
+        raise Refused(f"no divergence for {key!r}")
 
 
 def lists(path: Path, key: tuple[str, str, str]) -> bool:
-    """Whether the file at `path` has an entry for `key`, as `scenario_key` gives it."""
-    entries = oracle_lists.entries(path)
-    return any(scenario_key(e) == key for e in entries)
+    """Whether the file at `path` has an entry that matches `key`, the card, scenario and
+    oracle."""
+    card_name, scenario, oracle = key
+    wanted = card_name, oracle_lists.unnumbered(scenario), oracle
+    return any(scenario_key(e) == wanted for e in oracle_lists.entries(path))
 
 
 def take(path: Path, key: tuple[str, str, str]) -> bool:
-    """Removes the entry for `key` from the file at `path`; whether there was exactly one."""
+    """Removes every entry that matches `key` from the file at `path`; whether there was
+    one."""
+    card_name, scenario, oracle = key
+    wanted = card_name, oracle_lists.unnumbered(scenario), oracle
     entries = oracle_lists.entries(path)
-    kept = [e for e in entries if scenario_key(e) != key]
-    if len(kept) != len(entries) - 1:
+    kept = [e for e in entries if scenario_key(e) != wanted]
+    if len(kept) == len(entries):
         return False
     oracle_lists.write(path, kept)
     return True

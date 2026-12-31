@@ -31,10 +31,29 @@ class Divergence:
     kind: str = ""
 
 
+def match_key(card: object, scenario: object) -> str:
+    """What an entry and the scenario it names have in common: "card / scenario", a
+    generated scenario without its number."""
+    return f"{card} / {oracle_lists.unnumbered(str(scenario))}"
+
+
 def divergences(path: Path, oracle: str) -> dict[str, Divergence]:
-    """The allowlist's entries for `oracle`, keyed by "card / scenario"."""
+    """The allowlist's entries for `oracle`, by `match_key`."""
     found = [Divergence(**e) for e in oracle_lists.entries(path)]
-    return {f"{d.card} / {d.scenario}": d for d in found if d.oracle == oracle}
+    return {match_key(d.card, d.scenario): d for d in found if d.oracle == oracle}
+
+
+def keep_live_entries(scenarios: Sequence[JsonObject]) -> None:
+    """Unmarks `stale_allowlist` where another scenario that the same entry matches still
+    fails: an entry is stale only when none of them does."""
+    live = {
+        match_key(s["card"], s["name"])
+        for s in scenarios
+        if s["status"] == "allowlisted"
+    }
+    for s in scenarios:
+        if match_key(s["card"], s["name"]) in live:
+            s.pop("stale_allowlist", None)
 
 
 def database_fault(
@@ -65,9 +84,8 @@ def summarize(
     scenario on the allowlist that passes is reported too: its entry is stale."""
     scenarios: list[JsonObject] = []
     for r in results:
-        key = f"{r['card']} / {r['name']}"
         entry: JsonObject = {"card": r["card"], "name": r["name"]}
-        divergence = allowed.get(key)
+        divergence = allowed.get(match_key(r["card"], r["name"]))
         if r["status"] == "unsupported":
             entry["status"] = "unsupported"
             entry["reason"] = r["reason"]
@@ -94,6 +112,7 @@ def summarize(
                 "reason": u["reason"],
             }
         )
+    keep_live_entries(scenarios)
     counts = {
         status: sum(1 for e in scenarios if e["status"] == status)
         for status in ("pass", "fail", "allowlisted", "unsupported")

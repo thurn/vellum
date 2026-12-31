@@ -491,7 +491,7 @@ UNCONFIRMED: Path = paths.REPO / "data" / "oracle-unconfirmed.json"
 
 def listed(oracle: str) -> dict[str, oracle_summary.Divergence]:
     """The failures of `oracle` that a run allows: its rules bugs and the disagreements that
-    nobody has shown to be one, by "card / scenario"."""
+    nobody has shown to be one, by `oracle_summary.match_key`."""
     return {
         **oracle_summary.divergences(UNCONFIRMED, oracle),
         **oracle_summary.divergences(DIVERGENCES, oracle),
@@ -675,7 +675,7 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
     scenarios: list[dict[str, object]] = []
     for export in exports:
         entry: dict[str, object] = {"card": export.card, "name": export.scenario}
-        divergence = allowed.get(f"{export.card} / {export.scenario}")
+        divergence = allowed.get(oracle_summary.match_key(export.card, export.scenario))
         if export.unsupported is not None:
             entry["status"] = "unsupported"
             entry["reason"] = export.unsupported
@@ -706,6 +706,7 @@ def check_xmage(prepared: oracle_exports.Exports, log: Path) -> dict[str, object
         if export.skipped:
             entry["skipped"] = export.skipped
         scenarios.append(entry)
+    oracle_summary.keep_live_entries(scenarios)
     counts = {
         status: sum(1 for e in scenarios if e["status"] == status)
         for status in ("pass", "fail", "allowlisted", "unsupported")
