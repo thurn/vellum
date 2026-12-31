@@ -27,6 +27,7 @@ pub(super) fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
         | Governed::Regenerate(_)
+        | Governed::PreventOrRedirectDamageTo(_)
         | Governed::CantPhaseIn(_)
         | Governed::CantPhaseOut(_)
         | Governed::CantUntap(_)

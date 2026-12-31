@@ -664,6 +664,18 @@ pub enum ChoiceEffect {
         each: u8,
         among: &'static Filter,
     },
+    /// "Choose a player who cast one or more [spells] this turn. [This] deals damage to that player
+    /// equal to half the damage dealt by one of those spells this turn, rounded down": its controller
+    /// chooses the player and then one of that player's spells, both as it resolves (see
+    /// [CR 608.2d]), so nothing is a target. The filter is read of each spell as it is cast. A
+    /// spell counts with the damage it dealt to every player and permanent, also once it has left the
+    /// stack, and one that was countered or dealt none is there to choose with 0. A copy that wasn't
+    /// cast is none of them (see CR 707.10). If no player cast one, nothing happens
+    /// ([`build::deal_half_of_spells_damage`]). Backdraft.
+    ///
+    /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+    /// [`build::deal_half_of_spells_damage`]: crate::build::deal_half_of_spells_damage
+    DealHalfOfSpellsDamage { spells: &'static Filter },
 }
 
 mod types;

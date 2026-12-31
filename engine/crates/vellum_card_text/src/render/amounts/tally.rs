@@ -106,6 +106,12 @@ impl Ctx {
                 format!("the amount of noncombat damage {who} was dealt {when}")
             }
             Tally::DamageTaken => format!("the amount of damage {who} was dealt {when}"),
+            Tally::DamageTakenFrom(sources) => {
+                let by = self
+                    .noun(*sources, Kind::Permanent)
+                    .some_of_each(Kind::Permanent);
+                format!("the damage dealt to {who} so far {when} by {by}")
+            }
             Tally::PutCounterOnCreature(kind) => format!(
                 "the number of {} counters {who} put on creatures {when}",
                 kind.name()

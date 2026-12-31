@@ -367,6 +367,18 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             "any source".to_owned(),
             Effect::Choice(ChoiceEffect::ChooseSource(&Filter::Any)),
         ),
+        ChoiceEffect::DealHalfOfSpellsDamage { spells } => {
+            for (name, spells) in filters_matching(*spells, Scope::Stack, &|_| true) {
+                add(
+                    Kind::SearchFilter,
+                    name,
+                    Effect::Choice(ChoiceEffect::DealHalfOfSpellsDamage {
+                        spells: crate::leak(spells),
+                    }),
+                );
+            }
+            add(Kind::Keyword, "no damage".to_owned(), Effect::NOTHING);
+        }
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
             for (label, next) in super::amounts(amount) {
                 add(

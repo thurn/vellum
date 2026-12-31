@@ -40,6 +40,13 @@ pub enum NextTime {
     ///
     /// [CR 701.46a]: https://yawgatog.com/resources/magic-rules/#R70146a
     AdaptAsBare(Objects),
+    /// "The next time [permanents] would be destroyed this turn, remove all damage marked on it
+    /// instead" (see [CR 614.8]). It isn't regeneration, so it neither taps the permanent nor removes
+    /// it from combat, and an effect that says the permanent can't be regenerated doesn't stop it.
+    /// Two of these on one permanent are used one at a time. Pyramids.
+    ///
+    /// [CR 614.8]: https://yawgatog.com/resources/magic-rules/#R6148
+    SurviveDestruction(Objects),
     /// "During your next untap step, as you untap your permanents, return [permanents] to their
     /// owners' hands" (see [CR 502.3]). It is no trigger: it is part of the turn-based action, so
     /// nobody can respond. A permanent returns even if it could not untap or was untapped already,

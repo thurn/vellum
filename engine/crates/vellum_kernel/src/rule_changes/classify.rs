@@ -217,6 +217,7 @@ impl RuleKind {
                 | Governed::CantPhaseIn(_)
                 | Governed::CantPhaseOut(_)
                 | Governed::Regenerate(_)
+                | Governed::PreventOrRedirectDamageTo(_)
                 | Governed::BecomeSuspected(_)
                 | Governed::Crew(_)
                 | Governed::Transform(_)

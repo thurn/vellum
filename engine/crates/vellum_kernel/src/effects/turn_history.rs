@@ -13,6 +13,7 @@
 use vellum_card::Filter;
 
 use crate::bitboard::Bitboard;
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _, Queue as _};
@@ -230,6 +231,140 @@ impl<L: Layout> State<L> {
                 None
             }
         })
+    }
+
+    /// Adds `amount`, the damage that a source just dealt `player` or the permanent `victim`, for each
+    /// question of the game that `accepts` answers yes ([`Met::DamageFrom`]). `source` is that source.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room, or a sum is past what `L` counts.
+    #[cold]
+    #[inline(never)]
+    pub fn add_damage_from(
+        &mut self,
+        t: &GameTable,
+        source: ObjectRef<L>,
+        victim: Subject<L>,
+        amount: L::Count,
+        accepts: &dyn Fn(&State<L>, &'static Filter) -> bool,
+    ) -> Result<(), Full> {
+        for (number, &met) in t.tallies().met().iter().enumerate() {
+            let Met::DamageFrom(sources) = met else {
+                continue;
+            };
+            if !accepts(self, sources) {
+                continue;
+            }
+            let number = u8::try_from(number).map_err(|_| Full::here())?;
+            let mut noted = false;
+            for e in self.effects.entries.as_mut_slice() {
+                let affected = e.affected;
+                let Payload::TurnFact(fact) = &mut e.payload else {
+                    continue;
+                };
+                let dealt = match (victim, fact) {
+                    (Subject::Player(player), TurnFact::PlayerDamagedBy(_, asked, dealt))
+                        if *asked == number && affected == Affects::Player(player) =>
+                    {
+                        dealt
+                    }
+                    (
+                        Subject::Object(object),
+                        TurnFact::PermanentDamagedBy(damaged, asked, dealt),
+                    ) if *asked == number && *damaged == object => dealt,
+                    _ => continue,
+                };
+                *dealt = dealt.checked_add(amount).ok_or(Full::here())?;
+                noted = true;
+                break;
+            }
+            if noted {
+                continue;
+            }
+            let (affected, fact) = match victim {
+                Subject::Player(player) => (
+                    Affects::Player(player),
+                    TurnFact::PlayerDamagedBy(source, number, amount),
+                ),
+                Subject::Object(object) => (
+                    Affects::Game,
+                    TurnFact::PermanentDamagedBy(object, number, amount),
+                ),
+            };
+            self.note_turn_fact(self.card(source.slot), affected, fact)?;
+        }
+        Ok(())
+    }
+
+    /// How much damage the sources that `sources` accepts, one of the game's questions, have dealt
+    /// `victim` this turn, a player or a permanent also once it has left. A permanent's own damage to
+    /// itself is no part of it. With none noted, one AND.
+    pub fn damage_from(
+        &self,
+        t: &GameTable,
+        victim: Subject<L>,
+        sources: &'static Filter,
+    ) -> L::Count {
+        let asks = |number: u8| {
+            t.tallies().met().get(usize::from(number)) == Some(&Met::DamageFrom(sources))
+        };
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .find_map(|e| match (victim, e.payload) {
+                (
+                    Subject::Player(player),
+                    Payload::TurnFact(TurnFact::PlayerDamagedBy(_, number, dealt)),
+                ) if e.affected == Affects::Player(player) && asks(number) => Some(dealt),
+                (
+                    Subject::Object(object),
+                    Payload::TurnFact(TurnFact::PermanentDamagedBy(damaged, number, dealt)),
+                ) if damaged == object && asks(number) => Some(dealt),
+                _ => None,
+            })
+            .unwrap_or(L::Count::ZERO)
+    }
+
+    /// Notes that `player` has just cast the spell in `slot`, for each question of the game that
+    /// accepts it as it is now ([`Met::CastAs`]). The note outlives the spell, whatever becomes of it,
+    /// and names it as the object its damage is added up under ([`State::damage_dealt_by`]). The
+    /// layers are up to date.
+    ///
+    /// # Errors
+    ///
+    /// [`Full`] if the Effects store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_cast_as(&mut self, t: &GameTable, player: Seat, slot: L::Slot) -> Result<(), Full> {
+        for (number, &met) in t.tallies().met().iter().enumerate() {
+            if let Met::CastAs(spells) = met
+                && spells.matches(self, t, slot, player, &vellum_card::Words::NONE)
+            {
+                let number = u8::try_from(number).map_err(|_| Full::here())?;
+                let fact = TurnFact::CastMatching(self.object_ref(slot), number);
+                self.note_turn_fact(self.card(slot), Affects::Player(player), fact)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The spells cast this turn that `spells` accepts, one of the game's questions, in the order they
+    /// were cast: who cast each, the object it was on the stack, and its card.
+    pub fn spells_cast_as(
+        &self,
+        t: &GameTable,
+        spells: &'static Filter,
+    ) -> Vec<(Seat, ObjectRef<L>, L::Card)> {
+        (self.effects.of(Kinds::DAMAGE_SOURCE).iter())
+            .filter_map(|e| match (e.affected, e.payload) {
+                (
+                    Affects::Player(caster),
+                    Payload::TurnFact(TurnFact::CastMatching(spell, number)),
+                ) if t.tallies().met().get(usize::from(number)) == Some(&Met::CastAs(spells)) => {
+                    Some((caster, spell, e.source))
+                }
+                _ => None,
+            })
+            .collect()
     }
 
     /// Notes that `player` visited `attraction` this turn, and returns whether that was not noted yet:

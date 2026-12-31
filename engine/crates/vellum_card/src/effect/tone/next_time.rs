@@ -35,7 +35,9 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
         {
             ToneAcc::One(TargetTone::Harmful)
         }
-        NextTime::AdaptAsBare(objects) if is_target_obj(objects, target) => {
+        NextTime::AdaptAsBare(objects) | NextTime::SurviveDestruction(objects)
+            if is_target_obj(objects, target) =>
+        {
             ToneAcc::One(TargetTone::Beneficial)
         }
         NextTime::SkipUntapStep(_)
@@ -44,6 +46,7 @@ pub(super) const fn tone(next: NextTime, target: SpecIx) -> ToneAcc {
         | NextTime::SkipPhaseThisTurn(..)
         | NextTime::SkipTurn(_)
         | NextTime::AdaptAsBare(_)
+        | NextTime::SurviveDestruction(_)
         | NextTime::ReturnAsYouUntap(_)
         | NextTime::KeepTapped(..)
         | NextTime::KeepAllTapped(..)

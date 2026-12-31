@@ -101,6 +101,7 @@ impl KeywordEffect {
             // Its permanents are the subject of the sentence, not the player.
             | KeywordEffect::NextTime(
                 NextTime::AdaptAsBare(_)
+                | NextTime::SurviveDestruction(_)
                 | NextTime::ReturnAsYouUntap(_)
                 | NextTime::KeepTapped(..)
                 | NextTime::KeepAllTapped(..)

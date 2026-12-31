@@ -495,6 +495,14 @@ pub enum Tally {
     ///
     /// [CR 106.12]: https://yawgatog.com/resources/magic-rules/#R10612
     LandsTappedForMana,
+    /// "Damage dealt to this player this turn by matching sources": the total of all of it, once
+    /// replacement and prevention effects have applied, combat damage or not. The filter is read of
+    /// each source as it deals the damage ([CR 120.1]), "An object that deals damage is the source of
+    /// that damage.", for the player dealt it. An artifact creature is an artifact, and what became
+    /// of a source later changes nothing. Kept for [`Span::ThisTurn`] only. Reverse Polarity.
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    DamageTakenFrom(&'static Filter),
 }
 
 /// The moves between zones that a [`Tally::ZoneMoves`] counts, for each player.
@@ -732,6 +740,7 @@ impl Tally {
                             | Tally::TokensCreated
                             | Tally::SpellsPaidFrom(_)
                             | Tally::CreatedMatching(_)
+                            | Tally::DamageTakenFrom(_)
                     )
             }
             Span::ThisGame => {

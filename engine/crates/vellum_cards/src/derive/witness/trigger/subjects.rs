@@ -465,7 +465,10 @@ fn stolen_trigger_openings(
         }
         (
             TriggerEvent::IsDealtDamage {
-                to: DamageTaker::Permanent | DamageTaker::PermanentBySource,
+                to:
+                    DamageTaker::Permanent
+                    | DamageTaker::PermanentBySource
+                    | DamageTaker::PermanentByMatching(_),
                 ..
             },
             Subject::A(_),
@@ -602,7 +605,10 @@ fn damage(def: &'static CardDef, place: Place, face: &Face, t: &Trigger, out: &m
         }
         (
             TriggerEvent::IsDealtDamage {
-                to: DamageTaker::Permanent | DamageTaker::PermanentBySource,
+                to:
+                    DamageTaker::Permanent
+                    | DamageTaker::PermanentBySource
+                    | DamageTaker::PermanentByMatching(_),
                 ..
             },
             Subject::This,

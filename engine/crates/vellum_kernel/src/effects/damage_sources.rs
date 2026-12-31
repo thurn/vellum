@@ -218,6 +218,8 @@ impl<L: Layout> Effects<L> {
             format!("the action of {name} taken this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::Visited(_))) {
             format!("{name} visited this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::CastMatching(..))) {
+            format!("{name} cast this turn")
         } else {
             format!("damage dealt by {name} this turn")
         })
@@ -309,6 +311,11 @@ impl<L: Layout> Effects<L> {
                 && source == from
             {
                 entry.payload = Payload::TurnFact(TurnFact::MarkedBy(to, amount));
+            } else if let Payload::TurnFact(TurnFact::PermanentDamagedBy(victim, number, amount)) =
+                entry.payload
+                && victim == from
+            {
+                entry.payload = Payload::TurnFact(TurnFact::PermanentDamagedBy(to, number, amount));
             } else if entry.payload == Payload::TurnFact(TurnFact::Damaged(from)) {
                 entry.payload = Payload::TurnFact(TurnFact::Damaged(to));
             } else {
@@ -372,6 +379,15 @@ pub enum TurnFact<L: Layout> {
     /// The affected player visited this Attraction this turn ([`State::note_visited`]). It outlives
     /// the Attraction.
     Visited(ObjectRef<L>),
+    /// Sources that the game's question with this number accepts have dealt the affected player this
+    /// much damage ([`vellum_card::Tally::DamageTakenFrom`]). The object is the first of them.
+    PlayerDamagedBy(ObjectRef<L>, u8, L::Count),
+    /// Sources other than this permanent that the game's question with this number accepts have dealt
+    /// it this much damage ([`vellum_card::Amount::DamageTakenThisTurnFrom`]).
+    PermanentDamagedBy(ObjectRef<L>, u8, L::Count),
+    /// The affected player cast this spell, which the game's question with this number accepted as it
+    /// was cast ([`vellum_card::ChoiceEffect::DealHalfOfSpellsDamage`]).
+    CastMatching(ObjectRef<L>, u8),
 }
 
 impl<L: Layout> TurnFact<L> {
@@ -394,6 +410,9 @@ impl<L: Layout> TurnFact<L> {
             | TurnFact::WasBlocked(object)
             | TurnFact::Damaged(object)
             | TurnFact::SpellDamage(object, ..)
+            | TurnFact::PlayerDamagedBy(object, ..)
+            | TurnFact::PermanentDamagedBy(object, ..)
+            | TurnFact::CastMatching(object, _)
             | TurnFact::MarkedBy(object, _) => object,
         }
     }
@@ -428,6 +447,15 @@ impl<L: Layout> TurnFact<L> {
             TurnFact::SpellDamage(spell, player, number) => {
                 TurnFact::SpellDamage(object(spell), player, number)
             }
+            TurnFact::PlayerDamagedBy(source, number, amount) => {
+                TurnFact::PlayerDamagedBy(object(source), number, crate::relayout::number(amount))
+            }
+            TurnFact::PermanentDamagedBy(victim, number, amount) => TurnFact::PermanentDamagedBy(
+                object(victim),
+                number,
+                crate::relayout::number(amount),
+            ),
+            TurnFact::CastMatching(spell, number) => TurnFact::CastMatching(object(spell), number),
             TurnFact::MarkedBy(source, amount) => {
                 TurnFact::MarkedBy(object(source), crate::relayout::number(amount))
             }

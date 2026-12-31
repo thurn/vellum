@@ -9,12 +9,14 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Count, Memo, ObjectRef, State};
+use crate::replacement::event::Recipient;
+use crate::state::{Count, Memo, ObjectRef, State, Subject};
 use crate::table::{Capabilities, Capability, GameTable};
 use vellum_card::{Types, Words, Zone};
 use vellum_kernel::event::Dealers;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::Met;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// Notes that `player` was dealt damage this turn, for bloodthirst ([CR 702.54a]): "If an
@@ -64,6 +66,9 @@ pub(super) fn note_dealt_damage<L: Layout>(
         && s.object(source.slot).on_battlefield()
     {
         s.remember_damaged_player(source.slot, player)?;
+    }
+    if t.can(Capability::AddsUpDamageFrom) {
+        add_damage_from(s, t, source, Subject::Player(player), player, amount)?;
     }
     if t.can(Capability::ReadsSpellDamage)
         && s.is_current(source)
@@ -209,6 +214,64 @@ pub(super) fn note_damage_taken_from<L: Layout>(
     s.note_damage_taken_from(victim.into(), by, amount)
 }
 
+/// Adds `amount`, which `source` dealt the permanent in `slot`, to what sources other than that
+/// permanent have dealt it this turn, for each question of the game that takes `source`
+/// ([`vellum_card::Amount::DamageTakenThisTurnFrom`]). Its own damage to itself is from no other
+/// source.
+#[cold]
+#[inline(never)]
+pub(super) fn note_damage_from_others<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    slot: L::Slot,
+    amount: L::Count,
+) -> Result<(), Full> {
+    let Some(victim) = s.permanent_at(slot).map(ObjectRef::from) else {
+        return Ok(());
+    };
+    if victim == source {
+        return Ok(());
+    }
+    let you = s.controller(slot);
+    add_damage_from(s, t, source, Subject::Object(victim), you, amount)
+}
+
+/// Adds the damage that `source` deals `victim` to the total of each filter that takes `source` as it
+/// is now, or as it last existed (see CR 608.2h), read for `you`.
+fn add_damage_from<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    victim: Subject<L>,
+    you: Seat,
+    amount: L::Count,
+) -> Result<(), Full> {
+    if amount.is_zero() {
+        return Ok(());
+    }
+    s.add_damage_from(t, source, victim, amount, &|s, sources| {
+        crate::replacement::damage::accepts_source(s, t, *sources, source, you, &Words::NONE)
+    })
+}
+
+/// All of the damage that `amount` dealt to `to` is: noncombat damage to a stack of tokens is dealt to
+/// each of them, and each token is a permanent of its own (see CR 111.1). Combat damage is of
+/// the whole stack already.
+pub(super) fn to_each_token<L: Layout>(
+    s: &State<L>,
+    to: Recipient<L>,
+    amount: L::Count,
+    combat: bool,
+) -> L::Count {
+    match to {
+        Recipient::Permanent(r) if L::Multiplicity::SUPPORTED && !combat && s.is_current(r) => {
+            crate::combat::stacks::scale_damage::<L>(amount, s.multiplicity(r.slot))
+        }
+        Recipient::Permanent(_) | Recipient::Player(_) => amount,
+    }
+}
+
 /// What each token of the stack `source` dealt of the `amount` that all of them dealt: each is a
 /// source of its own. Any other source dealt all of it.
 fn each_source_dealt<L: Layout>(
@@ -260,6 +323,9 @@ pub(super) fn note_permanent<L: Layout>(
     }
     if !stacked && game.table.can(Capability::DamageTakenFrom) {
         note_damage_taken_from(game.state, source, slot, amount)?;
+    }
+    if !stacked && game.table.can(Capability::AddsUpDamageFrom) {
+        note_damage_from_others(game.state, game.table, source, slot, amount)?;
     }
     if !stacked {
         note_damager(game, source, slot)?;

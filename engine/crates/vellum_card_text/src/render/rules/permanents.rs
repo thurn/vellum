@@ -60,6 +60,11 @@ impl Ctx {
             Governed::Regenerate(objects) => {
                 format!("{} can't be regenerated", self.objects(objects))
             }
+            Governed::PreventOrRedirectDamageTo(objects) => format!(
+                "damage that would be dealt to {} this turn can't be prevented or dealt instead to \
+                 another permanent or player",
+                self.objects(objects)
+            ),
             Governed::BecomeSuspected(objects) => {
                 format!("{} can't become suspected", self.objects(objects))
             }

@@ -142,12 +142,15 @@ pub(super) fn dealt_damage(event: Trigger, to: DamageTaker) -> Vec<Recipe> {
     use DamageTaker as To;
     let other = |player: Seat| if player == P0 { P1 } else { P0 };
     match (to, event.subject) {
-        (To::Permanent | To::PermanentBySource, Subject::This | Subject::AttachedTo) => vec![
+        (
+            To::Permanent | To::PermanentBySource | To::PermanentByMatching(_),
+            Subject::This | Subject::AttachedTo,
+        ) => vec![
             Recipe::BoltSource,
             Recipe::AttackIntoBlockers,
             Recipe::Attack(P1),
         ],
-        (To::Permanent | To::PermanentBySource, _) => {
+        (To::Permanent | To::PermanentBySource | To::PermanentByMatching(_), _) => {
             vec![
                 Recipe::DamageCreature,
                 Recipe::Attack(P0),

@@ -409,6 +409,14 @@ pub enum Governed {
     RemoveDamageInCleanup(Objects),
     BeSacrificed(Objects),
     Regenerate(Objects),
+    /// "Damage that would be dealt to [the permanents] can't be prevented or dealt instead to another
+    /// permanent or player", with [`crate::When::Never`] ([CR 615.12]): "Some effects state that
+    /// damage “can't be prevented.” If unpreventable damage would be dealt, any applicable prevention
+    /// effects are still applied to it." It is about damage to them only, whoever deals it, and
+    /// protection prevents none of it either. Whippoorwill.
+    ///
+    /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
+    PreventOrRedirectDamageTo(Objects),
     BecomeSuspected(Objects),
     Crew(Objects),
     TurnFaceUp(Objects),

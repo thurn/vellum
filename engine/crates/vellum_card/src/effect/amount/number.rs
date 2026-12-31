@@ -349,6 +349,14 @@ pub enum Amount {
         victim: &'static Objects,
         by: Players,
     },
+    /// "The amount of damage dealt to [the permanent] this turn by other sources [the filter
+    /// accepts]": actual damage left after replacement and prevention. The filter is read of each
+    /// source as it deals the damage, for the permanent's controller, so a source that has left since
+    /// or has another name now still counts. The permanent itself is never one of the other sources.
+    /// Of [`Objects::This`] or a target, also once it has left ([CR 608.2h]). Blazing Effigy.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    DamageTakenThisTurnFrom(&'static Objects, &'static crate::Filter),
     /// "[Damage this] has dealt this turn": total damage actually dealt by this identity this turn,
     /// to all recipients ([CR 120.1]): "An object that deals damage is the source of that damage."
     /// Prevented damage is none, and a permanent that returned is another source (see CR 400.7).

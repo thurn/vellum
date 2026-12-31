@@ -69,6 +69,17 @@ pub enum Met {
     /// It dealt combat damage to some player ([`vellum_card::Tally::CombatSourcesToPlayers`]). The
     /// players it is remembered for are those who controlled it then.
     DealtCombatDamageToPlayer,
+    /// It is a source this filter accepts that dealt damage, whose amounts the game adds up
+    /// ([`vellum_card::Tally::DamageTakenFrom`], [`vellum_card::Amount::DamageTakenThisTurnFrom`]).
+    /// No permanent remembers this one: what was dealt the damage has an entry with its number
+    /// ([`crate::effects::damage_sources::TurnFact::PlayerDamagedBy`],
+    /// [`crate::effects::damage_sources::TurnFact::PermanentDamagedBy`]).
+    DamageFrom(&'static Filter),
+    /// It is a spell this filter accepted as it was cast
+    /// ([`vellum_card::ChoiceEffect::DealHalfOfSpellsDamage`]). No permanent remembers this one: its
+    /// caster has an entry with its number
+    /// ([`crate::effects::damage_sources::TurnFact::CastMatching`]).
+    CastAs(&'static Filter),
 }
 
 impl Met {

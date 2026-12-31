@@ -89,6 +89,7 @@ impl Amount {
             Amount::DamageTakenFromThisTurn { victim, by } => {
                 victim.needs_a_resolution() || by.needs_a_resolution()
             }
+            Amount::DamageTakenThisTurnFrom(victim, _) => victim.needs_a_resolution(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

@@ -437,6 +437,7 @@ impl Ctx {
             Governed::OfPermanents { .. }
                 | Governed::GetCounters(_)
                 | Governed::SpendAnyTypeForOneSpell
+                | Governed::PreventOrRedirectDamageTo(_)
         ) {
             return vec![self.started_change(rule)];
         }

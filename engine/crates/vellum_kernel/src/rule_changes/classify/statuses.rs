@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
-use vellum_card::{Assigns, Governed, Objects, Players, RuleChange, When, Zone};
+use vellum_card::{Assigns, Filter, Governed, Objects, Players, RuleChange, When, Zone};
 
 use super::super::{RuleKind, Unchecked, permanents};
 
@@ -35,6 +35,14 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             ),
             When::Never,
         ) => for_controller(RuleKind::CantBeRegenerated),
+        // "Damage that would be dealt to that creature this turn can't be prevented or dealt instead to
+        // another permanent or player": a resolved effect, asked of each it names.
+        (
+            Governed::PreventOrRedirectDamageTo(
+                Objects::This | Objects::Target(_) | Objects::Those,
+            ),
+            When::Never,
+        ) => for_controller(RuleKind::DamageStaysOn),
         // Asked of each creature marked as the target of the effect deals it damage.
         (what, When::Never) if what.is_about_what_the_target_damages() => {
             for_controller(RuleKind::CantBeRegenerated)
@@ -48,9 +56,7 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }),
             When::Never,
         ) => {
-            if filter.needs_a_resolution() || filter.reads_source_power() {
-                return Err(Unchecked::Filter);
-            }
+            readable_by_a_static(&filter)?;
             for_controller(RuleKind::CantBeRegenerated)
         }
         // "Enchanted creature ... can't become suspected": asked of it, or of its Aura.
@@ -80,9 +86,7 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             }),
             When::Never,
         ) => {
-            if filter.needs_a_resolution() || filter.reads_source_power() {
-                return Err(Unchecked::Filter);
-            }
+            readable_by_a_static(&filter)?;
             for_controller(RuleKind::NoLegendRule)
         }
         // "Each creature you control ... stations permanents using its toughness": of a
@@ -123,4 +127,13 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // A change said with another time, or of other permanents than a check finds it on.
         _ => Err(Unchecked::Rule),
     }
+}
+
+/// Refuses a filter that a static ability can't ask of each permanent: one that needs a resolving
+/// spell or ability, or that reads the power of its source.
+fn readable_by_a_static(filter: &Filter) -> Result<(), Unchecked> {
+    if filter.needs_a_resolution() || filter.reads_source_power() {
+        return Err(Unchecked::Filter);
+    }
+    Ok(())
 }

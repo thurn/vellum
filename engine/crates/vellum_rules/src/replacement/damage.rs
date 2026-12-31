@@ -71,15 +71,26 @@ pub(crate) enum Preventable {
 impl Preventable {
     /// Whether damage that `to` would be dealt is held by "can't be prevented or dealt instead".
     fn holds<L: Layout>(self, s: &State<L>, t: &GameTable, to: Recipient<L>) -> bool {
+        let Recipient::Permanent(to) = to else {
+            return false;
+        };
         self == Self::UnlessCreature
-            && matches!(to, Recipient::Permanent(r)
-                if s.is_current(r) && s.types(t, r.slot).intersects(Types::CREATURE))
+            && s.is_current(to)
+            && s.types(t, to.slot).intersects(Types::CREATURE)
+            || stays_on(s, t, to)
     }
 
     /// Whether damage that `to` would be dealt can be prevented.
     pub(crate) fn of<L: Layout>(self, s: &State<L>, t: &GameTable, to: Recipient<L>) -> bool {
         self != Self::No && !self.holds(s, t, to)
     }
+}
+
+/// Whether an effect says that damage `to` would be dealt can't be prevented or dealt instead to
+/// another permanent or player ([`vellum_card::Governed::PreventOrRedirectDamageTo`]).
+fn stays_on<L: Layout>(s: &State<L>, t: &GameTable, to: ObjectRef<L>) -> bool {
+    let rules = t.rules_of(RuleKind::DamageStaysOn);
+    !rules.is_empty() && !s.effect_rules_on(to).common(rules).is_empty()
 }
 
 /// Damage proposed before it is dealt: the proposal that prevention and replacement effects

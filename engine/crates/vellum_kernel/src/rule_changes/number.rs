@@ -489,7 +489,10 @@ fn number_for(
         (true, _)
             if matches!(
                 kind,
-                RuleKind::CantActivateOn | RuleKind::CantBeRegenerated | RuleKind::IgnoresShroud
+                RuleKind::CantActivateOn
+                    | RuleKind::CantBeRegenerated
+                    | RuleKind::DamageStaysOn
+                    | RuleKind::IgnoresShroud
             ) && !bans_regenerating_a_group(rule)
                 || matches!(rule.what, Governed::CastOnceFromGraveyard { .. }) =>
         {

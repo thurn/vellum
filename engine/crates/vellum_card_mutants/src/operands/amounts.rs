@@ -146,6 +146,20 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             }
             out
         }
+        // Damage from every source, and from others that the filter nearly accepts.
+        Amount::DamageTakenThisTurnFrom(victim, sources) => {
+            let mut near = vec![(
+                "damage from any source".to_owned(),
+                Amount::DamageTakenThisTurn(victim),
+            )];
+            near.extend(filters_in(*sources, Scope::Battlefield).into_iter().map(
+                |(name, sources)| {
+                    let taken = Amount::DamageTakenThisTurnFrom(victim, leak(sources));
+                    (name, taken)
+                },
+            ));
+            near
+        }
         Amount::Times(n, of) => {
             let mut out = vec![(format!("times {}", n + 1), Amount::Times(n + 1, of))];
             if n > 1 {

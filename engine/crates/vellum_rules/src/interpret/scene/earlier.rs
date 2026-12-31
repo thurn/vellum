@@ -10,6 +10,7 @@ use vellum_kernel::filter::creature_types;
 
 use super::Scene;
 use crate::layout::Layout;
+use crate::state::ObjectRef;
 
 impl<L: Layout> Scene<'_, L> {
     /// Whether you dealt combat damage to a player this turn with a source that had, as it dealt
@@ -76,19 +77,38 @@ impl<L: Layout> Scene<'_, L> {
         victim: &'static vellum_card::Objects,
         by: Players,
     ) -> i64 {
-        let victim = if *victim == vellum_card::Objects::This {
-            self.subject.of.source
-        } else {
-            self.objects(*victim)
-                .sole()
-                .map(|slot| self.s.object_ref(slot))
-        };
-        let Some(victim) = victim else {
+        let Some(victim) = self.victim(victim) else {
             return 0;
         };
         self.players(by)
             .in_seat_order()
             .map(|player| self.s.damage_taken_from(victim, player).to_i64())
             .sum()
+    }
+
+    /// How much damage `victim` was dealt this turn by other sources that `sources` accepted as each
+    /// dealt it ([`vellum_card::Amount::DamageTakenThisTurnFrom`]), also once `victim` has left
+    /// (see CR 608.2h).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn damage_from_others(
+        &self,
+        victim: &'static vellum_card::Objects,
+        sources: &'static vellum_card::Filter,
+    ) -> i64 {
+        self.victim(victim).map_or(0, |victim| {
+            let victim = crate::state::Subject::Object(victim);
+            self.s.damage_from(self.t, victim, sources).to_i64()
+        })
+    }
+
+    /// The one permanent an amount of damage dealt names: the ability's own, as the object it was, or
+    /// the one that `victim` finds now.
+    fn victim(&self, victim: &'static vellum_card::Objects) -> Option<ObjectRef<L>> {
+        if *victim == vellum_card::Objects::This {
+            self.subject.of.source
+        } else {
+            (self.objects(*victim).sole()).map(|slot| self.s.object_ref(slot))
+        }
     }
 }

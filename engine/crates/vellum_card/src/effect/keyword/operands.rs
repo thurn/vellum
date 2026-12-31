@@ -78,7 +78,7 @@ impl KeywordEffect {
             | KeywordEffect::PairedWith(objects)
             | KeywordEffect::ExileOnResolve(objects)
             | KeywordEffect::NextTime(
-                NextTime::AdaptAsBare(objects) | NextTime::ReturnAsYouUntap(objects),
+                NextTime::AdaptAsBare(objects) | NextTime::ReturnAsYouUntap(objects) | NextTime::SurviveDestruction(objects),
             )
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::ModifyAtRandom(ByChoice { objects, .. })

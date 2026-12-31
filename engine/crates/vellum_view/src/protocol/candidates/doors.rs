@@ -178,14 +178,27 @@ pub(crate) fn choice_label<L: Layout>(
             Some(Msg::prompt_decline())
         }
         Opt::Number(place) if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {
-            instruction_label(
-                t,
-                obs,
-                vellum_engine::UnsignedNumber::to_u8_saturating(place),
-            )
+            one_of_label(t, obs, d, place)
         }
         _ => None,
     }
+}
+
+/// What one option of a "Choose One" prompt or of a vote is called: a spell with the damage it
+/// dealt, where the instruction chooses among those, or else an instruction.
+fn one_of_label<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    place: L::Count,
+) -> Option<Msg> {
+    if d.prompt.purpose == Purpose::OneOf
+        && let Some((name, dealt)) = spell_with_damage(t, obs, place)
+    {
+        return Some(Msg::prompt_candidate_spell_damage(name, dealt));
+    }
+    let place = vellum_engine::UnsignedNumber::to_u8_saturating(place);
+    instruction_label(t, obs, place)
 }
 
 /// The cards that the resolving ability asks whether to return face up or face down
@@ -233,8 +246,23 @@ pub(crate) fn direction<L: Layout>(
     }
 }
 
+/// The spell at `place` among those cast this turn of which what is resolving deals half the damage
+/// ([`vellum_card::ChoiceEffect::DealHalfOfSpellsDamage`]): its card's name, and the damage it has
+/// dealt. Every player saw it cast, so the name is public wherever the card is now.
+fn spell_with_damage<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    place: L::Count,
+) -> Option<(&'static str, i64)> {
+    let spells = obs.resolving_ability(t)?.halves_damage_of()?;
+    let s = obs.shown();
+    let (_, spell, card) = *s.spells_cast_as(t, spells).get(place.to_usize())?;
+    Some((t.def(card).name, s.damage_dealt_by(spell).to_i64()))
+}
+
 /// What the chooser shows for option `o` of `d` where it asks whether to return an ability's own
-/// card face up or face down: the card's name for face up, or that it is face down.
+/// card face up or face down: the card's name for face up, or that it is face down. A spell cast
+/// earlier in the turn is shown as its card.
 pub(crate) fn returned_face<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -244,6 +272,9 @@ pub(crate) fn returned_face<L: Layout>(
     let (Purpose::OneOf, Opt::Number(place)) = (d.prompt.purpose, o) else {
         return (None, false);
     };
+    if let Some((name, _)) = spell_with_damage(t, obs, place) {
+        return (Some(name.into()), false);
+    }
     let Some(cards) = returned_either_face(t, obs) else {
         return (None, false);
     };

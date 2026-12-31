@@ -182,6 +182,7 @@ impl Ctx {
             | Governed::RemoveCounters { .. }
             | Governed::BeSacrificed(_)
             | Governed::Regenerate(_)
+            | Governed::PreventOrRedirectDamageTo(_)
             | Governed::BecomeSuspected(_)
             | Governed::Crew(_)
             | Governed::Transform(_)

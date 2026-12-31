@@ -121,6 +121,14 @@ pub(super) fn destroyed<L: Layout>(
             {
                 regenerate(s, t, sink, permanent, Some(then))?;
                 follows.push((s.object_ref(slot), then));
+            } else if survival(s, t, permanent)?.is_some_and(|by| applied == Opt::Object(by))
+                // One option stands for its shield counters and for an effect that no object shows.
+                && !(applied == Opt::Object(slot)
+                    && has_shield_counter(s, t, slot, cause)
+                    && removes_counter(s, sink, slot)?)
+            {
+                s.use_survival(permanent);
+                s.remove_damage(permanent);
             } else if applied == Opt::Object(slot) {
                 remove_shield_counter(s, t, sink, permanent)?;
             } else if let Opt::Object(by) = applied {
@@ -190,6 +198,11 @@ fn replacements<L: Layout>(
     if has_shield_counter(s, t, slot, cause) {
         options.push(Opt::Object(slot))?;
     }
+    if let Some(by) = survival(s, t, permanent)?
+        && !options.as_slice().contains(&Opt::Object(by))
+    {
+        options.push(Opt::Object(by))?;
+    }
     if can_be_regenerated(s, t, permanent, cause.regeneration) {
         let mut plain = destroyed::regenerates_itself(s, t, slot);
         for then in s.regeneration_shields(permanent) {
@@ -204,6 +217,22 @@ fn replacements<L: Layout>(
         }
     }
     Ok(options)
+}
+
+/// The object that stands for the first effect that removes the damage marked on `permanent` instead
+/// of destroying it ([`vellum_card::effect::NextTime::SurviveDestruction`]): the card whose ability
+/// made it while a player can see that, or else the permanent itself. The effect isn't
+/// regeneration, so nothing that stops that stops it (see CR 614.8).
+fn survival<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    permanent: Permanent<L>,
+) -> Result<Option<L::Slot>, Full> {
+    let Some(card) = s.survives_destruction(permanent) else {
+        return Ok(None);
+    };
+    let shown = super::damage::shown_of(s, t, card, None)?;
+    Ok(Some(shown.unwrap_or(permanent.slot())))
 }
 
 /// Whether the permanent in `slot` has a shield counter that would replace its destruction by

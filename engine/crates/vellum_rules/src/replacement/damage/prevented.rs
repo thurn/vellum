@@ -453,6 +453,7 @@ impl<L: Layout> Prevented<L> {
             }
             ShieldFilter::Any
             | ShieldFilter::CreatedBy(_)
+            | ShieldFilter::Targeting { .. }
             | ShieldFilter::Source(_)
             | ShieldFilter::SourceOfColors(..)
             | ShieldFilter::FromObject(_)

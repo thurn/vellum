@@ -363,6 +363,16 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let adapts = |objects| KeywordEffect::NextTime(NextTime::AdaptAsBare(objects));
             status(objects, adapts, add);
         }
+        KeywordEffect::NextTime(NextTime::SurviveDestruction(objects)) => {
+            let survives = |objects| KeywordEffect::NextTime(NextTime::SurviveDestruction(objects));
+            status(objects, survives, add);
+            // Regeneration taps it too, and can be forbidden.
+            add(
+                Kind::Keyword,
+                "regenerated".to_owned(),
+                Effect::Regenerate(objects),
+            );
+        }
         KeywordEffect::NextTime(NextTime::ReturnAsYouUntap(objects)) => {
             let returns = |objects| KeywordEffect::NextTime(NextTime::ReturnAsYouUntap(objects));
             status(objects, returns, add);

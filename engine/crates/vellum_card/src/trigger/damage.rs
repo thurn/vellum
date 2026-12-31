@@ -107,6 +107,9 @@ pub enum DamageTaker {
     /// A permanent the trigger's subject accepts, once for each source that deals it damage
     /// ([`Trigger::is_dealt_damage_by_each_source`]).
     PermanentBySource,
+    /// "Dealt damage by a matching source": [`DamageTaker::PermanentBySource`], once for each source
+    /// that this filter accepts as it deals the damage ([`Trigger::dealt_by`]). Glyph of Life.
+    PermanentByMatching(&'static Filter),
     /// A player the trigger's `whose` accepts or a permanent such a player controls, once for each
     /// source the subject accepts and each of them it damages
     /// ([`Trigger::deals_damage_to_or_permanent`]).
@@ -128,6 +131,7 @@ impl DamageTaker {
         matches!(
             self,
             DamageTaker::PermanentBySource
+                | DamageTaker::PermanentByMatching(_)
                 | DamageTaker::PlayerOrPermanentBySource
                 | DamageTaker::PlayersByController
         )
@@ -624,6 +628,29 @@ impl Trigger {
             },
             subject,
         )
+    }
+
+    /// "Dealt damage by a matching source": [`Trigger::is_dealt_damage_by_each_source`] of the sources
+    /// that `sources` accepts, read as each deals the damage: "Whenever that creature is dealt damage
+    /// by an attacking creature this turn, you gain that much life." The filter is read for the
+    /// ability's controller, and of a source that has left as it last existed (see CR 608.2h). Glyph
+    /// of Life.
+    #[must_use]
+    pub const fn dealt_by(self, sources: &'static Filter) -> Trigger {
+        let TriggerEvent::IsDealtDamage {
+            to: DamageTaker::PermanentBySource,
+            dealing,
+        } = self.event
+        else {
+            panic!("Trigger::dealt_by is of damage counted by its source");
+        };
+        Trigger {
+            event: TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PermanentByMatching(sources),
+                dealing,
+            },
+            ..self
+        }
     }
 
     /// "Whenever [source] deals damage to [whose] or a permanent [whose] control", or "deals

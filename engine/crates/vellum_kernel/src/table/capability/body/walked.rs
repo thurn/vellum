@@ -43,7 +43,13 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
                 ))
         ) {
             walked.set(walked.get() | Capability::SkipsUntap.bit());
-        } else if matches!(instruction, Effect::RegenerateThen(_)) {
+        } else if matches!(
+            instruction,
+            Effect::RegenerateThen(_)
+                | Effect::Keyword(vellum_card::KeywordEffect::NextTime(
+                    vellum_card::effect::NextTime::SurviveDestruction(_)
+                ))
+        ) {
             // Which of several shields applies is a choice (see CR 616.1).
             walked.set(walked.get() | Capability::ReplacesDestruction.bit());
         } else if let Effect::ReplaceDamage {
@@ -246,6 +252,24 @@ pub(super) fn walked_capabilities(effect: &Effect) -> Capabilities {
             walked.set(
                 walked.get() | Capability::ReadsChosen.bit() | Capability::SameName.bit(),
             );
+        }
+        if matches!(
+            instruction,
+            Effect::Choice(vellum_card::ChoiceEffect::DealHalfOfSpellsDamage { .. })
+        ) {
+            walked.set(
+                walked.get()
+                    | Capability::NotesSpellsCast.bit()
+                    | Capability::TracksSpellCasts.bit()
+                    | Capability::DamageBySource.bit(),
+            );
+        }
+        if let Effect::PreventDamage {
+            prevention: vellum_card::Prevention::CausedByTargeting,
+            ..
+        } = instruction
+        {
+            walked.set(walked.get() | Capability::ShieldsReadTargets.bit());
         }
         if matches!(
             instruction,

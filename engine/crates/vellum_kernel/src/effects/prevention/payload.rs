@@ -30,6 +30,7 @@ impl<L: Layout> Payload<L> {
                 | ShieldFilter::Follows(ShieldFollow::GainLife(at)) => at.words,
                 ShieldFilter::Any
                 | ShieldFilter::CreatedBy(_)
+                | ShieldFilter::Targeting { .. }
                 | ShieldFilter::FromObject(_)
                 | ShieldFilter::OfColor(_)
                 | ShieldFilter::SourceOfColors(..)

@@ -636,4 +636,16 @@ with_first_capabilities! {
     /// ([`vellum_card::Filter::CastThisTurnByYou`]), so each permanent spell notes its caster as it
     /// resolves ([`crate::Memo::CastThisTurn`]).
     NotesCasters = 436,
+    /// A card asks how much damage was dealt this turn by the sources a filter accepts
+    /// ([`vellum_card::Tally::DamageTakenFrom`], [`vellum_card::Amount::DamageTakenThisTurnFrom`]), so
+    /// all damage dealt is asked of each such filter ([`crate::Met::DamageFrom`]).
+    AddsUpDamageFrom = 423,
+    /// A card names the spells of a kind that a player cast this turn
+    /// ([`vellum_card::ChoiceEffect::DealHalfOfSpellsDamage`]), so each such spell is noted as it is
+    /// cast ([`crate::State::note_cast_as`]).
+    NotesSpellsCast = 422,
+    /// A shield prevents the damage that a spell or ability which targets its permanent would cause
+    /// ([`vellum_card::Prevention::CausedByTargeting`]), so each resolution says what it targets
+    /// ([`crate::State::wake_targeting_shields`]).
+    ShieldsReadTargets = 421,
 }

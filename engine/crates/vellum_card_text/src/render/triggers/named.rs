@@ -190,6 +190,7 @@ impl Ctx {
             TriggerEvent::IsDealtDamage {
                 to:
                     DamageTaker::PermanentBySource
+                    | DamageTaker::PermanentByMatching(_)
                     | DamageTaker::PlayerOrPermanentBySource
                     | DamageTaker::PlayersByController,
                 ..

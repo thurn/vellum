@@ -38,8 +38,10 @@ pub(super) fn durations(prevention: Prevention, controller: Seat) -> (Duration, 
         | Prevention::AllFromAnySource
         | Prevention::AllFromOthersToYouAndYours
         | Prevention::AllThen(_)
+        | Prevention::CausedByTargeting
         | Prevention::NextTime
         | Prevention::NextTimeAllBut(_)
+        | Prevention::NextTimeHalfRoundedDown
         | Prevention::OfThisDamage(_)
         | Prevention::NextTimeDealtBack
         | Prevention::NextTimeDealtBackIf(_)

@@ -13,7 +13,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue, Small};
+use crate::layout::{Layout, Number as _, Queue, Small, UnsignedNumber as _};
 use crate::object::ObjectRef;
 use crate::reference::Permanent;
 use crate::relayout::{number, slot};
@@ -59,6 +59,10 @@ pub enum ShieldFilter<L: Layout = Small> {
     ///
     /// [CR 615.1a]: https://yawgatog.com/resources/magic-rules/#R6151a
     FromObject(ObjectRef<L>),
+    /// Damage to the permanent it is on that a resolving spell or ability which targets that
+    /// permanent would cause ([`vellum_card::Prevention::CausedByTargeting`]). `resolving` says that
+    /// what resolves now targets it ([`State::wake_targeting_shields`]).
+    Targeting { resolving: bool },
     /// Damage to the permanents a filter accepts as the damage would be dealt, and not the
     /// player the shield is on, whom the filter reads as "you": "Prevent all damage that would
     /// be dealt to creatures you control this turn." The effect changes no characteristics, so
@@ -189,6 +193,7 @@ impl<L: Layout> ShieldFilter<L> {
             Self::SourceDealsToPlayer(rider) => Some((rider.spell(), None)),
             Self::Any
             | Self::CreatedBy(_)
+            | Self::Targeting { .. }
             | Self::Source(_)
             | Self::SourceOfColors(..)
             | Self::FromObject(_)
@@ -217,6 +222,7 @@ impl<L: Layout> ShieldFilter<L> {
                 slot: slot(o.slot),
                 incarnation: o.incarnation,
             }),
+            ShieldFilter::Targeting { resolving } => ShieldFilter::Targeting { resolving },
             ShieldFilter::Permanents(at) => ShieldFilter::Permanents(at),
             ShieldFilter::Sources(at) => ShieldFilter::Sources(at),
             ShieldFilter::OfColor(color) => ShieldFilter::OfColor(color),
@@ -311,6 +317,8 @@ pub enum ShieldLimit<L: Layout = Small> {
     NextTime,
     /// Prevents the next instance of damage but for this much of it, and is then used up.
     NextTimeAllBut(L::Count),
+    /// Prevents half of the next instance of damage, rounded down, and is then used up.
+    NextTimeHalf,
     /// Prevents up to this much of the next instance of damage, and is then used up.
     NextTimeUpTo(L::Count),
     /// The remaining amount ([CR 615.7]): "Preventing 1 damage reduces the remaining shield
@@ -325,6 +333,7 @@ impl<L: Layout> ShieldLimit<L> {
         match self {
             Self::All => ShieldLimit::All,
             Self::NextTime => ShieldLimit::NextTime,
+            Self::NextTimeHalf => ShieldLimit::NextTimeHalf,
             Self::Next(left) => ShieldLimit::Next(number(left)),
             Self::NextTimeAllBut(dealt) => ShieldLimit::NextTimeAllBut(number(dealt)),
             Self::NextTimeUpTo(most) => ShieldLimit::NextTimeUpTo(number(most)),
@@ -553,6 +562,7 @@ impl<L: Layout> State<L> {
                 }
                 ShieldFilter::Any
                 | ShieldFilter::CreatedBy(_)
+                | ShieldFilter::Targeting { .. }
                 | ShieldFilter::FromObject(_)
                 | ShieldFilter::Permanents(_)
                 | ShieldFilter::OtherPermanents(_)
@@ -624,6 +634,7 @@ impl<L: Layout> State<L> {
                             | ShieldFilter::Linked(_) => shield.scope.matches(true, true, combat),
                             ShieldFilter::Any
                             | ShieldFilter::CreatedBy(_)
+                            | ShieldFilter::Targeting { .. }
                             | ShieldFilter::Source(_)
                             | ShieldFilter::SourceOfColors(..)
                             | ShieldFilter::FromObject(_)
@@ -727,6 +738,11 @@ impl<L: Layout> State<L> {
             ShieldLimit::NextTime => (amount, L::Count::default()),
             ShieldLimit::NextTimeAllBut(dealt) => (amount - amount.min(dealt), L::Count::default()),
             ShieldLimit::NextTimeUpTo(most) => (amount.min(most), L::Count::default()),
+            ShieldLimit::NextTimeHalf => {
+                // Half of a number that `L` counts is one that it counts too.
+                let half = L::Count::try_from_u64(amount.to_u64() / 2).unwrap_or(amount);
+                (half, L::Count::default())
+            }
         };
         if left > L::Count::default() {
             shield.limit = ShieldLimit::Next(left);
@@ -734,6 +750,34 @@ impl<L: Layout> State<L> {
         }
         self.end_entry(at);
         prevented
+    }
+
+    /// Has each shield that prevents damage caused by a spell or ability which targets its permanent
+    /// ([`ShieldFilter::Targeting`]) apply if that permanent is among `targets`, and no other of them,
+    /// and returns the permanents whose shields applied before. The rules say what a spell or ability
+    /// targets as it begins to resolve, and say what was returned once it is done.
+    #[cold]
+    #[inline(never)]
+    pub fn wake_targeting_shields(
+        &mut self,
+        targets: &dyn Fn(ObjectRef<L>) -> bool,
+    ) -> Vec<ObjectRef<L>> {
+        let mut before = Vec::new();
+        if self.effects.kinds.0 & Kinds::PREVENTION == 0 {
+            return before;
+        }
+        for e in self.effects.entries.as_mut_slice() {
+            if let Payload::Prevent(shield) = &mut e.payload
+                && let ShieldFilter::Targeting { resolving } = &mut shield.filter
+                && let Some(object) = e.affected.as_object()
+            {
+                if *resolving {
+                    before.push(object);
+                }
+                *resolving = targets(object);
+            }
+        }
+        before
     }
 
     /// Ends the entry at `at` in the store.
@@ -785,6 +829,7 @@ impl<L: Layout> ContinuousEffect<L> {
             ShieldFilter::SourceDealsTo(rider) => Some(rider.source()),
             ShieldFilter::Any
             | ShieldFilter::CreatedBy(_)
+            | ShieldFilter::Targeting { .. }
             | ShieldFilter::Permanents(_)
             | ShieldFilter::OtherPermanents(_)
             | ShieldFilter::Sources(_)

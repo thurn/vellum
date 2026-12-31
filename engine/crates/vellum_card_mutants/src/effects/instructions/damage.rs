@@ -120,6 +120,8 @@ pub(super) fn preventing(
         | Prevention::AllWhileSourceRemains => {
             vec![("this turn".to_owned(), Prevention::All)]
         }
+        // Whatever causes it.
+        Prevention::CausedByTargeting => vec![("all damage".to_owned(), Prevention::All)],
         // Nothing follows.
         Prevention::AllThen(_) => vec![("prevented alone".to_owned(), Prevention::All)],
         Prevention::NextTimeThen(_) => {
@@ -148,6 +150,10 @@ pub(super) fn preventing(
         )
         .collect(),
         Prevention::NextTime => vec![("the next 1".to_owned(), Prevention::Next(1))],
+        Prevention::NextTimeHalfRoundedDown => vec![
+            ("all of it".to_owned(), Prevention::NextTime),
+            ("the next 1".to_owned(), Prevention::Next(1)),
+        ],
         // All of the next damage, and one more or less left over.
         Prevention::NextTimeAllBut(n) => {
             let mut near = vec![

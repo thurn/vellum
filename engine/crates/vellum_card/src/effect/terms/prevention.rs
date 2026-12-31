@@ -19,6 +19,12 @@ pub enum Prevention {
     /// of which the last so many damage of that event are dealt all the same. The shield is used
     /// up by the event it prevents part of. Forcefield.
     NextTimeAllBut(u8),
+    /// "The next time [a source] would deal damage ..., prevent half that damage, rounded down":
+    /// [`Prevention::NextTime`] of half the damage of that event. What is prevented is rounded down,
+    /// so of 5 damage 2 is prevented and 3 is dealt, and the event uses the shield up even where that
+    /// half is 0 ([`crate::effect::build::prevent_half_next_damage_from_chosen_source`]). Dark
+    /// Sphere.
+    NextTimeHalfRoundedDown,
     /// "This deals N damage. Prevent X of that damage": a shield on the damage that the source of
     /// the resolving ability deals next, which prevents up to the amount as it is now and is then
     /// used up, so none of it is left for other damage ([CR 615.1a]). It comes before the
@@ -99,6 +105,12 @@ pub enum Prevention {
     /// ([`crate::effect::build::prevent_all_damage_for_counters`],
     /// [`crate::effect::build::prevent_all_damage_by_and_gain_life`]).
     AllThen(Follow),
+    /// "If a spell or ability that targets [the permanent] would cause a source to deal damage to
+    /// that creature this turn, prevent that damage": all the damage that a resolving spell or
+    /// ability which targets it would cause, whichever object is the source
+    /// ([`crate::effect::build::prevent_damage_caused_by_targeting`]). Combat damage, and damage from
+    /// a spell or ability that doesn't target it, is dealt. Silhouette.
+    CausedByTargeting,
 }
 
 /// What a shield does for each 1 damage "prevented this way", immediately after the damage would
@@ -141,6 +153,7 @@ impl Prevention {
             Prevention::All
             | Prevention::NextTime
             | Prevention::NextTimeAllBut(_)
+            | Prevention::NextTimeHalfRoundedDown
             | Prevention::NextTimeDealtBack
             | Prevention::NextTimeThisCombat
             | Prevention::AllThisCombat
@@ -152,6 +165,7 @@ impl Prevention {
             | Prevention::AllFromAnySource
             | Prevention::AllFromOthersToYouAndYours
             | Prevention::AllThen(_)
+            | Prevention::CausedByTargeting
             | Prevention::AllUntilYourNextTurn
             | Prevention::AllWhileSourceRemains => to.operands(),
         }

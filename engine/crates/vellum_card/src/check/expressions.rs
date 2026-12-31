@@ -486,6 +486,10 @@ impl Scope<'_> {
                 victim: victim @ (Objects::This | Objects::Target(_)),
                 by,
             } => both(self.objects(victim), self.players(by)),
+            Amount::DamageTakenThisTurnFrom(
+                victim @ (Objects::This | Objects::Target(_)),
+                sources,
+            ) => both(self.objects(victim), self.filter(sources)),
             Amount::DividedBy { by: 0, .. } => Err(Malformed::ZeroDivisor),
             Amount::DividedBy { of: amount, .. }
             | Amount::Times(_, amount)
@@ -539,6 +543,7 @@ impl Scope<'_> {
                 crate::Tally::EnteredMatching(filter)
                 | crate::Tally::CreatedMatching(filter)
                 | crate::Tally::SpellsCastMatching(filter)
+                | crate::Tally::DamageTakenFrom(filter)
                 | crate::Tally::GreatestCastManaValue(filter)
                 | crate::Tally::SacrificedMatching(filter)
                 | crate::Tally::PowerDied(filter)
@@ -693,6 +698,9 @@ impl Scope<'_> {
             )),
             Amount::DamageTakenFromThisTurn { .. } => Err(Malformed::NotYet(
                 "Amount::DamageTakenFromThisTurn of anything but Objects::This and a target",
+            )),
+            Amount::DamageTakenThisTurnFrom(..) => Err(Malformed::NotYet(
+                "Amount::DamageTakenThisTurnFrom of anything but Objects::This and a target",
             )),
             Amount::DamageBySourceThisTurn(_) => Err(Malformed::NotYet(
                 "Amount::DamageBySourceThisTurn of anything but Objects::This",

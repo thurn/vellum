@@ -6,6 +6,7 @@
 use vellum_card::{Comparison, ManaColor, Players, Span, Tally};
 
 use super::{Count, Tallies, TurnFlag};
+use crate::effects::Subject;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number as _};
 use crate::player_set::PlayerSet;
@@ -99,6 +100,7 @@ impl Count {
             | Tally::CreatedMatching(_)
             | Tally::SpellsPaidFrom(_)
             | Tally::CombatSourcesToPlayers
+            | Tally::DamageTakenFrom(_)
             | Tally::CombatVictimsByName(_) => None,
         }
     }
@@ -206,6 +208,7 @@ impl TurnFlag {
             | Tally::CreatedMatching(_)
             | Tally::SpellsPaidFrom(_)
             | Tally::CombatSourcesToPlayers
+            | Tally::DamageTakenFrom(_)
             | Tally::CombatVictimsByName(_) => None,
         }
     }
@@ -313,6 +316,9 @@ impl<L: Layout> State<L> {
             Some(count) => self.counted(t, count, span, player).to_i64(),
             // Of colorless sources, which the definition check refuses.
             None if matches!(tally, Tally::NoncombatDamage(_)) => 0,
+            None if let Tally::DamageTakenFrom(sources) = tally => self
+                .damage_from(t, Subject::Player(player), sources)
+                .to_i64(),
             None => i64::from(self.tally_happened(t, tally, span, player)),
         }
     }

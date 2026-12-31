@@ -80,6 +80,7 @@ impl Amount {
             Amount::DamageTakenFromThisTurn { victim, by } => {
                 victim.names_paid() || by.names_paid()
             }
+            Amount::DamageTakenThisTurnFrom(victim, _) => victim.names_paid(),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

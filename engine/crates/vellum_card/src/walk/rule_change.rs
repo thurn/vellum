@@ -202,6 +202,7 @@ impl crate::RuleChange {
             | Governed::RemoveDamageInCleanup(objects)
             | Governed::BeSacrificed(objects)
             | Governed::Regenerate(objects)
+            | Governed::PreventOrRedirectDamageTo(objects)
             | Governed::CantPhaseIn(objects)
             | Governed::CantPhaseOut(objects)
             | Governed::CantUntap(objects)

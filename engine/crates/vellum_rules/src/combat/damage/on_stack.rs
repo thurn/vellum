@@ -82,6 +82,9 @@ pub(super) fn mark_stacked_blocker_damage<L: Layout>(
     if game.table.can(Capability::DamageTakenFrom) {
         records::note_damage_taken_from(game.state, source, target.slot(), marked)?;
     }
+    if game.table.can(Capability::AddsUpDamageFrom) {
+        records::note_damage_from_others(game.state, game.table, source, target.slot(), marked)?;
+    }
     records::note_damager(game, source, target.slot())?;
     let mut counters = None;
     let mut event = if deals_counters(keywords) {
