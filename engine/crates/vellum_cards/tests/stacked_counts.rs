@@ -198,3 +198,35 @@ fn a_counter_put_on_a_creature_goes_to_one_token_of_a_stack() {
     };
     assert_eq!((with_power(1), with_power(2)), (2, 1), "{goblins:?}");
 }
+
+/// Whether player 0 may cast March of the Multitudes, {X}{G}{W}{W} with convoke, whose only
+/// sources of green or white are a stack of three Avacyn's Pilgrim tokens, each a green
+/// creature that makes {W}: two tap for mana and the third is tapped for convoke, as green.
+fn may_convoke_with_part_of_a_stack(permanents: &[&'static str]) -> bool {
+    let (t, mut s) = game(
+        [
+            &[names::MARCH_OF_THE_MULTITUDES, names::AVACYNS_PILGRIM],
+            &[],
+        ],
+        [permanents, &[]],
+        names::SWAMP,
+    );
+    put_token_stack(&t, &mut s, Seat::P0, names::AVACYNS_PILGRIM, 3);
+    let Step::Decide(d) = next(&mut s, &t, &mut Scratch::new(), &mut Replay) else {
+        panic!("the game ended: {:?}", s.outcome());
+    };
+    options(&d).any(|opt| {
+        matches!(opt, Opt::Cast { slot, .. }
+            if s.definition_name(&t, slot) == names::MARCH_OF_THE_MULTITUDES)
+    })
+}
+
+#[test]
+fn a_stack_pays_partly_with_mana_and_partly_with_convoke() {
+    assert!(may_convoke_with_part_of_a_stack(&[]));
+}
+
+#[test]
+fn a_stack_pays_both_ways_beside_an_outlet() {
+    assert!(may_convoke_with_part_of_a_stack(&[names::ASHNODS_ALTAR]));
+}
