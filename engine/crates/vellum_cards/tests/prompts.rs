@@ -307,6 +307,14 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
         {
             assert_battlefield_candidates_exclude_subject(state, d, "entering attachment", at);
         }
+        // Exchanging text boxes as something enters: `about` is the entering card, and each
+        // offered permanent is on the battlefield, under any player's control.
+        (Shape::Pick, Part::Pick)
+            if d.prompt.purpose == Purpose::Choose && enters_exchanging_text(table, state, d) =>
+        {
+            assert_sole_subject_excluded(d, "entering card", at);
+            assert_on_battlefield(state, offered(d), at);
+        }
         // Exiling cards from a graveyard as something enters: the question is about the
         // entering object, and each offered card is in the chooser's graveyard.
         (Shape::Pick, Part::Pick)
@@ -383,6 +391,27 @@ fn enters_attached_to_chosen<L: Layout>(
     state: &State<L>,
     d: &Decision<L>,
 ) -> bool {
+    enters_with(table, state, d, |rewrite| {
+        matches!(rewrite, Rewrite::EntersAttachedToChosen(_))
+    })
+}
+
+/// Whether the question is about a card not yet on the battlefield that exchanges text boxes
+/// with a chosen permanent as it enters.
+fn enters_exchanging_text<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision<L>) -> bool {
+    enters_with(table, state, d, |rewrite| {
+        matches!(rewrite, Rewrite::ExchangeRulesTextWithChosen(_))
+    })
+}
+
+/// Whether the subject of the question is a card not yet on the battlefield with a replacement
+/// effect whose rewrite `wanted` accepts.
+fn enters_with<L: Layout>(
+    table: &GameTable,
+    state: &State<L>,
+    d: &Decision<L>,
+    wanted: fn(&Rewrite) -> bool,
+) -> bool {
     d.about.sole().is_some_and(|slot| {
         state.object(slot).zone() != Zone::Battlefield
             && state
@@ -391,9 +420,9 @@ fn enters_attached_to_chosen<L: Layout>(
                 .abilities
                 .iter()
                 .any(|ability| {
-                    ability.replacement().is_some_and(|replacement| {
-                        matches!(replacement.rewrite, Rewrite::EntersAttachedToChosen(_))
-                    })
+                    ability
+                        .replacement()
+                        .is_some_and(|replacement| wanted(&replacement.rewrite))
                 })
     })
 }
