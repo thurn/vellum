@@ -25206,5 +25206,28 @@
       "these cases--read the whole text and apply the rules of English to the ",
       "text.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ring of Ma'rûf",
+    "scenario": [
+      "The next draw takes the one card outside the game without a question"
+    ],
+    "reason": [
+      "The replacement applies XMage's WishEffect, which first asks whether ",
+      "to put a card into the hand, so a player may decline where the card ",
+      "says to put one there. Scripted with no yes, XMage takes no card."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/r/RingOfMaruf.java#RingOfMarufEffect",
+      ".replaceEvent"
+    ],
+    "cr": [
+      "CR 614.6 (https://yawgatog.com/resources/magic-rules/#R6146): \"If an ",
+      "event is replaced, it never happens. A modified event occurs instead, ",
+      "which may in turn trigger abilities. Note that the modified event may ",
+      "contain instructions that can't be carried out, in which case the ",
+      "impossible instruction is simply ignored.\""
+    ]
   }
 ]

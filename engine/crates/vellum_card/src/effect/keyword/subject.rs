@@ -36,6 +36,7 @@ impl KeywordEffect {
             | KeywordEffect::DoublingFlips { .. }
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishUnrevealed { .. }
+            | KeywordEffect::PutFromOutsideUnrevealed { .. }
             | KeywordEffect::ChooseRandomNumber { .. }
             | KeywordEffect::ExcessToController { .. }
             | KeywordEffect::ModifyAtRandom(_)

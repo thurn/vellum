@@ -179,6 +179,7 @@ impl Ctx {
                 "that land had a nonbasic land type".to_owned()
             }
             Condition::CameUnderControlThisTurn => self.came_under_control(true),
+            Condition::ControlledSinceYourTurnBegan => self.controlled_since_turn_began(true),
             Condition::ExploitedByThis => "it exploited that creature".to_owned(),
             Condition::EnteredWithThisAbility => {
                 "it was put onto the battlefield with this ability".to_owned()

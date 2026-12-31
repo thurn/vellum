@@ -238,9 +238,11 @@ pub(super) fn cast_facts(trigger: &Trigger) -> Capabilities {
         Some(CastNumber::InTurn(_) | CastNumber::ByCaster(_) | CastNumber::ByCasterAtLeast(_)) => {
             Capability::SpellsCast.bit()
         }
-        Some(CastNumber::ByCasterMatching(_) | CastNumber::InTurnMatching(_)) => {
-            Capability::TracksSpellCasts.bit()
-        }
+        Some(
+            CastNumber::ByCasterMatching(_)
+            | CastNumber::ByCasterMatchingAtLeast(_)
+            | CastNumber::InTurnMatching(_),
+        ) => Capability::TracksSpellCasts.bit(),
         Some(CastNumber::ByCasterPaidFrom(_, _)) => {
             Capability::TracksSpellCasts.bit() | Capability::MarksMana.bit()
         }

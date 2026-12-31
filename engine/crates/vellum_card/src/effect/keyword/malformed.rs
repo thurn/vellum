@@ -96,7 +96,8 @@ impl KeywordEffect {
             | KeywordEffect::ExcessToController { .. }
             | KeywordEffect::ChangeLoyalty(_)
             | KeywordEffect::Combat(_)
-            | KeywordEffect::Designation(_) => Ok(()),
+            | KeywordEffect::Designation(_)
+            | KeywordEffect::PutFromOutsideUnrevealed { .. } => Ok(()),
             KeywordEffect::CumulativeUpkeepAction(upkeep) => upkeep_limit(&upkeep.limit),
             KeywordEffect::WishUnrevealed { to, .. } => wished_to(*to),
             KeywordEffect::ExileOnResolve(_) => Err(crate::Malformed::NotYet(

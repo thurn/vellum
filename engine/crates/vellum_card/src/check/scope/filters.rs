@@ -448,6 +448,7 @@ impl Scope<'_> {
                 | CastNumber::ByCaster(0)
                 | CastNumber::ByCasterPaidFrom(0, _)
                 | CastNumber::ByCasterMatching(_)
+                | CastNumber::ByCasterMatchingAtLeast(_)
                 | CastNumber::InTurnMatching(_)
                 | CastNumber::ByCasterAtLeast(_),
             ) => Err(Malformed::NotYet(

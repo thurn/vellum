@@ -4374,5 +4374,24 @@
       "trigger event, that ability automatically triggers. The ability ",
       "doesn't do anything at this point.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rocket Launcher",
+    "scenario": "generated 21: activate ability 0 on the battlefield",
+    "kind": "unproven",
+    "reason": [
+      "XMage ends with the Launcher still on the battlefield after the next ",
+      "end step, where Vellum and Forge destroy it. XMage passes the ",
+      "hand-written scenario with two activations, and the cause in its code ",
+      "was not found."
+    ],
+    "cr": [
+      "CR 603.7 (https://yawgatog.com/resources/magic-rules/#R6037): \"An ",
+      "effect may create a delayed triggered ability that can do something at ",
+      "a later time. A delayed triggered ability will contain 'when,' ",
+      "'whenever,' or 'at,' although that word won't usually begin the ",
+      "ability.\""
+    ]
   }
 ]

@@ -641,6 +641,14 @@ pub const fn wish(filter: Filter) -> Effect {
     Effect::Wish { filter }
 }
 
+/// [`crate::KeywordEffect::PutFromOutsideUnrevealed`] of any card: "put a card you own from
+/// outside the game into your hand", which nobody else sees.
+pub const fn put_from_outside_into_hand() -> Effect {
+    Effect::Keyword(&crate::KeywordEffect::PutFromOutsideUnrevealed {
+        filter: Filter::Any,
+    })
+}
+
 /// [`crate::KeywordEffect::WishUnrevealed`] of any card: "you may put a card you own from outside
 /// the game on top of your library".
 pub const fn wish_onto_library() -> Effect {

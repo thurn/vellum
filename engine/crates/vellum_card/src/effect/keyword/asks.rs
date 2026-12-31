@@ -49,6 +49,7 @@ impl KeywordEffect {
             | KeywordEffect::Champion { .. }
             | KeywordEffect::Behold { .. }
             | KeywordEffect::WishUnrevealed { .. }
+            | KeywordEffect::PutFromOutsideUnrevealed { .. }
             | KeywordEffect::CollectEvidenceX(_)
             | KeywordEffect::DiscardSharingNames { .. }
             | KeywordEffect::ManaOfMilledSymbols(_)

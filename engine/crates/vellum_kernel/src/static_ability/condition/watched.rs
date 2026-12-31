@@ -35,6 +35,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::EnteredWithThisAbility
         | Condition::AbilityNotUsedThisTurn
         | Condition::CameUnderControlThisTurn
+        | Condition::ControlledSinceYourTurnBegan
         | Condition::EchoDue
         | Condition::WasBlockingAtDeath
         | Condition::PlayedLandThisTurn

@@ -83,6 +83,14 @@ impl Ctx {
         format!("whenever {entering} causes a triggered ability of that {kind} to trigger")
     }
 
+    pub(super) fn controlled_since_turn_began(&self, positive: bool) -> String {
+        let you = if positive { "you've" } else { "you haven't" };
+        format!(
+            "{you} controlled {} continuously since the beginning of your most recent turn",
+            self.this
+        )
+    }
+
     pub(super) fn came_under_control(&self, positive: bool) -> String {
         if positive {
             format!("{} came under your control this turn", self.this)

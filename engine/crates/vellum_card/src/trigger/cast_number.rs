@@ -15,6 +15,11 @@ pub enum CastNumber {
     /// trigger's own filter accepts, each judged as it became cast. One that was countered
     /// counts, and so does one cast before the ability's source was on the battlefield.
     ByCasterMatching(u8),
+    /// "Whenever an opponent casts an instant spell other than the first instant spell that player
+    /// casts each turn" (2): this spell of the event's caster's that the trigger's own filter
+    /// accepts and each later one, counted as [`CastNumber::ByCasterMatching`] counts them.
+    /// Ichneumon Druid.
+    ByCasterMatchingAtLeast(u8),
     /// "A spell other than the first spell they cast each turn" (2): this spell of the event's
     /// caster's and each later one. One cast before the ability's source was on the battlefield
     /// counts.
@@ -36,6 +41,7 @@ impl CastNumber {
             CastNumber::InTurn(n)
             | CastNumber::ByCaster(n)
             | CastNumber::ByCasterMatching(n)
+            | CastNumber::ByCasterMatchingAtLeast(n)
             | CastNumber::ByCasterAtLeast(n)
             | CastNumber::InTurnMatching(n)
             | CastNumber::ByCasterPaidFrom(n, _) => n,
@@ -46,7 +52,9 @@ impl CastNumber {
     pub const fn counts_matching(self) -> bool {
         matches!(
             self,
-            CastNumber::ByCasterMatching(_) | CastNumber::InTurnMatching(_)
+            CastNumber::ByCasterMatching(_)
+                | CastNumber::ByCasterMatchingAtLeast(_)
+                | CastNumber::InTurnMatching(_)
         )
     }
 }

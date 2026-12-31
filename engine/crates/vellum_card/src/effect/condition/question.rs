@@ -480,6 +480,10 @@ pub enum Condition {
     /// Whether the ability's source (`Objects::This`) came under its current controller's control
     /// this turn.
     CameUnderControlThisTurn,
+    /// "Activate only if you've controlled this artifact continuously since the beginning of your
+    /// most recent turn": the source hasn't come under your control since then (see CR 302.6),
+    /// whether or not it is a creature. Rocket Launcher.
+    ControlledSinceYourTurnBegan,
     /// "If it isn't renowned" with [`Condition::Not`], "as long as it's renowned": there is
     /// such an object, and every one is a renowned permanent ([CR 702.112b]): "Once a
     /// permanent becomes renowned, it stays renowned until it leaves the battlefield." Renown's

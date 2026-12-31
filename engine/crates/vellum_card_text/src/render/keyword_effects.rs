@@ -208,6 +208,9 @@ impl Ctx {
                 vec![format!("{what} {gain} {}", self.granted(given.grant))]
             }
             KeywordEffect::WishUnrevealed { filter, to } => vec![self.wish_unrevealed(filter, to)],
+            KeywordEffect::PutFromOutsideUnrevealed { filter } => {
+                vec![self.put_from_outside(filter)]
+            }
             KeywordEffect::ExcessToController { to, amount } => {
                 self.excess_to_controller(to, amount, "")
             }

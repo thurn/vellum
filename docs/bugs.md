@@ -54,8 +54,9 @@ was not found and fixed in the same session. Newest first.
   `an_artifact_sacrificed_for_mana_for_its_own_ability_counts` in
   `vellum_rules_tests`.
 
-- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed in
-  the library, such as a Darksteel Colossus shuffled back, because the mill
+- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
+  in the library, such as a Darksteel Colossus shuffled back, because the mill
+
 - "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
   in the library, such as a Darksteel Colossus shuffled back, because the mill
 
