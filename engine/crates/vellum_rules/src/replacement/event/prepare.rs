@@ -130,9 +130,7 @@ pub(super) fn prepare_move<L: Layout>(
         replacement::sacrificing_first(s, t, sink, m)?;
     }
     if m.to == Zone::Battlefield && !m.entry.cost_paid && t.can(Capability::ChoosesAsEnters) {
-        if !t.rules_of(RuleKind::CantEnterFromZone).is_empty()
-            && let Some(copied) = replacement::selected_copy(sink, slot)
-            && crate::continuous::rule_change::prohibits_copy(s, t, slot, m.entry, copied)?
+        if !t.rules_of(RuleKind::CantEnterFromZone).is_empty() && copies_prohibited(s, t, sink, m)?
         {
             return copy_cant_enter(s, t, sink, m);
         }
@@ -198,6 +196,21 @@ pub(super) fn prepare_move<L: Layout>(
     }
     let mult = L::Multiplicity::of(s.multiplicity(m.slot)).unwrap_or(L::Multiplicity::ONE);
     Ok(Some((m.slot, m.from, m.to, m.entry, mult)))
+}
+
+/// Whether `m` would enter as a copy of what can't enter the battlefield.
+#[cold]
+#[inline(never)]
+fn copies_prohibited<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &Sink<L>,
+    m: replacement::Move<L>,
+) -> Result<bool, Full> {
+    let Some(copied) = replacement::selected_copy(sink, m.slot) else {
+        return Ok(false);
+    };
+    crate::continuous::rule_change::prohibits_copy(s, t, m.slot, m.entry, copied)
 }
 
 /// Leaves `m` out, a permanent that would enter as a copy of what can't enter, as a land is (see CR
