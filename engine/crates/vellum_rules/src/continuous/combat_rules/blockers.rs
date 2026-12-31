@@ -10,6 +10,7 @@ use vellum_card::{Governed, Objects, Types, Words};
 use vellum_kernel::Number as _;
 
 use super::{any_rule_in_force, attached_makers, combat_requirement_count};
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::filter::Evaluate as _;
 use crate::ids::Seat;
@@ -76,7 +77,7 @@ pub(crate) fn required_blockers<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     attacker: L::Slot,
-    defender: Seat,
+    defenders: PlayerSet,
     rules: Rules,
 ) -> Vec<Bitboard<L::Slot>> {
     let mut sets = Vec::new();
@@ -90,7 +91,7 @@ pub(crate) fn required_blockers<L: Layout>(
         };
         let mut add = |maker| {
             let candidates = s.permanents().slots().filter(|slot| {
-                s.controller(slot) == defender
+                defenders.contains(s.controller(slot))
                     && s.derived(slot).types.contains(Types::CREATURE)
                     && filter.matches(s, t, slot, s.controller(maker), &s.words_of(maker))
             });
@@ -107,7 +108,7 @@ pub(crate) fn required_blockers<L: Layout>(
     sets
 }
 
-/// The creatures of `defender` that must each block `attacker` if able, one entry for each
+/// The creatures of `defenders` that must each block `attacker` if able, one entry for each
 /// requirement ([`Governed::MustBlockBy`], see [CR 509.1c]): "The defending player checks each
 /// creature they control to see whether it's affected by any requirements (effects that say a
 /// creature must block, or that it must block if some condition is met)." `rules` are the combat
@@ -121,7 +122,7 @@ pub(crate) fn required_by_filter<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     attacker: L::Slot,
-    defender: Seat,
+    defenders: PlayerSet,
     rules: Rules,
 ) -> Vec<L::Slot> {
     let mut required = Vec::new();
@@ -135,7 +136,7 @@ pub(crate) fn required_by_filter<L: Layout>(
         };
         let mut add = |you: Seat, words: Words, times: usize| {
             for (slot, d) in s.permanents_with_derived() {
-                if d.controller == defender
+                if defenders.contains(d.controller)
                     && d.types.contains(Types::CREATURE)
                     && blockers.matches(s, t, slot, you, &words)
                 {

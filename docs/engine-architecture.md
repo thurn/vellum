@@ -1902,10 +1902,10 @@ loses and leaves together as its options say (`sba::losses`): a player who loses
 takes with them everyone `State::lose_together` names, the game ends when the
 players left are all on one team (`State::outcome_after_loss`), and
 `Outcome::Win` names one player who stands for the team (`State::winners`). The
-rules also play the turn structure and priority of shared turns, and the
-declaration of attackers. Casting, step triggers, blocks and combat damage in a
-shared turn, who starts and handing creatures to a teammate are stored but not
-yet played.
+rules also play the turn structure, the priority and the combined attack and
+block of shared turns. Casting, step triggers and combat damage in a shared
+turn, who starts and handing creatures to a teammate are stored but not yet
+played.
 
 Where a team shares its totals, the record of each of its players holds the
 team's life total and poison counters, and the kernel's mutators write every
@@ -1956,6 +1956,12 @@ open:
   pay, because a teammate's payment used what it needed, doesn't attack.
 - A limit that one player's attack has is one on the attack of their team, and a
   band is of creatures that one player declares.
+- Each player of a defending team declares blockers for their own creatures, in
+  the same order, as parts of one declaration (`vellum_rules`'
+  `combat::block_team`). A player may finish when the teammates who still have
+  to declare can complete a legal block, which may then leave those no choice.
+  Costs to block are paid once the last of them has declared, and a player who
+  refuses to pay takes back the whole team's blocks.
 
 The shared-deck format follows the rules Wizards of the Coast published with the
 Secret Lair Dandân deck (magic.wizards.com, 2026-03-15): 20 life, seven-card

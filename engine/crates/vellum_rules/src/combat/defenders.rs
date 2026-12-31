@@ -11,6 +11,8 @@
 
 use vellum_card::Governed;
 
+#[cfg(doc)]
+use super::block_team;
 use super::shared_attack::attacking_player;
 use crate::PlayerSet;
 use crate::continuous::rule_change::makers;
@@ -226,20 +228,35 @@ pub(super) fn ask_next<L: Layout>(s: &mut State<L>, t: &GameTable, mut done: Pla
 /// control, the only attackers `player`'s creatures can block ([CR 802.4a]): "A defending
 /// player can block only with creatures they control. Those creatures can block only creatures
 /// attacking that player, a planeswalker that player controls, or a battle that player
-/// protects." A layout of two seats has one defending player, who is always the one attacked,
-/// so it never asks.
+/// protects." Where teams share their turns, whoever of their team it attacks will do
+/// ([`block_team::players`]). A layout of two seats has one defending player, who is always the one
+/// attacked, so it never asks.
 ///
 /// [CR 802.4a]: https://yawgatog.com/resources/magic-rules/#R8024a
 #[cold]
 #[inline(never)]
 pub(super) fn attacks<L: Layout>(s: &State<L>, target: AttackTarget<L>, player: Seat) -> bool {
-    match target {
-        AttackTarget::Player(attacked) => attacked == player,
-        AttackTarget::Planeswalker(walker) => s.controller(walker) == player,
-        AttackTarget::Battle(battle) => s.protector(battle) == Some(player),
-        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => {
-            removed_defender(s, target) == Some(player)
+    match defender_of(s, target) {
+        Some(attacked) => s.takes_turn_with(attacked, player),
+        // An attacker of a battle that left has one defending player, or one defending team.
+        None => {
+            s.shares_turns()
+                && matches!(target, AttackTarget::Removed)
+                && s.defending_players()
+                    .without_all(s.turn_team(player))
+                    .is_empty()
         }
+    }
+}
+
+/// The defending player for a creature attacking `target`, who may have stopped being attacked by it
+/// as the target left combat ([`removed_defender`]).
+pub(super) fn defender_of<L: Layout>(s: &State<L>, target: AttackTarget<L>) -> Option<Seat> {
+    match target {
+        AttackTarget::Player(attacked) => Some(attacked),
+        AttackTarget::Planeswalker(walker) => Some(s.controller(walker)),
+        AttackTarget::Battle(battle) => s.protector(battle),
+        AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_) => removed_defender(s, target),
     }
 }
 
@@ -261,12 +278,15 @@ pub(super) fn removed_defender<L: Layout>(s: &State<L>, target: AttackTarget<L>)
     }
 }
 
-/// Whether the attacker in `slot` counts when `player`'s blocks are checked ([CR 802.4b]):
-/// "When determining whether a defending player's blocks are legal, ignore any creatures
-/// attacking other players and any blocking creatures controlled by other players."
+/// Whether the attacker in `slot` counts when the blocks of `players` are checked, who are one player
+/// or a team that blocks together ([CR 802.4b]): "When determining whether a defending player's blocks
+/// are legal, ignore any creatures attacking other players and any blocking creatures controlled by
+/// other players."
 ///
 /// [CR 802.4b]: https://yawgatog.com/resources/magic-rules/#R8024b
 #[inline]
-pub(super) fn counts_against<L: Layout>(s: &State<L>, slot: L::Slot, player: Seat) -> bool {
-    s.defending_players().count() == 1 || s.defending_player(slot) == Some(player)
+pub(super) fn counts_against<L: Layout>(s: &State<L>, slot: L::Slot, players: PlayerSet) -> bool {
+    s.defending_players().count() == 1
+        || s.defending_player(slot)
+            .is_some_and(|player| players.contains(player))
 }

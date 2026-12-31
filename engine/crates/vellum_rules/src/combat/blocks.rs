@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring blockers.
 
-use super::{attack_parts, banding, block_cost, defenders};
+use super::{attack_parts, banding, block_cost, block_team, defenders};
 use crate::PlayerSet;
 use crate::continuous::layers;
 use crate::fixed::Full;
@@ -26,7 +26,8 @@ pub(crate) mod random_piles;
 /// declared trigger." Only games with a listener for blocks look for those triggers.
 ///
 /// With more than one defending player, each declares in turn (see CR 802.4): finishing one
-/// player's declaration opens the next one's, and only the last finishes the declaration.
+/// player's declaration opens the next one's, and only the last finishes the declaration. Teammates
+/// who take their turns together make one declaration ([`block_team`]).
 ///
 /// Any cost to block is paid first ([`block_cost`]), before the next defending player declares
 /// (see [CR 509.1d]).
@@ -47,6 +48,9 @@ pub fn finish_blocks<L: Layout>(
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
     let done = defenders::done(s);
+    if s.shares_turns() {
+        return block_team::finish(s, t, sink, done);
+    }
     if t.can(Capability::CombatRequirements) && !block_cost::pay_or_ask(s, t, sink, done)? {
         return Ok(());
     }
@@ -62,6 +66,9 @@ pub(super) fn next_declaration<L: Layout>(
     done: PlayerSet,
 ) -> Result<(), Full> {
     s.settle_question();
+    if s.shares_turns() {
+        return block_team::paid(s, t, sink, done);
+    }
     if s.defending_players().count() > 1 && defenders::ask_next(s, t, done) {
         return Ok(());
     }

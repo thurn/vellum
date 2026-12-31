@@ -18,6 +18,10 @@
 //! that doesn't block. A set of creatures is then paid for in several ways, and each way takes some
 //! creatures from the board: they can't be declared, and make no mana.
 //!
+//! In a team that blocks together each player pays for their own creatures ([`Bill`]). A cost of every
+//! creature that one of them blocks with is then one of each of those creatures, so that it limits no
+//! teammate.
+//!
 //! [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
 //!
 //! Implements: none. Blocker search helper for `combat::requirements`.
@@ -25,6 +29,7 @@
 use std::cell::RefCell;
 
 use super::{BlockBoard, BlockPair};
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::combat::{attack_parts, block_cost, withdraw_blocks};
 use crate::continuous::combat_rules::block_tolls::{self, BlockPrice, BlockToll};
@@ -53,12 +58,23 @@ fn costs<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
         || attack_parts::blocks::owes(s, t, slot)
 }
 
-/// The undeclared creatures `player` could block with only by paying for that creature. Two
+/// Whether each of several players who block together, `players`, pays for every creature they block
+/// with.
+#[inline]
+fn team_taxed<L: Layout>(s: &State<L>, t: &GameTable, players: PlayerSet) -> bool {
+    players.count() > 1 && players.any(|player| block_cost::in_force(s, t, player))
+}
+
+/// The undeclared creatures `players` could block with only by paying for that creature. A few
 /// tests in a game whose cards have no such cost.
 #[inline]
-pub(super) fn costing<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
-    if costs_possible(t) {
-        costing_now(s, t, player)
+pub(super) fn costing<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    players: PlayerSet,
+) -> Bitboard<L::Slot> {
+    if costs_possible(t) || team_taxed(s, t, players) {
+        costing_now(s, t, players)
     } else {
         Bitboard::EMPTY
     }
@@ -66,15 +82,21 @@ pub(super) fn costing<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> B
 
 #[cold]
 #[inline(never)]
-fn costing_now<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
+fn costing_now<L: Layout>(s: &State<L>, t: &GameTable, players: PlayerSet) -> Bitboard<L::Slot> {
     (s.battlefield().iter().copied())
         .filter(|&slot| {
-            s.controller(slot) == player
+            players.contains(s.controller(slot))
                 && !crate::combat::tapped_bars_block(s, t, slot)
                 && !s.object(slot).is_blocking()
-                && costs(s, t, slot)
+                && costs_for(s, t, players, slot)
         })
         .collect()
+}
+
+/// Whether blocking with the creature in `slot` of one of `players` costs something for that creature,
+/// or, in a team, for each creature of its controller.
+fn costs_for<L: Layout>(s: &State<L>, t: &GameTable, players: PlayerSet, slot: L::Slot) -> bool {
+    costs(s, t, slot) || team_taxed(s, t, players)
 }
 
 /// The attackers a creature may block, a set of them.
@@ -204,7 +226,8 @@ impl<L: Layout> Payer<L> {
         } else {
             0
         };
-        let blocks = !crate::combat::tapped_bars_block(s, t, slot)
+        let blocks = !now.is_closed(slot)
+            && !crate::combat::tapped_bars_block(s, t, slot)
             && !rule_change::cant_block(s, t, slot)
             // One just chosen is declared before what it blocks is.
             && (!declared || more > 0 || blocked.is_empty());
@@ -279,9 +302,8 @@ struct Paying<'a, L: Layout> {
 #[derive(Clone)]
 struct Paid<L: Layout> {
     creatures: Vec<(L::Slot, Attackers<L>)>,
-    /// What they cost together, and how many of them aren't declared yet.
-    price: BlockPrice,
-    adding: usize,
+    /// What each player pays for them.
+    bills: Vec<Bill>,
     /// The most creatures that can block with these among them.
     most: u16,
     /// The most requirements a legal declaration obeys that pays for these, or some of them, beside
@@ -289,12 +311,21 @@ struct Paid<L: Layout> {
     goal: u32,
 }
 
+/// What one player pays for creatures beside those they declared.
+#[derive(Clone, Copy)]
+struct Bill {
+    player: Seat,
+    price: BlockPrice,
+    /// How many of the creatures aren't declared yet.
+    adding: usize,
+}
+
 impl<'a, L: Layout> Paying<'a, L> {
     /// The declaration of `now`, or `None` where no block in it or left to declare costs something that
     /// others don't. Three tests in a game whose cards have no such cost.
     #[inline]
     fn of(now: &'a BlockBoard<L>, s: &'a State<L>, t: &'a GameTable) -> Result<Option<Self>, Full> {
-        if costs_possible(t) || block_tolls::possible(t) {
+        if costs_possible(t) || block_tolls::possible(t) || team_taxed(s, t, now.players) {
             Self::in_force(now, s, t)
         } else {
             Ok(None)
@@ -308,20 +339,25 @@ impl<'a, L: Layout> Paying<'a, L> {
         s: &'a State<L>,
         t: &'a GameTable,
     ) -> Result<Option<Self>, Full> {
-        let tolls = block_tolls::owed_by(s, t, now.player)?;
-        if tolls.is_empty() && now.unpaid.is_empty() && !now.declared.any(|slot| costs(s, t, slot))
-        {
+        let mut tolls = Vec::new();
+        for player in now.players.in_seat_order() {
+            tolls.extend(block_tolls::owed_by(s, t, player)?);
+        }
+        let costs = |slot| costs_for(s, t, now.players, slot);
+        if tolls.is_empty() && now.unpaid.is_empty() && !now.declared.any(costs) {
             return Ok(None);
         }
         let none_state = if now.declared.is_empty() {
             None
         } else {
             let mut none = s.clone();
-            withdraw_blocks(&mut none, now.player);
+            withdraw_blocks(&mut none, now.players);
             layers::refresh(&mut none, t, &mut Sink::default())?;
             Some(none)
         };
-        let none = BlockBoard::of(none_state.as_ref().unwrap_or(s), t, now.player);
+        let mut none = BlockBoard::of(none_state.as_ref().unwrap_or(s), t, now.player);
+        // A whole declaration is measured against all that the team could have declared.
+        none.barred.clear();
         let mut others = Vec::new();
         for &slot in s.battlefield() {
             let tokens = usize::try_from(s.multiplicity(slot)).unwrap_or(TOKENS);
@@ -344,7 +380,7 @@ impl<'a, L: Layout> Paying<'a, L> {
             none_state,
             others,
             seen: RefCell::new(Vec::new()),
-            mana: block_cost::mana_in_force(s, t, now.player),
+            mana: (now.players).any(|player| block_cost::mana_in_force(s, t, player)),
         }))
     }
 
@@ -352,7 +388,7 @@ impl<'a, L: Layout> Paying<'a, L> {
     /// owes beside them.
     fn board(&self, board: &BlockBoard<L>, paid: &Paid<L>) -> BlockBoard<L> {
         let pays = |slot| paid.creatures.iter().filter(move |payer| payer.0 == slot);
-        let mut barred: Vec<(L::Slot, Attackers<L>)> = Vec::new();
+        let mut barred: Vec<(L::Slot, Attackers<L>)> = board.barred.clone();
         for payer in &self.others {
             if barred.last().is_some_and(|last| last.0 == payer.slot) {
                 continue;
@@ -378,6 +414,11 @@ impl<'a, L: Layout> Paying<'a, L> {
 
     /// Whether the player may finish with the creatures declared.
     fn can_finish(&self) -> bool {
+        if self.now.players.count() > 1
+            && let Some(left) = self.now.left_to_teammates(self.s)
+        {
+            return self.allows_with(&left, &mut vec![None; self.others.len()], 0, None);
+        }
         self.paid(&[])
             .is_some_and(|paid| (self.board(self.now, &paid)).can_finish(self.s, self.t, paid.goal))
     }
@@ -388,42 +429,48 @@ impl<'a, L: Layout> Paying<'a, L> {
         let payer = (self.others.iter())
             .position(|other| other.slot == block.0 && !other.free.contains(block.1));
         let Some(at) = payer else {
-            return self.allows_with(&mut taken, 0, block);
+            return self.allows_with(self.now, &mut taken, 0, Some(block));
         };
         (0..self.others[at].choices.len()).any(|choice| {
             taken[at] = Some(choice);
             self.others[at].choices[choice].attackers.contains(block.1)
-                && self.allows_with(&mut taken, 0, block)
+                && self.allows_with(self.now, &mut taken, 0, Some(block))
         })
     }
 
     /// [`Paying::allows`] while the player pays for the creatures of `others` that `taken` marks, each
-    /// for that choice, and any more of them from number `from` on.
+    /// for that choice, and any more of them from number `from` on. The declaration so far is `now`, and
+    /// with no `block` it is asked whether some legal declaration adds to it what `now` leaves open, or
+    /// nothing.
     fn allows_with(
         &self,
+        now: &BlockBoard<L>,
         taken: &mut [Option<usize>],
         from: usize,
-        block: BlockPair<L::Slot>,
+        block: Option<BlockPair<L::Slot>>,
     ) -> bool {
         // Another creature paid for never costs less.
         let Some(paid) = self.paid(taken) else {
             return false;
         };
-        let board = self.board(self.now, &paid);
+        let board = self.board(now, &paid);
         // A creature that blocks for free isn't tapped either.
         let mut blocking = self.undeclared(&paid.creatures);
-        if !blocking.contains(&block.0) && !self.now.declared.contains(block.0) {
-            blocking.push(block.0);
+        if let Some((blocker, _)) = block
+            && !blocking.contains(&blocker)
+            && !self.now.declared.contains(blocker)
+        {
+            blocking.push(blocker);
         }
-        let allowed = self.any_way(&blocking, &mut |way| {
+        let allowed = self.any_way(self.s, &blocking, &mut |way| {
             let Some(limit) = self.most(&paid, way) else {
                 return false;
             };
-            let Some(mut board) = board.without(self.s, way, Some(block)) else {
+            let Some(mut board) = board.without(self.s, way, block) else {
                 return false;
             };
             board.limit = board.limit.min(limit);
-            let most = board.completions(self.s, self.t)(Some(block), Some(paid.goal));
+            let most = board.completions(self.s, self.t)(block, Some(paid.goal));
             most.is_some_and(|most| most >= paid.goal)
         });
         if allowed {
@@ -439,7 +486,7 @@ impl<'a, L: Layout> Paying<'a, L> {
             return false;
         }
         // Nor do they help where the block is illegal however many are paid for.
-        if from == 0 && !self.legal_if_all_paid(block) {
+        if from == 0 && !self.legal_if_all_paid(now, block) {
             return false;
         }
         for at in from..self.others.len() {
@@ -451,12 +498,12 @@ impl<'a, L: Layout> Paying<'a, L> {
                     && (earlier.slot == other.slot
                         || interchangeable(self.s, earlier.slot, other.slot))
             });
-            if taken[at].is_some() || skipped {
+            if taken[at].is_some() || skipped || now.is_closed(other.slot) {
                 continue;
             }
             for choice in 0..other.choices.len() {
                 taken[at] = Some(choice);
-                if self.allows_with(taken, at + 1, block) {
+                if self.allows_with(now, taken, at + 1, block) {
                     return true;
                 }
             }
@@ -466,47 +513,40 @@ impl<'a, L: Layout> Paying<'a, L> {
     }
 
     /// Whether some declaration that breaks no restriction would add `block` if nothing had to be paid.
-    fn legal_if_all_paid(&self, block: BlockPair<L::Slot>) -> bool {
+    fn legal_if_all_paid(&self, now: &BlockBoard<L>, block: Option<BlockPair<L::Slot>>) -> bool {
         let board = BlockBoard {
             unpaid: Bitboard::EMPTY,
-            ..self.now.clone()
+            ..now.clone()
         };
-        board.completions(self.s, self.t)(Some(block), Some(0)).is_some()
+        board.completions(self.s, self.t)(block, Some(0)).is_some()
     }
 
     /// What `taken` marks of `others`, or `None` if the player can't pay for all of it.
     fn paid(&self, taken: &[Option<usize>]) -> Option<Paid<L>> {
         let mut creatures = Vec::new();
-        let (mut price, mut adding) = (BlockPrice::NONE, 0);
+        let mut bills = self.no_bills();
         for (payer, choice) in self.others.iter().zip(taken) {
             if let Some(choice) = *choice {
                 let choice = payer.choices[choice];
                 creatures.push((payer.slot, choice.attackers));
-                price = price.plus(choice.price).ok()?;
-                adding += usize::from(!payer.declared);
+                let bill = self.bill(&mut bills, payer.slot);
+                bill.price = bill.price.plus(choice.price).ok()?;
+                bill.adding += usize::from(!payer.declared);
             }
         }
         if let Some(seen) = (self.seen.borrow().iter()).find(|seen| seen.creatures == creatures) {
             return Some(seen.clone());
         }
-        let most = block_cost::most_beside(
-            self.s,
-            self.t,
-            self.now.player,
-            price,
-            adding,
-            Bitboard::EMPTY,
-        )?;
+        let most = self.most_with(self.s, &bills, Bitboard::EMPTY)?;
         let mut paid = Paid {
             creatures,
-            price,
-            adding,
+            bills,
             most,
             goal: 0,
         };
         if attack_parts::blocks::possible(self.t) {
             let new = self.undeclared(&paid.creatures);
-            let payable = self.any_way(&new, &mut |way| self.most(&paid, way).is_some());
+            let payable = self.any_way(self.s, &new, &mut |way| self.most(&paid, way).is_some());
             if !payable {
                 return None;
             }
@@ -523,9 +563,73 @@ impl<'a, L: Layout> Paying<'a, L> {
             .collect()
     }
 
-    /// [`attack_parts::blocks::any_way`] for the blockers declared and those of `adding`.
-    fn any_way(&self, adding: &[L::Slot], visit: &mut dyn FnMut(&[L::Slot]) -> bool) -> bool {
-        attack_parts::blocks::any_way(self.s, self.t, self.now.player, adding, visit)
+    /// [`attack_parts::blocks::any_way`] for the blockers declared in `s` and those of `adding`, each
+    /// player of a team paying for their own.
+    fn any_way(
+        &self,
+        s: &State<L>,
+        adding: &[L::Slot],
+        visit: &mut dyn FnMut(&[L::Slot]) -> bool,
+    ) -> bool {
+        if self.now.players.count() == 1 || !attack_parts::blocks::possible(self.t) {
+            return attack_parts::blocks::any_way(s, self.t, self.now.player, adding, visit);
+        }
+        self.any_way_of(s, self.now.players, adding, &[], visit)
+    }
+
+    /// [`Paying::any_way`] for `players`, beside `taken`, what the teammates before them pay with.
+    fn any_way_of(
+        &self,
+        s: &State<L>,
+        mut players: PlayerSet,
+        adding: &[L::Slot],
+        taken: &[L::Slot],
+        visit: &mut dyn FnMut(&[L::Slot]) -> bool,
+    ) -> bool {
+        let Some(player) = players.in_seat_order().next() else {
+            return visit(taken);
+        };
+        players.remove(player);
+        let theirs: Vec<L::Slot> = (adding.iter().copied())
+            .filter(|&slot| s.controller(slot) == player)
+            .collect();
+        attack_parts::blocks::any_way(s, self.t, player, &theirs, &mut |way| {
+            let taken = [taken, way].concat();
+            self.any_way_of(s, players, adding, &taken, visit)
+        })
+    }
+
+    /// A bill of nothing for each player who pays.
+    fn no_bills(&self) -> Vec<Bill> {
+        let bill = |player| Bill {
+            player,
+            price: BlockPrice::NONE,
+            adding: 0,
+        };
+        self.now.players.in_seat_order().map(bill).collect()
+    }
+
+    /// The one of `bills` that the creature in `slot` is part of.
+    fn bill<'b>(&self, bills: &'b mut [Bill], slot: L::Slot) -> &'b mut Bill {
+        let player = self.s.controller(slot);
+        // One defending player pays for whatever blocks.
+        let at = (bills.iter()).position(|bill| bill.player == player);
+        &mut bills[at.unwrap_or(0)]
+    }
+
+    /// The most creatures that can block where each player pays their bill in `s`, beside the
+    /// creatures they declared, while those of `tapped` make no mana. `None` if one of them can't pay. The
+    /// creatures of a team are each paid for by name, so it has no such limit.
+    fn most_with(&self, s: &State<L>, bills: &[Bill], tapped: Attackers<L>) -> Option<u16> {
+        let mut least = u16::MAX;
+        for bill in bills {
+            let (player, price) = (bill.player, bill.price);
+            let most = block_cost::most_beside(s, self.t, player, price, bill.adding, tapped)?;
+            if bills.len() == 1 {
+                least = most;
+            }
+        }
+        Some(least)
     }
 
     /// The most creatures that can block with those of `paid` among them, where the permanents of `way`
@@ -535,8 +639,7 @@ impl<'a, L: Layout> Paying<'a, L> {
             return Some(paid.most);
         }
         let tapped = way.iter().copied().collect();
-        let player = self.now.player;
-        block_cost::most_beside(self.s, self.t, player, paid.price, paid.adding, tapped)
+        self.most_with(self.s, &paid.bills, tapped)
     }
 
     /// The most requirements that a legal declaration obeys which pays for the creatures of `paid`, or
@@ -579,18 +682,18 @@ impl<'a, L: Layout> Paying<'a, L> {
             }
             let mut board = none.clone();
             board.unpaid |= left_out;
-            let price = self.price_without(paid, &declared, left_out);
-            let count = blocking.iter().filter(|&&slot| !left_out.contains(slot));
-            let count = count.count();
-            let player = self.now.player;
-            attack_parts::blocks::any_way(s, self.t, player, &taking, &mut |way| {
+            let mut bills = self.bills_without(paid, &declared, left_out);
+            for &slot in blocking.iter().filter(|&&slot| !left_out.contains(slot)) {
+                if let Ok(bills) = &mut bills {
+                    self.bill(bills, slot).adding += 1;
+                }
+            }
+            self.any_way(s, &taking, &mut |way| {
                 let most = if way.is_empty() || !self.mana {
                     Some(paid.most)
                 } else {
                     let tapped = way.iter().copied().collect();
-                    (price.ok()).and_then(|price| {
-                        block_cost::most_beside(s, self.t, player, price, count, tapped)
-                    })
+                    (bills.as_ref().ok()).and_then(|bills| self.most_with(s, bills, tapped))
                 };
                 if let Some(most) = most
                     && let Some(mut board) = board.without(s, way, None)
@@ -607,18 +710,19 @@ impl<'a, L: Layout> Paying<'a, L> {
         goal
     }
 
-    /// What the creatures of `declared` and of `paid` cost together but for those of `left_out`.
-    fn price_without(
+    /// What the creatures of `declared` and of `paid` cost each player but for those of `left_out`.
+    fn bills_without(
         &self,
         paid: &Paid<L>,
         declared: &[L::Slot],
         left_out: Bitboard<L::Slot>,
-    ) -> Result<BlockPrice, Full> {
-        let mut sum = BlockPrice::NONE;
+    ) -> Result<Vec<Bill>, Full> {
+        let mut bills = self.no_bills();
         for &slot in declared {
             if !left_out.contains(slot) {
-                let price = block_cost::price_of(self.s, self.t, self.now.player, slot)?;
-                sum = sum.plus(price)?;
+                let bill = self.bill(&mut bills, slot);
+                let price = block_cost::price_of(self.s, self.t, bill.player, slot)?;
+                bill.price = bill.price.plus(price)?;
             }
         }
         for &(slot, attackers) in &paid.creatures {
@@ -628,10 +732,11 @@ impl<'a, L: Layout> Paying<'a, L> {
                     .flat_map(|payer| &payer.choices)
                     .find(|choice| choice.attackers == attackers);
                 if let Some(choice) = choice {
-                    sum = sum.plus(choice.price)?;
+                    let bill = self.bill(&mut bills, slot);
+                    bill.price = bill.price.plus(choice.price)?;
                 }
             }
         }
-        Ok(sum)
+        Ok(bills)
     }
 }

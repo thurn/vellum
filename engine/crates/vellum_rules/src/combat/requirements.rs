@@ -22,6 +22,7 @@ use super::{
     attack_parts, attackable, attacks_others, attacks_permanent, attacks_player, block_cost,
 };
 use super::{banding, can_block, eligible_blockers_with};
+use crate::PlayerSet;
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
 use crate::continuous::combat_rules::{
@@ -373,26 +374,53 @@ fn attack_limit<L: Layout>(s: &State<L>, t: &GameTable) -> usize {
         .unwrap_or(usize::MAX)
 }
 
-/// The maximum number of blockers `player` may declare this combat ([CR 509.1b]): no more than
-/// any restriction allows, nor than they can pay a cost to block for ([`block_cost::most`]).
+/// The maximum number of blockers `players` may declare together this combat ([CR 509.1b]): no more
+/// than any restriction allows, nor, for one player, than they can pay a cost to block for
+/// ([`block_cost::most`]). Of a team each player pays for their own creatures, so what each can pay is
+/// no limit on the team ([`blocks`]).
 ///
 /// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
 #[cold]
 #[inline(never)]
-fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
-    let rules = combat_rules_for(s, t, player).common(t.rules_of(RuleKind::CombatLimit));
-    rules
-        .iter()
-        .filter_map(|id| {
-            if let Governed::CombatLimit { blockers, .. } = t.rule(id).what {
-                blockers
-            } else {
-                None
+fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, players: PlayerSet) -> u8 {
+    let mut limit = u8::MAX;
+    for player in players.in_seat_order() {
+        let rules = combat_rules_for(s, t, player).common(t.rules_of(RuleKind::CombatLimit));
+        for id in rules.iter() {
+            if let Governed::CombatLimit {
+                blockers: Some(blockers),
+                ..
+            } = t.rule(id).what
+            {
+                limit = limit.min(blockers);
             }
-        })
-        .min()
-        .unwrap_or(u8::MAX)
-        .min(block_cost::most(s, t, player))
+        }
+    }
+    if let Some(player) = players.sole() {
+        limit.min(block_cost::most(s, t, player))
+    } else {
+        limit
+    }
+}
+
+/// Whether the blocks declared so far, by the players named as done, are a legal declaration as they
+/// stand, with nothing to be added by anyone ([CR 509.1b], [CR 509.1c]). `player` is one of those who
+/// block together.
+///
+/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+/// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+#[cold]
+#[inline(never)]
+pub(super) fn blocks_stand<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Result<bool, Full> {
+    if !t.can(Capability::CombatRequirements) {
+        return Ok(true);
+    }
+    let board = BlockBoard::of(s, t, player);
+    Ok(board.options(s, t, Bitboard::EMPTY)?.0)
 }
 
 /// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements and those

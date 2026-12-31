@@ -10,6 +10,7 @@
 //! [CR 800.4j]: https://yawgatog.com/resources/magic-rules/#R8004j
 
 use super::attack_cost::attacking;
+use super::block_team;
 use super::{attack_choices, attack_decision, block_cost, block_decision, blocks_declared};
 use super::{blocking_player, can_declare_attackers, defenders, shared_attack};
 use crate::PlayerSet;
@@ -120,12 +121,15 @@ pub(crate) fn settle_blocks<L: Layout>(
         done,
         most,
     });
+    if s.shares_turns() {
+        return block_team::settle(s, t, sink, done, most);
+    }
     if let Some(player) = blocking_player(s)
         && block_decision(s, t, None)?.is_empty()
     {
         // Their blocks so far can't be part of a legal declaration any more, so theirs starts
         // over (see CR 509.1).
-        withdraw_blocks(s, player);
+        withdraw_blocks(s, PlayerSet::only(player));
     }
     match defenders::next_blocking_player(s, t, done) {
         Some((_, next)) => {
@@ -140,11 +144,14 @@ pub(crate) fn settle_blocks<L: Layout>(
     }
 }
 
-/// Removes from combat the creatures of `player` declared as blockers, and makes unblocked
+/// Removes from combat the creatures of `players` declared as blockers, and makes unblocked
 /// each attacker that none but they blocked.
-pub(crate) fn withdraw_blocks<L: Layout>(s: &mut State<L>, player: Seat) {
+pub(crate) fn withdraw_blocks<L: Layout>(s: &mut State<L>, players: PlayerSet) {
+    let Some(player) = players.in_seat_order().next() else {
+        return;
+    };
     let theirs: Bitboard<L::Slot> = (s.battlefield().iter().copied())
-        .filter(|&slot| s.object(slot).is_blocking() && s.controller(slot) == player)
+        .filter(|&slot| s.object(slot).is_blocking() && players.contains(s.controller(slot)))
         .collect();
     let freed = attacking(s).filter(|attacker| {
         let blockers = super::blockers_of(s, attacker);
@@ -313,7 +320,7 @@ pub(crate) fn settle_block_agreement<L: Layout>(
     payer_left: bool,
 ) -> Result<(), Full> {
     if payer_left {
-        return settle_blocks(s, t, sink, None, done, u8::MAX);
+        return block_team::settle_payer_left(s, t, sink, done, false);
     }
     if attacking(s).is_empty() {
         return super::blocks::next_declaration(s, t, sink, done);
@@ -326,8 +333,10 @@ pub(crate) fn settle_block_agreement<L: Layout>(
         || !block_cost::pays_declared(s, t, player)
         || !super::attack_parts::blocks::payable_beside(s, t, player, &[])
     {
-        withdraw_blocks(s, player);
-        return settle_blocks(s, t, sink, None, done, u8::MAX);
+        return block_team::declare_again(s, t, sink, player, done, u8::MAX);
+    }
+    if s.shares_turns() {
+        return block_team::agree(s, t, sink, player, done);
     }
     if block_cost::pay_or_ask(s, t, sink, done)? {
         super::attack_parts::blocks::pay_then_next(s, t, sink, done)?;
@@ -348,7 +357,7 @@ pub(crate) fn settle_block_payment<L: Layout>(
     payer_left: bool,
 ) -> Result<(), Full> {
     if payer_left {
-        return settle_blocks(s, t, sink, None, done, u8::MAX);
+        return block_team::settle_payer_left(s, t, sink, done, true);
     }
     if attacking(s).is_empty() {
         return super::blocks::next_declaration(s, t, sink, done);
@@ -362,8 +371,7 @@ pub(crate) fn settle_block_payment<L: Layout>(
         block_cost::decision(s, t, sink, remaining)?
     };
     if decision.is_empty() {
-        withdraw_blocks(s, player);
-        return settle_blocks(s, t, sink, None, done, u8::MAX);
+        return block_team::declare_again(s, t, sink, player, done, u8::MAX);
     }
     Ok(())
 }

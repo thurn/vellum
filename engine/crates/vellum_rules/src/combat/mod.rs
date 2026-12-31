@@ -37,6 +37,7 @@ mod banding;
 pub(crate) mod battles;
 pub(crate) mod block_cost;
 mod block_picks;
+mod block_team;
 pub(crate) mod blocks;
 pub(crate) mod crowded;
 pub mod damage;
