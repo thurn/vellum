@@ -104,7 +104,11 @@ pub(super) fn chosen(effect: Effect, add: &mut impl FnMut(Kind, String, Effect))
         }
         for (name, total) in amounts(*total) {
             let limit = PickLimit::UpToTotal(stat, Box::leak(Box::new(total)));
-            add(Kind::Amount, format!("total: {name}"), build(among, count, limit));
+            add(
+                Kind::Amount,
+                format!("total: {name}"),
+                build(among, count, limit),
+            );
         }
     }
     for (name, among) in objects_in(among, &|among| build(among, count, limit)) {
