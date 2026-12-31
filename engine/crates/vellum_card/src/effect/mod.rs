@@ -112,8 +112,8 @@ pub use control_span::ControlSpan;
 pub use counter_choices::CounterChoice;
 pub use departure::Departure;
 pub use dice::{
-    DieAdjustmentPayment, DieResult, GroupRoll, Parity, ReplacementRoll, Roll, each_even, each_odd, each_result,
-    rolled_exactly, row, row_up,
+    DieAdjustmentPayment, DieResult, GroupRoll, Parity, ReplacementRoll, Roll, each_even, each_odd,
+    each_result, rolled_exactly, row, row_up,
 };
 pub use doors::DoorChange;
 pub use draws::Drawers;

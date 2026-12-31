@@ -6,6 +6,7 @@
 //! After you roll a die, you may remove a +1/+1 counter from this creature. If you do, increase or
 //! decrease the result by 1.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

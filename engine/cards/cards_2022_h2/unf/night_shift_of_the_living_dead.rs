@@ -6,6 +6,7 @@
 //! this only once each turn.
 //! Whenever you roll a 6, create a 2/2 black Zombie Employee creature token.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

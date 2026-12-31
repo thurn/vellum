@@ -79,7 +79,9 @@ impl<L: Layout> Payload<L> {
             Payload::InPhase(..) => Kinds::IN_PHASE,
             Payload::Damage(_) => Kinds::DAMAGE,
             Payload::EntersWith(..) | Payload::EntersWithBy(_) => Kinds::ENTERS_WITH,
-            Payload::Replacing(_) | Payload::ReplacingAbout(..) | Payload::ReplacingFor(..) => Kinds::REPLACING,
+            Payload::Replacing(_) | Payload::ReplacingAbout(..) | Payload::ReplacingFor(..) => {
+                Kinds::REPLACING
+            }
             Payload::TurnFact(TurnFact::MarkedBy(..)) => Kinds::DAMAGE_SOURCE | Kinds::MARKED_BY,
             Payload::DamageSource(_)
             | Payload::DamageToPlayer(..)
