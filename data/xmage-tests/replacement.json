@@ -1,0 +1,590 @@
+{
+  "cards/replacement/AcademyManufactorTest.java::testAcademyManufactor": {
+    "hash": "91241f3f6867",
+    "unsupported": "unknown card Clue Token"
+  },
+  "cards/replacement/AcademyManufactorTest.java::testGingerbruteToken": {
+    "hash": "78ccee0326e5",
+    "unsupported": "unknown card Clue Token"
+  },
+  "cards/replacement/AcademyManufactorTest.java::testMultipleReplacementEffect": {
+    "hash": "6b5c4dde1f3f",
+    "unsupported": "unknown card Clue Token"
+  },
+  "cards/replacement/AcademyManufactorTest.java::testTokenLimit": {
+    "hash": "fffa8820c69f",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/replacement/ChatterfangSquirrelGeneralTest.java::testChatterfang": {
+    "hash": "47ad48eadc28",
+    "unsupported": "unknown card Soldier Token"
+  },
+  "cards/replacement/ChatterfangSquirrelGeneralTest.java::testChatterfangOpponent": {
+    "hash": "dc65ec586c34",
+    "unsupported": "unknown card Soldier Token"
+  },
+  "cards/replacement/ChatterfangSquirrelGeneralTest.java::testChatterfangPlusAcademyManufactor": {
+    "hash": "b50d6130d17f",
+    "unsupported": "unknown card Clue Token"
+  },
+  "cards/replacement/ClergyOfTheHolyNimbusTest.java::testOpponentPaysOneToNotAllowRegeneration": {
+    "hash": "8647e3f8dd52",
+    "unsupported": "unmatched_ability: {1}:"
+  },
+  "cards/replacement/DamageEffectsTest.java::testDamageIsDoubledWithLifelink": {
+    "hash": "d7ac9a0f81a2",
+    "unsupported": "unknown card Phyrexian Wurm Token"
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_AddCardOrderDepends": {
+    "hash": "85057b7cea04",
+    "passes": true
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_RiteOfReplication_TokensFromController_CanAttack": {
+    "hash": "2fcf58d1f4ff",
+    "unsupported": "unsupported: call assertTappedCount"
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_RiteOfReplication_TokensFromOpponent_CanNotAttack": {
+    "hash": "43fec41681b0",
+    "unsupported": "unsupported: branch, assert before execute, call assertTappedCount"
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_RiteOfReplication_Tokens_ByMultipleEffects": {
+    "hash": "820bb56b5387",
+    "unsupported": "unsupported: lambda"
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_Tokens_ByActivate": {
+    "hash": "7ec74f406afc",
+    "unsupported": "unknown card Saproling Token"
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_Tokens_ByPlaneswalkerActivate": {
+    "hash": "54f9356b2836",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/replacement/DrawEffectsTest.java::WordsOfWilding": {
+    "hash": "7a5d682198a8",
+    "unsupported": "unknown card Bear Token"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAlmsCollectorReflection1": {
+    "hash": "2f1baebf6224",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAlmsCollectorReflection2": {
+    "hash": "904f890c42fa",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAlmsCollectorReflection3": {
+    "hash": "a6d559329a80",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAsmodeus1": {
+    "hash": "f108b864d091",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAsmodeus2": {
+    "hash": "1b801c73f1dc",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAsmodeus3": {
+    "hash": "f9ca838e7546",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAsmodeusReflection1": {
+    "hash": "5fa694bb1a84",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAsmodeusReflection2": {
+    "hash": "f681b491f538",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAsmodeusReflection3": {
+    "hash": "22fc552da8d4",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testCard": {
+    "hash": "f00fbedd3530",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/replacement/DrawEffectsTest.java::testDoubleScrivener1": {
+    "hash": "bb13dc4b91b0",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testDoubleScrivener2": {
+    "hash": "dba2e21ccc6d",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testDoubleScrivener3": {
+    "hash": "8856d5e9e2b1",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testNotionThiefReflection1": {
+    "hash": "5014dddf380c",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testNotionThiefReflection2": {
+    "hash": "38957fb108ff",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testNotionThiefReflection3": {
+    "hash": "64d45ff6302c",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testReflection1": {
+    "hash": "ff3f515903dc",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testReflection2": {
+    "hash": "b02f18685e32",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testReflection3": {
+    "hash": "36cc97f8d402",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testReflectionAsmodeus1": {
+    "hash": "26eecc8aeace",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testReflectionAsmodeus2": {
+    "hash": "74ea02f83b64",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testReflectionAsmodeus3": {
+    "hash": "21a91ab4cd54",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testReflectionNotionThief1": {
+    "hash": "99a8f7a09411",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testRiverSongExtended": {
+    "hash": "6ecbee255cbe",
+    "unsupported": "unmatched_ability: Sacrifice"
+  },
+  "cards/replacement/DrawEffectsTest.java::testRiverSongLaboratoryManiac": {
+    "hash": "d28f06112267",
+    "unsupported": "unsupported: call assertWonTheGame"
+  },
+  "cards/replacement/DrawEffectsTest.java::testScrivener1": {
+    "hash": "6989c18b8c04",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testScrivener2": {
+    "hash": "5ab60d90193f",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testScrivener3": {
+    "hash": "814235ef181e",
+    "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DryadMilitantTest.java::test_DiesByDamage_MustWork": {
+    "hash": "983e572d5168",
+    "passes": true
+  },
+  "cards/replacement/DryadMilitantTest.java::test_MadnessCreature_OnDiscard": {
+    "hash": "d3d1d3996790",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DryadMilitantTest.java::test_MadnessSorcery_OnDiscard": {
+    "hash": "cc328b277b9e",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DryadMilitantTest.java::test_MadnessSorcery_OnDiscardWithDryadMilitant_ByChandraAblaze": {
+    "hash": "0e68e71470b4",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DryadMilitantTest.java::test_MadnessSorcery_OnDiscardWithDryadMilitant_BySpell": {
+    "hash": "0153d82a7ae3",
+    "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/FinalityCounterTest.java::testCounterAdded": {
+    "hash": "9fe4abc5aae7",
+    "passes": true
+  },
+  "cards/replacement/FinalityCounterTest.java::testCounterRemoved": {
+    "hash": "a1d3c4295f4a",
+    "passes": true
+  },
+  "cards/replacement/GrindstoneTest.java::testGrindstoneProgenius": {
+    "hash": "b1a3f50311b6",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  },
+  "cards/replacement/GrindstoneTest.java::testGrindstoneProgeniusDraw": {
+    "hash": "4ecbc6ca693a",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/replacement/GrindstoneTest.java::testGrindstoneUlamog": {
+    "hash": "03d0e8d2e298",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/replacement/HallowedMoonlightTest.java::testGrindstoneProgenius": {
+    "hash": "acb59910480d",
+    "unsupported": "unknown card Spirit Token"
+  },
+  "cards/replacement/LeylineOfTheVoidTest.java::testIllgottenGains": {
+    "hash": "75d94486e626",
+    "passes": true
+  },
+  "cards/replacement/LeylineOfTheVoidTest.java::testMorbidAbilityWithAwakeningZoneTokens": {
+    "hash": "c6b7467e4243",
+    "unsupported": "unknown card Eldrazi Spawn Token"
+  },
+  "cards/replacement/ManaReflectionTest.java::ManaReflectionWithGoblinClearcutterTest": {
+    "hash": "7b9d4a829d33",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, unresolved value"
+  },
+  "cards/replacement/ManaReflectionTest.java::ManaReflectionWithHavenwoodBattlegroundTest": {
+    "hash": "49efb83bbb5c",
+    "unsupported": "unsupported: call assertManaPool"
+  },
+  "cards/replacement/ManaReflectionTest.java::generatesCorrectManaFromGemstoneCaverns": {
+    "hash": "235e28d11e49",
+    "unsupported": "unsupported: call addCounters, call assertManaPool"
+  },
+  "cards/replacement/ManaReflectionTest.java::generatesCorrectManaFromLlanowarElves": {
+    "hash": "7017997d25c8",
+    "unsupported": "unsupported: call assertManaPool"
+  },
+  "cards/replacement/ManaReflectionTest.java::generatesCorrectManaFromMarwyn": {
+    "hash": "88538a5f8e4e",
+    "unsupported": "unsupported: call addCounters, call assertManaPool"
+  },
+  "cards/replacement/MayCastTargetThenExileTest.java::testChandra": {
+    "hash": "4cb0ee8db772",
+    "unsupported": "unmatched_ability: -2: You may cast"
+  },
+  "cards/replacement/MayCastTargetThenExileTest.java::testDreadhordeArcanist": {
+    "hash": "4a64092fc968",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/replacement/MayCastTargetThenExileTest.java::testForager": {
+    "hash": "187a09f696b0",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/replacement/MayCastTargetThenExileTest.java::testWrexial": {
+    "hash": "54866b910859",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/replacement/MistcutterHydraTest.java::testApocalypseHydraNormal3Counters": {
+    "hash": "22b11a47b864",
+    "passes": true
+  },
+  "cards/replacement/MistcutterHydraTest.java::testHydraNormal3Counters": {
+    "hash": "e21a09c45533",
+    "passes": true
+  },
+  "cards/replacement/PanharmoniconTest.java::testAddsTrigger": {
+    "hash": "988c43c13972",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/replacement/PanharmoniconTest.java::testDoesntAddLandsTriggers": {
+    "hash": "8ca29fab1969",
+    "passes": true
+  },
+  "cards/replacement/PanharmoniconTest.java::testDoesntAddOpponentsTriggers": {
+    "hash": "72863b5c41b6",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/replacement/PanharmoniconTest.java::test_OneOrMoreTokensEnter_TriggersAdditionalTime": {
+    "hash": "c367f97f9407",
+    "unsupported": "unknown card Soldier Token"
+  },
+  "cards/replacement/PillarOfFlameTest.java::testNotTriggeringExileItInstead": {
+    "hash": "1db2b7c251ba",
+    "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/replacement/PropagandaTest.java::test_Propaganda1": {
+    "hash": "3fb1d6a0d0e9",
+    "unsupported": "unsupported: call assertTappedCount"
+  },
+  "cards/replacement/PropagandaTest.java::test_Propaganda2": {
+    "hash": "4725cba1a100",
+    "unsupported": "unsupported: call assertTappedCount"
+  },
+  "cards/replacement/PulmonicSliverTest.java::testDamnationOnSlivers": {
+    "hash": "db44ff0a4160",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/replacement/PulmonicSliverTest.java::testExileOnSliver": {
+    "hash": "50a6d473090b",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/replacement/RegenerateTest.java::test_Attached_Sacrifice": {
+    "hash": "b82528b245c1",
+    "unsupported": "unmatched_ability: Sacrifice"
+  },
+  "cards/replacement/RegenerateTest.java::test_Source_Blinked": {
+    "hash": "d76d07cc04d7",
+    "passes": true
+  },
+  "cards/replacement/SanctifierEnVecTest.java::testEtbWithPaintersServant": {
+    "hash": "325147335d94",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/replacement/SanctifierEnVecTest.java::testReplacementWithPaintersServant": {
+    "hash": "b8b24ae2010a",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/replacement/ScorchingLavaTest.java::testTargetGetExiled": {
+    "hash": "dbef047f7365",
+    "passes": true
+  },
+  "cards/replacement/ShieldCounterTest.java::testDamagePrevention": {
+    "hash": "de131d8c2bc5",
+    "passes": true
+  },
+  "cards/replacement/SigardaHostOfHeronsTest.java::testSacrificeCost": {
+    "hash": "0d143ae9656e",
+    "unsupported": "unanswered: ChooseObject"
+  },
+  "cards/replacement/SigardaHostOfHeronsTest.java::testUseWithMercilessExecutioner": {
+    "hash": "c1d1d5ccd09b",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/replacement/TorporOrbTest.java::test_OneOrMoreTokensEnter": {
+    "hash": "58670f46def1",
+    "unsupported": "unknown card Soldier Token"
+  },
+  "cards/replacement/WinLoseEffectsTest.java::testAngelsGrace": {
+    "hash": "34fbd763a76e",
+    "unsupported": "unsupported: call playerA.getLibrary, call Assert.assertEquals, call assertWonTheGame"
+  },
+  "cards/replacement/WinLoseEffectsTest.java::testAngelsGrace2": {
+    "hash": "aff4aeb46075",
+    "unsupported": "unsupported: call playerA.getLibrary, call Assert.assertEquals, call assertWonTheGame"
+  },
+  "cards/replacement/WinLoseEffectsTest.java::testPlatinumAngelAndLaboratoryManiac": {
+    "hash": "abcc921c9869",
+    "unsupported": "unsupported: call Assert.assertEquals, call assertWonTheGame"
+  },
+  "cards/replacement/WinLoseEffectsTest.java::testPlatinumAngelBouncedWithEmptyLibrary": {
+    "hash": "64f40f8b8fa5",
+    "unsupported": "unsupported: call assertHasNotLostTheGame"
+  },
+  "cards/replacement/WouldDieExileInsteadTest.java::kalitasDamnationInteraction": {
+    "hash": "471bd98293f9",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::checkBridgeDoesWork": {
+    "hash": "559e3e17ea45",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testDoesntTriggerDiesTriggeredAbilities": {
+    "hash": "41b22a8138d4",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testFromHandZoneChange": {
+    "hash": "bf53f24ef3a1",
+    "passes": true
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testWhipOfErebosTransformPlaneswalker": {
+    "hash": "4c62543e4f74",
+    "unsupported": "unmatched_ability: +1: Up to one target creature gets -2/-0 until your next turn"
+  },
+  "cards/replacement/canttarget/CanopyCoverTest.java::testCantBeTargetedWithAbilities": {
+    "hash": "4f0d5926fa63",
+    "unsupported": "Aether Spellbomb offers another ability than {U}, Sacrifice"
+  },
+  "cards/replacement/canttarget/CanopyCoverTest.java::testCantBeTargetedWithSpells": {
+    "hash": "1324748850c5",
+    "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/replacement/canttarget/DenseFoliageTest.java::testAbilityCanTarget": {
+    "hash": "2b932cd537d5",
+    "passes": true
+  },
+  "cards/replacement/canttarget/DenseFoliageTest.java::testSpellCantTarget": {
+    "hash": "09299ba9ac5a",
+    "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/replacement/entersBattlefield/BlueLoyalRaptorTests.java::testCounterTypeAdding": {
+    "hash": "b1dd384e686e",
+    "unsupported": "unsupported: call addCounters"
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java::testScryLandEntersTapped": {
+    "hash": "73adfabd5319",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java::testTappedFromGraveyard": {
+    "hash": "538b686ce345",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedTest.java::testTappedFromHand": {
+    "hash": "9f0e2ccf938e",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_Castle_Met": {
+    "hash": "0301d42287a7",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_Castle_NotMet": {
+    "hash": "575f83dc4a13",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_CheckLand_NotMet": {
+    "hash": "66614f76f7eb",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_EldraineAdamantLands_Met": {
+    "hash": "e5f697743c1e",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_EldraineAdamantLands_NotMet": {
+    "hash": "acb237de693f",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_FastLand_Met": {
+    "hash": "9cff1efe85af",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_FastLand_NotMet": {
+    "hash": "8b7da516c5f6",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_LTRLegendary_Met": {
+    "hash": "de21d7081042",
+    "unsupported": "unknown card Barad-dur"
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_LTRLegendary_NotMet": {
+    "hash": "3285af10c042",
+    "unsupported": "unknown card Barad-dur"
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_SlowLand_Met": {
+    "hash": "42d9a74efd75",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_SlowLand_NotMet": {
+    "hash": "b3f040c35f7f",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_Tango_Met": {
+    "hash": "748bc20b7bbf",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_Tango_NotMet": {
+    "hash": "a3a479c68d34",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/KjeldoranOutpostTest.java::testNoPlainsAvailable": {
+    "hash": "669c21be56ac",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/KjeldoranOutpostTest.java::testOnlySnowcoveredPlainsAvailable": {
+    "hash": "82fac7f4bd57",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/KjeldoranOutpostTest.java::testPlainsAvailable": {
+    "hash": "d53be6084f35",
+    "passes": true
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testAquamorphEntityETB": {
+    "hash": "741259067623",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testAquamorphEntityUnmorph": {
+    "hash": "908f83feb52d",
+    "unsupported": "unsupported: unresolved value, call assertDamageReceived"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testClayAbilityGained": {
+    "hash": "63a41ff9480f",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testClayCopyPTOnBattlefield": {
+    "hash": "e3a235e8b9e3",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testClayCopySubtypeOnBattlefield": {
+    "hash": "f833e6fa9f2d",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testClayFlicker": {
+    "hash": "9f2aa936d1ee",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testClayFlickerWall": {
+    "hash": "d5054f1acf05",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testClayPTSet": {
+    "hash": "3189299cb676",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testClaySubtypeGained": {
+    "hash": "e0906fccdb50",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testMoltenSentryClone": {
+    "hash": "286382aad45a",
+    "unsupported": "unsupported: call setFlipCoinResult"
+  },
+  "cards/replacement/entersBattlefield/PrimalClayTest.java::testPlasmaClone": {
+    "hash": "346e1cb816c9",
+    "unsupported": "unanswered: Mode"
+  },
+  "cards/replacement/entersBattlefield/UnbreathingHordeTest.java::testCountersAdded": {
+    "hash": "d1b0b6a34321",
+    "passes": true
+  },
+  "cards/replacement/lifereduce/DamageSetToXLifeInsteadTest.java::testWorshipWithoutCreature": {
+    "hash": "e4b6bfa369a8",
+    "unsupported": "unsupported: call Assert.assertFalse"
+  },
+  "cards/replacement/prevent/DeflectingPalmTest.java::testPreventDamageFromSpell": {
+    "hash": "aa63865c20c3",
+    "passes": true
+  },
+  "cards/replacement/prevent/DolmenGateTest.java::testDontPreventForBlockingCreature": {
+    "hash": "edd75001df9b",
+    "passes": true
+  },
+  "cards/replacement/prevent/DolmenGateTest.java::testPreventForAttackingCreature": {
+    "hash": "5f552d9ea632",
+    "passes": true
+  },
+  "cards/replacement/prevent/ForcefieldTest.java::testForcefield": {
+    "hash": "a5608d5959ff",
+    "passes": true
+  },
+  "cards/replacement/prevent/MalignusNoPreventDamageTest.java::testBlockAnotherWithProRed": {
+    "hash": "ab1a81ca7d60",
+    "passes": true
+  },
+  "cards/replacement/prevent/SacredBoonTest.java::testSacredBoonBigDamage": {
+    "hash": "3ff7222600e5",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/replacement/prevent/SacredBoonTest.java::testSacredBoonSmallDamage": {
+    "hash": "6dcd12f438a7",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/replacement/redirect/GlarecasterTest.java::testTwoTimesInstantSpellDamage": {
+    "hash": "56cde1fee27d",
+    "passes": true
+  },
+  "cards/replacement/redirect/HarmsWayRedirectDamageTest.java::testNoRedirectLavaBurst": {
+    "hash": "1e095295bc6c",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/replacement/redirect/HarmsWayRedirectDamageTest.java::testRedirectCombatDamage": {
+    "hash": "2b9165edd94d",
+    "passes": true
+  },
+  "cards/replacement/redirect/HarmsWayRedirectDamageTest.java::testRedirectTwoDamage": {
+    "hash": "e3c52fd3bc1f",
+    "passes": true
+  },
+  "cards/replacement/redirect/KorDirgeTest.java::testCastTwiceChoosesNewSource": {
+    "hash": "5103f3495a3b",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/replacement/redirect/KorDirgeTest.java::testRedirectToFlickeredCreatureDoesNothing": {
+    "hash": "ab142c808e2a",
+    "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/replacement/redirect/PalisadeGiantTest.java::testRedirectDamage": {
+    "hash": "e5255328c19f",
+    "unsupported": "unsupported: loop, call Assert.assertEquals"
+  },
+  "cards/replacement/redirect/ShamenEnKorTest.java::testFirstAbilityNonCombatDamage": {
+    "hash": "c629be73ae65",
+    "passes": true
+  }
+}
