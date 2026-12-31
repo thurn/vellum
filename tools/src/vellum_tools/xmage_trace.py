@@ -472,7 +472,7 @@ def resolution_skips(exporter: Exporter, before: Position) -> Iterable[str]:
     # alike, where Vellum asks nothing (Kaboom! revealing a library of Islands). The choices
     # are optional, as fewer are asked once cards have left the library.
     library: list[object] = []
-    text = exporter.faces.oracle.get(name, "")
+    text = exporter.cards.oracle.get(name, "")
     if "bottom of your library in any order" in text and xmage_classes.uses(
         name, "putCardsOnBottomOfLibrary(toReveal, game, source, true)"
     ):
@@ -493,10 +493,10 @@ def resolution_skips(exporter: Exporter, before: Position) -> Iterable[str]:
             yield f'setOptionalChoice({player(top["controller"])}, {at}, {card});'
     # XMage asks the targeted player for a card of their graveyard even when it is empty
     # (Relic of Progenitus), a choice its test player has no answer for.
-    graveyards = before.graveyard_cards
+    graveyards = getattr(before, "graveyard_cards", None)
     if (
         graveyards is not None
-        and "exiles a card from their graveyard" in exporter.faces.oracle.get(name, "")
+        and "exiles a card from their graveyard" in exporter.cards.oracle.get(name, "")
         and xmage_classes.uses(name, "targetPlayer.chooseTarget(")
         and xmage_classes.uses(name, "new TargetCardInGraveyard(")
     ):
