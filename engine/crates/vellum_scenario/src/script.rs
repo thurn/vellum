@@ -481,6 +481,9 @@ pub fn setup_source(scenario: &Scenario) -> String {
     if setup.format != GameFormat::Constructed {
         let _ = writeln!(text, "    .format(GameFormat::{:?})", setup.format);
     }
+    if let Some(teams) = setup.teams {
+        teams_source(&mut text, teams);
+    }
     if setup.ante {
         text.push_str("    .for_ante()\n");
     }
@@ -590,6 +593,26 @@ fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format
 }
 
 /// What a player noted in a draft as its setup's builder writes it, if they noted anything.
+fn teams_source(text: &mut String, teams: crate::TeamRules) {
+    let crate::TeamRules {
+        of_seat,
+        shared_turns,
+        shared_totals,
+        leaders,
+        hands,
+        first_team_skips_draw,
+        deploy_creatures,
+    } = teams;
+    let _ = writeln!(
+        text,
+        "    .teams(TeamRules {{\n        of_seat: {of_seat:?},\n        \
+         shared_turns: {shared_turns},\n        shared_totals: {shared_totals},\n        \
+         leaders: {leaders:?},\n        hands: TeamHands::{hands:?},\n        \
+         first_team_skips_draw: {first_team_skips_draw},\n        \
+         deploy_creatures: {deploy_creatures},\n    }})"
+    );
+}
+
 fn draft_notes_source(text: &mut String, p: u8, notes: &[vellum_card::DraftNotes]) {
     if notes.is_empty() {
         return;

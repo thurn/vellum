@@ -224,3 +224,20 @@ def linked_exile(
                 for name, card in zip(linked, cards, strict=True)
             )
         yield sources, exiled
+
+
+def team_setup(setup: JsonObject) -> list[int] | None:
+    """Each seat's team, or None without teams. Forge knows who is on whose team, and none of
+    the options below, so a setup with one of them is unsupported."""
+    if (teams := cast("JsonObject | None", setup.get("teams"))) is None:
+        return None
+    seats = len(cast(list[JsonObject], setup["players"]))
+    refused = {
+        "shared turns": teams["shared_turns"],
+        "a shared life total": teams["shared_totals"],
+        "a team leader": any(cast(list[bool], teams["leaders"])[:seats]),
+        "deploying creatures": teams["deploy_creatures"],
+    }
+    if options := [name for name, set_ in refused.items() if set_]:
+        raise Unsupported(f"Forge's teams have no {', '.join(options)}")
+    return cast(list[int], teams["of_seat"])[:seats]

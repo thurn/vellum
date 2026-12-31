@@ -15,6 +15,7 @@ mod entering;
 mod leaving;
 mod limited_attacks;
 mod losing;
+mod teams;
 
 use arriving_attackers::{
     HEROES_OF_EACH_PLAYER, NINJA_FOR_EACH_OPPONENT, OPPONENTS_ATTACKED, REVEALED_ATTACKER,
@@ -42,6 +43,7 @@ use limited_attacks::{
     GAMBIT_REDIRECTS, MIRRI_SPARES_ONE, TRUCE_BETWEEN_TWO, XANTCHA_SPARES_HER_OWNER,
 };
 use losing::CHOSEN_PLAYER_LOSES;
+use teams::SIZZLE_SPARES_A_TEAMMATE;
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Player, Resolve, advance_to};
@@ -651,4 +653,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MIRRI_WEATHERLIGHT_DUELIST, MIRRI_SPARES_ONE),
     (names::TENUOUS_TRUCE, TRUCE_BETWEEN_TWO),
     (names::XANTCHA_SLEEPER_AGENT, XANTCHA_SPARES_HER_OWNER),
+    (names::SIZZLE, SIZZLE_SPARES_A_TEAMMATE),
 ];

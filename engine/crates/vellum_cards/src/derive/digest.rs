@@ -13,6 +13,7 @@ use vellum_card::{
 };
 use vellum_scenario::{
     Action, Counters, GameFormat, Permanent, Pick, PlayerSetup, Scenario, Setup, SharedSetup,
+    TeamHands, TeamRules,
 };
 
 /// The SHA-256 hex digest of `scenarios`, covering every field that affects scenario playback.
@@ -145,6 +146,7 @@ impl Hasher {
             seats,
             players: _,
             format,
+            teams,
             shared,
             day_night,
             rolls,
@@ -185,6 +187,36 @@ impl Hasher {
                 self.0.update(value.to_le_bytes());
             }
         }
+        // Only where a setup has teams, so the digest of every other one stays as it was.
+        if let Some(teams) = teams {
+            self.teams(teams);
+        }
+    }
+
+    fn teams(&mut self, teams: TeamRules) {
+        let TeamRules {
+            of_seat,
+            shared_turns,
+            shared_totals,
+            leaders,
+            hands,
+            first_team_skips_draw,
+            deploy_creatures,
+        } = teams;
+        self.str("teams");
+        self.0.update(of_seat);
+        self.bool(shared_turns);
+        self.bool(shared_totals);
+        for leader in leaders {
+            self.bool(leader);
+        }
+        self.u8(match hands {
+            TeamHands::Hidden => 0,
+            TeamHands::Neighbors => 1,
+            TeamHands::All => 2,
+        });
+        self.bool(first_team_skips_draw);
+        self.bool(deploy_creatures);
     }
 
     fn player_setup(&mut self, player: &PlayerSetup) {

@@ -102,6 +102,7 @@ from .forge_setup import (
     card_faces as card_faces,
     permanent_text as permanent_text,
     state_text,
+    team_setup,
 )
 from .trigger_facts import forge_trigger_pick
 
@@ -770,6 +771,8 @@ def export(
             if trace and (last := last_setup_choice(steps, trace[0])) is not None:
                 scenario["setup_target"] = last
             scenario["players"] = len(cast(list[JsonObject], setup["players"]))
+            if (teams := team_setup(setup)) is not None:
+                scenario["teams"] = teams
             if (commander := commander_setup(setup)) is not None:
                 scenario["commander"] = commander
             if (ante := ante_setup(setup, described.printed_name)) is not None:

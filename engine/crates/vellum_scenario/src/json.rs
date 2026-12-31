@@ -14,10 +14,12 @@ use vellum_engine::card::{
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
+mod assertion;
 mod dump;
 mod fields;
 pub use dump::{DumpOptions, dump_entry, entry_json, to_json};
 mod marks;
+mod teams;
 pub(crate) use fields::{
     ability_ix, castings, face_ix, optional_purpose, optional_seat, optional_variant, purpose,
     seat, variant,
@@ -52,6 +54,8 @@ macro_rules! mirrored {
         }
     )*};
 }
+
+use assertion::AssertionDef;
 
 mirrored! {
     Action => ActionDef,
@@ -237,6 +241,12 @@ struct SetupDef {
     /// Whether the game is played for ante, left out where it isn't.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     ante: bool,
+    /// The options of a game between teams, left out without teams.
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "teams::teams"
+    )]
+    teams: Option<vellum_scenario_types::TeamRules>,
 }
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // the signature `skip_serializing_if` calls
@@ -621,227 +631,6 @@ fn keyword_names<S: Serializer>(keywords: &Keywords, s: S) -> Result<S::Ok, S::E
             .filter(|(flag, _)| named(*flag))
             .map(|(_, name)| name),
     )
-}
-
-#[derive(Serialize)]
-#[serde(remote = "Assertion", tag = "assert")]
-enum AssertionDef {
-    RingLevel {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        level: u8,
-    },
-    RingBearer {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: Option<&'static str>,
-    },
-    /// `day`, `night` or `neither`.
-    DayNight {
-        #[serde(serialize_with = "time_of_day")]
-        time: vellum_card::TimeOfDay,
-    },
-    Designation {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        #[serde(serialize_with = "variant")]
-        designation: PlayerDesignation,
-        held: bool,
-    },
-    Life {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        life: i16,
-    },
-    Speed {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        speed: u8,
-    },
-    Count {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        #[serde(serialize_with = "variant")]
-        zone: Zone,
-        card: Option<&'static str>,
-        count: u8,
-    },
-    CommanderDamage {
-        #[serde(serialize_with = "seat")]
-        victim: Seat,
-        #[serde(serialize_with = "seat")]
-        commander: Seat,
-        damage: u8,
-    },
-    Tapped {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        count: u8,
-    },
-    TappedMana {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        count: u8,
-    },
-    Decision {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        #[serde(serialize_with = "variant")]
-        kind: DecisionKind,
-        candidates: u8,
-    },
-    CastAvailable {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        #[serde(serialize_with = "variant")]
-        zone: Zone,
-        card: &'static str,
-        available: bool,
-    },
-    ActivationAvailable {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        available: bool,
-    },
-    Outcome {
-        #[serde(with = "EndingDef")]
-        outcome: Ending,
-    },
-    Controls {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        count: u8,
-    },
-    FaceDown {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        count: u8,
-    },
-    Attacking {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        count: u8,
-    },
-    Pt {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        token: bool,
-        power: i16,
-        toughness: i16,
-    },
-    Creature {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        creature: bool,
-    },
-    Monstrous {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        monstrous: bool,
-    },
-    Subtype {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        #[serde(serialize_with = "variant")]
-        subtype: Subtype,
-        has: bool,
-    },
-    Counters {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        card: &'static str,
-        #[serde(serialize_with = "variant")]
-        kind: CounterKind,
-        count: u8,
-    },
-    PlayerCounters {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        #[serde(serialize_with = "variant")]
-        kind: CounterKind,
-        count: u32,
-    },
-    Colors {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        #[serde(serialize_with = "variant")]
-        zone: Zone,
-        card: &'static str,
-        #[serde(serialize_with = "color_names")]
-        colors: Colors,
-    },
-    PtIn {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        #[serde(serialize_with = "variant")]
-        zone: Zone,
-        card: &'static str,
-        power: i16,
-        toughness: i16,
-    },
-    PermanentState {
-        #[serde(with = "SnapshotRefDef")]
-        object: SnapshotRef,
-        #[serde(serialize_with = "permanent_state_json")]
-        state: PermanentState,
-    },
-    ManaValue {
-        #[serde(with = "SnapshotRefDef")]
-        object: SnapshotRef,
-        value: u8,
-    },
-    SpellState {
-        depth: u16,
-        #[serde(with = "SpellStateDef")]
-        state: SpellState,
-    },
-    StackObject {
-        depth: u16,
-        name: &'static str,
-        spell: bool,
-        #[serde(serialize_with = "seat")]
-        controller: Seat,
-    },
-    Stack {
-        count: u8,
-    },
-    Library {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        top: &'static [&'static str],
-    },
-    ManaPool {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        amounts: [u8; 6],
-    },
-    Mana {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-        #[serde(serialize_with = "variant")]
-        color: ManaColor,
-        amount: u8,
-    },
-}
-
-#[derive(Serialize)]
-#[serde(remote = "Ending", tag = "ending")]
-enum EndingDef {
-    InProgress,
-    Win {
-        #[serde(serialize_with = "seat")]
-        player: Seat,
-    },
-    Draw,
 }
 
 /// A pick as the scenario vocabulary writes it, or null.

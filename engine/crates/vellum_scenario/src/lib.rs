@@ -65,5 +65,5 @@ pub use setup::{Slots, position, position_in, with_layout};
 pub use shrink::write_edits;
 pub use vellum_scenario_types::{
     Action, Assertion, Counters, Ending, GameFormat, P0, P1, P2, P3, P4, P5, Permanent, Pick,
-    PlayerSetup, Scenario, Setup, SharedSetup, prelude,
+    PlayerSetup, Scenario, Setup, SharedSetup, TeamHands, TeamRules, prelude, team_wins,
 };

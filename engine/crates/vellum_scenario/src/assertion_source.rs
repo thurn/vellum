@@ -58,6 +58,7 @@ pub(super) fn source(assertion: Assertion) -> String {
             seat(victim),
             seat(commander)
         ),
+        Assertion::TeamWon { player } => format!("TeamWon {{ player: {} }}", seat(player)),
         Assertion::Tapped {
             player,
             card,

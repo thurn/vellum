@@ -56,6 +56,7 @@ mod sector;
 pub mod shortcut;
 pub mod supplement;
 pub mod target;
+mod teams;
 pub mod throw;
 pub mod trigger;
 mod walk;
@@ -165,6 +166,7 @@ pub use target::{
     Abilities, CarriedChoice, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec,
     TargetTone, TypesOfThat,
 };
+pub use teams::{TeamHands, TeamRules};
 pub use trigger::{
     Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, Exact, ManaEvent,
     PlayKind, Room, Subject, Trigger, TriggerEvent,

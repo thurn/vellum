@@ -5,6 +5,7 @@
 use std::hash::{Hash, Hasher};
 
 use vellum_card::TurnStep;
+pub use vellum_card::{TeamHands, TeamRules};
 
 use crate::decision::Outcome;
 use crate::ids::Seat;
@@ -114,42 +115,6 @@ pub enum Teams {
     /// Everyone plays alone: each player is a team of one.
     None,
     Of(TeamRules),
-}
-
-/// Which seats are teammates, and what a team shares. Each option is independent of the others,
-/// so a mode may combine them freely within what [`Format::new`] accepts.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "each is an option of its own that a mode turns on"
-)]
-pub struct TeamRules {
-    /// The team of each seat, numbered from 0. Entries past the last seat are ignored.
-    pub of_seat: [u8; Seat::MAX],
-    /// Teams take turns, have priority, attack and block together (see CR 805).
-    pub shared_turns: bool,
-    /// Teammates share one life total and their poison counters, and win and lose together
-    /// (see CR 810.8, see CR 810.9, and see CR 810.10).
-    pub shared_totals: bool,
-    /// The seats whose loss is their team's loss, such as an emperor's (see CR 104.3i). Entries
-    /// past the last seat are ignored.
-    pub leaders: [bool; Seat::MAX],
-    /// Which teammates may look at a player's hand.
-    pub hands: TeamHands,
-    /// The team that plays first skips its first draw step (see CR 103.8b).
-    pub first_team_skips_draw: bool,
-    /// Each creature can be handed to a teammate (see CR 804).
-    pub deploy_creatures: bool,
-}
-
-/// Which teammates may look at a player's hand ([`crate::State::sees_hand_of`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum TeamHands {
-    Hidden,
-    /// Those who sit next to the player (see CR 811.5).
-    Neighbors,
-    /// Every teammate (see CR 808.5, and see CR 810.5).
-    All,
 }
 
 /// How the player who takes the first turn is found.
@@ -398,6 +363,26 @@ impl Format {
 
     pub const fn teams(self) -> Teams {
         self.0.teams
+    }
+
+    /// This format played between the teams of `teams` by `seats` players, with its other rules
+    /// unchanged.
+    ///
+    /// # Panics
+    ///
+    /// As [`Format::new`] does, on teams it refuses or a number of seats the format doesn't allow.
+    pub const fn with_teams(self, seats: u8, teams: TeamRules) -> Self {
+        assert!(
+            self.0.seats.contains(seats as usize),
+            "the format doesn't allow this many seats"
+        );
+        let mut rules = self.0;
+        rules.seats = SeatRange {
+            min: seats,
+            max: seats,
+        };
+        rules.teams = Teams::Of(teams);
+        Self::new(rules)
     }
 
     /// The life total `player` begins the game with. See [CR 103.4]: "Each player begins the game
