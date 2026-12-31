@@ -135,6 +135,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::HasSingleTarget(_)
         | Condition::TargetsControlledCommander(_)
+        | Condition::WouldDestroy { .. }
         | Condition::ControlsNoneOf(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
@@ -286,6 +287,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::HasSingleTarget(_)
         | Condition::TargetsControlledCommander(_)
+        | Condition::WouldDestroy { .. }
         | Condition::ControlsNoneOf(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)
@@ -650,6 +652,7 @@ pub fn holds<L: Layout>(
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::HasSingleTarget(_)
         | Condition::TargetsControlledCommander(_)
+        | Condition::WouldDestroy { .. }
         | Condition::ControlsNoneOf(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)

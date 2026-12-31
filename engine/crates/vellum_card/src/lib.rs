@@ -134,6 +134,7 @@ pub use effect::{
 };
 pub use effect::{CombatEffect, DesignationEffect, FaceDownEffect, NextSpellEffect};
 pub use effect::{EMPOWER_JACE_MOST, JACE_TOKEN, empower_jace};
+pub use effect::{Foreseen, ResultsRead};
 pub use facts::Quantities;
 pub use filter::{CombatSide, Filter, GraveArrival, PastFact, SharedQuality, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};

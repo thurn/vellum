@@ -344,6 +344,9 @@ impl Scope<'_> {
                     "the controller of the last spell that dealt damage outside Players::Who",
                 ))
             }
+            Condition::WouldDestroy { spell, objects } => {
+                super::super::both(self.objects(spell), self.objects(objects))
+            }
             Condition::PlayerCastSameNameThisTurn(players, objects) => {
                 super::super::both(self.players(players), self.objects(objects))
             }

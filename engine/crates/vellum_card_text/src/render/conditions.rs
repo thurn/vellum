@@ -399,6 +399,7 @@ impl Ctx {
                     None => format!("you control none of {}", self.objects(objects)),
                 }
             }
+            Condition::WouldDestroy { spell, objects } => self.would_destroy(spell, objects, true),
             Condition::TargetsControlledCommander(objects) => {
                 format!("{} targets a commander you control", self.objects(objects))
             }

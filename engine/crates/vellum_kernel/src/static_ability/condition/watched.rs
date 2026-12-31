@@ -96,6 +96,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::HasSingleTarget(_)
         | Condition::TargetsControlledCommander(_)
+        | Condition::WouldDestroy { .. }
         | Condition::ControlsNoneOf(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)

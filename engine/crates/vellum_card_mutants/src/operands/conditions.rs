@@ -259,6 +259,13 @@ fn parts_with(
         Condition::TargetsControlledCommander(which) => {
             object_condition(which, Condition::TargetsControlledCommander, rebuild, valid)
         }
+        Condition::WouldDestroy { spell, objects } => {
+            let of = |spell| Condition::WouldDestroy { spell, objects };
+            let mut out = object_condition(spell, of, rebuild, valid);
+            let destroying = |objects| Condition::WouldDestroy { spell, objects };
+            out.extend(object_condition(objects, destroying, rebuild, valid));
+            out
+        }
         Condition::ControlsNoneOf(which) => {
             object_condition(which, Condition::ControlsNoneOf, rebuild, valid)
         }

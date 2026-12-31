@@ -86,7 +86,7 @@ pub fn resolve<'a, L: Layout>(game: &mut Game<'a, L>, resolution: &mut Resolutio
     let flow = if let Some(spell) = spell
         && crate::casting::splice::has_spliced(game.state, game.table, spell.slot)
     {
-        crate::casting::splice::resolve(game, resolution, resolve_own)
+        crate::casting::splice::resolve(game, resolution, &mut resolve_own)
     } else {
         resolve_own(game, resolution)
     };
@@ -104,7 +104,9 @@ pub(crate) fn resolve_own<'a, L: Layout>(
     if game.table.can(crate::table::Capability::ModalSpells)
         && let Some(modes) = resolution.ability.modes()
     {
-        return modal::resolve(game, resolution, modes);
+        return modal::resolve(game, resolution, modes, &mut |run, effect| {
+            run.carry_out(effect)
+        });
     }
     match resolution.ability.body() {
         Behavior::Custom(custom) => {
@@ -112,6 +114,23 @@ pub(crate) fn resolve_own<'a, L: Layout>(
             bodies.of::<L>()(game, resolution)
         }
         Behavior::Data(effect) => data(game, resolution, effect),
+    }
+}
+
+/// Gives `carry` each instruction of the resolving spell's or ability's own text in order, those of
+/// its chosen modes alone, in place of carrying them out ([`resolve_own`]). A Rust body has no
+/// instructions to give.
+fn follow_own<'a, L: Layout>(
+    game: &mut Game<'a, L>,
+    resolution: &mut Resolution<'a, L>,
+    carry: modal::Carry<'_, 'a, L>,
+) -> Flow {
+    if let Some(modes) = resolution.ability.modes() {
+        return modal::resolve(game, resolution, modes, carry);
+    }
+    match resolution.ability.body() {
+        Behavior::Custom(_) => Ok(()),
+        Behavior::Data(effect) => carry(&mut Run::new(game, resolution), effect),
     }
 }
 

@@ -204,6 +204,10 @@ impl Condition {
                     spells.walk(visit);
                 }
             }
+            Condition::WouldDestroy { spell, objects } => {
+                spell.walk(visit);
+                objects.walk(visit);
+            }
             Condition::PlayerCastSameNameThisTurn(players, objects) => {
                 players.walk(visit);
                 objects.walk(visit);

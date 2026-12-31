@@ -143,6 +143,27 @@ impl Ctx {
         format!("{what} {has} a single target")
     }
 
+    /// "It would destroy a land you control", or "wouldn't".
+    pub(super) fn would_destroy(&mut self, spell: Objects, objects: Objects, does: bool) -> String {
+        let spell = self.objects(spell);
+        format!("{spell} {}", self.would_destroy_what(objects, does))
+    }
+
+    /// "Would destroy a land you control", or "wouldn't".
+    pub(in crate::render) fn would_destroy_what(&mut self, objects: Objects, does: bool) -> String {
+        let would = if does { "would" } else { "wouldn't" };
+        let what = match objects {
+            Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter,
+            } => self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent),
+            _ => self.objects(objects),
+        };
+        format!("{would} destroy {what}")
+    }
+
     /// "This creature is paired with another creature", or "isn't" (soulbond, see CR 702.95d).
     pub(super) fn paired(&mut self, objects: Objects, is: bool) -> String {
         self.designated(objects, "paired with another creature", is)

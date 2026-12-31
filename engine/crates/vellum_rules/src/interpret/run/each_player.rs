@@ -151,7 +151,7 @@ impl<L: Layout> Run<'_, '_, L> {
     }
 
     /// The player who begins the turns of an [`Effect::ForEachPlayer`].
-    pub(super) fn first_of(&self, starting_with_you: bool) -> Seat {
+    pub(in crate::interpret) fn first_of(&self, starting_with_you: bool) -> Seat {
         if starting_with_you {
             self.you()
         } else {

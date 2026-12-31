@@ -225,6 +225,27 @@ pub(crate) fn saves_from_damage<L: Layout>(
     Ok(!replacements(s, t, permanent, Cause::DAMAGE)?.is_empty())
 }
 
+/// Whether an effect would replace the destruction of the permanent in `slot` by a spell or ability
+/// that lets what it destroys regenerate as `regeneration` says. Nothing changes: this only asks
+/// (see [CR 614.6]): "If an event is replaced, it never happens."
+///
+/// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+pub(crate) fn saves_from_effect<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    regeneration: Regeneration,
+) -> Result<bool, Full> {
+    let Some(permanent) = s.permanent_at(slot) else {
+        return Ok(false);
+    };
+    let cause = Cause {
+        regeneration,
+        by_effect: true,
+    };
+    Ok(!replacements(s, t, permanent, cause)?.is_empty())
+}
+
 /// How `option` of a permanent is remembered beside that permanent
 /// ([`Pending::ReplaceDestruction`](crate::state::Pending::ReplaceDestruction)).
 pub(crate) fn named<L: Layout>(option: Opt<L>) -> SavedBy<L> {

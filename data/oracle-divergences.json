@@ -25532,5 +25532,26 @@
       "tap a permanent, turn it sideways from an upright position. Only ",
       "untapped permanents can be tapped.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Equinox",
+    "scenario": "Equinox counters Stone Rain on your land",
+    "reason": [
+      "Forge counters the spell, but to find out whether the land would be ",
+      "destroyed it destroys a copy of the land with GameAction.destroy, ",
+      "which moves that copy into the owner's graveyard and leaves it there, ",
+      "so the graveyard holds a second card beside the countered spell."
+    ],
+    "code": [
+      "forge-game/src/main/java/forge/game/ability/effects/CounterEffect.java",
+      "#checkSingleSAForConditionWouldDestroy"
+    ],
+    "cr": [
+      "CR 701.6a (https://yawgatog.com/resources/magic-rules/#R7016a): \"To ",
+      "counter a spell or ability means to cancel it, removing it from the ",
+      "stack. It doesn't resolve and none of its effects occur. A countered ",
+      "spell is put into its owner's graveyard.\""
+    ]
   }
 ]

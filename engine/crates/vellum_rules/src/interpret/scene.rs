@@ -32,6 +32,7 @@ pub(crate) use registers::{Putter, Registers, ThatMany, ability_controllers};
 mod sacrificed;
 mod target_and_creatures;
 mod was_any;
+mod would_destroy;
 pub(crate) use registers::DieGroup;
 pub(crate) use sacrificed::Sacrificed;
 

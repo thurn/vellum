@@ -58,7 +58,8 @@ impl Ctx {
     }
 
     /// "Destroy target nonland permanent if another permanent with the same name is on the
-    /// battlefield", "Counter target spell if it shares a color with a creature you control":
+    /// battlefield", "Counter target spell if it shares a color with a creature you control",
+    /// "Counter target spell if it would destroy a land you control":
     /// the instruction names the target, then the condition asks about it (CR 608.2c).
     fn said_after_the_instruction(
         &mut self,
@@ -66,7 +67,12 @@ impl Ctx {
         then: &Effect,
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
-        let Condition::Is(target @ Objects::Target(_), filter) = condition else {
+        let (Condition::Is(target @ Objects::Target(_), _)
+        | Condition::WouldDestroy {
+            spell: target @ Objects::Target(_),
+            ..
+        }) = condition
+        else {
             return None;
         };
         let (Effect::Destroy {
@@ -80,14 +86,17 @@ impl Ctx {
         if objects != target || otherwise.is_some() {
             return None;
         }
-        let asked = match filter {
-            Filter::SharesNameWithAnother(&Filter::Any) => {
+        let asked = match condition {
+            Condition::Is(_, Filter::SharesNameWithAnother(&Filter::Any)) => {
                 "another permanent with the same name is on the battlefield".to_owned()
             }
-            Filter::SharesColorWith(others) => {
+            Condition::Is(_, Filter::SharesColorWith(others)) => {
                 let kind = Kind::Permanent;
                 let other = self.noun(*others, kind).indefinite(kind);
                 format!("it shares a color with {other}")
+            }
+            Condition::WouldDestroy { objects, .. } => {
+                format!("it {}", self.would_destroy_what(objects, true))
             }
             _ => return None,
         };

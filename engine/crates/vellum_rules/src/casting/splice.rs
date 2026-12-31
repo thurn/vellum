@@ -442,7 +442,7 @@ pub(crate) fn still_legal<L: Layout>(
 pub(crate) fn resolve<'a, L: Layout>(
     game: &mut Game<'a, L>,
     resolution: &mut Resolution<'a, L>,
-    own: impl FnOnce(&mut Game<'a, L>, &mut Resolution<'a, L>) -> Flow,
+    own: &mut dyn FnMut(&mut Game<'a, L>, &mut Resolution<'a, L>) -> Flow,
 ) -> Flow {
     let spell = resolution.entry.spell().expect("a spell with splice").slot;
     let main = resolution.ability;
@@ -464,7 +464,7 @@ pub(crate) fn resolve<'a, L: Layout>(
         resolution.ability = text;
         resolution.mode_specs = Some(text.targets());
         resolution.text_of = Some((card, crate::card::FaceIx::FRONT));
-        let flow = crate::interpret::resolve_own(game, resolution);
+        let flow = own(game, resolution);
         resolution.ability = main;
         resolution.text_of = None;
         resolution.mode_specs = None;

@@ -183,6 +183,7 @@ impl Ctx {
             Condition::ControlsNoneOf(objects) => {
                 format!("you control one of {}", self.objects(objects))
             }
+            Condition::WouldDestroy { spell, objects } => self.would_destroy(spell, objects, false),
             Condition::TargetsControlledCommander(objects) => format!(
                 "{} doesn't target a commander you control",
                 self.objects(objects)

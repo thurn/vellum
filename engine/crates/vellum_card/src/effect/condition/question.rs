@@ -517,6 +517,21 @@ pub enum Condition {
     ///
     /// [CR 903.3d]: https://yawgatog.com/resources/magic-rules/#R9033d
     TargetsControlledCommander(Objects),
+    /// "If [spell] would destroy [objects]": one of the named spells on the stack would itself
+    /// destroy one of `objects` if it resolved right now. `objects` is read for the controller of
+    /// the ability that asks. The spell's instructions are followed on a copy of the game, in
+    /// order, with its targets that are still legal. What it does only after a choice or a random
+    /// result, through damage, through a sacrifice or through a later trigger is no destruction by
+    /// the spell. Neither is one that a replacement effect would replace (see [CR 701.8a],
+    /// [CR 614.6]). [`crate::Foreseen`] says which instructions are followed. Ask it only as an
+    /// ability resolves. Equinox.
+    ///
+    /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
+    /// [CR 701.8a]: https://yawgatog.com/resources/magic-rules/#R7018a
+    WouldDestroy {
+        spell: Objects,
+        objects: Objects,
+    },
     /// "If you control neither creature": you control none of the named objects. A target that
     /// is illegal by now but still the object targeted is read all the same, so that one of
     /// yours that only gained shroud still counts as yours. Modify Memory.

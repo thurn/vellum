@@ -349,6 +349,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::ColoredManaSymbolsAtLeast(..)
         | Condition::HasSingleTarget(_)
         | Condition::TargetsControlledCommander(_)
+        | Condition::WouldDestroy { .. }
         | Condition::ControlsNoneOf(_)
         | Condition::Renowned(_)
         | Condition::Paired(_)

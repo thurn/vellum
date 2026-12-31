@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Follows the chosen modes in order.
 
-use vellum_card::{AbilityKind, Behavior, Modal, SpecIx};
+use vellum_card::{AbilityKind, Behavior, Effect, Modal, SpecIx};
 
 use crate::card::Flow;
 use crate::continuous::layers;
@@ -14,6 +14,10 @@ use crate::state::{Shares, TARGETS, Target, TargetPlace, TargetPlaces, placed};
 
 use super::run::Run;
 use super::scene::Known;
+
+/// What follows each instruction of the chosen modes: [`Run::carry_out`] as the spell resolves.
+pub(super) type Carry<'f, 'a, L> =
+    &'f mut dyn for<'c> FnMut(&mut Run<'c, 'a, L>, &'static Effect) -> Flow;
 
 /// What is known of a spell's targets, by their places in its list, as each occurrence of a mode
 /// begins. A later occurrence may name an object that an earlier one moved, and reads what it
@@ -69,6 +73,7 @@ fn all_at_once<'a, L: Layout>(
     resolution: &mut Resolution<'a, L>,
     modal: &'static Modal,
     (targets, legal): (L::Queue<Target<L>, TARGETS>, TargetPlaces<L>),
+    carry: Carry<'_, 'a, L>,
 ) -> Flow {
     let mode = &modal.modes[0];
     resolution.mode_specs = Some(mode.targets);
@@ -78,7 +83,7 @@ fn all_at_once<'a, L: Layout>(
         (resolution.entry.targets).push_bounded(target.with_spec(SpecIx::new(0)));
     }
     resolution.legal = legal;
-    Run::new(game, resolution).carry_out(mode.effect)
+    carry(&mut Run::new(game, resolution), mode.effect)
 }
 
 /// See [CR 608.2c]: "The controller of the spell or ability follows its instructions in the
@@ -99,6 +104,7 @@ pub(super) fn resolve<'a, L: Layout>(
     game: &mut Game<'a, L>,
     resolution: &mut Resolution<'a, L>,
     modal: &'static Modal,
+    carry: Carry<'_, 'a, L>,
 ) -> Flow {
     let picks = game.state.entry_modes(&resolution.entry);
     if resolution.ability.kind() == AbilityKind::Triggered
@@ -110,7 +116,7 @@ pub(super) fn resolve<'a, L: Layout>(
     let legal = std::mem::take(&mut resolution.legal);
     let shares = std::mem::take(&mut resolution.damage_shares);
     if modal.choose.together {
-        return all_at_once(game, resolution, modal, (targets, legal));
+        return all_at_once(game, resolution, modal, (targets, legal), carry);
     }
     let mut from = 0;
     let mut last_known = LastKnown::<L>::nothing();
@@ -151,13 +157,12 @@ pub(super) fn resolve<'a, L: Layout>(
         }
         // What the modes share comes first, with this mode's targets.
         if let Some(shared) = modal.shared {
-            Run::new(game, resolution)
-                .knowing(known.noted.clone(), known.known.clone())
-                .carry_out(shared)?;
+            let mut run =
+                Run::new(game, resolution).knowing(known.noted.clone(), known.known.clone());
+            carry(&mut run, shared)?;
         }
-        Run::new(game, resolution)
-            .knowing(known.noted, known.known)
-            .carry_out(mode.effect)?;
+        let mut run = Run::new(game, resolution).knowing(known.noted, known.known);
+        carry(&mut run, mode.effect)?;
         from = to;
     }
     Ok(())
