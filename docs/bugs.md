@@ -15221,3 +15221,14 @@ was not found and fixed in the same session. Newest first.
   `an_outlet_taps_an_artifact_whose_own_mana_ability_is_stopped` in
   `vellum_rules_tests`.
   [Fix](https://github.com/thurn/vellum/commit/b0414985fdd9c62054969f33b3ce43bc32e8b7b3).
+
+- **A second Saga's lore counter was worked out from stale layers.** A game of the
+  Goblin Welder deck stopped a debug build with "derived read while dirty" as a
+  main phase began. The step that puts a lore counter on each Saga placed them
+  one at a time. In a game with a card that looks for counters, such as Abzan
+  Falconer, the first counter left the layer results stale, and the second Saga's
+  controller was read from them. `saga::advance` now settles what every Saga is
+  given before it places any counter. Guard: the kernel's debug assertion that
+  found it, run by the scenario with two Sagas in
+  `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the layers
+  are fresh.
