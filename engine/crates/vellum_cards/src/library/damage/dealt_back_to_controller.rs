@@ -8,13 +8,15 @@
 //! [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Pick, Scenario};
 use vellum_scenario_types::{Action, ME, Resolve, THEM, advance_to, stack};
 
 use crate::names;
 
 pub const PALM: &str = names::DEFLECTING_PALM;
 const BOLT: &str = names::LIGHTNING_BOLT;
+const DROMOKA: &str = names::DROMOKAS_COMMAND;
+const FOREST: &str = names::FOREST;
 const SHOCK: &str = names::SHOCK;
 const FIRE: &str = names::FIRE_ICE;
 /// The half of the card that is on the stack.
@@ -58,6 +60,28 @@ pub const DEALT_TO_ITS_CONTROLLER: &[Scenario] = &[
             ME.life(20),
             THEM.life(17),
             stack(0),
+        ]),
+    // The Command's shield is against the Palm spell, which has left the stack by the time it deals
+    // the damage it prevented.
+    Scenario::new("Dromoka's Command prevents the damage a resolved Deflecting Palm deals later")
+        .interaction(&[DROMOKA])
+        .battlefield(P0, &[FOREST, WHITE, BEARS])
+        .hand(P0, &[DROMOKA])
+        .battlefield(P1, &[RED, WHITE])
+        .hand(P1, &[PALM])
+        .actions(&[
+            ME.passes(),
+            THEM.casts(PALM),
+            ME.casts(DROMOKA),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+            ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+            Resolve,
+            Resolve,
+            THEM.picks(BEARS),
+            ME.attacks_with(BEARS),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.life(20),
+            THEM.life(20),
         ]),
     Scenario::new("Deflecting Palm prevents one attacker's damage and not another's")
         .interaction(&[GIANT])

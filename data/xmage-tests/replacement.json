@@ -591,7 +591,9 @@
   },
   "cards/replacement/prevent/DeflectingPalmTest.java::testPreventDamageWithDromokasCommand": {
     "hash": "874dff6b5a42",
-    "failing": "Dromoka's Command does not prevent the damage Deflecting Palm deals after preventing damage",
+    "scenario": [
+      "Dromoka's Command prevents the damage a resolved Deflecting Palm deals later"
+    ],
     "bug": true
   },
   "cards/replacement/prevent/DolmenGateTest.java::testDontPreventForBlockingCreature": {

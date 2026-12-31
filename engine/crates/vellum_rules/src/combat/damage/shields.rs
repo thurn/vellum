@@ -455,7 +455,28 @@ fn shield_objects<L: Layout>(
         for &slot in order.as_slice() {
             let (game, resolution) = run.resolving();
             let object = game.state().object_ref(slot);
-            let effect = Continuous::Prevent(Subject::Object(object), shield);
+            // An effect on an object ends when the object changes zones (see CR 400.7). An instant
+            // or sorcery can deal damage after it has left the stack ([CR 615.5]): "the rest of the
+            // effect takes place immediately afterward." So its shield is on the player who made it,
+            // and names the spell as the source.
+            //
+            // [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
+            let plain = matches!(
+                shield.filter,
+                ShieldFilter::Any | ShieldFilter::Permanents(_)
+            );
+            let (on, shield) =
+                if plain && crate::zones::is_instant_or_sorcery(game.state(), game.table, slot) {
+                    let shield = Shield {
+                        scope: ShieldScope::ToAnything,
+                        filter: ShieldFilter::FromObject(object),
+                        ..shield
+                    };
+                    (Subject::Player(resolution.controller()), shield)
+                } else {
+                    (Subject::Object(object), shield)
+                };
+            let effect = Continuous::Prevent(on, shield);
             continuous::start(game, resolution, effect, duration)?;
         }
         return Ok(Outcome::acted_on(run.state(), shielded));
