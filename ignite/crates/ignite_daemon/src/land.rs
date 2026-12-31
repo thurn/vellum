@@ -183,6 +183,7 @@ impl Verb for LandVerb {
         let Some(args) = LandArgs::parse(&req.args) else {
             return Reply::text(Exit::Usage, LandArgs::USAGE);
         };
+        self.landing.records.forget_compared(ctx.tree.as_ref());
         self.landing.land(ctx, req, &args)
     }
 }

@@ -6275,5 +6275,10 @@
     "label": "The `phase-drafts-daily` sweep, which drafted every unread Phase draft again once a day, is deleted: it had to build `engine-scenario` first, and on December 30, 2026 it had run 3 times on cygnus without one result, after 43 minutes of native time in a day. Landing checks already draft the files a change can alter.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A fleet landing that saw a check fail on `staging` no longer builds `staging` again for the same check when `staging` moves during the same command. In a test of a landing whose tip moves and changes an input of the check, the runs on `staging` fell from 2 to 1.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

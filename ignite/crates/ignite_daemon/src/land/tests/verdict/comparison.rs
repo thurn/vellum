@@ -697,10 +697,11 @@ fn a_failure_on_the_replay_is_compared_unless_the_check_passed_after_the_gates_b
 }
 
 /// `staging` moves while the first pass compares a build family's failure there. The next pass uses
-/// that comparison when none of the check's inputs changed, and otherwise runs the check again.
+/// that comparison, also when the move changed an input of the check, so `staging` is not built
+/// again to see the same failure.
 #[test]
-fn a_comparison_answers_the_landings_next_pass_until_an_input_changes() {
-    for (landed, on_staging) in [("c.txt", 1), ("b.txt", 2)] {
+fn a_comparison_answers_the_landings_next_pass() {
+    for landed in ["c.txt", "b.txt"] {
         let mut world = broken_b();
         *world.hub.comparison_db.lock().unwrap() =
             Some(ignite_store::hub::open_in_memory().unwrap());
@@ -725,7 +726,7 @@ fn a_comparison_answers_the_landings_next_pass_until_an_input_changes() {
         let ran = world.gate.checks_runs.lock().unwrap();
         let ran = ran.iter().filter(|(_, checks)| !checks.is_empty()).count();
         // The first pass's replay is the other run.
-        assert_eq!(ran, 1 + on_staging, "{landed}");
+        assert_eq!(ran, 2, "{landed}");
         assert_eq!(world.hub.hub.regressions().len(), 1, "{landed}");
         assert_eq!(world.git.pushes().len(), 1);
     }

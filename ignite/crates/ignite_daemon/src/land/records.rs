@@ -18,9 +18,11 @@
 //! older build ignores a field it does not know and drops it when it writes the file again, so a
 //! reader takes a missing field to mean that nothing is known, never that there is nothing.
 
+use std::collections::HashSet;
 use std::fs;
 use std::io::Write as _;
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 mod refusal;
 mod retry;
@@ -29,10 +31,12 @@ pub(crate) use retry::RetryGap;
 use serde::{Deserialize, Serialize};
 
 use ignite_core::dispatch_pressure::DispatchPressure;
-use ignite_core::ids::{Commit, TicketId, TreeId};
+use ignite_core::ids::{CheckName, Commit, TicketId, TreeId};
 use ignite_core::protocol::hub::{Landed, Reservation};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Error, Hub, Result};
+
+use crate::server::Context;
 
 /// Where a landing's push stands.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -87,14 +91,38 @@ impl LandingRecord {
 pub struct Records {
     dir: PathBuf,
     retry: Option<retry::RetryRecords>,
+    /// The `staging` failures that the landing command running in each tree has compared.
+    compared: Arc<Mutex<HashSet<Compared>>>,
 }
+
+/// The landing's tree, a check, and the `staging` commit where it was seen failing.
+type Compared = (Option<TreeId>, CheckName, Commit);
 
 impl Records {
     pub fn new(dir: impl Into<PathBuf>) -> Self {
         Self {
             dir: dir.into(),
             retry: None,
+            compared: Arc::default(),
         }
+    }
+
+    /// Starts a landing command: a new attempt compares again what an earlier one compared.
+    pub(super) fn forget_compared(&self, tree: Option<&TreeId>) {
+        if let Ok(mut compared) = self.compared.lock() {
+            compared.retain(|(of, _, _)| of.as_ref() != tree);
+        }
+    }
+
+    pub(super) fn note_compared(&self, ctx: &Context, check: &CheckName, at: &Commit) {
+        if let Ok(mut compared) = self.compared.lock() {
+            compared.insert((ctx.tree.clone(), check.clone(), at.clone()));
+        }
+    }
+
+    pub(super) fn compared_here(&self, ctx: &Context, check: &CheckName, at: &Commit) -> bool {
+        let key = (ctx.tree.clone(), check.clone(), at.clone());
+        self.compared.lock().is_ok_and(|c| c.contains(&key))
     }
 
     /// The folder, beside the records, where each ticket's last stored verdict is noted (see

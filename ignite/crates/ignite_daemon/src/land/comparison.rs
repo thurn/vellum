@@ -42,6 +42,7 @@ use ignite_core::protocol::hub::{
 use super::base::Pass;
 use super::env::CheckVerdict;
 use super::evidence::{PassedBefore, Passes};
+use super::publish::is_cloud;
 use super::{Landing, Rebased, short};
 use crate::checks::{Excused, RunOptions};
 use crate::server::Context;
@@ -327,7 +328,7 @@ impl Landing {
         for row in rows {
             if let Some(open) = self.held_by(ctx, &row, onto, ticket) {
                 out.held.insert(row.check, open);
-            } else if let Some((_, verdict)) = self.find_known_verdict(ctx, &question, &row, ticket)
+            } else if let Some((_, verdict)) = self.find_known_verdict(ctx, &question, &row, ticket, false)
                 && verdict.outcome == Outcome::Fail
             {
                 out.settled.push(verdict);
@@ -546,6 +547,10 @@ impl Landing {
                         }
                     }
                 }
+                for failed in verdicts.iter().filter(|v| v.outcome == Outcome::Fail) {
+                    self.records
+                        .note_compared(ctx, &failed.check, question.onto);
+                }
                 compared.verdicts.extend(verdicts);
                 left.retain(|c| !mine.contains(c));
             }
@@ -584,7 +589,7 @@ impl Landing {
             };
             if open.is_some()
                 || self
-                    .find_known_verdict(ctx, question, &row, ticket)
+                    .find_known_verdict(ctx, question, &row, ticket, false)
                     .is_some()
             {
                 return true;
@@ -604,7 +609,7 @@ impl Landing {
         row: &KnownCheck,
         ticket: &TicketId,
     ) -> Option<CheckVerdict> {
-        let (run, verdict) = self.find_known_verdict(ctx, question, row, ticket)?;
+        let (run, verdict) = self.find_known_verdict(ctx, question, row, ticket, true)?;
         steps::step(format!(
             "{} ran at {} for {}",
             verdict.check,
@@ -620,6 +625,9 @@ impl Landing {
         question: &Question<'_>,
         row: &'a KnownCheck,
         ticket: &TicketId,
+        // Whether this command's own failures answer: only where the other answer is a
+        // build of `staging`, so that they never outweigh a pass on the replay.
+        here: bool,
     ) -> Option<(&'a ComparisonRun, CheckVerdict)> {
         let onto = question.onto;
         row.runs
@@ -628,7 +636,7 @@ impl Landing {
             // carry its own comparison forward to a newer commit.
             .filter(|run| question.retry.is_none() || run.ticket != *ticket || run.commit == *onto)
             .find_map(|run| verdict_at(ctx, run, onto).map(|verdict| (run, verdict)))
-            .or_else(|| self.still_fails(ctx, row, onto, ticket))
+            .or_else(|| self.still_fails(ctx, row, onto, ticket, here))
     }
 
     /// The newest failure of the check of `row` that a landing saw on `staging` at an ancestor of
@@ -653,6 +661,7 @@ impl Landing {
         row: &'a KnownCheck,
         onto: &Commit,
         ticket: &TicketId,
+        here: bool,
     ) -> Option<(&'a ComparisonRun, CheckVerdict)> {
         // A different package input can remove one diagnostic or introduce another.
         // Only verdict_at, which checks the inputs, can carry this result forward.
@@ -661,8 +670,13 @@ impl Landing {
         }
         row.runs.iter().find_map(|run| {
             // A retry already tried verdict_at. If its inputs moved, compare again
-            // instead of reporting this ticket's old failure as new evidence.
-            if run.ticket == *ticket {
+            // instead of reporting this ticket's old failure as new evidence. A failure
+            // that this command compared is not old: each pass onto a newer commit used
+            // to build `staging` again to see it.
+            let here = here
+                && !is_cloud(ctx)
+                && self.records.compared_here(ctx, &row.check, &run.commit);
+            if run.ticket == *ticket && !here {
                 return None;
             }
             let verdict = run.verdict.as_ref()?;
