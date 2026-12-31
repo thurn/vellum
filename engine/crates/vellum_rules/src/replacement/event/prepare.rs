@@ -119,7 +119,7 @@ pub(super) fn prepare_move<L: Layout>(
         return Ok(None);
     }
     replacement::moving(s, t, sink, &mut m, batch)?;
-    if m.to == Zone::Battlefield && t.can(Capability::ChoosesAsEnters) {
+    if m.to == Zone::Battlefield && t.can(Capability::SacrificesNamesakes) {
         replacement::sacrificing_first(s, t, sink, m)?;
     }
     if m.to == Zone::Battlefield && !m.entry.cost_paid && t.can(Capability::ChoosesAsEnters) {

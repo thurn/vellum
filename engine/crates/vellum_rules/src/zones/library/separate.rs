@@ -317,6 +317,8 @@ pub(super) fn instruction_search_one_pile<L: Layout>(
         zones::look_at(run.game(), separator, looked);
         let first = first_pile(run, separator, looked, Purpose::Separate, true)?;
         let second = looked & !first;
+        // Whatever the player knew of where their cards lay, the piles were made out of sight.
+        run.game().state.forget_library_cards(player, looked);
         let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
         let prompt = Prompt::new(Purpose::ChoosePile)
             .count(count)

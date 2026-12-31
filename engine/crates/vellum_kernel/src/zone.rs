@@ -392,6 +392,18 @@ impl<L: Layout> State<L> {
         Ok(low)
     }
 
+    /// `owner`, and whoever sees their hidden zones as they do, forgets the cards `cards` of
+    /// their library, which another player has arranged out of their sight: face-down piles of
+    /// cards one of them knew say nothing of where that card went (see [CR 406.3]).
+    ///
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    pub fn forget_library_cards(&mut self, owner: Seat, cards: Bitboard<L::Slot>) {
+        self.knowledge[owner.index()] &= !cards;
+        if let Some(sharer) = self.sharer(owner) {
+            self.knowledge[sharer.index()] &= !cards;
+        }
+    }
+
     /// Every player but `owner`, and whoever sees `owner`'s hidden zones as they do (see
     /// CR 724.4), forgets the cards `cards` of `owner`'s library, which `owner` is about to
     /// arrange there unseen (see [CR 401.4]): "That library's owner doesn't reveal the order in

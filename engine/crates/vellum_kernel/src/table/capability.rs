@@ -604,4 +604,7 @@ with_first_capabilities! {
     /// ([`vellum_card::Condition::CardDirectlyAboveInGraveyard`]), so cards put into graveyards together
     /// are arranged for it ([`crate::State::arrange_for_graveyard`]).
     ArrangesGraveyard = 403,
+    /// A permanent sacrifices others as it enters ([`vellum_card::Rewrite::SacrificeAllFirst`]),
+    /// so each permanent about to enter is asked whether it does.
+    SacrificesNamesakes = 406,
 }
