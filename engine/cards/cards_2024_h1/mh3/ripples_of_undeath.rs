@@ -36,7 +36,7 @@ pub mod scenarios {
             Scenario::new("Paying for Ripples of Undeath puts a milled card into hand")
                 .interaction(&[Card::Savannah, Card::Taiga])
                 .seed(0)
-                .at(1, P0, TurnStep::PrecombatMain)
+                .at(1, P0, TurnStep::Upkeep)
                 .battlefield(P0, &[Card::RipplesOfUndeath, Card::Plains])
                 .library(
                     P0,

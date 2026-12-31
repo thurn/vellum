@@ -158,7 +158,7 @@ pub mod scenarios {
         Scenario::new("A card Phelia exiled returns though Phelia dies afterwards")
             .interaction(&[Card::Memnite, Card::DoomBlade])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -172,6 +172,10 @@ pub mod scenarios {
             .library(P0, &[Card::Island; 20])
             .library(P1, &[Card::Island; 20])
             .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, Card::PheliaExuberantShepherd),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
@@ -213,7 +217,7 @@ pub mod scenarios {
         Scenario::new("A card Phelia exiled returns though Ephemerate blinks Phelia afterwards")
             .interaction(&[Card::Memnite, Card::Ephemerate])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[Card::PheliaExuberantShepherd, Card::Memnite, Card::Plains],
@@ -222,6 +226,10 @@ pub mod scenarios {
             .library(P0, &[Card::Island; 20])
             .library(P1, &[Card::Island; 20])
             .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, Card::PheliaExuberantShepherd),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),

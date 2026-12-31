@@ -3747,6 +3747,12 @@
     "hash": "774d023d6810",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/single/m3c/BarrowgoyfTest.java::test_Simple_CantReturn": {
+    "hash": "d7e9a2aab957",
+    "scenario": [
+      "Barrowgoyf offers only a creature card its own combat damage trigger milled"
+    ]
+  },
   "cards/single/m3c/CoramTheUndertakerTest.java::test_CantDoublePlayLand": {
     "hash": "8709af123032",
     "unsupported": "no card with the ability Play Taiga"
@@ -3754,6 +3760,16 @@
   "cards/single/m3c/CoramTheUndertakerTest.java::test_DoubleMode": {
     "hash": "04dbefd2e6e0",
     "unsupported": "no card with the ability Play Taiga"
+  },
+  "cards/single/m3c/DisaTheRestlessTest.java::test_Destroy": {
+    "hash": "ccc212ce222a",
+    "scenario": [
+      "A destroyed Tarmogoyf comes back to the battlefield through Disa the Restless"
+    ]
+  },
+  "cards/single/m3c/DisaTheRestlessTest.java::test_Discard": {
+    "hash": "5da3ee6329d1",
+    "harness": "Vellum does not ask: it orders the identical triggers itself"
   },
   "cards/single/m3c/HourglassOfTheLostTest.java::testReturnLesser": {
     "hash": "4ba92eb05c43",
@@ -3763,9 +3779,31 @@
     "hash": "ddf4cd433d63",
     "unsupported": "unmatched_ability: {T}: Add {W}"
   },
+  "cards/single/m3c/HourglassOfTheLostTest.java::testReturnZero": {
+    "hash": "f64249b06277",
+    "scenario": [
+      "Hourglass of the Lost at no time counters returns Mox Amber"
+    ]
+  },
+  "cards/single/m3c/OmoQueenOfVesuvaTest.java::test_EveryCreatureSubType": {
+    "hash": "2969a716d42b",
+    "scenario": [
+      "Imperious Perfect pumps a creature Omo made every creature type"
+    ]
+  },
+  "cards/single/m3c/OmoQueenOfVesuvaTest.java::test_IsForest": {
+    "hash": "f4c88870e01b",
+    "harness": "Vellum does not ask: it chooses the color of mana itself"
+  },
   "cards/single/m3c/OmoQueenOfVesuvaTest.java::test_TronLand": {
     "hash": "4c17174c8e65",
     "unsupported": "the printed scenario does not replay: cards/single/m3c/OmoQueenOfVesuvaTest.java::test_TronLand: action 3: casting Omo, Queen of Vesuva (face 0, costs 0b0) is not offered: player 0 Priority (priority) in turn 1 Upkeep, among [Pass]"
+  },
+  "cards/single/m3c/PlanarNexusTest.java::testDesertGraveyard": {
+    "hash": "1e4e2d2cd104",
+    "scenario": [
+      "Planar Nexus in a graveyard is a Desert card for Sidewinder Naga"
+    ]
   },
   "cards/single/m3c/PlanarNexusTest.java::testGateSearch": {
     "hash": "d7cd7a26144b",
@@ -3775,6 +3813,30 @@
     "hash": "dfb4118792f3",
     "unsupported": "unsupported: call after execute, second execute"
   },
+  "cards/single/m3c/PlanarNexusTest.java::testSpreadingSeas": {
+    "hash": "65a99f668dc0",
+    "scenario": [
+      "Glimmerpost counts no Locus in a Planar Nexus that Spreading Seas made an Island"
+    ]
+  },
+  "cards/single/m3c/PlanarNexusTest.java::testTronLand": {
+    "hash": "bdd747008403",
+    "scenario": [
+      "Planar Nexus completes the Urza lands of Urza's Tower"
+    ]
+  },
+  "cards/single/m3c/PyrogoyfTest.java::test_Trigger_Cloudshift": {
+    "hash": "017e21873a69",
+    "scenario": [
+      "Pyrogoyf triggers again as Cloudshift returns it"
+    ]
+  },
+  "cards/single/m3c/PyrogoyfTest.java::test_Trigger_Doomblade": {
+    "hash": "341da4362bb4",
+    "scenario": [
+      "A dying Pyrogoyf deals its last power in damage"
+    ]
+  },
   "cards/single/m3c/PyrogoyfTest.java::test_Trigger_FetchInResponse": {
     "hash": "11a4b101cae8",
     "unsupported": "unanswered: ChooseUpTo"
@@ -3783,9 +3845,21 @@
     "hash": "ad9ea08638ff",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/single/mat/DeificationTests.java::testDamagePrevention": {
+    "hash": "c3b6a74f3230",
+    "scenario": [
+      "Deification keeps one loyalty on the chosen planeswalker under Lightning Bolt"
+    ]
+  },
   "cards/single/mat/DeificationTests.java::testDamagePrevention_Combat": {
     "hash": "21413a7f0202",
     "passes": true
+  },
+  "cards/single/mat/DeificationTests.java::testDamagePrevention_NonCombat": {
+    "hash": "6e38b4fe9db6",
+    "scenario": [
+      "Deification keeps one loyalty on Tibalt under Burn Down the House"
+    ]
   },
   "cards/single/mat/FeastOfTheVictoriousDeadTest.java::distributeAmong2": {
     "hash": "4d7f5516f36c",
@@ -3798,6 +3872,16 @@
   "cards/single/mat/FeastOfTheVictoriousDeadTest.java::noDistribution": {
     "hash": "874be1fe12f0",
     "unsupported": "permanent_count with no card"
+  },
+  "cards/single/mat/NahiriForgedInFuryTest.java::test_CostReducedByEquipment": {
+    "hash": "87c8de82755f",
+    "scenario": [
+      "Equipped creatures reduce the cost of Nahiri, Forged in Fury"
+    ]
+  },
+  "cards/single/mat/NahiriForgedInFuryTest.java::test_EquippedAttackTriggers": {
+    "hash": "ae408e9080ce",
+    "harness": "Vellum does not ask: it orders the triggers itself"
   },
   "cards/single/mat/TolarianContemptTest.java::testEachOpponent": {
     "hash": "0a480d98630f",
@@ -3815,6 +3899,22 @@
     "hash": "8499c2eb295f",
     "unsupported": "unsupported: call assertTokenCount, ability that is not a keyword"
   },
+  "cards/single/mbs/GalvanothTest.java::test_Creature_NotCastable": {
+    "hash": "c743e0d74030",
+    "harness": "a scenario starts inside the turn 1 upkeep, so Galvanoth does not trigger in it"
+  },
+  "cards/single/mbs/GalvanothTest.java::test_Divination_Cast": {
+    "hash": "2ac6dec1f2f2",
+    "harness": "a scenario starts inside the turn 1 upkeep, so Galvanoth does not trigger in it"
+  },
+  "cards/single/mbs/GalvanothTest.java::test_Divination_No_Cast": {
+    "hash": "fdf046266945",
+    "harness": "a scenario starts inside the turn 1 upkeep, so Galvanoth does not trigger in it"
+  },
+  "cards/single/mbs/KnowledgePoolTest.java::testKnowledgePool": {
+    "hash": "f6ed2321b855",
+    "harness": "Vellum offers the cards Knowledge Pool may cast instead of asking yes or no first"
+  },
   "cards/single/me2/GusthasScepterTest.java::testEffect": {
     "hash": "1263410fcd5c",
     "unsupported": "unsupported: unresolved value"
@@ -3831,9 +3931,27 @@
     "hash": "fdb42ba1fcd9",
     "passes": true
   },
+  "cards/single/mh1/SaddledRimestagTest.java::test_DetectDead": {
+    "hash": "7f87cc2118cf",
+    "scenario": [
+      "Saddled Rimestag counts a creature that entered and then died"
+    ]
+  },
+  "cards/single/mh1/SaddledRimestagTest.java::test_DetectSelf": {
+    "hash": "f414e94d00b2",
+    "scenario": [
+      "Saddled Rimestag sees itself enter again after Cloudshift"
+    ]
+  },
   "cards/single/mh1/SaddledRimestagTest.java::test_DetectToken": {
     "hash": "9eaf033e25de",
     "unsupported": "unknown card Saproling Token"
+  },
+  "cards/single/mh1/UnboundFlourishingTest.java::testCastWanShiTong": {
+    "hash": "97603c0bae5d",
+    "scenario": [
+      "Unbound Flourishing doubles the X of Wan Shi Tong, Librarian"
+    ]
   },
   "cards/single/mh1/UnboundFlourishingTest.java::testDiscoverWanShiTong": {
     "hash": "130f5d4cd750",
@@ -3842,6 +3960,12 @@
   "cards/single/mh2/AeveProgenitorOozeTest.java::testAeve": {
     "hash": "cf950676c32e",
     "unsupported": "unsupported: call assertTokenCount, loop"
+  },
+  "cards/single/mh2/DauthiVoidwalkerTest.java::test_FromStack": {
+    "hash": "27caad7c4c2d",
+    "scenario": [
+      "Dauthi Voidwalker exiles a countered Lightning Bolt from the stack"
+    ]
   },
   "cards/single/mh2/DauthiVoidwalkerTest.java::test_MakeSureNoTriggerInWrongZones": {
     "hash": "c99337baeb56",
@@ -3895,9 +4019,21 @@
     "hash": "51bf98cbc58b",
     "unsupported": "unknown card Construct Token"
   },
+  "cards/single/mh2/ZabazTheGlimmerwaspTest.java::testModularDies": {
+    "hash": "5f450973709a",
+    "scenario": [
+      "Zabaz adds a counter as a sacrificed Arcbound Worker moves its counters"
+    ]
+  },
   "cards/single/mh2/ZabazTheGlimmerwaspTest.java::testModularETB": {
     "hash": "df43fc91c111",
     "passes": true
+  },
+  "cards/single/mh3/AbstruseAppropriationTest.java::test_ColorlessAsAnyColor": {
+    "hash": "18e1b326a007",
+    "scenario": [
+      "Abstruse Appropriation lets colorless mana pay a gold creature's color"
+    ]
   },
   "cards/single/mh3/AbstruseAppropriationTest.java::test_NoColorless": {
     "hash": "809735a566d7",
@@ -3963,6 +4099,10 @@
     "hash": "06d47f2f2692",
     "unsupported": "unsupported: ignored by XMage, branch"
   },
+  "cards/single/mh3/BirthingRitualTest.java::test_Trigger_Sacrifice_NoChoice": {
+    "hash": "db6b71e98353",
+    "harness": "Vellum asks whether to sacrifice before which creature, so the skip meant for the creature card declines the sacrifice"
+  },
   "cards/single/mh3/DetectivesPhoenixTest.java::test_Cast_FromGraveyard_Bestow": {
     "hash": "76a728970f67",
     "unsupported": "unknown card Detective's Phoenix using bestow"
@@ -4011,9 +4151,21 @@
     "hash": "27634d63fa86",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/single/mh3/EladamriKorvecdalTest.java::test_Activation_FromTop_NonCreature": {
+    "hash": "53a6535d6b3c",
+    "scenario": [
+      "Eladamri puts no noncreature card from the top of the library onto the battlefield"
+    ]
+  },
   "cards/single/mh3/EmrakulTheWorldAnewTest.java::test_CanBeBlockedByTokens": {
     "hash": "eca349ccb632",
     "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/single/mh3/EmrakulTheWorldAnewTest.java::test_Madness_And_Triggers": {
+    "hash": "5535f2189c38",
+    "scenario": [
+      "A discarded Emrakul cast for madness takes the opponent's creatures"
+    ]
   },
   "cards/single/mh3/EmrakulTheWorldAnewTest.java::test_NoProtection_IfNotCast": {
     "hash": "3386d4a54173",
@@ -4043,6 +4195,12 @@
     "hash": "0c55db4fdc7e",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/single/mh3/FangsOfKaloniaTest.java::test_HardenedScales": {
+    "hash": "329726c76e4b",
+    "scenario": [
+      "Hardened Scales adds to each counter Fangs of Kalonia puts and doubles"
+    ]
+  },
   "cards/single/mh3/FangsOfKaloniaTest.java::test_HardenedScalesOverload": {
     "hash": "ac2bf8506f0b",
     "unsupported": "unknown card Fangs of Kalonia with overload"
@@ -4051,9 +4209,20 @@
     "hash": "8c30379a20f1",
     "unsupported": "unknown card Fangs of Kalonia with overload"
   },
+  "cards/single/mh3/FangsOfKaloniaTest.java::test_Vorinclex": {
+    "hash": "db770f52bdaf",
+    "scenario": [
+      "Fangs of Kalonia doubles nothing on a creature Vorinclex keeps from getting a counter"
+    ],
+    "bug": true
+  },
   "cards/single/mh3/FangsOfKaloniaTest.java::test_VorinclexOverload": {
     "hash": "644cef5d6ce1",
     "unsupported": "unknown card Fangs of Kalonia with overload"
+  },
+  "cards/single/mh3/GluttonousHellkiteTest.java::test_CastWithSac_LackingToSac": {
+    "hash": "5866488ccbe2",
+    "harness": "Vellum does not ask: each player has only one creature to sacrifice"
   },
   "cards/single/mh3/GluttonousHellkiteTest.java::test_CastWithSac_SacFullAndBlink": {
     "hash": "67be867b9ea7",
@@ -4067,9 +4236,35 @@
     "hash": "cdb3362a25c7",
     "passes": true
   },
+  "cards/single/mh3/GluttonousHellkiteTest.java::test_CastWithoutSac_X0": {
+    "hash": "5d1d3cc79390",
+    "harness": "Vellum does not ask: X can only be 0"
+  },
+  "cards/single/mh3/GristVoraciousLarvaTest.java::test_Bloodghast_Trigger": {
+    "hash": "7c7bab21f82c",
+    "scenario": [
+      "Grist sees Bloodghast return from the graveyard"
+    ]
+  },
+  "cards/single/mh3/GristVoraciousLarvaTest.java::test_CastGravecrawler_Trigger": {
+    "hash": "d0579eba850b",
+    "scenario": [
+      "Grist sees Gravecrawler cast from the graveyard"
+    ]
+  },
+  "cards/single/mh3/GristVoraciousLarvaTest.java::test_Cast_NonCreature_NoTrigger": {
+    "hash": "aa549bb76744",
+    "scenario": [
+      "Grist ignores a noncreature card Muldrotha casts from the graveyard"
+    ]
+  },
   "cards/single/mh3/GristVoraciousLarvaTest.java::test_Minus6": {
     "hash": "cf21b40ed7e3",
     "unsupported": "unsupported: call addCounters, unresolved color"
+  },
+  "cards/single/mh3/GristVoraciousLarvaTest.java::test_Play_DryadArbor_FromGraveyard_Trigger": {
+    "hash": "8d2f6f08cf69",
+    "harness": "Vellum does not ask: playing Dryad Arbor can only use the land permission"
   },
   "cards/single/mh3/GristVoraciousLarvaTest.java::test_PlusOne_MillBlack": {
     "hash": "b7906cc48d9c",
@@ -4087,6 +4282,22 @@
     "hash": "13e6735b1db2",
     "unsupported": "unknown card Grist, the Plague Swarm"
   },
+  "cards/single/mh3/GristVoraciousLarvaTest.java::test_Unearth_Trigger_NoMana": {
+    "hash": "ad6f5e937306",
+    "harness": "Vellum does not ask: the cost cannot be paid"
+  },
+  "cards/single/mh3/GristVoraciousLarvaTest.java::test_Unearth_Trigger_Pay": {
+    "hash": "2f18d0f08a7c",
+    "scenario": [
+      "Grist transforms when Unearth returns a creature and its cost is paid"
+    ]
+  },
+  "cards/single/mh3/ItThatHeraldsTheEndTest.java::test_Simple": {
+    "hash": "0c3b5dbff40c",
+    "scenario": [
+      "It That Heralds the End discounts and pumps Ebony Rhino"
+    ]
+  },
   "cards/single/mh3/IzzetGeneratoriumTest.java::test_Lose_Energy": {
     "hash": "5768f9f35f35",
     "unsupported": "unsupported: helper method"
@@ -4098,6 +4309,12 @@
   "cards/single/mh3/KamiOfJealousThirstTest.java::test_Activate_NoReduction": {
     "hash": "bebecd165dfd",
     "passes": true
+  },
+  "cards/single/mh3/KamiOfJealousThirstTest.java::test_Activate_Reduction": {
+    "hash": "1fecda29dc43",
+    "scenario": [
+      "Drawing three with Concentrate reduces the cost of Kami of Jealous Thirst"
+    ]
   },
   "cards/single/mh3/MarionetteApprenticeTest.java::test_Trigger": {
     "hash": "f6c422039b95",
@@ -4191,6 +4408,12 @@
     "hash": "fae79139396e",
     "unsupported": "unknown card Crab Token"
   },
+  "cards/single/mh3/PartyThrasherTest.java::testPlayFromExile": {
+    "hash": "bc088fb42990",
+    "scenario": [
+      "Party Thrasher gives convoke to Memnarch cast from exile"
+    ]
+  },
   "cards/single/mh3/PartyThrasherTest.java::testTryPlayFromExileNextTurn": {
     "hash": "f1f32522ee59",
     "unsupported": "unsupported: branch"
@@ -4199,6 +4422,18 @@
     "hash": "b36d04f4850d",
     "unsupported": "unsupported: branch"
   },
+  "cards/single/mh3/PheliaExuberantShepherdTest.java::test_Blink_AfterTrigger": {
+    "hash": "2cea99f3f2f5",
+    "scenario": [
+      "A card Phelia exiled returns though Ephemerate blinks Phelia afterwards"
+    ]
+  },
+  "cards/single/mh3/PheliaExuberantShepherdTest.java::test_Killed_AfterTrigger": {
+    "hash": "2c36806dfa58",
+    "scenario": [
+      "A card Phelia exiled returns though Phelia dies afterwards"
+    ]
+  },
   "cards/single/mh3/PheliaExuberantShepherdTest.java::test_Simple_Opponent": {
     "hash": "a8971d6269c9",
     "passes": true
@@ -4206,6 +4441,10 @@
   "cards/single/mh3/PheliaExuberantShepherdTest.java::test_Simple_Owned": {
     "hash": "69b08007fc13",
     "passes": true
+  },
+  "cards/single/mh3/PheliaExuberantShepherdTest.java::test_Stifle": {
+    "hash": "1a6c4a233822",
+    "harness": "Vellum does not ask: Stifle has one target"
   },
   "cards/single/mh3/PrimalPrayersTest.java::test_CanNotCastWithOmniscienceAsFlash": {
     "hash": "0be1b50f7a7c",
@@ -4230,6 +4469,16 @@
   "cards/single/mh3/PrimalPrayersTest.java::test_UseEnergy": {
     "hash": "b9273a944da0",
     "unsupported": "unsupported: helper method"
+  },
+  "cards/single/mh3/RipplesOfUndeathTest.java::test_CantPay": {
+    "hash": "2b5dee99b52c",
+    "harness": "Vellum does not ask: the cost cannot be paid"
+  },
+  "cards/single/mh3/RipplesOfUndeathTest.java::test_Pay": {
+    "hash": "f6ff8bf2158b",
+    "scenario": [
+      "Paying for Ripples of Undeath puts a milled card into hand"
+    ]
   },
   "cards/single/mh3/ShiftingWoodlandTest.java::test_Copy_MDFC": {
     "hash": "2d325a049e9f",
@@ -4266,6 +4515,10 @@
   "cards/single/mh3/SixTest.java::test_Retrace_Simple": {
     "hash": "b6adb25f9cf4",
     "unsupported": "unknown card Grizzly Bears with retrace"
+  },
+  "cards/single/mh3/SorinOfHouseMarkovTest.java::test_Gain2Life_NoTrigger": {
+    "hash": "f5e644b5e649",
+    "harness": "Vellum does not ask: the extort cost cannot be paid"
   },
   "cards/single/mh3/SorinOfHouseMarkovTest.java::test_Gain3Life_Trigger_ThenMinus1": {
     "hash": "19da95bdfe29",
@@ -4331,6 +4584,12 @@
     "hash": "2a20548ded41",
     "unsupported": "unknown card Clue Token"
   },
+  "cards/single/mh3/TamiyoInquisitiveStudentTest.java::test_Trigger_Transform": {
+    "hash": "97bebdbe4bbb",
+    "scenario": [
+      "Tamiyo transforms on the third card drawn with Divination"
+    ]
+  },
   "cards/single/mh3/TheCreationOfAvacynTest.java::test_Creature_DontPutIntoPlay": {
     "hash": "35f22dbe99e4",
     "unsupported": "unanswered: ChooseObject"
@@ -4367,13 +4626,43 @@
     "hash": "991c626d6c8e",
     "unsupported": "unsupported: zone exiled"
   },
+  "cards/single/mh3/UlamogTheDefilerTest.java::test_Annihilator4_Change_FromCounterLater": {
+    "hash": "b602f4832d9c",
+    "scenario": [
+      "Ulamog's annihilator counts a counter Luminarch Aspirant adds"
+    ]
+  },
   "cards/single/mh3/UnstableAmuletTest.java::test_Adventure": {
     "hash": "0eadb721808c",
     "unsupported": "unknown card Food Token"
   },
+  "cards/single/mh3/UnstableAmuletTest.java::test_ExileAnother_EndPreviousPlay": {
+    "hash": "2d83166dd058",
+    "scenario": [
+      "A second card exiled by Unstable Amulet ends the first one's permission"
+    ]
+  },
+  "cards/single/mh3/UnstableAmuletTest.java::test_Split": {
+    "hash": "0ce0b0bbcb6e",
+    "scenario": [
+      "Unstable Amulet lets either half of Fire // Ice be cast from exile"
+    ]
+  },
+  "cards/single/mh3/VolatileStormdrakeTest.java::test_CanBeTargetted_BySpell": {
+    "hash": "3ad026122ae7",
+    "scenario": [
+      "Volatile Stormdrake can be targeted by Murder"
+    ]
+  },
   "cards/single/mh3/VolatileStormdrakeTest.java::test_Hexproof_From_Activated": {
     "hash": "c10f4e0846e0",
     "passes": true
+  },
+  "cards/single/mh3/VolatileStormdrakeTest.java::test_Hexproof_From_Triggered": {
+    "hash": "e4f6fda6f00f",
+    "scenario": [
+      "Volatile Stormdrake has hexproof from a triggered ability"
+    ]
   },
   "cards/single/mic/AetherspoutsTest.java::testAllToTop": {
     "hash": "7211d3bfa47c",
