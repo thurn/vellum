@@ -82,7 +82,7 @@ static EXTRACTOR: CardDef = CardDef {
                 2,
                 Found::Split {
                     first: PutTo::Battlefield { tapped: true },
-                    rest: PutTo::BattlefieldWithCounter(CounterKind::PlusOnePlusOne),
+                    rest: PutTo::BattlefieldWithCounter(CounterKind::PlusOne),
                 },
             )),
             Ability::activated(Cost::NONE)
