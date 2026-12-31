@@ -140,8 +140,10 @@ runtime = { guest = "debian 13", valgrind = "valgrind-3.24.0" }
 # Checking free casts and mana sources more cheaply lowered the count to 776,031,248.
 # After the rollout optimizations, Jarvis measured 766,391,058 instructions.
 # A later run of the same fixture measured 758,200,261 instructions.
+# It had crept back to about 799,100,000. After effects on the same permanents came to share one
+# locked-in set, the recorded revision measured 734,266,412 instructions.
 [profile.m-cf83bfb6]
-revision = "75d60b99854d40066b3b0348f1a58310f5af9d84"
+revision = "71af4d5d4ff3f2beb05af09eb69d041880f6f95d"
 fixture = "lucca-champion-decisions/v1"
 
 [profile.m-cf83bfb6.runtime]
@@ -153,7 +155,7 @@ rustc = "rustc 1.101.0 (4fe83d837 2026-12-22)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-cf83bfb6.limits]
-instructions = 758_200_261
+instructions = 734_266_412
 
 # Multivac, counting in an aarch64 Lima guest. Two runs at the recorded revision measured
 # 2,645,499,487 and 2,645,499,438 instructions; the bar was the higher of the two. Reconfigure's
