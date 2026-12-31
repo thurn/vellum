@@ -48,5 +48,34 @@ pub static CARD: CardDef = Printed::HelmOfObedience
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const HELM: &str = Card::HelmOfObedience;
+    const BASE: Scenario = Scenario::setup()
+        .interaction(&[Card::GrizzlyBears])
+        .battlefield(P0, &[HELM, Card::Swamp, Card::Swamp, Card::Swamp]);
+
+    pub const SCENARIOS: &[Scenario] = &[
+        BASE.titled("Helm of Obedience: mills up to the first creature card and takes it")
+            .library(
+                P1,
+                &[Card::Island, Card::GrizzlyBears, Card::Island, Card::Island],
+            )
+            .actions(&[
+                ME.activates(HELM, 0),
+                ME.x(3),
+                Resolve,
+                ME.has(Zone::Battlefield, Card::GrizzlyBears, 1),
+                ME.has(Zone::Graveyard, HELM, 1),
+                THEM.has_cards(Zone::Graveyard, 1),
+                THEM.has_cards(Zone::Library, 2),
+            ]),
+        BASE.titled("Helm of Obedience: stops at X cards and stays with no creature card")
+            .library(P1, &[Card::Island; 4])
+            .actions(&[
+                ME.activates(HELM, 0),
+                ME.x(2),
+                Resolve,
+                ME.has(Zone::Battlefield, HELM, 1),
+                THEM.has_cards(Zone::Graveyard, 2),
+            ]),
+    ];
 }

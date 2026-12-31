@@ -40,5 +40,36 @@ pub static CARD: CardDef = Printed::PhyrexianPortal
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const PORTAL: &str = Card::PhyrexianPortal;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Phyrexian Portal: exiles one pile and searches the other",
+    )
+    .battlefield(P0, &[PORTAL, Card::Swamp, Card::Swamp, Card::Swamp])
+    .library(
+        P0,
+        &[
+            Card::Island,
+            Card::Plains,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+        ],
+    )
+    .actions(&[
+        ME.activates(PORTAL, 0),
+        Resolve,
+        THEM.picks_up_to(Card::Island),
+        THEM.done_picking(),
+        ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+        ME.picks(Card::Plains),
+        ME.has(Zone::Exile, Card::Island, 1),
+        ME.has(Zone::Hand, Card::Plains, 1),
+        ME.has_cards(Zone::Library, 8),
+    ])];
 }

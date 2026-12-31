@@ -84,5 +84,47 @@ pub static CARD: CardDef = Printed::Takklemaggot
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const MAGGOT: &str = Card::Takklemaggot;
+    const BASE: Scenario = Scenario::setup()
+        .interaction(&[Card::SavannahLions, Card::HillGiant, Card::GrizzlyBears])
+        .battlefield(P0, &[Card::Swamp; 4])
+        .hand(P0, &[MAGGOT])
+        .library(P0, &[Card::Swamp; 4])
+        .library(P1, &[Card::Swamp; 4]);
+
+    pub const SCENARIOS: &[Scenario] = &[
+        BASE.titled("Takklemaggot: the dead creature's controller moves it")
+            .battlefield(
+                P1,
+                &[Card::SavannahLions, Card::HillGiant, Card::GrizzlyBears],
+            )
+            .actions(&[
+                ME.casts(MAGGOT),
+                ME.targets(Card::SavannahLions),
+                Resolve,
+                advance_to(2, TurnStep::Upkeep),
+                Resolve,
+                Resolve,
+                THEM.chooses(Card::HillGiant),
+                ME.has(Zone::Battlefield, MAGGOT, 1),
+                advance_to(4, TurnStep::Upkeep),
+                Resolve,
+                THEM.pt(Card::HillGiant, 3, 2),
+            ]),
+        BASE.titled("Takklemaggot: with no creature left it hurts that player")
+            .battlefield(P1, &[Card::SavannahLions])
+            .actions(&[
+                ME.casts(MAGGOT),
+                ME.targets(Card::SavannahLions),
+                Resolve,
+                advance_to(2, TurnStep::Upkeep),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Battlefield, MAGGOT, 1),
+                advance_to(4, TurnStep::Upkeep),
+                Resolve,
+                THEM.life(19),
+                ME.life(20),
+            ]),
+    ];
 }
