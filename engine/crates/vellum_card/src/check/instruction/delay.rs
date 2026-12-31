@@ -76,8 +76,15 @@ impl Scope<'_> {
             && !matches!(
                 object,
                 Some(
-                    Objects::All { .. }
-                        | Objects::InZoneOf { .. }
+                    Objects::All {
+                        zone: Zone::Library
+                            | Zone::Hand
+                            | Zone::Graveyard
+                            | Zone::Exile
+                            | Zone::Stack
+                            | Zone::Command,
+                        ..
+                    } | Objects::InZoneOf { .. }
                         | Objects::CardsIn { .. }
                         | Objects::ExiledWithThis
                         | Objects::LastExiledCreatureWithThis
