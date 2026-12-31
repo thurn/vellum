@@ -1,7 +1,7 @@
 """Turn XMage's Java tests into records of the neutral test format.
 
 Each `@Test` method is read as a list of call statements. `xmage_java_tokens` finds the
-statements, `xmage_test_calls` says what each call means, and `xmage_test_format`
+statements, `xmage_test_calls` says what each call means, `xmage_test_values` reads its arguments, and `xmage_test_format`
 describes the records. Nothing is guessed: whatever is not understood is left out of the
 record and named in `unsupported`.
 """
@@ -14,16 +14,15 @@ from pathlib import Path
 
 from .rulings import digest
 from .xmage_java_tokens import Class, Java, Method, classes
-from .xmage_test_calls import (
+from .xmage_test_calls import Game, apply
+from .xmage_test_values import (
     TEST_PLAYER,
     Color,
     Constant,
-    Game,
     Keyword,
     Player,
     Unsupported,
     Value,
-    apply,
 )
 from .xmage_test_format import Record
 
