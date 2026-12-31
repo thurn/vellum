@@ -213,8 +213,8 @@ const ANGELIC_CUB: &[Scenario] =
                         subtypes: vellum_card::Subtypes([
                             0,
                             0,
-                            4398046511104,
-                            67108864,
+                            4_398_046_511_104,
+                            67_108_864,
                             0,
                             0,
                             0,
