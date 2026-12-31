@@ -66,7 +66,7 @@ fn a_power_that_counts_a_keyword_is_read_off_the_battlefield() {
     const GAINED: Scenario = BOARD.actions(&[ME.activates(names::SOLTARI_EMISSARY, 0), Resolve]);
     let power = |table: &GameTable, state: &State| {
         let slot = (state.in_zone(Zone::Hand))
-            .filter(|&slot| state.definition_name(table, slot) == names::DAUTHI_WARLORD)
+            .filter(|slot| state.definition_name(table, slot) == names::DAUTHI_WARLORD)
             .sole()
             .expect("the hand holds the card");
         i64::from(state.power(table, slot))
