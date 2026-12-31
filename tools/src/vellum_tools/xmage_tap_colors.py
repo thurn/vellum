@@ -21,12 +21,13 @@ MANA_SYMBOLS = {
 
 
 _REFLECTED_TAP: re.Pattern[str] = re.compile(
-    r"^\{T\}: Add one mana of any (?:color|type) that .+ could produce"
+    r"^\{T\}(?:, Pay \d+ life)?: Add one mana of any (?:color|type) that .+ could produce"
 )
 
 
 def reflected_tap(paragraphs: list[str]) -> str | None:
-    """The tap for mana of a type another land could produce, even when it costs only {T}."""
+    """The tap for mana of a type another land could produce, whether it costs only {T} or
+    also life, as Horizon of Progress's does."""
     return next((m[0] for p in paragraphs if (m := _REFLECTED_TAP.match(p))), None)
 
 

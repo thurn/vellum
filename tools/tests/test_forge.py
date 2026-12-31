@@ -31,6 +31,7 @@ from vellum_tools.forge_payment import (
     resolve_after_choice,
 )
 from vellum_tools.forge_sources import taps
+from vellum_tools.xmage_tap_colors import reflected_tap
 
 Json = dict[str, object]
 
@@ -3241,6 +3242,28 @@ def test_a_cast_replays_a_mana_tap_that_pays_life() -> None:
     assert taps(spell, [spell, {"action": "Resolve"}], trace, 0, cards, {name}) == [
         {"card": name, "color": "R", "restricted": False},
     ]
+
+
+def test_a_cast_replays_a_tap_that_pays_life_for_a_type_lands_could_produce() -> None:
+    # Left unnamed, Forge paid with another land and kept the life Vellum paid.
+    name = "Horizon of Progress"
+    mana_ability: Json = {
+        "kind": "Mana",
+        "cost": {
+            "parts": [{"action": "Tap", "of": "This"}, {"action": "Life", "amount": 1}]
+        },
+        "produces": {"colors": [], "amount": 0},
+    }
+    text = "{T}, Pay 1 life: Add one mana of any type that a land you control could produce."
+    cards = Cards({name: {"faces": [{"name": name, "abilities": [mana_ability]}]}}, {})
+    spell: Json = {"action": "Cast", "player": 0, "card": "Spell", "costs": 0}
+    made: Json = {"source": name, "color": "Colorless", "amount": 1}
+    trace: list[Json] = [{}, {"taps": [name], "mana": [made | {"restricted": False}]}]
+
+    assert taps(spell, [spell, {"action": "Resolve"}], trace, 0, cards, {name}) == [
+        {"card": name, "color": "C", "restricted": False},
+    ]
+    assert reflected_tap([text]) == text.removesuffix(".")
 
 
 TAP: Json = {"action": "Tap", "of": "This"}
