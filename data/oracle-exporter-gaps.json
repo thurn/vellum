@@ -1850,6 +1850,54 @@
   },
   {
     "oracle": "forge",
+    "card": "Scared Stiff",
+    "scenario": "an art sticker on Scared Stiff itself gives it menace",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scared Stiff",
+    "scenario": "a power and toughness sticker on another permanent gives menace",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scared Stiff",
+    "scenario": "a name sticker on a noncreature permanent gives menace",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scared Stiff",
+    "scenario": "giving away the only stickered permanent takes menace away",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scared Stiff",
+    "scenario": "menace ends as the stickered permanent dies and returns with its sticker",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scared Stiff",
+    "scenario": "a permanent that dies takes menace with it",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scared Stiff",
+    "scenario": "a permanent bounced and recast has lost its sticker",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scared Stiff",
+    "scenario": "another player's stickered permanent does not count at a table of three",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
     "card": "Scrying Glass",
     "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
     "gap": "Vellum records an answer of 0 to a number asked over a long range, which means the least number, 1. The exporter passes the 0 on, and Forge refuses a number below its minimum of 1. XMage plays the scenario."
