@@ -17,6 +17,7 @@ was not found and fixed in the same session. Newest first.
   that cannot name it, so Malignus and Excruciator were both preventable. The
   check now compares the dealer with that permanent. Guard: the scenario
   "Malignus's damage kills a blocker with protection from red".
+
 - `Worms of the Earth` asked each player "do you want to?" and then, after a
   yes, which of the two things to do. It now asks one question, the choice with
   declining among its answers. Guard: the test
@@ -15127,12 +15128,14 @@ was not found and fixed in the same session. Newest first.
   what was noted. Guard:
   `each_card_of_a_merged_permanent_returns_with_the_counters_noted` in
   `vellum_rules_tests`.
+
 - **A copied ability believed what happened before the copy was made.** With a
   Ferris Wheel ability on the stack, its controller rolled a 2 to visit, so that
   ability did nothing (see CR 610.4c). A copy of it made afterwards did nothing
   either, because it kept the original's note that the roll had happened. A copy
   now starts without the note. Guard: the scenario "a copy of a Ferris Wheel
   ability made after the roll still starts a ride" in the rules library.
+
 - In a game whose only card that adds phases was Swinging Ship, its extra
   combat, while it was being added, was put into the turn's plan but never
   played. A game follows that plan only if a card in it can change the turn's
@@ -15147,5 +15150,4 @@ was not found and fixed in the same session. Newest first.
   mana on the first hybrid symbol of its color, which left two symbols to the
   other green source. Where that rest goes unpaid, each hybrid symbol is now
   tried as either color. Guard:
-  `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in
-  `vellum_rules_tests`.
+  `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in `vellum_rules_tests`.
