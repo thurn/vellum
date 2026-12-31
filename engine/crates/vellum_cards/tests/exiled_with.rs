@@ -128,6 +128,30 @@ fn dark_impostor_has_the_ability_of_the_creature_it_exiled() {
 }
 
 #[test]
+fn dark_impostor_that_exiles_itself_gets_no_counter() {
+    const SCENARIO: Scenario = Scenario::new("Dark Impostor that exiles itself gets no counter")
+        .battlefield(
+            P0,
+            &[
+                names::DARK_IMPOSTOR,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .actions(&[
+            ME.activates(names::DARK_IMPOSTOR, 0),
+            Resolve,
+            ME.has(Zone::Exile, names::DARK_IMPOSTOR, 1),
+        ]);
+
+    run(&CARDS, &SCENARIO).unwrap();
+}
+
+#[test]
 fn patchwork_crawler_has_the_ability_of_the_card_it_exiled() {
     const SCENARIO: Scenario =
         Scenario::new("Patchwork Crawler has the ability of the card it exiled")

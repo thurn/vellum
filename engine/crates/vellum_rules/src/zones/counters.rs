@@ -646,7 +646,20 @@ fn off_the_battlefield<L: Layout>(
     add: bool,
 ) -> Result<Outcome<L>, Full> {
     let s = run.state();
-    let cards = run.scene().objects(objects) & (s.in_zone(Zone::Exile) | s.in_zone(Zone::Stack));
+    let mut cards =
+        run.scene().objects(objects) & (s.in_zone(Zone::Exile) | s.in_zone(Zone::Stack));
+    // See CR 109.2: a description such as "this creature" "means a permanent of that card type or
+    // subtype on the battlefield." A card this effect exiled can still be found (see CR 400.7j)
+    // but is no creature, so it gets no +1/+1, -1/-1 or loyalty counter, as when Dark Impostor
+    // targets itself.
+    if add
+        && matches!(
+            kind,
+            CounterKind::PlusOne | CounterKind::MinusOne | CounterKind::Loyalty
+        )
+    {
+        cards &= !s.in_zone(Zone::Exile);
+    }
     if cards.is_empty() {
         return Ok(Outcome::NOTHING);
     }

@@ -6,6 +6,17 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Dark Impostor that exiled itself kept a +1/+1 counter in exile.** Its
+  controller activated its ability with Dark Impostor as the target. The card
+  went to exile and then got the counter that the ability puts on "this
+  creature", which broke the engine invariant on permanent status off the
+  battlefield and panicked a debug build. The effect found the card in exile
+  (CR 400.7j), and the path that puts time counters on exiled cards put the +1/+1
+  counter there too, though "this creature" means a permanent (CR 109.2). An
+  effect no longer puts +1/+1, -1/-1 or loyalty counters on a card in exile.
+  Guard: a scenario in `exiled_with.rs` in which Dark Impostor targets itself,
+  and the existing invariant, which `just exhaust` plays into.
+
 - **A stack of blocking tokens was counted as one creature in four places.** All
   four need a `Large` game, where identical tokens share one slot. They were
   found while every count of slots in `combat/` was read again.
