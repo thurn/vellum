@@ -462,8 +462,8 @@ impl Landing {
             lines,
             &|base| {
                 let own = options.ticket.as_ref();
-                let filed = broken_build::report(ctx, own, &candidate.onto, base);
-                broken_build::filed_note(filed.as_ref(), own)
+                let ticket = broken_build::report(ctx, own, &candidate.onto, base);
+                broken_build::filed_note(ticket.as_ref(), own)
             },
         )
         .map(|lines| Checked::Ready(lines, held, cleared_checks(checks, recheck.left, &replay)))
@@ -528,18 +528,18 @@ fn report_recheck(
                 // `staging` does not compile. A replay that compiles may repair it. One that
                 // does not may land with the errors of `staging`, but with none of its own.
                 Ok(Some(Outcome::Fail)) if at_base.is_some_and(|base| base.build_failed) => {
-                    let filed = at_base.map_or_default(report_broken);
+                    let repair = at_base.map_or_default(report_broken);
                     let blamed = result
                         .filter(|v| v.build_failed)
                         .map_or(Blame::Staging, |v| blame(&v.compile_errors, at_base));
                     match blamed {
                         Blame::Staging => {
-                            lines.push(does_not_compile(check, &candidate.onto, &filed));
+                            lines.push(does_not_compile(check, &candidate.onto, &repair));
                             continue;
                         }
                         Blame::Change(why) => {
                             needs_rebase = true;
-                            format!("{why}{filed}")
+                            format!("{why}{repair}")
                         }
                     }
                 }
