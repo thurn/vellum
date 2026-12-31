@@ -1,6 +1,6 @@
 //! [`Effect::FirstWilling`]: "any player may [do this]".
 //!
-//! Implements: CR 101.4
+//! Implements: none. The turn order it offers in belongs to the interpreter module.
 
 use vellum_card::{ChoiceEffect, Effect, Objects, Place, Players, Zone};
 
