@@ -58,6 +58,9 @@ was not found and fixed in the same session. Newest first.
   the library, such as a Darksteel Colossus shuffled back, because the mill
 - "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
   in the library, such as a Darksteel Colossus shuffled back, because the mill
+
+- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
+  in the library, such as a Darksteel Colossus shuffled back, because the mill
   reports only the cards that left it. The process now stops only at an empty
   library. Guard: a Helm scenario with a Colossus on top.
 
@@ -69,6 +72,7 @@ was not found and fixed in the same session. Newest first.
 - Sheltered Valley's second copy panicked: its sacrifice was built as an entry
   cost of zero objects, which the entry-cost code refuses. Guard: the Valley
   scenario that plays a second one.
+
 - While Raiding Party was being added, a player choosing Plains after another
   player could not save the last of several alike. A choice offers one of each
   group of interchangeable objects, and a Plains chosen earlier in the same
