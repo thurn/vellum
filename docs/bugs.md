@@ -30,6 +30,7 @@ was not found and fixed in the same session. Newest first.
   counters are counted again as X is announced. Guard: the tests in
   `multiplayer/offered_x.rs` in `vellum_rules_tests`. No type makes a new kind
   of limit on an offer reach the choice of X.
+
 - A prevention of damage from "spells that target it", as Bronze Horse's is,
   never prevented any. The damage source filter was told which permanent has the
   ability only when it asked about blocking, and a resolving spell has lost the
@@ -78,8 +79,9 @@ was not found and fixed in the same session. Newest first.
   `an_artifact_sacrificed_for_mana_for_its_own_ability_counts` in
   `vellum_rules_tests`.
 
-- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed in
-  the library, such as a Darksteel Colossus shuffled back, because the mill
+- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
+  in the library, such as a Darksteel Colossus shuffled back, because the mill
+
 - "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
   in the library, such as a Darksteel Colossus shuffled back, because the mill
 
