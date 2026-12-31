@@ -46,6 +46,7 @@ mod optional;
 pub(crate) use optional::{most_payable, pay_up_to};
 mod or_sacrifice;
 pub(crate) use or_sacrifice::{pay_mana_cost_or_sacrifice, pay_reduced_mana_cost_or_sacrifice};
+mod put_on_top;
 mod remove_counter;
 mod remove_counters_among;
 mod sac_life_draw;
@@ -354,7 +355,7 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 /// The cost is a sacrifice or life, mana, life, mana and life together, generic mana or life for an amount that is
 /// read now, some of the player's own counters, the discard of one or more cards, the sacrifice
 /// of one or more permanents, tapping permanents, the discard of the whole hand, a discard of cards at
-/// random, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard,
+/// random, a card put from the hand on top of the library, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard,
 /// sacrifice or tap.
 pub(crate) fn unless_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -461,6 +462,10 @@ fn offer_unless<L: Layout>(
                 ),
             ],
         ) if cost.mana.is_zero() => discards::unless_several(run, player, *filter, *n)?,
+        // "Unless they put a card from their hand on top of their library."
+        (Some(player), [CostPart::Chosen(CostAction::PutOnTop, chosen)]) if cost.mana.is_zero() => {
+            put_on_top::may_put_on_top(run, player, chosen)?
+        }
         // "Unless its controller discards their hand."
         (Some(player), [CostPart::DiscardHand]) if cost.mana.is_zero() => {
             discards::unless_hand(run, effect, player)?

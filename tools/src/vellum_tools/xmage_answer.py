@@ -488,6 +488,14 @@ def queue_answer(
             skip = "TestPlayer.CHOICE_SKIP"
             exporter.emit(f"setOptionalChoice({who}, {exporter.at(p)}, {skip});")
         return
+    if (
+        kind == "YesNo"
+        and purpose == "discard"
+        and exporter.cards.unless(resolving, "PutOnTop")
+    ):
+        # XMage asks "Discard a card, or put a card ... on top?", so its yes is the discard.
+        exporter.emit(f"setChoice({who}, {'false' if what == 'Yes' else 'true'});")
+        return
     if kind == "YesNo" and (
         (
             # Whether to sacrifice is asked as a sacrifice; whether to pay, as a payment.

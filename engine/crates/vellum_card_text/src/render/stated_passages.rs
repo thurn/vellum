@@ -7,8 +7,8 @@ use super::filters::Kind;
 use super::words::number;
 use crate::effect::{Effect, FaceDownEffect, Found, KeywordEffect, Objects, Players};
 use crate::{
-    Ability, AbilityIx, Amount, Assigns, Behavior, CastTerms, Comparison, Condition, CostPart,
-    Duration, Filter, Governed, LibraryPosition, PickLimit, TriggerEvent, TurnStep, Zone,
+    Ability, AbilityIx, Amount, Assigns, Behavior, CastTerms, Comparison, Condition, CostAction,
+    CostPart, Duration, Filter, Governed, LibraryPosition, PickLimit, TriggerEvent, TurnStep, Zone,
 };
 
 /// "Pay N life", a cost of that and nothing else.
@@ -29,6 +29,7 @@ impl Ctx {
             .or_else(|| self.keeps_exiled_cards_to_play(effects))
             .or_else(|| self.no_damage_for_a_discard(effects))
             .or_else(|| self.life_and_return_later(effects))
+            .or_else(|| self.discards_unless_put_on_top(effects))
     }
 
     /// The delayed ability `ix` of the face, if it waits for the next `step` of `whose`.
@@ -416,6 +417,45 @@ impl Ctx {
             "return {} from your graveyard to {to} at the beginning of the next end step",
             self.this
         ))
+    }
+
+    /// "Target player discards a card unless they put a card from their hand on top of their
+    /// library. If that player discards a card this way, ..."
+    fn discards_unless_put_on_top(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::Unless {
+                effect:
+                    &Effect::Discard {
+                        player: Players::Target(spec),
+                        count: Amount::Fixed(1),
+                    },
+                player: Players::Target(payer),
+                cost,
+            },
+            Effect::If {
+                condition: Condition::Is(Objects::Discarded, Filter::Any),
+                then,
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let [CostPart::Chosen(CostAction::PutOnTop, chosen)] = cost.parts() else {
+            return None;
+        };
+        if spec != payer || chosen.filter != Filter::Any || !cost.mana.is_zero() {
+            return None;
+        }
+        let target = self.player(Players::Target(spec));
+        let then = self.effect(then).join(", ");
+        Some(vec![
+            format!(
+                "{target} discards a card unless they put a card from their hand on top of \
+                 their library"
+            ),
+            format!("if that player discards a card this way, {then}"),
+        ])
     }
 
     /// "You gain 2 life, and you return this card from your graveyard to your hand at the

@@ -516,7 +516,8 @@ impl Scope<'_> {
     /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
     /// alone, generic mana for an amount alone, counters, discarding from hand, exiling a card
     /// from the payer's graveyard, sacrificing or tapping a permanent, discarding the whole
-    /// hand, or waterbending ([`Cost::waterbends`]). A sacrifice, tap or exile takes one item
+    /// hand, putting a card from hand on top of the library, or waterbending
+    /// ([`Cost::waterbends`]). A sacrifice, tap or exile takes one item
     /// accepted by its filter, and a discard takes one or more. Mana with {X} is the X announced
     /// for the spell or ability,
     /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
@@ -564,7 +565,7 @@ impl Scope<'_> {
             ] if no_mana(cost)
                 && matches!(
                     (action, zone),
-                    (CostAction::Discard, Zone::Hand)
+                    (CostAction::Discard | CostAction::PutOnTop, Zone::Hand)
                         | (CostAction::Exile, Zone::Graveyard)
                         | (
                             CostAction::Sacrifice

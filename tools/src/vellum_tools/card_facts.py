@@ -342,7 +342,7 @@ class Cards(ScenarioCardData):
 
     def unless(self, card: str, action: str) -> bool:
         """Whether an ability's effect happens unless a player pays with `action`: "Sacrifice" or
-        "Tap" a permanent."""
+        "Tap" a permanent, "Exile" a card or "PutOnTop" of a library."""
         return any(
             instruction["kind"] == "Unless"
             and any(

@@ -21,6 +21,10 @@ impl Holes<'_> {
         let most = i64::from(most);
         let what = self.what;
         match to {
+            // "Unless they put a card ... on top of their library" may be declined.
+            Place::Top if part == Part::Whether => {
+                Said::picks(Msg::prompt_put_on_top_title()).declining()
+            }
             Place::Top => Said::picks(Msg::prompt_put_on_top_title()),
             // The discard a permanent makes as it enters, ended by Submit 0.
             _ if prompt.discards_any_number() => Said::picks(named(

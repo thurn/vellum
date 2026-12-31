@@ -51,6 +51,7 @@ import forge.game.cost.CostExileFromStack;
 import forge.game.cost.CostExiledMoveToGrave;
 import forge.game.cost.CostForage;
 import forge.game.cost.CostPayment;
+import forge.game.cost.CostPutCardToLib;
 import forge.game.cost.CostPayEnergy;
 import forge.game.cost.CostPayLife;
 import forge.game.cost.CostPart;
@@ -7735,6 +7736,19 @@ public final class VellumForgeHarness {
                         discarded.addAll(candidates);
                     }
                     return discarded.size() == amount ? PaymentDecision.card(discarded) : super.visit(discard);
+                }
+
+                @Override
+                public PaymentDecision visit(CostPutCardToLib put) {
+                    // "Unless they put a card from their hand on top of their library": the AI
+                    // picks the card without asking. Vellum asks nothing about the only card.
+                    JsonObject chosen = run.takeFor(player, "discard");
+                    if (chosen == null) {
+                        return super.visit(put);
+                    }
+                    CardCollection candidates = CardLists.getValidCards(player.getCardsIn(ZoneType.Hand),
+                            put.getType().split(";"), player, sa.getHostCard(), sa);
+                    return PaymentDecision.card((Card) run.resolvePick(chosen, List.copyOf(candidates)));
                 }
 
                 @Override

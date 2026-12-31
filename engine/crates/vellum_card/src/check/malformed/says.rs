@@ -146,7 +146,7 @@ impl Malformed {
                 "`Effect::CounterInto` takes only `Zone::Exile`, `Zone::Library` or `Zone::Hand`: file a ticket for any other zone"
             }
             Malformed::Cost => {
-                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)`, `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` alone, the discard of one card from hand (for `Effect::Unless`, of one or more), the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana, or (for `Effect::Unless`) a choice of one sacrifice or an amount of life or `CostPart::sacrifice_total_power(n)`, or (for `Effect::Unless`) a discard of cards at random: file a ticket for any other cost"
+                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)`, `CostPart::PayCounters(kind, n)` or `CostPart::PayCountersFor(kind, amount)` alone, the discard of one card from hand (for `Effect::Unless`, of one or more), the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana, or (for `Effect::Unless`) a choice of one sacrifice or an amount of life or `CostPart::sacrifice_total_power(n)`, or (for `Effect::Unless`) a discard of cards at random or one card put from hand on top of the library: file a ticket for any other cost"
             }
             Malformed::UnlessX => {
                 "an `Effect::Unless` cost with {X} needs {X} in the mana cost of its spell or the activation cost of its ability, which announces the value"
