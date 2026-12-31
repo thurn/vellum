@@ -30,6 +30,18 @@
       "among"
     ]
   },
+  "Crown of the Ages": {
+    "reason": "wording",
+    "note": "The new creature is no target, so the renderer says it as a choice on resolution among creatures other than the Aura's host that it could enchant.",
+    "missing": [
+      "another"
+    ],
+    "extra": [
+      "could",
+      "enchant",
+      "other"
+    ]
+  },
   "Currency Converter": {
     "reason": "wording",
     "note": "\"Otherwise\" after \"if it's a land card\" is \"if it's a nonland card\", and the card is put into the graveyard only if one was chosen.",
@@ -107,6 +119,15 @@
     "extra": [
       "up"
     ]
+  },
+  "Infinite Hourglass": {
+    "reason": "wording",
+    "note": "The renderer puts the permission and the timing restriction in two sentences, and both still hold.",
+    "missing": [
+      "but"
+    ],
+    "extra": [],
+    "order": "activate -> activate, activate"
   },
   "Inspiring Call": {
     "reason": "wording",
@@ -208,6 +229,25 @@
       "1"
     ]
   },
+  "Obelisk of Undoing": {
+    "reason": "wording",
+    "note": "A permanent you own goes to your hand, and \"you own and control\" asks for both.",
+    "missing": [
+      "both",
+      "your"
+    ],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Phyrexian Marauder": {
+    "reason": "wording",
+    "note": "The cost is also said for blocking, which this creature can't do anyway.",
+    "missing": [],
+    "extra": [
+      "block"
+    ]
+  },
   "Rite of the Moth": {
     "reason": "wording",
     "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",
@@ -260,6 +300,17 @@
       "you"
     ],
     "extra": []
+  },
+  "Ventifact Bottle": {
+    "reason": "wording",
+    "note": "\"That many\" is the number of charge counters removed this way.",
+    "missing": [
+      "removed",
+      "thi"
+    ],
+    "extra": [
+      "many"
+    ]
   },
   "Winds of Abandon": {
     "reason": "wording",

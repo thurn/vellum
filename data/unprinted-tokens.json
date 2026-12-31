@@ -317,6 +317,60 @@
           }
         ]
       }
+    },
+    {
+      "makers": [
+        "Diamond Kaleidoscope"
+      ],
+      "record": {
+        "name": "Prism Token",
+        "oracle_id": "6a8b26a3-cddd-5275-852a-601e384a52cd",
+        "scryfall_id": "0e30bdf1-4416-59c6-9d69-cb3aa36ea8de",
+        "set": "vis",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [],
+        "faces": [
+          {
+            "name": "Prism Token",
+            "mana_cost": "",
+            "type_line": "Token Artifact Creature — Prism",
+            "oracle_text": "",
+            "power": "0",
+            "toughness": "1",
+            "colors": [],
+            "side": "front"
+          }
+        ]
+      }
+    },
+    {
+      "makers": [
+        "Serpent Generator"
+      ],
+      "record": {
+        "name": "Snake Token",
+        "oracle_id": "08765b6b-6127-5f04-9538-ed553beac6e0",
+        "scryfall_id": "dd7787c3-ae69-571f-8021-b46cb71bfbc8",
+        "set": "leg",
+        "collector_number": "",
+        "layout": "token",
+        "artist": "",
+        "keywords": [],
+        "faces": [
+          {
+            "name": "Snake Token",
+            "mana_cost": "",
+            "type_line": "Token Artifact Creature — Snake",
+            "oracle_text": "Whenever this creature deals damage to a player, that player gets a poison counter.",
+            "power": "1",
+            "toughness": "1",
+            "colors": [],
+            "side": "front"
+          }
+        ]
+      }
     }
   ],
   "type_lines": {
