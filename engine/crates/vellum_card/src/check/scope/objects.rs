@@ -46,6 +46,7 @@ impl Scope<'_> {
                 }
             }
             Objects::LookedAt if !self.moved.has_looked() => Err(Malformed::LookedAt),
+            Objects::Sacrificed => self.anything_sacrificed(),
             Objects::This
             | Objects::ThisIn(_)
             | Objects::AttachedTo
@@ -54,7 +55,6 @@ impl Scope<'_> {
             | Objects::LastOfThose
             | Objects::GotCounters
             | Objects::LookedAt
-            | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
             | Objects::SourcesToCounter
