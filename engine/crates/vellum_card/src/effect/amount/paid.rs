@@ -162,6 +162,7 @@ impl Amount {
             | Amount::LargestStoredResultGroup(objects)
             | Amount::NotedTypes(objects)
             | Amount::CreatureTypesOf(objects)
+            | Amount::GenericInCost(objects)
             | Amount::TypeWordCount(objects) => objects.names_paid(),
         }
     }

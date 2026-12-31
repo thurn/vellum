@@ -705,6 +705,7 @@ impl Ctx {
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::TypeWordCount(_)
+            | Amount::GenericInCost(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::AllCounters(_)

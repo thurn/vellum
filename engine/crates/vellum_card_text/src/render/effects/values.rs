@@ -103,6 +103,17 @@ impl Ctx {
         if self.dealt_damage_this_way && creatures_of_those(objects) {
             return "tap each creature dealt damage this way".to_owned();
         }
+        // "Tap each creature an opponent controls with the same power and/or same toughness as this
+        // creature": each is compared by itself.
+        if let Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter: filter @ Filter::All(parts),
+        } = objects
+            && (parts.iter()).any(|part| matches!(part, Filter::SharesOneOf(_, Objects::This)))
+        {
+            let permanent = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+            return format!("tap each {permanent}");
+        }
         let lead = self.per_lead(objects);
         format!("{lead}tap {}", self.moved(objects))
     }

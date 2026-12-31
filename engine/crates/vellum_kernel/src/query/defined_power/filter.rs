@@ -55,6 +55,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking

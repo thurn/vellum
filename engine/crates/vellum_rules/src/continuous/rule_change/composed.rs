@@ -47,6 +47,12 @@ pub(super) fn accepts_composed(
         Filter::Supertypes(asked) => supertypes.intersects(asked),
         Filter::Historic => Filter::is_historic(types, supertypes, || has(Subtype::Saga)),
         Filter::SubtypeWord(word) => has(word.read(words)),
+        Filter::CreatureTypeCountAtLeast(n) => match spelled {
+            Some(c) => c.subtypes.has_creature_types(c.t.subtypes(), n),
+            None => {
+                Filter::prints_creature_types(n, face.subtypes.read(&Words::NONE), face.keywords)
+            }
+        },
         Filter::ColorWords(asked) => colors().intersects(asked.read(words)),
         Filter::Colorless => colors().is_empty(),
         // X is the colors of the spell the filter is part of (see CR 702.78a).

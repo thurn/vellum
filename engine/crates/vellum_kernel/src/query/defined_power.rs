@@ -610,6 +610,7 @@ impl<L: Layout> State<L> {
             | Amount::CreatureTypesOf(_)
             | Amount::NotedTypes(_)
             | Amount::TypeWordCount(_)
+            | Amount::GenericInCost(_)
             | Amount::Counters(..)
             | Amount::AllCounters(_)
             | Amount::BasePower(_)

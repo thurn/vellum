@@ -75,7 +75,10 @@ fn counts_type_words(modifications: &[Modification]) -> bool {
     (modifications.iter()).any(|modification| {
         matches!(
             modification.pt_amounts(),
-            Some((Some(Amount::TypeWordCount(_)), _))
+            Some((
+                Some(Amount::TypeWordCount(_)),
+                Some(Amount::TypeWordCount(_))
+            ))
         )
     })
 }

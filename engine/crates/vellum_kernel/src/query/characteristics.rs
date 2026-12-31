@@ -233,3 +233,12 @@ impl<L: Layout> State<L> {
         }
     }
 }
+
+impl<L: Layout> crate::last_known::LastKnown<L> {
+    /// [`State::type_word_count`] of a permanent that has left, as it last was (see CR 608.2h).
+    pub fn type_word_count(&self, t: &GameTable) -> usize {
+        let row = &self.derived;
+        let words = row.types.0.count_ones() + row.supertypes.0.count_ones();
+        words as usize + row.subtypes.count(t.subtypes())
+    }
+}

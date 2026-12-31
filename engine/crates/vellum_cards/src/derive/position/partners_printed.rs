@@ -127,6 +127,9 @@ pub(crate) fn printed(
         Filter::Colored | Filter::ColorNotedInDraft(_) => !face.defined_colors().is_empty(),
         // A creature partner may have a type a draft notes.
         Filter::CreatureTypeNotedInDraft(_) => face.types.intersects(Types::CREATURE),
+        Filter::CreatureTypeCountAtLeast(n) => {
+            Filter::prints_creature_types(n, face.subtypes.read(&Words::NONE), face.keywords)
+        }
         Filter::Multicolored => face.defined_colors().is_multicolored(),
         Filter::ColorCount(n) => face.defined_colors().0.count_ones() == u32::from(n),
         Filter::Tapped => permanent.tapped,

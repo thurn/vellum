@@ -98,6 +98,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
         | Filter::NameNotedInDraft(_)
@@ -352,6 +353,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking

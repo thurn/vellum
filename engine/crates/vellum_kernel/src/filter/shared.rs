@@ -61,6 +61,9 @@ pub fn shares_one_of<L: Layout>(
     qualities: &[SharedQuality],
     others: Bitboard<L::Slot>,
 ) -> bool {
+    // See CR 208.3: "A noncreature permanent has no power or toughness".
+    let sized =
+        |slot| !s.object(slot).on_battlefield() || s.types(t, slot).intersects(Types::CREATURE);
     others.iter().any(|other| {
         qualities.iter().any(|quality| match quality {
             SharedQuality::Color => s.colors(t, slot).intersects(s.colors(t, other)),
@@ -70,6 +73,12 @@ pub fn shares_one_of<L: Layout>(
             SharedQuality::PermanentType => {
                 let shared = s.types(t, slot).0 & s.types(t, other).0;
                 shared & Types::PERMANENT.0 != 0
+            }
+            SharedQuality::Power => {
+                sized(slot) && sized(other) && s.power(t, slot) == s.power(t, other)
+            }
+            SharedQuality::Toughness => {
+                sized(slot) && sized(other) && s.toughness(t, slot) == s.toughness(t, other)
             }
             // The rules answer it for a resolution, which alone asks.
             SharedQuality::ManaCouldProduce => false,

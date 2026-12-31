@@ -485,6 +485,7 @@ impl Scope<'_> {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::OwnedByController
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers

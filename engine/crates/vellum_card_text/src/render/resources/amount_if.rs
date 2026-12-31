@@ -132,6 +132,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::CreatureTypesOf(_)
             | Amount::NotedTypes(_)
             | Amount::TypeWordCount(_)
+            | Amount::GenericInCost(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
             | Amount::AllCounters(_)

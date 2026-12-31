@@ -497,6 +497,7 @@ impl Ctx {
                 "the number of supertypes, card types, and subtypes {} has",
                 self.objects(objects)
             ),
+            Amount::GenericInCost(objects) => self.generic_mana(objects),
             Amount::AtMost(most, of) => {
                 format!("{}, to a maximum of {most}", self.amount(*of))
             }

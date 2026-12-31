@@ -557,6 +557,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::ColorNotedInDraft(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::Tapped
         | Filter::EnteredThisTurn
         | Filter::CameUnderControlThisTurn

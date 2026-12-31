@@ -60,6 +60,7 @@ impl Filter {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -259,6 +260,7 @@ impl Filter {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -460,6 +462,7 @@ impl Filter {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
@@ -664,6 +667,7 @@ impl Filter {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Tapped
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers

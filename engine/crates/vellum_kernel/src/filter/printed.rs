@@ -126,6 +126,11 @@ fn matches_printed(
             front.subtypes.read(&Words::NONE).contains(subtype)
                 || back.is_some_and(|f| f.subtypes.read(&Words::NONE).contains(subtype))
         }
+        Filter::CreatureTypeCountAtLeast(n) => {
+            let subtypes = front.subtypes.read(&Words::NONE);
+            let subtypes = back.map_or(subtypes, |f| subtypes.union(f.subtypes.read(&Words::NONE)));
+            Filter::prints_creature_types(n, subtypes, keywords())
+        }
         Filter::Keywords(wanted) => keywords().matches(wanted),
         Filter::ColorWords(colors) => {
             let colors = colors.read(words);

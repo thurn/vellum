@@ -37,6 +37,7 @@ pub(super) struct Qualities<L: Layout> {
     /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
     player: Option<Seat>,
     is_spell: bool,
+    is_permanent: bool,
     cast_this_turn: bool,
 }
 
@@ -120,6 +121,7 @@ impl<L: Layout> Qualities<L> {
                 mana_value: face_mana_value(t.def(s.definition(slot).record(t).0), face, 0),
                 player: source.player.or_else(|| s.controller_or_owner(slot)),
                 is_spell,
+                is_permanent: false,
                 cast_this_turn,
             };
         }
@@ -140,6 +142,7 @@ impl<L: Layout> Qualities<L> {
                 mana_value: u64::try_from(known_mana_value(t, known)).unwrap_or(0),
                 player: source.player.or(Some(row.controller)),
                 is_spell: false,
+                is_permanent: known.was_permanent(),
                 cast_this_turn,
             };
         }
@@ -152,6 +155,7 @@ impl<L: Layout> Qualities<L> {
             mana_value: s.mana_value(t, slot),
             player: source.player.or_else(|| s.controller_or_owner(slot)),
             is_spell,
+            is_permanent: s.permanent_at(slot).is_some(),
             cast_this_turn,
         }
     }
@@ -220,7 +224,12 @@ impl<L: Layout> Qualities<L> {
             Filter::Colorless => self.colors.is_empty(),
             Filter::Colored => !self.colors.is_empty(),
             Filter::Multicolored => self.colors.is_multicolored(),
+            Filter::CreatureTypeCountAtLeast(n) => {
+                self.subtypes.has_creature_types(t.subtypes(), n)
+            }
             Filter::InZone(Zone::Stack) => self.is_spell,
+            // See CR 110.1: "A permanent is a card or token on the battlefield."
+            Filter::InZone(Zone::Battlefield) => self.is_permanent,
             Filter::WithCounter(Some(kind)) => self.source.is_permanent_with(s, kind),
             Filter::Whose(players) => self.is_of(s, players, reader),
             Filter::RingBearer(players) => {

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. It carries out rules that other modules implement.
 
-use vellum_card::Objects;
+use vellum_card::{Objects, SharedQuality, Types};
 use vellum_kernel::filter::{Names, same_name};
 
 use crate::casting::splice;
@@ -79,6 +79,38 @@ impl<L: Layout> Scene<'_, L> {
             })
         };
         kinds != 0 && crate::mana::permanent_could_produce(s, t, slot) & kinds != 0
+    }
+
+    /// Whether the object in `slot` has the power or the toughness, whichever `qualities` asks for,
+    /// that the ability's source last had, once that source has left (see CR 608.2h). False while it
+    /// was no creature then, and so had neither (see CR 208.3), and while it is still there, where [`vellum_kernel::filter::shares_one_of`] compares the two.
+    pub(super) fn shares_departed_size(
+        &self,
+        slot: L::Slot,
+        qualities: &[SharedQuality],
+        others: Objects,
+    ) -> bool {
+        let sizes = [SharedQuality::Power, SharedQuality::Toughness];
+        if others != Objects::This
+            || !qualities.iter().any(|quality| sizes.contains(quality))
+            || !self.objects(others).is_empty()
+        {
+            return false;
+        }
+        let source = self.subject.of.source;
+        let Some(row) = source.and_then(|object| self.s.last_known(object)) else {
+            return false;
+        };
+        let creature = Types::CREATURE;
+        if !row.derived.types.intersects(creature)
+            || !self.s.types(self.t, slot).intersects(creature)
+        {
+            return false;
+        }
+        (qualities.contains(&SharedQuality::Power)
+            && self.s.power(self.t, slot) == { row.derived.power })
+            || (qualities.contains(&SharedQuality::Toughness)
+                && self.s.toughness(self.t, slot) == { row.derived.toughness })
     }
 
     /// The card types of the object the ability triggered on, once it has left its zone, as it

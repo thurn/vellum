@@ -109,6 +109,10 @@ impl Ctx {
                 let noted = Self::noted_type(card);
                 noun.suffix(format!("that aren't of {noted}"));
             }
+            Filter::CreatureTypeCountAtLeast(n) => {
+                let count = crate::render::words::number(n);
+                noun.suffix(format!("with fewer than {count} creature types"));
+            }
             Filter::ColorNotedInDraft(card) => {
                 let chosen = Self::noted_colors(card);
                 noun.suffix(format!("that's none of {chosen}"));

@@ -88,6 +88,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
             | Filter::Attacking

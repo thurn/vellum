@@ -389,6 +389,7 @@ impl<L: Layout> Scene<'_, L> {
                     && self.shares_a_permanent_type(slot, *others)
                     || qualities.contains(&SharedQuality::ManaCouldProduce)
                         && self.shares_a_type_of_mana(slot, *others)
+                    || self.shares_departed_size(slot, qualities, *others)
                     || shares_one_of(self.s, self.t, slot, qualities, self.objects(*others))
             }
             Filter::SharesCreatureTypeWithObjects(others) => {
@@ -491,6 +492,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Colored
             | Filter::ColorNotedInDraft(_)
             | Filter::CreatureTypeNotedInDraft(_)
+            | Filter::CreatureTypeCountAtLeast(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController

@@ -352,6 +352,13 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             out.push(("creature types only".to_owned(), creature));
             out
         }
+        Amount::GenericInCost(which) => vec![
+            (
+                "that spell's mana value".to_owned(),
+                Amount::ManaValue(which),
+            ),
+            ("X alone".to_owned(), Amount::TriggeringX),
+        ],
         Amount::Devoured(which) => objects(which)
             .into_iter()
             .map(|(name, which)| (name, Amount::Devoured(which)))

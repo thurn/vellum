@@ -642,7 +642,8 @@ impl Scope<'_> {
             | Amount::DamageBySourceThisTurn(objects @ Objects::This)
             | Amount::TotalToxic(objects @ Objects::All { .. })
             // A target that has left is illegal, so its type line is always there to read.
-            | Amount::TypeWordCount(objects @ Objects::Target(_)) => self.objects(objects),
+            | Amount::TypeWordCount(objects @ (Objects::Target(_) | Objects::This))
+            | Amount::GenericInCost(objects @ Objects::TriggeredOn) => self.objects(objects),
             Amount::Power(objects)
             | Amount::Toughness(objects)
             | Amount::NotedLifeTotal(objects)
@@ -660,7 +661,10 @@ impl Scope<'_> {
                 both(self.kept(objects), self.objects(objects))
             }
             Amount::TypeWordCount(_) => Err(Malformed::NotYet(
-                "Amount::TypeWordCount of anything but a target",
+                "Amount::TypeWordCount of anything but a target and Objects::This",
+            )),
+            Amount::GenericInCost(_) => Err(Malformed::NotYet(
+                "Amount::GenericInCost of anything but Objects::TriggeredOn",
             )),
             Amount::TotalToxic(_) => Err(Malformed::NotYet(
                 "Amount::TotalToxic of anything but a permanent just chosen and Objects::All",

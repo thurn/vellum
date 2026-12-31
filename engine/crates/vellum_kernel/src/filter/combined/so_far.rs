@@ -46,6 +46,7 @@ pub(crate) fn passes_so_far<L: Layout>(
             so_far.colors.intersects(t.draft_notes(you, card).colors)
         }
         Filter::CreatureTypeNotedInDraft(card) => t.noted_draft_type(you, card, so_far.subtypes),
+        Filter::CreatureTypeCountAtLeast(n) => so_far.subtypes.has_creature_types(t.subtypes(), n),
         Filter::Multicolored => so_far.colors.is_multicolored(),
         Filter::ColorCount(n) => so_far.colors.0.count_ones() == u32::from(n),
         Filter::Historic => Filter::is_historic(so_far.types, so_far.supertypes, || {

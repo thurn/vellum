@@ -641,6 +641,7 @@ mod static_abilities;
 mod statics_elsewhere;
 mod station;
 mod stax;
+mod sticker_queries;
 mod stickers;
 mod strive;
 mod stun_targets;

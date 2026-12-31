@@ -17,6 +17,11 @@ impl Ctx {
         format!("the number of {colors} mana symbols in {costs}")
     }
 
+    /// "The amount of generic mana in that spell's mana cost".
+    pub(super) fn generic_mana(&mut self, objects: Objects) -> String {
+        format!("the amount of generic mana in {}", self.mana_costs(objects))
+    }
+
     /// One of those symbols, after "for each": "white mana symbol in its mana cost".
     pub(super) fn one_mana_symbol(&mut self, objects: Objects, colors: crate::Colors) -> String {
         let colors = list(&colors_in_pair_order(colors), "or");

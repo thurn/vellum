@@ -63,6 +63,7 @@ pub(super) fn passes<L: Layout>(
         Filter::ColorNotedInDraft(card) => d.colors.intersects(t.draft_notes(by.you, card).colors),
         // The types that layer 4 left it (see CR 613.1d), so a changeling has any noted one.
         Filter::CreatureTypeNotedInDraft(card) => t.noted_draft_type(by.you, card, d.subtypes),
+        Filter::CreatureTypeCountAtLeast(n) => d.subtypes.has_creature_types(t.subtypes(), n),
         Filter::SharesColorWithObjects(vellum_card::Objects::AttachedTo)
         | Filter::SharesCreatureTypeWithObjects(vellum_card::Objects::AttachedTo) => {
             shares_with_host(s, t, filter, d, by)
@@ -683,6 +684,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         // permanent's or the reader.
         Filter::SubtypeWord(_)
         | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::CreatureTypeCountAtLeast(_)
         | Filter::SharesCreatureTypeWithObjects(_)
         | Filter::SharesOneOf(..)
         | Filter::Chosen(

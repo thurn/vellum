@@ -201,8 +201,8 @@ fn protection_capabilities(protection: Protection) -> Capabilities {
         Protection::ColorWords(_) | Protection::ChosenColor => Capabilities::NONE,
         // The color of a source that has left is its last known one (see CR 608.2h).
         Protection::SourceChosenColor => Capability::ReadsChosen.bit(),
-        // The counters on a source that has left are its last known ones (see CR 608.2h).
-        Protection::From(filter) if filter.asks_for_counters() => {
+        // A source that has left is what it last was, such as its counters (see CR 608.2h).
+        Protection::From(filter) if filter.is_lost_by_leaving() => {
             Capability::ClassProtection.bit() | Capability::ReadsSourceStats.bit()
         }
         // Colorless has a bit beside those of the card types, read with them.

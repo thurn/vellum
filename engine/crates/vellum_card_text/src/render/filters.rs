@@ -206,6 +206,10 @@ impl Ctx {
                 let noted = Self::noted_type(card);
                 noun.suffix(format!("of {noted}"));
             }
+            Filter::CreatureTypeCountAtLeast(n) => {
+                let count = super::words::number(n);
+                noun.suffix(format!("with {count} or more creature types"));
+            }
             Filter::ColorNotedInDraft(card) => {
                 let chosen = Self::noted_colors(card);
                 noun.numbered_suffix(
@@ -306,6 +310,15 @@ impl Ctx {
                 let with = self.objects(*objects);
                 noun.suffix(format!(
                     "that could produce any type of mana {with} could produce"
+                ));
+            }
+            Filter::SharesOneOf(
+                [crate::SharedQuality::Power, crate::SharedQuality::Toughness],
+                objects,
+            ) => {
+                let with = self.same_name_as(*objects);
+                noun.suffix(format!(
+                    "with the same power and/or same toughness as {with}"
                 ));
             }
             Filter::SharesOneOf(qualities, objects) => {
