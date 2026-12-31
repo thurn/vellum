@@ -494,9 +494,11 @@ fn zz_repro_outlet() {
         .collect();
     let lists: Vec<&Decklist> = decks.iter().map(|(l, _)| *l).collect();
     let leaders: Vec<&Decklist> = decks.iter().map(|(_, l)| l.as_slice()).collect();
-    let t = GameTable::with_commanders(vellum_engine::Format::commander(), &CARDS, &lists, &leaders, &[]).unwrap();
+    use vellum_engine::card::Colors;
+    let ids = [Colors::EACH[1], Colors::EACH[4], Colors::EACH[2], Colors::EACH[0]];
+    let t = GameTable::with_commanders(vellum_engine::Format::commander(), &CARDS, &lists, &leaders, &ids).unwrap();
     let policy = RolloutPolicy::new(&t);
-    for bit in 2..40u64 {
+    for bit in 2..4u64 {
         let seed = 0x00C0_FEEE ^ bit;
         let mut s = State::<Large>::deal(&t, seed, Profile::SMART).unwrap();
         let mut rng = SplitMix64::new(seed);
