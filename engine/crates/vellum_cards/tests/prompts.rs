@@ -320,6 +320,19 @@ fn check_candidates<L: Layout>(table: &GameTable, state: &State<L>, d: &Decision
                 "candidate is not in the chooser's graveyard: {at}"
             );
         }
+        // Discarding cards as something enters: the question is about the entering object, and
+        // each offered card is in the chooser's hand.
+        (Shape::Pick, Part::Pick)
+            if d.prompt.purpose == Purpose::Discard
+                && d.about.count() == 1
+                && (offered(d) & d.about).is_empty() =>
+        {
+            let hand = state.zone(ZoneKey::Of(d.player, Zone::Hand));
+            assert!(
+                (offered(d) & !hand).is_empty(),
+                "candidate is not in the chooser's hand: {at}"
+            );
+        }
         // Cipher: `about` is the spell card being encoded, and each offered permanent is a
         // creature on the battlefield under the chooser's control.
         (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::EncodeCreature => {
