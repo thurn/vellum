@@ -33,3 +33,63 @@ pub static CARD: CardDef = Printed::CloudMidgarMercenary
             .only_if(&Condition::Is(Objects::This, Filter::Equipped)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Cloud doesn't double another creature's Skullclamp trigger")
+                .interaction(&[Card::LoxodonWarhammer, Card::Skullclamp, Card::Memnite])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::CloudMidgarMercenary,
+                        Card::LoxodonWarhammer,
+                        Card::Skullclamp,
+                        Card::Memnite,
+                        Card::Wastes,
+                        Card::Wastes,
+                        Card::Wastes,
+                        Card::Wastes,
+                    ],
+                )
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::activate(P0, Card::LoxodonWarhammer, 1),
+                    Action::choose(P0, DecisionKind::Target, Card::CloudMidgarMercenary),
+                    Action::activate(P0, Card::Skullclamp, 2),
+                    Action::choose(P0, DecisionKind::Target, Card::Memnite),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::CloudMidgarMercenary,
+                        token: false,
+                        power: 5,
+                        toughness: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::Memnite),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 2,
+                    }),
+                ]),
+        ];
+}

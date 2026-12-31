@@ -32,3 +32,47 @@ pub static CARD: CardDef = Printed::GarnetPrincessOfAlexandria
         },
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Garnet removes a lore counter from Summon: Choco/Mog as she attacks")
+                .interaction(&[Card::SummonChocoMog])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::GarnetPrincessOfAlexandria,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[Card::SummonChocoMog])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::SummonChocoMog),
+                    Action::choose(P0, DecisionKind::Attacker, Card::GarnetPrincessOfAlexandria),
+                    Action::choose(P0, DecisionKind::ChooseUpTo, Card::SummonChocoMog),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::SummonChocoMog,
+                        kind: CounterKind::Lore,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 16,
+                    }),
+                ]),
+        ];
+}

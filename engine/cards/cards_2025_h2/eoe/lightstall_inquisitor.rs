@@ -41,5 +41,42 @@ pub static CARD: CardDef = Printed::LightstallInquisitor
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Lightstall Inquisitor makes an opponent's Savannah enter tapped")
+                .interaction(&[Card::Savannah])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::Plains])
+                .hand(P0, &[Card::LightstallInquisitor])
+                .library(P0, &[Card::Island; 20])
+                .hand(P1, &[Card::Savannah])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::LightstallInquisitor),
+                    Action::PlayLand {
+                        player: P1,
+                        card: Card::Savannah,
+                    },
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: Card::Savannah,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P0,
+                        card: Card::Savannah,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P1,
+                        card: Card::Savannah,
+                        count: 1,
+                    }),
+                ]),
+        ];
 }

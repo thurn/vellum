@@ -44,6 +44,8 @@ pub(super) struct Game<'r, L: Layout> {
     /// The script index of the first assertion that failed.
     pub(super) first_failure: Option<usize>,
     pub(super) answers: Answers,
+    /// The engine gave up on the game.
+    stalled: bool,
     queues: [Vec<Item>; 4],
 }
 
@@ -94,6 +96,7 @@ impl<'r, L: Layout> Game<'r, L> {
             script: Vec::new(),
             failed: Vec::new(),
             first_failure: None,
+            stalled: false,
             answers,
             queues,
         })
@@ -129,6 +132,7 @@ impl<'r, L: Layout> Game<'r, L> {
         report.skipped_checks.sort_unstable();
         report.unused = self.answers.unused(self.record);
         report.plans = self.answers.plans;
+        report.stalled = self.stalled;
         report.failed = std::mem::take(&mut self.failed);
         let unmatched = self
             .queues
@@ -206,8 +210,13 @@ impl<'r, L: Layout> Game<'r, L> {
                 .position(Action::AdvanceTo { turn, step })
                 .map_err(Stop::Unplayable)?;
             self.answers.note_forced(self.record, &self.live);
-            let Step::Decide(d) = position else {
-                return Ok(());
+            let d = match position {
+                Step::Decide(d) => d,
+                Step::Over(vellum_engine::Outcome::Stalled(why)) => {
+                    self.stalled = true;
+                    return Err(Stop::Unplayable(format!("the engine gave up: {why:?}")));
+                }
+                Step::Over(_) => return Ok(()),
             };
             if d.kind == DecisionKind::Priority {
                 if self.priority(&d, end)? {

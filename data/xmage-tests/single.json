@@ -2159,13 +2159,37 @@
     "hash": "5564bc59c430",
     "passes": true
   },
+  "cards/single/dmc/JasmineBorealOfTheSevenTest.java::test_ReminderTextOnly_BlockedByCreatureWithAbilities_Illegal": {
+    "hash": "00cb8ab14d02",
+    "harness": "the test declares an illegal block to see it refused; Vellum does not offer it, so the block goes unused"
+  },
   "cards/single/dmc/JasmineBorealOfTheSevenTest.java::test_ReminderTextOnly_BlockedByCreatureWithNoAbilities_Legal": {
     "hash": "158c86603560",
     "passes": true
   },
+  "cards/single/dmc/JasmineBorealOfTheSevenTest.java::test_VanillaAttacker_BlockedByCreatureWithAbilities_Illegal": {
+    "hash": "914b4dd5bece",
+    "harness": "the test declares an illegal block to see it refused; Vellum does not offer it, so the block goes unused"
+  },
+  "cards/single/dmc/PrimevalSpawnTest.java::testFreeCast": {
+    "hash": "dc9b3cdb94ba",
+    "harness": "XMage asks a question that Vellum answers itself: only one way to cast is payable"
+  },
+  "cards/single/dmc/PrimevalSpawnTest.java::testReanimate": {
+    "hash": "46d571995ca6",
+    "scenario": [
+      "Zombify returning Primeval Spawn has it exiled instead"
+    ]
+  },
   "cards/single/dmc/PrimevalSpawnTest.java::testRegular": {
     "hash": "65f71f8235fa",
     "passes": true
+  },
+  "cards/single/dmc/PrimevalSpawnTest.java::testRegularReduced": {
+    "hash": "381a38b87bad",
+    "scenario": [
+      "Primeval Spawn cast at Helm of Awakening's discount still enters"
+    ]
   },
   "cards/single/dmc/RamsesAssassinLordTest.java::test_AttackingAssassinLeftBattlefield_DefenderLoses_Win": {
     "hash": "38b9c3b8cfa2",
@@ -2191,8 +2215,30 @@
     "hash": "1819beb87b52",
     "unsupported": "unsupported: call assertLostTheGame, call assertWonTheGame"
   },
+  "cards/single/dmc/ShanidSleepersScourgeTest.java::testShanidSleepersScourge": {
+    "hash": "46b8c5438055",
+    "scenario": [
+      "Shanid draws for both the legendary Academy Ruins and the legendary Mox Amber"
+    ]
+  },
+  "cards/single/dmc/ShanidSleepersScourgeTest.java::testShanidSleepersScourgeMenace": {
+    "hash": "667e8bc2bdff",
+    "scenario": [
+      "Shanid gives your other legendary creature menace and not an opponent's"
+    ]
+  },
   "cards/single/dmc/ShanidSleepersScourgeTest.java::testShanidSleepersScourgeNoTrigger": {
     "hash": "e6546b31defa",
+    "passes": true
+  },
+  "cards/single/dmc/TetsuoImperialChampionTest.java::test_attack_equipped_damage_mv1": {
+    "hash": "b5f68b09c142",
+    "scenario": [
+      "Tetsuo attacking equipped deals damage by the Equipment's mana value beside Brokers Initiate"
+    ]
+  },
+  "cards/single/dmc/TetsuoImperialChampionTest.java::test_attack_equipped_damage_mv3": {
+    "hash": "34c26cdd0961",
     "passes": true
   },
   "cards/single/dmc/TetsuoImperialChampionTest.java::test_attack_notrigger": {
@@ -2207,17 +2253,75 @@
     "hash": "d27a1cae77c4",
     "unsupported": "unanswered: TriggerOrder"
   },
+  "cards/single/dmc/VerrakWarpedSengirTest.java::test_CopyOnPayLife_DirectCost": {
+    "hash": "56c68f44d0a4",
+    "scenario": [
+      "Verrak copies Arguel's Blood Fast when its life payment is paid again"
+    ]
+  },
+  "cards/single/dmc/VerrakWarpedSengirTest.java::test_CopyOnPayLife_PaymentModification": {
+    "hash": "3470f438ee32",
+    "harness": "XMage asks a question that Vellum answers itself: the mana symbol can only be paid with life"
+  },
+  "cards/single/dmc/VerrakWarpedSengirTest.java::test_CopyOnPayLife_PhyrexianCost": {
+    "hash": "bceb38b4cb52",
+    "harness": "XMage asks a question that Vellum answers itself: the mana symbol can only be paid with life"
+  },
   "cards/single/dmc/VerrakWarpedSengirTest.java::test_CopyOnPayLife_VariableCost": {
     "hash": "b6686ca1b22d",
     "unsupported": "unsupported: custom card"
+  },
+  "cards/single/dmc/VerrakWarpedSengirTest.java::test_MustNotTriggerOnDiscardCost": {
+    "hash": "bcb95b1b994c",
+    "harness": "the player's library holds no Mountain to search for, as XMage's default library does"
+  },
+  "cards/single/dmc/ZaxaraTheExemplaryTest.java::DoesNotTriggerOfNonXSpells": {
+    "hash": "3e30a8f58097",
+    "scenario": [
+      "Zaxara makes no Hydra for Lightning Bolt"
+    ]
   },
   "cards/single/dmc/ZaxaraTheExemplaryTest.java::triggersOfXSpells": {
     "hash": "1227f11d74e7",
     "unsupported": "unknown card Hydra Token"
   },
+  "cards/single/dmu/BriarHydraTest.java::test_Domain_2": {
+    "hash": "eabcf7116eb3",
+    "scenario": [
+      "Briar Hydra's domain counts Bayou's two land types"
+    ]
+  },
   "cards/single/dmu/BriarHydraTest.java::test_NoDomain": {
     "hash": "99e523cfda6c",
     "passes": true
+  },
+  "cards/single/dmu/DanithaBenaliasHopeTest.java::testAuraFromGraveyard": {
+    "hash": "39d01f529e3c",
+    "scenario": [
+      "Danitha returns Nimbus Wings from the graveyard attached to her"
+    ]
+  },
+  "cards/single/dmu/DanithaBenaliasHopeTest.java::testAuraFromGraveyardButExiled": {
+    "hash": "15cbdf5d06e6",
+    "harness": "the engine passes for the caster while only their own creature spell is on the stack, so a wait for one resolution also lets the enters trigger resolve before Swords to Plowshares is cast"
+  },
+  "cards/single/dmu/DanithaBenaliasHopeTest.java::testEquipmentFromHand": {
+    "hash": "a73a63ef6874",
+    "scenario": [
+      "Danitha puts Gorgon Flail from hand onto the battlefield attached to her"
+    ]
+  },
+  "cards/single/dmu/DanithaBenaliasHopeTest.java::testEquipmentFromHandButExiled": {
+    "hash": "e0838870f649",
+    "harness": "the engine passes for the caster while only their own creature spell is on the stack, so a wait for one resolution also lets the enters trigger resolve before Swords to Plowshares is cast"
+  },
+  "cards/single/dmu/DanithaBenaliasHopeTest.java::testNothingToAttach": {
+    "hash": "ca1ad5ed3660",
+    "harness": "XMage asks a question that Vellum answers itself: XMage asks \"may you\" with nothing to choose"
+  },
+  "cards/single/dmu/KarnsSylexTest.java::allowsManaAbilities": {
+    "hash": "6d536a803154",
+    "harness": "XMage asks a question that Vellum answers itself: the order of the two effects as Thran Portal enters"
   },
   "cards/single/dmu/KarnsSylexTest.java::blockBolassCitadel": {
     "hash": "45a507141c65",
@@ -2227,6 +2331,10 @@
     "hash": "0ba0b4f14966",
     "passes": true
   },
+  "cards/single/dmu/KarnsSylexTest.java::blockedManaAbilitiesWithYasharn": {
+    "hash": "69c9b7f1b673",
+    "harness": "XMage asks a question that Vellum answers itself: the order of the two effects as Thran Portal enters"
+  },
   "cards/single/dmu/SerraParagonTest.java::testAetherworksMarvel": {
     "hash": "8d9f63fbbac4",
     "unsupported": "unsupported: helper method"
@@ -2235,9 +2343,21 @@
     "hash": "9cd0a389b73b",
     "unsupported": "unmatched_ability: {T}: Add {W}"
   },
+  "cards/single/dmu/SerraParagonTest.java::testLandGainsAbility": {
+    "hash": "39f2b9be6cb2",
+    "scenario": [
+      "Serra Paragon's land from the graveyard is exiled when Sinkhole destroys it"
+    ]
+  },
   "cards/single/dmu/SerraParagonTest.java::testLandPlayedOnce": {
     "hash": "0af5d8808649",
     "unsupported": "unsupported: branch"
+  },
+  "cards/single/dmu/SerraParagonTest.java::testNonlandGainsAbility": {
+    "hash": "badb5271f424",
+    "scenario": [
+      "Serra Paragon gives Mox Pearl cast from the graveyard its exile ability"
+    ]
   },
   "cards/single/dmu/SerraParagonTest.java::testNonlandPlayedOnce": {
     "hash": "a8dcfb05a1be",
@@ -2247,12 +2367,38 @@
     "hash": "4ec4acae7adc",
     "unsupported": "unanswered: Mode"
   },
+  "cards/single/dmu/ThranPortalTest.java::chromaticLanternCostInteraction": {
+    "hash": "9a9bde5f1450",
+    "harness": "XMage asks a question that Vellum answers itself: the order of the two effects as Thran Portal enters"
+  },
+  "cards/single/dmu/ThranPortalTest.java::dealsDamage": {
+    "hash": "271f1cf195a8",
+    "harness": "XMage asks a question that Vellum answers itself: the order of the two effects as Thran Portal enters"
+  },
+  "cards/single/dmu/ThranPortalTest.java::manascapeRefractorInteraction": {
+    "hash": "cc085400d85f",
+    "harness": "XMage asks a question that Vellum answers itself: the order of the two effects as Thran Portal enters"
+  },
+  "cards/single/dmu/ThranPortalTest.java::seenAsChoice": {
+    "hash": "d9984f92d0e2",
+    "harness": "XMage asks a question that Vellum answers itself: the order of the two effects as Thran Portal enters"
+  },
   "cards/single/dom/CorrosiveOozeTest.java::testBounceAttacking": {
     "hash": "39f12323f562",
     "passes": true
   },
   "cards/single/dom/CorrosiveOozeTest.java::testBounceBlocking": {
     "hash": "6804c7c1d80c",
+    "passes": true
+  },
+  "cards/single/dom/CorrosiveOozeTest.java::testEatAttacking": {
+    "hash": "b0c29c8e5b5f",
+    "scenario": [
+      "Corrosive Ooze destroys the Short Sword on the creature that blocks it"
+    ]
+  },
+  "cards/single/dom/CorrosiveOozeTest.java::testEatBlocking": {
+    "hash": "9477f375cd58",
     "passes": true
   },
   "cards/single/dom/CorrosiveOozeTest.java::testEatenAttacking": {
@@ -2283,6 +2429,36 @@
     "hash": "bf3578974ccd",
     "unsupported": "unknown card Merfolk Wizard Token"
   },
+  "cards/single/dom/SimpleDominariaCards.java::benalishMarshall": {
+    "hash": "cd4b1b6d5429",
+    "scenario": [
+      "Benalish Marshal pumps your creatures and not an opponent's Wood Elves"
+    ]
+  },
+  "cards/single/dom/SimpleDominariaCards.java::jhoiraCastHistoric": {
+    "hash": "e0db29c7b762",
+    "scenario": [
+      "Jhoira draws for an artifact spell, Ornithopter"
+    ]
+  },
+  "cards/single/dom/SimpleDominariaCards.java::jhoiraCastNonHistoric": {
+    "hash": "f2fc6d8e1aa2",
+    "scenario": [
+      "Jhoira draws nothing for Giant Growth"
+    ]
+  },
+  "cards/single/dom/SimpleDominariaCards.java::testCharge": {
+    "hash": "26c064ce4ec8",
+    "scenario": [
+      "Charge pumps only your own creatures, not an opponent's Wood Elves"
+    ]
+  },
+  "cards/single/dom/SimpleDominariaCards.java::testKnightOfGraceAnyPlayerControls": {
+    "hash": "28eb23f735cc",
+    "scenario": [
+      "Knight of Grace gets +1/+0 from an opponent's black Royal Assassin"
+    ]
+  },
   "cards/single/dom/SimpleDominariaCards.java::testKnightOfGraceBlackAbility": {
     "hash": "cb29bc24c181",
     "passes": true
@@ -2311,6 +2487,12 @@
     "hash": "dc5ce20f8c48",
     "unsupported": "the printed scenario does not replay: cards/single/dsc/PollutedCisternDimOublietteTest.java::test_CardsMilled_LoseLifeForEachCardType: action 2: casting Polluted Cistern // Dim Oubliette (face 0, costs 0b0) is not offered: player 0 Priority (priority) in turn 1 Upkeep, among [Pass]"
   },
+  "cards/single/dsc/PollutedCisternDimOublietteTest.java::test_EachPlayerMills_OnlyYourCardsCount": {
+    "hash": "f424d12a7c23",
+    "scenario": [
+      "Polluted Cistern doesn't count the Ornithopters Unseal the Necropolis mills from an opponent"
+    ]
+  },
   "cards/single/dsc/PollutedCisternDimOublietteTest.java::test_OpponentCardsMilled_NoTrigger": {
     "hash": "6a37a7e23261",
     "unsupported": "the printed scenario does not replay: cards/single/dsc/PollutedCisternDimOublietteTest.java::test_OpponentCardsMilled_NoTrigger: action 2: casting Polluted Cistern // Dim Oubliette (face 0, costs 0b0) is not offered: player 0 Priority (priority) in turn 1 Upkeep, among [Pass]"
@@ -2331,6 +2513,12 @@
     "hash": "07524bec8631",
     "unsupported": "unknown card Glimmer Token"
   },
+  "cards/single/dsk/TheJollyBalloonManTest.java::test_CopyMainSideAbilitiesOnly": {
+    "hash": "21860b797756",
+    "scenario": [
+      "The Jolly Balloon Man makes a copy of Witch Enchanter"
+    ]
+  },
   "cards/single/dsk/UnableToScreamTest.java::becomesEffectTest": {
     "hash": "0ee3309f9225",
     "unsupported": "unsupported: lambda"
@@ -2343,9 +2531,35 @@
     "hash": "b9e215bf4119",
     "unsupported": "permanent_count with no card"
   },
+  "cards/single/dsk/ValgavothTerrorEaterTest.java::testAfterLegerdemainOthersA": {
+    "hash": "3eb9e6732eb0",
+    "passes": true
+  },
+  "cards/single/dsk/ValgavothTerrorEaterTest.java::testAfterLegerdemainOthersB": {
+    "hash": "29e84163cb95",
+    "scenario": [
+      "Valgavoth exiles by controller after Legerdemain trades creatures"
+    ]
+  },
+  "cards/single/dsk/ValgavothTerrorEaterTest.java::testAfterLegerdemainOthersDonate": {
+    "hash": "c79617a326d1",
+    "scenario": [
+      "a donated Valgavoth changes what it exiles after Legerdemain"
+    ]
+  },
   "cards/single/dsk/ValgavothTerrorEaterTest.java::testCastMDFC": {
     "hash": "7dbf275e7260",
     "unsupported": "unknown card Akoum Warrior // Akoum Teeth"
+  },
+  "cards/single/dsk/ValgavothTerrorEaterTest.java::testCastTimingAndSplitCard": {
+    "hash": "f1ee4d8376de",
+    "harness": "XMage asks a question that Vellum answers itself: the division of damage with one target"
+  },
+  "cards/single/dsk/ValgavothTerrorEaterTest.java::testMillOpponent": {
+    "hash": "eb93461962fe",
+    "scenario": [
+      "Valgavoth exiles the cards an opponent mills with Tome Scour"
+    ]
   },
   "cards/single/dsk/ValgavothTerrorEaterTest.java::testMillSelf": {
     "hash": "d6c99d4f018b",
@@ -2359,9 +2573,33 @@
     "hash": "e3b10654136c",
     "passes": true
   },
+  "cards/single/dsk/ValgavothTerrorEaterTest.java::testWardAndBlink": {
+    "hash": "3816103d3363",
+    "scenario": [
+      "Cards Valgavoth's ward exiled stop being castable when Cloudshift blinks it"
+    ]
+  },
+  "cards/single/dst/AgelessEntityTest.java::test_Lifelink": {
+    "hash": "40d376ee327f",
+    "scenario": [
+      "Child of Night's lifelink puts counters on Ageless Entity"
+    ]
+  },
+  "cards/single/dst/AgelessEntityTest.java::test_Simple": {
+    "hash": "0b1e22e8df5b",
+    "scenario": [
+      "Dosan's Oldest Chant's life puts six counters on Ageless Entity"
+    ]
+  },
   "cards/single/dst/DemonsHornTest.java::testSpellWithBlackManaOnlyInTriggeredOptionalCost": {
     "hash": "f6dd41d7088a",
     "passes": true
+  },
+  "cards/single/dst/DemonsHornTest.java::testWithBlackSpell": {
+    "hash": "71245cb1e9ee",
+    "scenario": [
+      "Demon's Horn triggers for an opponent's black Abyssal Gatekeeper"
+    ]
   },
   "cards/single/dst/EchoingTruthTest.java::testReturnTokens": {
     "hash": "d5eed0e5654b",
@@ -2370,6 +2608,12 @@
   "cards/single/dtk/LivingLoreTest.java::testCastSpell": {
     "hash": "0f46f05819e5",
     "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/dtk/LivingLoreTest.java::testCountersAdded": {
+    "hash": "1c1ecccd01b8",
+    "scenario": [
+      "Living Lore exiling Natural Connection gets its mana value as power and toughness"
+    ]
   },
   "cards/single/dtk/QarsiDeceiverTest.java::testCostReduction": {
     "hash": "cf9179efb580",
@@ -2382,6 +2626,10 @@
   "cards/single/ecc/WickersmithsToolsTest.java::testScarecrowTokensEnterTapped": {
     "hash": "6020276c5967",
     "unsupported": "unsupported: call addCounters"
+  },
+  "cards/single/ecl/DawnhandDissidentTest.java::testBasic": {
+    "hash": "655310347d63",
+    "harness": "XMage asks a question that Vellum answers itself: how many counters to remove from each creature"
   },
   "cards/single/ecl/DoseOfDawnglowTest.java::test_BlightOutsideMainPhase": {
     "hash": "0b152a1f43f0",
@@ -2415,6 +2663,10 @@
     "hash": "8ba2400f4cb8",
     "passes": true
   },
+  "cards/single/ecl/TasterOfWaresTest.java::testBasic": {
+    "hash": "ce9f644c4a98",
+    "harness": "XMage asks a question that Vellum answers itself: which cards to reveal when all of them are revealed"
+  },
   "cards/single/eld/BarteredCowTest.java::testDiesTrigger": {
     "hash": "336deb7478bb",
     "unsupported": "unknown card Food Token"
@@ -2443,6 +2695,26 @@
     "hash": "11baa97071b4",
     "unsupported": "unanswered: which way to cast Once Upon a Time"
   },
+  "cards/single/eld/RobberOfTheRichTest.java::testRobber": {
+    "hash": "65cdb1b52afe",
+    "scenario": [
+      "Robber of the Rich lets you cast Whitesun's Passage from an opponent's library after attacking"
+    ]
+  },
+  "cards/single/eld/RobberOfTheRichTest.java::testRobberWithOtherRogue": {
+    "hash": "66094529f0f3",
+    "harness": "the test empties only the opponent's library, but the player keeps both as the test listed them, so the attacker's deck runs out on turn 3"
+  },
+  "cards/single/eld/SyrGwynHeroOfAshvaleTest.java::equipKnightTest": {
+    "hash": "91d83479a1ef",
+    "passes": true
+  },
+  "cards/single/eld/SyrGwynHeroOfAshvaleTest.java::equipKnightTestInstantSpeed": {
+    "hash": "24ad8ab8d2d8",
+    "scenario": [
+      "Leonin Shikari lets Syr Gwyn equip Behemoth Sledge at instant speed"
+    ]
+  },
   "cards/single/eld/SyrKonradTheGrimTest.java::leavesOwnGraveyardTriggerTest": {
     "hash": "c5b2a24bfa43",
     "unsupported": "unsupported: call after execute, second execute"
@@ -2467,6 +2739,16 @@
     "hash": "659dca3df0d8",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/single/emn/EmrakulThePromisedEndTest.java::test_CostReduction_FromHand": {
+    "hash": "f31d364c65f0",
+    "passes": true
+  },
+  "cards/single/emn/EmrakulThePromisedEndTest.java::test_CostReduction_FromLibrary": {
+    "hash": "a6a98b6547bc",
+    "scenario": [
+      "Emrakul cast from the top of the library with Vivien costs less for the graveyard's types"
+    ]
+  },
   "cards/single/emn/EmrakulThePromisedEndTest.java::test_ExtraTurn_Turn2": {
     "hash": "a529f8ee1b4f",
     "unsupported": "unsupported: call assertActivePlayer"
@@ -2487,6 +2769,18 @@
     "hash": "0d270ce021ca",
     "unsupported": "the game never stops at turn 2 Untap"
   },
+  "cards/single/emn/NephaliaAcademyTest.java::testShouldNotApplyToOwnDiscardSpell": {
+    "hash": "f83ca262b053",
+    "scenario": [
+      "Nephalia Academy does nothing for your own discard with Sift"
+    ]
+  },
+  "cards/single/emn/PermeatingMassTest.java::damagedCreatureWithVaryingPTbecomesCopyOfPermeatingMass": {
+    "hash": "95595454c99c",
+    "scenario": [
+      "Permeating Mass turns a damaged Dungrove Elder into a copy of itself"
+    ]
+  },
   "cards/single/emn/PermeatingMassTest.java::testWhenDiesInCombatMakesCopyStill": {
     "hash": "29b9319075cb",
     "passes": true
@@ -2499,21 +2793,59 @@
     "hash": "055279052030",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
   },
+  "cards/single/emn/SpellQuellerTest.java::testAttemptExileSpellCMCFive": {
+    "hash": "1d6e25567d6f",
+    "scenario": [
+      "Spell Queller can't exile Battle Sliver of mana value five"
+    ]
+  },
   "cards/single/emn/SpellQuellerTest.java::testExileSpellAndDiesAllowsFreeCast": {
     "hash": "f4d0f53cffb1",
     "unsupported": "unanswered: CastOffer"
   },
+  "cards/single/emn/SpellQuellerTest.java::testExileSpellCMCFour": {
+    "hash": "f56b85c2bb40",
+    "scenario": [
+      "Spell Queller exiles Languish of mana value four"
+    ]
+  },
+  "cards/single/emn/SpellQuellerTest.java::testExiledSpellProcessedThenQuellerDies": {
+    "hash": "97c5dd2101f0",
+    "harness": "XMage asks a question that Vellum answers itself: the only card in exile"
+  },
+  "cards/single/emn/TamiyoFieldResearcherTest.java::testDrawEffectGetsRemoved": {
+    "hash": "24792be2814b",
+    "harness": "XMage asks a question that Vellum answers itself: the order of two copies of one trigger"
+  },
   "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstAbilityTargetOpponentCreature": {
     "hash": "4aae9e550d11",
+    "passes": true
+  },
+  "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstAbilityTargetOpponentCreatures": {
+    "hash": "e8eb9e0a9c48",
+    "harness": "XMage asks a question that Vellum answers itself: the order of two copies of one trigger"
+  },
+  "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstEffectAttackAndBlock": {
+    "hash": "cff4e54d6c1a",
     "passes": true
   },
   "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstEffectOnGideon": {
     "hash": "c772968ff80c",
     "unsupported": "unknown card Knight Ally Token"
   },
+  "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstEffectOnlyPersistsUntilYourNextTurn": {
+    "hash": "0ef257d79e78",
+    "scenario": [
+      "Tamiyo's combat draw still ends at your next turn after Hero's Downfall kills her"
+    ]
+  },
   "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstEffectSimpleCreatureAttacks": {
     "hash": "9230735ad27a",
     "passes": true
+  },
+  "cards/single/emn/TamiyoFieldResearcherTest.java::testFieldResearcherFirstEffectSimpleCreaturesAttacks": {
+    "hash": "cc53792ccf1e",
+    "harness": "XMage asks a question that Vellum answers itself: the order of two copies of one trigger"
   },
   "cards/single/emn/TreeOfPerditionTest.java::testTreeOfPerditionBouncedAndReplayed": {
     "hash": "933bf99027b9",
@@ -2551,6 +2883,12 @@
     "hash": "3dd6821f41ed",
     "unsupported": "unknown card Afflicted Deserter with Warp"
   },
+  "cards/single/eoe/CryoshatterTest.java::test_damage": {
+    "hash": "a2a509ce7c83",
+    "scenario": [
+      "Cryoshatter destroys its creature when Shock damages it"
+    ]
+  },
   "cards/single/eoe/CryoshatterTest.java::test_tapped": {
     "hash": "28d607878191",
     "passes": true
@@ -2583,9 +2921,31 @@
     "hash": "9dfa1638653c",
     "unsupported": "unknown card Lander Token"
   },
+  "cards/single/eoe/LightstallInquisitorTest.java::test_Land": {
+    "hash": "6093d5126c8f",
+    "scenario": [
+      "Lightstall Inquisitor makes an opponent's Savannah enter tapped"
+    ]
+  },
   "cards/single/eoe/LightstallInquisitorTest.java::test_NonLand": {
     "hash": "7b1b6967ffc9",
     "passes": true
+  },
+  "cards/single/eoe/PainForAllTest.java::test_CreatureDiesFromTheDamage": {
+    "hash": "2548fa3a7d4a",
+    "passes": true
+  },
+  "cards/single/eoe/PainForAllTest.java::test_CreatureSurvivesTheDamage": {
+    "hash": "33ec3ad50291",
+    "scenario": [
+      "Pain for All's creature survives Shock and deals that damage to the opponent"
+    ]
+  },
+  "cards/single/eoe/SamiWildcatCaptainTest.java::test_Simple": {
+    "hash": "2ae127d72225",
+    "scenario": [
+      "Sami, Wildcat Captain lets artifacts help pay for Fearless Halberdier"
+    ]
   },
   "cards/single/eoe/SeedshipImpactTest.java::test_Lander": {
     "hash": "d7e9442bfac0",
@@ -2614,6 +2974,22 @@
   "cards/single/eoe/SyrVondamSunstarExemplarTest.java::test_Trigger_Self_Exile": {
     "hash": "2a6c5a29e920",
     "unsupported": "unsupported: call addCounters, custom card"
+  },
+  "cards/single/eoe/TerritorialBruntarTest.java::test_Simple": {
+    "hash": "452ea75f1002",
+    "scenario": [
+      "Territorial Bruntar finds Lightning Bolt past the lands on landfall"
+    ]
+  },
+  "cards/single/eve/DreamFractureTest.java::testSpellOpponent": {
+    "hash": "a9dfcbf7b36c",
+    "scenario": [
+      "Countering an opponent's Shock with Dream Fracture draws a card for each player's Lorescale Coatl"
+    ]
+  },
+  "cards/single/eve/DreamFractureTest.java::testSpellOwn": {
+    "hash": "4f62eb62d857",
+    "harness": "XMage asks a question that Vellum answers itself: the order of two copies of one trigger"
   },
   "cards/single/eve/HotheadedGiantTest.java::testNoSpell": {
     "hash": "c887d608c43b",
@@ -2663,9 +3039,53 @@
     "hash": "b666b7d317c6",
     "unsupported": "unsupported: unresolved value"
   },
+  "cards/single/fdn/RiteOfPassageTest.java::addCounterNonLethal": {
+    "hash": "54ae6ad0a5fe",
+    "scenario": [
+      "Rite of Passage puts a counter on a creature Shock damaged"
+    ]
+  },
+  "cards/single/fdn/RiteOfPassageTest.java::addCounterNonLethalOppControlsVorinclex": {
+    "hash": "59046e9d554a",
+    "scenario": [
+      "Vorinclex halves Rite of Passage's single counter to none"
+    ]
+  },
+  "cards/single/fic/EdgarMasterMachinistTest.java::test_adventure": {
+    "hash": "71cfa6c8f493",
+    "scenario": [
+      "Edgar casts Horn of Valhalla from the graveyard as the artifact"
+    ]
+  },
   "cards/single/fic/EdgarMasterMachinistTest.java::test_blink": {
     "hash": "c66af9111099",
     "unsupported": "unsupported: call checkPermanentTapped"
+  },
+  "cards/single/fic/EdgarMasterMachinistTest.java::test_cast_from_yard": {
+    "hash": "413e2bb98280",
+    "passes": true
+  },
+  "cards/single/fic/EdgarMasterMachinistTest.java::test_cast_limits": {
+    "hash": "3736fecb9556",
+    "scenario": [
+      "Edgar allows one artifact from your graveyard each turn, on your turn only"
+    ]
+  },
+  "cards/single/fic/EdgarMasterMachinistTest.java::test_mdfc": {
+    "hash": "635eb2464104",
+    "harness": "the player asks about casting by card name, so it cannot tell the back face Sword of the Realms from Halvar; casting the Sword itself works"
+  },
+  "cards/single/fic/EdgarMasterMachinistTest.java::test_remand_recast": {
+    "hash": "e87ffd6cbd63",
+    "scenario": [
+      "a Golgari Signet Edgar cast and Remand returned is cast again from hand untapped"
+    ]
+  },
+  "cards/single/fic/EdgarMasterMachinistTest.java::test_tapped_effect_wait_for_cleanup": {
+    "hash": "b4610ea31521",
+    "scenario": [
+      "Edgar's Golgari Signet cast from the graveyard enters tapped"
+    ]
   },
   "cards/single/fic/FandanielTelophoroiAscianTest.java::testNoSacrifice": {
     "hash": "016c3b5eda21",
@@ -2679,6 +3099,12 @@
     "hash": "badd3cf13742",
     "unsupported": "unsupported: call assertTokenCount"
   },
+  "cards/single/fic/LifestreamsBlessingTest.java::testFlashIn22": {
+    "hash": "e969f9611b09",
+    "scenario": [
+      "Lifestream's Blessing counts the greatest power before Ashcoat Bear arrives"
+    ]
+  },
   "cards/single/fic/LifestreamsBlessingTest.java::testForetell": {
     "hash": "de12b9f9fa2f",
     "unsupported": "unmatched_ability: For"
@@ -2686,6 +3112,12 @@
   "cards/single/fic/LifestreamsBlessingTest.java::testRegular": {
     "hash": "2a4386f908a9",
     "passes": true
+  },
+  "cards/single/fic/LifestreamsBlessingTest.java::testTwincast": {
+    "hash": "fe76a4f7c74b",
+    "scenario": [
+      "Twincast's copy of Lifestream's Blessing draws nothing, since it was never cast"
+    ]
   },
   "cards/single/fic/LockeTreasureHunterTest.java::testCastAll": {
     "hash": "a2d2567aad8d",
@@ -2699,6 +3131,14 @@
     "hash": "a4f10beda67d",
     "unsupported": "unsupported: call Assert.assertEquals"
   },
+  "cards/single/fic/SummonEsperValigarmandaTest.java::test_SimplePlay": {
+    "hash": "76177104c579",
+    "harness": "XMage asks a question that Vellum answers itself: whether to cast, which Vellum asks together with which card"
+  },
+  "cards/single/fic/SummonIxionTest.java::test_SimplePlay": {
+    "hash": "e7fc6469c1ca",
+    "harness": "the skip that ends one turn's choice of targets is left over and taken as no targets for the next chapter"
+  },
   "cards/single/fic/UriangerAugureltTest.java::uriangerAugureltTest": {
     "hash": "95ba4e4e1dbb",
     "unsupported": "unsupported: local variable, custom card"
@@ -2711,6 +3151,20 @@
     "hash": "8e0449d10c7c",
     "unsupported": "unsupported: local variable, call Assert.assertEquals"
   },
+  "cards/single/fin/CloudMidgarMercenaryTest.java::test_EquipmentCombatDamageTrigger_TriggersAdditionalTime": {
+    "hash": "6bceb66e2b04",
+    "harness": "XMage asks a question that Vellum answers itself: the order of two copies of one trigger"
+  },
+  "cards/single/fin/CloudMidgarMercenaryTest.java::test_EquipmentDiesTrigger_OtherCreature_TriggersOnce": {
+    "hash": "823eb0751204",
+    "scenario": [
+      "Cloud doesn't double another creature's Skullclamp trigger"
+    ]
+  },
+  "cards/single/fin/CloudMidgarMercenaryTest.java::test_EquipmentDiesTrigger_TriggersAdditionalTime": {
+    "hash": "20cd84c1af63",
+    "harness": "XMage asks a question that Vellum answers itself: the order of two copies of one trigger"
+  },
   "cards/single/fin/EdgarKingOfFigaroTest.java::testSwindlerThenTraprunner": {
     "hash": "3d789627d42d",
     "unsupported": "unsupported: call setFlipCoinResult"
@@ -2719,12 +3173,28 @@
     "hash": "ee1b76a5ff84",
     "unsupported": "unsupported: call setFlipCoinResult"
   },
+  "cards/single/fin/EdgarKingOfFigaroTest.java::testTwoHeadedGiant": {
+    "hash": "6976f988c4b1",
+    "scenario": [
+      "Edgar, King of Figaro wins both of Two-Headed Giant's coin flips"
+    ]
+  },
   "cards/single/fin/EsperOriginsTest.java::testTransform": {
     "hash": "6bc9dad033f5",
     "unsupported": "unmatched_ability: Flashback"
   },
   "cards/single/fin/GarnetPrincessOfAlexandriaTest.java::test_Targets_0": {
     "hash": "18bfb4d2ed43",
+    "passes": true
+  },
+  "cards/single/fin/GarnetPrincessOfAlexandriaTest.java::test_Targets_1": {
+    "hash": "4bcdb9375c70",
+    "scenario": [
+      "Garnet removes a lore counter from Summon: Choco/Mog as she attacks"
+    ]
+  },
+  "cards/single/fin/GarnetPrincessOfAlexandriaTest.java::test_Targets_2": {
+    "hash": "eaaa1ddb395b",
     "passes": true
   },
   "cards/single/fin/SeiferAlmasyTest.java::testDoubleStrike": {
@@ -2759,6 +3229,10 @@
     "hash": "07c4344aa068",
     "unsupported": "unknown card Bird Token"
   },
+  "cards/single/fin/ViviOrnitierTest.java::test_2Power": {
+    "hash": "526abc8b41c1",
+    "harness": "XMage asks a question that Vellum answers itself: how to divide the mana, which Vellum pays with directly"
+  },
   "cards/single/fin/ViviOrnitierTest.java::test_NoPower": {
     "hash": "ba1c146d342b",
     "passes": true
@@ -2766,6 +3240,22 @@
   "cards/single/fin/ZackFairTest.java::test_NoEquip": {
     "hash": "b04cae1095b4",
     "passes": true
+  },
+  "cards/single/fin/ZackFairTest.java::test_OneEquip": {
+    "hash": "eff41dca183d",
+    "passes": true
+  },
+  "cards/single/fin/ZackFairTest.java::test_OtherCountersToo": {
+    "hash": "d9a2538cfc48",
+    "scenario": [
+      "Zack Fair moves Splendor Mare's lifelink counter along with his own"
+    ]
+  },
+  "cards/single/fin/ZackFairTest.java::test_TwoEquip": {
+    "hash": "f7b8b947c088",
+    "scenario": [
+      "Zack Fair moves one Equipment and his counters to the creature he protects"
+    ]
   },
   "cards/single/fra/MasterOfBarbsTest.java::testBoostExpiresAtEndOfTurn": {
     "hash": "079a6163fd22",

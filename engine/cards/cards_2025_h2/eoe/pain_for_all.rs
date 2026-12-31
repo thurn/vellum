@@ -51,5 +51,44 @@ pub static CARD: CardDef = Printed::PainForAll
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Pain for All's creature survives Shock and deals that damage to the opponent",
+    )
+    .interaction(&[Card::HillGiant, Card::Shock])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            Card::HillGiant,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+        ],
+    )
+    .hand(P0, &[Card::PainForAll, Card::Shock])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::PainForAll),
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+        Action::pass(P0),
+        Action::cast(P0, Card::Shock),
+        Action::choose(P0, DecisionKind::Target, Card::HillGiant),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::HillGiant,
+            count: 1,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 18,
+        }),
+    ])];
 }

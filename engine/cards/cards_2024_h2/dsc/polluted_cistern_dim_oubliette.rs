@@ -47,3 +47,53 @@ pub static CARD: CardDef = room(&doors(
         ]))]),
     ),
 ));
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Polluted Cistern doesn't count the Ornithopters Unseal the Necropolis mills from an opponent",
+    )
+    .interaction(&[Card::UnsealTheNecropolis])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+        ],
+    )
+    .hand(
+        P0,
+        &[Card::PollutedCisternDimOubliette, Card::UnsealTheNecropolis],
+    )
+    .library(P0, &[Card::Forest, Card::Forest, Card::Forest])
+    .library(
+        P1,
+        &[Card::Ornithopter, Card::Ornithopter, Card::Ornithopter],
+    )
+    .actions(&[
+        Action::cast(P0, Card::PollutedCisternDimOubliette),
+        Action::pass(P0),
+        Action::cast(P0, Card::UnsealTheNecropolis),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some(Card::Ornithopter),
+            count: 3,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 19,
+        }),
+    ])];
+}

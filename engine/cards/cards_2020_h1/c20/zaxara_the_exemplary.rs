@@ -38,6 +38,29 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Zaxara makes no Hydra for Lightning Bolt")
+            .interaction(&[Card::LightningBolt])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::ZaxaraTheExemplary])
+            .hand(P0, &[Card::LightningBolt])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::LightningBolt),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::assert(Assertion::Stack { count: 1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Stack { count: 0 }),
+            ]),
         Scenario::new("The Hydra gets as many counters as the X of the spell")
             .interaction(&[Card::EndlessOne])
             .battlefield(P0, &[Card::ZaxaraTheExemplary, Card::Forest, Card::Forest])

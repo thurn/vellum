@@ -22,6 +22,31 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Jhoira draws nothing for Giant Growth")
+            .interaction(&[Card::JhoiraWeatherlightCaptain])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::JhoiraWeatherlightCaptain, Card::Forest, Card::Forest],
+            )
+            .hand(P0, &[Card::GiantGrowth])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::GiantGrowth),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 0,
+                }),
+            ]),
         // The bonus lasts through the turn it was cast and is gone in the
         // next turn, so neither an indefinite nor a longer duration fits.
         Scenario::new("Giant Growth's bonus ends with the turn")

@@ -38,5 +38,24 @@ pub static CARD: CardDef = Printed::RobberOfTheRich
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new("Robber of the Rich lets you cast Whitesun's Passage from an opponent's library after attacking")
+.interaction(&[Card::WhitesunsPassage])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::Mountain, Card::Mountain, Card::RobberOfTheRich])
+    .hand(P1, &[Card::Mountain, Card::Mountain, Card::Mountain])
+    .library(P1, &[Card::WhitesunsPassage])
+    .actions(&[
+        Action::choose(P0, DecisionKind::Attacker, Card::RobberOfTheRich),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::cast(P0, Card::WhitesunsPassage),
+        Action::AdvanceTo { turn: 1, step: TurnStep::End },
+        Action::assert(Assertion::Life { player: P0, life: 25 }),
+        Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some(Card::WhitesunsPassage), count: 1 }),
+    ]),
+];
 }

@@ -276,6 +276,9 @@ pub struct Report {
     /// How many candidates the first payment with several had, or 0.
     #[serde(skip)]
     plans: usize,
+    /// The engine gave up on the game.
+    #[serde(skip)]
+    stalled: bool,
 }
 
 impl Report {
@@ -293,6 +296,7 @@ impl Report {
             load_bearing: Vec::new(),
             new_pair: false,
             plans: 0,
+            stalled: false,
         }
     }
 }
@@ -329,7 +333,13 @@ fn run(cards: &'static CardTable, record: &Record, plan: usize) -> Report {
     if record.commander || record.seats > 2 {
         run_in::<Large>(cards, record, plan)
     } else {
-        run_in::<Small>(cards, record, plan)
+        let small = run_in::<Small>(cards, record, plan);
+        // What `Small` cannot hold, such as the life paid to activate an ability, ends its game.
+        if small.stalled {
+            run_in::<Large>(cards, record, plan)
+        } else {
+            small
+        }
     }
 }
 

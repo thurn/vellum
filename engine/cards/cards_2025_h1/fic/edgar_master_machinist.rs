@@ -51,6 +51,266 @@ pub mod scenarios {
         .library(P1, &[Card::Island; 4]);
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Edgar's Golgari Signet cast from the graveyard enters tapped")
+            .interaction(&[Card::LightningBolt, Card::GolgariSignet])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::EdgarMasterMachinist,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::LightningBolt])
+            .graveyard(P0, &[Card::GolgariSignet])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::GolgariSignet),
+                Action::cast(P0, Card::LightningBolt),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::GolgariSignet,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::Mountain,
+                    count: 3,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::Mountain,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::GolgariSignet,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::GolgariSignet,
+                    count: 0,
+                }),
+            ]),
+        Scenario::new("Edgar allows one artifact from your graveyard each turn, on your turn only")
+            .interaction(&[Card::GolgariSignet, Card::OrzhovSignet, Card::BearTrap])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::EdgarMasterMachinist,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .graveyard(P0, &[Card::GolgariSignet, Card::BearTrap])
+            .library(P0, &[Card::Island; 20])
+            .graveyard(P1, &[Card::OrzhovSignet])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Card::OrzhovSignet,
+                    available: false,
+                }),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Card::GolgariSignet,
+                    available: true,
+                }),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Card::BearTrap,
+                    available: true,
+                }),
+                Action::cast(P0, Card::GolgariSignet),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Card::BearTrap,
+                    available: false,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::CastAvailable {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Card::OrzhovSignet,
+                    available: false,
+                }),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::cast(P0, Card::BearTrap),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::GolgariSignet,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::BearTrap,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::BearTrap,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::BearTrap,
+                    count: 0,
+                }),
+            ]),
+        Scenario::new(
+            "a Golgari Signet Edgar cast and Remand returned is cast again from hand untapped",
+        )
+        .interaction(&[Card::GolgariSignet, Card::EliteVanguard, Card::Remand])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(
+            P0,
+            &[
+                Card::EdgarMasterMachinist,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+            ],
+        )
+        .graveyard(P0, &[Card::GolgariSignet, Card::EliteVanguard])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(P1, &[Card::Island, Card::Island])
+        .hand(P1, &[Card::Remand])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P0, Card::GolgariSignet),
+            Action::cast(P1, Card::Remand),
+            Action::cast(P0, Card::GolgariSignet),
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::GolgariSignet,
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::Remand),
+                count: 1,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P0,
+                card: Card::Plains,
+                count: 4,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P1,
+                card: Card::Plains,
+                count: 0,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P0,
+                card: Card::GolgariSignet,
+                count: 0,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P1,
+                card: Card::GolgariSignet,
+                count: 0,
+            }),
+        ]),
+        Scenario::new("Edgar casts Horn of Valhalla from the graveyard as the artifact")
+            .interaction(&[Card::HornOfValhalla])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::EdgarMasterMachinist,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .graveyard(P0, &[Card::HornOfValhalla])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Card::HornOfValhalla,
+                    available: true,
+                }),
+                Action::cast(P0, Card::HornOfValhalla),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::HornOfValhalla,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::Plains,
+                    count: 2,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::Plains,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::HornOfValhalla,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::HornOfValhalla,
+                    count: 0,
+                }),
+            ]),
         BASE.titled("an artifact cast from the graveyard enters tapped, once a turn")
             .battlefield(P0, &[EDGAR])
             .hand(P0, &[OTHER])

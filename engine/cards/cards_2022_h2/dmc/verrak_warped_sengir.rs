@@ -31,3 +31,54 @@ pub static CARD: CardDef = Printed::VerrakWarpedSengir
             if_then(if_you_do(), &copy_spell(Objects::TriggeredOn)),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Verrak copies Arguel's Blood Fast when its life payment is paid again")
+                .interaction(&[Card::ArguelsBloodFast])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::VerrakWarpedSengir,
+                        Card::ArguelsBloodFast,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 0,
+                    }),
+                    Action::activate(P0, Card::ArguelsBloodFast, 0),
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 2,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 16,
+                    }),
+                ]),
+        ];
+}

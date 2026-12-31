@@ -39,3 +39,58 @@ pub static CARD: CardDef = Printed::EmrakulThePromisedEnd
         Ability::static_ability(&PROTECTION),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Emrakul cast from the top of the library with Vivien costs less for the graveyard's types",
+    )
+    .interaction(&[
+        Card::VivienMonstersAdvocate,
+        Card::BalduvianBears,
+        Card::LightningBolt,
+    ])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::VivienMonstersAdvocate,
+        ],
+    )
+    .graveyard(P0, &[Card::BalduvianBears, Card::LightningBolt])
+    .library(P0, &[Card::EmrakulThePromisedEnd])
+    .actions(&[
+        Action::assert(Assertion::CastAvailable {
+            player: P0,
+            zone: Zone::Library,
+            card: Card::EmrakulThePromisedEnd,
+            available: true,
+        }),
+        Action::cast(P0, Card::EmrakulThePromisedEnd),
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::EmrakulThePromisedEnd,
+            count: 1,
+        }),
+    ])];
+}
