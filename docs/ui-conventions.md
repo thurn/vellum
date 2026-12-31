@@ -2591,6 +2591,12 @@ recordings do not show them.
   not asked, and the loss shows as any loss does. Arena's recording of an
   opponent's Pact of Negation shows the trigger on the stack but not the payment
   question.
+- **A permanent cast as though it had flash.** A permanent that is sacrificed at
+  the next cleanup step because its spell was cast at a time a sorcery couldn't
+  have been cast carries no mark of it. While it waits, its inspector says
+  "Sacrificed at the next cleanup step"; cast when a sorcery could have been, it
+  says nothing. The sacrifice is a triggered ability on the stack like any
+  other, and the next turn's banner comes after it.
 - **A permanent changing sides.** It flies across the battlefield to its new
   controller's row. Seen only before and after its move (0VsYGs88NXA 27:39.5,
   gIhJjyoJ0_M 53:21.5).

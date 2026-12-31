@@ -1,9 +1,12 @@
 //! Per-object subviews: hand costs, combat roles, counters, and whether it stays tapped.
 
-use vellum_card::{Amount, Colors, Designation, FaceIx, Limit, Node, PileSide, Players, Sector};
+use vellum_card::{
+    Amount, CastingIx, CastingOption, Colors, Designation, FaceIx, Limit, Node, PileSide, Players,
+    Sector,
+};
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{
-    AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
+    AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, TriggeredAbility, Zone,
 };
 use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
@@ -270,6 +273,9 @@ pub(super) fn designations<L: Layout>(
     if earthbent(obs, slot) {
         out.push(DesignationView::Earthbent);
     }
+    if sacrificed_at_cleanup(t, obs, slot) {
+        out.push(DesignationView::SacrificedAtCleanup);
+    }
     if memos.iter().any(|memo| matches!(memo, Memo::RingBearer(_))) {
         out.push(DesignationView::RingBearer);
     }
@@ -349,6 +355,26 @@ fn exhausts_left<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slo
         .filter(|(at, ability)| ability.limit() == Limit::Exhaust && !s.used_once(t, slot, *at))
         .count();
     u8::try_from(left).unwrap_or(u8::MAX)
+}
+
+/// Whether a delayed ability waits to sacrifice the permanent in `slot` at the next cleanup step,
+/// because its spell was cast as though it had flash ([CR 603.7]): "An effect may create a
+/// delayed triggered ability that can do something at a later time." The waiting ability is the
+/// only record of it, so a game without one reads an empty list.
+///
+/// [CR 603.7]: https://yawgatog.com/resources/magic-rules/#R6037
+fn sacrificed_at_cleanup<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
+    let s = obs.shown();
+    let object = s.object_ref(slot);
+    s.delayed().iter().any(|d| {
+        d.info.object == Some(object)
+            && (0u8..)
+                .zip(t.def(d.of.card).face(d.of.face).casting)
+                .any(|(index, option)| {
+                    matches!(option, CastingOption::FlashUntilCleanup)
+                        && d.of.ability == TriggeredAbility::from_casting(CastingIx::new(index))
+                })
+    })
 }
 
 /// Whether an earthbend's delayed ability waits for the permanent in `slot` to leave

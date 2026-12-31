@@ -98,6 +98,8 @@ hud-inspector-owner = Owner: { $owner }
 hud-inspector-stats = { $printed_power }/{ $printed_toughness } → { $power }/{ $toughness }
 # Composed: a permanent that became a creature has no printed numbers to compare.
 hud-inspector-current-stats = { $power }/{ $toughness }
+# Composed: after the cards' own words. Arena's recordings show no sacrifice at cleanup.
+hud-inspector-sacrificed-at-cleanup = Sacrificed at the next cleanup step
 # Composed: as `hud-inspector-level`.
 hud-inspector-damage = Damage: { $damage }
 # Composed: as `hud-inspector-level`.

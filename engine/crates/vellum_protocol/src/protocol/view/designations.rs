@@ -90,6 +90,11 @@ pub enum DesignationView {
     /// A land whose earthbend return waits for it to die or be exiled ([CR 701.66a](https://yawgatog.com/resources/magic-rules/#R70166a)),
     /// not a rules designation; Arena badges it (`IEXcjBn3BXk` 57:06.0).
     Earthbent,
+    /// A permanent whose spell was cast at a time a sorcery couldn't have been cast, as though it
+    /// had flash, and which is sacrificed at the next cleanup step
+    /// ([CR 603.7](https://yawgatog.com/resources/magic-rules/#R6037)). Not a rules designation;
+    /// only its inspector says it.
+    SacrificedAtCleanup,
     /// A prepared creature ([CR 723.1](https://yawgatog.com/resources/magic-rules/#R7231)),
     /// whose controller may cast the copy of its prepare spell in exile.
     Prepared,
