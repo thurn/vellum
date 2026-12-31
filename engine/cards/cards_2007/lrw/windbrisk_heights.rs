@@ -45,7 +45,6 @@ pub mod scenarios {
         Card::LlanowarElves,
     ])
     .seed(0)
-    .at(1, P0, TurnStep::Upkeep)
     .battlefield(
         P0,
         &[
