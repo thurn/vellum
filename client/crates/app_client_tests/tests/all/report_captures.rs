@@ -99,6 +99,23 @@ fn a_held_preview_clears_the_finger_and_disappears_on_release() {
         ("Thought-Knot Seer", seer.x, seer.y),
         ("Cavern of Souls", cavern.x, cavern.y),
     ] {
+        for element in &page.frame().resolved {
+            let xs = element.corners.map(|corner| corner.x);
+            let ys = element.corners.map(|corner| corner.y);
+            let inside = |all: [f32; 4], at: f32| {
+                all.iter().any(|&v| v <= at) && all.iter().any(|&v| v >= at)
+            };
+            if inside(xs, x) && inside(ys, y) || element.id.0 == 305 {
+                eprintln!(
+                    "DBG {name} {x},{y}: {:?} {} #{} {:?} {:?}",
+                    element.role,
+                    page.frame().name(element.name),
+                    element.id.0,
+                    element.corners,
+                    element.state
+                );
+            }
+        }
         page.run(&format!("touch down {x},{y}\nstep 250ms"));
         let panel = page.find(&format!("region \"{name}, inspected\"")).rect;
         assert!(
