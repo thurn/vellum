@@ -11,6 +11,12 @@
     "hash": "2666c1547070",
     "passes": true
   },
+  "cards/continuous/AlmsBeastTest.java::testNoLifelinkAfterCombat": {
+    "hash": "605995a280b7",
+    "scenario": [
+      "a creature loses Alms Beast's lifelink once combat with it is over"
+    ]
+  },
   "cards/continuous/AngelOfJubilationTest.java::canSacToMondrakWithArtifacts": {
     "hash": "0e7789e0f22f",
     "unsupported": "unsupported: local variable, custom card"
@@ -19,6 +25,12 @@
     "hash": "8c29fff38dba",
     "passes": true
   },
+  "cards/continuous/AngelOfJubilationTest.java::testBoost": {
+    "hash": "5a1b8e5ea469",
+    "scenario": [
+      "Angel of Jubilation boosts a nonblack creature and not a black one"
+    ]
+  },
   "cards/continuous/AngelOfJubilationTest.java::testCanSacrificeTriggeredAbility": {
     "hash": "357b9b41e15c",
     "passes": true
@@ -26,6 +38,10 @@
   "cards/continuous/AngelOfJubilationTest.java::testGriselbrandCantPay": {
     "hash": "708ad6e61b3e",
     "unsupported": "the game never stops at turn 1 BeginningOfCombat"
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testNoBoostOnBattlefieldLeave": {
+    "hash": "08c12fc8f5dc",
+    "passes": true
   },
   "cards/continuous/AngelOfJubilationTest.java::testOpponentCanSacrificeAllLands": {
     "hash": "0cc5f19b611c",
@@ -38,6 +54,26 @@
   "cards/continuous/AngelOfJubilationTest.java::testOpponentCanSacrificeNonCreatureSource": {
     "hash": "18b024dd2a15",
     "unsupported": "unsupported: call playerB.addTarget"
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testOpponentCantSacrificeAll": {
+    "hash": "df3b859faa3b",
+    "passes": true
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testOpponentCantSacrificeCreatureSource": {
+    "hash": "7a454fbf1ca4",
+    "scenario": [
+      "under Angel of Jubilation Children of Korlis can't sacrifice itself"
+    ]
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testOpponentCantSacrificeCreatures": {
+    "hash": "8cdaea21416b",
+    "scenario": [
+      "under Angel of Jubilation an opponent can't sacrifice a creature to pump Nantuko Husk"
+    ]
+  },
+  "cards/continuous/AngelOfJubilationTest.java::testOpponentCantSacrificeCreaturesAsPartOfPermanentsOptions": {
+    "hash": "1a849d427727",
+    "passes": true
   },
   "cards/continuous/AngelsTombTest.java::testUnsummonToAnimatedArtifact": {
     "hash": "95fd5cf9980c",
@@ -79,6 +115,12 @@
     "hash": "24ac66eed517",
     "unsupported": "unsupported: unresolved value"
   },
+  "cards/continuous/BecomesCreatureIfVehicleEffectTest.java::testBecomesCreatureIfVehicleEffect": {
+    "hash": "c765809dbaa7",
+    "scenario": [
+      "Aerial Modification makes an uncrewed Goliath Truck a creature"
+    ]
+  },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilitiesAndCardTypes_VraskaBetrayalsSting_1": {
     "hash": "b5f5eee4785d",
     "unsupported": "unsupported: ability that is not a keyword"
@@ -94,6 +136,12 @@
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_KitesailLarcenist": {
     "hash": "0128caf18067",
     "unsupported": "unsupported: ability that is not a keyword"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_LizardConnorssCurse": {
+    "hash": "a677044ffcc5",
+    "scenario": [
+      "Connors's Curse turns a flying artifact creature into a Lizard without flying"
+    ]
   },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_MercurialTransformation_1": {
     "hash": "0bafdf673039",
@@ -111,6 +159,12 @@
     "hash": "577831128fb3",
     "unsupported": "unsupported: call Assert.assertTrue"
   },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndLoseAbilities_TurnToFrog": {
+    "hash": "46de27c11f7e",
+    "scenario": [
+      "Turn to Frog on a reconfigurable Equipment creature leaves it a Frog Equipment"
+    ]
+  },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndStillLand_AwakeningOfVituGhazi": {
     "hash": "04fa599fff9b",
     "unsupported": "unsupported: call Assert.assertTrue"
@@ -118,6 +172,18 @@
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeAndStillLand_JolraelVoiceOfZhalfir": {
     "hash": "1dde367c48f7",
     "passes": true
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_LifecraftAwakening_1": {
+    "hash": "1da1affdd26c",
+    "scenario": [
+      "Lifecraft Awakening animates Mind Stone with its counters"
+    ]
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_LifecraftAwakening_2": {
+    "hash": "04323016f40e",
+    "scenario": [
+      "Lifecraft Awakening on Ornithopter only adds counters to it"
+    ]
   },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_LivingBrain_1": {
     "hash": "2802b6a94c50",
@@ -127,6 +193,12 @@
     "hash": "a47718696944",
     "unsupported": "unsupported: call Assert.assertTrue"
   },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_MindTransferProtocol": {
+    "hash": "fdb4f15a55fc",
+    "scenario": [
+      "Mind Transfer Protocol on Boon Satyr"
+    ]
+  },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_TheMechanistAerialArtisan_1": {
     "hash": "8d239c784f4d",
     "unsupported": "unknown card Thopter Token"
@@ -135,9 +207,27 @@
     "hash": "2ac7c1608f2d",
     "unsupported": "unknown card Clue Token"
   },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeInAddition_DoesMachines": {
+    "hash": "d8d9897ff0f4",
+    "scenario": [
+      "Does Machines turns Mind Stone into a Robot creature that stays an artifact"
+    ]
+  },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeInAddition_PhantasmalForm": {
     "hash": "2ba8a7042eb6",
     "passes": true
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeInAddition_PizzaFace": {
+    "hash": "d7d0c8630df5",
+    "scenario": [
+      "Pizza Face makes an artifact a creature that Shock can then target"
+    ]
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeInAddition_SageOfTheMaze": {
+    "hash": "cf13348c4fdf",
+    "scenario": [
+      "Sage of the Maze animates a Gate that stays a land"
+    ]
   },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_CustomAllCreatureTypes": {
     "hash": "0fc29f3f077d",
@@ -159,6 +249,12 @@
     "hash": "e4b9115d3f92",
     "passes": true
   },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_ScaleUp_2": {
+    "hash": "9b99e37ceebc",
+    "scenario": [
+      "Scale Up makes a reconfigurable Equipment creature a green Wurm"
+    ]
+  },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_SecretIdentity_1": {
     "hash": "4ee0562e4c52",
     "passes": true
@@ -171,6 +267,18 @@
     "hash": "45cab0fe5f5d",
     "passes": true
   },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_SerpentineAmbush_2": {
+    "hash": "91819f586ca2",
+    "scenario": [
+      "Serpentine Ambush makes a reconfigurable Equipment creature a blue Serpent"
+    ]
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_SparkshaperVisionary": {
+    "hash": "4b5c43d5372e",
+    "scenario": [
+      "Sparkshaper Visionary turns Ajani Goldmane into a flying Bird"
+    ]
+  },
   "cards/continuous/BecomesCreatureTest.java::testChimericMass": {
     "hash": "4a7f784fa707",
     "passes": true
@@ -178,6 +286,18 @@
   "cards/continuous/BecomesCreatureTest.java::testChimericMassAbilityRemoved": {
     "hash": "dc5beb24a823",
     "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/continuous/BoostAllTest.java::testBoostWithOther": {
+    "hash": "dc688669d638",
+    "scenario": [
+      "Verdeloth boosts a Treefolk and itself only once over"
+    ]
+  },
+  "cards/continuous/BoostAllTest.java::testTribalUnity": {
+    "hash": "22c608396a21",
+    "scenario": [
+      "Tribal Unity boosts Akki Blizzard-Herder by X"
+    ]
   },
   "cards/continuous/BoostEnchantedTest.java::testFirebreathingNormal": {
     "hash": "d3b2d6b75ff7",
@@ -190,6 +310,12 @@
   "cards/continuous/BoostEnchantedTest.java::testFirebreathingWithAuraGraft": {
     "hash": "498e96f4b07e",
     "unsupported": "unknown card {R}: Enchanted"
+  },
+  "cards/continuous/ChangelingTest.java::coatOfArmsTest": {
+    "hash": "9610d931a3ee",
+    "scenario": [
+      "Coat of Arms counts changelings, animated lands and crewed Vehicles"
+    ]
   },
   "cards/continuous/ChangelingTest.java::testMetallicMimicChangelingTrigger": {
     "hash": "d72fe6a21692",
@@ -343,6 +469,18 @@
     "hash": "100611268e24",
     "passes": true
   },
+  "cards/continuous/ConditionalPreventionTest.java::test_UnpreventableCombatDamage": {
+    "hash": "ba639f5c7ec2",
+    "scenario": [
+      "Questing Beast's combat damage gets through Bubble Matrix"
+    ]
+  },
+  "cards/continuous/ConditionalPreventionTest.java::test_UnpreventableCombatDamageToPlayer": {
+    "hash": "2f603f8b05f6",
+    "scenario": [
+      "Questing Beast's combat damage gets through The One Ring's protection"
+    ]
+  },
   "cards/continuous/DaxosTheReturnedTest.java::testCounterAddAndTokenStates": {
     "hash": "cd05adf2366d",
     "unsupported": "unsupported: comparison scope"
@@ -358,6 +496,12 @@
   "cards/continuous/DearlyDepartedTest.java::testInOpponentGraveyard": {
     "hash": "4d562ca34d4c",
     "passes": true
+  },
+  "cards/continuous/DependentEffectsTest.java::testLandsAreDestroyed": {
+    "hash": "67b331ef7a81",
+    "scenario": [
+      "with Enchanted Evening and Opalescence a mana-value-0 land dies as a 0/0 creature"
+    ]
   },
   "cards/continuous/DependentEffectsTest.java::testTokensAreDestroyed": {
     "hash": "f58517663d83",
@@ -411,6 +555,18 @@
     "hash": "48675e0a5c52",
     "unsupported": "unsupported: custom card, helper method"
   },
+  "cards/continuous/EnsoulArtifactTest.java::test_Boost": {
+    "hash": "b04b68840247",
+    "scenario": [
+      "Ensoul Artifact makes Darksteel Citadel a 5/5 creature"
+    ]
+  },
+  "cards/continuous/EnsoulArtifactTest.java::test_BoostDisappearedOnBlink": {
+    "hash": "1035316a22d7",
+    "scenario": [
+      "blinking an ensouled Darksteel Citadel ends the 5/5"
+    ]
+  },
   "cards/continuous/ErsatzGnomesTest.java::testChangeColorOfBestowSpell": {
     "hash": "aa613c19d3f8",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
@@ -447,6 +603,12 @@
     "hash": "cb01a24dc1fd",
     "unsupported": "unknown card Elephant Token"
   },
+  "cards/continuous/GideonBlackbladeTest.java::test_PreventDamageToGideonOnYourTurn": {
+    "hash": "ca9233d1fb42",
+    "scenario": [
+      "Lightning Bolt's damage to Gideon Blackblade is prevented on its controller's turn"
+    ]
+  },
   "cards/continuous/GideonJuraAndRowanKenrithNextTurnTest.java::test_SingleOpponentMustAttackGideonJura": {
     "hash": "0bec75a87487",
     "passes": true
@@ -458,6 +620,18 @@
   "cards/continuous/GoblinBushwhackerTest.java::testKicker": {
     "hash": "71d1e4fad2c5",
     "passes": true
+  },
+  "cards/continuous/GoblinGoliathTest.java::test_DoubleDamage": {
+    "hash": "505d2725be3e",
+    "scenario": [
+      "Goblin Goliath's ability doubles Lightning Bolt's damage"
+    ]
+  },
+  "cards/continuous/ImprisonedInTheMoonTest.java::testEnchantUrzaLand": {
+    "hash": "a6ecdb64fb48",
+    "scenario": [
+      "an imprisoned Wurmcoil Engine is a land that is not an Urza's piece"
+    ]
   },
   "cards/continuous/InfestTest.java::testMassBoostEffectLocked": {
     "hash": "2d494fc2e851",
@@ -482,6 +656,12 @@
   "cards/continuous/IrencragFeatTest.java::nextTurn": {
     "hash": "22d0fa2afd27",
     "passes": true
+  },
+  "cards/continuous/playereffects/PlayCardsFromGraveyardTest.java::testYawgmothsWill": {
+    "hash": "d8236adc4059",
+    "scenario": [
+      "Yawgmoth's Will casts Lightning Bolt and Reviving Dose from the graveyard"
+    ]
   },
   "cards/continuous/playereffects/PlayCardsFromGraveyardTest.java::testYawgmothsWillNoCastingCost": {
     "hash": "ac1320b5ebd5",

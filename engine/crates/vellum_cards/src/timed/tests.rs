@@ -112,8 +112,12 @@ fn timed(check: &str, after: usize, mut fields: Value) -> Value {
 
 #[test]
 fn a_player_can_draw_on_several_turns() {
-    let mut record = record(&[], &[], &[json!({"check": "hand_count", "player": "A",
-                                                "value": 2})]);
+    let mut record = record(
+        &[],
+        &[],
+        &[json!({"check": "hand_count", "player": "A",
+                                                "value": 2})],
+    );
     record["stop"] = json!({"turn": 5, "step": "PrecombatMain"});
     agrees(record);
 }
@@ -121,8 +125,10 @@ fn a_player_can_draw_on_several_turns() {
 #[test]
 fn a_stop_in_the_step_of_a_cast_comes_after_it_resolves() {
     let actions = [cast("Giant Growth", &json!("Grizzly Bears"))];
-    let checks = [json!({"check": "graveyard_count", "player": "A", "card": "Giant Growth",
-                         "value": 1})];
+    let checks = [
+        json!({"check": "graveyard_count", "player": "A", "card": "Giant Growth",
+                         "value": 1}),
+    ];
     let mut record = record(&["Giant Growth"], &actions, &checks);
     record["stop"] = json!({"turn": 1, "step": "PrecombatMain"});
     agrees(record);
