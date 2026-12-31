@@ -99,5 +99,61 @@ pub mod scenarios {
                 ME.attacks_with(ZEMO),
                 ME.can_activate(ZEMO, false),
             ]),
+        Scenario::new("Baron Helmut Zemo connives when Taste of Blood is cast")
+            .interaction(&[Card::TasteOfBlood])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::BaronHelmutZemo, Card::Swamp])
+            .hand(P0, &[Card::TasteOfBlood])
+            .library(
+                P0,
+                &[
+                    Card::GrizzlyBears,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::TasteOfBlood),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 21,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 19,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::BaronHelmutZemo,
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
+            ]),
     ];
 }

@@ -77,5 +77,108 @@ pub mod scenarios {
                 advance_to(1, TurnStep::PostcombatMain),
                 THEM.life(20),
             ]),
+        Scenario::new("Battlegrowth on Beast, Erudite Aerialist gives it flying")
+            .interaction(&[Card::Battlegrowth])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::BeastEruditeAerialist, Card::Forest])
+            .hand(P0, &[Card::Battlegrowth])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::Battlegrowth),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some("Beast, Erudite Aerialist"),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(18),
+                        types: vellum_card::Types(4),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            0,
+                            0,
+                            1125899906842624,
+                            4503599627370496,
+                            288230376151711744,
+                            0,
+                            0,
+                        ]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(256),
+                        damage: 0,
+                        attached_to: None,
+                        enchanted_player: None,
+                        pt: Some((4, 4)),
+                    },
+                }),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some("Beast, Erudite Aerialist"),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(18),
+                        types: vellum_card::Types(4),
+                        subtypes: vellum_card::Subtypes([
+                            0,
+                            0,
+                            0,
+                            0,
+                            1125899906842624,
+                            4503599627370496,
+                            288230376151711744,
+                            0,
+                            0,
+                        ]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(0),
+                        damage: 0,
+                        attached_to: None,
+                        enchanted_player: None,
+                        pt: Some((4, 4)),
+                    },
+                }),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::BeastEruditeAerialist,
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
+            ]),
     ];
 }

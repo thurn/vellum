@@ -8,7 +8,7 @@
 //! other types.
 //! III — Draw cards equal to the greatest power among Mutants you control.
 // End of the generated card header.
-// Provisional (unread cd9e372b77c7, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -52,3 +52,94 @@ pub static CARD: CardDef = Printed::Vault87ForcedEvolution
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Vault 87 gives back the Memnite it took as a Mutant")
+                .interaction(&[Card::TropicalIsland, Card::Memnite])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::TropicalIsland,
+                        Card::TropicalIsland,
+                        Card::TropicalIsland,
+                        Card::TropicalIsland,
+                        Card::TropicalIsland,
+                    ],
+                )
+                .hand(P0, &[Card::Vault87ForcedEvolution])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::Memnite])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::Vault87ForcedEvolution),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::Memnite,
+                        count: 1,
+                    }),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::AdvanceTo {
+                        turn: 5,
+                        step: TurnStep::Upkeep,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::Memnite,
+                        count: 1,
+                    }),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 5,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: Card::Memnite,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P1,
+                        card: Card::Memnite,
+                        kind: CounterKind::PlusOne,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Subtype {
+                        player: P1,
+                        card: Card::Memnite,
+                        subtype: vellum_card::Subtype::Mutant,
+                        has: true,
+                    }),
+                    Action::assert(Assertion::Subtype {
+                        player: P1,
+                        card: Card::Memnite,
+                        subtype: vellum_card::Subtype::Construct,
+                        has: true,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 4,
+                    }),
+                ]),
+        ];
+}

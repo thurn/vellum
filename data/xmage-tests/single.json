@@ -6770,6 +6770,10 @@
     "hash": "cec65de5c248",
     "passes": true
   },
+  "cards/single/msh/BaronHelmutZemoTest.java::test_Boast_CastWithEtb": {
+    "hash": "762c2d5f0053",
+    "harness": "XMage asks to go on casting copies and to stop; Vellum's cast offers leave those two yes/no answers unused"
+  },
   "cards/single/msh/BaronHelmutZemoTest.java::test_Boast_FirstTime": {
     "hash": "49efd9865184",
     "unsupported": "unanswered: CastOffer"
@@ -6778,13 +6782,35 @@
     "hash": "eb7f1f925623",
     "unsupported": "unsupported: branch, call fail"
   },
+  "cards/single/msh/BaronHelmutZemoTest.java::test_Connivies": {
+    "hash": "2742ff374b7a",
+    "scenario": [
+      "Baron Helmut Zemo connives when Taste of Blood is cast"
+    ]
+  },
   "cards/single/msh/BeastEruditeAerialistTest.java::test_CopyOfBeast_GainsFlying": {
     "hash": "74f4a1dd2e6a",
     "unsupported": "unsupported: copy mark"
   },
+  "cards/single/msh/BeastEruditeAerialistTest.java::test_CounterOnAnotherCreature_NoFlying": {
+    "hash": "99d0ea5e190a",
+    "passes": true
+  },
+  "cards/single/msh/BeastEruditeAerialistTest.java::test_CounterOnBeast_GainsFlyingThisTurnOnly": {
+    "hash": "b6acde9a05c4",
+    "scenario": [
+      "Battlegrowth on Beast, Erudite Aerialist gives it flying"
+    ]
+  },
   "cards/single/msh/JenniferWaltersTest.java::test_DamageGoesToTheChosenTarget": {
     "hash": "bcd4101996c2",
     "unsupported": "unsupported: call assertDamageReceived"
+  },
+  "cards/single/msh/LeaderSuperGeniusTest.java::testBeginCombatConniveGetsExtraDrawAndCounter": {
+    "hash": "dd4ae5dd811f",
+    "scenario": [
+      "Leader draws an extra card as Silvercoat Lion connives"
+    ]
   },
   "cards/single/msh/MjolnirHammerOfThorTest.java::testCanOnlyEquipWorthyCreature": {
     "hash": "aacc002af42d",
@@ -6794,13 +6820,61 @@
     "hash": "3a8030bee829",
     "unsupported": "unknown card Mjolnir, Hammer of Thor"
   },
+  "cards/single/msh/TeamworkTest.java::teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill": {
+    "hash": "d4435f854e44",
+    "scenario": [
+      "Go Nuts! without teamwork takes one mode and leaves Agent Maria Hill alone"
+    ]
+  },
+  "cards/single/msh/TeamworkTest.java::teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers": {
+    "hash": "fc896c74914a",
+    "harness": "Vellum takes both modes of a paid teamwork spell in one answer, so the second mode answer goes unused"
+  },
+  "cards/single/msh/TeamworkTest.java::teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer": {
+    "hash": "e76a9f9c8bc4",
+    "harness": "Vellum takes both modes of a paid teamwork spell in one answer, so the second mode answer goes unused"
+  },
+  "cards/single/ncc/AnheloTest.java::testGainsSecondCasualty": {
+    "hash": "a930de89c08e",
+    "harness": "the player pays only one of the two casualty costs that XMage's two yes answers ask for; Vellum offers the cast that pays both (CR 702.153b)"
+  },
+  "cards/single/ncc/AnheloTest.java::testInstantSideMDFC": {
+    "hash": "b08497fe3ebe",
+    "scenario": [
+      "the instant face of Flamescroll Celebrant pays Anhelo's casualty"
+    ]
+  },
+  "cards/single/ncc/AnheloTest.java::testNonInstantSideMDFC": {
+    "hash": "bb98c0445925",
+    "scenario": [
+      "the creature face of Flamescroll Celebrant gets no casualty from Anhelo"
+    ]
+  },
+  "cards/single/ncc/AnheloTest.java::testNonSorceryOrInstant": {
+    "hash": "5ebd5a315e35",
+    "scenario": [
+      "Anhelo gives an artifact spell no casualty"
+    ]
+  },
   "cards/single/ncc/AnheloTest.java::testOnNotOwnTurn": {
     "hash": "88b7bd34e7c8",
     "unsupported": "unanswered: Target"
   },
+  "cards/single/ncc/AnheloTest.java::testOpponentCasts": {
+    "hash": "e1dbf9ca9c16",
+    "scenario": [
+      "an opponent's Lightning Bolt gets no casualty from Anhelo"
+    ]
+  },
   "cards/single/ncc/AnheloTest.java::testWorksForFirstOnly": {
     "hash": "9581a1047061",
     "unsupported": "unanswered: Target"
+  },
+  "cards/single/ncc/BessSoulNourisherTest.java::testBoost": {
+    "hash": "7a1e6f569012",
+    "scenario": [
+      "Bess's attack boost adds to Vodalian Hexcatcher's Merfolk bonus"
+    ]
   },
   "cards/single/ncc/BessSoulNourisherTest.java::testEntersGroup": {
     "hash": "7d26877f1a4e",
@@ -6926,6 +7000,12 @@
     "hash": "133335db264c",
     "unsupported": "unanswered: Mode"
   },
+  "cards/single/ncc/ShieldBrokerTest.java::testCommander": {
+    "hash": "1fb62b89a13b",
+    "scenario": [
+      "Shield Broker cannot take an opponent's commander"
+    ]
+  },
   "cards/single/ncc/ShieldBrokerTest.java::testNonCommander": {
     "hash": "a5e05af4c369",
     "unsupported": "unsupported: call after execute, second execute"
@@ -6969,6 +7049,12 @@
   "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testDamageTrigger": {
     "hash": "b63068b04585",
     "unsupported": "unknown card Spirit Token"
+  },
+  "cards/single/ncc/SyrixCarrierOfTheFlameTest.java::testDamageTriggerOpponentSource": {
+    "hash": "e7522b2a88e3",
+    "scenario": [
+      "Syrix's Phoenix burns after an opponent's Cremate empties a creature card"
+    ]
   },
   "cards/single/ncc/ThreefoldSignalTest.java::fusedSplitCardTriggers": {
     "hash": "a3979c50d683",
@@ -7018,6 +7104,10 @@
     "hash": "c8f70e0e78a7",
     "unsupported": "permanent_count with no card"
   },
+  "cards/single/nem/OverlaidTerrainTest.java::test_Mana": {
+    "hash": "96ab0fadcd36",
+    "harness": "the payment plan picks the mana color, so the test's color answer goes unused"
+  },
   "cards/single/nem/OverlaidTerrainTest.java::test_Trigger": {
     "hash": "5845e5c68c83",
     "unsupported": "permanent_count with no card"
@@ -7029,6 +7119,12 @@
   "cards/single/nem/ParallaxWaveTest.java::testFirstAndSecondExileHandlingOfItself": {
     "hash": "3cc92396fdb8",
     "passes": true
+  },
+  "cards/single/nem/ParallaxWaveTest.java::testFirstExileHandlingOfItself": {
+    "hash": "a60329027bda",
+    "scenario": [
+      "Parallax Wave returns itself but not the creature it exiled first"
+    ]
   },
   "cards/single/neo/EaterOfVirtueTest.java::testEaterOfVirtue": {
     "hash": "02cd6730b21d",
@@ -7042,9 +7138,27 @@
     "hash": "790dfb5a3c54",
     "unsupported": "unsupported: branch, call Assert.assertEquals"
   },
+  "cards/single/neo/KairiTheSwirlingSkyTest.java::test_Return_MV4_MV0": {
+    "hash": "7277c53e3ce8",
+    "scenario": [
+      "Kairi dying returns two permanents with total mana value four"
+    ]
+  },
+  "cards/single/neo/KairiTheSwirlingSkyTest.java::test_Return_MV6": {
+    "hash": "9e311e9b88a9",
+    "scenario": [
+      "Kairi dying returns one permanent with mana value six"
+    ]
+  },
   "cards/single/neo/MindlinkMechTest.java::test_BecomeCopyOfCrewer": {
     "hash": "085fc04fdeb2",
     "unsupported": "unsupported: alias"
+  },
+  "cards/single/neo/MindlinkMechTest.java::test_BecomeCopyOfCrewer_EndsWithTurn": {
+    "hash": "91bfb8b74637",
+    "scenario": [
+      "Mindlink Mech is itself again the turn after copying Llanowar Elves"
+    ]
   },
   "cards/single/neo/MindlinkMechTest.java::test_FirstCrewOfNextTurnTriggers": {
     "hash": "21e839962603",
@@ -7052,6 +7166,10 @@
   },
   "cards/single/neo/MindlinkMechTest.java::test_LegendaryCrewerCantBeCopied": {
     "hash": "b60c6a073030",
+    "passes": true
+  },
+  "cards/single/neo/MindlinkMechTest.java::test_OnlyFirstCrewInTurnTriggers": {
+    "hash": "7e75f4ceb685",
     "passes": true
   },
   "cards/single/neo/StoryweaveTest.java::test__MultipleOnlyOnce": {
@@ -7074,9 +7192,39 @@
     "hash": "45c97db2b6cb",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/single/nph/HexParasiteTest.java::remove0Counters": {
+    "hash": "baf37fd85a8c",
+    "harness": "the payment plan pays the Phyrexian symbol, so the test's yes answer goes unused"
+  },
+  "cards/single/nph/NornsAnnexTest.java::testNornsAnnex": {
+    "hash": "54c831333508",
+    "harness": "the payment plan pays the Phyrexian symbol, so the test's yes answers go unused"
+  },
+  "cards/single/nph/PhyrexianIngesterTest.java::test_BlinkInResponse": {
+    "hash": "3ed55a92bb89",
+    "scenario": [
+      "a blinked Phyrexian Ingester gets no power from its earlier exile"
+    ]
+  },
+  "cards/single/nph/PhyrexianIngesterTest.java::test_DestroyInResponse": {
+    "hash": "76db82e45c08",
+    "scenario": [
+      "Phyrexian Ingester destroyed in response still exiles its target"
+    ]
+  },
   "cards/single/nph/PhyrexianIngesterTest.java::test_Ingest": {
     "hash": "0e08a9eb567d",
     "passes": true
+  },
+  "cards/single/nph/PhyrexianIngesterTest.java::test_Panharmonicon": {
+    "hash": "8a4ec13ec4b6",
+    "harness": "the two triggers are copies of one ability, so Vellum asks for no order"
+  },
+  "cards/single/nph/TriumphOfTheHordesTest.java::triumphOfTheHordesNonCreatureTest": {
+    "hash": "309551b49082",
+    "scenario": [
+      "Triumph of the Hordes leaves Chromatic Lantern unchanged"
+    ]
   },
   "cards/single/ody/BalancingActTest.java::test_DiscardSimultaneously_Rielle": {
     "hash": "f41c6b491f16",
@@ -7114,21 +7262,67 @@
     "hash": "507505b64286",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/single/ogw/EldraziObligatorTest.java::targetCreatureDoNotPayAdditionalCost": {
+    "hash": "8667000c7b10",
+    "harness": "the player cannot pay {C}, so Vellum never asks and the test's no goes unused"
+  },
   "cards/single/ogw/OathOfJaceTest.java::test_scry2": {
     "hash": "536e6ea4b135",
     "unsupported": "unknown card Legions of Lim-Dul"
+  },
+  "cards/single/ogw/RealitySmasherTest.java::testSimpleKillSpellChooseNotToDiscard": {
+    "hash": "d68b92948cbc",
+    "passes": true
+  },
+  "cards/single/ogw/RealitySmasherTest.java::testSimpleKillSpellChooseToDiscard": {
+    "hash": "c1c9ed4ab5a5",
+    "scenario": [
+      "Doom Blade resolves when its caster discards to Reality Smasher"
+    ]
   },
   "cards/single/ogw/RealitySmasherTest.java::testTargettedByPyromancerGoggleCopy": {
     "hash": "a9797a60d768",
     "unsupported": "unanswered: Target"
   },
+  "cards/single/ogw/ThoughtKnotSeerTest.java::testThoughtKnotSeerBouncedReflectorMage": {
+    "hash": "72bc69301576",
+    "scenario": [
+      "Reflector Mage bouncing Thought-Knot Seer draws its opponent a card"
+    ]
+  },
+  "cards/single/ogw/ThoughtKnotSeerTest.java::testThoughtKnotSeerBouncedUnsummon": {
+    "hash": "b79f2b682c08",
+    "scenario": [
+      "Unsummon on Thought-Knot Seer draws its opponent a card"
+    ]
+  },
+  "cards/single/ogw/ThoughtKnotSeerTest.java::testThoughtKnotSeerDestroyed": {
+    "hash": "89b8e2eb5d7c",
+    "scenario": [
+      "destroying Thought-Knot Seer draws its opponent a card"
+    ]
+  },
   "cards/single/ogw/ThoughtKnotSeerTest.java::testThoughtKnotSeerExiled": {
     "hash": "1a51337cfd96",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/single/onc/ChissGoriaForgeTyrantTest.java::testCastArtifact": {
+    "hash": "de856bd0124c",
+    "scenario": [
+      "Chiss-Goria's exiled Blightsteel Colossus is cast with affinity"
+    ]
+  },
   "cards/single/onc/OtharriSunsGloryTest.java::test_Experience_Rebels": {
     "hash": "5640f80c3f3f",
     "unsupported": "unsupported: helper method"
+  },
+  "cards/single/one/DrivnodCarnageDominusTest.java::test_DiesAtSameTimeAsOtherCreatures_TriggersAdditionalTime": {
+    "hash": "9402b58dc92d",
+    "harness": "the triggers are copies of one ability and a lone creature is sacrificed unasked, so those answers go unused"
+  },
+  "cards/single/one/DrivnodCarnageDominusTest.java::test_OneOrMoreCreaturesDie_TriggersAdditionalTime": {
+    "hash": "eb6b283f905a",
+    "harness": "the triggers are copies of one ability and a lone creature is sacrificed unasked, so those answers go unused"
   },
   "cards/single/one/EleshNornMotherOfMachinesTest.java::test_EleshNorn_DoNotStopBloodghast": {
     "hash": "acb15fe0aafa",
@@ -7146,6 +7340,12 @@
     "hash": "727369c76585",
     "unsupported": "unknown card Soldier Token"
   },
+  "cards/single/one/EleshNornMotherOfMachinesTest.java::test_EleshNorn_PreventEtb": {
+    "hash": "522ea9423406",
+    "scenario": [
+      "Elesh Norn stops an opponent's Arashin Cleric from gaining life"
+    ]
+  },
   "cards/single/one/EleshNornMotherOfMachinesTest.java::test_EleshNorn_PreventOneOrMoreTokensEnter": {
     "hash": "0177eed974b1",
     "unsupported": "unknown card Soldier Token"
@@ -7162,9 +7362,19 @@
     "hash": "c44c4f3d15de",
     "unsupported": "unsupported: alias"
   },
+  "cards/single/ons/GratuitousViolenceTest.java::testDoublesDamageFromCreatures": {
+    "hash": "232494ad5041",
+    "scenario": [
+      "Gratuitous Violence doubles Elvish Visionary's combat damage"
+    ]
+  },
   "cards/single/ons/GratuitousViolenceTest.java::testIgnoresInstants": {
     "hash": "c679b0b6ef2f",
     "passes": true
+  },
+  "cards/single/ons/GratuitousViolenceTest.java::testIgnoresNonCreatures": {
+    "hash": "f84a1dc21c58",
+    "harness": "the player starts in turn 1's upkeep, already begun, so Honden of Infinite Rage does not trigger that turn"
   },
   "cards/single/ons/TephradermTest.java::test_Bolt": {
     "hash": "e7ff334f16eb",
@@ -7238,6 +7448,10 @@
     "hash": "d89093096b51",
     "passes": true
   },
+  "cards/single/otc/SmirkingSpelljackerTest.java::test_Simple": {
+    "hash": "3d914045241b",
+    "harness": "Vellum's cast offer replaces XMage's yes/no question, so the yes goes unused"
+  },
   "cards/single/otc/SmolderingStagecoachTest.java::test_Cascade_Into_Cascade": {
     "hash": "0d32cd27d67d",
     "unsupported": "unanswered: CastOffer"
@@ -7257,6 +7471,18 @@
   "cards/single/otj/ErthaJoFrontierMentorTest.java::Test_TargetCreature": {
     "hash": "46d09f303dfa",
     "unsupported": "unanswered: Target"
+  },
+  "cards/single/otj/ErthaJoFrontierMentorTest.java::Test_TargetLand_NoCopy": {
+    "hash": "ddc0ab40b90e",
+    "scenario": [
+      "Ertha Jo does not copy Dwarven Miner's ability aimed at a land"
+    ]
+  },
+  "cards/single/otj/ErthaJoFrontierMentorTest.java::Test_TargetPlayer": {
+    "hash": "003655dfcbd7",
+    "scenario": [
+      "Ertha Jo copies Bile Urchin's ability and gives it a new target"
+    ]
   },
   "cards/single/otj/FblthpLostOnTheRangeTest.java::Test_Plot_FromTop_AddedPlot": {
     "hash": "5f785e0e414e",
@@ -7306,6 +7532,18 @@
     "hash": "6b4e60fcafff",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/single/otj/FreestriderCommandoTest.java::test_Blink": {
+    "hash": "400620ac90e6",
+    "passes": true
+  },
+  "cards/single/otj/FreestriderCommandoTest.java::test_DoubleMajor": {
+    "hash": "fee105ace69d",
+    "harness": "the check finds only cards named Freestrider Commando, and at that moment the only one on the battlefield is the token copy, which XMage's check also matches"
+  },
+  "cards/single/otj/FreestriderCommandoTest.java::test_OmniscienceCast": {
+    "hash": "4f76f20a077d",
+    "harness": "with no mana there is one way to cast, so the answer choosing Omniscience goes unused"
+  },
   "cards/single/otj/FreestriderCommandoTest.java::test_PlotCast": {
     "hash": "72fd14ae6503",
     "unsupported": "unknown card Freestrider Commando using Plot"
@@ -7330,9 +7568,47 @@
     "hash": "727ab4d7dbd6",
     "unsupported": "unknown card Goblin Token"
   },
+  "cards/single/otj/ObekaSplitterOfSecondsTest.java::test_ExtraUpkeep": {
+    "hash": "7a75aee0b911",
+    "harness": "the player starts in turn 1's upkeep, already begun, so Fountain of Renewal does not trigger that turn"
+  },
+  "cards/single/otj/ObekaSplitterOfSecondsTest.java::test_ExtraUpkeep_TapAbility": {
+    "hash": "8b872d568caf",
+    "harness": "the player starts in turn 1's upkeep, already begun, so Fountain of Renewal does not trigger that turn"
+  },
   "cards/single/otj/RikuOfManyPathsTest.java::testModeChoice": {
     "hash": "6ec448cba715",
     "unsupported": "unknown card Bird Token"
+  },
+  "cards/single/otj/SatoruTheInfiltratorTest.java::test_Blink": {
+    "hash": "5bdde3de21ec",
+    "scenario": [
+      "Satoru draws when a blinked Freestrider Commando returns uncast"
+    ]
+  },
+  "cards/single/otj/SatoruTheInfiltratorTest.java::test_CopyOnStack": {
+    "hash": "d78aaa577f7d",
+    "passes": true
+  },
+  "cards/single/otj/SatoruTheInfiltratorTest.java::test_CopySatoruOnStack": {
+    "hash": "e626ea532117",
+    "scenario": [
+      "a token copy of Satoru draws because no mana was spent on it"
+    ]
+  },
+  "cards/single/otj/SatoruTheInfiltratorTest.java::test_MultipleOtherEnter": {
+    "hash": "3034a0107e60",
+    "scenario": [
+      "Satoru draws one card for creatures Storm of Souls returns together"
+    ]
+  },
+  "cards/single/otj/SatoruTheInfiltratorTest.java::test_Omniscience_CastOther": {
+    "hash": "9d958b39c37c",
+    "harness": "with no mana there is one way to cast, so the answer choosing Omniscience goes unused"
+  },
+  "cards/single/otj/SatoruTheInfiltratorTest.java::test_Omniscience_CastSatoru": {
+    "hash": "c01636160777",
+    "harness": "with no mana there is one way to cast, so the answer choosing Omniscience goes unused"
   },
   "cards/single/otj/SatoruTheInfiltratorTest.java::test_PlotCast": {
     "hash": "55bb0c9452d6",
@@ -7350,9 +7626,45 @@
     "hash": "2556c479a5a2",
     "passes": true
   },
+  "cards/single/otj/SatoruTheInfiltratorTest.java::test_RegularCast_Satoru": {
+    "hash": "7114902d0461",
+    "scenario": [
+      "Satoru does not draw when mana was spent to cast it"
+    ]
+  },
+  "cards/single/otj/SatoruTheInfiltratorTest.java::test_Saturo_AndAnother_Enter": {
+    "hash": "d27c878f94e5",
+    "scenario": [
+      "Satoru draws once when Living Death returns it with others"
+    ]
+  },
   "cards/single/otj/SatoruTheInfiltratorTest.java::test_Tokens": {
     "hash": "802bb7736de8",
     "unsupported": "unknown card Goblin Token"
+  },
+  "cards/single/otj/SlickSequenceTest.java::testOne": {
+    "hash": "d08540fbc72a",
+    "passes": true
+  },
+  "cards/single/otj/SlickSequenceTest.java::testOneRemandedThenRecast": {
+    "hash": "c99f73533c6c",
+    "scenario": [
+      "Slick Sequence recast after Remand draws a card"
+    ]
+  },
+  "cards/single/otj/SlickSequenceTest.java::testOneResolveThenAnother": {
+    "hash": "5370aeff8efa",
+    "passes": true
+  },
+  "cards/single/otj/SlickSequenceTest.java::testOneThenAnotherInResponse": {
+    "hash": "677383a74927",
+    "passes": true
+  },
+  "cards/single/otj/SlickSequenceTest.java::testOtherPlayerSpellsNotCounting": {
+    "hash": "7f244fb9513a",
+    "scenario": [
+      "another player's spell does not count for Slick Sequence"
+    ]
   },
   "cards/single/otj/TinybonesThePickpocketTest.java::test_CastPermanent_WithOtherType": {
     "hash": "e7e74544a308",
@@ -7361,6 +7673,11 @@
   "cards/single/otj/TinybonesThePickpocketTest.java::test_NoToCast": {
     "hash": "3d4775cf2176",
     "unsupported": "unanswered: CastOffer"
+  },
+  "cards/single/otj/VraskaTheSilencerTest.java::test_CorrectTypes": {
+    "hash": "fd10137b3142",
+    "disputed": "the test expects the returned Red Herring to stay a Clue, but setting its subtype to Treasure replaces its other artifact types, as the card's ruling of 2024-04-12 says",
+    "cr": "205.1a"
   },
   "cards/single/pc2/FracturedPowerstoneTest.java::testIchorElixir": {
     "hash": "f232bb585ce8",
@@ -7377,6 +7694,20 @@
   "cards/single/pc2/FracturedPowerstoneTest.java::test_FracturedPowerstone_Single": {
     "hash": "76244a6ac07b",
     "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps, call addPlane, call setDieRollResult"
+  },
+  "cards/single/pcy/MunghaWurmTest.java::wurmDying": {
+    "hash": "d87829d9d961",
+    "harness": "only one guildgate may be untapped, chosen without a question, so the target answer goes unused"
+  },
+  "cards/single/pcy/MunghaWurmTest.java::wurmEffect": {
+    "hash": "ea4ea53ab4ba",
+    "harness": "the test's gain lands enter the battlefield tapped as XMage sets them up, while the player's permanents start untapped"
+  },
+  "cards/single/pip/BloatflySwarmTest.java::test_Bolt": {
+    "hash": "1afeeb177ba9",
+    "scenario": [
+      "Lightning Bolt on Bloatfly Swarm gives each player rad counters"
+    ]
   },
   "cards/single/pip/BloatflySwarmTest.java::test_Combat": {
     "hash": "a36d01990116",
@@ -7414,6 +7745,16 @@
     "hash": "f0cae3edf884",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/single/pip/GlowingOneTest.java::test_MillOpponent": {
+    "hash": "baf6ad6b9ba9",
+    "scenario": [
+      "Glowing One gains life when an opponent mills a nonland card"
+    ]
+  },
+  "cards/single/pip/GlowingOneTest.java::test_MillSelf": {
+    "hash": "a4960877654f",
+    "harness": "the two triggers are copies of one ability, so Vellum asks for no order"
+  },
   "cards/single/pip/HELIOSOneTest.java::test_NoTarget_1MV_0Energy": {
     "hash": "0ad2ec8a0efe",
     "unsupported": "unsupported: branch"
@@ -7421,6 +7762,10 @@
   "cards/single/pip/HELIOSOneTest.java::test_Target_0MV_0Energy": {
     "hash": "292cd8e6f9f8",
     "passes": true
+  },
+  "cards/single/pip/HELIOSOneTest.java::test_Target_0MV_1Energy": {
+    "hash": "a33eed9a3fb7",
+    "harness": "0 is the only X with a legal target, so Vellum does not ask for it"
   },
   "cards/single/pip/HELIOSOneTest.java::test_Target_1MV_1Energy": {
     "hash": "a35f1def05c8",
@@ -7430,6 +7775,22 @@
     "hash": "eecd57a56799",
     "passes": true
   },
+  "cards/single/pip/InfestingRadroachTest.java::test_MillOpponent": {
+    "hash": "2af25ba77640",
+    "harness": "the two triggers are copies of one ability, so Vellum asks for no order"
+  },
+  "cards/single/pip/InfestingRadroachTest.java::test_MillSelf": {
+    "hash": "3f4948c234df",
+    "scenario": [
+      "Infesting Radroach stays in the graveyard when you mill yourself"
+    ]
+  },
+  "cards/single/pip/LumberingMegaslothTest.java::test_Reduction": {
+    "hash": "f894fee124df",
+    "scenario": [
+      "Lumbering Megasloth costs less for energy and loyalty counters"
+    ]
+  },
   "cards/single/pip/MariposaMilitaryBaseTest.java::test_No_Radiation": {
     "hash": "0015ed10d332",
     "passes": true
@@ -7438,13 +7799,35 @@
     "hash": "7b777c087bbf",
     "passes": true
   },
+  "cards/single/pip/RaulTroubleShooterTest.java::test_CannotCast_Instant_NotYourTurn": {
+    "hash": "3fab7085e5fe",
+    "passes": true
+  },
   "cards/single/pip/RaulTroubleShooterTest.java::test_CannotCast_OtherTurn": {
     "hash": "52cbdf2ba1b9",
     "passes": true
   },
+  "cards/single/pip/RaulTroubleShooterTest.java::test_Cast_MilledBefore": {
+    "hash": "0ea029f5a597",
+    "scenario": [
+      "Raul casts cards milled before Raul entered"
+    ]
+  },
   "cards/single/pip/RaulTroubleShooterTest.java::test_Cast_Simple": {
     "hash": "015ef8a7f684",
     "passes": true
+  },
+  "cards/single/pip/RaulTroubleShooterTest.java::test_Cast_Simple_Instant_YourTurn": {
+    "hash": "dc5f984094bb",
+    "scenario": [
+      "a Lightning Bolt cast with Raul is not offered again"
+    ]
+  },
+  "cards/single/pip/RaulTroubleShooterTest.java::test_Cast_Split": {
+    "hash": "26ea8b7217f2",
+    "scenario": [
+      "Raul casts the Ice half of a milled Fire // Ice"
+    ]
   },
   "cards/single/pip/ScreechingScorchbeastTest.java::test_NoTrigger_AllLands": {
     "hash": "c7ee6c782313",
@@ -7458,6 +7841,24 @@
     "hash": "21813e193feb",
     "unsupported": "unknown card Zombie Mutant Token"
   },
+  "cards/single/pip/SentinelSarahLyonsTest.java::test_ArtifactEntersBeforeSarahLyons": {
+    "hash": "c23ec716f16f",
+    "scenario": [
+      "an artifact that entered before Sentinel Sarah Lyons still counts"
+    ]
+  },
+  "cards/single/pip/SentinelSarahLyonsTest.java::test_ArtifactEntersUnderOpponentsControl": {
+    "hash": "9c23ef295394",
+    "scenario": [
+      "an opponent's artifact does not grow Sentinel Sarah Lyons"
+    ]
+  },
+  "cards/single/pip/SentinelSarahLyonsTest.java::test_ArtifactEntersUnderYourControlBeforeAndAfter": {
+    "hash": "33f52c6dda43",
+    "scenario": [
+      "Sentinel Sarah Lyons grows only on a turn an artifact entered"
+    ]
+  },
   "cards/single/pip/SentinelSarahLyonsTest.java::test_NonartifactEntersUnderYourControl": {
     "hash": "df134604f356",
     "passes": true
@@ -7469,6 +7870,16 @@
   "cards/single/pip/StruggleForProjectPurityTest.java::test_Enclave": {
     "hash": "0eea6bd6c552",
     "unsupported": "unsupported: helper method"
+  },
+  "cards/single/pip/TheWiseMothmanTest.java::test_NoTrigger_AllLands": {
+    "hash": "ee0f854dc8db",
+    "passes": true
+  },
+  "cards/single/pip/TheWiseMothmanTest.java::test_Trigger_3NonLand_1Land": {
+    "hash": "c17010fe03da",
+    "scenario": [
+      "The Wise Mothman gives counters to two creatures for three cards"
+    ]
   },
   "cards/single/pip/ThrillKillDiscipleTest.java::test_SquadWithCombinedCost": {
     "hash": "93921007e2e4",
@@ -7485,6 +7896,12 @@
   "cards/single/pip/Vault13DwellersJourneyTest.java::test_SimplePlay_ReturnOne": {
     "hash": "8798c5a12dee",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/single/pip/Vault87ForcedEvolutionTest.java::test_SimplePlay": {
+    "hash": "596fa79fb1d7",
+    "scenario": [
+      "Vault 87 gives back the Memnite it took as a Mutant"
+    ]
   },
   "cards/single/pip/WhiteGloveGourmandTest.java::test_NoTrigger_NonHuman": {
     "hash": "00513d9a6e72",
@@ -7522,9 +7939,72 @@
     "hash": "848e137a4127",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/single/plc/WildPairTest.java::testSerpentShimmerer": {
+    "hash": "38c75406a080",
+    "scenario": [
+      "Wild Pair searches for a creature that has already died"
+    ],
+    "bug": true
+  },
   "cards/single/plc/WildPairTest.java::testShimmererCourser": {
     "hash": "cd53ed36f5ee",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/single/rav/FlickerformTest.java::test_ExileAtSameTime_EachPermanent_SuperShredder": {
+    "hash": "b00b7314e572",
+    "harness": "the three triggers are copies of one ability, so Vellum asks for no order"
+  },
+  "cards/single/rav/FlickerformTest.java::test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn": {
+    "hash": "3a81fc6176bc",
+    "scenario": [
+      "Flickerform exiling three permanents draws once for Ketramose"
+    ]
+  },
+  "cards/single/rav/FlickerformTest.java::test_ReturnWithAuras": {
+    "hash": "c02f2e79b8d6",
+    "passes": true
+  },
+  "cards/single/rav/FlickerformTest.java::test_ReturnWithAuras_ModalDoubleFacedAura": {
+    "hash": "a6787e759498",
+    "scenario": [
+      "Flickerform returns a double-faced Aura with the creature"
+    ]
+  },
+  "cards/single/rav/FlickerformTest.java::test_ReturnWithAuras_ModalDoubleFacedCreature": {
+    "hash": "c2f3fc67dfdb",
+    "scenario": [
+      "Flickerform returns a double-faced creature with its Auras"
+    ]
+  },
+  "cards/single/rex/DontMoveTest.java::test_TappedOppTurn": {
+    "hash": "a3d19e22146a",
+    "passes": true
+  },
+  "cards/single/rex/DontMoveTest.java::test_TappedThisTurn": {
+    "hash": "826727392fe5",
+    "scenario": [
+      "Don't Move destroys Soulmender when it taps later that turn"
+    ]
+  },
+  "cards/single/rex/DontMoveTest.java::test_TappedYourNextTurn_EffectExpired": {
+    "hash": "8f08819c870b",
+    "passes": true
+  },
+  "cards/single/rex/IndominusRexAlphaTests.java::testIndominusRexAlphaAllAbilties": {
+    "hash": "d6ed0bf2bf15",
+    "scenario": [
+      "Indominus Rex takes a counter of each keyword among ten discarded creatures"
+    ]
+  },
+  "cards/single/rex/IndominusRexAlphaTests.java::testIndominusRexAlphaDiscardReplacement": {
+    "hash": "e9947ecc0f41",
+    "scenario": [
+      "Indominus Rex discarding Nullhide Ferox gains hexproof from it"
+    ]
+  },
+  "cards/single/rex/IndominusRexAlphaTests.java::testIndominusRexAlphaGraveyardMovement": {
+    "hash": "886cfec87705",
+    "passes": true
   },
   "cards/single/rex/IndominusRexAlphaTests.java::testIndominusRexAlphaHexproofFromX": {
     "hash": "8c8040024f72",
@@ -7533,6 +8013,16 @@
   "cards/single/rex/IndominusRexAlphaTests.java::testIndominusRexAlphaMadness": {
     "hash": "01684f066725",
     "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/single/rex/IndominusRexAlphaTests.java::testIndominusRexAlphaSubset": {
+    "hash": "5d156e613f6a",
+    "passes": true
+  },
+  "cards/single/rex/IndoraptorThePerfectHybridTests.java::testDamageETB": {
+    "hash": "11a3101fdd88",
+    "scenario": [
+      "Indoraptor enters with counters for damage dealt to an opponent"
+    ]
   },
   "cards/single/rex/IndoraptorThePerfectHybridTests.java::testEnrageNoCreaturesToSac": {
     "hash": "3828ae088cd4",
@@ -7574,13 +8064,37 @@
     "hash": "d0980746053f",
     "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
   },
+  "cards/single/rna/FontOfAgoniesTest.java::test_Fetchland": {
+    "hash": "ae593795b579",
+    "harness": "the player's filler library holds only Islands, so Arid Mesa finds no Mountain to choose"
+  },
+  "cards/single/rna/FontOfAgoniesTest.java::test_Pay2": {
+    "hash": "da33aac59938",
+    "scenario": [
+      "Font of Agonies gets blood counters for life paid to Book of Rass"
+    ]
+  },
   "cards/single/rna/PteramanderTest.java::testNoReduction": {
     "hash": "b5322a9ed8ec",
     "passes": true
   },
+  "cards/single/rna/PteramanderTest.java::testReduction": {
+    "hash": "b782dc3651a6",
+    "scenario": [
+      "Pteramander adapts for less with instants in the graveyard"
+    ]
+  },
   "cards/single/rna/TeysaKarlovTest.java::testTriggers": {
     "hash": "289257a4c6ab",
     "unsupported": "unknown card Spirit Token"
+  },
+  "cards/single/rna/TeysaKarlovTest.java::test_DiesAtSameTimeAsOtherCreatures_TriggersAdditionalTime": {
+    "hash": "b2fe289de4fe",
+    "harness": "the triggers are copies of one ability and a lone creature is sacrificed unasked, so those answers go unused"
+  },
+  "cards/single/rna/TeysaKarlovTest.java::test_OneOrMoreCreaturesDie_TriggersAdditionalTime": {
+    "hash": "5551b146e0d3",
+    "harness": "the triggers are copies of one ability and a lone creature is sacrificed unasked, so those answers go unused"
   },
   "cards/single/roe/ArrogantBloodlordTest.java::testCardBlocked": {
     "hash": "23565091a867",

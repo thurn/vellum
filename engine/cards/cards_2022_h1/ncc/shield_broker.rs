@@ -34,3 +34,82 @@ pub static CARD: CardDef = Printed::ShieldBroker
         (3, Reference::It),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Shield Broker cannot take an opponent's commander")
+                .interaction(&[Card::IsamaruHoundOfKonda, Card::RograkhSonOfRohgahh])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .seats(4)
+                .format(GameFormat::Commander)
+                .life(P0, 20)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[Card::ShieldBroker])
+                .library(P0, &[Card::Island; 20])
+                .command_zone(P0, &[Card::IsamaruHoundOfKonda])
+                .life(P1, 20)
+                .library(P1, &[Card::Island; 20])
+                .command_zone(P1, &[Card::RograkhSonOfRohgahh])
+                .life(P2, 20)
+                .library(P2, &[Card::Island; 20])
+                .command_zone(P2, &[Card::IsamaruHoundOfKonda])
+                .life(P3, 20)
+                .library(P3, &[Card::Island; 20])
+                .command_zone(P3, &[Card::IsamaruHoundOfKonda])
+                .actions(&[
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P1, Card::RograkhSonOfRohgahh),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P2),
+                    Action::pass(P2),
+                    Action::pass(P3),
+                    Action::pass(P3),
+                    Action::AdvanceTo {
+                        turn: 5,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::cast(P0, Card::ShieldBroker),
+                    Action::AdvanceTo {
+                        turn: 5,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 5,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P1,
+                        card: Card::RograkhSonOfRohgahh,
+                        kind: CounterKind::Shield,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::RograkhSonOfRohgahh,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P1,
+                        card: Card::RograkhSonOfRohgahh,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

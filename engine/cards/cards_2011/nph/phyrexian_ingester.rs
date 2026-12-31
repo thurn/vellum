@@ -37,5 +37,100 @@ pub static CARD: CardDef = Printed::PhyrexianIngester
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("a blinked Phyrexian Ingester gets no power from its earlier exile")
+            .interaction(&[Card::EliteVanguard, Card::Ephemerate])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Tundra,
+                    Card::Tundra,
+                    Card::Tundra,
+                    Card::Tundra,
+                    Card::Tundra,
+                    Card::Tundra,
+                    Card::Tundra,
+                    Card::Tundra,
+                    Card::EliteVanguard,
+                ],
+            )
+            .hand(P0, &[Card::PhyrexianIngester, Card::Ephemerate])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::PhyrexianIngester),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Target, Card::EliteVanguard),
+                Action::cast(P0, Card::Ephemerate),
+                Action::choose(P0, DecisionKind::Target, Card::PhyrexianIngester),
+                Action::choose(P0, DecisionKind::Target, Card::EliteVanguard),
+                Action::answer(P0, DecisionKind::YesNo, Pick::No),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Elite Vanguard"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::PhyrexianIngester,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+            ]),
+        Scenario::new("Phyrexian Ingester destroyed in response still exiles its target")
+            .interaction(&[Card::UndergroundSea, Card::EliteVanguard, Card::DoomBlade])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::EliteVanguard,
+                ],
+            )
+            .hand(P0, &[Card::PhyrexianIngester, Card::DoomBlade])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::PhyrexianIngester),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Target, Card::EliteVanguard),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::cast(P0, Card::DoomBlade),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Elite Vanguard"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Phyrexian Ingester"),
+                    count: 1,
+                }),
+            ]),
+    ];
 }

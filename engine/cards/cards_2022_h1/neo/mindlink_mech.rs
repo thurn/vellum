@@ -8,7 +8,7 @@
 //! 4/3, it's a Vehicle artifact in addition to its other types, and it has flying.
 //! Crew 1
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::ExceptIx;
@@ -41,3 +41,46 @@ pub static CARD: CardDef = Printed::MindlinkMech
         CopyChange::AddKeywords(Keywords::FLYING),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Mindlink Mech is itself again the turn after copying Llanowar Elves")
+                .interaction(&[Card::LlanowarElves])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::MindlinkMech, Card::LlanowarElves])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::activate(P0, Card::MindlinkMech, 1),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::LlanowarElves,
+                        count: 2,
+                    }),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::Upkeep,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::MindlinkMech,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::LlanowarElves,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

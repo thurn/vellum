@@ -27,3 +27,134 @@ pub static CARD: CardDef = Printed::TheWiseMothman
             .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The Wise Mothman gives counters to two creatures for three cards")
+                .interaction(&[
+                    Card::EliteVanguard,
+                    Card::Whetstone,
+                    Card::BaneslayerAngel,
+                    Card::Taiga,
+                    Card::Memnite,
+                ])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::TheWiseMothman,
+                        Card::GrizzlyBears,
+                        Card::EliteVanguard,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Whetstone,
+                    ],
+                )
+                .library(
+                    P0,
+                    &[
+                        Card::BaneslayerAngel,
+                        Card::Taiga,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(
+                    P1,
+                    &[
+                        Card::Memnite,
+                        Card::Memnite,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    Action::activate(P0, Card::Whetstone, 0),
+                    Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 2 }),
+                    Action::choose(P0, DecisionKind::Target, Card::TheWiseMothman),
+                    Action::choose(P0, DecisionKind::Target, Card::GrizzlyBears),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Taiga"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Baneslayer Angel"),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some("Memnite"),
+                        count: 2,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::TheWiseMothman,
+                        kind: CounterKind::PlusOne,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::GrizzlyBears,
+                        kind: CounterKind::PlusOne,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::EliteVanguard,
+                        kind: CounterKind::PlusOne,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

@@ -115,5 +115,368 @@ pub mod scenarios {
                 ME.controls(Prop::Vanilla, 1),
                 ME.controls(FORM, 1),
             ]),
+        Scenario::new("Flickerform returns a double-faced creature with its Auras")
+            .interaction(&[Card::TergridGodOfFright, Card::HolyStrength])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::TergridGodOfFright,
+                ],
+            )
+            .hand(P0, &[Card::Flickerform, Card::HolyStrength])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Flickerform),
+                Action::cast(P0, Card::HolyStrength),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::activate(P0, Card::Flickerform, 1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Tergrid, God of Fright"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Tergrid, God of Fright"),
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some("Flickerform"),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(1),
+                        types: vellum_card::Types(8),
+                        subtypes: vellum_card::Subtypes([8796093022208, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(0),
+                        damage: 0,
+                        attached_to: Some(SnapshotRef {
+                            zone: Zone::Battlefield,
+                            player: P0,
+                            name: Some("Tergrid, God of Fright"),
+                            index: 0,
+                        }),
+                        enchanted_player: None,
+                        pt: None,
+                    },
+                }),
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some("Holy Strength"),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(1),
+                        types: vellum_card::Types(8),
+                        subtypes: vellum_card::Subtypes([8796093022208, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(0),
+                        damage: 0,
+                        attached_to: Some(SnapshotRef {
+                            zone: Zone::Battlefield,
+                            player: P0,
+                            name: Some("Tergrid, God of Fright"),
+                            index: 0,
+                        }),
+                        enchanted_player: None,
+                        pt: None,
+                    },
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::TergridGodOfFright,
+                    token: false,
+                    power: 5,
+                    toughness: 7,
+                }),
+            ]),
+        Scenario::new("Flickerform returns a double-faced Aura with the creature")
+            .interaction(&[Card::GlasswingGrace])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::GrizzlyBears,
+                ],
+            )
+            .hand(P0, &[Card::Flickerform, Card::GlasswingGrace])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Flickerform),
+                Action::cast(P0, Card::GlasswingGrace),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::activate(P0, Card::Flickerform, 1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Grizzly Bears"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Grizzly Bears"),
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some("Flickerform"),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(1),
+                        types: vellum_card::Types(8),
+                        subtypes: vellum_card::Subtypes([8796093022208, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(0),
+                        damage: 0,
+                        attached_to: Some(SnapshotRef {
+                            zone: Zone::Battlefield,
+                            player: P0,
+                            name: Some("Grizzly Bears"),
+                            index: 0,
+                        }),
+                        enchanted_player: None,
+                        pt: None,
+                    },
+                }),
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some("Glasswing Grace"),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(5),
+                        types: vellum_card::Types(8),
+                        subtypes: vellum_card::Subtypes([8796093022208, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(0),
+                        damage: 0,
+                        attached_to: Some(SnapshotRef {
+                            zone: Zone::Battlefield,
+                            player: P0,
+                            name: Some("Grizzly Bears"),
+                            index: 0,
+                        }),
+                        enchanted_player: None,
+                        pt: None,
+                    },
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::GrizzlyBears,
+                    token: false,
+                    power: 4,
+                    toughness: 4,
+                }),
+            ]),
+        Scenario::new("Flickerform exiling three permanents draws once for Ketramose")
+            .interaction(&[Card::KetramoseTheNewDawn, Card::HolyStrength])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::KetramoseTheNewDawn,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::GrizzlyBears,
+                ],
+            )
+            .hand(P0, &[Card::Flickerform, Card::HolyStrength])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Flickerform),
+                Action::choose(P0, DecisionKind::Target, Card::GrizzlyBears),
+                Action::cast(P0, Card::HolyStrength),
+                Action::choose(P0, DecisionKind::Target, Card::GrizzlyBears),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::activate(P0, Card::Flickerform, 1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Grizzly Bears"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Grizzly Bears"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Flickerform"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Flickerform"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Holy Strength"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Holy Strength"),
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 19,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+                Action::assert(Assertion::PermanentState {
+                    object: SnapshotRef {
+                        zone: Zone::Battlefield,
+                        player: P0,
+                        name: Some("Holy Strength"),
+                        index: 0,
+                    },
+                    state: vellum_scenario_types::PermanentState {
+                        colors: vellum_card::Colors(1),
+                        types: vellum_card::Types(8),
+                        subtypes: vellum_card::Subtypes([8796093022208, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        all_creature_types: false,
+                        keywords: vellum_card::Keywords(0),
+                        damage: 0,
+                        attached_to: Some(SnapshotRef {
+                            zone: Zone::Battlefield,
+                            player: P0,
+                            name: Some("Grizzly Bears"),
+                            index: 0,
+                        }),
+                        enchanted_player: None,
+                        pt: None,
+                    },
+                }),
+            ]),
     ];
 }

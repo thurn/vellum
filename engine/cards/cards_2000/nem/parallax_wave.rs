@@ -77,5 +77,60 @@ pub mod scenarios {
                 THEM.controls(Prop::Vanilla, 1),
                 ME.controls(Prop::Flier, 1),
             ]),
+        Scenario::new("Parallax Wave returns itself but not the creature it exiled first")
+            .interaction(&[Card::Opalescence, Card::SilvercoatLion])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Opalescence,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P0, &[Card::ParallaxWave])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::SilvercoatLion])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::ParallaxWave),
+                Action::activate(P0, Card::ParallaxWave, 2),
+                Action::choose(P0, DecisionKind::Target, Card::SilvercoatLion),
+                Action::activate(P0, Card::ParallaxWave, 2),
+                Action::choose(P0, DecisionKind::Target, Card::ParallaxWave),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ParallaxWave,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::ParallaxWave,
+                    kind: CounterKind::Fade,
+                    count: 5,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Silvercoat Lion"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Silvercoat Lion"),
+                    count: 1,
+                }),
+            ]),
     ];
 }

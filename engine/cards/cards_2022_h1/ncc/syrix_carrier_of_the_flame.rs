@@ -160,5 +160,87 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, PHOENIX, 1),
                 stack(0),
             ]),
+        Scenario::new("Syrix's Phoenix burns after an opponent's Cremate empties a creature card")
+            .interaction(&[
+                Card::FirewingPhoenix,
+                Card::IllustriousHistorian,
+                Card::Cremate,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::SyrixCarrierOfTheFlame, Card::FirewingPhoenix])
+            .graveyard(P0, &[Card::IllustriousHistorian])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Swamp])
+            .hand(P1, &[Card::Cremate])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::cast(P1, Card::Cremate),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some("Illustrious Historian"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some("Illustrious Historian"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::pass(P1),
+                Action::choose(P0, DecisionKind::Target, Card::FirewingPhoenix),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 16,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::SyrixCarrierOfTheFlame,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::FirewingPhoenix,
+                    token: false,
+                    power: 4,
+                    toughness: 2,
+                }),
+            ]),
     ];
 }

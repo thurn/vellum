@@ -19,3 +19,60 @@ pub static CARD: CardDef = Printed::AgentMariaHill
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Go Nuts! without teamwork takes one mode and leaves Agent Maria Hill alone",
+    )
+    .interaction(&[Card::GoNuts, Card::EliteVanguard])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[Card::Forest, Card::AgentMariaHill, Card::GrizzlyBears],
+    )
+    .hand(P0, &[Card::GoNuts])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::EliteVanguard])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::GoNuts),
+        Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 0 }),
+        Action::choose(P0, DecisionKind::Target, Card::GrizzlyBears),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Tapped {
+            player: P0,
+            card: Card::AgentMariaHill,
+            count: 0,
+        }),
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::AgentMariaHill,
+            kind: CounterKind::PlusOne,
+            count: 0,
+        }),
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::GrizzlyBears,
+            kind: CounterKind::PlusOne,
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: Card::EliteVanguard,
+            count: 1,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Graveyard,
+            card: Some("Go Nuts!"),
+            count: 1,
+        }),
+    ])];
+}

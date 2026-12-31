@@ -34,3 +34,61 @@ pub static CARD: CardDef = Printed::InfestingRadroach
     ])
     .wordings(&[Wording::of(2).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Infesting Radroach stays in the graveyard when you mill yourself")
+                .interaction(&[Card::StitchersSupplier, Card::Taiga, Card::GoblinPiker])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::Swamp])
+                .hand(P0, &[Card::StitchersSupplier])
+                .graveyard(P0, &[Card::InfestingRadroach])
+                .library(
+                    P0,
+                    &[
+                        Card::Taiga,
+                        Card::GoblinPiker,
+                        Card::GoblinPiker,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::StitchersSupplier),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: None,
+                        count: 4,
+                    }),
+                ]),
+        ];
+}

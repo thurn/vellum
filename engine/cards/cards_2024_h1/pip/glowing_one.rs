@@ -20,3 +20,66 @@ pub static CARD: CardDef =
                 .effect(&gain_life(you(), 1)),
         ])
         .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Glowing One gains life when an opponent mills a nonland card")
+                .interaction(&[Card::StitchersSupplier, Card::Taiga, Card::GoblinPiker])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::GlowingOne])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::Swamp])
+                .library(
+                    P1,
+                    &[
+                        Card::StitchersSupplier,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::GoblinPiker,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .actions(&[
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::cast(P1, Card::StitchersSupplier),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: None,
+                        count: 3,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 21,
+                    }),
+                ]),
+        ];
+}
