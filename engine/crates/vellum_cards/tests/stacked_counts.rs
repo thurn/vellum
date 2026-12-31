@@ -214,15 +214,16 @@ fn a_stack_pays_both_ways_beside_an_outlet() {
         names::SWAMP,
     );
     put_token_stack(&t, &mut s, Seat::P0, names::AVACYNS_PILGRIM, 3);
-    let mut decide = |s: &mut State<Large>| match next(s, &t, &mut Scratch::new(), &mut Replay) {
+    let decide = |s: &mut State<Large>| match next(s, &t, &mut Scratch::new(), &mut Replay) {
         Step::Decide(d) => d,
         Step::Over(o) => panic!("the game ended: {o:?}"),
     };
     let d = decide(&mut s);
-    choose(&t, &mut s, &d, |opt| {
+    let march = options(&d).find(|&opt| {
         matches!(opt, Opt::Cast { slot, .. }
             if s.definition_name(&t, slot) == names::MARCH_OF_THE_MULTITUDES)
     });
+    choose(&t, &mut s, &d, |opt| Some(opt) == march);
     let d = decide(&mut s);
     let most = options(&d)
         .filter_map(|opt| match opt {
