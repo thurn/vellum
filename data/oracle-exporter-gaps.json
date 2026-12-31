@@ -595,6 +595,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Gustha's Scepter",
+    "scenario": "generated 6: target the source with removal on the battlefield",
+    "gap": "The test player never reaches the commands queued for the opponent who casts the removal, and XMage fails the test with 71 actions left over. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Heightened Awareness",
     "scenario": "generated 2: wait for a step twice on the battlefield",
     "gap": "Heightened Awareness starts on the battlefield, where XMage still carries out its as-enters discard, so XMage's controller starts with fewer cards in hand than Vellum's."
@@ -959,6 +965,18 @@
     "card": "Limited Resources",
     "scenario": "generated 10: cast from hand with several permanents of the same type",
     "gap": "XMage asks each player to target the lands they keep, and the script, which records Vellum's choice of lands, gives the test player no target for it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lodestone Bauble",
+    "scenario": "generated 12: activate ability 0 on the battlefield with exclusive partners",
+    "gap": "Forge's script for Lodestone Bauble targets the cards only and picks no target player, so the script's answer that targets the player has no counterpart and the ability is not activated as scripted."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lodestone Bauble",
+    "scenario": "generated 13: activate ability 0 on the battlefield with exclusive partners",
+    "gap": "Forge's script for Lodestone Bauble targets the cards only and picks no target player, so the script's answer that targets the player has no counterpart and the ability is not activated as scripted."
   },
   {
     "oracle": "xmage",
@@ -1871,6 +1889,12 @@
     "card": "The Wrath of Khan",
     "scenario": "generated 28: reach chapter 2 on the battlefield",
     "gap": "Forge's game ends before it asks the question the script answers, the card chosen to exile for chapter II, so the script's answer has no decision to meet. XMage plays the same scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Thought Lash",
+    "scenario": "generated 14: pay exactly for ability 2 on the battlefield",
+    "gap": "The harness asks for the outcome at P0's upkeep while the cumulative upkeep's trigger is still on Forge's stack, so it does not play on to the draw from an empty library."
   },
   {
     "oracle": "xmage",

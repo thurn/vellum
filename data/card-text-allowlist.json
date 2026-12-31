@@ -25626,5 +25626,50 @@
       "toughness",
       "type"
     ]
+  },
+  "Awesome Presence": {
+    "reason": "wording",
+    "note": "Every creature pays {3} to block the enchanted creature, so the player who pays is the defending player who controls the blockers.",
+    "missing": [
+      "blocked",
+      "defending",
+      "player"
+    ],
+    "extra": [
+      "among",
+      "block",
+      "controller"
+    ]
+  },
+  "Dwarven Sea Clan": {
+    "reason": "wording",
+    "note": "The target's restriction is in the ability's target specification, which the renderer leaves out of the sentence about the delayed damage; \"it\" is that target.",
+    "missing": [
+      "attacking",
+      "blocking",
+      "control",
+      "controller",
+      "creature",
+      "island",
+      "target",
+      "whose"
+    ],
+    "extra": []
+  },
+  "Soldevi Digger": {
+    "reason": "wording",
+    "note": "The top card of your graveyard is a card you own, so its owner's library is your library.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Thought Lash": {
+    "reason": "wording",
+    "note": "Only the player who controls Thought Lash pays its cumulative upkeep, and the ability is theirs, so \"you\" is the player who did not pay.",
+    "missing": [],
+    "extra": [
+      "your"
+    ]
   }
 }
