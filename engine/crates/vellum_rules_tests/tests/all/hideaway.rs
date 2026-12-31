@@ -80,6 +80,11 @@ static DOUBLE_HIDEOUT: CardDef = CardDef {
 
 static CARDS: CardTable = CardTable::new(&[&LAND, &HIDEOUT, &GIANT, &DOUBLE_HIDEOUT]);
 const DECK: &Decklist = &[(24, "Test Land"), (3, "Test Hideout"), (3, "Test Giant")];
+const DOUBLE_DECK: &Decklist = &[
+    (24, "Test Land"),
+    (3, "Test Double Hideout"),
+    (3, "Test Giant"),
+];
 
 /// Puts cards from the bottom of `player`'s library into their graveyard until it holds
 /// `size` cards.
@@ -256,7 +261,7 @@ fn hideaway_with_fewer_cards_in_the_library_looks_at_all_of_them() {
 /// card named `hidden`, with a land play and a library of twenty cards in reach. Returns the
 /// game, the hideout and the two hidden cards.
 fn twice_hidden(hidden: &str) -> (Game, Slot, [Slot; 2]) {
-    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let mut g = Game::with(&CARDS, DOUBLE_DECK, Profile::EXACT);
     let hideout = g.give(g.me, DOUBLE_HIDEOUT.name, Zone::Hand);
     let cards = [(); 2].map(|()| {
         for _ in 0..3 {
