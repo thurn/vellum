@@ -109,7 +109,8 @@
       "tools/src/vellum_tools/video_cards.py",
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_cache_prune.py": [
       "tools/src/vellum_tools/turn_ended.py"
@@ -146,7 +147,8 @@
       "tools/src/vellum_tools/card_recall.py",
       "tools/src/vellum_tools/draft_faces.py",
       "tools/src/vellum_tools/oracle_discovery.py",
-      "tools/src/vellum_tools/phase_pin.py"
+      "tools/src/vellum_tools/phase_pin.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_card_facts.py": [
       "data/oracle-token-names.json"
@@ -229,6 +231,7 @@
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py",
       "tools/tests/fixtures/scryfall-all-sample.jsonl",
       "tools/tests/fixtures/scryfall-sample.jsonl"
     ],
@@ -296,7 +299,8 @@
       "tools/src/vellum_tools/video_cards.py",
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_client_corpus.py": [
       "data/client/badges.json",
@@ -425,7 +429,8 @@
       "tools/src/vellum_tools/video_cards.py",
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_count_gate_native.py": [
       "engine/crates/vellum_bench/count-gate.toml",
@@ -465,7 +470,8 @@
       "tools/src/vellum_tools/video_cards.py",
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_exiled_pair.py": [
       "data/oracle-token-names.json"
@@ -633,7 +639,8 @@
       "tools/src/vellum_tools/video_cards.py",
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_ios_retry.py": [
       "tools/src/vellum_tools/bug_receiver.py",
@@ -649,7 +656,8 @@
       "tools/src/vellum_tools/video_cards.py",
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_lint_targets.py": [
       "Cargo.lock",
@@ -720,7 +728,8 @@
       "tools/src/vellum_tools/video_cards.py",
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_modal_oracles.py": [
       "data/card-store.tsv",
@@ -765,7 +774,8 @@
       "tools/src/vellum_tools/video_cards.py",
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_oracle_casting.py": [
       "data/card-store.tsv",
@@ -1858,7 +1868,8 @@
       "tools/src/vellum_tools/video_cards.py",
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_store_cards.py": [
       "data/card-store.tsv",
@@ -1887,7 +1898,8 @@
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_shape.py",
-      "tools/src/vellum_tools/video_source.py"
+      "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py"
     ],
     "tools/tests/test_windows_cross.py": [
       "Cargo.lock",
@@ -1914,6 +1926,7 @@
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py",
+      "tools/src/vellum_tools/xmage_tests.py",
       "tools/worker/intake",
       "tools/worker/join"
     ],
