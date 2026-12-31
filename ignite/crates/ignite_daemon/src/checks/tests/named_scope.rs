@@ -712,7 +712,7 @@ inputs = ["game"]
     ] {
         let (world, checks) = workspace_world_in(&manifest, |_| {});
         init_git(&world);
-        *world.launcher.listing.lock().unwrap() = format!("{{\"check\": \"cards:{word}\"}}\n");
+        *world.launcher.listing.lock().unwrap() = "{\"check\": \"cards:oust\"}\n".to_owned();
         let verb = TestVerb {
             checks,
             express: None,
