@@ -17,11 +17,9 @@ fn each_token_counts_every_token_of_a_stack() {
     let both = Bitboard::single(stack) | Bitboard::single(single);
     let all = s.each_token(both);
     assert_eq!(all.count(), 4);
-    assert_eq!(s.count_objects(both), 4);
     assert!(all.several());
     assert_eq!(all.sole(), None);
     assert_eq!(all.sum(|_| 2), 8);
-    assert_eq!(s.sum_objects(both, |_| 2), 8);
     assert_eq!(all.fold(0, |acc, _, tokens| acc + tokens * tokens), 10);
     let sorted = all.sorted(|slot, tokens| (tokens, slot));
     assert_eq!(sorted, [(1, single), (3, stack)]);

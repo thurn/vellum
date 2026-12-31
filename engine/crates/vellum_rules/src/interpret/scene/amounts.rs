@@ -280,7 +280,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Count(Objects::Convoked) => self.convokers(),
             Amount::Count(Objects::Sacrificed) => {
                 self.registers.sacrificed.as_ref().map_or(0, |kept| {
-                    i64::try_from(kept.count).expect("count_objects caps at i64::MAX")
+                    i64::try_from(kept.count).expect("a token count is at most i64::MAX")
                 })
             }
             Amount::Count(objects) => self.count_named(objects),

@@ -206,7 +206,12 @@ fn all_the_damage_of_a_stack_is_dealt_to_the_creature_it_is_redirected_to() {
         answers(&mut g, 0, None, turn);
         let dead = g.s.zone(ZoneKey::Of(you, Zone::Graveyard));
         let dead = dead.filter(|slot| g.s.definition_name(&g.t, slot) == creature.name);
-        assert_eq!(g.s.count_objects(dead).to_u64(), 1, "{}", creature.name);
+        assert_eq!(
+            g.s.each_token(dead).count().to_u64(),
+            1,
+            "{}",
+            creature.name
+        );
         let tokens: u64 = (g.s.battlefield().iter())
             .filter(|&&slot| g.s.object(slot).is_token())
             .map(|&slot| g.s.multiplicity(slot))

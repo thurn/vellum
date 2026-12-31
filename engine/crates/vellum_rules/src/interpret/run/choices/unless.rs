@@ -32,7 +32,7 @@ pub(super) fn sacrifices<L: Layout>(
         && run.state().players().contains(player)
     {
         let candidates = sacrifice::candidates(run, player, filter, false);
-        if run.state().count_objects(candidates) >= needed {
+        if run.state().each_token(candidates).count() >= needed {
             let (game, resolution) = run.resolving();
             let prompt = Prompt::new(Purpose::May);
             if yes_no(game, resolution, player, prompt, Bitboard::EMPTY)? {

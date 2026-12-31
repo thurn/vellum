@@ -76,7 +76,7 @@ pub(in crate::casting) fn untap_payable<L: Layout>(
     {
         able.insert(itself);
     }
-    s.count_objects(able) >= u64::from(n)
+    s.each_token(able).count() >= u64::from(n)
 }
 
 /// Whether `slot` is tapped and can be untapped to pay an untap cost (see CR 118.3, see CR 122.1d).

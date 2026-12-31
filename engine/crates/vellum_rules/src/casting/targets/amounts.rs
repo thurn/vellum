@@ -120,7 +120,10 @@ pub(super) fn compared<L: Layout>(
         // chosen and again on resolution (see CR 608.2b).
         let words = source.map_or(Words::NONE, |this| s.words_of(this.slot));
         let permanents = s.permanents().slots();
-        Some(s.count_objects(filter.select(s, t, permanents, you, &words)))
+        Some(
+            s.each_token(filter.select(s, t, permanents, you, &words))
+                .count(),
+        )
     } else if let Amount::AllCounters(Objects::All { filter, .. }) = *amount {
         // "The number of counters among permanents you control", of every kind (see CR 122.1),
         // read as targets are chosen and again on resolution (see CR 608.2b).

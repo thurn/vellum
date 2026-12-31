@@ -38,7 +38,7 @@ pub(super) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut stalled = 0;
-    while run.state().count_objects(reached) < u64::from(most) {
+    while run.state().each_token(reached).count() < u64::from(most) {
         let held = run.state().library(player).len();
         if held == 0 {
             break;

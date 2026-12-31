@@ -110,17 +110,19 @@ impl RolloutPolicy {
                         let life = obs.player(p.me).life().quantity_i64();
                         life - i64::from(d.prompt.count) > 5
                     }
-                    Purpose::RevealFirstDraw => d.about.sole().is_some_and(|slot| {
-                        use vellum_engine::card::Types;
-                        obs.shown()
-                            .types(t, slot)
-                            .intersects(Types::INSTANT.union(Types::SORCERY))
-                    }),
+                    Purpose::RevealFirstDraw => {
+                        d.about.one_per_stack().sole().is_some_and(|slot| {
+                            use vellum_engine::card::Types;
+                            obs.shown()
+                                .types(t, slot)
+                                .intersects(Types::INSTANT.union(Types::SORCERY))
+                        })
+                    }
                     Purpose::Miracle => miracle_castable(t, obs, d),
                     // "Unless its controller discards their hand": the question is about the
                     // spell on the stack that a no would counter.
                     Purpose::MayPay
-                        if let Some(spell) = d.about.sole().filter(|&slot| {
+                        if let Some(spell) = d.about.one_per_stack().sole().filter(|&slot| {
                             d.prompt.places[0] == vellum_engine::card::Place::Graveyard
                                 && d.prompt.cost.is_zero()
                                 && obs.object(slot).zone() == vellum_engine::Zone::Stack
@@ -149,18 +151,22 @@ impl RolloutPolicy {
                     // they make harder to kill; a smaller one makes Servos.
                     Purpose::Fabricate => d
                         .about
+                        .one_per_stack()
                         .sole()
                         .is_some_and(|slot| obs.derived(slot).toughness.quantity_i64() >= 2),
                     // Endure makes the Spirit when it is at least as strong as the permanent.
-                    Purpose::Endure => d.about.sole().is_some_and(|slot| {
+                    Purpose::Endure => d.about.one_per_stack().sole().is_some_and(|slot| {
                         obs.derived(slot).power.quantity_i64() > i64::from(d.prompt.most)
                     }),
                     // One time counter fewer casts our suspended card a turn sooner. Any other
                     // counter is put.
-                    Purpose::PutOrRemoveCounter => !d.about.sole().is_some_and(|slot| {
-                        let object = obs.object(slot);
-                        object.zone() == vellum_engine::Zone::Exile && object.owner() == Some(p.me)
-                    }),
+                    Purpose::PutOrRemoveCounter => {
+                        !d.about.one_per_stack().sole().is_some_and(|slot| {
+                            let object = obs.object(slot);
+                            object.zone() == vellum_engine::Zone::Exile
+                                && object.owner() == Some(p.me)
+                        })
+                    }
                     Purpose::Fight => p.fight_worth(d),
                     // The card of the draw step is worth more than the life for skipping it. Mana
                     // of any type is asked about only for a spell that can be paid for without the
@@ -172,9 +178,8 @@ impl RolloutPolicy {
                     // Another flip risks everything, so stop once every reward is earned.
                     Purpose::FlipAgain => d.prompt.most < d.prompt.count,
                     // Heads spares the permanent a coin is flipped for.
-                    Purpose::KeepFlip => {
-                        (d.about.sole()).is_none_or(|slot| obs.controller(slot) == p.me)
-                    }
+                    Purpose::KeepFlip => (d.about.one_per_stack().sole())
+                        .is_none_or(|slot| obs.controller(slot) == p.me),
                     // Damage is prevented to this player, and dealt to an opponent.
                     Purpose::MayPrevent => d.prompt.prevents_damage_to() == Some(p.me),
                     Purpose::MayTakeDamage => p.takes_damage(d),
@@ -522,8 +527,12 @@ impl RolloutPolicy {
                         0
                     })
                 }
-                Some(Opt::AttackPlayer(seat)) => Some(p.player_target(seat, d.about.sole())),
-                Some(Opt::Defender(Some(walker))) => Some(p.walker_target(walker, d.about.sole())),
+                Some(Opt::AttackPlayer(seat)) => {
+                    Some(p.player_target(seat, d.about.one_per_stack().sole()))
+                }
+                Some(Opt::Defender(Some(walker))) => {
+                    Some(p.walker_target(walker, d.about.one_per_stack().sole()))
+                }
                 _ => None,
             }),
             DecisionKind::Blocker => pick.choose(d, |c| match c.option() {
@@ -531,7 +540,7 @@ impl RolloutPolicy {
                 _ => Some(0),
             }),
             DecisionKind::BlockTarget => {
-                let blocker = d.about.sole();
+                let blocker = d.about.one_per_stack().sole();
                 pick.choose(d, |c| {
                     let attacker = c.object()?;
                     Some(blocker.and_then(|b| p.block(b, attacker)).unwrap_or(0))
@@ -542,7 +551,9 @@ impl RolloutPolicy {
             // which may be our own or the opponent's.
             DecisionKind::DamageDivision => pick.choose(d, |c| match c.option() {
                 Some(Opt::Lethal(recipient)) => Some(1 + p.value(recipient)),
-                Some(Opt::Number(a)) => Some(p.damage_share(d.about.sole(), a.to_u8_saturating())),
+                Some(Opt::Number(a)) => {
+                    Some(p.damage_share(d.about.one_per_stack().sole(), a.to_u8_saturating()))
+                }
                 _ => Some(0),
             }),
             DecisionKind::Target => {

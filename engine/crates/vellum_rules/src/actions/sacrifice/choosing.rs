@@ -21,7 +21,7 @@ pub(crate) fn pick_to_sacrifice<L: Layout>(
     filter: Filter,
     count: u32,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    if run.state().count_objects(candidates) <= u64::from(count) {
+    if run.state().each_token(candidates).count() <= u64::from(count) {
         return Ok(candidates);
     }
     let (game, resolution) = run.resolving();

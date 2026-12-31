@@ -308,7 +308,7 @@ pub(crate) fn remember_uncast<L: Layout>(
 ) -> Result<(), Full> {
     if t.can(Capability::Mayhem)
         && cast_by(ability).is_some()
-        && let Some(slot) = cards.sole()
+        && let Some(slot) = s.unstacked(cards).sole()
         && s.object(slot).zone() == Zone::Graveyard
     {
         s.remember_discarded(slot, player)?;

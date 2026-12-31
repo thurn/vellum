@@ -38,7 +38,7 @@ pub(crate) fn add_one<L: Layout>(
     }
     let (game, resolution) = run.resolving();
     // Identical tokens may share a place, and each pick takes one of them.
-    let most = u32::try_from(game.state.count_objects(countered)).unwrap_or(u32::MAX);
+    let most = u32::try_from(game.state.each_token(countered).count()).unwrap_or(u32::MAX);
     let prompt = Prompt::new(Purpose::Choose).most(u16::try_from(most).unwrap_or(u16::MAX));
     let mut picked = Vec::new();
     let mut left = countered;

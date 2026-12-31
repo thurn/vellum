@@ -27,7 +27,7 @@ pub(in crate::rollout) fn take_counter<L: Layout>(
     d: &Decision<L>,
     me: Seat,
 ) -> bool {
-    let Some(slot) = d.about.sole() else {
+    let Some(slot) = d.about.one_per_stack().sole() else {
         return true;
     };
     let Some(card) = obs.card(slot) else {
@@ -60,7 +60,7 @@ pub(in crate::rollout) fn kinds_for_discards<L: Layout>(
     if !d.prompt.discards_any_number() {
         return None;
     }
-    let slot = d.about.sole()?;
+    let slot = d.about.one_per_stack().sole()?;
     let face = t.def(obs.card(slot)?).face(obs.object(slot).face());
     let listed = face.abilities.iter().find_map(|ability| {
         if let Rewrite::ForEach {
@@ -99,7 +99,8 @@ pub(in crate::rollout) fn discard_for_counters<L: Layout>(
         })
         .collect();
     let mut have = Keywords::NONE;
-    for slot in obs.zone(ZoneKey::Of(me, Zone::Hand)).sorted(|slot| slot) {
+    let hand = obs.zone(ZoneKey::Of(me, Zone::Hand));
+    for slot in obs.shown().unstacked(hand).sorted(|slot| slot) {
         if let Some(card) = obs.card(slot)
             && !(offered.iter()).any(|&first| first <= slot && obs.card(first) == Some(card))
             && t.def(card).front().types.contains(Types::CREATURE)
@@ -164,6 +165,7 @@ pub(in crate::rollout) fn graft<L: Layout>(
     me: Seat,
 ) -> bool {
     d.about
+        .one_per_stack()
         .sole()
         .is_some_and(|slot| obs.controller(slot) == me)
 }
@@ -185,7 +187,7 @@ pub(in crate::rollout) fn tribute<L: Layout>(
     d: &Decision<L>,
     me: Seat,
 ) -> bool {
-    let Some(slot) = d.about.sole() else {
+    let Some(slot) = d.about.one_per_stack().sole() else {
         return true;
     };
     let Some(card) = obs.card(slot) else {

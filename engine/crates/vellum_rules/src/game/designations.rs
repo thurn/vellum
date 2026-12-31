@@ -202,7 +202,8 @@ fn eligible<L: Layout>(
     let battlefield = s.in_zone(Zone::Battlefield);
     having.filter(|p| {
         !s.holds_designation(p, designation)
-            && s.count_objects(controlled(s, battlefield, p).filter(|slot| counts(s.derived(slot))))
+            && s.each_token(controlled(s, battlefield, p).filter(|slot| counts(s.derived(slot))))
+                .count()
                 >= needed
     })
 }
@@ -221,7 +222,7 @@ pub(crate) fn check_spell_ascend<L: Layout>(
     let battlefield = s.in_zone(Zone::Battlefield);
     if !s.holds_designation(player, PlayerDesignation::CitysBlessing)
         && (s.has_stacks() || battlefield.one_per_stack().count() >= 10)
-        && s.count_objects(controlled(s, battlefield, player)) >= 10
+        && s.each_token(controlled(s, battlefield, player)).count() >= 10
     {
         grant(s, t, sink, PlayerSet::only(player), PlayerSet::default())?;
         check_permanents(s, t, sink)?;

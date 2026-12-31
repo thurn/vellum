@@ -65,7 +65,11 @@ impl<L: Layout> Policy<'_, L> {
         let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand));
         hand.is_empty()
             || self.value(spell)
-                > hand.fold(0i32, |lost, card| lost.saturating_add(self.in_hand(card)))
+                > self
+                    .obs
+                    .shown()
+                    .unstacked(hand)
+                    .fold(0i32, |lost, card| lost.saturating_add(self.in_hand(card)))
     }
 
     /// How gladly the seat gives the object it values least among those that pay `action`: the

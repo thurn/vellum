@@ -472,7 +472,7 @@ pub(in crate::casting) fn able_tokens<L: Layout>(
     if chosen.other {
         s.each_other_token(able, itself).count()
     } else {
-        s.count_objects(able)
+        s.each_token(able).count()
     }
 }
 
@@ -542,10 +542,11 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         // never less. [`super::crew::has_crew`] then asks which of the two the ability is.
         Measure::TotalPower(n) => {
             let purpose = power_purpose(s, itself);
-            s.sum_objects(
-                candidates_through(s, t, player, itself, action, chosen, words),
-                |slot| crew_power(s, t, slot, purpose),
-            ) >= u64::from(n)
+            s.each_token(candidates_through(
+                s, t, player, itself, action, chosen, words,
+            ))
+            .sum(|slot| crew_power(s, t, slot, purpose))
+                >= u64::from(n)
         }
         Measure::CardTypes(n) => super::totals::payable(
             s,
@@ -571,7 +572,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
         }
         Measure::HalfUp => {
             let able = candidates_through(s, t, player, itself, action, chosen, words);
-            s.count_objects(able) >= super::half_up::of(s, t, player, itself, chosen, words)
+            s.each_token(able).count() >= super::half_up::of(s, t, player, itself, chosen, words)
         }
         // Up to some number is paid with none, as harmonize's tap, and X may be 0. Evidence of a
         // spell's targets is 0 until they are chosen, and then read as evidence X.
@@ -636,7 +637,9 @@ pub(in crate::casting) fn x_objects_fit<L: Layout>(
         let CostPart::Chosen(action, chosen) = part else {
             unreachable!("a part that takes X objects chooses them");
         };
-        s.count_objects(candidates(s, t, player, slot, *action, chosen)) >= x
+        s.each_token(candidates(s, t, player, slot, *action, chosen))
+            .count()
+            >= x
     })
 }
 

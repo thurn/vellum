@@ -301,7 +301,8 @@ fn life(g: &Game) -> i64 {
 }
 
 fn hand(g: &Game) -> u64 {
-    g.s.count_objects(g.s.zone(crate::facade::state::ZoneKey::Of(g.me, Zone::Hand)))
+    g.s.each_token(g.s.zone(crate::facade::state::ZoneKey::Of(g.me, Zone::Hand)))
+        .count()
 }
 
 /// The Sharks on the battlefield, by power and toughness.

@@ -555,6 +555,7 @@ was not found and fixed in the same session. Newest first.
   `Defiler of Vigor`'s file and "two Defilers of Dreams each take life for a
   spell with one symbol"; no type ties an offer to the rule that allows it.
   Found by XMage's Defiler tests.
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took
@@ -15148,7 +15149,7 @@ was not found and fixed in the same session. Newest first.
   entire stack slot (`Bitboard::single(slot)`) and `after_free_substitutes`
   counted each stack as one object (`free.count()`), leaving no artifact tap
   options and no mana plan. `after_free_substitutes` and the no-mana branch now
-  use `State::count_objects`, and `object_options` simulates splitting one token
+  use `State::each_token`, and `object_options` simulates splitting one token
   off a stack with multiplicity above one so the remaining tokens stay available
   for the rest of the cost. Guard:
   `the_champion_keeps_to_its_work_in_a_four_seat_game` in `multiplayer.rs` in
@@ -15762,6 +15763,7 @@ was not found and fixed in the same session. Newest first.
   `an_outlet_taps_an_artifact_whose_own_mana_ability_is_stopped` in
   `vellum_rules_tests`.
   [Fix](https://github.com/thurn/vellum/commit/b0414985fdd9c62054969f33b3ce43bc32e8b7b3).
+
 - With all damage to creatures dealt to one creature instead, a stack of three
   tokens and a 6/16 creature were each dealt 1 damage by each of the four, and
   the 6/16 creature survived. Noncombat damage to a stack is replaced as what
@@ -15771,6 +15773,7 @@ was not found and fixed in the same session. Newest first.
   loop sees each change of recipient, and
   `all_the_damage_of_a_stack_is_dealt_to_the_creature_it_is_redirected_to` in
   `vellum_rules_tests`.
+
 - **Mana for spells "from your graveyard" paid for an opponent's card.** With
   Havengul Lich, the mana of Lord of the Forsaken or Rootcoil Creeper could cast
   a creature card from an opponent's graveyard, and Secrets of the Dead, Burning
@@ -15783,6 +15786,7 @@ was not found and fixed in the same session. Newest first.
   graveyard of the shared-deck format, which has no owner until it is cast. The
   payment now takes the caster as its owner. Guard: the scenario "Lord of the
   Forsaken's mana casts a card from a graveyard the players share".
+
 - A creature was protected by Acolyte's Reward, which deals the damage it
   prevents to one player, and by a copy of that spell, which deals it to
   another. The creature's controller was never asked which of the two applied
@@ -15795,6 +15799,7 @@ was not found and fixed in the same session. Newest first.
   `two_redirections_of_one_card_are_told_apart_by_the_player_dealt_the_damage`
   in `vellum_rules_tests`. No type stops two effects from being shown by one
   object.
+
 - A Clone cast with two colors of mana that entered as a copy of a creature with
   sunburst entered with no counters, so a 0/0 one died at once. A game records
   the colors spent on a spell whose own card does not read them only when some
@@ -15802,6 +15807,7 @@ was not found and fixed in the same session. Newest first.
   color of mana spent" abilities but not sunburst. It now matches sunburst too.
   Guard: the scenario "a Clone of the Myr counts the colors spent on the Clone"
   on Suntouched Myr.
+
 - The payment reference check reported that a cost such as
   `{G/W}{G/U}{B/G}{R/G}` could be paid while the payment solver offered no plan,
   where mana with a rider or restriction (Jade Orb of Dragonkind) was one of two
@@ -15810,6 +15816,7 @@ was not found and fixed in the same session. Newest first.
   other green source. Where that rest goes unpaid, each hybrid symbol is now
   tried as either color. Guard:
   `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in `vellum_rules_tests`.
+
 - Goblin Test Pilot's "any target chosen at random" was drawn only from what its
   controller could pay for at that moment. With an opponent's Kopala, Warden of
   Waves, a player who tapped their lands first kept every Merfolk out of the
@@ -15820,6 +15827,7 @@ was not found and fixed in the same session. Newest first.
   scenarios with Kopala, `random_target_costs` in `vellum_rules_tests`, and
   `the_payment_for_a_random_target_does_not_tell_what_will_be_drawn` in
   `vellum_session_tests`.
+
 - **A flashback cast was offered that could not be paid.** A fuzz game of the
   shared-deck format panicked with "a spell offered is payable". Mana only for
   spells "you don't own", as Thieving Varmint makes, counted toward a card in
@@ -15829,12 +15837,14 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
+
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
+
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.
@@ -15899,8 +15909,8 @@ was not found and fixed in the same session. Newest first.
 
   Guard: `interpret/`, `stack/` and `continuous/` say how they count a stack,
   with `each_token`, `one_per_stack` or `unstacked`, and call none of the bare
-  `Bitboard` methods. The lint that refuses those methods is not on yet. The
-  tests are in `stacked_counts.rs` of `vellum_cards`.
+  `Bitboard` methods. The tests are in `stacked_counts.rs` of `vellum_cards`.
+
 - **A stack of tokens had no "another".** In the Large layout, which keeps
   identical tokens in one slot, three Cartel Aristocrat tokens could not
   sacrifice one another, three Emperor Crocodile tokens all sacrificed
@@ -15919,3 +15929,16 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
+- **A counter meant for one creature went on every token of a stack.** In a
+  `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
+  a creature an opponent controls") gave the counter to all of an opponent's
+  identical tokens, because `pay_action_once` in
+  `vellum_rules/src/keywords/cumulative_upkeep.rs` picked a slot and never split
+  one token off it. The AI also read a stack of lands as one land when it asked
+  whether a land in hand was spare or scarce. And it read a stack of untapped
+  creatures as one blocker, and a stack of an opponent's creatures as one
+  attacker, when it decided whether to saddle or station. Guard:
+  `engine/clippy.toml` now refuses the `Bitboard` methods that count a stack as
+  one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
+  picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
+  `stacked_counts.rs` covers the missing split.

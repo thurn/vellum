@@ -206,7 +206,7 @@ pub(super) fn may_tap<L: Layout>(
                 && chosen.filter.matches(s, game.table, slot, player, &words)
         })
         .collect();
-    if game.state.count_objects(able) < u64::from(n) {
+    if game.state.each_token(able).count() < u64::from(n) {
         return Ok(Outcome::NOTHING);
     }
     let mut picked = Bitboard::EMPTY;

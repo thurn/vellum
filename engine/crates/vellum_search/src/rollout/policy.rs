@@ -159,15 +159,20 @@ impl<L: Layout> Policy<'_, L> {
                 .card(slot)
                 .is_some_and(|c| !self.t.def(c).front().types.intersects(Types::LAND));
         let mine = |zone| self.obs.zone(ZoneKey::Of(self.me, zone));
-        let lands = (mine(Zone::Hand) | mine(Zone::Battlefield))
-            .filter(|s| self.is_land(s))
-            .count();
+        let lands = (mine(Zone::Hand) | mine(Zone::Battlefield)).filter(|s| self.is_land(s));
+        let lands = self.obs.shown().each_token(lands).count();
         let land = if lands > 5 { 5 } else { SCARCE_LAND };
         if spell {
             land.max(self.value(slot))
         } else {
             land
         }
+    }
+
+    /// How many cards the deciding player holds.
+    fn hand_size(&self) -> u32 {
+        let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand));
+        self.obs.shown().unstacked(hand).count()
     }
 
     /// Keep a hand of two to five lands, and any hand of five cards or fewer, judging the hand
@@ -182,8 +187,11 @@ impl<L: Layout> Policy<'_, L> {
                 None => break,
             }
         }
-        let lands = kept.filter(|slot| self.is_land(slot)).count();
-        kept.count() <= 5 || (2..=5).contains(&lands)
+        let state = self.obs.shown();
+        let lands = state
+            .unstacked(kept.filter(|slot| self.is_land(slot)))
+            .count();
+        state.unstacked(kept).count() <= 5 || (2..=5).contains(&lands)
     }
 
     /// Whether `o` is a cast or activation whose least Phyrexian life payment would leave
@@ -255,9 +263,7 @@ impl<L: Layout> Policy<'_, L> {
         let turn = self.obs.turn();
         let ours = turn.active() == self.me;
         let step = turn.step();
-        if step == TurnStep::End
-            && (!ours || self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count() > 7)
-        {
+        if step == TurnStep::End && (!ours || self.hand_size() > 7) {
             return false;
         }
         let top = self.obs.stack().last();
@@ -363,7 +369,7 @@ impl<L: Layout> Policy<'_, L> {
         if self.rules.never_casts(info)
             || self.saves_library_win(info, face)
             || (info.costs_everything && !self.wins_with(f))
-            || (info.wheel && self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count() > 3)
+            || (info.wheel && self.hand_size() > 3)
             || (info.one_shot_mana != 0 && self.wastes_cast_mana(slot, face, info, f, costs))
         {
             return 0;

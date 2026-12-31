@@ -66,7 +66,7 @@ impl<L: Layout> Scene<'_, L> {
             objects: slots,
             departed: Vec::new(),
             refs: Vec::new(),
-            count: self.s.count_objects(slots),
+            count: self.s.each_token(slots).count(),
             power: total(&|slot| self.s.power(self.t, slot).to_i64()),
             toughness: total(&|slot| self.s.toughness(self.t, slot).to_i64()),
             mana_value: total(&|slot| {

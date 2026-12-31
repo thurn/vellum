@@ -397,7 +397,7 @@ impl<L: Layout> Payment<'_, L> {
         picks: &PayingObjects<L>,
         tail: &[CostPartRef],
     ) -> Result<bool, Full> {
-        if s.count_objects(able) < u64::from(picks.left) {
+        if s.each_token(able).count() < u64::from(picks.left) {
             return Ok(false);
         }
         if tail.is_empty() {
@@ -633,7 +633,7 @@ fn subsets_fit<L: Layout>(
     needed: u32,
     cards: Bitboard<L::Slot>,
 ) -> bool {
-    s.count_objects(cards) >= u64::from(needed)
+    s.each_token(cards).count() >= u64::from(needed)
         && tail
             .iter()
             .enumerate()

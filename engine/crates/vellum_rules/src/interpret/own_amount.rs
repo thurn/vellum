@@ -97,7 +97,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
             filter: Filter::Whose(&Players::You),
         }) => {
             let cards = s.only_cards(s.zone(ZoneKey::Of(you, zone)));
-            Some(vellum_kernel::Number::to_i64(s.count_objects(cards)))
+            Some(vellum_kernel::Number::to_i64(s.each_token(cards).count()))
         }
         Amount::ThatMany
         | Amount::Paid(

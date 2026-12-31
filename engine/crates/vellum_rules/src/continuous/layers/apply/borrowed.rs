@@ -99,18 +99,20 @@ pub(super) fn borrow_keywords<L: Layout>(
         return asked_of(keywords, t.removed_draft_keywords(by.you, card));
     }
     let of_permanents = matches!(from, LentFrom::Battlefield(_));
-    lenders(s, t, from, by).fold(Keywords::NONE, |borrowed, slot| {
-        if of_permanents {
-            let had =
-                (s.battlefield_position(slot)).map_or(Keywords::NONE, |at| s.rows()[at].keywords);
-            return borrowed.union(asked_of(keywords, had));
-        }
-        let Some(def) = s.card_def(t, slot) else {
-            return borrowed;
-        };
-        let card_keywords = def.face(vellum_card::FaceIx::FRONT).keywords;
-        borrowed.union(asked_of(keywords, card_keywords))
-    })
+    lenders(s, t, from, by)
+        .one_per_stack()
+        .fold(Keywords::NONE, |borrowed, slot| {
+            if of_permanents {
+                let had = (s.battlefield_position(slot))
+                    .map_or(Keywords::NONE, |at| s.rows()[at].keywords);
+                return borrowed.union(asked_of(keywords, had));
+            }
+            let Some(def) = s.card_def(t, slot) else {
+                return borrowed;
+            };
+            let card_keywords = def.face(vellum_card::FaceIx::FRONT).keywords;
+            borrowed.union(asked_of(keywords, card_keywords))
+        })
 }
 
 /// "Hexproof from each of its colors" ([`Modification::HexproofFromOwnColors`]) of the permanent in

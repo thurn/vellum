@@ -124,7 +124,10 @@ fn storied_precedes_state_based_actions_for_zero_toughness_and_the_legend_rule()
             "{}",
             third.name
         );
-        assert_eq!(game.s.count_objects(game.s.in_zone(Zone::Battlefield)), 3);
+        assert_eq!(
+            game.s.each_token(game.s.in_zone(Zone::Battlefield)).count(),
+            3
+        );
     }
 }
 

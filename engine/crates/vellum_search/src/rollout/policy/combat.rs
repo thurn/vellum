@@ -393,8 +393,8 @@ impl<L: Layout> Policy<'_, L> {
     pub(crate) fn fight_worth(&self, d: &Decision<L>) -> bool {
         let ours = |slot| self.obs.controller(slot) == self.me;
         let (Some(mine), Some(other)) = (
-            d.about.filter(ours).sole(),
-            d.about.filter(|slot| !ours(slot)).sole(),
+            d.about.filter(ours).one_per_stack().sole(),
+            d.about.filter(|slot| !ours(slot)).one_per_stack().sole(),
         ) else {
             return true;
         };
@@ -407,7 +407,7 @@ impl<L: Layout> Policy<'_, L> {
         let count = i64::from(d.prompt.count);
         let life = self.obs.player(self.me).life().quantity_i64();
         life - count > 5
-            && d.about.sole().is_some_and(|slot| {
+            && d.about.one_per_stack().sole().is_some_and(|slot| {
                 self.obs.controller(slot) == self.me && count >= self.left_to_kill(slot)
             })
     }
@@ -434,6 +434,7 @@ impl<L: Layout> Policy<'_, L> {
     ) -> vellum_engine::Choice {
         let defender = d
             .about
+            .one_per_stack()
             .sole()
             .and_then(|attacker| self.obs.shown().defending_player(attacker));
         let defender_has_untapped = self.obs.battlefield().iter().any(|&slot| {
@@ -474,7 +475,7 @@ impl<L: Layout> Policy<'_, L> {
         };
         let (least, most) = (offered().min().unwrap_or(0), offered().max().unwrap_or(0));
         let want = match d.prompt.damage_share_of() {
-            Some((DamageSharePart::To, _)) if let Some(slot) = d.about.sole() => {
+            Some((DamageSharePart::To, _)) if let Some(slot) = d.about.one_per_stack().sole() => {
                 let saves = count - self.left_to_kill(slot) + 1;
                 if saves <= most { saves } else { least }
             }

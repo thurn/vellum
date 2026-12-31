@@ -3,6 +3,8 @@
 
 use crate::bounded::Quantity as _;
 use vellum_engine::card::{Ability, Act, Node, Purpose, TriggerEvent, Types};
+
+use vellum_engine::bitboard::Bitboard;
 use vellum_engine::filter::Filter;
 use vellum_engine::table::Capability;
 use vellum_engine::{Layout, TurnStep};
@@ -150,16 +152,21 @@ impl<L: Layout> Policy<'_, L> {
     /// Whether paying would leave the seat no untapped creature to block with while the
     /// creatures its opponents control have power enough to deal it lethal damage.
     fn leaves_no_blocker(&self, slot: L::Slot) -> bool {
-        if self.untapped_creatures(slot).count() > 1 {
+        let state = self.obs.shown();
+        let spare: Bitboard<L::Slot> = self.untapped_creatures(slot).collect();
+        if state.each_token(spare).several() {
             return false;
         }
-        let threat: i64 = (self.obs.battlefield().iter())
-            .filter(|&&other| {
+        let theirs: Bitboard<L::Slot> = (self.obs.battlefield().iter().copied())
+            .filter(|&other| {
                 self.obs.controller(other) != self.me
                     && self.obs.derived(other).types.intersects(Types::CREATURE)
             })
-            .map(|&other| self.obs.derived(other).power.quantity_i64().max(0))
-            .sum();
-        threat >= self.obs.player(self.me).life().quantity_i64()
+            .collect();
+        let power = |other| self.obs.derived(other).power.quantity_i64().max(0);
+        let threat = state
+            .each_token(theirs)
+            .sum(|other| power(other).unsigned_abs());
+        i64::try_from(threat).unwrap_or(i64::MAX) >= self.obs.player(self.me).life().quantity_i64()
     }
 }

@@ -44,7 +44,7 @@ fn costs<L: Layout>(
             let able = outside_casting(s, t, player, toll.source, action, chosen)
                 .filter(|slot| !(taps && in_combat(s, slot)));
             let times = toll.times.saturating_mul(u64::from(n));
-            let times = times.min(s.count_objects(able).saturating_add(1));
+            let times = times.min(s.each_token(able).count().saturating_add(1));
             owed.extend((0..times).map(|_| (able, taps)));
         }
     }

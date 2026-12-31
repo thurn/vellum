@@ -154,5 +154,5 @@ pub(super) fn affinity<L: Layout>(
             s.controller(slot) == caster && permanents.matches(s, t, slot, caster, &Words::NONE)
         })
         .collect();
-    u32::try_from(s.count_objects(counted)).unwrap_or(u32::MAX)
+    u32::try_from(s.each_token(counted).count()).unwrap_or(u32::MAX)
 }

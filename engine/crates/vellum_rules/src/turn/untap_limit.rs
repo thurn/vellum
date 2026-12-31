@@ -148,10 +148,10 @@ fn room<L: Layout>(
         most: 0,
     };
     each_limit(s, t, player, kept, &mut |about, limit| {
-        if s.count_objects(about) > u64::from(limit) {
+        if s.each_token(about).count() > u64::from(limit) {
             room.over |= about;
             room.most = room.most.max(limit);
-            if s.count_objects(about & picked) >= u64::from(limit) {
+            if s.each_token(about & picked).count() >= u64::from(limit) {
                 room.full |= about;
             }
         }
@@ -194,8 +194,8 @@ fn any_of<L: Layout>(
 ) -> bool {
     let mut any = true;
     each_limit(s, t, player, kept, &mut |about, limit| {
-        let room = u64::from(limit).saturating_sub(s.count_objects(about & picked));
-        any &= s.count_objects(about & open).min(picks) <= room;
+        let room = u64::from(limit).saturating_sub(s.each_token(about & picked).count());
+        any &= s.each_token(about & open).count().min(picks) <= room;
     });
     any
 }

@@ -769,7 +769,7 @@ pub fn pick_at_random<L: Layout>(
     candidates: Bitboard<L::Slot>,
 ) -> Result<L::Slot, Full> {
     debug_assert!(!candidates.is_empty());
-    let count = s.count_objects(candidates);
+    let count = s.each_token(candidates).count();
     let mut before = s.rng.other.below(count);
     let drawn = (s.in_game_order(t, candidates)?.as_slice().iter().copied())
         .find(|&slot| {

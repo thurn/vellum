@@ -83,7 +83,7 @@ fn may_pay_zero<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<boo
         return Ok(false);
     }
     let about = run.scene().objects(Objects::This);
-    if (about.sole()).is_none_or(|slot| run.state().controller(slot) != player) {
+    if (about.one_per_stack().sole()).is_none_or(|slot| run.state().controller(slot) != player) {
         return Ok(false);
     }
     let (game, resolution) = run.resolving();
@@ -111,7 +111,7 @@ fn paid_echo<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<(), Fu
     }
     let permanents = run.permanents(Objects::This);
     let (game, _) = run.resolving();
-    for slot in permanents.slots().sorted(|slot| slot) {
+    for slot in permanents.slots().one_per_stack().sorted(|slot| slot) {
         let paid_for = game.state.object_ref(slot);
         trigger::permanent_acted(game.state, game.table, player, Act::PaysEcho, paid_for)?;
     }

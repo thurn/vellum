@@ -83,7 +83,8 @@ impl<L: Layout> Policy<'_, L> {
         let player = d.prompt.counters_of_player();
         let mine = match player {
             Some(player) => player == self.me,
-            None => (d.about.sole()).is_some_and(|slot| self.obs.controller(slot) == self.me),
+            None => (d.about.one_per_stack().sole())
+                .is_some_and(|slot| self.obs.controller(slot) == self.me),
         };
         let worth = if player.is_some() {
             worth_to_player
@@ -134,7 +135,8 @@ impl<L: Layout> Policy<'_, L> {
         if !d.about.is_empty() {
             return pay_life_near(d, life / 2, pick);
         }
-        let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count();
+        let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand));
+        let hand = self.obs.shown().unstacked(hand).count();
         let held = i32::try_from(hand).unwrap_or(i32::MAX);
         let library = i32::try_from(self.obs.library(self.me).len()).unwrap_or(i32::MAX);
         let most = (life - 10)
@@ -162,7 +164,8 @@ impl<L: Layout> Policy<'_, L> {
     ///
     /// [`Purpose::PutCounters`]: vellum_engine::card::Purpose::PutCounters
     pub(super) fn put_counters(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
-        let mine = (d.about.sole()).is_some_and(|slot| self.obs.controller(slot) == self.me);
+        let mine = (d.about.one_per_stack().sole())
+            .is_some_and(|slot| self.obs.controller(slot) == self.me);
         let hurts = d.prompt.counter_kind().is_some_and(|kind| worth(kind) < 0);
         let sign = if mine == hurts { -1 } else { 1 };
         pick.choose_fixed(d, |c| match c.option() {

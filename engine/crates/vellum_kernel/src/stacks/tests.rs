@@ -124,9 +124,9 @@ fn make_token_stack_counts_one_million_in_one_large_slot() {
 
     let bf_bits = s.zone(ZoneKey::Of(Seat::P0, Zone::Battlefield));
     assert_eq!(bf_bits.count(), 1);
-    assert_eq!(s.count_objects(bf_bits), 1_000_000);
-    assert_eq!(s.sum_objects(bf_bits, |_| 1), 1_000_000);
-    assert_eq!(s.sum_objects(bf_bits, |_| 3), 3_000_000);
+    assert_eq!(s.each_token(bf_bits).count(), 1_000_000);
+    assert_eq!(s.each_token(bf_bits).sum(|_| 1), 1_000_000);
+    assert_eq!(s.each_token(bf_bits).sum(|_| 3), 3_000_000);
     s.check_invariants(&t).unwrap();
 
     // Small rejects any token stack with count > 1.
@@ -267,7 +267,7 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
 
     let bf_bits = s.zone(ZoneKey::Of(Seat::P0, Zone::Battlefield));
     assert_eq!(bf_bits.count(), 2);
-    assert_eq!(s.count_objects(bf_bits), 1_000_000);
+    assert_eq!(s.each_token(bf_bits).count(), 1_000_000);
 
     // Knowledge copied.
     assert!(s.knows(Seat::P0, new_slot));
@@ -317,7 +317,8 @@ fn split_token_stack_preserves_all_stores_and_invariants() {
     assert!(s.stacked.contains(slot));
     assert!(s.stacked.contains(split_stack));
     assert_eq!(
-        s.count_objects(s.zone(ZoneKey::Of(Seat::P0, Zone::Battlefield))),
+        s.each_token(s.zone(ZoneKey::Of(Seat::P0, Zone::Battlefield)))
+            .count(),
         1_000_000
     );
     s.check_invariants(&t).unwrap();
@@ -517,7 +518,7 @@ fn multiplicity_caps_at_i64_max() {
         Copiable::of_card(card),
     );
     let bits = Bitboard::single(a) | Bitboard::single(b);
-    assert_eq!(s.count_objects(bits), MAX_MULTIPLICITY);
+    assert_eq!(s.each_token(bits).count(), MAX_MULTIPLICITY);
     assert_eq!(s.object(a).face(), FaceIx::FRONT);
 }
 

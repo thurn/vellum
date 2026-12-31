@@ -28,7 +28,7 @@ fn sharing<L: Layout>(
     for one in (0..u16::BITS).map(|k| Types(1 << k)) {
         if among.intersects(one) {
             let of_it = able.filter(|slot| s.types(t, slot).intersects(one));
-            if s.count_objects(of_it) >= u64::from(n) {
+            if s.each_token(of_it).count() >= u64::from(n) {
                 found |= of_it;
             }
         }

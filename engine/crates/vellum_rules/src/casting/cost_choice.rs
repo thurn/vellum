@@ -231,9 +231,10 @@ pub(crate) fn parts_payable<L: Layout>(
                     purpose != Purpose::Crew
                         || !crate::continuous::rule_change::cant_crew(s, t, slot)
                 });
-                return s.sum_objects(able, |slot| {
-                    crate::continuous::rule_change::crew_power(s, t, slot, purpose)
-                }) >= u64::from(n);
+                return s
+                    .each_token(able)
+                    .sum(|slot| crate::continuous::rule_change::crew_power(s, t, slot, purpose))
+                    >= u64::from(n);
             }
             let chosen = super::parts::beside_source(*action, chosen, cost.parts());
             super::parts::payable_through(s, t, player, itself, *action, &chosen, words)

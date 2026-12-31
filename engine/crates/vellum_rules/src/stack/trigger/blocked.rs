@@ -163,7 +163,7 @@ fn reaches<L: Layout>(s: &State<L>, pair: Pair<L>, n: u8) -> bool {
             blockers.insert(slot);
         }
     }
-    let enough = |blockers| s.count_objects(blockers) >= u64::from(n);
+    let enough = |blockers| s.each_token(blockers).count() >= u64::from(n);
     if !enough(blockers) {
         return false;
     }

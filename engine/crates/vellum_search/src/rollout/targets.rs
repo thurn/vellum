@@ -350,7 +350,10 @@ impl<L: Layout> Policy<'_, L> {
         let either = spec.kind == TargetKind::GraveyardOrExiledCard;
         let either = if either {
             let mine = |zone| self.obs.zone(ZoneKey::Of(me, zone));
-            (mine(Zone::Graveyard) | mine(Zone::Exile)).sorted(|slot| slot)
+            self.obs
+                .shown()
+                .unstacked(mine(Zone::Graveyard) | mine(Zone::Exile))
+                .sorted(|slot| slot)
         } else {
             Vec::default()
         }
@@ -360,7 +363,10 @@ impl<L: Layout> Policy<'_, L> {
         // Of a permanent or a suspended card, the cards that the side it should hit owns in exile.
         let exiled = if spec.kind == TargetKind::PermanentOrExiledCard {
             let owner = if friendly { me } else { self.leader() };
-            (self.obs.zone(ZoneKey::Of(owner, Zone::Exile))).sorted(|slot| slot)
+            self.obs
+                .shown()
+                .unstacked(self.obs.zone(ZoneKey::Of(owner, Zone::Exile)))
+                .sorted(|slot| slot)
         } else {
             Vec::default()
         }
@@ -510,7 +516,8 @@ impl<L: Layout> Policy<'_, L> {
         }
         let life = self.obs.player(self.me).life().quantity_i64();
         let sources = self.untapped_mana_sources(self.me);
-        let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand)).count();
+        let hand = self.obs.zone(ZoneKey::Of(self.me, Zone::Hand));
+        let hand = self.obs.shown().unstacked(hand).count();
         let mine = (self.obs.battlefield().iter())
             .filter(|&&p| self.obs.controller(p) == self.me)
             .count();

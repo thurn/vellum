@@ -294,7 +294,8 @@ fn object_options<L: Layout>(
             )?
         } else {
             let most = (left - 1).min(
-                u8::try_from(s.count_objects(later & !kept).saturating_sub(1)).unwrap_or(u8::MAX),
+                u8::try_from(s.each_token(later & !kept).count().saturating_sub(1))
+                    .unwrap_or(u8::MAX),
             );
             delve::after_delving::<L>(fewer, most).is_zero()
         };
@@ -451,6 +452,6 @@ fn after_free_objects<L: Layout>(
 ) -> PaymentCost<L> {
     // None of these objects is a mana source. Only how many pay generic mana matters.
     // Count every token in a stack, matching `Funds::with_free_substitutes` and `pays_with_objects`.
-    let free = u8::try_from(s.count_objects(free)).unwrap_or(u8::MAX);
+    let free = u8::try_from(s.each_token(free).count()).unwrap_or(u8::MAX);
     delve::after_delving::<L>(cost, most.min(free))
 }

@@ -38,7 +38,7 @@ impl<L: Layout> Expert<'_, L> {
         }
         let total = w + u + both + c;
         3 * total
-            + self.hand(me).sum(|slot| {
+            + self.obs().shown().unstacked(self.hand(me)).sum(|slot| {
                 let Some(card) = self.obs().card(slot) else {
                     return 0;
                 };

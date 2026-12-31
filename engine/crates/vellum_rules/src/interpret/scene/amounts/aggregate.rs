@@ -27,7 +27,7 @@ impl<L: Layout> Scene<'_, L> {
         count: u8,
     ) -> bool {
         let objects = self.objects(among);
-        let enough = |same| self.s.count_objects(same).to_i64() >= i64::from(count);
+        let enough = |same| self.s.each_token(same).count().to_i64() >= i64::from(count);
         // Those with the names of all cards of a kind share one of those.
         self.t.can(Capability::AddsAllNames)
             && enough(objects.filter(|slot| self.s.names_of(self.t, slot).has_all_of_a_kind()))
@@ -181,7 +181,7 @@ impl<L: Layout> Scene<'_, L> {
     pub(super) fn greatest_sharing_creature_type(&self, objects: Objects) -> i64 {
         let slots = self.objects(objects);
         let sharing =
-            |has: &dyn Fn(L::Slot) -> bool| self.s.count_objects(slots.filter(has)).to_i64();
+            |has: &dyn Fn(L::Slot) -> bool| self.s.each_token(slots.filter(has)).count().to_i64();
         let every = |slot| {
             self.s.object(slot).on_battlefield()
                 && self.s.derived(slot).subtypes.every_creature_type()

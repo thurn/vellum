@@ -133,7 +133,7 @@ fn payable<L: Layout>(
         let typed = Typed::of(s, t, able);
         return chosen::numbers(t, TYPE).any(catalog::of_bytes(|n| typed.enough(n, beheld.count)));
     }
-    s.count_objects(able) >= u64::from(beheld.count)
+    s.each_token(able).count() >= u64::from(beheld.count)
 }
 
 /// [`payable`] for `part`, one that beholds.

@@ -42,12 +42,14 @@ fn some_names_may_repeat<L: Layout>(s: &State<L>, t: &GameTable, mine: Bitboard<
     if t.can(Capability::AddsAllNames) {
         return true;
     }
-    let (_, repeats) = mine.fold((0u64, false), |(met, repeats), slot| {
-        let name = s.permanent_name(t, slot).as_bytes();
-        let letter = |place: usize| name.get(place).map_or(0, |&letter| usize::from(letter));
-        let bit = 1u64 << ((name.len() + letter(0) * 5 + letter(name.len() / 2) * 11) % 64);
-        (met | bit, repeats || met & bit != 0)
-    });
+    let (_, repeats) = mine
+        .one_per_stack()
+        .fold((0u64, false), |(met, repeats), slot| {
+            let name = s.permanent_name(t, slot).as_bytes();
+            let letter = |place: usize| name.get(place).map_or(0, |&letter| usize::from(letter));
+            let bit = 1u64 << ((name.len() + letter(0) * 5 + letter(name.len() / 2) * 11) % 64);
+            (met | bit, repeats || met & bit != 0)
+        });
     repeats
 }
 
@@ -55,7 +57,7 @@ fn some_names_may_repeat<L: Layout>(s: &State<L>, t: &GameTable, mine: Bitboard<
 /// whether any legend-rule group exists, kept or not.
 pub(super) fn any_group<L: Layout>(s: &State<L>, t: &GameTable, legendary: &Legendary<L>) -> bool {
     legendary.iter().any(|&mine| {
-        (mine.several()
+        (mine.one_per_stack().several()
             && some_names_may_repeat(s, t, mine)
             && mine.any_pair(|a, b| same_name(s, t, a, b)))
             // One slot can hold several tokens of one name.
@@ -115,7 +117,7 @@ pub(crate) fn unresolved_legends<L: Layout>(
                 continue;
             }
             let group = legend_group(s, t, legendary, slot);
-            if s.count_objects(group) >= 2 && (group & kept).is_empty() {
+            if s.each_token(group).count() >= 2 && (group & kept).is_empty() {
                 return Some((player, group));
             }
             seen |= group;
@@ -138,8 +140,8 @@ pub(crate) fn apply_legend_rule<L: Layout>(
     let legends = legendary
         .iter()
         .fold(Bitboard::EMPTY, |all, &mine| all | mine);
-    let mut doomed =
-        (legends & !kept).filter(|slot| s.count_objects(legend_group(s, t, &legendary, slot)) >= 2);
+    let mut doomed = (legends & !kept)
+        .filter(|slot| s.each_token(legend_group(s, t, &legendary, slot)).count() >= 2);
     if s.has_stacks() {
         let mut kept_legends = legends & kept;
         while let Some(slot) = kept_legends.min(|slot| slot) {

@@ -187,7 +187,7 @@ impl<L: Layout> Expert<'_, L> {
         if (big || token) && loyalty >= 2 {
             return -1;
         }
-        if self.hand(self.me()).count() <= 2 && threatened < loyalty && self.draw_safe(3) {
+        if self.hand_size(self.me()) <= 2 && threatened < loyalty && self.draw_safe(3) {
             return 0;
         }
         2

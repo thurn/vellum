@@ -196,7 +196,8 @@ fn a_shared_shield_prevents_damage_to_one_token_after_another() {
     let dealt = |n: u64| {
         let s = &g.s;
         let marked = |slot| s.controller(slot) == a && s.object(slot).damage().to_u64() == n;
-        s.count_objects(s.in_zone(Zone::Battlefield).filter(marked))
+        s.each_token(s.in_zone(Zone::Battlefield).filter(marked))
+            .count()
     };
     assert_eq!([dealt(0), dealt(1), dealt(2)], [1, 1, 3]);
 }

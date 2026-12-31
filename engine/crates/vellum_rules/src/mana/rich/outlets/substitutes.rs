@@ -74,12 +74,13 @@ impl<L: Layout> Search<'_, L> {
         let available = objects & !used;
         match pays {
             Pays::Generic(most) => {
-                let paid = self.s.count_objects(available).min(u64::from(most));
+                let paid = self.s.each_token(available).count().min(u64::from(most));
                 (crate::mana::paying_generic(self.cost, paid), *restricted)
             }
             Pays::Kinds(kinds) => {
-                let supply = available.fold(*restricted, |mut supply, slot| {
-                    let tokens = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
+                let paying = self.s.each_token(available);
+                let supply = paying.fold(*restricted, |mut supply, slot, tokens| {
+                    let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
                     supply.add(kinds(self.s, slot), tokens);
                     supply
                 });
@@ -119,7 +120,9 @@ pub(in crate::mana) fn pays_with_outlets_and_objects<L: Layout>(
         .chain(sources.extras.iter().map(|e| e.members))
         .fold(Bitboard::EMPTY, |all, members| all | members);
     let objects = objects & !exclude;
-    let both = (objects & makers).sorted(|slot| slot);
+    // A stack is tried whole, tapped or not, so a cost that needs some of its tokens to tap and
+    // others to make mana gets a no, never a wrong yes.
+    let both = (objects & makers).one_per_stack().sorted(|slot| slot);
     let both = &both[..both.len().min(BOTH_WAYS as usize)];
     for chosen in 0u32..1 << both.len() {
         let tapped: Bitboard<L::Slot> = (both.iter().enumerate())

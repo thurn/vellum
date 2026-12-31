@@ -245,7 +245,7 @@ impl<L: Layout> Expert<'_, L> {
             return v;
         }
         // Against a hand of three or more, any spell short of a major threat waits.
-        let minor = if self.hand(self.opp()).count() >= 3 {
+        let minor = if self.hand_size(self.opp()) >= 3 {
             MAJOR
         } else {
             COUNTER_SPARE
@@ -389,8 +389,8 @@ impl<L: Layout> Expert<'_, L> {
                 .graveyard(self.me())
                 .iter()
                 .any(|&s| self.is(s, wheel));
-        let ours = self.hand(self.me()).count() as i32 - i32::from(from_hand);
-        let theirs = self.hand(self.opp()).count() as i32;
+        let ours = self.hand_size(self.me()) as i32 - i32::from(from_hand);
+        let theirs = self.hand_size(self.opp()) as i32;
         let gain = theirs - ours;
         // Never refill the opponent's hand when the board is already winning.
         let power: i64 = self
@@ -415,7 +415,7 @@ impl<L: Layout> Expert<'_, L> {
         // The cards it shuffles into our library, to draw seven from.
         let pool = self.obs().library(me).len()
             + self.obs().graveyard(me).len()
-            + self.hand(me).count() as usize
+            + self.hand_size(me) as usize
             - usize::from(own);
         let decking = self.obs().library(me).len() <= 1 && pool >= 8;
         // Nor while we hold a real spell the wheel would shuffle away, one our lands have the

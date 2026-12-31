@@ -144,7 +144,7 @@ pub(in crate::interpret) fn exile_times<L: Layout>(
         if own.is_empty() {
             break;
         }
-        let all = run.state().count_objects(own);
+        let all = run.state().each_token(own).count();
         let going = if all > ASKED && all <= left {
             left -= all;
             own

@@ -197,6 +197,11 @@ impl<L: Layout> Expert<'_, L> {
         self.obs().zone(ZoneKey::Of(who, Zone::Hand))
     }
 
+    /// How many cards `who` holds.
+    pub(super) fn hand_size(&self, who: Seat) -> u32 {
+        self.obs().shown().unstacked(self.hand(who)).count()
+    }
+
     /// Our own Mana Crypt, when its next lost flip (3 damage, half the time) would kill us.
     pub(super) fn deadly_crypt(&self) -> Option<L::Slot> {
         // The attack that kills us for certain comes first.
@@ -250,9 +255,10 @@ impl<L: Layout> Expert<'_, L> {
             .opponents_of(obs.controller(slot))
             .in_seat_order())
         .map(|o| {
-            obs.zone(ZoneKey::Of(o, Zone::Exile))
-                .filter(|s| obs.memos(s).exiled_until() == Some(slot))
-                .sum(|s| self.value(s))
+            let released = obs
+                .zone(ZoneKey::Of(o, Zone::Exile))
+                .filter(|s| obs.memos(s).exiled_until() == Some(slot));
+            obs.shown().unstacked(released).sum(|s| self.value(s))
         })
         .sum()
     }

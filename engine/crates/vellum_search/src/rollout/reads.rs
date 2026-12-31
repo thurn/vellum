@@ -14,6 +14,7 @@ pub(super) fn miracle_castable<L: Layout>(
     d: &Decision<L>,
 ) -> bool {
     d.about
+        .one_per_stack()
         .sole()
         .is_some_and(|slot| vellum_engine::miracle_payable(obs.shown(), t, d.player, slot))
 }
@@ -56,7 +57,7 @@ pub(super) fn exert_worth<L: Layout>(
     d: &Decision<L>,
 ) -> bool {
     use vellum_engine::card::{ObjectAbility, TargetKind};
-    let Some(attacker) = d.about.sole() else {
+    let Some(attacker) = d.about.one_per_stack().sole() else {
         return false;
     };
     let s = obs.shown();

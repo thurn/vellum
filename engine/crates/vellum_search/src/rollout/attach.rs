@@ -11,7 +11,8 @@ impl<L: Layout> Policy<'_, L> {
     /// offered, if it is worth more than the one it is attached to now. One attached to an
     /// opponent's permanent, as Pacifism is, stays there.
     pub(super) fn may_attach_to(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
-        let host = (d.about.sole()).and_then(|slot| self.obs.object(slot).attached_to());
+        let host =
+            (d.about.one_per_stack().sole()).and_then(|slot| self.obs.object(slot).attached_to());
         let kept = host.map_or(-1, |host| self.value(host).max(0));
         let stays = host.is_some_and(|host| self.obs.controller(host) != self.me);
         pick.choose(d, |c| match c.option() {

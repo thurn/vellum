@@ -115,7 +115,7 @@ impl<'a, L: Layout> Escalation<'a, L> {
     /// can still be paid once all of them have paid. Each pick is tried on a copy of the state.
     fn completes(&self, s: &State<L>, picked: Bitboard<L::Slot>, left: u8) -> Result<bool, Full> {
         let able = self.able(s) & !picked;
-        if s.count_objects(able) < u64::from(left) {
+        if s.each_token(able).count() < u64::from(left) {
             return Ok(false);
         }
         if !self.shares(s) {

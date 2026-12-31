@@ -385,7 +385,7 @@ pub(super) fn printed_on<L: Layout>(
 
 impl<L: Layout> TargetSet<L> {
     pub(super) fn count(self, s: &State<L>) -> u64 {
-        s.count_objects(self.objects)
+        s.each_token(self.objects).count()
             + u64::from(self.players.count() + self.abilities.count_ones())
     }
 

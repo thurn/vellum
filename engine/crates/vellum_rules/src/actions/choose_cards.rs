@@ -117,7 +117,7 @@ pub(crate) fn cards_instruction<L: Layout>(
         return any_number(run, player, (candidates, kinds), count, (limit, prompt));
     }
     // Identical tokens may share a place, so it is the objects that are counted.
-    if u64::from(count) >= run.state().count_objects(candidates) {
+    if u64::from(count) >= run.state().each_token(candidates).count() {
         if from_shared {
             run.shared_picks().push((player, candidates));
         }
@@ -252,7 +252,7 @@ fn one_per_value<L: Layout>(
     let (s, t) = (&*game.state, game.table);
     let alone = candidates.filter(|a| {
         candidates.all(|b| a == b || differ(s, t, quality, a, b))
-            && s.count_objects(Bitboard::single(a)) == 1
+            && s.each_token(Bitboard::single(a)).count() == 1
     });
     let mut picked: Vec<L::Slot> = alone.one_per_stack().fold(Vec::new(), |mut picked, slot| {
         picked.push(slot);
@@ -312,7 +312,7 @@ fn any_number<L: Layout>(
     };
     let (game, resolution) = run.resolving();
     // Identical tokens may share a place, and each pick takes one of them.
-    let held = u32::try_from(game.state.count_objects(candidates)).unwrap_or(u32::MAX);
+    let held = u32::try_from(game.state.each_token(candidates).count()).unwrap_or(u32::MAX);
     let most = count.min(held);
     let most = match limit {
         PickLimit::Payable(each) => {

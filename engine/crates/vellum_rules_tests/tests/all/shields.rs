@@ -338,8 +338,8 @@ fn a_limit_untaps_that_many_tokens_of_a_stack() {
         .in_zone(Zone::Battlefield)
         .filter(|slot| s.controller(slot) == owner && s.types(&t, slot).contains(Types::ARTIFACT));
     let tapped = relics.filter(|slot| s.object(slot).is_tapped());
-    assert_eq!(s.count_objects(relics), 5);
-    assert_eq!(s.count_objects(tapped), 3, "two of the five untap");
+    assert_eq!(s.each_token(relics).count(), 5);
+    assert_eq!(s.each_token(tapped).count(), 3, "two of the five untap");
 }
 
 /// A second target that is illegal as the spell resolves is dealt nothing, nor is anyone else, and

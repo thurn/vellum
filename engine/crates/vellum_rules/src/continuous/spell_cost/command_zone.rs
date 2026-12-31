@@ -40,7 +40,7 @@ fn each_rule<L: Layout>(
     let made = |slot: L::Slot| s.definition(slot).rules(t).common(rules);
     let makers = (s.command_zone())
         .filter(|slot| s.object(slot).owner() == Some(player) && !made(slot).is_empty());
-    for slot in makers.sorted(|slot| slot) {
+    for slot in s.unstacked(makers).sorted(|slot| slot) {
         for ability in t.def(s.copiable(slot).record(t).0).front().abilities {
             let (AbilityKind::Static, true, Some(rule)) = (
                 ability.kind(),
