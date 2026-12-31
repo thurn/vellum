@@ -9,9 +9,10 @@ use crate::fixed::Full;
 use crate::ids::SlotId as _;
 use crate::layout::{Layout, Queue as _, Table as _};
 use crate::object::Object;
+use crate::stack::StackItem;
 use crate::state::{ObjectRef, State};
 
-use super::{StackedSet as _, TokenMultiplicity as _};
+use super::{StackedSet as _, TokenMultiplicity as _, TriggerBatch as _};
 
 impl<L: Layout> State<L> {
     /// Splits `take` tokens off the stacked battlefield token in `slot` into a newly allocated
@@ -28,6 +29,32 @@ impl<L: Layout> State<L> {
         sink: &mut Sink<L>,
         slot: L::Slot,
         take: u64,
+    ) -> Result<L::Slot, Full> {
+        self.split_stack(sink, slot, take, false)
+    }
+
+    /// [`State::split_token_stack`] for the resolution of the batch on top of the stack, which
+    /// is still there and gives the tokens split off their ability itself: that entry's count is
+    /// left as it is.
+    ///
+    /// # Panics
+    ///
+    /// As [`State::split_token_stack`] does.
+    pub fn split_token_stack_resolving(
+        &mut self,
+        sink: &mut Sink<L>,
+        slot: L::Slot,
+        take: u64,
+    ) -> Result<L::Slot, Full> {
+        self.split_stack(sink, slot, take, true)
+    }
+
+    fn split_stack(
+        &mut self,
+        sink: &mut Sink<L>,
+        slot: L::Slot,
+        take: u64,
+        resolving: bool,
     ) -> Result<L::Slot, Full> {
         let current = self.multiplicity(slot);
         assert!(
@@ -78,6 +105,7 @@ impl<L: Layout> State<L> {
 
         let (from, to) = (self.object_ref(slot), self.object_ref(new_slot));
         self.copy_split(from, to)?;
+        self.part_batches(from, to, (take, current), resolving)?;
         debug_assert!(
             self.is_split_alike(from, to),
             "the tokens split off a stack differ from the rest: {:?} and {:?}",
@@ -127,8 +155,8 @@ impl<L: Layout> State<L> {
             carried_objects: _,
             fired_together: _,
             // An ability on the stack, or waiting to be put there, has one source and names each
-            // target alone. A batch of them counts its sources, and whoever takes a token off for
-            // one gives that ability the token as its source.
+            // target alone. A batch of them that counts its sources is divided between the two
+            // parts by `part_batches`.
             stack: _,
             triggers: _,
             delayed: _,
@@ -189,6 +217,73 @@ impl<L: Layout> State<L> {
         }
         self.carry_split(from.slot, to.slot)?;
         self.split_fired_together(from, to)
+    }
+
+    /// Gives the tokens `to` their share of the batched abilities whose sources are the tokens
+    /// of the stack `from`, waiting or on the stack: each token's ability is its own (see
+    /// CR 603.2c), and resolves with that token as its source. `take` of the `of` tokens left.
+    ///
+    /// With `resolving`, the entry on top of the stack is left alone.
+    fn part_batches(
+        &mut self,
+        from: ObjectRef<L>,
+        to: ObjectRef<L>,
+        (take, of): (u64, u64),
+        resolving: bool,
+    ) -> Result<(), Full> {
+        if !L::Batch::SUPPORTED {
+            return Ok(());
+        }
+        // A batch may hold several abilities of each token, or fewer than one for each, as after
+        // one was countered. Then the tokens that stay take theirs first.
+        let share = |batch: L::Batch| {
+            let count = batch.count();
+            let moved = if count >= of {
+                count / of * take
+            } else {
+                count.saturating_sub(of - take)
+            };
+            let part = |count| L::Batch::of(count, true);
+            (batch.per_member() && moved > 0)
+                .then(|| part(count - moved).zip(part(moved)))
+                .flatten()
+        };
+        let mut place = 0;
+        while place < self.stack.len() - usize::from(resolving && !self.stack.is_empty()) {
+            let entry = &self.stack.as_slice()[place];
+            if entry.source() == Some(from)
+                && let Some((kept, moved)) = share(entry.batch)
+            {
+                let mut parted = entry.clone();
+                parted.batch = moved;
+                if let StackItem::Triggered { of, info } = &mut parted.item {
+                    of.source = Some(to);
+                    if info.object == Some(from) {
+                        info.object = Some(to);
+                    }
+                    // Below the rest of the batch, so that the top entry stays on top.
+                    self.stack.as_mut_slice()[place].batch = kept;
+                    self.insert_stack_entry(place, parted)?;
+                    place += 1;
+                }
+            }
+            place += 1;
+        }
+        for index in 0..self.triggers.len() {
+            let mut parted = self.triggers.as_slice()[index];
+            if parted.of.source == Some(from)
+                && let Some((kept, moved)) = share(parted.batch)
+            {
+                self.triggers.as_mut_slice()[index].batch = kept;
+                parted.batch = moved;
+                parted.of.source = Some(to);
+                if parted.info.object == Some(from) {
+                    parted.info.object = Some(to);
+                }
+                self.triggers.push(parted)?;
+            }
+        }
+        Ok(())
     }
 
     /// Whether the tokens `to`, which have just left the stack `from`, are alike with those that

@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Three identical Woodland Weavemaster tokens shared one slot, and an Elf
+  entered. One token was bounced and another was tapped for mana while the three
+  triggers waited, and then the two tokens left were 1/2 and 3/4 instead of 2/3
+  each. A split moved tokens to a new slot but left their waiting triggers
+  naming the old one, so both resolved on the token that stayed. A split now
+  gives the tokens that leave their share of each such batch. Guard: the test
+  `tokens_that_leave_a_stack_take_their_triggers`; no type ties a batch's count
+  to the number of tokens in its source's slot.
+
 - With a "{U} less" reduction that may also take generic mana beside a
   Defiler-style "pay 2 life, costs {U} less", a `{1}{U}` spell was offered to a
   player with no mana, who then could not pay for it. The check that decides the
@@ -15837,6 +15846,7 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
+
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
@@ -15893,6 +15903,7 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
+
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -15917,6 +15928,7 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
+
 - **A second Saga's lore counter was worked out from stale layers.** A game of
   the Goblin Welder deck stopped a debug build with "derived read while dirty"
   as a main phase began. The step that puts a lore counter on each Saga placed
@@ -15927,6 +15939,7 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
+
 - **A counter meant for one creature went on every token of a stack.** In a
   `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
   a creature an opponent controls") gave the counter to all of an opponent's
