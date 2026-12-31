@@ -711,7 +711,9 @@ def test_exhaust_replays_use_compatible_release_units_and_run_again(
     # release directories were omitted to fit the initial disk budget.
     producer.rename(checkout)
     (target,) = product["outputs"]
-    assert (checkout / target / "release/deps").is_dir()
+    # Where Cargo puts the test executable inside its build directory varies
+    # (`release/deps`, or `release/build/<package>/<hash>/out`), so search it all.
+    assert any((checkout / target / "release").rglob("cards-*"))
     assert not (checkout / "target/release").exists()
     assert not (checkout / "engine/target/release").exists()
 
