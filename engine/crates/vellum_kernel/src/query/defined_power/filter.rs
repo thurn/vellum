@@ -52,8 +52,8 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::SharesColorWithLastSpellCast
         | Filter::SharesColorWithActivationMana
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
@@ -91,7 +91,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

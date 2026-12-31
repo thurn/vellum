@@ -530,22 +530,14 @@ impl Scenario {
         self
     }
 
-    /// `colors` were chosen as `player` drafted the cards that note colors, as for Regicide
-    /// (`vellum_card::Filter::ColorNotedInDraft`).
+    /// `notes` are what `player` noted as they drafted, one record for each card name: names,
+    /// numbers, colors and the rest that cards such as Aether Searcher read.
     #[must_use]
-    pub const fn noted_draft_colors(
+    pub const fn noted_draft(
         mut self,
         player: Seat,
-        colors: vellum_card::Colors,
+        notes: &'static [vellum_card::DraftNotes],
     ) -> Scenario {
-        self.setup.players[self.seat(player)].draft_colors = colors;
-        self
-    }
-
-    /// `notes` are what `player` noted as they drafted: names, numbers and players that
-    /// cards such as Aether Searcher read.
-    #[must_use]
-    pub const fn noted_draft(mut self, player: Seat, notes: vellum_card::DraftNotes) -> Scenario {
         self.setup.players[self.seat(player)].draft_notes = notes;
         self
     }

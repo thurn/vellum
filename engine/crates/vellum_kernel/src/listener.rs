@@ -437,7 +437,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         Players::You
         | Players::EachOpponent
         | Players::MostLife
-        | Players::NotedInDraft
+        | Players::NotedInDraft(_)
         | Players::Who(..)
             if matches!(
                 classified,
@@ -490,7 +490,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
-        | Players::NotedInDraft
+        | Players::NotedInDraft(_)
         | Players::LeastLife
         | Players::Who(..)
         | Players::SubgameNonwinners

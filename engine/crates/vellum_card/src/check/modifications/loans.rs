@@ -20,7 +20,7 @@ impl Scope<'_> {
             crate::LentFrom::DelvePayment => Err(Malformed::NotYet(
                 "protection borrowed from the cards delve exiled",
             )),
-            crate::LentFrom::RemovedFromDraft => Err(Malformed::NotYet(
+            crate::LentFrom::RemovedFromDraft(_) => Err(Malformed::NotYet(
                 "protection borrowed from the cards removed from a draft",
             )),
             crate::LentFrom::Carried => Err(Malformed::Carried),
@@ -44,7 +44,7 @@ impl Scope<'_> {
                     "landwalk that a static ability borrows from permanents",
                 ))
             }
-            crate::LentFrom::RemovedFromDraft => Ok(()),
+            crate::LentFrom::RemovedFromDraft(_) => Ok(()),
             crate::LentFrom::Battlefield(filter) => self.filter(filter),
             crate::LentFrom::ExiledWithThis(_)
             | crate::LentFrom::Graveyards(_)
@@ -93,7 +93,7 @@ impl Scope<'_> {
             | crate::LentFrom::LibraryTop(_)
             | crate::LentFrom::ChosenPermanent
             | crate::LentFrom::DelvePayment
-            | crate::LentFrom::RemovedFromDraft
+            | crate::LentFrom::RemovedFromDraft(_)
             | crate::LentFrom::Target(_)
             | crate::LentFrom::Carried => Err(Malformed::NotYet(
                 "keywords that a resolving effect borrows from cards",

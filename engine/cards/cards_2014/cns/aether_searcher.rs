@@ -15,7 +15,7 @@ static SEARCH: Effect = Effect::SearchZones {
     searcher: Players::You,
     owner: &Players::You,
     zones: &[Zone::Hand, Zone::Library],
-    filter: Filter::NameNotedInDraft,
+    filter: Filter::NameNotedInDraft(Card::AetherSearcher),
     count: Amount::Fixed(1),
     found: Found::KeepWithoutShuffle,
     either: true,
@@ -39,10 +39,12 @@ pub mod scenarios {
     const SEARCHER: &str = Card::AetherSearcher;
     const BEARS: &str = Card::GrizzlyBears;
     const BEARS_NOTED: DraftNotes = DraftNotes {
+        card: Card::AetherSearcher,
         names: &[BEARS],
         ..DraftNotes::NONE
     };
     const GIANT_NOTED: DraftNotes = DraftNotes {
+        card: Card::AetherSearcher,
         names: &[Card::HillGiant],
         ..DraftNotes::NONE
     };
@@ -62,7 +64,7 @@ pub mod scenarios {
                 ME.controls(BEARS, 0),
             ]),
         Scenario::new("It casts a card with a noted name from the library for free")
-            .noted_draft(P0, BEARS_NOTED)
+            .noted_draft(P0, &[BEARS_NOTED])
             .hand(P0, &[SEARCHER])
             .battlefield(P0, &[Card::Forest; 7])
             .library(P0, &[Card::Forest, BEARS])
@@ -79,8 +81,8 @@ pub mod scenarios {
             ]),
         Scenario::new("A stolen Aether Searcher reads its new controller's noted names")
             .interaction(&[Card::RiseFromTheGrave])
-            .noted_draft(P1, BEARS_NOTED)
-            .noted_draft(P0, GIANT_NOTED)
+            .noted_draft(P1, &[BEARS_NOTED])
+            .noted_draft(P0, &[GIANT_NOTED])
             .hand(P0, &[Card::RiseFromTheGrave, Card::HillGiant, BEARS])
             .battlefield(P0, &[Card::Swamp; 5])
             .graveyard(P1, &[SEARCHER])

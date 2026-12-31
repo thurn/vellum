@@ -238,7 +238,7 @@ fn lent_by_cards<L: Layout>(
         LentFrom::DelvePayment => {
             unreachable!("the definition check refuses abilities lent by a delve payment")
         }
-        LentFrom::RemovedFromDraft => {
+        LentFrom::RemovedFromDraft(_) => {
             unreachable!("the definition check refuses abilities lent by a draft's cards")
         }
         LentFrom::Carried => {
@@ -313,7 +313,7 @@ fn lent_by_permanents<L: Layout>(
         | LentFrom::Battlefield(_)
         | LentFrom::LibraryTop(_)
         | LentFrom::DelvePayment
-        | LentFrom::RemovedFromDraft
+        | LentFrom::RemovedFromDraft(_)
         | LentFrom::Carried
         | LentFrom::Target(_)
         | LentFrom::LastChosen => return None,

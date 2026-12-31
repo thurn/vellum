@@ -84,14 +84,16 @@ pub enum Drafting {
     RevealAndGuessNext,
 }
 
-/// What a player noted as they drafted, which a scenario supplies and a game reads ([CR
-/// 905.2c]). Empty unless a setup says otherwise, since Vellum holds no draft that notes it.
-/// The colors a filter reads, as Regicide's does, are kept apart
-/// (`GameTable::noted_draft_colors`): notes are each card name's own.
+/// What a player noted as they drafted cards with one name, which a scenario supplies and a
+/// game reads ([CR 905.2c]). Notes are each card name's own, so a player has one record for each
+/// name, and an ability reads the record of the name it gives, as its text does: "cards named
+/// Garbage Fire". Empty unless a setup says otherwise, since Vellum holds no draft that notes it.
 ///
 /// [CR 905.2c]: https://yawgatog.com/resources/magic-rules/#R9052c
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DraftNotes {
+    /// The name of the drafted cards that these notes are for.
+    pub card: &'static str,
     /// The names noted for the cards that note names, as Aether Searcher does.
     pub names: &'static [&'static str],
     /// How many cards were removed from the draft, as Cogwork Grinder does.
@@ -100,8 +102,8 @@ pub struct DraftNotes {
     pub highest: u16,
     /// The players noted, as Cogwork Tracker does, one bit for each seat.
     pub players: u8,
-    /// The colors noted for the cards whose mana reads them, as Paliano, the High City does.
-    pub mana_colors: Colors,
+    /// The colors chosen, as for Paliano, the High City and Regicide.
+    pub colors: Colors,
     /// The creature types noted, as Paliano Vanguard does.
     pub creature_types: &'static [Subtype],
     /// The names of the cards removed from the draft face up, as Animus of Predation does, whose
@@ -114,11 +116,12 @@ pub struct DraftNotes {
 impl DraftNotes {
     /// Nothing noted.
     pub const NONE: DraftNotes = DraftNotes {
+        card: "",
         names: &[],
         removed: 0,
         highest: 0,
         players: 0,
-        mana_colors: Colors::NONE,
+        colors: Colors::NONE,
         creature_types: &[],
         removed_face_up: &[],
         guessed: false,

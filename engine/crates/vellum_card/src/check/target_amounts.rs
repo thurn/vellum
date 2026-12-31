@@ -54,7 +54,7 @@ impl Scope<'_> {
         } else if matches!(
             amount,
             Amount::Life(Players::You)
-                | Amount::HighestNotedInDraft
+                | Amount::HighestNotedInDraft(_)
                 | Amount::Tally(
                     Players::You,
                     Tally::LifeLost | Tally::LifeGained,

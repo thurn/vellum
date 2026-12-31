@@ -213,7 +213,7 @@ impl Filter {
                 Players::ThatPlayer
                 | Players::DefendingPlayer
                 | Players::MostLife
-                | Players::NotedInDraft,
+                | Players::NotedInDraft(_),
             ) => true,
             Filter::Not(filter) => filter.attacks_a_player_an_ability_finds(),
             Filter::All(filters) | Filter::AnyOf(filters) => {

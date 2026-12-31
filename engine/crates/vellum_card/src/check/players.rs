@@ -79,7 +79,7 @@ impl Scope<'_> {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
-            | Players::NotedInDraft
+            | Players::NotedInDraft(_)
             | Players::LeastLife
             | Players::AttackedThisTurn
             | Players::OpponentsControllingMore(_)

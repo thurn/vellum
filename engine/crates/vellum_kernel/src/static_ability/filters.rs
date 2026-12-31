@@ -53,8 +53,8 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Whose(_)
@@ -81,7 +81,7 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Token
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
-        | Filter::Named(_) | Filter::NameNotedInDraft
+        | Filter::Named(_) | Filter::NameNotedInDraft(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
         | Filter::ManaCostHasColor(_)

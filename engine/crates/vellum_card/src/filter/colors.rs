@@ -32,8 +32,8 @@ impl Filter {
             | Filter::ColorWords(_)
             | Filter::Colorless
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -88,7 +88,7 @@ impl Filter {
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)

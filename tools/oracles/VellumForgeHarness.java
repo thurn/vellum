@@ -982,19 +982,14 @@ public final class VellumForgeHarness {
          * semicolons, numbers and players by commas.
          */
         private void applyDraftSetup() {
-            if (!scenario.has("draft_colors") && !scenario.has("draft_notes")) {
+            if (!scenario.has("draft_notes")) {
                 return;
             }
             for (int seat = 0; seat < game.getRegisteredPlayers().size(); seat++) {
                 java.util.Map<String, String> notes = new java.util.HashMap<>();
-                if (scenario.has("draft_colors")) {
-                    String colors = scenario.getAsJsonArray("draft_colors").get(seat).getAsString();
-                    if (!colors.isEmpty()) {
-                        notes.put("Regicide", colors);
-                    }
-                }
-                if (scenario.has("draft_notes")) {
-                    noteDraft(scenario.getAsJsonArray("draft_notes").get(seat), notes);
+                JsonElement records = scenario.getAsJsonArray("draft_notes").get(seat);
+                if (records.isJsonArray()) {
+                    records.getAsJsonArray().forEach(record -> noteDraft(record.getAsJsonObject(), notes));
                 }
                 game.getRegisteredPlayers().get(seat).setDraftNotes(notes);
             }
@@ -1025,46 +1020,43 @@ public final class VellumForgeHarness {
             return found;
         }
 
-        private void noteDraft(JsonElement element, java.util.Map<String, String> notes) {
-            if (!element.isJsonObject()) {
-                return;
-            }
-            JsonObject noted = element.getAsJsonObject();
-            String colors = noted.get("mana_colors").getAsString();
+        /**
+         * Puts one record of a seat's notes under its card's name. Forge's note for a card holds
+         * only the one kind of thing that card reads, so a record gives whichever it has.
+         */
+        private void noteDraft(JsonObject noted, java.util.Map<String, String> notes) {
+            String card = noted.get("card").getAsString();
+            String colors = noted.get("colors").getAsString();
             if (!colors.isEmpty()) {
-                notes.put("Paliano, the High City", colors.replace(' ', ','));
+                notes.put(card, colors.replace(' ', ','));
             }
             java.util.List<String> names = new java.util.ArrayList<>();
             noted.getAsJsonArray("names").forEach(name -> names.add(name.getAsString()));
             if (!names.isEmpty()) {
-                for (String card : List.of("Aether Searcher", "Noble Banneret", "Smuggler Captain")) {
-                    notes.put(card, String.join(";", names));
-                }
+                notes.put(card, String.join(";", names));
             }
             int removed = noted.get("removed").getAsInt();
             if (removed > 0) {
-                notes.put("Cogwork Grinder", String.join(";", java.util.Collections.nCopies(removed, "card")));
+                notes.put(card, String.join(";", java.util.Collections.nCopies(removed, "card")));
             }
             int highest = noted.get("highest").getAsInt();
             if (highest > 0) {
-                for (String card : List.of("Lurking Automaton", "Custodi Peacekeeper", "Garbage Fire", "Pyretic Hunter")) {
-                    notes.put(card, Integer.toString(highest));
-                }
+                notes.put(card, Integer.toString(highest));
             }
             java.util.List<String> types = new java.util.ArrayList<>();
             noted.getAsJsonArray("creature_types").forEach(type -> types.add(type.getAsString()));
             if (!types.isEmpty()) {
-                notes.put("Paliano Vanguard", String.join(",", types));
+                notes.put(card, String.join(",", types));
             }
             java.util.Set<String> keywords = new java.util.TreeSet<>();
             noted.getAsJsonArray("removed_face_up")
                     .forEach(name -> keywords.addAll(keywordsForAnimus(name.getAsString())));
             if (!keywords.isEmpty()) {
-                notes.put("Animus of Predation", String.join(",", keywords));
+                notes.put(card, String.join(",", keywords));
             }
             if (noted.get("guessed").getAsBoolean()) {
                 // Forge asks only whether the note says anything: it holds the name guessed.
-                notes.put("Spire Phantasm", "guessed");
+                notes.put(card, "guessed");
             }
             int players = noted.get("players").getAsInt();
             java.util.List<String> tracked = new java.util.ArrayList<>();
@@ -1074,7 +1066,7 @@ public final class VellumForgeHarness {
                 }
             }
             if (!tracked.isEmpty()) {
-                notes.put("Cogwork Tracker", String.join(",", tracked));
+                notes.put(card, String.join(",", tracked));
             }
         }
 

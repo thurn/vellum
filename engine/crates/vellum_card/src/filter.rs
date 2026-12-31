@@ -40,15 +40,15 @@ pub enum Filter {
     /// "That's one or more of the colors chosen as you drafted cards named [this card]"
     /// (Regicide): the colors the game's setup notes for the player who is "you", which are
     /// none in a game with no draft. [Rules](identity_docs#noted-in-draft).
-    ColorNotedInDraft,
+    ColorNotedInDraft(&'static str),
     /// "Of a type you noted for cards named [this card]" (Paliano Vanguard): one or more of the
     /// creature types the game's setup notes for the player who is "you", which are none in a
     /// game with no draft. [Rules](identity_docs#noted-type).
-    CreatureTypeNotedInDraft,
+    CreatureTypeNotedInDraft(&'static str),
     /// "With a name noted as you drafted cards with this name" (Aether Searcher): the names
     /// the game's setup notes for the player who is "you", which are none in a game with no
     /// draft. [Rules](identity_docs#noted-in-draft).
-    NameNotedInDraft,
+    NameNotedInDraft(&'static str),
     /// Controlled by one of these players, or owned by one off the battlefield and stack.
     /// [Rules](identity_docs#whose).
     Whose(&'static Players),

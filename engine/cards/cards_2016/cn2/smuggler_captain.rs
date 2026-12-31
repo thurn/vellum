@@ -17,7 +17,11 @@ pub static CARD: CardDef = Printed::SmugglerCaptain
         Ability::drafting(&Drafting::NoteCardName),
         when_enters(&may(
             you(),
-            &search(you(), Filter::NameNotedInDraft, Found::RevealToHand),
+            &search(
+                you(),
+                Filter::NameNotedInDraft(Card::SmugglerCaptain),
+                Found::RevealToHand,
+            ),
         )),
     ])
     .card();
@@ -32,6 +36,7 @@ pub mod scenarios {
 
     const fn noted(names: &'static [&'static str]) -> DraftNotes {
         DraftNotes {
+            card: Card::SmugglerCaptain,
             names,
             ..DraftNotes::NONE
         }
@@ -52,8 +57,8 @@ pub mod scenarios {
                 ME.has(Zone::Library, BEARS, 1),
             ]),
         Scenario::new("It finds a card with any of the names its controller noted")
-            .noted_draft(P0, noted(&[GIANT, BEARS]))
-            .noted_draft(P1, noted(&[Card::Forest]))
+            .noted_draft(P0, &[noted(&[GIANT, BEARS])])
+            .noted_draft(P1, &[noted(&[Card::Forest])])
             .hand(P0, &[CAPTAIN])
             .battlefield(P0, &[Card::Swamp; 4])
             .library(P0, &[Card::Forest, BEARS])
@@ -68,8 +73,8 @@ pub mod scenarios {
             ]),
         Scenario::new("A stolen Smuggler Captain reads the names its new controller noted")
             .interaction(&[Card::RiseFromTheGrave])
-            .noted_draft(P0, noted(&[GIANT]))
-            .noted_draft(P1, noted(&[BEARS]))
+            .noted_draft(P0, &[noted(&[GIANT])])
+            .noted_draft(P1, &[noted(&[BEARS])])
             .hand(P0, &[Card::RiseFromTheGrave])
             .battlefield(P0, &[Card::Swamp; 5])
             .graveyard(P1, &[CAPTAIN])

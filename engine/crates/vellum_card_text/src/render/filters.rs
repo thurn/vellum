@@ -197,16 +197,16 @@ impl Ctx {
                 format!("that's {ONE_OR_MORE_COLORS}"),
                 format!("that are {ONE_OR_MORE_COLORS}"),
             ),
-            Filter::NameNotedInDraft => {
-                let name = self.noted_name();
+            Filter::NameNotedInDraft(card) => {
+                let name = self.noted_name(card);
                 noun.suffix(format!("with {name}"));
             }
-            Filter::CreatureTypeNotedInDraft => {
-                let noted = self.noted_type();
+            Filter::CreatureTypeNotedInDraft(card) => {
+                let noted = Self::noted_type(card);
                 noun.suffix(format!("of {noted}"));
             }
-            Filter::ColorNotedInDraft => {
-                let chosen = self.noted_colors();
+            Filter::ColorNotedInDraft(card) => {
+                let chosen = Self::noted_colors(card);
                 noun.numbered_suffix(
                     format!("that's {ONE_OR_MORE_OF} {chosen}"),
                     format!("that are {ONE_OR_MORE_OF} {chosen}"),

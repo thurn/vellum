@@ -101,16 +101,16 @@ impl Ctx {
             ),
             Filter::Colorless => noun.adjectives.push("colored".to_owned()),
             Filter::Colored => noun.adjectives.push("colorless".to_owned()),
-            Filter::NameNotedInDraft => {
-                let name = self.noted_name();
+            Filter::NameNotedInDraft(card) => {
+                let name = self.noted_name(card);
                 noun.suffix(format!("without {name}"));
             }
-            Filter::CreatureTypeNotedInDraft => {
-                let noted = self.noted_type();
+            Filter::CreatureTypeNotedInDraft(card) => {
+                let noted = Self::noted_type(card);
                 noun.suffix(format!("that aren't of {noted}"));
             }
-            Filter::ColorNotedInDraft => {
-                let chosen = self.noted_colors();
+            Filter::ColorNotedInDraft(card) => {
+                let chosen = Self::noted_colors(card);
                 noun.suffix(format!("that's none of {chosen}"));
             }
             Filter::Tapped => noun.adjectives.push("untapped".to_owned()),

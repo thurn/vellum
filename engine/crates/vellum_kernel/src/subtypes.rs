@@ -165,6 +165,36 @@ impl SubtypeNumbers {
         Ok(numbered)
     }
 
+    /// Numbers each of `types` that has no number yet, after those the cards number, so no
+    /// number the game's cards have changes. An object can be given one, so it counts among
+    /// [`SubtypeNumbers::given`].
+    ///
+    /// # Errors
+    ///
+    /// How many there are, when that is more than [`GAME_SUBTYPES`].
+    pub(crate) fn number_also(&mut self, types: &[Subtype]) -> Result<(), usize> {
+        for &subtype in types {
+            if self.numbers[subtype.index()] != UNNUMBERED {
+                continue;
+            }
+            let n = self.subtypes.len();
+            if n >= GAME_SUBTYPES {
+                return Err(n + 1);
+            }
+            self.numbers[subtype.index()] = u8::try_from(n).expect("at most 125 numbers");
+            self.subtypes.push(subtype);
+            for &(ty, _) in Types::NAMED {
+                if ty.intersects(subtype.card_type()) {
+                    let index = ty.0.trailing_zeros() as usize;
+                    self.by_type[index] = self.by_type[index].with_bit(n);
+                }
+            }
+            self.tests[subtype.index()].0 = self.tests[subtype.index()].0.with_bit(n);
+            self.given = self.given.with_bit(n);
+        }
+        Ok(())
+    }
+
     /// The subtypes some card of the game can give an object other than by printing them: by
     /// a continuous effect or a copy exception. An object whose printed face lacks a subtype
     /// outside this set never has that subtype.

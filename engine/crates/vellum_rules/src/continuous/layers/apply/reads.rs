@@ -167,7 +167,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             )
             | Amount::CompletedDungeonsDistinct(vellum_card::Players::You)
             | Amount::PlayerCount(vellum_card::Players::EachOpponent)
-            | Amount::PlayersLost | Amount::RemovedFromDraft | Amount::HighestNotedInDraft
+            | Amount::PlayersLost | Amount::RemovedFromDraft(_) | Amount::HighestNotedInDraft(_)
             | Amount::CommanderCasts(vellum_card::Players::You)
             | Amount::GreatestCommanderManaValue(vellum_card::Players::You)
             | Amount::Devotion {
@@ -449,7 +449,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | vellum_card::LentFrom::Carried
             | vellum_card::LentFrom::Target(_)
             | vellum_card::LentFrom::DelvePayment
-            | vellum_card::LentFrom::RemovedFromDraft => Characteristics::NONE,
+            | vellum_card::LentFrom::RemovedFromDraft(_) => Characteristics::NONE,
         };
     }
     if let vellum_card::Modification::HexproofFromOwnColors = spec.modifications[usize::from(part)]

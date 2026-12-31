@@ -209,7 +209,7 @@ impl Ctx {
                 | Players::GiftRecipient
                 | Players::Chosen
                 | Players::MostLife
-                | Players::NotedInDraft
+                | Players::NotedInDraft(_)
                 | Players::LeastLife
                 | Players::Who(..)) => {
                     let who = self.player(other);
@@ -411,7 +411,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
-            | Players::NotedInDraft
+            | Players::NotedInDraft(_)
             | Players::LeastLife
             | Players::Who(..)) => {
                 self.stated(other, ("can't", "can't"), |_| "gain life".to_owned())

@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::LurkingAutomaton
         Ability::drafting(&Drafting::RevealAndNotePickNumber),
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::HighestNotedInDraft,
+            &Amount::HighestNotedInDraft(Card::LurkingAutomaton),
         )),
     ])
     .card();
@@ -30,6 +30,7 @@ pub mod scenarios {
 
     const fn noted(n: u16) -> DraftNotes {
         DraftNotes {
+            card: Card::LurkingAutomaton,
             highest: n,
             ..DraftNotes::NONE
         }
@@ -45,14 +46,14 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, AUTOMATON, 1),
             ]),
         Scenario::new("It enters with the counters its controller's draft notes")
-            .noted_draft(P0, noted(4))
+            .noted_draft(P0, &[noted(4)])
             .hand(P0, &[AUTOMATON])
             .battlefield(P0, &[Card::Forest; 5])
             .actions(&[ME.casts(AUTOMATON), Resolve, ME.pt(AUTOMATON, 4, 4)]),
         Scenario::new("A stolen one reads its new controller's note")
             .interaction(&[RISE])
-            .noted_draft(P0, noted(2))
-            .noted_draft(P1, noted(9))
+            .noted_draft(P0, &[noted(2)])
+            .noted_draft(P1, &[noted(9)])
             .hand(P0, &[RISE])
             .battlefield(P0, &[Card::Swamp; 5])
             .graveyard(P1, &[AUTOMATON])

@@ -64,7 +64,7 @@ impl Ctx {
                 | crate::LentFrom::ChosenPermanent
                 | crate::LentFrom::LibraryTop(_)
                 | crate::LentFrom::DelvePayment
-                | crate::LentFrom::RemovedFromDraft
+                | crate::LentFrom::RemovedFromDraft(_)
                 | crate::LentFrom::Carried
                 | crate::LentFrom::Target(_)
                 | crate::LentFrom::LastChosen => self.lent(&crate::Lent {
@@ -125,8 +125,8 @@ impl Ctx {
             crate::LentFrom::Target(spec) => {
                 format!("{which} of {}", self.objects(Objects::Target(spec)))
             }
-            crate::LentFrom::RemovedFromDraft => {
-                format!("{which} of {}", self.removed_from_draft())
+            crate::LentFrom::RemovedFromDraft(card) => {
+                format!("{which} of {}", Self::removed_from_draft(card))
             }
             crate::LentFrom::DelvePayment => format!(
                 "{which} of all creature cards exiled with {}'s delve ability",
@@ -458,7 +458,7 @@ impl Ctx {
             crate::LentFrom::DelvePayment => {
                 format!("a creature card exiled with {this}'s delve ability")
             }
-            crate::LentFrom::RemovedFromDraft => self.removed_from_draft(),
+            crate::LentFrom::RemovedFromDraft(card) => Self::removed_from_draft(card),
             crate::LentFrom::LibraryTop(_) => "the top card of your library".to_owned(),
         }
     }

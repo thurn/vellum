@@ -392,8 +392,8 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
-        | Amount::RemovedFromDraft
-        | Amount::HighestNotedInDraft
+        | Amount::RemovedFromDraft(_)
+        | Amount::HighestNotedInDraft(_)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)
@@ -503,7 +503,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::GiftRecipient
         | Players::Chosen
         | Players::MostLife
-        | Players::NotedInDraft
+        | Players::NotedInDraft(_)
         | Players::LeastLife
         | Players::Who(..)
         | Players::SubgameNonwinners

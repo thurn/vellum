@@ -32,8 +32,8 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
@@ -72,7 +72,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)
@@ -239,8 +239,8 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::SharesColorWithThis
         | Filter::Whose(_)
         | Filter::Chosen(_)
@@ -282,7 +282,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)

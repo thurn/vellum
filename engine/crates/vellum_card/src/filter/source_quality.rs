@@ -33,8 +33,8 @@ impl Filter {
                 | Filter::Colorless
                 | Filter::WithCounter(Some(_))
                 | Filter::Colored
-                | Filter::ColorNotedInDraft
-                | Filter::CreatureTypeNotedInDraft
+                | Filter::ColorNotedInDraft(_)
+                | Filter::CreatureTypeNotedInDraft(_)
                 | Filter::Multicolored
                 | Filter::InZone(Zone::Stack)
                 | Filter::RingBearer(_)

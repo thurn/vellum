@@ -56,8 +56,8 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
@@ -113,7 +113,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)

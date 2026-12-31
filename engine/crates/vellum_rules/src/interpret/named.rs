@@ -425,7 +425,7 @@ impl<L: Layout> Scene<'_, L> {
                 &players @ (Players::ThatPlayer
                 | Players::DefendingPlayer
                 | Players::MostLife
-                | Players::NotedInDraft),
+                | Players::NotedInDraft(_)),
             ) => {
                 matches!(self.s.object(slot).attack_target(), Some(AttackTarget::Player(attacked))
                     if self.players(players).contains(attacked))
@@ -489,8 +489,8 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -534,7 +534,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::TargetedByAbilityOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)

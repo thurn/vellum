@@ -305,7 +305,7 @@ pub enum Players {
     TargetOrController(SpecIx),
     /// "A player you noted for cards with this name" (Cogwork Tracker): the players the game's
     /// setup notes for the player who is "you", which are none in a game with no draft.
-    NotedInDraft,
+    NotedInDraft(&'static str),
 }
 
 /// What damage is dealt to

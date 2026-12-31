@@ -30,8 +30,8 @@ pub(super) fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bo
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::NameFirstPrintedIn(_)
@@ -188,7 +188,7 @@ pub(super) fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bo
         | Filter::CouldProduceColorless
         | Filter::WithToxic
         | Filter::NoAbilities
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)

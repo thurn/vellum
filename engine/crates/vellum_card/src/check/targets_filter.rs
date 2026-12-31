@@ -83,8 +83,8 @@ impl Scope<'_> {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -139,7 +139,7 @@ impl Scope<'_> {
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
             | Filter::SharesCardTypeWith(_)
@@ -499,8 +499,8 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController
@@ -554,7 +554,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::SameNameAs(_)
         | Filter::SameNameAsSplicedOnto(_)
         | Filter::SharesCardTypeWith(_)

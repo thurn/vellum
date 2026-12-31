@@ -239,7 +239,7 @@ pub enum Kinds {
     DeckColors,
     /// "Any color chosen as you drafted cards with this name" (Paliano, the High City): the
     /// colors the game's setup notes for the player, none in a game with no draft.
-    ColorsNotedInDraft,
+    ColorsNotedInDraft(&'static str),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

@@ -84,11 +84,10 @@ impl Ctx {
                 let count = count(self);
                 return self.mana_others_could_produce(&count, "color", *filter);
             }
-            crate::mana::Kinds::ColorsNotedInDraft => {
+            crate::mana::Kinds::ColorsNotedInDraft(card) => {
                 return format!(
-                    "{} mana of any color chosen as you drafted cards named {}",
-                    count(self),
-                    self.name
+                    "{} mana of any color chosen as you drafted cards named {card}",
+                    count(self)
                 );
             }
             crate::mana::Kinds::CommanderIdentity => {

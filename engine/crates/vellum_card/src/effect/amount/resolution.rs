@@ -21,8 +21,8 @@ impl Amount {
             | Amount::NotedOnSpell(_)
             | Amount::PermanentAndSpellColorsThisTurn
             | Amount::PlayersLost
-            | Amount::RemovedFromDraft
-            | Amount::HighestNotedInDraft => false,
+            | Amount::RemovedFromDraft(_)
+            | Amount::HighestNotedInDraft(_) => false,
             Amount::X
             | Amount::TwoToTheX
             | Amount::ThatMany

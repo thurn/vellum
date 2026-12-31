@@ -19,7 +19,7 @@ pub static CARD: CardDef = Printed::CogworkTracker
             when: When::AsUsual,
         }),
         Ability::rule_change(&RuleChange {
-            players: Players::NotedInDraft,
+            players: Players::NotedInDraft(Card::CogworkTracker),
             what: Governed::AttacksPlayerIfAble(Objects::This),
             when: When::AsUsual,
         }),
@@ -34,6 +34,7 @@ pub mod scenarios {
 
     const fn noted(players: u8) -> DraftNotes {
         DraftNotes {
+            card: Card::CogworkTracker,
             players,
             ..DraftNotes::NONE
         }
@@ -45,7 +46,7 @@ pub mod scenarios {
             .actions(&[advance_to(1, TurnStep::PostcombatMain), THEM.life(16)]),
         Scenario::new("It attacks a player its controller noted")
             .seats(3)
-            .noted_draft(P0, noted(1 << 2))
+            .noted_draft(P0, &[noted(1 << 2)])
             .battlefield(P0, &[TRACKER])
             .actions(&[
                 advance_to(1, TurnStep::PostcombatMain),
@@ -56,7 +57,7 @@ pub mod scenarios {
         // who was not noted obeys one requirement fewer.
         Scenario::new("With two players noted, it attacks one of them")
             .seats(4)
-            .noted_draft(P0, noted(1 << 2 | 1 << 3))
+            .noted_draft(P0, &[noted(1 << 2 | 1 << 3)])
             .battlefield(P0, &[TRACKER])
             .actions(&[
                 ME.answers(DecisionKind::AttackTarget, Pick::Player { player: P3 }),
@@ -68,8 +69,8 @@ pub mod scenarios {
         Scenario::new("A stolen Cogwork Tracker attacks the player its new controller noted")
             .interaction(&[Card::ActOfTreason])
             .seats(3)
-            .noted_draft(P0, noted(1 << 2))
-            .noted_draft(P1, noted(1 << 0))
+            .noted_draft(P0, &[noted(1 << 2)])
+            .noted_draft(P1, &[noted(1 << 0)])
             .at(2, P1, TurnStep::PrecombatMain)
             .battlefield(P0, &[TRACKER])
             .hand(P1, &[Card::ActOfTreason])

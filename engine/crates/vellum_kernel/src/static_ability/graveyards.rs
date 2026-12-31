@@ -410,7 +410,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::DoubleFaced
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::SubtypeWord(_) => true,
         Filter::Not(filter) => reads_printed(*filter),
         Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -419,8 +419,8 @@ pub fn reads_printed(filter: Filter) -> bool {
         Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Whose(_)

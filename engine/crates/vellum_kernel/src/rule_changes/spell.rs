@@ -431,9 +431,9 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Colorless
         | Filter::SharesColorWithThis
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
-        | Filter::NameNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
+        | Filter::NameNotedInDraft(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::OwnedByController

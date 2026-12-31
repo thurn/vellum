@@ -59,8 +59,8 @@ impl Amount {
             | Amount::DieResult
             | Amount::PlayersAttacked
             | Amount::PlayersLost
-            | Amount::RemovedFromDraft
-            | Amount::HighestNotedInDraft => false,
+            | Amount::RemovedFromDraft(_)
+            | Amount::HighestNotedInDraft(_) => false,
             Amount::Divided { total, .. } | Amount::DividedEvenly { total, .. } => match total {
                 DividedTotal::Fixed(_) | DividedTotal::X | DividedTotal::Carried => false,
                 DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => amount.names_paid(),

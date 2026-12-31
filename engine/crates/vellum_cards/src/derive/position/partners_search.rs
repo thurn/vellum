@@ -128,8 +128,8 @@ fn mutated_search_leaf(filter: Filter) -> Option<Filter> {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::Multicolored
         | Filter::ColorCount(_) => Some(Filter::Any),
         _ => None,

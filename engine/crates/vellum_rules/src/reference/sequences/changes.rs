@@ -521,8 +521,8 @@ fn product_terms<L: Layout>(
                 reference_exiled_colors(s, t, slot) & (1 << color.index())
             }
             vellum_card::Kinds::CommanderIdentity => s.commander_identity(t, s.controller(slot)),
-            vellum_card::Kinds::ColorsNotedInDraft => {
-                t.draft_notes(s.controller(slot)).mana_colors.0
+            vellum_card::Kinds::ColorsNotedInDraft(card) => {
+                t.draft_notes(s.controller(slot), card).colors.0
             }
             vellum_card::Kinds::ColorsOfMatchingInGraveyard(filter) => {
                 s.graveyard_colors(t, s.controller(slot), *filter, words)

@@ -465,7 +465,7 @@ fn eval_activation<L: Layout>(
             | vellum_card::Kinds::IfExiledWithThis(_)
             | vellum_card::Kinds::IfControlsColor(_)
             | vellum_card::Kinds::CommanderIdentity
-            | vellum_card::Kinds::ColorsNotedInDraft
+            | vellum_card::Kinds::ColorsNotedInDraft(_)
             | vellum_card::Kinds::Chosen
             | vellum_card::Kinds::LastNoted
             | vellum_card::Kinds::LastNotedOf(_)

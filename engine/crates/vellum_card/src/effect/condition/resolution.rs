@@ -63,7 +63,7 @@ impl Condition {
             | Condition::EnteredUncast
             | Condition::DealtCombatDamageWithTypeOfThis
             | Condition::ItIs(_)
-            | Condition::GuessedInDraft => false,
+            | Condition::GuessedInDraft(_) => false,
             Condition::During { turn, .. } => match turn {
                 Some(players) => players.needs_a_resolution(),
                 None => false,

@@ -102,7 +102,9 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         }
         // "This creature attacks a player you noted ... each combat if able": the one static
         // requirement to attack players, read from what the setup noted.
-        Governed::AttacksPlayerIfAble(Objects::This) if rule.players == Players::NotedInDraft => {
+        Governed::AttacksPlayerIfAble(Objects::This)
+            if matches!(rule.players, Players::NotedInDraft(_)) =>
+        {
             Ok(RuleKind::MustAttack)
         }
         // "All creatures attack enchanted creature's controller each combat if able.": of the

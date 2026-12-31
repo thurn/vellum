@@ -557,7 +557,7 @@ impl Ctx {
             | Governed::AttackerChoosesBlocks
             | Governed::ChooseAttackers(_) => {
                 // A static requirement says when it holds, as "attacks each combat if able" does.
-                let who = if rule.players == Players::NotedInDraft {
+                let who = if matches!(rule.players, Players::NotedInDraft(_)) {
                     format!("{who} each combat")
                 } else {
                     who

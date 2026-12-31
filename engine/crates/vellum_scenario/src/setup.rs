@@ -12,7 +12,7 @@ use vellum_engine::card::{CardShape, Colors, FaceIx};
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::state::LinkKind;
 use vellum_engine::state::{CounterKind, Memo, Tracker};
-use vellum_engine::table::Capability;
+use vellum_engine::table::{Capability, TableError};
 use vellum_engine::{
     CardId, CardTable, Choice, DecisionKind, Format, GameTable, Layout, Opt, Profile, Replay,
     Scratch, Seat, State, Step, Zone, apply, next,
@@ -123,9 +123,7 @@ fn table_shared(
     cards: &'static CardTable,
     scenario: &Scenario,
 ) -> Result<std::sync::Arc<GameTable>, Failure> {
-    let noted = |p: &PlayerSetup| {
-        p.draft_colors != Colors::NONE || p.draft_notes != vellum_card::DraftNotes::NONE
-    };
+    let noted = |p: &PlayerSetup| !p.draft_notes.is_empty();
     if scenario.setup.shared.is_some()
         || scenario.setup.format == GameFormat::Commander
         || scenario.setup.players().iter().any(noted)
@@ -193,14 +191,14 @@ fn table_shared(
 fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Failure> {
     let mut built = table_of_cards(cards, scenario)?;
     for (seat, player) in Seat::ALL.into_iter().zip(scenario.setup.players()) {
-        built.note_draft_colors(seat, player.draft_colors);
         built
             .note_draft(seat, player.draft_notes, cards)
-            .map_err(|name| {
-                setup_failure(
+            .map_err(|error| match error {
+                TableError::UnknownCard(name) => setup_failure(
                     scenario,
                     format!("no card removed from the draft is {name}"),
-                )
+                ),
+                other => setup_failure(scenario, format!("{other:?}")),
             })?;
     }
     Ok(built)

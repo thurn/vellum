@@ -14,7 +14,7 @@ use crate::prelude::*;
 const NOTED: Filter = Filter::All(&[
     Filter::Types(Types::CREATURE),
     Filter::Whose(&Players::You),
-    Filter::NameNotedInDraft,
+    Filter::NameNotedInDraft(Card::NobleBanneret),
 ]);
 
 pub static CARD: CardDef = Printed::NobleBanneret
@@ -47,6 +47,7 @@ pub mod scenarios {
 
     const fn noted(names: &'static [&'static str]) -> DraftNotes {
         DraftNotes {
+            card: Card::NobleBanneret,
             names,
             ..DraftNotes::NONE
         }
@@ -57,7 +58,7 @@ pub mod scenarios {
             .battlefield(P0, &[BANNERET, BEARS])
             .actions(&[ME.pt(BANNERET, 3, 3), ME.pt(BEARS, 2, 2)]),
         Scenario::new("It and each creature with a noted name get +1/+1 and lifelink")
-            .noted_draft(P0, noted(&[BEARS]))
+            .noted_draft(P0, &[noted(&[BEARS])])
             .battlefield(P0, &[BANNERET, BEARS, GIANT])
             .permanents(P1, &[Permanent::new(BEARS).tapped()])
             .actions(&[
@@ -73,7 +74,7 @@ pub mod scenarios {
                 ME.life(27),
             ]),
         Scenario::new("With no creature that has a noted name, nobody gets the bonus")
-            .noted_draft(P0, noted(&[BEARS]))
+            .noted_draft(P0, &[noted(&[BEARS])])
             .battlefield(P0, &[BANNERET, GIANT])
             .battlefield(P1, &[BEARS])
             .actions(&[
@@ -83,7 +84,7 @@ pub mod scenarios {
             ]),
         // Its ruling: a Noble Banneret that is the only creature you control gets +1/+1.
         Scenario::new("Noble Banneret counts itself when its own name was noted")
-            .noted_draft(P0, noted(&[BANNERET]))
+            .noted_draft(P0, &[noted(&[BANNERET])])
             .battlefield(P0, &[BANNERET])
             .actions(&[
                 ME.pt(BANNERET, 4, 4),
@@ -93,13 +94,13 @@ pub mod scenarios {
                 ME.life(24),
             ]),
         Scenario::new("Two of them each give the bonus to a creature with a noted name")
-            .noted_draft(P0, noted(&[BEARS]))
+            .noted_draft(P0, &[noted(&[BEARS])])
             .battlefield(P0, &[BANNERET, BANNERET, BEARS])
             .actions(&[ME.pt(BANNERET, 4, 4), ME.pt(BEARS, 4, 4)]),
         Scenario::new("A stolen Noble Banneret reads the names its new controller noted")
             .interaction(&[Card::RiseFromTheGrave])
-            .noted_draft(P0, noted(&[GIANT]))
-            .noted_draft(P1, noted(&[BEARS]))
+            .noted_draft(P0, &[noted(&[GIANT])])
+            .noted_draft(P1, &[noted(&[BEARS])])
             .hand(P0, &[Card::RiseFromTheGrave])
             .battlefield(
                 P0,

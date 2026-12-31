@@ -22,8 +22,8 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Attacking
             | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::AttackingAlone
@@ -69,7 +69,7 @@ impl Filter {
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
             | Filter::ManaCostHasColor(_)

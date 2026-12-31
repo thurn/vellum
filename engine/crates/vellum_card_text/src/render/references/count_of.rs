@@ -235,7 +235,7 @@ impl Ctx {
                     | Players::GiftRecipient
                     | Players::Chosen
                     | Players::MostLife
-                    | Players::NotedInDraft
+                    | Players::NotedInDraft(_)
                     | Players::LeastLife
                     | Players::Who(..)
                     | Players::SubgameNonwinners
@@ -702,8 +702,8 @@ impl Ctx {
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
-            | Amount::RemovedFromDraft
-            | Amount::HighestNotedInDraft
+            | Amount::RemovedFromDraft(_)
+            | Amount::HighestNotedInDraft(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)

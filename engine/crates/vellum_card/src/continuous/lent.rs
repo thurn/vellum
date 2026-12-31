@@ -85,7 +85,7 @@ pub enum LentFrom {
     /// named Animus of Predation, this creature has flying." They are in no zone of the game, so
     /// each keyword is the one its card prints, and none in a game with no draft. Only
     /// [`super::Modification::BorrowKeywords`] takes from it.
-    RemovedFromDraft,
+    RemovedFromDraft(&'static str),
     /// The card that the resolving delayed ability triggered on the casting of: "When you cast it
     /// this turn, this creature gains all activated abilities of that card until end of turn", as
     /// Havengul Lich says. The effect keeps which card it was as it begins and lends what the

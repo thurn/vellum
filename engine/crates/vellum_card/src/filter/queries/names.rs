@@ -33,7 +33,7 @@ impl Filter {
                 crate::Players::ThatPlayer
                 | crate::Players::DefendingPlayer
                 | crate::Players::MostLife
-                | crate::Players::NotedInDraft,
+                | crate::Players::NotedInDraft(_),
             )
             | Filter::Chosen(ChosenKind::CardName) => true,
             Filter::Not(filter) => filter.compares_names(),
@@ -58,8 +58,8 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -113,7 +113,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::NameFirstPrintedIn(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)

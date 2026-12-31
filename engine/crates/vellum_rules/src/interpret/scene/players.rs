@@ -388,10 +388,9 @@ impl<L: Layout> Scene<'_, L> {
             Players::NextSeated(of, left) => self.beside(self.players(*of), left),
             // See CR 702.105a: "the player with the most life or tied for most life".
             Players::MostLife => self.with_life(self.s.players(), i64::max),
-            Players::NotedInDraft => self
-                .s
-                .players()
-                .filter(|seat| self.t.draft_notes(self.you()).players & (1 << seat.index()) != 0),
+            Players::NotedInDraft(card) => self.s.players().filter(|seat| {
+                self.t.draft_notes(self.you(), card).players & (1 << seat.index()) != 0
+            }),
             Players::LeastLife => self.with_life(self.s.players(), i64::min),
             // The controller of the last such spell that dealt "you" damage, if still in the game.
             Players::Who(

@@ -17,7 +17,7 @@ pub static CARD: CardDef = Printed::SpirePhantasm
     .abilities(&[
         Ability::drafting(&Drafting::RevealAndGuessNext),
         Ability::triggered(&Trigger::ENTERS)
-            .only_if(&Condition::GuessedInDraft)
+            .only_if(&Condition::GuessedInDraft(Card::SpirePhantasm))
             .effect(&draw(you(), 1)),
     ])
     .wordings(&[Wording::of(0).before_keywords()])
@@ -29,6 +29,7 @@ pub mod scenarios {
 
     const PHANTASM: &str = Card::SpirePhantasm;
     const GUESSED: DraftNotes = DraftNotes {
+        card: Card::SpirePhantasm,
         guessed: true,
         ..DraftNotes::NONE
     };
@@ -46,7 +47,7 @@ pub mod scenarios {
                 ME.has_cards(Zone::Hand, 0),
             ]),
         Scenario::new("It draws a card for a player who guessed correctly")
-            .noted_draft(P0, GUESSED)
+            .noted_draft(P0, &[GUESSED])
             .hand(P0, &[PHANTASM])
             .battlefield(P0, &[Card::Island; 4])
             .actions(&[
@@ -58,8 +59,8 @@ pub mod scenarios {
             ]),
         Scenario::new("Only its controller's own guess counts for Spire Phantasm")
             .seats(3)
-            .noted_draft(P1, GUESSED)
-            .noted_draft(P2, GUESSED)
+            .noted_draft(P1, &[GUESSED])
+            .noted_draft(P2, &[GUESSED])
             .hand(P0, &[PHANTASM])
             .battlefield(P0, &[Card::Island; 4])
             .actions(&[

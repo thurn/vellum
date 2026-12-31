@@ -120,7 +120,7 @@ impl Scope<'_> {
             | Amount::CreatureTypesOf(Objects::Those)
             | Amount::NotedTypes(Objects::Target(_))
             | Amount::GreatestDamageThisTurn
-            | Amount::PlayersLost | Amount::RemovedFromDraft | Amount::HighestNotedInDraft => Ok(()),
+            | Amount::PlayersLost | Amount::RemovedFromDraft(_) | Amount::HighestNotedInDraft(_) => Ok(()),
             Amount::Paid(PaidAmount::ActivationColorsSpent | PaidAmount::ActivationManaFrom(_))
                 if matches!(self.ability.kind(), crate::AbilityKind::Activated) =>
             {

@@ -20,7 +20,9 @@ pub static CARD: CardDef = Printed::CustodiPeacekeeper
                 Filter::Stat {
                     stat: Stat::Power,
                     cmp: Comparison::AtMost,
-                    value: StatValue::Amount(&Amount::HighestNotedInDraft),
+                    value: StatValue::Amount(&Amount::HighestNotedInDraft(
+                        Card::CustodiPeacekeeper,
+                    )),
                 },
             ])))
             .effect(&Effect::Tap(target())),
@@ -39,6 +41,7 @@ pub mod scenarios {
 
     const fn noted(highest: u16) -> DraftNotes {
         DraftNotes {
+            card: Card::CustodiPeacekeeper,
             highest,
             ..DraftNotes::NONE
         }
@@ -56,8 +59,8 @@ pub mod scenarios {
             ]),
         // Itself, the Ornithopter and the Bears, but not the Hill Giant.
         Scenario::new("It taps a creature with power up to the highest number noted")
-            .noted_draft(P0, noted(2))
-            .noted_draft(P1, noted(9))
+            .noted_draft(P0, &[noted(2)])
+            .noted_draft(P1, &[noted(9)])
             .battlefield(P0, &[PEACEKEEPER, PLAINS])
             .battlefield(P1, &[THOPTER, BEARS, GIANT])
             .actions(&[
@@ -70,7 +73,7 @@ pub mod scenarios {
             ]),
         Scenario::new("A creature that outgrows the number noted is not tapped")
             .interaction(&[Card::GiantGrowth])
-            .noted_draft(P0, noted(2))
+            .noted_draft(P0, &[noted(2)])
             .battlefield(P0, &[PEACEKEEPER, PLAINS])
             .battlefield(P1, &[BEARS, Card::Forest])
             .hand(P1, &[Card::GiantGrowth])
@@ -87,9 +90,9 @@ pub mod scenarios {
         Scenario::new("A stolen Custodi Peacekeeper reads the number its new controller noted")
             .interaction(&[Card::ActOfTreason])
             .seats(3)
-            .noted_draft(P0, noted(3))
-            .noted_draft(P1, noted(1))
-            .noted_draft(P2, noted(9))
+            .noted_draft(P0, &[noted(3)])
+            .noted_draft(P1, &[noted(1)])
+            .noted_draft(P2, &[noted(9)])
             .battlefield(
                 P0,
                 &[Card::Mountain, Card::Mountain, Card::Mountain, PLAINS],

@@ -622,8 +622,8 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         | Amount::DamageDealtByThisToPlayerThisTurn(_)
         | Amount::PlayersAttacked
         | Amount::PlayersLost
-        | Amount::RemovedFromDraft
-        | Amount::HighestNotedInDraft => {
+        | Amount::RemovedFromDraft(_)
+        | Amount::HighestNotedInDraft(_) => {
             vec![(format!("{amount:?} + 1"), Amount::Plus(1, leak(amount)))]
         }
         // The damage dealt, not only the part past lethal damage.

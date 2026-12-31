@@ -756,11 +756,8 @@ def export(
             if (ante := ante_setup(setup, described.printed_name)) is not None:
                 scenario["ante"] = ante
             players = cast(list[JsonObject], setup["players"])
-            if any(colors := [cast(str, p.get("draft_colors", "")) for p in players]):
-                # The colors each seat noted in its draft, which GameState cannot say.
-                scenario["draft_colors"] = colors
             if any(notes := [p.get("draft_notes") for p in players]):
-                # The rest of what each seat noted in its draft.
+                # What each seat noted in its draft, which GameState cannot say.
                 scenario["draft_notes"] = notes
             if marked := deck_colors_setup(setup, described.printed_name):
                 scenario["deck_colors"] = marked

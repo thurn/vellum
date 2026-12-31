@@ -539,12 +539,11 @@ impl Ctx {
             ),
             Amount::PlayerCount(players) => self.player_count(players),
             Amount::PlayersLost => "the number of players who have lost the game".to_owned(),
-            Amount::RemovedFromDraft => format!(
-                "the number of cards you removed from the draft with cards named {}",
-                self.name
-            ),
-            Amount::HighestNotedInDraft => {
-                format!("the highest number you noted for cards named {}", self.name)
+            Amount::RemovedFromDraft(card) => {
+                format!("the number of cards you removed from the draft with cards named {card}")
+            }
+            Amount::HighestNotedInDraft(card) => {
+                format!("the highest number you noted for cards named {card}")
             }
             Amount::NotedLifeTotal(objects) => {
                 format!("the last noted life total for {}", self.objects(objects))

@@ -688,8 +688,8 @@ pub enum Amount {
     LandsPlayedThisTurn(Players),
     /// "The number of cards you removed from the draft with cards with this name" (Cogwork
     /// Grinder): noted by the game's setup, and 0 in a game with no draft.
-    RemovedFromDraft,
+    RemovedFromDraft(&'static str),
     /// "The highest number you noted for cards with this name" (Lurking Automaton): noted by
     /// the game's setup, and 0 in a game with no draft.
-    HighestNotedInDraft,
+    HighestNotedInDraft(&'static str),
 }

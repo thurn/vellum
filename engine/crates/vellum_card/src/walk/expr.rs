@@ -176,7 +176,7 @@ impl Players {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
-            | Players::NotedInDraft
+            | Players::NotedInDraft(_)
             | Players::LeastLife => {}
             Players::ControllerOf(objects)
             | Players::OpponentsOfController(objects)
@@ -262,8 +262,8 @@ impl Amount {
             }
             | Amount::PlayersAttacked
             | Amount::PlayersLost
-            | Amount::RemovedFromDraft
-            | Amount::HighestNotedInDraft => {}
+            | Amount::RemovedFromDraft(_)
+            | Amount::HighestNotedInDraft(_) => {}
             Amount::WereAttached(filter)
             | Amount::WerePermanents(filter)
             | Amount::DestroyedMatching(filter)

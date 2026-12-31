@@ -120,7 +120,7 @@ pub(super) fn read_as_the_layer_applies(
         // A player leaving the game marks the results stale ([`State::mark_left`](crate::State::mark_left)):
         // "+1/+0 for each opponent you have".
         | Amount::PlayerCount(vellum_card::Players::EachOpponent)
-        | Amount::PlayersLost | Amount::RemovedFromDraft | Amount::HighestNotedInDraft
+        | Amount::PlayersLost | Amount::RemovedFromDraft(_) | Amount::HighestNotedInDraft(_)
         | Amount::CommanderCasts(vellum_card::Players::You)
         | Amount::GreatestCommanderManaValue(vellum_card::Players::You)
         // No layer changes the counters a player has, and a change of them marks the results stale

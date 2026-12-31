@@ -95,11 +95,11 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX
         | Filter::ManaCostHasColor(_)
@@ -344,8 +344,8 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::SharesColorWithLastSpellCast
         | Filter::SharesColorWithActivationMana
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
@@ -384,7 +384,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp

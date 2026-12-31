@@ -17,7 +17,10 @@ pub static CARD: CardDef = Printed::Regicide
         Ability::spell()
             .target(&TargetSpec::one(
                 TargetKind::Permanent,
-                Filter::All(&[Filter::Types(Types::CREATURE), Filter::ColorNotedInDraft]),
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::ColorNotedInDraft(Card::Regicide),
+                ]),
             ))
             .effect(&destroy(target())),
     ])
@@ -45,6 +48,14 @@ pub mod scenarios {
         })
     }
 
+    const fn chosen(colors: Colors) -> DraftNotes {
+        DraftNotes {
+            card: Card::Regicide,
+            colors,
+            ..DraftNotes::NONE
+        }
+    }
+
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Without a draft, Regicide has no legal target and can't be cast")
             // The land gives its caster something else to do, so that they have priority.
@@ -54,7 +65,7 @@ pub mod scenarios {
             .actions(&[cant_cast_regicide(false)]),
         // The red creature and the colorless one are no targets.
         Scenario::new("Regicide destroys a creature of a color noted in its caster's draft")
-            .noted_draft_colors(P0, WHITE_BLUE_GREEN)
+            .noted_draft(P0, &[chosen(WHITE_BLUE_GREEN)])
             .hand(P0, &[REGICIDE])
             .battlefield(P0, &[SWAMP])
             .battlefield(P1, &[LIONS, BEARS, GOBLIN, THOPTER])
@@ -70,7 +81,12 @@ pub mod scenarios {
             ]),
         // A green and white creature passes where only one of its colors was chosen.
         Scenario::new("Regicide needs only one of a creature's colors to have been noted")
-            .noted_draft_colors(P0, Colors::WHITE.union(Colors::BLUE).union(Colors::BLACK))
+            .noted_draft(
+                P0,
+                &[chosen(
+                    Colors::WHITE.union(Colors::BLUE).union(Colors::BLACK),
+                )],
+            )
             .hand(P0, &[REGICIDE])
             .battlefield(P0, &[SWAMP])
             .battlefield(P1, &[WATCHWOLF, BEARS, LIONS])
@@ -83,8 +99,8 @@ pub mod scenarios {
                 THEM.controls(BEARS, 1),
             ]),
         Scenario::new("The opponent's Regicide reads the colors of the opponent's own draft")
-            .noted_draft_colors(P0, Colors::RED)
-            .noted_draft_colors(P1, WHITE_BLUE_GREEN)
+            .noted_draft(P0, &[chosen(Colors::RED)])
+            .noted_draft(P1, &[chosen(WHITE_BLUE_GREEN)])
             .at(2, P1, TurnStep::PrecombatMain)
             .hand(P1, &[REGICIDE])
             .battlefield(P1, &[SWAMP])
@@ -98,7 +114,7 @@ pub mod scenarios {
                 ME.controls(GOBLIN, 1),
             ]),
         Scenario::new("Another player's draft does not let Regicide be cast")
-            .noted_draft_colors(P0, WHITE_BLUE_GREEN)
+            .noted_draft(P0, &[chosen(WHITE_BLUE_GREEN)])
             .at(2, P1, TurnStep::PrecombatMain)
             .hand(P1, &[REGICIDE, SWAMP])
             .battlefield(P1, &[SWAMP])
@@ -107,7 +123,7 @@ pub mod scenarios {
         // A copy reads its own controller's draft, which here noted nothing.
         Scenario::new("A Regicide copied by a player who drafted none destroys nothing")
             .interaction(&[Card::Twincast])
-            .noted_draft_colors(P0, WHITE_BLUE_GREEN)
+            .noted_draft(P0, &[chosen(WHITE_BLUE_GREEN)])
             .hand(P0, &[REGICIDE])
             .battlefield(P0, &[SWAMP])
             .hand(P1, &[Card::Twincast])
@@ -122,8 +138,8 @@ pub mod scenarios {
             ]),
         Scenario::new("A copied Regicide reads the colors its new controller noted")
             .interaction(&[Card::Twincast])
-            .noted_draft_colors(P0, WHITE_BLUE_GREEN)
-            .noted_draft_colors(P1, Colors::GREEN)
+            .noted_draft(P0, &[chosen(WHITE_BLUE_GREEN)])
+            .noted_draft(P1, &[chosen(Colors::GREEN)])
             .hand(P0, &[REGICIDE])
             .battlefield(P0, &[SWAMP])
             .hand(P1, &[Card::Twincast])

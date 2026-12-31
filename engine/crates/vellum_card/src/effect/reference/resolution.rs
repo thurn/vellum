@@ -102,7 +102,7 @@ impl Players {
             | Players::EachPlayer
             | Players::Enchanted
             | Players::MostLife
-            | Players::NotedInDraft
+            | Players::NotedInDraft(_)
             | Players::LeastLife
             | Players::OpponentsWhoAttackedYou
             | Players::OpponentsWho(_)

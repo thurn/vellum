@@ -150,13 +150,15 @@ fn noted_requirements<L: Layout>(
     slot: L::Slot,
     player: Seat,
 ) -> usize {
-    if t.draft_notes(s.controller(slot)).players & (1 << player.index()) == 0 {
+    let controller = s.controller(slot);
+    if !t.has_draft_notes(controller) {
         return 0;
     }
     (s.abilities(t, slot))
         .filter(|(_, ability)| {
             ability.rule().is_some_and(|rule| {
-                rule.players == Players::NotedInDraft
+                matches!(rule.players, Players::NotedInDraft(card)
+                    if t.draft_notes(controller, card).players & (1 << player.index()) != 0)
                     && matches!(rule.what, Governed::AttacksPlayerIfAble(_))
             })
         })

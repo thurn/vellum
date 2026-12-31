@@ -308,8 +308,8 @@ fn counts_its_holder(amount: &Amount) -> bool {
                 | Amount::Speed(Players::You)
                 | Amount::CompletedDungeonsDistinct(Players::You)
                 | Amount::PlayersLost
-                | Amount::RemovedFromDraft
-                | Amount::HighestNotedInDraft
+                | Amount::RemovedFromDraft(_)
+                | Amount::HighestNotedInDraft(_)
         )
     }
 }

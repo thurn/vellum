@@ -197,8 +197,8 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::CompletedDungeonsDistinct(_)
         | Amount::PlayerCount(_)
         | Amount::PlayersLost
-        | Amount::RemovedFromDraft
-        | Amount::HighestNotedInDraft
+        | Amount::RemovedFromDraft(_)
+        | Amount::HighestNotedInDraft(_)
         | Amount::NotedLifeTotal(_)
         | Amount::StartingLife(_)
         | Amount::LifeAsTurnBegan(_)
@@ -288,7 +288,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::AbilityNotUsedThisTurn
         | Condition::HasAnotherActivatedAbility
         | Condition::ItIs(_)
-        | Condition::GuessedInDraft
+        | Condition::GuessedInDraft(_)
         | Condition::Paid(_)
         | Condition::SpentMana(_)
         | Condition::ActivationSpentFrom(_)

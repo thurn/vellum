@@ -210,8 +210,12 @@ impl Evaluate for Filter {
             // card with devoid is colorless wherever it is.
             Filter::Colorless => s.colors(t, slot).is_empty(),
             Filter::Colored => !s.colors(t, slot).is_empty(),
-            Filter::ColorNotedInDraft => s.colors(t, slot).intersects(t.noted_draft_colors(you)),
-            Filter::CreatureTypeNotedInDraft => t.noted_draft_type(you, s.subtypes_now(t, slot)),
+            Filter::ColorNotedInDraft(card) => s
+                .colors(t, slot)
+                .intersects(t.draft_notes(you, card).colors),
+            Filter::CreatureTypeNotedInDraft(card) => {
+                t.noted_draft_type(you, card, s.subtypes_now(t, slot))
+            }
             // See CR 105.2b: "A multicolored object is two or more of the five colors."
             Filter::Multicolored => s.colors(t, slot).is_multicolored(),
             // See CR 105.2a, see CR 105.2b: exact count of colors.
@@ -255,8 +259,8 @@ impl Evaluate for Filter {
             Filter::Commander => s.is_commander(slot),
             // A face-down permanent's name is the empty string, which no card names.
             Filter::Named(name) => s.is_named(t, slot, name),
-            Filter::NameNotedInDraft => {
-                (t.draft_notes(you).names.iter()).any(|name| s.is_named(t, slot, name))
+            Filter::NameNotedInDraft(card) => {
+                (t.draft_notes(you, card).names.iter()).any(|name| s.is_named(t, slot, name))
             }
             // The name it has now (see CR 201.2), so a copy counts and a face-down one doesn't.
             Filter::NameFirstPrintedIn(set) => {

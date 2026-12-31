@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::PyreticHunter
         Ability::drafting(&Drafting::RevealAndNotePickNumber),
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::HighestNotedInDraft,
+            &Amount::HighestNotedInDraft(Card::PyreticHunter),
         )),
     ])
     .wordings(&[Wording::of(0).before_keywords()])
@@ -33,6 +33,7 @@ pub mod scenarios {
 
     const fn noted(highest: u16) -> DraftNotes {
         DraftNotes {
+            card: Card::PyreticHunter,
             highest,
             ..DraftNotes::NONE
         }
@@ -48,14 +49,14 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, HUNTER, 1),
             ]),
         Scenario::new("It enters with the highest number its controller noted in counters")
-            .noted_draft(P0, noted(4))
+            .noted_draft(P0, &[noted(4)])
             .hand(P0, &[HUNTER])
             .battlefield(P0, &[Card::Mountain; 5])
             .actions(&[ME.casts(HUNTER), Resolve, ME.pt(HUNTER, 4, 4)]),
         Scenario::new("A stolen one reads its new controller's note")
             .interaction(&[RISE])
-            .noted_draft(P0, noted(2))
-            .noted_draft(P1, noted(9))
+            .noted_draft(P0, &[noted(2)])
+            .noted_draft(P1, &[noted(9)])
             .hand(P0, &[RISE])
             .battlefield(P0, &[Card::Swamp; 5])
             .graveyard(P1, &[HUNTER])

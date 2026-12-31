@@ -132,7 +132,7 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                     )
             } else if let Modification::BorrowKeywords {
                 keywords,
-                from: LentFrom::RemovedFromDraft,
+                from: LentFrom::RemovedFromDraft(_),
             } = modification
             {
                 // The cards that lend them are in no deck, so no other card of the game says that

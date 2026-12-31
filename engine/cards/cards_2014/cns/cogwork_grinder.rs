@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::CogworkGrinder
         Ability::drafting(&Drafting::RemoveDrafted),
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::PlusOne,
-            &Amount::RemovedFromDraft,
+            &Amount::RemovedFromDraft(Card::CogworkGrinder),
         )),
     ])
     .card();
@@ -32,6 +32,7 @@ pub mod scenarios {
 
     const fn removed(n: u16) -> DraftNotes {
         DraftNotes {
+            card: Card::CogworkGrinder,
             removed: n,
             ..DraftNotes::NONE
         }
@@ -47,14 +48,14 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, GRINDER, 1),
             ]),
         Scenario::new("It enters with the counters its controller's draft notes")
-            .noted_draft(P0, removed(3))
+            .noted_draft(P0, &[removed(3)])
             .hand(P0, &[GRINDER])
             .battlefield(P0, &[Card::Forest; 6])
             .actions(&[ME.casts(GRINDER), Resolve, ME.pt(GRINDER, 3, 3)]),
         Scenario::new("A stolen one reads its new controller's note")
             .interaction(&[RISE])
-            .noted_draft(P0, removed(2))
-            .noted_draft(P1, removed(5))
+            .noted_draft(P0, &[removed(2)])
+            .noted_draft(P1, &[removed(5)])
             .hand(P0, &[RISE])
             .battlefield(P0, &[Card::Swamp; 5])
             .graveyard(P1, &[GRINDER])

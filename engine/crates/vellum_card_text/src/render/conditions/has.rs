@@ -242,8 +242,8 @@ impl Ctx {
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayerCount(_)
             | Amount::PlayersLost
-            | Amount::RemovedFromDraft
-            | Amount::HighestNotedInDraft
+            | Amount::RemovedFromDraft(_)
+            | Amount::HighestNotedInDraft(_)
             | Amount::NotedLifeTotal(_)
             | Amount::StartingLife(_)
             | Amount::LifeAsTurnBegan(_)

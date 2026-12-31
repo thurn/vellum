@@ -205,7 +205,6 @@ impl Hasher {
             commanders,
             command,
             commander_color,
-            draft_colors,
             draft_notes,
             commander_casts,
             commander_damage,
@@ -248,33 +247,43 @@ impl Hasher {
         if commander_color != vellum_card::Colors::NONE {
             self.u8(commander_color.0);
         }
-        if draft_colors != vellum_card::Colors::NONE {
-            self.u8(draft_colors.0);
-        }
-        if draft_notes != vellum_card::DraftNotes::NONE {
-            self.strs(draft_notes.names);
-            self.i16(draft_notes.removed.cast_signed());
-            self.i16(draft_notes.highest.cast_signed());
-            self.u8(draft_notes.players);
-            self.u8(draft_notes.mana_colors.0);
-            // Hashed only where a scenario has one, as the notes are.
-            if !draft_notes.creature_types.is_empty() {
-                self.usize(draft_notes.creature_types.len());
-                for noted in draft_notes.creature_types {
-                    self.opt_str(Some(noted.name()));
-                }
-            }
-            if !draft_notes.removed_face_up.is_empty() {
-                self.strs(draft_notes.removed_face_up);
-            }
-            if draft_notes.guessed {
-                self.u8(1);
+        // Hashed only where a scenario has some, as the supplement is.
+        if !draft_notes.is_empty() {
+            self.usize(draft_notes.len());
+            for noted in draft_notes {
+                self.draft_notes(noted);
             }
         }
         self.u8(commander_casts);
         self.0.update(commander_damage);
         self.u8(ring_level);
         self.opt_str(ring_bearer);
+    }
+
+    fn draft_notes(&mut self, notes: &vellum_card::DraftNotes) {
+        let vellum_card::DraftNotes {
+            card,
+            names,
+            removed,
+            highest,
+            players,
+            colors,
+            creature_types,
+            removed_face_up,
+            guessed,
+        } = *notes;
+        self.opt_str(Some(card));
+        self.strs(names);
+        self.i16(removed.cast_signed());
+        self.i16(highest.cast_signed());
+        self.u8(players);
+        self.u8(colors.0);
+        self.usize(creature_types.len());
+        for noted in creature_types {
+            self.opt_str(Some(noted.name()));
+        }
+        self.strs(removed_face_up);
+        self.u8(u8::from(guessed));
     }
 
     fn permanent(&mut self, permanent: Permanent) {

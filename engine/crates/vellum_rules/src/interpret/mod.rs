@@ -327,7 +327,7 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
                 | vellum_card::Kinds::DeckColors
                 | vellum_card::Kinds::PaidCouldProduce
                 | vellum_card::Kinds::CommanderIdentity
-                | vellum_card::Kinds::ColorsNotedInDraft
+                | vellum_card::Kinds::ColorsNotedInDraft(_)
                 | vellum_card::Kinds::ColorsOfMatchingInGraveyard(_)
                 | vellum_card::Kinds::ColorsAmong(_)
                 | vellum_card::Kinds::DevotionColor

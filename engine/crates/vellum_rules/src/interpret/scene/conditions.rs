@@ -101,7 +101,7 @@ impl<L: Layout> Scene<'_, L> {
             Condition::SearchedLibraryThisWay => self.registers.searched_library,
             Condition::Paid(kind) => self.paid(kind),
             // See CR 732.1: the game has day or night, or neither.
-            Condition::GuessedInDraft => self.t.draft_notes(self.you()).guessed,
+            Condition::GuessedInDraft(card) => self.t.draft_notes(self.you(), card).guessed,
             Condition::ItIs(time) => self.s.day_night() == crate::turn::day_night::of_time(time),
             Condition::SpentMana(cost) => self.spent_mana(cost),
             Condition::ActivationSpentFrom(from) => self.activation_spent_from(from),

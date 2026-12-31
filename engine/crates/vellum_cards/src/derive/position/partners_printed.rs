@@ -62,7 +62,7 @@ pub(crate) fn matches(
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
-            | Players::NotedInDraft
+            | Players::NotedInDraft(_)
             | Players::LeastLife
             | Players::Who(..)
             | Players::EachOther(_)
@@ -124,9 +124,9 @@ pub(crate) fn printed(
         Filter::ColorWords(words) => face.defined_colors().intersects(words.read(&Words::NONE)),
         Filter::Colorless => face.defined_colors().is_empty(),
         // A colored partner may be of a color a draft notes.
-        Filter::Colored | Filter::ColorNotedInDraft => !face.defined_colors().is_empty(),
+        Filter::Colored | Filter::ColorNotedInDraft(_) => !face.defined_colors().is_empty(),
         // A creature partner may have a type a draft notes.
-        Filter::CreatureTypeNotedInDraft => face.types.intersects(Types::CREATURE),
+        Filter::CreatureTypeNotedInDraft(_) => face.types.intersects(Types::CREATURE),
         Filter::Multicolored => face.defined_colors().is_multicolored(),
         Filter::ColorCount(n) => face.defined_colors().0.count_ones() == u32::from(n),
         Filter::Tapped => permanent.tapped,
@@ -335,7 +335,7 @@ pub(crate) fn printed(
         | Filter::Not(_)
         | Filter::All(_)
         // A position notes no names, so whether a partner has one is unknown.
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::AnyOf(_) => return None,
     })
 }

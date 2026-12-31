@@ -15,6 +15,7 @@ const BEARS: &str = props::GREEN_CREATURE.card;
 
 const fn noted(creature_types: &'static [Subtype]) -> DraftNotes {
     DraftNotes {
+        card: VANGUARD,
         creature_types,
         ..DraftNotes::NONE
     }
@@ -25,9 +26,9 @@ const TYPES_OF_FOUR: &[Scenario] =
     &[
         Scenario::new("Each of four players' Paliano Vanguards reads that player's own notes")
             .seats(4)
-            .noted_draft(P0, noted(&[Subtype::Bear]))
-            .noted_draft(P1, noted(&[Subtype::Soldier]))
-            .noted_draft(P3, noted(&[Subtype::Goblin, Subtype::Bear]))
+            .noted_draft(P0, &[noted(&[Subtype::Bear])])
+            .noted_draft(P1, &[noted(&[Subtype::Soldier])])
+            .noted_draft(P3, &[noted(&[Subtype::Goblin, Subtype::Bear])])
             .battlefield(P0, &[VANGUARD, BEARS])
             .battlefield(P1, &[VANGUARD, BEARS])
             .battlefield(P2, &[VANGUARD, BEARS])

@@ -79,8 +79,8 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
             | Filter::Attacking
@@ -134,7 +134,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Commander
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX

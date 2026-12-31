@@ -77,7 +77,7 @@ pub(in crate::mana) fn dynamic_kinds<L: Layout>(
         | Kinds::IfExiledWithThis(_)
         | Kinds::IfControlsColor(_)
         | Kinds::CommanderIdentity
-        | Kinds::ColorsNotedInDraft
+        | Kinds::ColorsNotedInDraft(_)
         | Kinds::ColorsOfMatchingInGraveyard(_)
         | Kinds::ColorsAmong(_)
         | Kinds::DevotionColor
@@ -111,7 +111,7 @@ pub(in crate::mana) fn own_kinds<L: Layout>(
             colors_you_control(s, t, s.controller(slot), &words()) & (1 << color.index())
         }
         Kinds::CommanderIdentity => s.commander_identity(t, s.controller(slot)),
-        Kinds::ColorsNotedInDraft => t.draft_notes(s.controller(slot)).mana_colors.0,
+        Kinds::ColorsNotedInDraft(card) => t.draft_notes(s.controller(slot), card).colors.0,
         Kinds::ColorsOfMatchingInGraveyard(filter) => {
             s.graveyard_colors(t, s.controller(slot), *filter, &words())
         }

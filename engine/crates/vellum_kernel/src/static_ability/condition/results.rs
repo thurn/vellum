@@ -75,7 +75,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
-        | Condition::GuessedInDraft
+        | Condition::GuessedInDraft(_)
         | Condition::Did
         | Condition::DidEach
         | Condition::SharesProducedColor(_)
@@ -199,8 +199,8 @@ fn amount_reads_results(amount: &Amount) -> bool {
         Amount::Count(_)
             | Amount::CompletedDungeonsDistinct(_)
             | Amount::PlayersLost
-            | Amount::RemovedFromDraft
-            | Amount::HighestNotedInDraft
+            | Amount::RemovedFromDraft(_)
+            | Amount::HighestNotedInDraft(_)
             | Amount::Counters(vellum_card::Objects::All { .. }, _)
             | Amount::AllCounters(vellum_card::Objects::All { .. })
             | Amount::Distinct(

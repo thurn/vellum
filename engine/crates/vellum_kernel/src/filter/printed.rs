@@ -340,14 +340,14 @@ fn matches_printed(
         | Filter::EnchantableByAll(_)
         | Filter::CouldEnchant(_)
         // The setup notes these colors for a game's players, and this reads a card on its own.
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         // A card that is no spell on the stack was not cast.
         | Filter::CastFrom(_)
         // A card that is no spell on the stack targets nothing.
         | Filter::Targets { .. }
         | Filter::InZone(_)
         // A card read on its own has no game to say what was noted.
-        | Filter::NameNotedInDraft => false,
+        | Filter::NameNotedInDraft(_) => false,
     }
 }

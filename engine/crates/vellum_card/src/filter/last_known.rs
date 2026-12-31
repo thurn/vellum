@@ -59,8 +59,8 @@ impl Filter {
             | Filter::ChosenNumberIs(_)
             | Filter::ColorWords(_)
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Colorless
             | Filter::Commander
             | Filter::DealtDamageThisTurn
@@ -150,7 +150,7 @@ impl Filter {
             | Filter::ColorCount(_)
             | Filter::NameFirstPrintedIn(_)
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::OneOf(_)
             | Filter::CreatedWithThis
             | Filter::Owned(_)

@@ -108,27 +108,27 @@ impl Ctx {
     }
 
     /// The colors a draft noted for the cards with this one's name.
-    pub(super) fn noted_colors(&self) -> String {
-        format!("the colors chosen as you drafted cards named {}", self.name)
+    pub(super) fn noted_colors(card: &str) -> String {
+        format!("the colors chosen as you drafted cards named {card}")
     }
 
     /// The names a draft noted for the cards with this one's name, worded after the line that has
     /// them noted: Aether Searcher's are "noted as you drafted", and the others "you noted".
-    pub(super) fn noted_name(&self) -> String {
+    pub(super) fn noted_name(&self, card: &str) -> String {
         let as_drafted = self.face.is_some_and(|face| {
             (face.abilities.iter())
                 .any(|a| a.drafting_line() == Some(&Drafting::RevealAndNoteNextName))
         });
         if as_drafted {
-            format!("a name noted as you drafted cards named {}", self.name)
+            format!("a name noted as you drafted cards named {card}")
         } else {
-            format!("a name you noted for cards named {}", self.name)
+            format!("a name you noted for cards named {card}")
         }
     }
 
     /// The creature types a draft noted for the cards with this one's name.
-    pub(super) fn noted_type(&self) -> String {
-        format!("a type you noted for cards named {}", self.name)
+    pub(super) fn noted_type(card: &str) -> String {
+        format!("a type you noted for cards named {card}")
     }
 
     /// "If you removed a creature card with flying from the draft with cards named [this card],
@@ -143,13 +143,12 @@ impl Ctx {
         let [
             crate::Modification::BorrowKeywords {
                 keywords,
-                from: crate::LentFrom::RemovedFromDraft,
+                from: crate::LentFrom::RemovedFromDraft(card),
             },
         ] = layer.modifications
         else {
             return None;
         };
-        let card = self.name.clone();
         self.has_each_of(layer.affected, *keywords, |first, _| {
             format!(
                 "you removed a creature card with {first} from the draft with cards named {card}"
@@ -158,10 +157,7 @@ impl Ctx {
     }
 
     /// The creature cards removed from the draft with the cards of this one's name.
-    pub(super) fn removed_from_draft(&self) -> String {
-        format!(
-            "the creature cards you removed from the draft with cards named {}",
-            self.name
-        )
+    pub(super) fn removed_from_draft(card: &str) -> String {
+        format!("the creature cards you removed from the draft with cards named {card}")
     }
 }

@@ -330,10 +330,11 @@ const NOTED_PLAYER: &[Scenario] =
             .seats(3)
             .noted_draft(
                 P0,
-                vellum_card::DraftNotes {
+                &[vellum_card::DraftNotes {
+                    card: names::COGWORK_TRACKER,
                     players: 1 << 2,
                     ..vellum_card::DraftNotes::NONE
-                },
+                }],
             )
             .battlefield(P0, &[names::COGWORK_TRACKER])
             .actions(&[

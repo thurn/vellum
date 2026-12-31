@@ -173,7 +173,10 @@ impl Ctx {
                 self.amount(n)
             );
         }
-        if matches!(n, Amount::RemovedFromDraft | Amount::HighestNotedInDraft) {
+        if matches!(
+            n,
+            Amount::RemovedFromDraft(_) | Amount::HighestNotedInDraft(_)
+        ) {
             return format!(
                 "{this} enters with X {singular}s on it, where X is {}",
                 self.amount(n)

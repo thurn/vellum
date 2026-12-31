@@ -90,7 +90,7 @@ impl Players {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
-            | Players::NotedInDraft
+            | Players::NotedInDraft(_)
             | Players::LeastLife => false,
         }
     }

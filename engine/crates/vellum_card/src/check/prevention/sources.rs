@@ -59,7 +59,7 @@ pub(super) const fn all_from_sources(effect: &Effect) -> Checked {
                 from: Some(
                     Filter::Colorless
                         | Filter::Colored
-                        | Filter::ColorNotedInDraft
+                        | Filter::ColorNotedInDraft(_)
                         | Filter::ColorWords(_)
                         | Filter::Types(_)
                         | Filter::Chosen(ChosenKind::Color)

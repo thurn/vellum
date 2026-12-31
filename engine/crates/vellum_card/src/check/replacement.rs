@@ -487,8 +487,8 @@ impl Scope<'_> {
                     | Amount::Times(_, Amount::Paid(PaidAmount::SacrificedForSpell))
                     | Amount::NotedOnSpell(_)
                     // What the setup noted the permanent's controller drafted.
-                    | Amount::RemovedFromDraft
-                    | Amount::HighestNotedInDraft,
+                    | Amount::RemovedFromDraft(_)
+                    | Amount::HighestNotedInDraft(_),
                 )
                 // "Roll X d6. It enters with a number of +1/+1 counters on it equal to the total".
                 | Rewrite::EnterWithRolledCounters(crate::ReplacementRoll {

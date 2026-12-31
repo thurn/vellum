@@ -55,14 +55,14 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::ColorWords(_)
         | Filter::Colorless
         | Filter::Colored
-        | Filter::ColorNotedInDraft
-        | Filter::CreatureTypeNotedInDraft
+        | Filter::ColorNotedInDraft(_)
+        | Filter::CreatureTypeNotedInDraft(_)
         | Filter::Multicolored
         | Filter::ColorCount(_)
         | Filter::Tapped
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::Stat {
             value: StatValue::Number(_) | StatValue::Odd | StatValue::Even,
             ..
@@ -147,7 +147,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             | Players::OpponentsOfController(_)
             | Players::OwnerOf(_)
             | Players::MostLife
-            | Players::NotedInDraft
+            | Players::NotedInDraft(_)
             | Players::LeastLife
             | Players::Who(..)
             | Players::Target(_)

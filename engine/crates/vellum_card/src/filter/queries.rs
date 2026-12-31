@@ -107,8 +107,8 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -161,7 +161,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::NameFirstPrintedIn(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
@@ -305,8 +305,8 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -360,7 +360,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::NameFirstPrintedIn(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)
@@ -483,8 +483,8 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
-            | Filter::ColorNotedInDraft
-            | Filter::CreatureTypeNotedInDraft
+            | Filter::ColorNotedInDraft(_)
+            | Filter::CreatureTypeNotedInDraft(_)
             | Filter::Whose(_)
             | Filter::Owned(_)
             | Filter::OwnedByController
@@ -538,7 +538,7 @@ impl Filter {
             | Filter::Token
             | Filter::Commander
             | Filter::Named(_)
-            | Filter::NameNotedInDraft
+            | Filter::NameNotedInDraft(_)
             | Filter::NameFirstPrintedIn(_)
             | Filter::SameNameAs(_)
             | Filter::SameNameAsSplicedOnto(_)

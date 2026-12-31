@@ -17,6 +17,7 @@ use super::LAND;
 use super::cast::{BEAR, Game};
 use crate::facade::ids::Slot;
 use crate::facade::replacement::event::Sink;
+use crate::facade::table::TableError;
 use crate::facade::zone::Place;
 use crate::facade::{CardTable, Decklist, Opt, Profile};
 
@@ -247,7 +248,7 @@ static HUNGRY: CardDef = card(
                 keywords: Keywords::FLYING
                     .union(Keywords::HEXPROOF_FAMILY)
                     .union(Keywords::MENACE),
-                from: &LentFrom::RemovedFromDraft,
+                from: &LentFrom::RemovedFromDraft("Test Hungry Avatar"),
             }],
         })])],
 );
@@ -280,13 +281,14 @@ const DRAFTED_DECK: &Decklist = &[(34, "Test Land"), (6, "Test Hungry Avatar")];
 /// and one that is no creature card lends nothing.
 #[test]
 fn creature_cards_removed_from_a_draft_lend_the_keywords_they_print() {
-    let mut g = Game::with(&DRAFTED, DRAFTED_DECK, Profile::EXACT);
-    let (me, them) = (g.me, g.them);
-    let removed = vellum_card::DraftNotes {
+    const REMOVED: &[vellum_card::DraftNotes] = &[vellum_card::DraftNotes {
+        card: "Test Hungry Avatar",
         removed_face_up: &["Test Warded Bird", "Test Menacing Relic"],
         ..vellum_card::DraftNotes::NONE
-    };
-    g.t.note_draft(me, removed, &DRAFTED).unwrap();
+    }];
+    let mut g = Game::with(&DRAFTED, DRAFTED_DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    g.t.note_draft(me, REMOVED, &DRAFTED).unwrap();
     let mine = g.give(me, "Test Hungry Avatar", Zone::Battlefield);
     let second = g.give(me, "Test Hungry Avatar", Zone::Battlefield);
     let theirs = g.give(them, "Test Hungry Avatar", Zone::Battlefield);
@@ -303,11 +305,14 @@ fn creature_cards_removed_from_a_draft_lend_the_keywords_they_print() {
 
 #[test]
 fn a_removed_card_that_no_table_has_is_refused() {
-    let mut g = Game::with(&DRAFTED, DRAFTED_DECK, Profile::EXACT);
-    let me = g.me;
-    let removed = vellum_card::DraftNotes {
+    const REMOVED: &[vellum_card::DraftNotes] = &[vellum_card::DraftNotes {
         removed_face_up: &["No Such Card"],
         ..vellum_card::DraftNotes::NONE
-    };
-    assert_eq!(g.t.note_draft(me, removed, &DRAFTED), Err("No Such Card"));
+    }];
+    let mut g = Game::with(&DRAFTED, DRAFTED_DECK, Profile::EXACT);
+    let me = g.me;
+    assert_eq!(
+        g.t.note_draft(me, REMOVED, &DRAFTED),
+        Err(TableError::UnknownCard("No Such Card"))
+    );
 }

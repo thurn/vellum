@@ -402,6 +402,11 @@ fn a_subgame_carries_library_cards_from_the_pool_and_offers_no_wish() {
 /// (see CR 730.1) and a restarted game (see CR 728.1) read the same ones.
 #[test]
 fn a_subgame_and_a_restarted_game_keep_what_was_noted_in_the_draft() {
+    const NOTES: &[DraftNotes] = &[DraftNotes {
+        card: "Test Noted Banner",
+        creature_types: &[Subtype::Bear],
+        ..DraftNotes::NONE
+    }];
     use vellum_card::prelude::{LayerSpec, Modification, permanents};
     use vellum_card::{DraftNotes, Subtype, Subtypes};
 
@@ -411,7 +416,7 @@ fn a_subgame_and_a_restarted_game_keep_what_was_noted_in_the_draft() {
             types: Types::CREATURE,
             subtypes: vellum_card::SubtypeWords::new(Subtypes::of(&[Subtype::Bear])),
             abilities: &[Ability::static_ability(&LayerSpec {
-                affected: permanents(Filter::CreatureTypeNotedInDraft),
+                affected: permanents(Filter::CreatureTypeNotedInDraft("Test Noted Banner")),
                 condition: None,
                 modifications: &[Modification::ModifyPt(1, 1)],
             })],
@@ -427,11 +432,7 @@ fn a_subgame_and_a_restarted_game_keep_what_was_noted_in_the_draft() {
         [&[(1, SUBGAME.name), (20, BANNER.name)], &[(21, LAND.name)]],
     )
     .unwrap();
-    let notes = DraftNotes {
-        creature_types: &[Subtype::Bear],
-        ..DraftNotes::NONE
-    };
-    table.note_draft(Seat::P0, notes, &CARDS).unwrap();
+    table.note_draft(Seat::P0, NOTES, &CARDS).unwrap();
 
     let power = |state: &mut State<Large>| {
         let bear = (state.library(Seat::P0).iter().copied())

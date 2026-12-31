@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::GarbageFire
             .recipient_first()
             .target(&TargetSpec::creature())
             .effect(&Effect::DealDamage {
-                amount: Amount::HighestNotedInDraft,
+                amount: Amount::HighestNotedInDraft(Card::GarbageFire),
                 to: Recipients::Permanents(target()),
             }),
     ])
@@ -30,9 +30,11 @@ pub mod scenarios {
 
     const FIRE: &str = Card::GarbageFire;
     const GIANT: &str = Card::HillGiant;
+    const AUTOMATON: &str = Card::LurkingAutomaton;
 
     const fn noted(highest: u16) -> DraftNotes {
         DraftNotes {
+            card: Card::GarbageFire,
             highest,
             ..DraftNotes::NONE
         }
@@ -45,14 +47,14 @@ pub mod scenarios {
             .battlefield(P1, &[GIANT])
             .actions(&[ME.casts(FIRE), Resolve, THEM.controls(GIANT, 1)]),
         Scenario::new("Garbage Fire deals the highest number its caster noted")
-            .noted_draft(P0, noted(3))
-            .noted_draft(P1, noted(1))
+            .noted_draft(P0, &[noted(3)])
+            .noted_draft(P1, &[noted(1)])
             .hand(P0, &[FIRE])
             .battlefield(P0, &[Card::Mountain; 3])
             .battlefield(P1, &[GIANT])
             .actions(&[ME.casts(FIRE), Resolve, THEM.has(Zone::Graveyard, GIANT, 1)]),
         Scenario::new("Garbage Fire deals no more than the number noted")
-            .noted_draft(P0, noted(2))
+            .noted_draft(P0, &[noted(2)])
             .hand(P0, &[FIRE])
             .battlefield(P0, &[Card::Mountain; 3])
             .battlefield(P1, &[GIANT])
@@ -60,7 +62,7 @@ pub mod scenarios {
         // Its ruling: a player who copies it and drafted none deals no damage.
         Scenario::new("A copied Garbage Fire reads the number its new controller noted")
             .interaction(&[Card::Twincast])
-            .noted_draft(P0, noted(3))
+            .noted_draft(P0, &[noted(3)])
             .hand(P0, &[FIRE])
             .battlefield(P0, &[Card::Mountain; 3])
             .hand(P1, &[Card::Twincast])
@@ -72,6 +74,32 @@ pub mod scenarios {
                 THEM.controls(GIANT, 1),
                 Resolve,
                 THEM.has(Zone::Graveyard, GIANT, 1),
+            ]),
+        // One player's notes for two names: each card reads its own.
+        Scenario::new("Garbage Fire and Lurking Automaton each read the notes for their own name")
+            .interaction(&[AUTOMATON])
+            .noted_draft(
+                P0,
+                &[
+                    noted(3),
+                    DraftNotes {
+                        card: AUTOMATON,
+                        highest: 9,
+                        ..DraftNotes::NONE
+                    },
+                ],
+            )
+            .hand(P0, &[AUTOMATON, FIRE])
+            .battlefield(P0, &[Card::Mountain; 8])
+            .battlefield(P1, &[Card::SerraAngel])
+            .actions(&[
+                ME.casts(AUTOMATON),
+                Resolve,
+                ME.pt(AUTOMATON, 9, 9),
+                ME.casts(FIRE),
+                ME.targets(Card::SerraAngel),
+                Resolve,
+                THEM.controls(Card::SerraAngel, 1),
             ]),
     ];
 }

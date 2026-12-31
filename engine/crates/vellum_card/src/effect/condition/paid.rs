@@ -50,7 +50,7 @@ impl Condition {
             | Condition::DeclareAttackersWithMultipleDefenders
             | Condition::MostCommonColor(_)
             | Condition::ItIs(_)
-            | Condition::GuessedInDraft
+            | Condition::GuessedInDraft(_)
             | Condition::EnteredOrCastFromYour(_)
             | Condition::EnteredUncast
             | Condition::FirstOfTurn(_)

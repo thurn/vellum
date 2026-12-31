@@ -166,7 +166,7 @@ pub(crate) fn could_have_produced<L: Layout>(
                 Kinds::DifferentColors => vellum_card::Colors::ALL.0,
                 Kinds::ColorsOfThis => row.derived.colors.0,
                 Kinds::CommanderIdentity => s.commander_identity(t, controller),
-                Kinds::ColorsNotedInDraft => t.draft_notes(controller).mana_colors.0,
+                Kinds::ColorsNotedInDraft(card) => t.draft_notes(controller, card).colors.0,
                 Kinds::Optional(color) => 1 << color.index(),
                 Kinds::Chosen => {
                     if let Some(ChosenValue::Color(color)) = row.chosen_of(ChosenKind::Color) {

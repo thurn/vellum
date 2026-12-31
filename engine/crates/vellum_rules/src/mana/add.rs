@@ -117,9 +117,9 @@ pub(crate) fn add_product_instruction<L: Layout>(
                 debug_assert!(bits & (1 << chosen.index()) != 0);
                 chosen
             }
-            vellum_card::Kinds::ColorsNotedInDraft => {
+            vellum_card::Kinds::ColorsNotedInDraft(card) => {
                 let controller = run.resolution().entry.controller();
-                let bits = run.game().table.draft_notes(controller).mana_colors.0;
+                let bits = run.game().table.draft_notes(controller, card).colors.0;
                 if bits == 0 {
                     continue;
                 }

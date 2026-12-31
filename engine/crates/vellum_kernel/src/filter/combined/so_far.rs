@@ -42,8 +42,10 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::ColorWords(colors) => so_far.colors.intersects(colors.read(words)),
         Filter::Colorless => so_far.colors.is_empty(),
         Filter::Colored => !so_far.colors.is_empty(),
-        Filter::ColorNotedInDraft => so_far.colors.intersects(t.noted_draft_colors(you)),
-        Filter::CreatureTypeNotedInDraft => t.noted_draft_type(you, so_far.subtypes),
+        Filter::ColorNotedInDraft(card) => {
+            so_far.colors.intersects(t.draft_notes(you, card).colors)
+        }
+        Filter::CreatureTypeNotedInDraft(card) => t.noted_draft_type(you, card, so_far.subtypes),
         Filter::Multicolored => so_far.colors.is_multicolored(),
         Filter::ColorCount(n) => so_far.colors.0.count_ones() == u32::from(n),
         Filter::Historic => Filter::is_historic(so_far.types, so_far.supertypes, || {
@@ -117,7 +119,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Commander
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
-        | Filter::NameNotedInDraft
+        | Filter::NameNotedInDraft(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::HasWarp

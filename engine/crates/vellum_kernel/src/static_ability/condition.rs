@@ -85,7 +85,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
-        | Condition::GuessedInDraft
+        | Condition::GuessedInDraft(_)
         | Condition::Did
         | Condition::DidEach
         | Condition::SharesProducedColor(_)
@@ -220,7 +220,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
-        | Condition::GuessedInDraft
+        | Condition::GuessedInDraft(_)
         | Condition::Did
         | Condition::DidEach
         | Condition::SharesProducedColor(_)
@@ -587,7 +587,7 @@ pub fn holds<L: Layout>(
         | Condition::HasAnotherActivatedAbility
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
-        | Condition::GuessedInDraft
+        | Condition::GuessedInDraft(_)
         | Condition::Did
         | Condition::DidEach
         | Condition::SharesProducedColor(_)

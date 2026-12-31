@@ -44,11 +44,9 @@ pub struct PlayerSetup {
     /// The color this player chose before the game began for the one of their commanders that asks
     /// for it (CR 903.4b), as Clara Oswald does.
     pub commander_color: vellum_card::Colors,
-    /// The colors noted as this player drafted the cards that note colors
-    /// ([`crate::Scenario::noted_draft_colors`]).
-    pub draft_colors: vellum_card::Colors,
-    /// What else this player noted as they drafted ([`crate::Scenario::noted_draft`]).
-    pub draft_notes: vellum_card::DraftNotes,
+    /// What this player noted as they drafted, one record for each card name
+    /// ([`crate::Scenario::noted_draft`]).
+    pub draft_notes: &'static [vellum_card::DraftNotes],
     /// How many times this player has cast their one commander from the command zone before the
     /// scenario begins, which sets the commander tax (CR 903.8).
     pub commander_casts: u8,
@@ -106,8 +104,7 @@ impl PlayerSetup {
         commanders: [None; 2],
         command: &[],
         commander_color: vellum_card::Colors::NONE,
-        draft_colors: vellum_card::Colors::NONE,
-        draft_notes: vellum_card::DraftNotes::NONE,
+        draft_notes: &[],
         commander_casts: 0,
         commander_damage: [0; Seat::MAX],
         ring_level: 0,

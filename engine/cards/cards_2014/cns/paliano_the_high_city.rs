@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::PalianoTheHighCity
         Ability::mana_of(
             Cost::TAP,
             &[Term {
-                kinds: Kinds::ColorsNotedInDraft,
+                kinds: Kinds::ColorsNotedInDraft(Card::PalianoTheHighCity),
                 amount: Amount::Fixed(1),
                 uniform: false,
             }],
@@ -31,9 +31,10 @@ pub mod scenarios {
     const PALIANO: &str = Card::PalianoTheHighCity;
     const BOLT: &str = Card::LightningBolt;
 
-    const fn noted(mana_colors: Colors) -> DraftNotes {
+    const fn noted(colors: Colors) -> DraftNotes {
         DraftNotes {
-            mana_colors,
+            card: Card::PalianoTheHighCity,
+            colors,
             ..DraftNotes::NONE
         }
     }
@@ -51,7 +52,7 @@ pub mod scenarios {
             })]),
         Scenario::new("It adds a color its controller noted")
             .interaction(&[BOLT])
-            .noted_draft(P0, noted(Colors::RED))
+            .noted_draft(P0, &[noted(Colors::RED)])
             .hand(P0, &[BOLT])
             .battlefield(P0, &[PALIANO])
             .actions(&[
@@ -62,8 +63,8 @@ pub mod scenarios {
             ]),
         Scenario::new("A stolen Paliano adds its new controller's noted color")
             .interaction(&[BOLT, Card::Confiscate])
-            .noted_draft(P0, noted(Colors::RED))
-            .noted_draft(P1, noted(Colors::GREEN))
+            .noted_draft(P0, &[noted(Colors::RED)])
+            .noted_draft(P1, &[noted(Colors::GREEN)])
             .hand(P0, &[Card::Confiscate, BOLT])
             .battlefield(P0, &[Card::Island; 6])
             .battlefield(P1, &[PALIANO])

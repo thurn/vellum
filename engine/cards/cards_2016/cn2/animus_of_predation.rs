@@ -35,7 +35,7 @@ pub static CARD: CardDef = Printed::AnimusOfPredation
             condition: None,
             modifications: &[Modification::BorrowKeywords {
                 keywords: NAMED,
-                from: &LentFrom::RemovedFromDraft,
+                from: &LentFrom::RemovedFromDraft(Card::AnimusOfPredation),
             }],
         }),
     ])
@@ -49,6 +49,7 @@ pub mod scenarios {
 
     const fn removed(removed_face_up: &'static [&'static str]) -> DraftNotes {
         DraftNotes {
+            card: Card::AnimusOfPredation,
             removed_face_up,
             ..DraftNotes::NONE
         }
@@ -66,7 +67,7 @@ pub mod scenarios {
             ]),
         // Serra Angel has flying and vigilance, and Raging Goblin has haste.
         Scenario::new("It has the keywords of each creature card its controller removed")
-            .noted_draft(P0, removed(&[Card::SerraAngel, Card::RagingGoblin]))
+            .noted_draft(P0, &[removed(&[Card::SerraAngel, Card::RagingGoblin])])
             .hand(P0, &[ANIMUS])
             .battlefield(P0, &[Card::Forest; 5])
             .battlefield(P1, &[Card::GrizzlyBears])
@@ -81,7 +82,7 @@ pub mod scenarios {
             ]),
         // No other card in these games has menace, deathtouch or hexproof.
         Scenario::new("The menace of a removed card keeps one creature from blocking")
-            .noted_draft(P0, removed(&[Card::BoggartBrute]))
+            .noted_draft(P0, &[removed(&[Card::BoggartBrute])])
             .battlefield(P0, &[ANIMUS])
             .battlefield(P1, &[Card::GrizzlyBears])
             .actions(&[
@@ -90,7 +91,7 @@ pub mod scenarios {
                 THEM.life(16),
             ]),
         Scenario::new("The deathtouch of a removed card destroys a larger blocker")
-            .noted_draft(P0, removed(&[Card::TyphoidRats]))
+            .noted_draft(P0, &[removed(&[Card::TyphoidRats])])
             .battlefield(P0, &[ANIMUS])
             .battlefield(P1, &[Card::SiegeMastodon])
             .actions(&[
@@ -101,7 +102,7 @@ pub mod scenarios {
             ]),
         Scenario::new("The hexproof of a removed card keeps an opponent from targeting it")
             .interaction(&[Card::LightningBolt])
-            .noted_draft(P0, removed(&[Card::GladecoverScout]))
+            .noted_draft(P0, &[removed(&[Card::GladecoverScout])])
             .at(2, P1, TurnStep::PrecombatMain)
             .battlefield(P0, &[ANIMUS])
             .hand(P1, &[Card::LightningBolt, Card::Mountain])
@@ -112,8 +113,8 @@ pub mod scenarios {
             ]),
         Scenario::new("A stolen Animus of Predation has what its new controller removed")
             .interaction(&[Card::RiseFromTheGrave])
-            .noted_draft(P0, removed(&[Card::RagingGoblin]))
-            .noted_draft(P1, removed(&[Card::SerraAngel]))
+            .noted_draft(P0, &[removed(&[Card::RagingGoblin])])
+            .noted_draft(P1, &[removed(&[Card::SerraAngel])])
             .hand(P0, &[Card::RiseFromTheGrave])
             .battlefield(P0, &[Card::Swamp; 5])
             .graveyard(P1, &[ANIMUS])

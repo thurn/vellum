@@ -143,7 +143,7 @@ impl Ctx {
             Players::RightOfController => "the player to your right".to_owned(),
             Players::NextSeated(of, left) => self.seated_beside(*of, left),
             Players::MostLife => "the player with the most life or tied for most life".to_owned(),
-            Players::NotedInDraft => format!("a player you noted for cards named {}", self.name),
+            Players::NotedInDraft(card) => format!("a player you noted for cards named {card}"),
             Players::LeastLife => "the player with the lowest life total".to_owned(),
             // Beside "that opponent", the player attacked: only the active player attacks.
             who if who == ATTACKING_PLAYER
@@ -233,7 +233,7 @@ impl Ctx {
                 | Players::GiftRecipient
                 | Players::Chosen
                 | Players::MostLife
-                | Players::NotedInDraft
+                | Players::NotedInDraft(_)
                 | Players::LeastLife
                 | Players::Who(..)
                 | Players::ThatPlayer
@@ -475,7 +475,7 @@ impl Ctx {
             | Players::GiftRecipient
             | Players::Chosen
             | Players::MostLife
-            | Players::NotedInDraft
+            | Players::NotedInDraft(_)
             | Players::LeastLife
             | Players::Who(..)
             | Players::ThatPlayer

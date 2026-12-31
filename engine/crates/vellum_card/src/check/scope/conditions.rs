@@ -82,7 +82,7 @@ impl Scope<'_> {
             | Condition::RolledAtLeast(_)
             | Condition::SpentMana(_)
             | Condition::ItIs(_)
-            | Condition::GuessedInDraft
+            | Condition::GuessedInDraft(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)
             | Condition::CycledThisNameAtLeast(_)

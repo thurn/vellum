@@ -303,16 +303,12 @@ pub(super) fn entering<L: Layout>(
             }
             // "The number of cards you removed from the draft", "the highest number you noted":
             // what the setup noted for the player who controls it, none with no draft.
-            Rewrite::EntersWithCounters(
-                kind,
-                &amount @ (Amount::RemovedFromDraft | Amount::HighestNotedInDraft),
-            ) => {
-                let notes = t.draft_notes(controller);
-                let n = if amount == Amount::RemovedFromDraft {
-                    notes.removed
-                } else {
-                    notes.highest
-                };
+            Rewrite::EntersWithCounters(kind, &Amount::RemovedFromDraft(card)) => {
+                let n = t.draft_notes(controller, card).removed;
+                entry.enters_with(kind, others::count::<L>(n.into())?)?;
+            }
+            Rewrite::EntersWithCounters(kind, &Amount::HighestNotedInDraft(card)) => {
+                let n = t.draft_notes(controller, card).highest;
                 entry.enters_with(kind, others::count::<L>(n.into())?)?;
             }
             // Like sunburst, count the colors spent on the entering spell (see CR 702.44a:
