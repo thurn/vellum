@@ -40,15 +40,16 @@ was not found and fixed in the same session. Newest first.
   Guard: the tests in `vellum_cards/tests/stacked_recipients.rs`. No type yet
   tells the damage of one token from that of the whole stack.
 
-- **"Another" left out every token of a stack.** In a game in the `Large` layout,
-  which keeps identical tokens in one place, three Zombies that entered together
-  beside Cloudstone Curio could not return one another, attackers beside Shared
-  Animosity did not count the rest of their stack, and Portcullis did not
-  trigger. The filter "other than what the ability triggered on" left out the
-  whole place. As such an ability resolves, its token is now taken off the
-  stack, and an "if" that is checked while the stack is whole counts the rest of
-  it. Guard: the tests in `others_in_stack.rs` in `vellum_cards`, three of which
-  play a card with stacks and without; no type tells one token from its stack.
+- **"Another" left out every token of a stack.** In a game in the `Large`
+  layout, which keeps identical tokens in one place, three Zombies that entered
+  together beside Cloudstone Curio could not return one another, attackers
+  beside Shared Animosity did not count the rest of their stack, and Portcullis
+  did not trigger. The filter "other than what the ability triggered on" left
+  out the whole place. As such an ability resolves, its token is now taken off
+  the stack, and an "if" that is checked while the stack is whole counts the
+  rest of it. Guard: the tests in `others_in_stack.rs` in `vellum_cards`, three
+  of which play a card with stacks and without; no type tells one token from its
+  stack.
 
 - **Spreading Plague forgot the color of a creature that had left.** When two
   black creatures entered together and the first trigger destroyed one, the
