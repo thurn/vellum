@@ -242,6 +242,21 @@ const fn check_excepts(face: &Face) -> Checked {
     Ok(())
 }
 
+/// The rules read the number of the spell alone, as it becomes a permanent.
+const fn counted_rider(restriction: &crate::ManaRestriction) -> Checked {
+    if let Some(crate::Rider::EntersWithCountersBy { amount, .. }) = restriction.rider
+        && !matches!(
+            amount,
+            crate::Amount::CastsOfCommander(crate::Objects::This)
+        )
+    {
+        return Err(Malformed::NotYet(
+            "Rider::EntersWithCountersBy of anything but Amount::CastsOfCommander of the spell",
+        ));
+    }
+    Ok(())
+}
+
 const fn check_abilities(
     face: &Face,
     abilities: &[Ability],
@@ -333,21 +348,12 @@ const fn check_abilities(
             return Err(Malformed::Delayed);
         }
         if let Some(restriction) = abilities[i].spend()
-            && let Err(malformed) = costs::rides_this_turn(restriction)
-        {
-            return Err(malformed);
-        }
-        // The rules read the number of the spell alone, as it becomes a permanent.
-        if let Some(restriction) = abilities[i].spend()
-            && let Some(crate::Rider::EntersWithCountersBy { amount, .. }) = restriction.rider
-            && !matches!(
-                amount,
-                crate::Amount::CastsOfCommander(crate::Objects::This)
+            && let Err(malformed) = both(
+                costs::rides_this_turn(restriction),
+                counted_rider(restriction),
             )
         {
-            return Err(Malformed::NotYet(
-                "Rider::EntersWithCountersBy of anything but Amount::CastsOfCommander of the spell",
-            ));
+            return Err(malformed);
         }
         if let Some(restriction) = abilities[i].spend()
             && let Some(sources) = restriction.also.ability_sources()
