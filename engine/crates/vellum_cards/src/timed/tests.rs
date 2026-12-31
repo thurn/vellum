@@ -445,11 +445,10 @@ fn emptying_one_players_library_leaves_the_others() {
         &[json!({"check": "hand_count", "player": "A", "value": 1})],
     );
     record["keep_library"] = json!(["B"]);
-    record["setup"]
-        .as_array_mut()
-        .expect("a setup")
-        .push(json!({"player": "B", "zone": "library", "card": "Island", "count": 1,
-                     "tapped": false}));
+    record["setup"].as_array_mut().expect("a setup").push(
+        json!({"player": "B", "zone": "library", "card": "Island", "count": 1,
+                     "tapped": false}),
+    );
     record["stop"] = json!({"turn": 3, "step": "PrecombatMain"});
     agrees(record);
 }

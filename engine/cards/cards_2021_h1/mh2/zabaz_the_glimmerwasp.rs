@@ -60,5 +60,61 @@ pub mod scenarios {
                 ME.yes(),
                 ME.counters(ZABAZ, CounterKind::PlusOne, 3),
             ]),
+        Scenario::new("Zabaz adds a counter as a sacrificed Arcbound Worker moves its counters")
+            .interaction(&[Card::Atog, Card::ArcboundWorker])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .permanents(
+                P0,
+                &[
+                    Permanent::new(Card::Island),
+                    Permanent::new(Card::ZabazTheGlimmerwasp).counters(CounterKind::PlusOne, 1),
+                    Permanent::new(Card::Atog),
+                ],
+            )
+            .hand(P0, &[Card::ArcboundWorker])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::ArcboundWorker),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, Card::Atog, 0),
+                Action::choose(P0, DecisionKind::ChooseObject, Card::ArcboundWorker),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::ArcboundWorker),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::ZabazTheGlimmerwasp,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::Atog,
+                    token: false,
+                    power: 3,
+                    toughness: 4,
+                }),
+            ]),
     ];
 }

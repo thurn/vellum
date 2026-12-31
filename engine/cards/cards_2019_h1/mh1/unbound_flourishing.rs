@@ -121,5 +121,63 @@ pub mod scenarios {
                     step: TurnStep::End,
                 },
             ]),
+        Scenario::new("Unbound Flourishing doubles the X of Wan Shi Tong, Librarian")
+            .interaction(&[Card::WanShiTongLibrarian])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::UnboundFlourishing,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .hand(P0, &[Card::WanShiTongLibrarian])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::WanShiTongLibrarian),
+                Action::answer(P0, DecisionKind::X, Pick::Number { n: 2 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::WanShiTongLibrarian,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::WanShiTongLibrarian,
+                    token: false,
+                    power: 5,
+                    toughness: 5,
+                }),
+            ]),
     ];
 }

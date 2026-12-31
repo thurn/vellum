@@ -245,5 +245,59 @@ pub mod scenarios {
                 ME.creature(SCHOLAR, false),
                 ME.has_loyalty(SCHOLAR, 2),
             ]),
+        Scenario::new("Tamiyo transforms on the third card drawn with Divination")
+            .interaction(&[Card::Divination])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::TamiyoInquisitiveStudent,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .hand(P0, &[Card::Divination, Card::Divination])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, Card::Divination),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::TamiyoInquisitiveStudent,
+                    count: 1,
+                }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::cast(P0, Card::Divination),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 3,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::TamiyoInquisitiveStudent,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Tamiyo, Seasoned Scholar",
+                    count: 1,
+                }),
+            ]),
     ];
 }

@@ -97,5 +97,37 @@ pub mod scenarios {
                 ME.controls(Card::Island, 1),
                 ME.has(Zone::Exile, Card::Island, 0),
             ]),
+        Scenario::new("Equipped creatures reduce the cost of Nahiri, Forged in Fury")
+            .interaction(&[
+                Card::SwiftfootBoots,
+                Card::TheReaverCleaver,
+                Card::LightningGreaves,
+                Card::SwordOfFeastAndFamine,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::Mountain,
+                    Card::Plains,
+                    Card::SwiftfootBoots,
+                    Card::TheReaverCleaver,
+                    Card::LightningGreaves,
+                    Card::SwordOfFeastAndFamine,
+                ],
+            )
+            .hand(P0, &[Card::NahiriForgedInFury])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::NahiriForgedInFury),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+            ]),
     ];
 }

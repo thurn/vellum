@@ -36,3 +36,61 @@ pub static CARD: CardDef = Printed::VolatileStormdrake
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Volatile Stormdrake has hexproof from a triggered ability")
+            .interaction(&[Card::RavenousChupacabra])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp, Card::Swamp])
+            .hand(P0, &[Card::RavenousChupacabra])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::VolatileStormdrake])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::RavenousChupacabra),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::VolatileStormdrake,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::RavenousChupacabra,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Volatile Stormdrake can be targeted by Murder")
+            .interaction(&[Card::Murder])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::Swamp, Card::Swamp, Card::Swamp])
+            .hand(P0, &[Card::Murder])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::VolatileStormdrake])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Murder),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::VolatileStormdrake),
+                    count: 1,
+                }),
+            ]),
+    ];
+}

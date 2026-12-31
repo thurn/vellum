@@ -22,14 +22,42 @@ pub static CARD: CardDef = Printed::Glimmerpost
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Glimmerpost counts each player's Loci")
-        .battlefield(P1, &[Card::Trenchpost])
-        .hand(P0, &[Card::Glimmerpost])
-        .interaction(&[Card::Trenchpost])
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Glimmerpost counts each player's Loci")
+            .battlefield(P1, &[Card::Trenchpost])
+            .hand(P0, &[Card::Glimmerpost])
+            .interaction(&[Card::Trenchpost])
+            .actions(&[
+                ME.plays(Card::Glimmerpost),
+                Resolve,
+                ME.life(22),
+                THEM.life(20),
+            ]),
+        Scenario::new(
+            "Glimmerpost counts no Locus in a Planar Nexus that Spreading Seas made an Island",
+        )
+        .interaction(&[Card::PlanarNexus, Card::SpreadingSeas])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(P0, &[Card::Island, Card::PlanarNexus])
+        .hand(P0, &[Card::SpreadingSeas, Card::Glimmerpost])
+        .library(P0, &[Card::Island; 20])
+        .library(P1, &[Card::Island; 20])
         .actions(&[
-            ME.plays(Card::Glimmerpost),
-            Resolve,
-            ME.life(22),
-            THEM.life(20),
-        ])];
+            Action::cast(P0, Card::SpreadingSeas),
+            Action::choose(P0, DecisionKind::Target, Card::PlanarNexus),
+            Action::PlayLand {
+                player: P0,
+                card: Card::Glimmerpost,
+            },
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 21,
+            }),
+        ]),
+    ];
 }

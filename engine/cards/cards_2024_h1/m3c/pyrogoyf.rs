@@ -46,3 +46,90 @@ pub static CARD: CardDef = Printed::Pyrogoyf
         (2, Reference::It),
     ])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("A dying Pyrogoyf deals its last power in damage")
+            .interaction(&[Card::Badlands, Card::DoomBlade, Card::Bitterblossom])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::Badlands,
+                    Card::Badlands,
+                    Card::Badlands,
+                    Card::Badlands,
+                    Card::Badlands,
+                    Card::Badlands,
+                ],
+            )
+            .hand(P0, &[Card::Pyrogoyf, Card::DoomBlade])
+            .graveyard(P0, &[Card::Swamp])
+            .library(P0, &[Card::Island; 20])
+            .graveyard(P1, &[Card::Bitterblossom])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Pyrogoyf),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::pass(P0),
+                Action::cast(P0, Card::DoomBlade),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::Pyrogoyf),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 17,
+                }),
+            ]),
+        Scenario::new("Pyrogoyf triggers again as Cloudshift returns it")
+            .interaction(&[Card::Plateau, Card::Cloudshift, Card::Bitterblossom])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::Plateau,
+                    Card::Plateau,
+                    Card::Plateau,
+                    Card::Plateau,
+                    Card::Plateau,
+                ],
+            )
+            .hand(P0, &[Card::Pyrogoyf, Card::Cloudshift])
+            .graveyard(P0, &[Card::Swamp])
+            .library(P0, &[Card::Island; 20])
+            .graveyard(P1, &[Card::Bitterblossom])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Pyrogoyf),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::pass(P0),
+                Action::cast(P0, Card::Cloudshift),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::Pyrogoyf,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 13,
+                }),
+            ]),
+    ];
+}

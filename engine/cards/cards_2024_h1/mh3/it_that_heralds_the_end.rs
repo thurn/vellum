@@ -110,5 +110,91 @@ pub mod scenarios {
             "Two Heralds let five mana cast Kozilek's Command for X equals five",
             &[HERALD, HERALD, TOMB, TOMB, Card::Island],
         ),
+        Scenario::new("It That Heralds the End discounts and pumps Ebony Rhino")
+            .interaction(&[Card::EbonyRhino])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::ItThatHeraldsTheEnd,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[Card::EbonyRhino])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                ],
+            )
+            .hand(P1, &[Card::EbonyRhino])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::EbonyRhino),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::cast(P1, Card::EbonyRhino),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::Swamp,
+                    count: 6,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::Swamp,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::Forest,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::Forest,
+                    count: 7,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::EbonyRhino,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::EbonyRhino,
+                    token: false,
+                    power: 5,
+                    toughness: 6,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::EbonyRhino,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P1,
+                    card: Card::EbonyRhino,
+                    token: false,
+                    power: 4,
+                    toughness: 5,
+                }),
+            ]),
     ];
 }

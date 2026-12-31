@@ -155,5 +155,125 @@ pub mod scenarios {
                 ME.controls(Prop::Vanilla, 1),
                 ME.counters(DOG, CounterKind::PlusOne, 0),
             ]),
+        Scenario::new("A card Phelia exiled returns though Phelia dies afterwards")
+            .interaction(&[Card::Memnite, Card::DoomBlade])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    Card::PheliaExuberantShepherd,
+                    Card::Memnite,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .hand(P0, &[Card::DoomBlade])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, Card::PheliaExuberantShepherd),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::DoomBlade),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::Memnite),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::Memnite),
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::PheliaExuberantShepherd,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::Memnite,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("A card Phelia exiled returns though Ephemerate blinks Phelia afterwards")
+            .interaction(&[Card::Memnite, Card::Ephemerate])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[Card::PheliaExuberantShepherd, Card::Memnite, Card::Plains],
+            )
+            .hand(P0, &[Card::Ephemerate])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, Card::PheliaExuberantShepherd),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, Card::Ephemerate),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(Card::Memnite),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(Card::Memnite),
+                    count: 0,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::PheliaExuberantShepherd,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::PheliaExuberantShepherd,
+                    token: false,
+                    power: 2,
+                    toughness: 2,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::Memnite,
+                    count: 1,
+                }),
+            ]),
     ];
 }

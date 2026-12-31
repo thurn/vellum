@@ -53,3 +53,103 @@ pub static CARD: CardDef = Printed::UlamogTheDefiler
         Ability::annihilator_x(&SACRIFICE_X),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Ulamog's annihilator counts a counter Luminarch Aspirant adds")
+                .interaction(&[
+                    Card::LuminarchAspirant,
+                    Card::EliteVanguard,
+                    Card::GrizzlyBears,
+                    Card::Taiga,
+                ])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::LuminarchAspirant,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[Card::UlamogTheDefiler])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(
+                    P1,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .library(
+                    P1,
+                    &[
+                        Card::EliteVanguard,
+                        Card::GrizzlyBears,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Taiga,
+                        Card::Taiga,
+                    ],
+                )
+                .actions(&[
+                    Action::cast(P0, Card::UlamogTheDefiler),
+                    Action::choose(P0, DecisionKind::Target, Card::UlamogTheDefiler),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Target, Card::UlamogTheDefiler),
+                    Action::choose(P0, DecisionKind::Attacker, Card::UlamogTheDefiler),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 3,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Exile,
+                        card: None,
+                        count: 7,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 9,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::Mountain),
+                        count: 4,
+                    }),
+                ]),
+        ];
+}

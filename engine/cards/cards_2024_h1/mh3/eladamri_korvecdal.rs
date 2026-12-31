@@ -50,3 +50,91 @@ pub static CARD: CardDef = Printed::EladamriKorvecdal
         .during_your_turn(),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Eladamri puts no noncreature card from the top of the library onto the battlefield",
+    )
+    .interaction(&[Card::Memnite, Card::Ornithopter, Card::Taiga])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(
+        P0,
+        &[
+            Card::EladamriKorvecdal,
+            Card::Memnite,
+            Card::Ornithopter,
+            Card::Forest,
+        ],
+    )
+    .library(
+        P0,
+        &[
+            Card::Taiga,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+        ],
+    )
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::pass(P0),
+        Action::pass(P0),
+        Action::activate(P0, Card::EladamriKorvecdal, 2),
+        Action::choose(P0, DecisionKind::ChooseObject, Card::Memnite),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Tapped {
+            player: P0,
+            card: Card::Forest,
+            count: 1,
+        }),
+        Action::assert(Assertion::Tapped {
+            player: P1,
+            card: Card::Forest,
+            count: 0,
+        }),
+        Action::assert(Assertion::Tapped {
+            player: P0,
+            card: Card::EladamriKorvecdal,
+            count: 1,
+        }),
+        Action::assert(Assertion::Tapped {
+            player: P1,
+            card: Card::EladamriKorvecdal,
+            count: 0,
+        }),
+        Action::assert(Assertion::Tapped {
+            player: P0,
+            card: Card::Memnite,
+            count: 1,
+        }),
+        Action::assert(Assertion::Tapped {
+            player: P1,
+            card: Card::Memnite,
+            count: 0,
+        }),
+        Action::assert(Assertion::Tapped {
+            player: P0,
+            card: Card::Ornithopter,
+            count: 1,
+        }),
+        Action::assert(Assertion::Tapped {
+            player: P1,
+            card: Card::Ornithopter,
+            count: 0,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::Taiga,
+            count: 0,
+        }),
+    ])];
+}

@@ -45,3 +45,59 @@ pub static CARD: CardDef = Printed::PartyThrasher
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Party Thrasher gives convoke to Memnarch cast from exile")
+                .interaction(&[Card::Memnarch, Card::AccordersShield, Card::Memnite])
+                .seed(0)
+                .at(1, P0, TurnStep::Upkeep)
+                .battlefield(P0, &[Card::PartyThrasher])
+                .hand(P0, &[Card::Memnarch])
+                .library(
+                    P0,
+                    &[
+                        Card::AccordersShield,
+                        Card::Memnite,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                    Action::choose(P0, DecisionKind::ChooseObject, Card::Memnite),
+                    Action::pass(P0),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::cast(P0, Card::Memnite),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::Memnarch),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::Memnite,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Exile,
+                        card: Some(Card::AccordersShield),
+                        count: 1,
+                    }),
+                ]),
+        ];
+}
