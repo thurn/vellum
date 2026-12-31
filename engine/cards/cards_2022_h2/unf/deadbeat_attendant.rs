@@ -5,6 +5,7 @@
 //! When this creature enters, open an Attraction. (Put the top card of your Attraction deck onto
 //! the battlefield.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

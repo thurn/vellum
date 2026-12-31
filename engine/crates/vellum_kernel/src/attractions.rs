@@ -14,7 +14,7 @@
 //! A game with an Attraction deck is never dealt in [`crate::Small`] ([`Misfit::Supplements`]),
 //! which has no command zone, so no other game pays for one.
 //!
-//! Implements: CR 103.3a, CR 718.1, CR 718.2, CR 718.6a, CR 730.2a, CR 730.5a
+//! Implements: CR 718.1, CR 718.2
 //!
 //! [CR 718]: https://yawgatog.com/resources/magic-rules/#R718
 
@@ -93,7 +93,7 @@ impl<L: Layout> State<L> {
     }
 
     /// `player`'s pile of Attractions that were put into the command zone, the latest last
-    /// ([CR 718.6a]): "Each card owned by the same player that has been put in the command zone
+    /// (see [CR 718.6a]): "Each card owned by the same player that has been put in the command zone
     /// this way is kept in a single face-up pile separate from any player’s Attraction deck."
     ///
     /// [CR 718.6a]: https://yawgatog.com/resources/magic-rules/#R7186a
@@ -116,7 +116,7 @@ impl<L: Layout> State<L> {
     /// Puts each player's Attraction deck into the command zone as the game is dealt
     /// ([CR 718.2]): "a player who chooses to play with Attraction cards begins the game with a
     /// supplementary Attraction deck that exists in the command zone." Each is shuffled
-    /// ([CR 103.3a]): "each supplementary deck’s owner shuffles it so the cards are in a random
+    /// (see [CR 103.3a]): "each supplementary deck’s owner shuffles it so the cards are in a random
     /// order." No player knows a card of it. A player without one draws no random number.
     ///
     /// [CR 718.2]: https://yawgatog.com/resources/magic-rules/#R7182
@@ -184,7 +184,7 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Shuffles each Attraction deck as a subgame ends ([CR 730.5a]): "each nontraditional card
+    /// Shuffles each Attraction deck as a subgame ends (see [CR 730.5a]): "each nontraditional card
     /// not in a supplementary deck that began the subgame in a supplementary deck is turned face
     /// down and put on the bottom of that deck. Then each player moves each of their
     /// supplementary decks from the subgame command zone to the main-game command zone and
@@ -200,7 +200,7 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Gives `subgame`, dealt from this game, its Attraction decks ([CR 730.2a]): "each player
+    /// Gives `subgame`, dealt from this game, its Attraction decks (see [CR 730.2a]): "each player
     /// moves each of their supplementary decks from the main-game command zone to the subgame
     /// command zone and shuffles it. (Face-up nontraditional cards remain in the main-game
     /// command zone.)"
@@ -220,7 +220,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Puts the Attraction cards of this game into the game it restarts into, `next`: into their
-    /// owners' decks, shuffled, wherever they were ([CR 728.2]): "All Magic cards involved in the
+    /// owners' decks, shuffled, wherever they were (see [CR 728.2]): "All Magic cards involved in the
     /// game that was restarted when it ended, including phased-out permanents and nontraditional
     /// Magic cards, are involved in the new game". One that the restarting effect exempts,
     /// `carried`, stays in exile (see CR 728.5), and those of a player who has left the game stay

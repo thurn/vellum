@@ -152,7 +152,7 @@ impl GameTable {
     /// an Attraction deck (see CR 718.2). `outside[i]` is the seat's list outside the game, its
     /// sideboard or its companion as `format` has it.
     ///
-    /// Whether the lists are legal is the caller's to check (see CR 718.2a and CR 718.2b).
+    /// Whether the lists are legal is the caller's to check (see CR 718.2a and see CR 718.2b).
     pub fn with_supplements(
         format: Format,
         cards: &'static CardTable,

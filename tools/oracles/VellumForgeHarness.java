@@ -1036,14 +1036,20 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * Deals each player's Attraction deck, top first, in the exact printings of the scenario.
-         * GameState has no line for that zone.
+         * Deals each player's Attraction deck, top first, and the Attractions they have opened, in the
+         * exact printings of the scenario. GameState has no line for that deck, and finds only cards
+         * with a traditional back.
          */
         private void applyAttractionSetup() {
-            if (!scenario.has("attractions")) {
+            dealAttractions("attractions", ZoneType.AttractionDeck);
+            dealAttractions("opened", ZoneType.Battlefield);
+        }
+
+        private void dealAttractions(String key, ZoneType zone) {
+            if (!scenario.has(key)) {
                 return;
             }
-            JsonArray seats = scenario.getAsJsonArray("attractions");
+            JsonArray seats = scenario.getAsJsonArray(key);
             for (int seat = 0; seat < seats.size(); seat++) {
                 Player owner = game.getRegisteredPlayers().get(seat);
                 for (JsonElement element : seats.get(seat).getAsJsonArray()) {
@@ -1057,7 +1063,7 @@ public final class VellumForgeHarness {
                             .orElseThrow(() -> new Unsupported("Forge has no printing " + number + " of " + name));
                     Card card = Card.fromPaperCard(paper, owner);
                     card.setGameTimestamp(game.getNextTimestamp());
-                    owner.getZone(ZoneType.AttractionDeck).add(card);
+                    owner.getZone(zone).add(card);
                 }
             }
         }

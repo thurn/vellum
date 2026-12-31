@@ -92,7 +92,7 @@ from .forge_casting import (
     splices_onto_cast,
 )
 from .forge_ante import ante_setup
-from .forge_attractions import attraction_setup
+from .forge_attractions import attraction_setup, opened_setup
 from .forge_commander import commander_setup
 from .forge_deck_colors import deck_colors_setup
 from .forge_setup import (
@@ -758,6 +758,8 @@ def export(
                 scenario["ante"] = ante
             if (attractions := attraction_setup(setup)) is not None:
                 scenario["attractions"] = attractions
+            if (opened := opened_setup(setup)) is not None:
+                scenario["opened"] = opened
             players = cast(list[JsonObject], setup["players"])
             if any(colors := [cast(str, p.get("draft_colors", "")) for p in players]):
                 # The colors each seat noted in its draft, which GameState cannot say.

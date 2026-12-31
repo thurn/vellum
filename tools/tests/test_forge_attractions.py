@@ -3,7 +3,7 @@
 import pytest
 
 from vellum_tools import xmage_start
-from vellum_tools.forge_attractions import attraction_setup
+from vellum_tools.forge_attractions import attraction_setup, opened_setup
 from vellum_tools.oracle_errors import Unsupported
 
 Json = dict[str, object]
@@ -21,6 +21,14 @@ def test_a_deck_names_the_exact_printings_top_first() -> None:
         [booth | {"number": "218b"}, booth | {"number": "218a"}],
     ]
     assert attraction_setup(bringing({})) is None
+
+
+def test_an_attraction_in_play_is_dealt_by_the_harness() -> None:
+    booth: Json = {"card": "Information Booth", "token": False}
+    setup = bringing({"battlefield": [{"card": "Island", "token": False}, booth]})
+    printing = {"name": "Information Booth", "set": "UNF", "number": "218a"}
+    assert opened_setup(setup) == [[], [printing]]
+    assert opened_setup(bringing({})) is None
 
 
 def test_what_an_oracle_cannot_set_up_is_unsupported() -> None:

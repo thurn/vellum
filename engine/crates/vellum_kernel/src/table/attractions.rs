@@ -1,8 +1,6 @@
 //! The Attraction decks of a table, and which printing each game index is.
 //!
-//! Implements: CR 718.3
-//!
-//! [CR 718.3]: https://yawgatog.com/resources/magic-rules/#R7183
+//! Implements: none. Indexes the printings that players bring.
 
 use vellum_card::{AttractionCard, AttractionPrint, CardDef, Lights, Supplement};
 

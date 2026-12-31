@@ -22,6 +22,36 @@ def printings() -> list[JsonObject]:
     return cast(list[JsonObject], catalog["attractions"])
 
 
+def opened(player: JsonObject) -> list[JsonObject]:
+    """The Attractions that start on the battlefield, each the first printing of its name, as
+    Vellum's setup deals them. GameState finds no such card, since it reads the common cards.
+    """
+    found = []
+    for permanent in cast(list[JsonObject], player.get("battlefield", [])):
+        if permanent.get("token"):
+            continue
+        prints = (card for card in printings() if card["name"] == permanent["card"])
+        if (card := next(prints, None)) is not None:
+            found.append(card)
+    return found
+
+
+def named(card: JsonObject) -> JsonObject:
+    """A printing as the harness finds it."""
+    return {
+        "name": card["name"],
+        "set": cast(str, card["set"]).upper(),
+        "number": card["collector_number"],
+    }
+
+
+def opened_setup(setup: JsonObject) -> list[list[JsonObject]] | None:
+    """Each seat's Attractions on the battlefield, or None if no seat has one."""
+    players = cast(list[JsonObject], setup["players"])
+    seats = [[named(card) for card in opened(player)] for player in players]
+    return seats if any(seats) else None
+
+
 def attraction_setup(setup: JsonObject) -> list[list[JsonObject]] | None:
     """Each seat's Attraction deck, top first, or None if no seat has one."""
     decks: list[list[JsonObject]] = []
@@ -33,11 +63,7 @@ def attraction_setup(setup: JsonObject) -> list[list[JsonObject]] | None:
             raise Unsupported("sticker sheets")
         decks.append(
             [
-                {
-                    "name": printings()[number]["name"],
-                    "set": cast(str, printings()[number]["set"]).upper(),
-                    "number": printings()[number]["collector_number"],
-                }
+                named(printings()[number])
                 for number in cast(list[int], supplement.get("attractions", []))
             ]
         )
