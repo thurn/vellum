@@ -20,7 +20,10 @@ fn information_booth_has_its_own_lights_in_each_printing() {
     let printed = |number: u16| CARDS.attraction(AttractionPrint(number)).unwrap();
     for (number, collector, lit) in [(49, "218a", 2), (50, "218b", 3)] {
         let card = printed(number);
-        assert_eq!((card.name, card.number), (names::INFORMATION_BOOTH, collector));
+        assert_eq!(
+            (card.name, card.number),
+            (names::INFORMATION_BOOTH, collector)
+        );
         let lights: Vec<u8> = (1..=6).filter(|&n| card.lights.has(n)).collect();
         assert_eq!(lights, [lit, 6]);
     }
@@ -34,7 +37,14 @@ fn a_printing_the_catalog_lacks_is_refused() {
         sheets: &[],
     }];
     let decks: [&[(u8, &str)]; 2] = [&[], &[]];
-    let table =
-        GameTable::with_supplements(Format::constructed(), &CARDS, &decks, &[], &[], &[], &brings);
+    let table = GameTable::with_supplements(
+        Format::constructed(),
+        &CARDS,
+        &decks,
+        &[],
+        &[],
+        &[],
+        &brings,
+    );
     assert_eq!(table.err(), Some(TableError::UnknownAttraction(unknown)));
 }

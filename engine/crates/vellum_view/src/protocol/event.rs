@@ -509,7 +509,8 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
         } => GameEvent::ZoneChange {
             slot: ObjectId(object.slot.num()),
             from: from.into(),
-            to: if to == vellum_engine::Zone::Command && obs.shown().is_attraction_card(object.slot) {
+            to: if to == vellum_engine::Zone::Command && obs.shown().is_attraction_card(object.slot)
+            {
                 ZoneName::Junkyard
             } else {
                 to.into()

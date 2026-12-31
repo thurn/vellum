@@ -53,7 +53,7 @@ impl<L: Layout> Memo<L> {
             Memo::FaceDownUnder(_) | Memo::ExileViewers(_) => Kinds::FACE_DOWN_UNDER,
             Memo::Morphed | Memo::Manifested | Memo::TurnedFaceDown | Memo::Attraction(_) => {
                 Kinds::MORPHED
-            },
+            }
             Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
             Memo::Cast
             | Memo::CastFrom(_)

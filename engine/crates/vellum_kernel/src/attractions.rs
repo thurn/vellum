@@ -256,8 +256,7 @@ impl<L: Layout> State<L> {
                     next.object_mut(slot).zone = Zone::Exile;
                     next.zones.members[player.index()][Zone::Exile.index()].insert(slot);
                     next.set_attraction_place(slot, AttractionPlace::Opened);
-                    for known in
-                        crate::players::seated_entries(next.seated(), &mut next.knowledge)
+                    for known in crate::players::seated_entries(next.seated(), &mut next.knowledge)
                     {
                         known.insert(slot);
                     }

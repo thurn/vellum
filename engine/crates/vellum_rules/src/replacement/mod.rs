@@ -27,9 +27,9 @@ use crate::layout::Layout;
 use crate::profile::Stops;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{CounterKind, MoveReplacement, State, Zone};
-use crate::zones::attractions;
 use crate::table::{Capabilities, Capability, GameTable};
 use crate::zone::Place;
+use crate::zones::attractions;
 use vellum_card::OneAtATime;
 use vellum_kernel::listener::{
     replaces_another_event, replaces_for_itself, replaces_own_damage, replaces_own_death,

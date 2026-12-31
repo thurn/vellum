@@ -225,9 +225,10 @@ pub mod prelude {
         partner_with_search, partner_with_trigger, populate, populate_attacking, power_is, pt_are,
         returns_as_an_enchantment, spell_mastery, stations_with_power_times,
         stations_with_toughness, tap_and_sacrifice, targets_this, toughness_is,
-        unless_its_controller_pays, unprinted_token, unprinted_token_with_cost, visit, werewolf_back,
-        werewolf_front, when_enters, when_leaves, when_unlocked, whenever_attacks, you_descended,
-        you_gained_life_at_least, you_scried_or_surveilled, your_commander_in_command_zone,
+        unless_its_controller_pays, unprinted_token, unprinted_token_with_cost, visit,
+        werewolf_back, werewolf_front, when_enters, when_leaves, when_unlocked, whenever_attacks,
+        you_descended, you_gained_life_at_least, you_scried_or_surveilled,
+        your_commander_in_command_zone,
     };
     pub use crate::sector::Sector;
     pub use crate::{

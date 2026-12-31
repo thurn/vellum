@@ -100,6 +100,22 @@ impl Ctx {
         text
     }
 
+    /// The abilities written as a symbol or word and what they do: a Saga's "I, II — Draw a card."
+    /// and an Attraction's "Visit — Draw a card." (see CR 702.159a).
+    fn symbol_and_effect(&mut self, ability: &Ability) -> Option<String> {
+        let symbol = if let Some((first, last)) = ability.chapter_numbers() {
+            (first..=last).map(roman).collect::<Vec<_>>().join(", ")
+        } else if ability.trigger()?.is_this(TriggerEvent::Visited) {
+            "Visit".to_owned()
+        } else {
+            return None;
+        };
+        Some(format!(
+            "{symbol} — {}",
+            sentences(&self.body(ability.body()))
+        ))
+    }
+
     pub(super) fn paragraph_here(&mut self, ability: &Ability) -> String {
         if let Some(modal) = ability.modes() {
             return self.modal_paragraph(ability, modal);
@@ -132,15 +148,8 @@ impl Ctx {
         if let Some(room) = ability.room_of() {
             return self.room(room, ability);
         }
-        if let Some((first, last)) = ability.chapter_numbers() {
-            let chapters = (first..=last).map(roman).collect::<Vec<_>>().join(", ");
-            return format!("{chapters} — {}", sentences(&self.body(ability.body())));
-        }
-        // See CR 702.159a: "“Visit — \[Effect\]”".
-        if let Some(trigger) = ability.trigger()
-            && trigger.is_this(TriggerEvent::Visited)
-        {
-            return format!("Visit — {}", sentences(&self.body(ability.body())));
+        if let Some(text) = self.symbol_and_effect(ability) {
+            return text;
         }
         let clauses = match ability.kind() {
             AbilityKind::Spell => {

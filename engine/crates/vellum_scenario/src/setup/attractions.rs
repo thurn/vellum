@@ -23,7 +23,13 @@ fn placed(
     player: &PlayerSetup,
 ) -> impl Iterator<Item = (&'static str, AttractionPrint)> {
     (player.battlefield.iter())
-        .chain(player.permanents.iter().filter(|b| !b.token).map(|b| &b.card))
+        .chain(
+            player
+                .permanents
+                .iter()
+                .filter(|b| !b.token)
+                .map(|b| &b.card),
+        )
         .chain(player.exile)
         .filter_map(move |&name| Some((name, first_print(cards, name)?)))
 }

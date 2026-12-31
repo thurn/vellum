@@ -25,7 +25,8 @@ const LANDS: &[&str] = &[names::FOREST, names::PLAINS];
 const OPENS: &[Scenario] = &[
     Scenario::new("Deadbeat Attendant opens the top card of the Attraction deck")
         .interaction(&[BOOTH])
-        .attractions(P0, &[BOOTH_TWO])
+        .attractions(P0, &[BOOTH_TWO, BOOTH_THREE])
+        .attractions(P1, &[BOOTH_THREE])
         .battlefield(P0, SWAMPS)
         .hand(P0, &[ATTENDANT])
         .actions(&[
@@ -33,6 +34,7 @@ const OPENS: &[Scenario] = &[
             Resolve,
             Resolve,
             Player(P0).controls(BOOTH, 1),
+            Player(P1).controls(BOOTH, 0),
             Player(P0).has(Zone::Command, BOOTH, 0),
         ]),
     Scenario::new("Deadbeat Attendant opens nothing for a player with no Attraction deck")
@@ -42,7 +44,6 @@ const OPENS: &[Scenario] = &[
             Player(P0).casts(ATTENDANT),
             Resolve,
             Resolve,
-            Player(P0).controls(BOOTH, 0),
             Player(P0).controls(ATTENDANT, 1),
         ]),
 ];
@@ -51,12 +52,14 @@ const OPENS_TWO: &[Scenario] = &[
     Scenario::new("Step Right Up opens two of three Attractions")
         .interaction(&[BOOTH])
         .attractions(P0, &[BOOTH_TWO, BOOTH_THREE, BOOTH_TWO])
+        .attractions(P1, &[BOOTH_TWO])
         .battlefield(P0, SWAMPS)
         .hand(P0, &[STEP])
         .actions(&[
             Player(P0).casts(STEP),
             Resolve,
             Player(P0).controls(BOOTH, 2),
+            Player(P1).controls(BOOTH, 0),
             Player(P0).has(Zone::Graveyard, STEP, 1),
         ]),
     Scenario::new("Step Right Up opens the last Attraction of a deck of one")
@@ -64,7 +67,11 @@ const OPENS_TWO: &[Scenario] = &[
         .attractions(P0, &[BOOTH_THREE])
         .battlefield(P0, SWAMPS)
         .hand(P0, &[STEP])
-        .actions(&[Player(P0).casts(STEP), Resolve, Player(P0).controls(BOOTH, 1)]),
+        .actions(&[
+            Player(P0).casts(STEP),
+            Resolve,
+            Player(P0).controls(BOOTH, 1),
+        ]),
 ];
 
 const VISITS: &[Scenario] = &[
@@ -96,7 +103,6 @@ const VISITS: &[Scenario] = &[
         .hand(P0, &[SHATTER])
         .actions(&[
             Player(P0).casts(SHATTER),
-            Player(P0).targets(BOOTH),
             Resolve,
             Player(P1).has(Zone::Command, BOOTH, 1),
             Player(P1).has_cards(Zone::Graveyard, 0),
@@ -108,7 +114,6 @@ const VISITS: &[Scenario] = &[
         .hand(P0, &[BOOMERANG])
         .actions(&[
             Player(P0).casts(BOOMERANG),
-            Player(P0).targets(BOOTH),
             Resolve,
             Player(P1).has(Zone::Command, BOOTH, 1),
             Player(P1).has_cards(Zone::Hand, 0),

@@ -112,7 +112,10 @@ pub fn visit<L: Layout>(
 ///
 /// [CR 718.6]: https://yawgatog.com/resources/magic-rules/#R7186
 fn turned_away(to: Zone) -> bool {
-    matches!(to, Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Stack)
+    matches!(
+        to,
+        Zone::Library | Zone::Hand | Zone::Graveyard | Zone::Stack
+    )
 }
 
 /// Whether the move of the object in `slot` to `to` meets that replacement, for its own card or for

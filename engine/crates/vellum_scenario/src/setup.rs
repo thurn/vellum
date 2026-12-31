@@ -374,7 +374,12 @@ fn decks(cards: &'static CardTable, scenario: &Scenario) -> Vec<Vec<(u8, &'stati
         .setup
         .players()
         .iter()
-        .map(|p| (attractions::library_cards(cards, p).into_iter().map(|name| (1, name))).collect())
+        .map(|p| {
+            (attractions::library_cards(cards, p)
+                .into_iter()
+                .map(|name| (1, name)))
+            .collect()
+        })
         .collect()
 }
 

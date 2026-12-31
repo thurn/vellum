@@ -4,8 +4,8 @@
 
 use crate::LAND;
 use crate::facade::card::{
-    Ability, CardDef, Face, FaceIx, ManaCost, Players, Replacement, Subject, Subtype,
-    SubtypeWords, Subtypes, Trigger, TriggerEvent, Types,
+    Ability, CardDef, Face, FaceIx, ManaCost, Players, Replacement, Subject, Subtype, SubtypeWords,
+    Subtypes, Trigger, TriggerEvent, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::{LargeCardIx, Seat};
@@ -15,10 +15,13 @@ use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::zones::attractions::visit;
 use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, Game, GameTable, Large, Layout,
-    Observation, Opt, Profile, Replay, Scratch, Small, State, Step, apply, bitboard::Bitboard, next,
+    Observation, Opt, Profile, Replay, Scratch, Small, State, Step, apply, bitboard::Bitboard,
+    next,
 };
 use vellum_card::effect::build::{draw, gain_life, open_attractions, you};
-use vellum_card::{AttractionCard, AttractionPrint, Lights, Supplement, phrases::visit as visit_ability};
+use vellum_card::{
+    AttractionCard, AttractionPrint, Lights, Supplement, phrases::visit as visit_ability,
+};
 use vellum_kernel::Misfit;
 use vellum_kernel::attractions::AttractionPlace;
 
@@ -126,9 +129,8 @@ const fn printing(name: &'static str, number: &'static str, lights: u8) -> Attra
     }
 }
 
-static CARDS: CardTable =
-    CardTable::new(&[&LAND, &BOOTH, &WHEEL, &OPENER, &WATCHER, &REST, &GATE])
-        .with_attractions(CATALOG);
+static CARDS: CardTable = CardTable::new(&[&LAND, &BOOTH, &WHEEL, &OPENER, &WATCHER, &REST, &GATE])
+    .with_attractions(CATALOG);
 
 const LIBRARY: &Decklist = &[
     (30, "Test Land"),
@@ -343,7 +345,16 @@ fn an_exiled_attraction_stays_exiled_and_returns_with_its_own_lights() {
     let entry = Entry::default();
     let returning = Bitboard::single(slot);
     let to = Zone::Battlefield;
-    event::move_batch(&mut s, &t, &mut Sink::off(), returning, to, Reason::Return, entry).unwrap();
+    event::move_batch(
+        &mut s,
+        &t,
+        &mut Sink::off(),
+        returning,
+        to,
+        Reason::Return,
+        entry,
+    )
+    .unwrap();
     assert_eq!(s.attraction_lights(&t, slot).mask(), 0b10_0000);
     assert!(s.triggers().is_empty(), "it was not opened");
     put(&t, &mut s, slot, Zone::Graveyard, Reason::Destroy);
@@ -358,10 +369,7 @@ fn another_replacement_competes_with_the_junkyard() {
     let slot = s.battlefield()[0];
     // Exile is a zone that such a card may go to (CR 718.6), so either effect settles the move.
     put(&t, &mut s, slot, Zone::Graveyard, Reason::Destroy);
-    assert!(matches!(
-        s.object(slot).zone(),
-        Zone::Exile | Zone::Command
-    ));
+    assert!(matches!(s.object(slot).zone(), Zone::Exile | Zone::Command));
 }
 
 #[test]

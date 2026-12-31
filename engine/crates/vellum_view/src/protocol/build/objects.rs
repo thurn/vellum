@@ -9,8 +9,8 @@ use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
 use super::super::{
-    AttractionView, Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId, PileSideView,
-    SectorView, StationView,
+    AttractionView, Combat, CounterView, DesignationView, Door, DoorsView, LevelBar, ObjectId,
+    PileSideView, SectorView, StationView,
 };
 
 /// The colors circled on the card in `slot`, or on the card it is a copy of, as its player built
