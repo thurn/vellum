@@ -3,7 +3,8 @@
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
-use vellum_card::{CounterKind, Objects, Players};
+use vellum_card::{Amount, CounterKind, Objects, Players};
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
@@ -11,7 +12,7 @@ use crate::continuous::{layers, rule_change};
 use crate::ids::Seat;
 use crate::interpret::Run;
 use crate::layout::Layout;
-use crate::state::RuleKind;
+use crate::state::{RuleKind, Zone};
 
 /// Whether `of` is a target with neither a current object nor saved copiable values.
 /// A target that has moved since it was chosen is still copied,
@@ -49,6 +50,37 @@ pub(super) fn all_barred<L: Layout>(
     let barred =
         |slot| rule_change::permanent_cant_get_counters(game.state, game.table, slot, kind);
     !permanents.is_empty() && permanents.all(barred)
+}
+
+/// Whether no object `objects` names, on the battlefield, in exile or on the stack, has
+/// `count` counters of `kind` (any kind with none) that can be removed. "Up to" a number needs
+/// one. The instruction would take what there is (see CR 609.3), but a player offered it
+/// can't choose it (see CR 608.2d: "The player can’t choose an option that’s illegal or
+/// impossible").
+pub(super) fn cant_remove<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    kind: Option<CounterKind>,
+    count: Amount,
+    up_to: bool,
+) -> Result<bool, Stop> {
+    let count = run.scene().amount(count)?.to_u64();
+    if count == 0 {
+        return Ok(false);
+    }
+    let needed = if up_to { 1 } else { count };
+    let permanents = run.permanents(objects).slots();
+    let named = run.scene().objects(objects);
+    let game = run.game();
+    let (s, t) = (&*game.state, game.table);
+    let holders = permanents | (named & (s.in_zone(Zone::Exile) | s.in_zone(Zone::Stack)));
+    Ok(!holders.any(|slot| match kind {
+        Some(kind) => {
+            s.counters_of(slot, kind).to_i64().unsigned_abs() >= needed
+                && !rule_change::permanent_cant_remove_counters(s, t, slot, kind)
+        }
+        None => s.counters(slot).total() >= needed,
+    }))
 }
 
 /// Whether none of `getters` can get a counter of `kind` (`rule_change::cant_get_counters`).

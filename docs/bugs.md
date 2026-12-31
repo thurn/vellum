@@ -33,6 +33,14 @@ was not found and fixed in the same session. Newest first.
   assertion that an attack offered is paid for; no type ties a test of a pick to
   the split the pick makes.
 
+- **Sun Droplet asked to remove a counter it did not have.** With no charge
+  counters its controller was still asked at every upkeep, because "may" asked
+  about removing counters without checking that any could be removed (see CR
+  608.2d). It now asks nothing when no named object has enough removable
+  counters. Guard: the scenario "an upkeep with no charge counter asks nothing"
+  on Sun Droplet; no type stops another instruction from being asked about when
+  it can't be done.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the
