@@ -10,8 +10,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 
 use ignite_core::ids::{MachineId, SessionId, TicketId};
 use ignite_core::protocol::cli::{
-    StoredTranscriptLine, TRANSCRIPT_KEEP_DAYS, TranscriptKind, TranscriptLine,
-    TranscriptSession,
+    StoredTranscriptLine, TRANSCRIPT_KEEP_DAYS, TranscriptKind, TranscriptLine, TranscriptSession,
 };
 use ignite_core::protocol::tickets::cli_provider;
 use ignite_core::time::Timestamp;
