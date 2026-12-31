@@ -500,9 +500,10 @@ impl Effect {
                 limit,
                 ..
             } => Operands {
-                size: match limit {
-                    crate::PickLimit::UpToTotal(_, total) => Some(total),
-                    _ => None,
+                size: if let crate::PickLimit::UpToTotal(_, total) = limit {
+                    Some(total)
+                } else {
+                    None
                 },
                 ..Operands::of_players(player).objects(among).amount(count)
             },
