@@ -64,7 +64,7 @@ fn marked() -> (Game, Slot, Slot, Slot) {
         slot: mount,
         ability: ObjectAbility::own(0),
     });
-    g.pick(Opt::Object(bear));
+    g.pick_object(bear);
     g.pass_both();
     assert_eq!(g.s.delayed().len(), 1);
     (g, mount, bear, axe)
@@ -76,7 +76,7 @@ fn kill(g: &mut Game, axe: Slot, creature: Slot) {
         slot: axe,
         ability: ObjectAbility::own(0),
     });
-    g.pick(Opt::Object(creature));
+    g.pick_object(creature);
     g.pass_both();
     if !g.s.stack().is_empty() {
         g.pass_both();
