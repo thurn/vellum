@@ -11,12 +11,5 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::PsionicEntity
     .abilities(&[Ability::activated(Cost::TAP)
         .target(&TargetSpec::any_target())
-        .effect(&sequence(&[
-            deal_damage_to_any_target(2),
-            Effect::DealDamage {
-                to: Recipients::Permanents(this()),
-                amount: Amount::Fixed(3),
-            },
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&deal_damage_to_any_target_and_itself::<2, 3>())])
     .card();

@@ -3,9 +3,9 @@
 //! effect that makes all damage one amount, and prevention of what several targets would deal.
 
 use vellum_card::effect::build::{
-    choose_damage_source, creature, multiply_next_damage_by_that_source, prevent_damage,
-    prevent_next_damage_by_chosen_source, redirect_next_spell_to_its_controller, sequence,
-    set_all_damage,
+    choose_damage_source, creature, deal_damage_to_any_target_and_you,
+    multiply_next_damage_by_that_source, prevent_damage, prevent_next_damage_by_chosen_source,
+    redirect_next_spell_to_its_controller, sequence, set_all_damage,
 };
 use vellum_card::prelude::card;
 use vellum_card::{
@@ -121,6 +121,14 @@ static CALM: CardDef = card(
         )]))])],
 );
 
+/// Char's effect: "deals 4 damage to any target and 2 damage to you".
+static SEAR: CardDef = card(
+    "Test Sear",
+    &[FREE.types(Types::INSTANT).abilities(&[Ability::spell()
+        .target(&TargetSpec::any_target())
+        .effect(&deal_damage_to_any_target_and_you::<4, 2>())])],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &QUAKE,
@@ -132,6 +140,7 @@ static CARDS: CardTable = CardTable::new(&[
     &LEVEL,
     &MIRROR,
     &CALM,
+    &SEAR,
 ]);
 const DECK: &Decklist = &[
     (40, LAND.name),
@@ -144,6 +153,7 @@ const DECK: &Decklist = &[
     (1, LEVEL.name),
     (1, MIRROR.name),
     (1, CALM.name),
+    (1, SEAR.name),
 ];
 
 fn game() -> Game {
@@ -313,4 +323,20 @@ fn all_that_each_of_two_targets_would_deal_is_prevented() {
         deal(&mut g, source, them, 3);
         assert_eq!(dealt(&g, other), (20, life, 0));
     }
+}
+
+#[test]
+fn preventing_a_spells_next_damage_covers_its_target_and_its_controller() {
+    let mut g = game();
+    let creature = g.give(g.me, STORMER.name, Zone::Battlefield);
+    let sear = g.give(g.me, SEAR.name, Zone::Hand);
+    g.pick(cast(sear));
+    g.pick_object(creature);
+    // The spell waits on the stack while its controller chooses it as the source.
+    let chosen = g.give(g.me, CHOSEN.name, Zone::Hand);
+    g.pick(cast(chosen));
+    g.pass_both();
+    g.pick_object(sear);
+    g.pass_both();
+    assert_eq!(dealt(&g, creature), (20, 20, 0));
 }

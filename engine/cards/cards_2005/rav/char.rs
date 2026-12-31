@@ -11,9 +11,5 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::Char
     .abilities(&[Ability::spell()
         .target(&TargetSpec::any_target())
-        .effect(&sequence(&[
-            deal_damage_to_any_target(4),
-            deal_damage_to(you(), 2),
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&deal_damage_to_any_target_and_you::<4, 2>())])
     .card();

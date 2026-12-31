@@ -19,15 +19,11 @@ pub static CARD: CardDef = Printed::ShowerOfSparks
                 Filter::Types(Types::PLANESWALKER),
             ),
         ])
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Fixed(1),
-            },
-            Effect::DealDamage {
-                to: Recipients::target(SpecIx::new(1)),
-                amount: Amount::Fixed(1),
-            },
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&Effect::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (Recipients::Permanents(target()), Amount::Fixed(1)),
+                (Recipients::target(SpecIx::new(1)), Amount::Fixed(1)),
+            ],
+        })])
     .card();

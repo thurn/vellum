@@ -21,11 +21,11 @@ pub static CARD: CardDef = Printed::RakdosFirewheeler
                 ]),
             ),
         ])
-        .effect(&sequence(&[
-            deal_damage_to(target_player(), 2),
-            Effect::DealDamage {
-                to: Recipients::Permanents(nth_target(1)),
-                amount: Amount::Fixed(2),
-            },
-        ]))])
+        .effect(&Effect::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (Recipients::Players(target_player()), Amount::Fixed(2)),
+                (Recipients::Permanents(nth_target(1)), Amount::Fixed(2)),
+            ],
+        })])
     .card();

@@ -24,15 +24,11 @@ pub static CARD: CardDef = Printed::RecklessRage
                 Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]),
             ),
         ])
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Fixed(4),
-            },
-            Effect::DealDamage {
-                to: Recipients::Permanents(nth_target(1)),
-                amount: Amount::Fixed(2),
-            },
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&Effect::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (Recipients::Permanents(target()), Amount::Fixed(4)),
+                (Recipients::Permanents(nth_target(1)), Amount::Fixed(2)),
+            ],
+        })])
     .card();

@@ -17,13 +17,7 @@ pub static CARD: CardDef = Printed::ChandraFlamesFury
             .effect(&deal_damage_to_any_target(2)),
         Ability::activated(Cost::loyalty(-2))
             .target(&TargetSpec::creature())
-            .effect(&sequence(&[
-                Effect::DealDamage {
-                    to: Recipients::Permanents(target()),
-                    amount: Amount::Fixed(4),
-                },
-                deal_damage_to(controller_of(target()), 2),
-            ])),
+            .effect(&deal_damage_to_target_and_its_controller::<4, 2>()),
         Ability::activated(Cost::loyalty(-8))
             .target(&TargetSpec::player())
             .effect(&Effect::DealDamage {
@@ -34,7 +28,5 @@ pub static CARD: CardDef = Printed::ChandraFlamesFury
                 amount: Amount::Fixed(10),
             }),
     ])
-    .wordings(&[Wording::of(1)
-        .joined(&[Join::And])
-        .refers(&[(1, Reference::That(ReferenceNoun::Creature))])])
+    .wordings(&[Wording::of(1).refers(&[(1, Reference::That(ReferenceNoun::Creature))])])
     .card();

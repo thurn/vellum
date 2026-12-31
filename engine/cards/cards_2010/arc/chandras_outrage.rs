@@ -11,12 +11,5 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::ChandrasOutrage
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Fixed(4),
-            },
-            deal_damage_to(controller_of(target()), 2),
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&deal_damage_to_target_and_its_controller::<4, 2>())])
     .card();

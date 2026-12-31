@@ -8,6 +8,7 @@
 // Provisional (unread e36f6ff1168e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
+use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::PunishTheEnemy
     .abilities(&[Ability::spell()
@@ -18,12 +19,11 @@ pub static CARD: CardDef = Printed::PunishTheEnemy
             ),
             TargetSpec::creature(),
         ])
-        .effect(&sequence(&[
-            deal_damage_to_any_target(3),
-            Effect::DealDamage {
-                to: Recipients::Permanents(nth_target(1)),
-                amount: Amount::Fixed(3),
-            },
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&Effect::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (Recipients::target(SpecIx::new(0)), Amount::Fixed(3)),
+                (Recipients::Permanents(nth_target(1)), Amount::Fixed(3)),
+            ],
+        })])
     .card();

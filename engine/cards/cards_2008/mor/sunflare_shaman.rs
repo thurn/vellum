@@ -15,24 +15,26 @@ pub static CARD: CardDef = Printed::SunflareShaman
         Ability::activated(Cost::of(mana("{1}{R}"), &[CostPart::TAP]))
             .where_x()
             .target(&TargetSpec::any_target())
-            .effect(&sequence(&[
-                Effect::DealDamage {
-                    to: Recipients::target(SpecIx::new(0)),
-                    amount: Amount::Count(&cards_in(
-                        Zone::Graveyard,
-                        &Players::You,
-                        Filter::Subtype(Subtype::Elemental),
-                    )),
-                },
-                Effect::DealDamage {
-                    to: Recipients::Permanents(this()),
-                    amount: Amount::Count(&cards_in(
-                        Zone::Graveyard,
-                        &Players::You,
-                        Filter::Subtype(Subtype::Elemental),
-                    )),
-                },
-            ])),
+            .effect(&Effect::DealDamageSplit {
+                from: this(),
+                parts: &[
+                    (
+                        Recipients::target(SpecIx::new(0)),
+                        Amount::Count(&cards_in(
+                            Zone::Graveyard,
+                            &Players::You,
+                            Filter::Subtype(Subtype::Elemental),
+                        )),
+                    ),
+                    (
+                        Recipients::Permanents(this()),
+                        Amount::Count(&cards_in(
+                            Zone::Graveyard,
+                            &Players::You,
+                            Filter::Subtype(Subtype::Elemental),
+                        )),
+                    ),
+                ],
+            }),
     ])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .card();

@@ -10,18 +10,17 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::DaggerCaster
-    .abilities(&[when_enters(&sequence(&[
-        Effect::DealDamage {
-            to: Recipients::Players(each_opponent()),
-            amount: Amount::Fixed(1),
-        },
-        Effect::DealDamage {
-            to: Recipients::Permanents(permanents(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::EachOpponent),
-            ]))),
-            amount: Amount::Fixed(1),
-        },
-    ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+    .abilities(&[when_enters(&Effect::DealDamageSplit {
+        from: this(),
+        parts: &[
+            (Recipients::Players(each_opponent()), Amount::Fixed(1)),
+            (
+                Recipients::Permanents(permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::EachOpponent),
+                ]))),
+                Amount::Fixed(1),
+            ),
+        ],
+    })])
     .card();

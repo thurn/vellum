@@ -11,12 +11,5 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::RecklessEmbermage
     .abilities(&[Ability::activated(Cost::mana(mana("{1}{R}")))
         .target(&TargetSpec::any_target())
-        .effect(&sequence(&[
-            deal_damage_to_any_target(1),
-            Effect::DealDamage {
-                to: Recipients::Permanents(this()),
-                amount: Amount::Fixed(1),
-            },
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&deal_damage_to_any_target_and_itself::<1, 1>())])
     .card();

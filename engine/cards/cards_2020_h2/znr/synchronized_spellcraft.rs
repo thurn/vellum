@@ -14,15 +14,14 @@ pub static CARD: CardDef = Printed::SynchronizedSpellcraft
     .abilities(&[Ability::spell()
         .where_x()
         .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Fixed(4),
-            },
-            Effect::DealDamage {
-                to: Recipients::Players(controller_of(target())),
-                amount: Amount::Party(Players::You),
-            },
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&Effect::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (Recipients::Permanents(target()), Amount::Fixed(4)),
+                (
+                    Recipients::Players(controller_of(target())),
+                    Amount::Party(Players::You),
+                ),
+            ],
+        })])
     .card();

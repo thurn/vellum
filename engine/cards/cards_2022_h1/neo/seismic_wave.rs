@@ -8,24 +8,27 @@
 // Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
+use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::SeismicWave
     .abilities(&[Ability::spell()
         .targeting(&[TargetSpec::any_target(), TargetSpec::opponent()])
-        .effect(&sequence(&[
-            deal_damage_to_any_target(2),
-            Effect::DealDamage {
-                to: Recipients::Permanents(permanents_controlled_by(
-                    &nth_target_player(1),
-                    Filter::All(&[
-                        Filter::Types(Types::CREATURE),
-                        Filter::Not(&Filter::Types(Types::ARTIFACT)),
-                    ]),
-                )),
-                amount: Amount::Fixed(1),
-            },
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&Effect::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (Recipients::target(SpecIx::new(0)), Amount::Fixed(2)),
+                (
+                    Recipients::Permanents(permanents_controlled_by(
+                        &nth_target_player(1),
+                        Filter::All(&[
+                            Filter::Types(Types::CREATURE),
+                            Filter::Not(&Filter::Types(Types::ARTIFACT)),
+                        ]),
+                    )),
+                    Amount::Fixed(1),
+                ),
+            ],
+        })])
     .card();
 
 #[cfg(feature = "scenarios")]

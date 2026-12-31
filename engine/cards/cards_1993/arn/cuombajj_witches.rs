@@ -16,12 +16,11 @@ pub static CARD: CardDef = Printed::CuombajjWitches
             TargetSpec::any_target(),
             TargetSpec::any_target_of_opponents_choice(),
         ])
-        .effect(&sequence(&[
-            deal_damage_to_any_target(1),
-            Effect::DealDamage {
-                to: Recipients::target(SpecIx::new(1)),
-                amount: Amount::Fixed(1),
-            },
-        ]))])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
+        .effect(&Effect::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (Recipients::target(SpecIx::new(0)), Amount::Fixed(1)),
+                (Recipients::target(SpecIx::new(1)), Amount::Fixed(1)),
+            ],
+        })])
     .card();

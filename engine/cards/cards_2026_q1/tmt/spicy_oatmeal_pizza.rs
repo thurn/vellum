@@ -13,14 +13,9 @@ pub static CARD: CardDef = Printed::SpicyOatmealPizza
     .abilities(&[
         Ability::triggered(&Trigger::ENTERS)
             .target(&TargetSpec::any_target())
-            .effect(&sequence(&[
-                deal_damage_to_any_target(4),
-                deal_damage_to(you(), 3),
-            ])),
+            .effect(&deal_damage_to_any_target_and_you::<4, 3>()),
         Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP, CostPart::SACRIFICE]))
             .effect(&gain_life(you(), 3)),
     ])
-    .wordings(&[Wording::of(0)
-        .joined(&[Join::And])
-        .refers(&[(1, Reference::It)])])
+    .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();

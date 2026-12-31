@@ -24,7 +24,6 @@ pub static CARD: CardDef = Printed::WayOfTheWarlord
             modifications: &[Modification::grant(0)],
         }),
     ])
-    .wordings(&[Wording::of(0).joined(&[Join::And])])
     .grants(&[Ability::activated(Cost::loyalty(-4))
         .targeting(&[
             TargetSpec::up_to_one(
@@ -36,13 +35,13 @@ pub static CARD: CardDef = Printed::WayOfTheWarlord
             ),
             TargetSpec::player(),
         ])
-        .effect(&sequence(&[
-            Effect::DealDamage {
-                to: Recipients::Permanents(target()),
-                amount: Amount::Fixed(2),
-            },
-            deal_damage_to(nth_target_player(1), 2),
-        ]))])
+        .effect(&Effect::DealDamageSplit {
+            from: this(),
+            parts: &[
+                (Recipients::Permanents(target()), Amount::Fixed(2)),
+                (Recipients::Players(nth_target_player(1)), Amount::Fixed(2)),
+            ],
+        })])
     .card()
     .creating(&[&JACE_TOKEN]);
 
