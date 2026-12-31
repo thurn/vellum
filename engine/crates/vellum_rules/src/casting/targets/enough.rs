@@ -75,7 +75,12 @@ pub(in crate::casting) fn enough_candidates<L: Layout>(
     let Some(x) = compared_with(s, t, spec, you, x, source, &itself) else {
         return false;
     };
-    s.each_token(objects).at_least(need, |slot| {
+    // Of the source's own stack, "another" names all but one.
+    let tokens = match source.filter(|_| spec.other) {
+        Some(source) => s.each_other_token(objects, source.slot),
+        None => s.each_token(objects),
+    };
+    tokens.at_least(need, |slot| {
         spec.filter.matches_wide(s, t, slot, you, &words, x)
     })
 }

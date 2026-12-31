@@ -583,7 +583,7 @@ impl<L: Layout> Scene<'_, L> {
             Objects::Other(objects) => {
                 let mut others = self.objects(*objects);
                 if let Some(source) = self.source() {
-                    others.remove(source.slot);
+                    others = s.others(others, source.slot);
                 }
                 others
             }
