@@ -108,7 +108,9 @@ impl<L: Layout> Scene<'_, L> {
             return self.dealer();
         }
         if objects == Objects::This {
-            return self.departed_source_row().map(|row| row.object());
+            return self
+                .departed_source_row()
+                .map(vellum_kernel::last_known::LastKnown::object);
         }
         if objects == Objects::Those {
             return (self.objects(objects).sorted(|card| card).first())
