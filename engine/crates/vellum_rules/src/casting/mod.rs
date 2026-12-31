@@ -133,7 +133,9 @@ pub use legal::{
     miracle_payable, only_aftermath_from_graveyard, payable_responses, phyrexian_least_life,
     pointless, why,
 };
-pub(crate) use legal::{lacks_only_mana, priority_options, refusal, why::special_action_failure};
+pub(crate) use legal::{
+    can_forecast, lacks_only_mana, priority_options, refusal, why::special_action_failure,
+};
 pub(crate) use linked_exile::exile_linked_as_resolves;
 pub(crate) use parts::raise_foraged;
 pub use parts::{beheld_now, exiles_what_is_beheld, mana_before_parts, may_tap_more};

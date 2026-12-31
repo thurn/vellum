@@ -172,6 +172,9 @@ with_first_capabilities! {
     /// A player may pay to stop a delayed triggered ability from triggering
     /// ([`vellum_card::Trigger::cancelable_by`]), so each priority looks for one they can pay for.
     CancelableDelayed = 293,
+    /// A card has a forecast ability ([`vellum_card::Ability::is_forecast`]), so its owner's upkeep
+    /// is a stop while they can activate it.
+    Forecasts = 419,
     /// A mana ability chooses objects to pay its cost ([`crate::table::outlet_part`]).
     /// Other priced mana abilities need no scan for these choices.
     ManaOutlet = 294,

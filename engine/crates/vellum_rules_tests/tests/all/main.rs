@@ -312,6 +312,7 @@ mod first_printed;
 mod first_time_triggers;
 mod flashback;
 mod floating_triggers;
+mod forecast_stops;
 mod foretelling;
 mod foretelling_by_effects;
 mod free_play;

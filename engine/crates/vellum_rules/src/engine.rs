@@ -20,6 +20,7 @@ use vellum_kernel::{CombatPosition, StepPosition};
 use crate::state::{Pending, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 use crate::turn::paused_step;
+use crate::turn::stops::may_forecast;
 use crate::{
     casting, combat, continuous::layers, mana, objects::face_down, sba, stack::resolve,
     stack::trigger, turn,
@@ -390,11 +391,14 @@ fn handed_over<L: Layout>(s: &State<L>, passes: u8) -> bool {
         && matches!(s.pending(), Pending::None)
 }
 
-/// Whether `player`'s priority now is a decision: at one of their stops, and in the last end step
-/// in which they can pay to stop a delayed triggered ability, whatever their stops are.
+/// Whether `player`'s priority now is a decision: at one of their stops, and, whatever their stops
+/// are, in the last end step in which they can pay to stop a delayed triggered ability and in their
+/// upkeep while they can activate a forecast ability.
 #[inline]
 fn stops_for<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
-    profile::stops_for(s.profile(), s, player) || cancel_delayed::last_chance(s, t, player)
+    profile::stops_for(s.profile(), s, player)
+        || cancel_delayed::last_chance(s, t, player)
+        || may_forecast(s, t, player)
 }
 
 /// Whether the open decision is priority for a player away from a stop, who passes silently

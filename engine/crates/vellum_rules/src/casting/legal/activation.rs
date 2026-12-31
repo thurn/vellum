@@ -33,6 +33,8 @@ mod choice;
 use choice::some_choice_pays;
 mod elsewhere;
 mod exact_total;
+mod forecast;
+pub(crate) use forecast::can_forecast;
 mod options;
 pub(super) use options::activation_options;
 mod paid_card;

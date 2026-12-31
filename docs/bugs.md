@@ -58,6 +58,13 @@ was not found and fixed in the same session. Newest first.
   generated scenario noticed. Guard: the card definition check refuses a spell
   ability that no cast reaches (`Malformed::UnreachedSpellAbility`).
 
+- The engine passed a player's upkeep without asking, so nobody could use a
+  forecast ability, which works only then, unless they set an upkeep stop by
+  hand, and the AI never did. The smart stops name no upkeep. A player who can
+  activate a forecast ability is now asked in their upkeep. Guard:
+  `a_player_who_can_forecast_is_asked_in_their_upkeep_until_they_have` in
+  `vellum_rules_tests`.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the

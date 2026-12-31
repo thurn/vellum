@@ -63,6 +63,7 @@ pub(super) mod why;
 mod window;
 pub use why::{Action, Failure, why};
 
+pub(crate) use activation::can_forecast;
 pub use activation::pointless;
 use costed::costed_refusal;
 pub use library_top::life_cost_for_mana;

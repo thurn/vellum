@@ -8,6 +8,7 @@ use vellum_kernel::{StepPosition, StepTarget};
 
 use crate::bitboard::Bitboard;
 use crate::card::{CostAction, Measure, Part, Purpose};
+use crate::casting::can_forecast;
 use crate::casting::outlets::asks_to_give;
 use crate::combat;
 use crate::decision::{Candidates, Decision, DecisionKind};
@@ -18,7 +19,7 @@ use crate::observation::Observation;
 use crate::profile::{Profile, StepStops, Stops};
 use crate::replacement::event::EventKind;
 use crate::state::{Pending, State, TurnStep, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use crate::turn::any_attacking;
 use vellum_card::TriggerEvent;
 
@@ -35,6 +36,17 @@ pub fn stops_for<L: Layout>(profile: Profile, s: &State<L>, player: Seat) -> boo
                 && !passes_quiet_main(profile, s, player)
         }
     }
+}
+
+/// Whether `player`'s priority now is in their upkeep while they can activate a forecast ability,
+/// which they can do at no other time (see CR 702.57b). It is a decision even where their stops
+/// pass the upkeep, since passing would draw their card and lose the chance.
+#[inline]
+pub(crate) fn may_forecast<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    t.can(Capability::Forecasts)
+        && s.turn().step() == TurnStep::Upkeep
+        && s.turn().active() == player
+        && can_forecast(s, t, player)
 }
 
 /// Whether `player` passes their postcombat main phase without being asked: their profile
@@ -345,8 +357,10 @@ pub fn next_step_stop<L: Layout>(
     let mut after = after;
     let mut attacking = any_attacking(s);
     // They are asked in the end step for a delayed ability they can still pay to stop.
-    let asked_at_end = t.can(crate::table::Capability::CancelableDelayed)
+    let asked_at_end = t.can(Capability::CancelableDelayed)
         && crate::game::cancel_delayed::ends_with_a_chance(s, t, obs.viewer());
+    // A forecast ability they leave unused in this upkeep stops them in an additional one too.
+    let forecasts = may_forecast(s, t, obs.viewer());
     for (step, target) in s.later_steps(t.format()) {
         let declares = step == TurnStep::BeginningOfCombat
             && active
@@ -363,6 +377,7 @@ pub fn next_step_stop<L: Layout>(
         if declares
             || steps.stops_in(step, active, || attacking)
             || asked_at_end && step == TurnStep::End
+            || forecasts && step == TurnStep::Upkeep
         {
             return NextStop::Step(step, target);
         }
