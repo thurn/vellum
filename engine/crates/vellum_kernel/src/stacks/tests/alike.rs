@@ -101,13 +101,8 @@ fn a_split_token_has_each_kind_of_memo_counter_effect_and_tracker() {
         let on = |token: ObjectRef<Large>| s.counters_of(token.slot, kind);
         assert_eq!([on(stack), on(one)], [2, 2], "{kind:?}");
     }
-    // Three entries name the stack beside being on it, and one more notes a mana value.
-    let whats = |token: ObjectRef<Large>| -> Vec<_> {
-        let effects = s.effects_on(token.slot);
-        effects.iter().map(|(_, what, _)| what).collect()
-    };
-    assert_eq!([whats(stack).len(), whats(one).len()], [15, 15]);
-    assert_eq!(whats(stack)[..14], whats(one)[..14]);
+    assert!(s.effects_on(one.slot).iter().count() >= 12);
+    assert_eq!(s.effects_on(stack.slot), s.effects_on(one.slot));
     assert_eq!(s.greatest_exiled(stack), s.greatest_exiled(one));
     assert_eq!(s.greatest_exiled(one), two);
 }

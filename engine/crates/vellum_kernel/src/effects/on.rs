@@ -75,7 +75,10 @@ impl<L: Layout> PartialEq for EffectsOn<'_, L> {
         if self.store.is_none() && other.store.is_none() {
             return true;
         }
-        self.iter().eq(other.iter())
+        let whats = self
+            .iter()
+            .map(|(card, what, lasts)| (card, what.of_itself(), lasts));
+        whats.eq((other.iter()).map(|(card, what, lasts)| (card, what.of_itself(), lasts)))
     }
 }
 

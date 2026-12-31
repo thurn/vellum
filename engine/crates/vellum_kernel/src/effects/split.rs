@@ -129,6 +129,16 @@ impl<L: Layout> Payload<L> {
         Names::Each { of, renamed }
     }
 
+    /// This payload to compare with one on another object: a note that names the object it is on
+    /// names none, since each of two alike objects noted the same of itself.
+    pub(super) fn of_itself(self) -> Self {
+        if let Payload::TurnFact(TurnFact::GreatestExiled(_, value)) = self {
+            Payload::TurnFact(TurnFact::GreatestExiled(ObjectRef::default(), value))
+        } else {
+            self
+        }
+    }
+
     /// This payload about the tokens `to`, which have just left the stack `from`, if it names each
     /// token of that stack.
     fn of_split(self, from: ObjectRef<L>, to: ObjectRef<L>) -> Option<Self> {

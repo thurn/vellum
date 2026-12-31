@@ -76,7 +76,7 @@ fn untapping_one_source_ends_its_effect_on_the_token_it_named_alone() {
             };
             let at = (options.iter().position(wanted))
                 .or_else(|| options.iter().position(|&option| option == Some(Opt::Pass)))
-                .expect("the banner's ability, its target or a pass");
+                .unwrap_or_else(|| panic!("no banner, target or pass in {d:?}: {options:?}"));
             activated |= matches!(options[at], Some(Opt::Activate { .. }));
             apply(&mut s, &t, &mut x, &mut Replay, Choice::at(at));
         }
