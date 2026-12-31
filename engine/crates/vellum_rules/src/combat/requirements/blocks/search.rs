@@ -227,8 +227,8 @@ pub(super) fn best_block<L: Layout>(
     });
     for (slot, derived, is_extra_blocker, tokens) in vellum_card::OneAtATime(creatures) {
         let o = s.object(slot);
-        // Another defending player's blockers are no company for a creature that can't block
-        // alone and fill no limit of this player's (see CR 802.4b): `declared` holds only
+        // Blockers of a defending player outside this declaration are no company for a creature
+        // that can't block alone and fill no limit of it (see CR 802.4b): `declared` holds only
         // the blockers that count.
         if o.is_blocking() && !board.declared.contains(slot) && !is_extra_blocker {
             continue;

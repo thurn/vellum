@@ -3,7 +3,6 @@
 //!
 //! Implements: none. The combat module declares the rules of blocking.
 
-use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Prompt, Purpose};
 use crate::continuous::{layers, rule_change};
@@ -17,8 +16,8 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::reference::Permanent;
 
 use super::{
-    banding, blocking_player, blocks, can_block, defenders, eligible_blockers, finish_blocks,
-    requirements,
+    banding, block_team, blocking_player, blocks, can_block, defenders, eligible_blockers,
+    finish_blocks, requirements,
 };
 
 /// The declare blockers step's turn-based action begins ([CR 509.1]): "First, the defending player
@@ -34,7 +33,7 @@ pub(crate) fn begin_blockers<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
-    let first = defenders::next_blocking_player(s, t, PlayerSet::NOBODY);
+    let first = defenders::next_blocking_player(s, t, block_team::nobody(s));
     if let Some((_, done)) = first {
         s.ask(Pending::DeclareBlockers {
             blocker: None,

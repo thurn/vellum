@@ -263,6 +263,12 @@ pub(super) fn pay_or_ask<L: Layout>(
     }
 }
 
+/// Whether the blocks `player` declared cost them something.
+pub(super) fn owes<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Result<bool, Full> {
+    Ok(any_in_force(s, t, player)
+        && (!owed(s, t, player)?.is_zero() || attack_parts::blocks::declared_owe(s, t, player)))
+}
+
 #[cold]
 #[inline(never)]
 fn begin_payment<L: Layout>(
@@ -272,8 +278,7 @@ fn begin_payment<L: Layout>(
     player: Seat,
     done: PlayerSet,
 ) -> Result<bool, Full> {
-    let owed = owed(s, t, player)?;
-    if owed.is_zero() && !attack_parts::blocks::declared_owe(s, t, player) {
+    if !owes(s, t, player)? {
         return Ok(true);
     }
     s.settle_question();
@@ -286,7 +291,7 @@ fn begin_payment<L: Layout>(
 
 /// Pays all that the declared blocks cost `player`, or asks how to. Returns whether nothing but
 /// what is paid after the mana is left ([`attack_parts::blocks::pay_then_next`]).
-fn pay_all<L: Layout>(
+pub(super) fn pay_all<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -408,6 +413,10 @@ pub(crate) fn answer<L: Layout>(
     let player = blocking_player(s).expect("a player whose blocks cost mana");
     if yes {
         s.settle_question();
+        if s.shares_turns() {
+            let agreed = done.union(PlayerSet::only(player));
+            return super::block_team::agree(s, t, sink, player, agreed);
+        }
         if pay_all(s, t, sink, player, done)? {
             attack_parts::blocks::pay_then_next(s, t, sink, done)?;
         }
@@ -416,14 +425,18 @@ pub(crate) fn answer<L: Layout>(
     let refused = owed(s, t, player)?;
     let life = u8::try_from(refused.life).unwrap_or(u8::MAX);
     let permanents = attack_parts::blocks::count_owed(s, t, player);
-    super::departed::withdraw_blocks(s, player);
+    let most = (mana_owed(refused.mana).max(life))
+        .max(permanents)
+        .saturating_sub(1);
+    if s.shares_turns() {
+        return super::block_team::declare_again(s, t, sink, player, done, most);
+    }
+    super::departed::withdraw_blocks(s, PlayerSet::only(player));
     layers::refresh(s, t, sink)?;
     s.ask(Pending::DeclareBlockers {
         blocker: None,
         done,
-        most: (mana_owed(refused.mana).max(life))
-            .max(permanents)
-            .saturating_sub(1),
+        most,
     });
     if can_declare_blockers_as(s, t, player) {
         Ok(())

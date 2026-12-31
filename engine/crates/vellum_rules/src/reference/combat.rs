@@ -48,6 +48,7 @@ use vellum_card::Governed;
 use vellum_kernel::Number as _;
 use vellum_kernel::decision::interchangeable;
 
+mod block_paths;
 mod blocking;
 mod brought;
 mod crowded;
@@ -56,7 +57,7 @@ mod parts;
 mod paths;
 mod prices;
 mod requirements;
-use blocking::BlockEnv;
+use blocking::{BlockEnv, RefBlocker, Turn};
 use brought::{Declarations, Declared};
 pub use paths::verify_all_paths;
 use prices::{Place, Price, Prices};
@@ -635,7 +636,11 @@ fn check_block_decision<L: Layout>(
             return Ok(());
         };
         let done_offered = opts.as_slice().contains(&Opt::Done);
-        let done_legal = maximal.iter().any(|ext| ext.iter().all(|&m| m == 0));
+        // The teammates who declare after this player may still add what makes it legal.
+        let adds = |(b, &added): (&RefBlocker<L>, &u8)| b.turn == Turn::Now && added != 0;
+        let done_legal = maximal
+            .iter()
+            .any(|ext| !env.blockers.iter().zip(ext).any(adds));
         check(
             done_offered == done_legal,
             "block Opt::Done disagrees with enumerating reference",
@@ -648,7 +653,7 @@ fn check_block_decision<L: Layout>(
             }
         }
         for (b_idx, blk) in env.blockers.iter().enumerate() {
-            if blk.options.len() <= 1 {
+            if blk.options.len() <= 1 || blk.turn != Turn::Now {
                 continue;
             }
             let should_offer = maximal.iter().any(|ext| ext[b_idx] != 0);

@@ -1,4 +1,5 @@
-//! The enumerating reference's model of one player's declaration of blockers: the attackers
+//! The enumerating reference's model of one declaration of blockers, by a player or by a team whose
+//! players block together (see CR 805.10d): the attackers
 //! with their requirements and their fewest and most blockers, and each blocker's legal
 //! assignments (see [CR 509.1b], see [CR 509.1c]).
 //!
@@ -11,6 +12,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 
 use super::MAX_CREATURES_PER_SIDE;
+use crate::PlayerSet;
 use crate::card::{Keywords, ManaCost, Types};
 use crate::combat;
 use crate::continuous::combat_rules::block_tolls::BlockPrice;
@@ -20,11 +22,28 @@ use crate::continuous::combat_rules::{
     one_blocker_requirements,
 };
 use crate::continuous::rule_change;
+use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, RuleKind, Rules, State};
+use crate::state::{AttackTarget, Pending, RuleKind, Rules, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
 use vellum_kernel::Number as _;
+
+/// The players whose blocks are one declaration with those of `defender`: they or their team (see
+/// CR 805.10d).
+pub(super) fn together<L: Layout>(s: &State<L>, defender: Seat) -> PlayerSet {
+    s.players()
+        .filter(|player| s.takes_turn_with(player, defender))
+}
+
+/// The players who have declared their part.
+fn finished<L: Layout>(s: &State<L>) -> PlayerSet {
+    if let Pending::DeclareBlockers { done, .. } = *s.pending() {
+        done
+    } else {
+        PlayerSet::NOBODY
+    }
+}
 
 const MAX_ENUMERATED: usize = 100_000;
 
@@ -42,8 +61,19 @@ pub(super) struct RefAttacker<L: Layout> {
     already: usize,
 }
 
+/// When in a team's declaration the controller of a creature declares.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Turn {
+    /// They have declared, so the creature blocks nothing more.
+    Over,
+    Now,
+    Later,
+}
+
 pub(super) struct RefBlocker<L: Layout> {
     pub(super) slot: L::Slot,
+    player: Seat,
+    pub(super) turn: Turn,
     already_blocking: bool,
     /// How many other creatures must block for it to.
     others_needed: usize,
@@ -64,6 +94,14 @@ pub(super) struct BlockEnv<L: Layout> {
     pub(super) attackers: Vec<RefAttacker<L>>,
     pub(super) blockers: Vec<RefBlocker<L>>,
     limit: usize,
+    payers: Vec<Payer>,
+    /// What some of the creatures cost beside that.
+    charges: Vec<Charge>,
+}
+
+/// What each creature that one of the players blocks with costs them.
+struct Payer {
+    player: Seat,
     /// The most creatures the player can pay to block with, `usize::MAX` while blocking costs
     /// nothing (see [CR 509.1d]).
     ///
@@ -71,8 +109,37 @@ pub(super) struct BlockEnv<L: Layout> {
     paid_for: usize,
     /// What each creature that blocks costs, whatever it blocks.
     per: ManaCost,
-    /// What some of the creatures cost beside that.
-    charges: Vec<Charge>,
+}
+
+impl Payer {
+    fn of<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Option<Self> {
+        let per = block_cost(s, t, player).ok()?;
+        let paid_for = if !blocking_is_paid_for(s, t, player) {
+            usize::MAX
+        } else if per.is_zero() {
+            // Every creature may block for no mana, and none has to.
+            usize::MAX - 1
+        } else {
+            let (mut most, mut total) = (0, ManaCost::NONE);
+            while most <= MAX_CREATURES_PER_SIDE {
+                total = add_checked(total, per).ok()?;
+                let nothing = crate::bitboard::Bitboard::EMPTY;
+                // A player who refused to pay for blocks another player chose is proposed cheaper ones.
+                if !combat::block_cost::below_refusal(s, total, 0)
+                    || !super::combat_payment(s, t, player, total, ManaCost::NONE, nothing)?
+                {
+                    break;
+                }
+                most += 1;
+            }
+            most
+        };
+        Some(Self {
+            player,
+            paid_for,
+            per,
+        })
+    }
 }
 
 /// A cost that one creature owes if it blocks, or if it blocks some attackers.
@@ -94,18 +161,19 @@ impl<L: Layout> BlockEnv<L> {
     pub(super) fn build(
         s: &State<L>,
         t: &GameTable,
-        defender: crate::ids::Seat,
+        defender: Seat,
         chosen: Option<L::Slot>,
     ) -> Option<Self> {
         // Only the declaring player's blockers and the creatures attacking them count
-        // (see CR 802.4b).
-        let defending = crate::PlayerSet::only(defender);
+        // (see CR 802.4b), or the team's where teams share their turns.
+        let defending = together(s, defender);
+        let finished = finished(s);
         let mut attackers = Vec::new();
         for &slot in s.battlefield() {
             if matches!(
                 s.object(slot).attack_target(),
                 None | Some(AttackTarget::Removed | AttackTarget::RemovedPlaneswalker(_))
-            ) || s.defending_player(slot) != Some(defender)
+            ) || !(s.defending_player(slot)).is_some_and(|player| defending.contains(player))
             {
                 continue;
             }
@@ -142,7 +210,7 @@ impl<L: Layout> BlockEnv<L> {
                     })
                     .collect(),
                 groups: crate::continuous::combat_rules::required_blockers(
-                    s, t, slot, defender, rules,
+                    s, t, slot, defending, rules,
                 )
                 .into_iter()
                 .map(|set| (set, set.any(|b| s.object(b).blocks(slot))))
@@ -156,9 +224,11 @@ impl<L: Layout> BlockEnv<L> {
             return None;
         }
 
-        let limit = combat_rules_for(s, t, defender)
-            .common(t.rules_of(RuleKind::CombatLimit))
-            .iter()
+        let limit = (defending.in_seat_order())
+            .flat_map(|player| {
+                let rules = combat_rules_for(s, t, player);
+                rules.common(t.rules_of(RuleKind::CombatLimit)).iter()
+            })
             .filter_map(|id| {
                 if let Governed::CombatLimit { blockers, .. } = t.rule(id).what {
                     blockers
@@ -168,29 +238,14 @@ impl<L: Layout> BlockEnv<L> {
             })
             .min()
             .unwrap_or(u8::MAX) as usize;
-        let per = block_cost(s, t, defender).ok()?;
-        let paid_for = if !blocking_is_paid_for(s, t, defender) {
-            usize::MAX
-        } else if per.is_zero() {
-            // Every creature may block for no mana, and none has to.
-            usize::MAX - 1
-        } else {
-            let (mut most, mut total) = (0, ManaCost::NONE);
-            while most <= MAX_CREATURES_PER_SIDE {
-                total = add_checked(total, per).ok()?;
-                let nothing = crate::bitboard::Bitboard::EMPTY;
-                // A player who refused to pay for blocks another player chose is proposed cheaper ones.
-                if !combat::block_cost::below_refusal(s, total, 0)
-                    || !super::combat_payment(s, t, defender, total, ManaCost::NONE, nothing)?
-                {
-                    break;
-                }
-                most += 1;
-            }
-            most
-        };
+        let payers = (defending.in_seat_order())
+            .map(|player| Payer::of(s, t, player))
+            .collect::<Option<Vec<_>>>()?;
 
-        let tolls = block_tolls::owed_by(s, t, defender).ok()?;
+        let mut tolls = Vec::new();
+        for player in defending.in_seat_order() {
+            tolls.extend(block_tolls::owed_by(s, t, player).ok()?);
+        }
         let mut charges = Vec::new();
         let mut blockers = Vec::new();
         let mut total_defending_creatures = 0usize;
@@ -249,7 +304,7 @@ impl<L: Layout> BlockEnv<L> {
                 }
             }
             let own = BlockPrice::of_mana(blocking_cost_on(s, t, slot).ok()?);
-            let owes = super::parts::owes_to_block(s, t, defender, slot);
+            let owes = super::parts::owes_to_block(s, t, d.controller, slot);
             let mut pairs = Vec::new();
             for id in combat_rules_on(s, t, slot)
                 .common(t.rules_of(RuleKind::BlocksIfAble))
@@ -307,6 +362,14 @@ impl<L: Layout> BlockEnv<L> {
                 }
                 blockers.push(RefBlocker {
                     slot,
+                    player: d.controller,
+                    turn: if d.controller == defender {
+                        Turn::Now
+                    } else if finished.contains(d.controller) {
+                        Turn::Over
+                    } else {
+                        Turn::Later
+                    },
                     already_blocking,
                     others_needed,
                     needs_greater,
@@ -334,8 +397,7 @@ impl<L: Layout> BlockEnv<L> {
             attackers,
             blockers,
             limit,
-            paid_for,
-            per,
+            payers,
             charges,
         })
     }
@@ -346,19 +408,21 @@ impl<L: Layout> BlockEnv<L> {
     /// While some creature owes a cost of its own, a declaration is legal if it obeys as many
     /// requirements as any that has no other such creature: no requirement makes the player pay for
     /// one more (see CR 509.1c). That compares whole declarations, so they are enumerated with
-    /// nothing declared, and those that keep the blocks of `s` are the answer.
+    /// nothing declared, and those that keep the blocks of `s` are the answer. So are the declarations of a team,
+    /// of which those that add a block by a player who has declared are no answer.
     pub(super) fn maximal(
         &self,
         s: &State<L>,
         t: &GameTable,
-        defender: crate::ids::Seat,
+        defender: Seat,
         must_add_for: Option<L::Slot>,
     ) -> Option<Vec<Vec<u8>>> {
-        if self.charges.is_empty() || self.blockers.iter().all(|b| !b.already_blocking) {
-            return self.enumerate(s, t, defender, must_add_for);
+        let team = self.payers.len() > 1;
+        if !team && (self.charges.is_empty() || self.blockers.iter().all(|b| !b.already_blocking)) {
+            return self.enumerate(s, t, must_add_for);
         }
         let mut start = s.clone();
-        combat::withdraw_blocks(&mut start, defender);
+        combat::withdraw_blocks(&mut start, together(s, defender));
         crate::continuous::layers::refresh(
             &mut start,
             t,
@@ -373,42 +437,59 @@ impl<L: Layout> BlockEnv<L> {
                     .fold(0, |mask, (i, _)| mask | 1 << i)
             })
             .collect();
-        let additions =
-            (whole.enumerate(&start, t, defender, None)?.into_iter()).filter_map(|blocks| {
-                let mut added = Vec::new();
-                for (blocker, have) in self.blockers.iter().zip(&have) {
-                    let at = whole.blockers.iter().position(|b| b.slot == blocker.slot);
-                    let all = at.map_or(0, |at| blocks[at]);
-                    if have & !all != 0 || (must_add_for == Some(blocker.slot) && all == *have) {
-                        return None;
-                    }
-                    added.push(all & !have);
+        let additions = (whole.enumerate(&start, t, None)?.into_iter()).filter_map(|blocks| {
+            let mut added = Vec::new();
+            for (at, (blocker, have)) in self.blockers.iter().zip(&have).enumerate() {
+                // The tokens of a stack are listed side by side.
+                let before = self.blockers[..at].iter();
+                let nth = before.filter(|b| b.slot == blocker.slot).count();
+                let same = (whole.blockers.iter().zip(&blocks))
+                    .filter(|(b, _)| b.slot == blocker.slot)
+                    .nth(nth);
+                let all = same.map_or(0, |(_, &all)| all);
+                if have & !all != 0
+                    || (must_add_for == Some(blocker.slot) && all == *have)
+                    || (blocker.turn == Turn::Over && all != *have)
+                {
+                    return None;
                 }
-                Some(added)
-            });
+                added.push(all & !have);
+            }
+            Some(added)
+        });
         Some(additions.collect())
     }
 
-    /// Whether `defender` can pay the charges marked in `owed` with the creatures marked in `blocking` blocking. `None` if
-    /// that can't be said.
-    fn payable(
+    /// Whether each player can pay the charges marked in `owed` for their own creatures, with the creatures
+    /// marked in `blocking` blocking. `None` if that can't be said.
+    fn payable(&self, s: &State<L>, t: &GameTable, owed: u64, blocking: usize) -> Option<bool> {
+        for payer in &self.payers {
+            if !self.payable_by(s, t, payer, owed, blocking)? {
+                return Some(false);
+            }
+        }
+        Some(true)
+    }
+
+    fn payable_by(
         &self,
         s: &State<L>,
         t: &GameTable,
-        defender: crate::ids::Seat,
+        payer: &Payer,
         owed: u64,
         blocking: usize,
     ) -> Option<bool> {
+        let defender = payer.player;
         let chosen: Vec<L::Slot> = (self.blockers.iter().enumerate())
-            .filter(|&(i, _)| blocking & (1 << i) != 0)
+            .filter(|&(i, b)| blocking & (1 << i) != 0 && b.player == defender)
             .map(|(_, b)| b.slot)
             .collect();
         let mut total = BlockPrice::NONE;
         for _ in &chosen {
-            total = total.plus(BlockPrice::of_mana(self.per)).ok()?;
+            total = total.plus(BlockPrice::of_mana(payer.per)).ok()?;
         }
         for (i, charge) in self.charges.iter().enumerate() {
-            if owed & (1 << i) != 0 {
+            if owed & (1 << i) != 0 && self.blockers[charge.blocker].player == defender {
                 total = total.plus(charge.price).ok()?;
             }
         }
@@ -429,7 +510,6 @@ impl<L: Layout> BlockEnv<L> {
         &self,
         s: &State<L>,
         t: &GameTable,
-        defender: crate::ids::Seat,
         must_add_for: Option<L::Slot>,
     ) -> Option<Vec<Vec<u8>>> {
         let asked: RefCell<BTreeMap<(u64, usize), bool>> = RefCell::default();
@@ -438,7 +518,7 @@ impl<L: Layout> BlockEnv<L> {
             if let Some(&pays) = asked.borrow().get(&(owed, blocking)) {
                 return pays;
             }
-            let pays = self.payable(s, t, defender, owed, blocking);
+            let pays = self.payable(s, t, owed, blocking);
             known.set(known.get() && pays.is_some());
             let pays = pays.unwrap_or(false);
             asked.borrow_mut().insert((owed, blocking), pays);
@@ -556,7 +636,19 @@ impl<L: Layout> BlockEnv<L> {
                 }
             }
         }
-        if total_blockers > self.limit.min(self.paid_for)
+        let unpaid_for = |payer: &Payer| {
+            let theirs = |(i, b): (usize, &RefBlocker<L>)| {
+                blocking & (1 << i) != 0 && b.player == payer.player
+            };
+            self.blockers
+                .iter()
+                .enumerate()
+                .filter(|&b| theirs(b))
+                .count()
+                > payer.paid_for
+        };
+        if total_blockers > self.limit
+            || self.payers.iter().any(unpaid_for)
             || self.lacks_partner(blocking)
             || (total_blockers > 0 && others_needed > total_blockers - 1)
             || max_need.is_some_and(|n| max_power.is_none_or(|m| m <= n))
@@ -571,7 +663,7 @@ impl<L: Layout> BlockEnv<L> {
         }
         // "That player is not required to pay that cost" (see CR 509.1c), so while blocking
         // costs something no requirement counts.
-        let required = self.paid_for == usize::MAX;
+        let required = self.payers.iter().any(|payer| payer.paid_for == usize::MAX);
         let mut obeyed = 0usize;
         for (b, mask) in self.blockers.iter().zip(current) {
             if b.already_blocking || *mask != 0 {

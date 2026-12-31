@@ -101,7 +101,7 @@ fn attacking<L: Layout>(s: &State<L>, player: Seat) -> Vec<L::Slot> {
     (s.battlefield().iter().copied())
         .filter(|&slot| {
             (s.object(slot).attack_target())
-                .is_some_and(|target| defenders::attacks(s, target, player))
+                .is_some_and(|target| defenders::defender_of(s, target) == Some(player))
         })
         .collect()
 }

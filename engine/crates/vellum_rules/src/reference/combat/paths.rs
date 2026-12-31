@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use super::{BlockEnv, check_combat, enumerate_attacks};
+use super::{block_paths, check_combat, enumerate_attacks};
 use crate::card::Types;
 use crate::combat;
 use crate::continuous::combat_rules::{defender_stops, sickness_stops, tax_per_counter_possible};
@@ -18,7 +18,7 @@ use crate::table::GameTable;
 use vellum_kernel::decision::interchangeable;
 
 /// `items` in order.
-fn sorted<T: Ord>(mut items: Vec<T>) -> Vec<T> {
+pub(super) fn sorted<T: Ord>(mut items: Vec<T>) -> Vec<T> {
     vellum_kernel::sorting::sort(&mut items);
     items
 }
@@ -31,7 +31,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
     if let Pending::DeclareAttackers { attacker: None, .. } = *s.pending() {
         verify_attacks(s, t);
     } else if let Pending::DeclareBlockers { blocker: None, .. } = *s.pending() {
-        verify_blocks(s, t);
+        block_paths::verify(s, t);
     } else {
         panic!("verify_all_paths expects DeclareAttackers or DeclareBlockers");
     }
@@ -39,7 +39,7 @@ pub fn verify_all_paths<L: Layout>(s: &State<L>, t: &GameTable) {
 
 /// For each of `slots`, the number of the first of them that is interchangeable with it, counting only
 /// those that are the first of their kind.
-fn class_of<L: Layout>(s: &State<L>, slots: &[L::Slot]) -> Vec<usize> {
+pub(super) fn class_of<L: Layout>(s: &State<L>, slots: &[L::Slot]) -> Vec<usize> {
     let mut classes = Vec::with_capacity(slots.len());
     let mut reps: Vec<L::Slot> = Vec::new();
     for &slot in slots {
@@ -174,107 +174,5 @@ fn verify_attacks<L: Layout>(s: &State<L>, t: &GameTable) {
     assert_eq!(
         reached, expected,
         "reachable attack declarations differ from enumerating reference"
-    );
-}
-
-/// [`verify_all_paths`] of a declaration of blockers.
-fn verify_blocks<L: Layout>(s: &State<L>, t: &GameTable) {
-    let defender = combat::blocking_player(s).expect("defender");
-    let env = BlockEnv::build(s, t, defender, None).expect("board within reference limit");
-    let maximal = (env.maximal(s, t, defender, None)).expect("within enumeration cap");
-    let b_slots: Vec<L::Slot> = env.blockers.iter().map(|b| b.slot).collect();
-    let a_slots: Vec<L::Slot> = env.attackers.iter().map(|a| a.slot).collect();
-    let b_classes = class_of(s, &b_slots);
-    let a_classes = class_of(s, &a_slots);
-
-    let mut expected: BTreeSet<Vec<(usize, usize)>> = BTreeSet::new();
-    for ext in maximal {
-        let mut pairs = Vec::new();
-        for (b_i, &mask) in ext.iter().enumerate() {
-            for (a_i, &a_class) in a_classes.iter().enumerate() {
-                // A forced block may be declared already, and the reference adds to it.
-                if (mask & (1 << a_i)) != 0 || s.object(b_slots[b_i]).blocks(a_slots[a_i]) {
-                    pairs.push((b_classes[b_i], a_class));
-                }
-            }
-        }
-        vellum_kernel::sorting::sort(&mut pairs);
-        expected.insert(pairs);
-    }
-
-    let mut reached: BTreeSet<Vec<(usize, usize)>> = BTreeSet::new();
-    let mut stack: Vec<State<L>> = vec![s.clone()];
-    let mut visited = BTreeSet::new();
-    while let Some(cur) = stack.pop() {
-        check_combat(&cur, t).expect("check_combat failed mid-block");
-        let dec = combat::block_decision(&cur, t, None).expect("block_decision");
-        let Candidates::Options(opts) = dec.candidates else {
-            panic!("expected Options");
-        };
-        assert!(
-            !opts.as_slice().is_empty(),
-            "block decision offered no options (dead end)"
-        );
-        for &opt in opts.as_slice() {
-            if opt == Opt::Done {
-                let mut pairs = Vec::new();
-                for (b_i, &b_slot) in b_slots.iter().enumerate() {
-                    for (a_i, &a_slot) in a_slots.iter().enumerate() {
-                        if cur.object(b_slot).blocks(a_slot) {
-                            pairs.push((b_classes[b_i], a_classes[a_i]));
-                        }
-                    }
-                }
-                vellum_kernel::sorting::sort(&mut pairs);
-                assert!(
-                    expected.contains(&pairs),
-                    "reached illegal or non-maximal block declaration: {pairs:?}, expected one of {expected:?}"
-                );
-                reached.insert(pairs);
-            } else if let Opt::Block(b_slot) = opt {
-                let mut picked = cur.clone();
-                let mut sink = Sink::default();
-                combat::choose_blocker(&mut picked, t, &mut sink, opt).expect("choose blocker");
-                check_combat(&picked, t).expect("check_combat failed at block target");
-                let target_dec = combat::block_decision(&picked, t, Some(b_slot))
-                    .expect("block target decision");
-                let Candidates::Objects(targets) = target_dec.candidates else {
-                    panic!("expected Objects");
-                };
-                assert!(
-                    !targets.is_empty(),
-                    "chosen blocker offered no targets (dead end)"
-                );
-                for &a_slot in picked.battlefield() {
-                    if !targets.contains(a_slot) {
-                        continue;
-                    }
-                    let mut next = picked.clone();
-                    combat::block_attacker(&mut next, t, &mut sink, a_slot)
-                        .expect("block attacker");
-                    // One creature that blocks two attackers is not two that block one
-                    // each: what each blocker blocks, and what blocks each attacker.
-                    let (mut blocks, mut blocked) = (Vec::new(), Vec::new());
-                    for (&bs, &class) in b_slots.iter().zip(&b_classes) {
-                        let of_attackers = a_slots.iter().zip(&a_classes);
-                        let row = of_attackers.filter(|&(&a, _)| next.object(bs).blocks(a));
-                        blocks.push((class, sorted(row.map(|(_, &class)| class).collect())));
-                    }
-                    for (&a, &class) in a_slots.iter().zip(&a_classes) {
-                        let of_blockers = b_slots.iter().zip(&b_classes);
-                        let row = of_blockers.filter(|&(&bs, _)| next.object(bs).blocks(a));
-                        blocked.push((class, sorted(row.map(|(_, &class)| class).collect())));
-                    }
-                    let key = (sorted(blocks), sorted(blocked));
-                    if visited.insert(key) {
-                        stack.push(next);
-                    }
-                }
-            }
-        }
-    }
-    assert_eq!(
-        reached, expected,
-        "reachable block declarations differ from enumerating reference"
     );
 }

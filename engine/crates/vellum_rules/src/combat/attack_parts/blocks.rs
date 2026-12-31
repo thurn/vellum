@@ -4,7 +4,8 @@
 //! blockers, and the question of which pay them.
 //!
 //! The declaration offers no block that leaves the cost unpayable (`requirements::blocks`), and each
-//! defending player pays for their own blockers before the next one declares: creatures to tap before any
+//! defending player pays for their own blockers before the next one declares, or in a team that blocks
+//! together once the last of them has declared ([`block_team`]): creatures to tap before any
 //! mana ([`super::tapped`]), and the rest after it.
 //!
 //! [CR 509.1d]: https://yawgatog.com/resources/magic-rules/#R5091d
@@ -19,9 +20,9 @@ use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost::attacking;
 use crate::combat::block_cost::{self, blockers};
+use crate::combat::block_team;
 use crate::combat::blocks::next_declaration;
 use crate::combat::defenders::{self, declaring};
-use crate::combat::{departed, withdraw_blocks};
 use crate::continuous::combat_rules::block_tolls::BlockPrice;
 use crate::continuous::combat_rules::combat_rules_on;
 use crate::continuous::layers;
@@ -181,9 +182,7 @@ fn ask<L: Layout>(
         });
         return Ok(());
     }
-    withdraw_blocks(s, player);
-    layers::refresh(s, t, sink)?;
-    departed::settle_blocks(s, t, sink, None, done, u8::MAX)
+    block_team::declare_again(s, t, sink, player, done, u8::MAX)
 }
 
 /// The question of [`Pending::PayingPartsToBlock`]: the next permanent that pays, among those that
@@ -247,7 +246,7 @@ pub(crate) fn settle<L: Layout>(
     payer_left: bool,
 ) -> Result<(), Full> {
     if payer_left {
-        return departed::settle_blocks(s, t, sink, None, done, u8::MAX);
+        return block_team::settle_payer_left(s, t, sink, done, true);
     }
     if attacking(s).is_empty() {
         return next_declaration(s, t, sink, done);

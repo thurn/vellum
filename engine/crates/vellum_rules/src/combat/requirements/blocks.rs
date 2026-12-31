@@ -11,10 +11,11 @@ use super::{
     Also, Partners, block_limit, company_to_block, is_blockable, needs_greater_power_to_block,
     unless_also,
 };
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Types};
-use crate::combat::block_cost;
-use crate::combat::defenders::counts_against;
+use crate::combat::defenders::{self, counts_against};
+use crate::combat::{block_cost, block_team};
 use crate::combat::{can_block, has};
 use crate::continuous::combat_rules::{
     blocker_bounds, blocks_only_allows, combat_requirement_count, combat_rules_on,
@@ -22,6 +23,7 @@ use crate::continuous::combat_rules::{
 };
 use crate::continuous::rule_change::groups;
 use crate::engine::collapse;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{RuleKind, Rules, State};
 use crate::table::GameTable;
@@ -33,6 +35,7 @@ mod filtered;
 mod paid;
 mod search;
 mod single;
+mod team;
 use crowds::Crowds;
 use search::best_block;
 use single::SingleAttacker;
@@ -57,13 +60,13 @@ fn blocker_counts<L: Layout>(s: &State<L>, t: &GameTable, attacker: L::Slot) -> 
     (least.max(menace), most)
 }
 
-/// Whether the blocker in `slot` counts when `player`'s blocks are checked: one of their own
+/// Whether the blocker in `slot` counts when the blocks of `players` are checked: one of their own
 /// (see CR 802.4b).
-fn counts_as_blocker<L: Layout>(s: &State<L>, slot: L::Slot, player: crate::ids::Seat) -> bool {
-    s.defending_players().count() == 1 || s.controller(slot) == player
+fn counts_as_blocker<L: Layout>(s: &State<L>, slot: L::Slot, players: PlayerSet) -> bool {
+    s.defending_players().count() == 1 || players.contains(s.controller(slot))
 }
 
-/// The requirements of `player`'s creatures to block one attacker each ([`RuleKind::BlocksIfAble`],
+/// The requirements of the creatures of `players` to block one attacker each ([`RuleKind::BlocksIfAble`],
 /// and [`RuleKind::MustBlockBy`] of the creatures its filter accepts), as (blocker, attacker) pairs, one for each requirement (see [CR 509.1c]): "The defending
 /// player checks each creature they control to see whether it's affected by any requirements
 /// (effects that say a creature must block, or that it must block if some condition is
@@ -74,20 +77,20 @@ fn counts_as_blocker<L: Layout>(s: &State<L>, slot: L::Slot, player: crate::ids:
 fn block_pairs<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    player: crate::ids::Seat,
+    players: PlayerSet,
     attackers: Bitboard<L::Slot>,
 ) -> Vec<BlockPair<L::Slot>> {
     let of_kind = t.rules_of(RuleKind::BlocksIfAble);
     let mut pairs = if of_kind.is_empty() {
         Vec::new()
     } else {
-        pairs_in_force(s, t, player, attackers, of_kind)
+        pairs_in_force(s, t, players, attackers, of_kind)
     };
     if !t.rules_of(RuleKind::MustBlockBy).is_empty() {
         for &attacker in s.battlefield() {
             if attackers.contains(attacker) {
                 let rules = combat_rules_on(s, t, attacker);
-                let required = required_by_filter(s, t, attacker, player, rules);
+                let required = required_by_filter(s, t, attacker, players, rules);
                 pairs.extend(required.into_iter().map(|blocker| (blocker, attacker)));
             }
         }
@@ -101,13 +104,13 @@ fn block_pairs<L: Layout>(
 fn pairs_in_force<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    player: crate::ids::Seat,
+    players: PlayerSet,
     attackers: Bitboard<L::Slot>,
     of_kind: Rules,
 ) -> Vec<BlockPair<L::Slot>> {
     let mut pairs = Vec::new();
     for &blocker in s.battlefield() {
-        if !counts_as_blocker(s, blocker, player) {
+        if !counts_as_blocker(s, blocker, players) {
             continue;
         }
         for id in combat_rules_on(s, t, blocker).common(of_kind).iter() {
@@ -131,7 +134,7 @@ fn pairs_in_force<L: Layout>(
     pairs
 }
 
-/// The creatures of `player` that must block if able, whatever they block
+/// The creatures of `players` that must block if able, whatever they block
 /// ([`RuleKind::BlocksAnyIfAble`]), each with how many requirements say so (see [CR 509.1c]):
 /// "The defending player checks each creature they control to see whether it's affected by any
 /// requirements (effects that say a creature must block, or that it must block if some condition
@@ -141,13 +144,13 @@ fn pairs_in_force<L: Layout>(
 fn must_block_any<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    player: crate::ids::Seat,
+    players: PlayerSet,
 ) -> Vec<(L::Slot, u32)> {
     let of_kind = t.rules_of(RuleKind::BlocksAnyIfAble);
     if of_kind.is_empty() {
         return Vec::new();
     }
-    must_block_in_force(s, t, player, of_kind)
+    must_block_in_force(s, t, players, of_kind)
 }
 
 /// [`must_block_any`] in a game with a requirement to block.
@@ -156,11 +159,11 @@ fn must_block_any<L: Layout>(
 fn must_block_in_force<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    player: crate::ids::Seat,
+    players: PlayerSet,
     of_kind: Rules,
 ) -> Vec<(L::Slot, u32)> {
     (s.battlefield().iter())
-        .filter(|&&slot| counts_as_blocker(s, slot, player))
+        .filter(|&&slot| counts_as_blocker(s, slot, players))
         .filter_map(|&slot| {
             // Those about the creature itself, and one for each group it is in ("Creatures your
             // opponents control block this turn if able").
@@ -184,12 +187,15 @@ fn grouped<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u32 {
 /// The attackers and already declared blockers, which are the same for every proposed pick.
 #[derive(Clone)]
 pub(super) struct BlockBoard<L: Layout> {
-    player: crate::ids::Seat,
+    /// The player who declares now.
+    player: Seat,
+    /// Whose blocks are one declaration: that player, or their team ([`block_team::players`]).
+    players: PlayerSet,
     /// The undeclared creatures that cost mana of their own to block with, which no completion
     /// adds ([`paid`]).
     unpaid: Bitboard<L::Slot>,
     /// The attackers that a creature can block only by paying more than this board does, by blocker
-    /// ([`paid`]).
+    /// ([`paid`]), and every attacker for a creature of a teammate who has declared ([`team`]).
     barred: Vec<(L::Slot, Bitboard<L::Slot>)>,
     /// The creatures that this board pays for, each with the attackers it could not block otherwise. A
     /// stack is listed once for each of its tokens that is paid for: no more of its tokens can
@@ -215,7 +221,9 @@ impl<L: Layout> BlockBoard<L> {
     #[cold]
     #[inline(never)]
     /// The board of `player`'s declaration of blockers, which ignores creatures attacking
-    /// other players and blockers other players control (see CR 802.4b).
+    /// other players and blockers other players control (see CR 802.4b). Teammates who block together
+    /// aren't others: their blocks count as one, and what those who haven't declared could still
+    /// block is part of the board.
     ///
     /// While blocking costs mana, no requirement to block counts (see [CR 509.1c]): "If a
     /// creature can't block unless a player pays a cost, that player is not required to pay
@@ -223,13 +231,15 @@ impl<L: Layout> BlockBoard<L> {
     /// being obeyed."
     ///
     /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
-    pub(super) fn of(s: &State<L>, t: &GameTable, player: crate::ids::Seat) -> Self {
-        let limit = block_limit(s, t, player);
+    pub(super) fn of(s: &State<L>, t: &GameTable, player: Seat) -> Self {
+        let players = block_team::players(s, player);
+        let limit = block_limit(s, t, players);
         let must_block = t.rules_of(RuleKind::MustBlock);
         let must_be_blocked = t.rules_of(RuleKind::MustBeBlocked);
         let exactly_one = one_blocker_requirements(t);
         let crowded = crowd_requirements(t).fold(Rules::NONE, |all, (id, _)| all.with(id));
         let filtered = t.rules_of(RuleKind::RequireBlock);
+        // A cost of every creature that blocks is one for each player.
         let waived = block_cost::in_force(s, t, player);
         let kinds = if waived {
             Rules::NONE
@@ -240,7 +250,8 @@ impl<L: Layout> BlockBoard<L> {
         };
         let mut board = Self {
             player,
-            unpaid: paid::costing(s, t, player),
+            players,
+            unpaid: paid::costing(s, t, players),
             barred: Vec::new(),
             paid: Vec::new(),
             attackers: Bitboard::EMPTY,
@@ -250,7 +261,7 @@ impl<L: Layout> BlockBoard<L> {
             any: if waived {
                 Vec::new()
             } else {
-                must_block_any(s, t, player)
+                must_block_any(s, t, players)
             },
             plain: Bitboard::EMPTY,
             declared: Bitboard::EMPTY,
@@ -259,15 +270,15 @@ impl<L: Layout> BlockBoard<L> {
         };
         for &slot in s.battlefield() {
             let object = s.object(slot);
-            if object.is_blocking() && counts_as_blocker(s, slot, player) {
+            if object.is_blocking() && counts_as_blocker(s, slot, players) {
                 board.declared.insert(slot);
             }
-            if is_blockable(object.attack_target()) && counts_against(s, slot, player) {
+            if is_blockable(object.attack_target()) && counts_against(s, slot, players) {
                 board.attackers.insert(slot);
             }
         }
         if !waived {
-            board.pairs = block_pairs(s, t, player, board.attackers);
+            board.pairs = block_pairs(s, t, players, board.attackers);
         }
         for &slot in s.battlefield() {
             if !board.attackers.contains(slot) {
@@ -290,7 +301,7 @@ impl<L: Layout> BlockBoard<L> {
             let grouped = !rules.common(filtered).is_empty();
             if grouped {
                 let groups =
-                    crate::continuous::combat_rules::required_blockers(s, t, slot, player, rules);
+                    crate::continuous::combat_rules::required_blockers(s, t, slot, players, rules);
                 board
                     .groups
                     .extend(groups.into_iter().map(|set| (slot, set)));
@@ -323,6 +334,9 @@ impl<L: Layout> BlockBoard<L> {
             }
         }
         board.count_declared(s);
+        if players.count() > 1 {
+            board.close(s, defenders::done(s));
+        }
         board
     }
 
@@ -422,7 +436,12 @@ impl<L: Layout> BlockBoard<L> {
                 solve(Some((blocker, attacker)), Some(goal)).is_some_and(|n| n >= goal)
             })
         });
-        (self.can_finish(s, t, goal), kept)
+        let done = if self.players.count() > 1 {
+            self.can_be_completed(s, t, goal)
+        } else {
+            self.can_finish(s, t, goal)
+        };
+        (done, kept)
     }
 
     /// The prospective targets for a chosen blocker that reach its best legal completion.
