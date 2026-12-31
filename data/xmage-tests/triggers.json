@@ -35,9 +35,51 @@
     "hash": "ca67c24118ad",
     "unsupported": "unanswered: DamageDivision"
   },
+  "cards/triggers/BecomesTargetTriggerTest.java::testAngelicCubDoubleTarget": {
+    "hash": "7e13eb5037fd",
+    "scenario": [
+      "Angelic Cub untaps into a flier only once though targeted twice"
+    ]
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testAshenmoorLiege": {
+    "hash": "95002a665dc9",
+    "scenario": [
+      "Ashenmoor Liege makes the opponent who enchants it lose 4 life"
+    ]
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testBattleMammothRepeatAbility": {
+    "hash": "1d000f5aed85",
+    "scenario": [
+      "Battle Mammoth draws again each time Shapers of Nature targets the creature"
+    ]
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testBattleMammothSameTarget": {
+    "hash": "0e0963611c8d",
+    "scenario": [
+      "Battle Mammoth draws once for each of two permanents an opponent targets"
+    ]
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testBattleMammothSeparateTargets": {
+    "hash": "35424795bfb4",
+    "harness": "Vellum orders identical triggers itself, so the ordering answer goes unused"
+  },
   "cards/triggers/BecomesTargetTriggerTest.java::testBothModes": {
     "hash": "3655f130ec14",
     "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testCloudCover": {
+    "hash": "c0e9be20fbc6",
+    "scenario": [
+      "Cloud Cover returns Omega Myr when an opponent's ping targets it"
+    ]
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testCounterAbilitySacrificedSource": {
+    "hash": "4ce5ff0f2311",
+    "harness": "no payment question, because the player has no mana left to pay, so the declining answer goes unused"
+  },
+  "cards/triggers/BecomesTargetTriggerTest.java::testDiffusionSliver": {
+    "hash": "b985ad8b46bc",
+    "harness": "no payment question, because the player has no mana left to pay, so the declining answer goes unused"
   },
   "cards/triggers/BecomesTargetTriggerTest.java::testDormantGomazoa": {
     "hash": "b8abda6ac7c6",
@@ -79,6 +121,10 @@
     "hash": "c21fe2d68cb6",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/triggers/BecomesTargetTriggerTest.java::testUnsettledMarinerFieldOfRuin": {
+    "hash": "8a65517c2854",
+    "harness": "no payment question, because the player has no mana left to pay, so the declining answer goes unused"
+  },
   "cards/triggers/BecomesTargetTriggerTest.java::testVeneratedRotpriest": {
     "hash": "9261890dbbeb",
     "passes": true
@@ -103,6 +149,12 @@
     "hash": "e57b66a1a613",
     "passes": true
   },
+  "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_Filter_NobleStand": {
+    "hash": "0f4f1504ed2f",
+    "scenario": [
+      "Noble Stand gains 2 life once for each creature Palace Guard blocks"
+    ]
+  },
   "cards/triggers/BlocksAllTriggeredAbilityTest.java::test_Filter_PerimeterCaptain": {
     "hash": "41f60d45e436",
     "passes": true
@@ -123,6 +175,18 @@
     "hash": "1abdb330100b",
     "passes": true
   },
+  "cards/triggers/BloodbondMarchTest.java::testCastExtraCardsInGraveyard": {
+    "hash": "4b7a800daf22",
+    "scenario": [
+      "Bloodbond March returns the other copies but leaves Griselbrand's controller's other cards"
+    ]
+  },
+  "cards/triggers/BloodbondMarchTest.java::testCastNoExtraCardsInGraveyard": {
+    "hash": "60c20a94f26b",
+    "scenario": [
+      "Bloodbond March returns both players' copies of the creature spell cast"
+    ]
+  },
   "cards/triggers/BloodbraidElfTest.java::testCascade": {
     "hash": "42a226d4e018",
     "unsupported": "unanswered: CastOffer"
@@ -139,9 +203,21 @@
     "hash": "4433c9e4d2b9",
     "unsupported": "unknown card Zombie Token"
   },
+  "cards/triggers/BorosReckonerTest.java::testDamageAmountLikeDamageDealt": {
+    "hash": "d12b8d9f37a7",
+    "scenario": [
+      "Boros Reckoner deals Phytotitan's combat damage back to its source"
+    ]
+  },
   "cards/triggers/BroodSliverTest.java::testTokenCreatedBySliverController": {
     "hash": "c00ce44e2518",
     "unsupported": "unknown card Sliver Token"
+  },
+  "cards/triggers/BurningEarthTest.java::testBurningEarth": {
+    "hash": "d0c39ab58b4f",
+    "scenario": [
+      "Burning Earth punishes nonbasic lands tapped for Putrefy"
+    ]
   },
   "cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java::test_CastFromGraveyard": {
     "hash": "37648bdd8af6",
@@ -154,6 +230,18 @@
   "cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java::test_Filter_CreatureCards": {
     "hash": "998e5992dca9",
     "unsupported": "unknown card Bat Token"
+  },
+  "cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java::test_OpponentGraveyard_NoTrigger": {
+    "hash": "18655670732a",
+    "scenario": [
+      "Willow Geist ignores cards Bojuka Bog exiles from the opponent's graveyard"
+    ]
+  },
+  "cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java::test_TwoCardsReturnToHand_OneTrigger": {
+    "hash": "d46b92ba2312",
+    "scenario": [
+      "Willow Geist gets one counter when Morbid Plunder returns two cards together"
+    ]
   },
   "cards/triggers/ColorCausedTriggerTest.java::testGhostfire": {
     "hash": "589696e24430",
@@ -183,6 +271,12 @@
     "hash": "9f3413d1846a",
     "passes": true
   },
+  "cards/triggers/DelayedTriggerTest.java::testOtherworldlyJourney2": {
+    "hash": "4bc4e937b61c",
+    "scenario": [
+      "Otherworldly Journey does not return a creature Cloudshift already brought back"
+    ]
+  },
   "cards/triggers/DivineVisitationTest.java::testDivineVisitationDoesNotReplaceNoncreatureTokens": {
     "hash": "c9c52f0a233b",
     "unsupported": "unknown card Treasure Token"
@@ -195,9 +289,21 @@
     "hash": "07925c53b0a5",
     "unsupported": "unknown card Human Token"
   },
+  "cards/triggers/DoctorDoomKingOfLatveriaTest.java::testDoctorDoomKingOfLatveriaLandDiscardTrigger": {
+    "hash": "d8f65d88b1dc",
+    "scenario": [
+      "Doctor Doom drains when Raven's Crime discards a land"
+    ]
+  },
   "cards/triggers/DrawNCardsTest.java::testAdditionalTriggers": {
     "hash": "8d4f5ea3d81c",
     "unsupported": "unmatched_ability: {3}, {T}: Draw two cards"
+  },
+  "cards/triggers/DrawNCardsTest.java::testSnacker": {
+    "hash": "38fbbf0a7131",
+    "scenario": [
+      "Sneaky Snacker returns on the third card drawn in a turn"
+    ]
   },
   "cards/triggers/DrawTriggeredTest.java::DaysUndoingTriggeredDrewEventAreRemovedTest": {
     "hash": "722e7ccffccc",
@@ -239,13 +345,49 @@
     "hash": "0771de4408aa",
     "unsupported": "unanswered: CastOffer"
   },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testDrawCardsAddedCounters": {
+    "hash": "9ff7d45f2c35",
+    "scenario": [
+      "Clever Impersonator copying Soul Warden sees the next creature enter"
+    ]
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testDreadCacodemonConditionFalse": {
+    "hash": "de444261b9fa",
+    "scenario": [
+      "Reanimate putting Dread Cacodemon back does not destroy or tap anything"
+    ]
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testDreadCacodemonConditionTrue": {
+    "hash": "f5a03681dbab",
+    "scenario": [
+      "Dread Cacodemon cast from hand destroys the opposing creatures and taps its own"
+    ]
+  },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testHearthcageGiant": {
     "hash": "945f71ab1aaa",
     "unsupported": "unknown card Elemental Shaman Token"
   },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testNoxiousGhoul1": {
+    "hash": "22ad2916e528",
+    "scenario": [
+      "Noxious Ghoul shrinks every non-Zombie when Zephyr Falcon is in the way"
+    ]
+  },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testNoxiousGhoul2": {
     "hash": "05fb248f36b1",
     "unsupported": "unknown card Whenever"
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testReanimateHarmonicSliver": {
+    "hash": "96ccff5a3e85",
+    "scenario": [
+      "Reanimate returns Harmonic Sliver and it destroys Juggernaut"
+    ]
+  },
+  "cards/triggers/EntersTheBattlefieldTriggerTest.java::testReanimateHarmonicSliverOther": {
+    "hash": "edca238b5880",
+    "scenario": [
+      "Battle Sliver pumps the Harmonic Sliver that destroys Juggernaut"
+    ]
   },
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::testScionOfVituGhaziConditionNotTrue": {
     "hash": "a06feb2ba098",
@@ -258,6 +400,18 @@
   "cards/triggers/EntersTheBattlefieldTriggerTest.java::test_MultiTriggersAndSpellLKI": {
     "hash": "1c829780536b",
     "unsupported": "unknown card Uro, Titan of Nature's Wrath with Escape"
+  },
+  "cards/triggers/ExpendTest.java::test_ActivatedAbility_NoTrigger": {
+    "hash": "b80f254a68ca",
+    "scenario": [
+      "Devkarin Dissident's ability mana does not reach Wandertale Mentor's expend 4"
+    ]
+  },
+  "cards/triggers/ExpendTest.java::test_CaresAboutYouSpendingMana": {
+    "hash": "d49c908be7b3",
+    "scenario": [
+      "Wandertale Mentor gets nothing when Cloaked Siren costs less than 4"
+    ]
   },
   "cards/triggers/ExpendTest.java::test_CastAdventure_Trigger": {
     "hash": "4edadcccae35",
@@ -279,6 +433,12 @@
     "hash": "2140167ec3d5",
     "passes": true
   },
+  "cards/triggers/ExpendTest.java::test_Expend4_XSpell_4_Trigger": {
+    "hash": "d45d11d21bac",
+    "scenario": [
+      "Endless One with X 4 makes Wandertale Mentor expend 4"
+    ]
+  },
   "cards/triggers/ExpendTest.java::test_Expend8_Cast7Drop_NoTrigger": {
     "hash": "9195511edf16",
     "unsupported": "unanswered: ChooseObject"
@@ -291,9 +451,21 @@
     "hash": "d413ff2626e9",
     "unsupported": "unmatched_ability: {T}: Add {U}"
   },
+  "cards/triggers/ExpendTest.java::test_Kick_Trigger": {
+    "hash": "75f5200d8e60",
+    "scenario": [
+      "a kicked Gnarlid Colony spends enough for Wandertale Mentor"
+    ]
+  },
   "cards/triggers/ExpendTest.java::test_OneTriggerEachTurn": {
     "hash": "8bce90d604db",
     "passes": true
+  },
+  "cards/triggers/ExpendTest.java::test_RememberManaSpentBefore_Trigger": {
+    "hash": "b2687e8d4900",
+    "scenario": [
+      "Wandertale Mentor counts mana spent before it was cast toward expending 4"
+    ]
   },
   "cards/triggers/FathomMageTest.java::testDrawCardsAddedCounters": {
     "hash": "e88a184d647d",
@@ -310,6 +482,12 @@
   "cards/triggers/GeistOfSaintTraftTest.java::testTokenwillBeExiled": {
     "hash": "21ceefd66e2a",
     "unsupported": "unknown card Angel Token"
+  },
+  "cards/triggers/GodEternalDiesTriggeredAbilityTest.java::bounceDoesNotTrigger": {
+    "hash": "0dc700f1ca11",
+    "scenario": [
+      "Absorb Identity bouncing God-Eternal Bontu does not put it into the library"
+    ]
   },
   "cards/triggers/GodEternalDiesTriggeredAbilityTest.java::dyingTriggers": {
     "hash": "7d00153027f6",
@@ -351,6 +529,48 @@
     "hash": "f031dc8fd937",
     "unsupported": "unsupported: stack clause"
   },
+  "cards/triggers/JourneyToNowhereTest.java::testTargetGetsExiledAndReturns": {
+    "hash": "2439730ac472",
+    "scenario": [
+      "Disenchant on Journey to Nowhere returns the exiled creature"
+    ]
+  },
+  "cards/triggers/KardurDoomscourgeAndKithkinMourncallerTest.java::testKDRemovedFromCombatViaRegenerateAbility": {
+    "hash": "59c98b9a1668",
+    "scenario": [
+      "a regenerated attacker leaves combat before Kardur's death trigger can see it die"
+    ]
+  },
+  "cards/triggers/KardurDoomscourgeAndKithkinMourncallerTest.java::testKMTrigger": {
+    "hash": "2f9876f74be3",
+    "scenario": [
+      "Kithkin Mourncaller draws when an attacking Elf dies"
+    ]
+  },
+  "cards/triggers/KardurDoomscourgeAndKithkinMourncallerTest.java::testSuccessfulKDTrigger": {
+    "hash": "100311a5f1e8",
+    "scenario": [
+      "Kardur drains when an attacking Elvish Archers dies"
+    ]
+  },
+  "cards/triggers/KarmicJusticeTest.java::testFirstTriggeredAbility": {
+    "hash": "6e1f5aef17a6",
+    "scenario": [
+      "Karmic Justice destroys a permanent after Naturalize destroys it"
+    ]
+  },
+  "cards/triggers/KarmicJusticeTest.java::testMultiplePermanentsDestroyedTriggeredAbility": {
+    "hash": "2d13b7857c37",
+    "scenario": [
+      "Karmic Justice triggers for each permanent Planar Cleansing destroys with it"
+    ]
+  },
+  "cards/triggers/MasterOfCrueltiesTest.java::testMasterWasAleshaAnimated": {
+    "hash": "3a8b612cbf74",
+    "scenario": [
+      "Alesha returning Master of Cruelties attacking does not set the player's life to 1"
+    ]
+  },
   "cards/triggers/MelekIzzetParagonTest.java::testCopyZenith": {
     "hash": "0e124c60e5d6",
     "unsupported": "unanswered: Target"
@@ -366,6 +586,34 @@
   "cards/triggers/OblivionRingTest.java::testFirstTriggeredAbility": {
     "hash": "ff6bf46b0d47",
     "passes": true
+  },
+  "cards/triggers/OblivionRingTest.java::testReturningHangarbackWalker": {
+    "hash": "764c2703450e",
+    "scenario": [
+      "Oblivion Ring destroyed returns Hangarback Walker without its counters"
+    ]
+  },
+  "cards/triggers/OblivionRingTest.java::testSecondTriggeredAbility": {
+    "hash": "09d2437562bd",
+    "scenario": [
+      "Naturalize on Oblivion Ring returns the exiled Craw Wurm"
+    ]
+  },
+  "cards/triggers/OblivionRingTest.java::testWithOblivionRingExile": {
+    "hash": "3ec9b38c4cd2",
+    "scenario": [
+      "Revoke Existence exiling Oblivion Ring returns the exiled Craw Wurm"
+    ]
+  },
+  "cards/triggers/ObstinateBalothTest.java::TestLifeGainIfForcedToDiscard": {
+    "hash": "fb8bc4d64681",
+    "scenario": [
+      "Obstinate Baloth enters and gains life when Raven's Crime discards it"
+    ]
+  },
+  "cards/triggers/ObstinateBalothTest.java::TestWithSmallpox": {
+    "hash": "e249cd68487b",
+    "harness": "only one object could be chosen, so Vellum does not ask and the answer goes unused"
   },
   "cards/triggers/OneOrMoreCardsGoToGraveyardTest.java::TestCrawlingSensation": {
     "hash": "91bbebc565f7",
@@ -415,6 +663,18 @@
     "hash": "4aaf91189df8",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/triggers/ReturnToBattlefieldEffectsTest.java::testNotReturnAttachedToBattlefieldAfterZoneChange": {
+    "hash": "e224a55591a1",
+    "scenario": [
+      "Resurrection Orb does not return a creature that left the graveyard first"
+    ]
+  },
+  "cards/triggers/ReturnToBattlefieldEffectsTest.java::testReturnAttachedToBattlefield": {
+    "hash": "048cd9974413",
+    "scenario": [
+      "Resurrection Orb returns the creature it equipped when Carrion Feeder eats it"
+    ]
+  },
   "cards/triggers/ReturnToBattlefieldEffectsTest.java::testSaffiEriksdotter": {
     "hash": "68ecb853731d",
     "unsupported": "unmatched_ability: Sacrifice {this}: When target creature"
@@ -463,6 +723,18 @@
     "hash": "6865f13f95c7",
     "unsupported": "unsupported: call checkStackObject, copy mark, lambda"
   },
+  "cards/triggers/SacredGroundTest.java::testSpellDestroyLandReturnsToBattlefield": {
+    "hash": "0ca3931dd994",
+    "scenario": [
+      "Sacred Ground returns a land that Molten Rain destroyed"
+    ]
+  },
+  "cards/triggers/SacredGroundTest.java::testSpellSacrificeLandReturnsToBattlefield": {
+    "hash": "4b333f117e16",
+    "scenario": [
+      "Sacred Ground returns a land sacrificed to Smallpox"
+    ]
+  },
   "cards/triggers/SacredGroundTest.java::testTriggeredAbilityReturnedToBattlefield": {
     "hash": "973edeb62115",
     "unsupported": "unanswered: which way to cast Faultgrinder"
@@ -483,9 +755,21 @@
     "hash": "dca8b0b194bc",
     "unsupported": "unsupported: call assertDamageReceived"
   },
+  "cards/triggers/ShuffleTriggeredTest.java::testWidespreadPanicDoesNotTriggerIfOpponentShufflesPlayersLibrary": {
+    "hash": "aa6011ce1569",
+    "scenario": [
+      "Widespread Panic ignores a shuffle of the opponent's library by Knowledge Exploitation"
+    ]
+  },
   "cards/triggers/ShuffleTriggeredTest.java::testWidespreadPanicDoesTrigger": {
     "hash": "8269ec250645",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/SilkwrapTest.java::testHangarback": {
+    "hash": "15c0de847be9",
+    "scenario": [
+      "Silkwrap exiles Hangarback Walker without it dying"
+    ]
   },
   "cards/triggers/SoulWardenTest.java::testDisabledEffectOnChangeZone": {
     "hash": "d67d4eaac140",
@@ -506,6 +790,12 @@
   "cards/triggers/SpellCastTriggerTest.java::testMonasteryMentor": {
     "hash": "5bd6d9e6d854",
     "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/SpellCastTriggerTest.java::testSunscorchRegent": {
+    "hash": "80b0d4b38912",
+    "scenario": [
+      "Sunscorch Regent grows when the opponent casts Lightning Bolt"
+    ]
   },
   "cards/triggers/SpellskiteTest.java::testAfterChangeOfController": {
     "hash": "5a8feafb0274",
@@ -539,6 +829,12 @@
     "hash": "ba5d35e69783",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/triggers/SpellskiteTest.java::testWildDefiance": {
+    "hash": "1d8360c9dc13",
+    "scenario": [
+      "Wild Defiance pumps Spellskite when it takes Flame Slash's target"
+    ]
+  },
   "cards/triggers/StateBaseTriggeredAbilityTest.java::test_GraspOfFate_DelayedTriggerMustResolveImmediately": {
     "hash": "a7972d6fc3b2",
     "unsupported": "unsupported: ignored by XMage, custom card, check of another player's permanents"
@@ -567,9 +863,45 @@
     "hash": "7d76a921e98f",
     "passes": true
   },
+  "cards/triggers/TriggersOnlyOnceTest.java::testTriggersOnlyOnce": {
+    "hash": "f9f51ca6309f",
+    "scenario": [
+      "The Sixth Doctor's once-each-turn copy triggers once for two Navigator's Compasses"
+    ]
+  },
+  "cards/triggers/TuvasaTheSunlitTest.java::testWithStriveSpell": {
+    "hash": "a6b838a8df6f",
+    "scenario": [
+      "Tuvasa draws once though Ajani's Welcome and Burgeoning are enchantments"
+    ]
+  },
+  "cards/triggers/UlamogTheInfiniteGyreTest.java::testControlledByOtherPlayer": {
+    "hash": "78c8ebc2b5d4",
+    "scenario": [
+      "Kozilek under Control Magic dies and shuffles its owner's graveyard"
+    ]
+  },
+  "cards/triggers/UlamogTheInfiniteGyreTest.java::testDisabledEffectOnChangeZone": {
+    "hash": "e493ecdc55dd",
+    "scenario": [
+      "countering Ulamog still shuffles nothing back since it never reached the battlefield"
+    ]
+  },
+  "cards/triggers/UlamogTheInfiniteGyreTest.java::testFaceDownToGraveyard": {
+    "hash": "965760c18ca7",
+    "scenario": [
+      "a face down Kozilek under Ixidron has no shuffle ability when it dies"
+    ]
+  },
   "cards/triggers/WoodlandChampionTest.java::test_TriggerOnTwoTokens": {
     "hash": "e3887218f587",
     "unsupported": "unknown card Squirrel Token"
+  },
+  "cards/triggers/WorldgorgerDragonTest.java::testDisabledEffectOnChangeZone": {
+    "hash": "3f196ff203cf",
+    "scenario": [
+      "Worldgorger Dragon destroyed by Terror returns what it exiled with Gerrard's Battle Cry"
+    ]
   },
   "cards/triggers/WorldgorgerDragonTest.java::testWithAnimateDead": {
     "hash": "97a63babe060",
@@ -587,9 +919,27 @@
     "hash": "a7454772c59a",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/triggers/ZadaHedronGrinderTest.java::testWithStriveSpell": {
+    "hash": "f951f903b763",
+    "scenario": [
+      "Rouse the Mob with strive is copied by Zada for each other creature"
+    ]
+  },
   "cards/triggers/ZurTheEnchanterTest.java::testAuraToBattlefieldDoesNotTarget": {
     "hash": "26b468c480b6",
     "unsupported": "unanswered: YesNo"
+  },
+  "cards/triggers/damage/ChandrasPhoenixTest.java::testReturnByInstantSpell": {
+    "hash": "2c6288a4a662",
+    "scenario": [
+      "Lightning Bolt to the face returns Chandra's Phoenix"
+    ]
+  },
+  "cards/triggers/damage/ChandrasPhoenixTest.java::testReturnByPlaneswalkerDamage": {
+    "hash": "b6d3af0421f1",
+    "scenario": [
+      "Chandra Nalaar's damage returns Chandra's Phoenix"
+    ]
   },
   "cards/triggers/damage/DamageMultiLifelinkTriggerTest.java::testCreatureDamageTargetAndSelf": {
     "hash": "33b94391dd0d",
@@ -655,6 +1005,10 @@
     "hash": "2e86248349ec",
     "passes": true
   },
+  "cards/triggers/damage/DealsCombatDamageTriggerTest.java::triggerTwoSourcesDealDamage": {
+    "hash": "cf6d4464f559",
+    "harness": "Vellum orders the identical triggers and takes the last sacrifice itself, so those answers go unused"
+  },
   "cards/triggers/damage/DestroyPlaneswalkerWhenDamagedTest.java::nullFilterTest": {
     "hash": "3233d5438dce",
     "unsupported": "unsupported: custom card"
@@ -671,13 +1025,33 @@
     "hash": "6ec8d750f8fe",
     "unsupported": "unsupported: unresolved value"
   },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testBasicFelixFunctionality": {
+    "hash": "25a330401d28",
+    "harness": "Vellum orders identical triggers itself, so the ordering answer goes unused"
+  },
   "cards/triggers/damage/FelixFiveBootsTest.java::testBatchEvent": {
     "hash": "812d48485432",
     "unsupported": "unknown card Blood Token"
   },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testDoubleTriggerDeadAttacker": {
+    "hash": "f3a1c0632bf3",
+    "harness": "Vellum picks which blockers take lethal damage instead of an exact amount, and orders the identical triggers itself"
+  },
   "cards/triggers/damage/FelixFiveBootsTest.java::testNoBonusTriggerForEnemy": {
     "hash": "b1c3e92413a6",
     "passes": true
+  },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testNoTriggerOnNonCombatDamage": {
+    "hash": "2f6f0ab1c657",
+    "scenario": [
+      "Nettle Drone's noncombat damage does not trigger Felix a second time"
+    ]
+  },
+  "cards/triggers/damage/FelixFiveBootsTest.java::testSelectRightPartOfBatch": {
+    "hash": "127d012ba0f3",
+    "scenario": [
+      "Felix doubles only the combat damage triggers of damage to a player"
+    ]
   },
   "cards/triggers/damage/GravebladeMarauderTest.java::testTwoAttackers": {
     "hash": "62403e04d6da",
@@ -690,6 +1064,12 @@
   "cards/triggers/damage/HixusPrisonWardenTest.java::testCreatureIsExiledAndDoesReturn": {
     "hash": "2f3fc34d28d7",
     "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/triggers/damage/HuntersInsightTest.java::testDrawingCards": {
+    "hash": "909292f45789",
+    "scenario": [
+      "Hunter's Insight draws for the combat damage Stampeding Rhino deals"
+    ]
   },
   "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage1Opp1Point": {
     "hash": "86ffd7f1359e",
@@ -707,6 +1087,11 @@
     "hash": "53dfc98a226e",
     "passes": true
   },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage2Opp1Point1Opp2Points": {
+    "hash": "912650ca9088",
+    "disputed": "expects no counter though one opponent lost exactly 1 life in the same combat damage that cost another 2, so one or more opponents did each lose exactly 1",
+    "cr": "603.2"
+  },
   "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damage2Opp2Points": {
     "hash": "9993d3b8aac1",
     "passes": true
@@ -714,6 +1099,40 @@
   "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::damageController1Point": {
     "hash": "efb1f36af158",
     "passes": true
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::loseLife1Opp1Point": {
+    "hash": "b7c2d1f684d6",
+    "scenario": [
+      "Ob Nixilis triggers when Acolyte of Xathrid makes an opponent lose 1 life"
+    ]
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::loseLife1Opp2Point": {
+    "hash": "988033506fcd",
+    "scenario": [
+      "Ob Nixilis ignores Blood Pact's loss of 2 life"
+    ]
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::loseLifeAll1Point": {
+    "hash": "c3655c88bb5d",
+    "scenario": [
+      "Ob Nixilis triggers when Orzhov Guildmage makes each opponent lose 1 life"
+    ]
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::loseLifeAll2Point": {
+    "hash": "92ff320ba080",
+    "scenario": [
+      "Ob Nixilis ignores Crushing Disappointment's loss of 2 life"
+    ]
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::payLife1Opp1Point": {
+    "hash": "6d7c40f31a42",
+    "harness": "Vellum's filler library holds no Mountain for the search to find, so that target goes unused"
+  },
+  "cards/triggers/damage/ObNixilisCaptiveKingpinTest.java::payLife1Opp2Point": {
+    "hash": "92d96e5ae55f",
+    "scenario": [
+      "Ob Nixilis ignores a payment of 2 life for Book of Rass"
+    ]
   },
   "cards/triggers/damage/OsseousSticktwisterTest.java::testDamage": {
     "hash": "10972d8b97c0",
@@ -734,6 +1153,12 @@
   "cards/triggers/damage/OsseousSticktwisterTest.java::testSacrifice": {
     "hash": "76adb36c0363",
     "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/triggers/damage/SeraphAndSengirVampireTest.java::testBothDieButTriggersStillFire": {
+    "hash": "e9c111b396e4",
+    "scenario": [
+      "Seraph and Sengir Vampire die together and Sengir gets no counter in time"
+    ]
   },
   "cards/triggers/damage/SpitemareTest.java::combatDamageTargetCreature": {
     "hash": "a053a67a6ff0",
@@ -771,6 +1196,12 @@
     "hash": "7e0883df652b",
     "unsupported": "unsupported: unresolved value"
   },
+  "cards/triggers/delayed/GlimpseOfNatureTest.java::testCardsAreDrawnFromCreatureCasting": {
+    "hash": "c28e93ea79ff",
+    "scenario": [
+      "Glimpse of Nature draws for each creature spell its caster casts"
+    ]
+  },
   "cards/triggers/delayed/MeriekeRiBeritTest.java::testCreatureWasDestroyed": {
     "hash": "4a38ab5d4205",
     "passes": true
@@ -795,6 +1226,18 @@
     "hash": "0f04d14a67a9",
     "unsupported": "unanswered: Mode"
   },
+  "cards/triggers/delayed/ReturnToHandTest.java::testExilesCreatureAtEndStep": {
+    "hash": "e6486d7540e3",
+    "scenario": [
+      "Honor Guard stays while Undiscovered Paradise returns to hand"
+    ]
+  },
+  "cards/triggers/dies/AngelicDestinyTest.java::testDisabledEffectOnChangeZone": {
+    "hash": "c32f76705326",
+    "scenario": [
+      "Angelic Destiny returns when the enchanted Champion of the Parish dies"
+    ]
+  },
   "cards/triggers/dies/AshenRiderTest.java::cartelAristrocraftInteractionOpponentDoesNotPayLife": {
     "hash": "a4ce78bfdbea",
     "unsupported": "unsupported: copy mark"
@@ -807,21 +1250,73 @@
     "hash": "9bd72c54f598",
     "unsupported": "unanswered: ChooseObject"
   },
+  "cards/triggers/dies/BloodArtistTest.java::testDisabledEffectOnChangeZone": {
+    "hash": "ae801b73f202",
+    "harness": "Vellum orders identical triggers itself, so the ordering answer goes unused"
+  },
+  "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters": {
+    "hash": "649d1f4d244f",
+    "scenario": [
+      "Blood Artist drains for both creatures that die to Bone Splinters"
+    ]
+  },
+  "cards/triggers/dies/BloodArtistTest.java::testWithBoneSplinters3": {
+    "hash": "d3aeda322c73",
+    "scenario": [
+      "Blood Artist drains for itself dying to Terror after Bone Splinters"
+    ]
+  },
   "cards/triggers/dies/BloodCultistTest.java::testDiedByDirectDamageAfterCombatDamage": {
     "hash": "73566947466e",
     "passes": true
+  },
+  "cards/triggers/dies/BloodCultistTest.java::testDiedByTwoDirectDamage": {
+    "hash": "e29c0c873f19",
+    "scenario": [
+      "Blood Cultist gets a counter when its damage and Lightning Bolt kill a creature"
+    ]
   },
   "cards/triggers/dies/BloodCultistTest.java::testDiedFromCombatAfterDirectDamageDamage": {
     "hash": "72ec1100cd98",
     "passes": true
   },
+  "cards/triggers/dies/BloodCultistTest.java::testDiedFromCombatDamage": {
+    "hash": "4e1cddc05b19",
+    "scenario": [
+      "Blood Cultist gets counters when Indulgent Aristocrat's trade kills the creature it damaged"
+    ]
+  },
   "cards/triggers/dies/BloodCultistTest.java::testDiedFromDirectDamage": {
     "hash": "0f757430bcb9",
     "passes": true
   },
+  "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiled": {
+    "hash": "c6d022f63b1f",
+    "scenario": [
+      "Brain Maggot exiles a card from the opponent's hand"
+    ]
+  },
+  "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiledAndReturn": {
+    "hash": "5c3b29fdecad",
+    "scenario": [
+      "Brain Maggot's card comes back when Lightning Bolt kills it"
+    ]
+  },
+  "cards/triggers/dies/ChildOfAlaraTest.java::testChildOfAlaraOblivionRingInteraction": {
+    "hash": "5352e23cb11f",
+    "scenario": [
+      "Child of Alara's death destroys Oblivion Ring along with the other nonland permanents"
+    ]
+  },
   "cards/triggers/dies/ChronozoaTest.java::testTriggerOtherCreature": {
     "hash": "da4a05cf45a7",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/triggers/dies/ElendaTheDuskRoseTest.java::testAddCounter": {
+    "hash": "8ce32e0e94d1",
+    "scenario": [
+      "Elenda gets a counter when Lightning Bolt kills another creature"
+    ]
   },
   "cards/triggers/dies/ElendaTheDuskRoseTest.java::testCreateVampireTokens": {
     "hash": "eb99cfabbd87",
@@ -847,6 +1342,12 @@
     "hash": "beaa33b4bc0d",
     "passes": true
   },
+  "cards/triggers/dies/GainedDiesTriggersTest.java::testInfernalScarring": {
+    "hash": "3f7deb24da23",
+    "scenario": [
+      "Infernal Scarring draws a card when the enchanted creature dies"
+    ]
+  },
   "cards/triggers/dies/GenjuOfTheSpiresTest.java::testGenjuReturnsToHand": {
     "hash": "f35d37ed0e93",
     "unsupported": "unsupported: stack clause"
@@ -855,13 +1356,59 @@
     "hash": "183cee4271ca",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/triggers/dies/JinxedRingTest.java::testShatterstorm": {
+    "hash": "94dcfabfbdac",
+    "scenario": [
+      "Jinxed Ring hurts its controller for each artifact Shatterstorm destroys"
+    ]
+  },
+  "cards/triggers/dies/JinxedRingTest.java::testShatterstormControlledByOpponent": {
+    "hash": "566486fed383",
+    "scenario": [
+      "Jinxed Ring taken with Legerdemain hurts its owner's opponent for Shatterstorm"
+    ]
+  },
+  "cards/triggers/dies/KravenTheHunterTest.java::testKraven": {
+    "hash": "167b8e9d9c84",
+    "scenario": [
+      "Kraven takes counters when Fell destroys an opposing creature"
+    ]
+  },
+  "cards/triggers/dies/MoonshadowTest.java::testTriggerFromAllZones": {
+    "hash": "bcfb2d21058d",
+    "scenario": [
+      "Moonshadow gets counters for permanent cards put into its controller's graveyard from anywhere"
+    ]
+  },
   "cards/triggers/dies/MurderousRiderTest.java::testAlreadyMoved": {
     "hash": "b7086a59b625",
     "unsupported": "unanswered: TriggerOrder"
   },
+  "cards/triggers/dies/MurderousRiderTest.java::testStandard": {
+    "hash": "f72e11864aa5",
+    "scenario": [
+      "Murderous Rider goes to the bottom of the library when it dies"
+    ]
+  },
+  "cards/triggers/dies/OmnathLocusOfRageTest.java::testDiesTriggeredAbility": {
+    "hash": "efa8adbbf2d0",
+    "harness": "only one object could be chosen, so Vellum does not ask and the answer goes unused"
+  },
+  "cards/triggers/dies/OmnathLocusOfRageTest.java::testDiesTriggeredAbilityOnlyIfPresent": {
+    "hash": "c5406f24f7d7",
+    "scenario": [
+      "Omnath deals damage when Omnath and another Elemental die"
+    ]
+  },
   "cards/triggers/dies/OmnathLocusOfRageTest.java::testDiesTriggeredAbilityProtection": {
     "hash": "c64fa57ea306",
     "unsupported": "unsupported: local variable, call Assert.assertTrue"
+  },
+  "cards/triggers/dies/PutIntoGraveTest.java::testDiesTriggeredAbility": {
+    "hash": "783c219c4502",
+    "scenario": [
+      "Chromatic Star draws when Nature's Claim destroys it"
+    ]
   },
   "cards/triggers/dies/ReefWormTest.java::testDiesTriggeredAbility": {
     "hash": "3a60d0812e7f",
@@ -895,6 +1442,12 @@
     "hash": "01a040f259ad",
     "unsupported": "unanswered: YesNo"
   },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_DiesTrigger_ResponseOfSacrifice": {
+    "hash": "19c9e9d24c76",
+    "scenario": [
+      "Footlight Fiend deals damage when sacrificed to Phyrexian Vault"
+    ]
+  },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_IndustrialAdvancement": {
     "hash": "5aee1f5454d2",
     "unsupported": "unanswered: YesNo"
@@ -907,13 +1460,37 @@
     "hash": "455f198dac0f",
     "unsupported": "unsupported: custom card"
   },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SingleEvent_SavraQueenOfTheGolgari_SacrificeAnother": {
+    "hash": "9ddfd0822329",
+    "scenario": [
+      "Savra gains life when sacrificing a black and green creature effect applies"
+    ]
+  },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SingleEvent_SavraQueenOfTheGolgari_SacrificeItself": {
     "hash": "002103e78a8a",
     "unsupported": "unanswered: TriggerOrder"
   },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam": {
+    "hash": "09af092203e4",
+    "scenario": [
+      "Sage of Lat-Nam sacrificing Su-Chi adds mana that casts Anvilwrought Raptor"
+    ]
+  },
   "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_10OtherTriggers": {
     "hash": "0b7b2e475d2a",
     "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_BlinkBefore": {
+    "hash": "185f0795d19e",
+    "scenario": [
+      "Su-Chi blinked by Ephemerate and then sacrificed adds mana once"
+    ]
+  },
+  "cards/triggers/dies/SacrificeDiesTriggerTest.java::test_SuChi_SageOfLatNam_FlameSlash_SacInResponse": {
+    "hash": "a5a45f98fb55",
+    "scenario": [
+      "sacrificing Su-Chi in response to Flame Slash still adds mana"
+    ]
   },
   "cards/triggers/dies/SeerOfStolenSightTest.java::test_MultipleDies": {
     "hash": "c244294a53aa",
@@ -947,6 +1524,20 @@
     "hash": "3cc3533f15de",
     "passes": true
   },
+  "cards/triggers/dies/ShowstopperTest.java::test_OneTrigger": {
+    "hash": "df96f5f7b562",
+    "scenario": [
+      "Showstopper's granted death trigger deals damage when the creature dies"
+    ]
+  },
+  "cards/triggers/dies/ShowstopperTest.java::test_TwoTriggers": {
+    "hash": "baa75a325c95",
+    "harness": "Vellum orders identical triggers itself, so the ordering answer goes unused"
+  },
+  "cards/triggers/dies/ShowstopperTest.java::test_TwoTriggersAndCopies": {
+    "hash": "bc19baec1d44",
+    "harness": "Vellum orders identical triggers itself, so the ordering answer goes unused"
+  },
   "cards/triggers/dies/SidisiBroodTyrantTest.java::testDiesTriggeredAbility": {
     "hash": "2cf6f79e1cc0",
     "unsupported": "unknown card Whenever {this} enters"
@@ -963,9 +1554,27 @@
     "hash": "bea6108cc6da",
     "passes": true
   },
+  "cards/triggers/dies/StoneHavenOutfitterTest.java::testEquipped": {
+    "hash": "8718be5dd160",
+    "scenario": [
+      "Stone Haven Outfitter pumps an equipped creature"
+    ]
+  },
+  "cards/triggers/dies/StoneHavenOutfitterTest.java::testEquippedDied": {
+    "hash": "20522c258e8f",
+    "scenario": [
+      "Stone Haven Outfitter draws when its equipped creature dies"
+    ]
+  },
   "cards/triggers/dies/SunderingTitanTest.java::testComesIntoTriggeredAbility": {
     "hash": "b7fe95c80903",
     "passes": true
+  },
+  "cards/triggers/dies/SupernaturalStaminaTest.java::testChanneler": {
+    "hash": "58339e38d07f",
+    "scenario": [
+      "Supernatural Stamina returns Channeler Initiate with its enters counters"
+    ]
   },
   "cards/triggers/dies/ThragtuskTest.java::testPhyrexianMetamorph": {
     "hash": "1e04eb6e0e42",
@@ -974,6 +1583,12 @@
   "cards/triggers/dies/ThragtuskTest.java::testPhyrexianMetamorphTurnToFrog": {
     "hash": "3c1b37b2b2db",
     "unsupported": "unanswered: Mode"
+  },
+  "cards/triggers/dies/TidehollowScullerTest.java::test_CastOneCardFromHandWillBeExiled": {
+    "hash": "ee14db19f6fd",
+    "scenario": [
+      "Tidehollow Sculler's exiled card returns when Lightning Bolt kills it"
+    ]
   },
   "cards/triggers/dies/TidehollowScullerTest.java::test_CastTwoCardFromHandWillBeExiled": {
     "hash": "2f0d11d1cd8a",
@@ -1003,6 +1618,12 @@
     "hash": "a5bb2f65fbfb",
     "unsupported": "permanent_count with no card"
   },
+  "cards/triggers/dies/VengefulTownsfolkTest.java::testReplacedDieEvent_Single": {
+    "hash": "741d3a03aef9",
+    "scenario": [
+      "a death replaced for Vengeful Townsfolk triggers only for creatures that died"
+    ]
+  },
   "cards/triggers/dies/VengefulTownsfolkTest.java::testTwoSeparateDestroy": {
     "hash": "512c5b884c2c",
     "unsupported": "permanent_count with no card"
@@ -1027,6 +1648,11 @@
     "hash": "83578ea8bc47",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/triggers/events/SearchShuffleTest.java::testEvent": {
+    "hash": "3241d49c110e",
+    "disputed": "expects Cosi's Trickster to trigger on its controller's own shuffle, but it watches only opponents' libraries",
+    "cr": "603.2"
+  },
   "cards/triggers/events/UnequipEventTest.java::testGraftedExoskeletonAndBeastWithinEvent": {
     "hash": "9c8742cedb77",
     "unsupported": "unknown card Beast Token"
@@ -1038,6 +1664,17 @@
   "cards/triggers/state/PhyrexianDevourerTest.java::testBoostChecked": {
     "hash": "4a9712715063",
     "passes": true
+  },
+  "cards/triggers/state/SynodCenturionTest.java::testAlone": {
+    "hash": "acbc55c102bd",
+    "scenario": [
+      "Synod Centurion is sacrificed once its controller controls no other artifact"
+    ]
+  },
+  "cards/triggers/state/SynodCenturionTest.java::testWithFlicker": {
+    "hash": "d65e5e54bd2b",
+    "failing": "a state trigger does not see a state that holds only during a resolution, so Synod Centurion survives Cloudshift on its only other artifact",
+    "bug": true
   },
   "cards/triggers/step/EndStepTriggerTest.java::testSacrificeChildOfAlara": {
     "hash": "085b7a2da57e",
