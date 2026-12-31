@@ -55,6 +55,7 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(GAZE),
                 Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
                 ME.attacks_with(Prop::Vanilla),
                 ME.done_attacking(),
                 ME.targets(Prop::Flier),
@@ -71,6 +72,7 @@ pub mod scenarios {
             .actions(&[
                 ME.casts(GAZE),
                 Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
                 ME.attacks_with(Prop::Vanilla),
                 ME.done_attacking(),
                 ME.targets(Prop::Flier),
