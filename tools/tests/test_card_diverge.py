@@ -3,10 +3,11 @@
 import json
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
-from vellum_tools import card_diverge, oracle_lists
+from vellum_tools import card_diverge, oracle_lists, oracle_summary
 
 RULES = {
     "R70123b": "If a player is searching a hidden zone for cards with a stated quality,"
@@ -173,6 +174,63 @@ def test_write_appends_the_entry(tmp_path: Path) -> None:
     entry = judge(report("fail", "pass"))
     card_diverge.write(path, entry)
     assert oracle_lists.entries(path) == [entry]
+
+
+def test_an_entry_follows_its_renumbered_scenario(tmp_path: Path) -> None:
+    path = tmp_path / "divergences.json"
+    entry: dict[str, str] = judge(report("fail", "pass")) | {
+        "scenario": "generated 1: attack"
+    }
+    path.write_text("[]\n")
+    card_diverge.write(path, entry)
+    allowed: dict[str, oracle_summary.Divergence] = oracle_summary.divergences(
+        path, "xmage"
+    )
+
+    def played(status: str, *names: str) -> list[dict[str, object]]:
+        results = [
+            cast(
+                dict[str, object],
+                {"card": entry["card"], "name": n, "status": status, "failures": []},
+            )
+            for n in names
+        ]
+        summary = oracle_summary.summarize(results, [], allowed)
+        return cast(list[dict[str, object]], summary["scenarios"])
+
+    found = played("fail", "generated 2: attack", "generated 3: block")
+    assert [s["status"] for s in found] == ["allowlisted", "fail"]
+    assert card_diverge.lists(path, (entry["card"], "generated 2: attack", "xmage"))
+    assert not card_diverge.lists(path, (entry["card"], "generated 1: block", "xmage"))
+
+
+def test_a_shared_entry_is_stale_only_when_no_matched_scenario_fails(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "divergences.json"
+    entry: dict[str, str] = judge(report("fail", "pass")) | {
+        "scenario": "generated 1: attack"
+    }
+    path.write_text("[]\n")
+    card_diverge.write(path, entry)
+    name, first, second = entry["card"], "generated 2: attack", "generated 3: attack"
+    rows: list[dict[str, object]] = [
+        {"card": name, "name": first, "status": "pass"},
+        {"card": name, "name": second, "status": "fail", "failures": ["x"]},
+    ]
+    allowed: dict[str, oracle_summary.Divergence] = oracle_summary.divergences(
+        path, "xmage"
+    )
+    summary = oracle_summary.summarize(rows, [], allowed)
+    assert summary["stale_allowlist"] == 0
+    with pytest.raises(card_diverge.Refused, match="still fails"):
+        card_diverge.remove_stale(path, {"xmage": summary}, name, first, "xmage")
+
+    rows[1]["status"] = "pass"
+    summary = oracle_summary.summarize(rows, [], allowed)
+    assert summary["stale_allowlist"] == 2
+    card_diverge.remove_stale(path, {"xmage": summary}, name, first, "xmage")
+    assert oracle_lists.entries(path) == []
 
 
 def test_remove_requires_the_named_oracle_to_pass(tmp_path: Path) -> None:

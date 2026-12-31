@@ -26,6 +26,14 @@ FIELDS = ("oracle", "card", "scenario", "kind", "reason", "code", "cr")
 # Where a string may be cut: after a space, or in a path after a slash or before a `#` or dot.
 PART: re.Pattern[str] = re.compile(r"[^ ]* +|[^ ]+$")
 PATH_PART: re.Pattern[str] = re.compile(r"[^/#]*/|[#.]?[^/#.]+|[#.]")
+# A generated scenario's number, which any change to derivation can shift.
+NUMBERED: re.Pattern[str] = re.compile(r"^generated \d+: ")
+
+
+def unnumbered(scenario: str) -> str:
+    """`scenario` as entries are matched against it: a generated scenario without its number,
+    so that an entry still applies once the scenario is renumbered."""
+    return NUMBERED.sub("generated: ", scenario)
 
 
 def entries(path: Path) -> list[dict[str, str]]:
