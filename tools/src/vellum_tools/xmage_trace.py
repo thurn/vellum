@@ -493,8 +493,9 @@ def resolution_skips(exporter: Exporter, before: Position) -> Iterable[str]:
             yield f'setOptionalChoice({player(top["controller"])}, {at}, {card});'
     # XMage asks the targeted player for a card of their graveyard even when it is empty
     # (Relic of Progenitus), a choice its test player has no answer for.
+    graveyards = before.graveyard_cards
     if (
-        before.graveyard_cards is not None
+        graveyards is not None
         and "exiles a card from their graveyard" in exporter.faces.oracle.get(name, "")
         and xmage_classes.uses(name, "targetPlayer.chooseTarget(")
         and xmage_classes.uses(name, "new TargetCardInGraveyard(")
@@ -507,7 +508,7 @@ def resolution_skips(exporter: Exporter, before: Position) -> Iterable[str]:
             ),
             None,
         )
-        if targeted is not None and before.graveyard_cards[cast(int, targeted)] == 0:
+        if targeted is not None and graveyards[cast(int, targeted)] == 0:
             raise Unsupported(
                 f"XMage's test player cannot answer {name}'s choice from an empty graveyard"
             )
