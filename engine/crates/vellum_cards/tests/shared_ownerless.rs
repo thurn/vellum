@@ -176,7 +176,15 @@ fn tmp_tbsew_cast() {
         .hand(P1, &[names::FOREST])
         .shared_library(&[names::PLAINS])
         .shared_graveyard(&[names::THINK_TWICE])
-        .actions(&[THEM.casts(names::THINK_TWICE), Resolve]);
+        .actions(&[
+            Action::Cast {
+                player: P1,
+                card: names::THINK_TWICE,
+                face: FaceIx::FRONT,
+                costs: Castings::FLASHBACK,
+            },
+            Resolve,
+        ]);
 
     run(&CARDS, &SCENARIO).unwrap();
 }
