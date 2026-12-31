@@ -37,35 +37,57 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const SHEETS: &[SheetId] = &[SheetId::new(1)];
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "its owner can sticker a stolen creature, and art stickers give no counter",
-    )
-    .at(1, P1, TurnStep::PrecombatMain)
-    .hand(P1, &[Card::ActOfTreason])
-    .battlefield(P1, &[Card::Mountain, Card::Mountain, Card::Mountain])
-    .battlefield(
-        P0,
-        &[
-            Card::TuskAndWhiskers,
-            Prop::GreenCreature,
-            Card::Forest,
-            Card::Forest,
-            Card::Plains,
-            Card::Plains,
-        ],
-    )
-    .sticker_sheets(P0, SHEETS)
-    .interaction(&[Card::ActOfTreason])
-    .actions(&[
-        THEM.casts(Card::ActOfTreason),
-        THEM.targets(Prop::GreenCreature),
-        Resolve,
-        THEM.passes(),
-        ME.activates(Card::TuskAndWhiskers, 1),
-        Resolve,
-        ME.picks_up_to(Prop::GreenCreature),
-        ME.puts_sticker(0, 3),
-        stack(0),
-        THEM.pt(Prop::GreenCreature, 2, 2),
-    ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("its owner can sticker a stolen creature, and art stickers give no counter")
+            .at(1, P1, TurnStep::PrecombatMain)
+            .hand(P1, &[Card::ActOfTreason])
+            .battlefield(P1, &[Card::Mountain, Card::Mountain, Card::Mountain])
+            .battlefield(
+                P0,
+                &[
+                    Card::TuskAndWhiskers,
+                    Prop::GreenCreature,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .sticker_sheets(P0, SHEETS)
+            .interaction(&[Card::ActOfTreason])
+            .actions(&[
+                THEM.casts(Card::ActOfTreason),
+                THEM.targets(Prop::GreenCreature),
+                Resolve,
+                THEM.passes(),
+                ME.activates(Card::TuskAndWhiskers, 1),
+                Resolve,
+                ME.picks_up_to(Prop::GreenCreature),
+                ME.puts_sticker(0, 3),
+                stack(0),
+                THEM.pt(Prop::GreenCreature, 2, 2),
+            ]),
+        // The client shows this opponent's ticket counter from their badge in the phone pager.
+        Scenario::new("an opponent keeps the ticket after an art sticker")
+            .seats(3)
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(
+                P1,
+                &[
+                    Card::TuskAndWhiskers,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .sticker_sheets(P1, SHEETS)
+            .actions(&[
+                THEM.activates(Card::TuskAndWhiskers, 1),
+                Resolve,
+                THEM.picks_up_to(Card::TuskAndWhiskers),
+                THEM.puts_sticker(0, 3),
+                THEM.player_counters(CounterKind::Ticket, 1),
+            ]),
+    ];
 }
