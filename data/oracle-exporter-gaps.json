@@ -1400,6 +1400,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Blorbian Buddy",
+    "scenario": "a ticket is spent when a later effect places a sticker",
+    "gap": "XMage has no Scampire, the card whose enters trigger authorizes the placement, so it does not play the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Blorbian Buddy",
+    "scenario": "a ticket is spent when a later effect places a sticker",
+    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the creature card, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "xmage",
     "card": "Blood Clock",
     "scenario": "generated 10: to Upkeep of turn 4 on the battlefield",
     "gap": "XMage asks the player to choose the permanent to return through chooseTarget with a no-target Target, and the script queues no answer, so XMage stops with a missing target."
