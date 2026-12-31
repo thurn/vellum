@@ -54,7 +54,15 @@ pub(super) fn unpreventable<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L
                 };
                 (!combat_only || p.combat)
                     && rule_change::makers(s, t, kind).any(|(slot, made, you)| {
-                        made == id && accepts_source(s, t, source, p.source, you, &s.words_of(slot))
+                        // "Damage that would be dealt by this creature can't be prevented": the
+                        // permanent with the ability is the source, which a filter read without
+                        // a resolution cannot say.
+                        made == id
+                            && if source == Filter::OneOf(&Objects::This) {
+                                p.source.slot == slot && s.is_current(p.source)
+                            } else {
+                                accepts_source(s, t, source, p.source, you, &s.words_of(slot))
+                            }
                     })
             })
 }

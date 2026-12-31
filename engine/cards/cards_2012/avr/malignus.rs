@@ -49,5 +49,18 @@ pub mod scenarios {
             .battlefield(P0, &[MALIGNUS])
             .hand(P0, &[MALIGNUS])
             .actions(&[ME.pt(MALIGNUS, 7, 7), ME.pt_in(Zone::Hand, MALIGNUS, 7, 7)]),
+        Scenario::new("Malignus's damage kills a blocker with protection from red")
+            .interaction(&[Card::VedalkenOutlander])
+            .battlefield(P0, &[MALIGNUS])
+            .battlefield(P1, &[Card::VedalkenOutlander])
+            .actions(&[
+                advance_to(1, TurnStep::DeclareAttackers),
+                ME.attacks_with(MALIGNUS),
+                ME.done_attacking(),
+                THEM.chooses(DecisionKind::Blocker, Card::VedalkenOutlander),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.has(Zone::Graveyard, Card::VedalkenOutlander, 1),
+                THEM.life(20),
+            ]),
     ];
 }
