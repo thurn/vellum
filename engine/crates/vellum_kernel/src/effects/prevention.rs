@@ -232,10 +232,13 @@ impl<L: Layout> ShieldFilter<L> {
             ShieldFilter::Linked(link) => ShieldFilter::Linked(link.relayout()),
             ShieldFilter::Reflects(rider) => ShieldFilter::Reflects(rider.relayout()),
             ShieldFilter::ByObject(rider) => ShieldFilter::ByObject(rider.relayout()),
-            ShieldFilter::InCombatWith(side, o) => ShieldFilter::InCombatWith(side, ObjectRef {
-                slot: slot(o.slot),
-                incarnation: o.incarnation,
-            }),
+            ShieldFilter::InCombatWith(side, o) => ShieldFilter::InCombatWith(
+                side,
+                ObjectRef {
+                    slot: slot(o.slot),
+                    incarnation: o.incarnation,
+                },
+            ),
             ShieldFilter::DealsTo(link) => ShieldFilter::DealsTo(link.relayout()),
             ShieldFilter::DealsToPlayer(rider) => ShieldFilter::DealsToPlayer(PlayerRider {
                 spell: ObjectRef {

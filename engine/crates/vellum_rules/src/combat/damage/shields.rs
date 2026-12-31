@@ -6,8 +6,8 @@
 //! Implements: CR 609.7a, CR 615.3
 
 use vellum_card::{
-    AbilityIx, ChosenKind, CombatSide, Effect, Filter, Follow, Objects, Players, PreventSide, Prevention,
-    Recipients, SpecIx, Types, Zone,
+    AbilityIx, ChosenKind, CombatSide, Effect, Filter, Follow, Objects, Players, PreventSide,
+    Prevention, Recipients, SpecIx, Types, Zone,
 };
 
 use crate::bitboard::Bitboard;
