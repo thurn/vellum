@@ -372,6 +372,23 @@ fn the_damaged_player_orders_the_limit_against_a_doubler() {
     }
 }
 
+/// The order of two replacements can matter only while a permanent has one, so a spell that deals
+/// damage resolves on a copy of the state, to be able to stop and ask, only then: not while the cards
+/// wait in a library.
+#[test]
+fn a_spell_resolves_on_a_copy_only_while_a_replacement_is_in_play() {
+    for in_play in [false, true] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        if in_play {
+            arrives(&mut g, me, &DOUBLER);
+        }
+        let copies = g.x.counts.state_copies;
+        casts(&mut g, &BOLT, Opt::Player(them));
+        assert_eq!(g.x.counts.state_copies > copies, in_play);
+    }
+}
+
 /// Each source deals up to the limit, though together they deal more.
 #[test]
 fn the_limit_is_of_each_source() {
