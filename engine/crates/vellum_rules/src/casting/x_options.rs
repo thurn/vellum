@@ -12,7 +12,6 @@ use crate::continuous::spell_cost::{Raise, SpellCosts};
 use crate::continuous::{ability_cost, rule_change};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
-use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
 use crate::state::{Casting, StackItem, State};
@@ -47,24 +46,36 @@ pub(super) fn x_options<L: Layout>(
     x_options_with(s, t, c, s.entry_modes(top(s)), false)
 }
 
-/// `least`, raised past the values of a spell's X that a rule stops (see CR 601.3).
+/// `least`, raised as the permission to cast the spell from the top of a library asks, and past
+/// the values of its X that a rule stops (see CR 601.3).
 #[inline]
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face being cast (see CR 709.3b)"
 )]
-fn past_stopped_x<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    item: StackItem<L>,
-    least: u64,
-) -> u64 {
-    if let StackItem::Spell { card, face, .. } = item
-        && t.can(Capability::DynamicCastLimit)
-        && t.def(card).face(face).cost.x > 0
+fn raised_least<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>, least: u64) -> u64 {
+    let StackItem::Spell {
+        object,
+        card,
+        face,
+        costs,
+        ..
+    } = top(s).item
+    else {
+        return least;
+    };
+    let face = t.def(card).face(face);
+    let least = if c.from == crate::state::Zone::Library
+        && !c.resolving()
+        && costs.added_way().is_none()
     {
-        rule_change::least_allowed_x(s, t, player, t.def(card).face(face), least)
+        let asked = super::legal::library_least_x(s, t, c.player, object.slot, face, true);
+        least.max(u64::from(asked.unwrap_or(0)))
+    } else {
+        least
+    };
+    if t.can(Capability::DynamicCastLimit) && face.cost.x > 0 {
+        rule_change::least_allowed_x(s, t, c.player, face, least)
     } else {
         least
     }
@@ -99,27 +110,7 @@ pub(super) fn x_options_with<L: Layout>(
         }
     });
     let least = least.max(ability_cost::least_loyalty_x(s, t, c.player, entry));
-    // The permission to cast it from the top of a library may ask for a larger X.
-    let least = match entry.item {
-        StackItem::Spell {
-            object,
-            card,
-            face,
-            costs,
-            ..
-        } if c.from == crate::state::Zone::Library
-            && !c.resolving()
-            && costs.added_way().is_none() =>
-        {
-            let face = t.def(card).face(face);
-            let asked = super::legal::library_least_x(s, t, c.player, object.slot, face, true);
-            least.max(u64::from(asked.unwrap_or(0)))
-        }
-        StackItem::Spell { .. } | StackItem::Activated { .. } | StackItem::Triggered { .. } => {
-            least
-        }
-    };
-    let least = past_stopped_x(s, t, c.player, entry.item, least);
+    let least = raised_least(s, t, c, least);
     let payability = Payability::of(s, t, entry);
     let resources = resources_taking_x(t, entry);
     let spell_life = spell_life_beside_x(s, t, c, entry);
