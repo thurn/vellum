@@ -219,29 +219,25 @@ const PAID_LIFE: &[Scenario] = &[
 ];
 
 /// Player 0 can roll two d6 beside Xenosquirrels with two +1/+1 counters.
-const SQUIRRELS_AND_DICE: Scenario = Scenario::setup()
-    .interaction(&[BOBBLEHEAD])
-    .permanents(
-        P0,
-        &[
-            Permanent::new(SQUIRRELS).counters(CounterKind::PlusOne, 2),
-            Permanent::new(BOBBLEHEAD),
-            Permanent::new(BOBBLEHEAD),
-            Permanent::new(MOUNTAIN),
-        ],
-    );
+const SQUIRRELS_AND_DICE: Scenario = Scenario::setup().interaction(&[BOBBLEHEAD]).permanents(
+    P0,
+    &[
+        Permanent::new(SQUIRRELS).counters(CounterKind::PlusOne, 2),
+        Permanent::new(BOBBLEHEAD),
+        Permanent::new(BOBBLEHEAD),
+        Permanent::new(MOUNTAIN),
+    ],
+);
 
 /// Player 0 can roll one die beside Xenosquirrels with two +1/+1 counters.
-const SQUIRRELS_AND_DIE: Scenario = Scenario::setup()
-    .interaction(&[BOBBLEHEAD])
-    .permanents(
-        P0,
-        &[
-            Permanent::new(SQUIRRELS).counters(CounterKind::PlusOne, 2),
-            Permanent::new(BOBBLEHEAD),
-            Permanent::new(MOUNTAIN),
-        ],
-    );
+const SQUIRRELS_AND_DIE: Scenario = Scenario::setup().interaction(&[BOBBLEHEAD]).permanents(
+    P0,
+    &[
+        Permanent::new(SQUIRRELS).counters(CounterKind::PlusOne, 2),
+        Permanent::new(BOBBLEHEAD),
+        Permanent::new(MOUNTAIN),
+    ],
+);
 
 const PAID_COUNTERS: &[Scenario] = &[
     SQUIRRELS_AND_DICE
@@ -450,27 +446,35 @@ const IGNORED: &[Scenario] = &[
             ME.controls(TREASURE, 1),
         ]),
     BEEBLE_AND_DICE
-        .titled("only the next roll of the target player has a die more")
-        .battlefield(P0, &[BEEBLE, ISLAND, BOBBLEHEAD, MOUNTAIN])
-        .battlefield(P1, &[BOBBLEHEAD, BOBBLEHEAD, MOUNTAIN, MOUNTAIN])
-        .rolls(&[1, 2, 5, 6, 4, 4])
+        .titled("only the next roll has a die more, however many dice it is")
+        .battlefield(
+            P0,
+            &[BEEBLE, BOBBLEHEAD, BOBBLEHEAD, ISLAND, MOUNTAIN, MOUNTAIN],
+        )
+        .rolls(&[1, 2, 6, 4, 4])
+        .actions(&[
+            ON_ME[0],
+            ON_ME[1],
+            ON_ME[2],
+            rolls(ME),
+            Resolve,
+            ME.deciding(DecisionKind::Mode, 3),
+            number(ME, 6),
+            ME.controls(TREASURE, 1),
+            rolls(ME),
+            Resolve,
+            ME.controls(TREASURE, 3),
+        ]),
+    BEEBLE_AND_DICE
+        .titled("a player who was not the target rolls no die more")
+        .rolls(&[1, 2])
         .actions(&[
             ON_THEM[0],
             ON_THEM[1],
             ON_THEM[2],
-            // Player 0's own roll waits for nothing.
             rolls(ME),
             Resolve,
             ME.controls(TREASURE, 0),
-            ME.passes(),
-            rolls(THEM),
-            Resolve,
-            // Player 0 chooses of the three dice player 1 rolled.
-            ME.deciding(DecisionKind::Mode, 3),
-            number(ME, 6),
-            THEM.controls(TREASURE, 1),
-            rolls(THEM),
-            THEM.controls(TREASURE, 3),
         ]),
     BEEBLE_AND_DICE
         .titled("a roll after the turn has no die to ignore")
@@ -498,6 +502,7 @@ const IGNORED: &[Scenario] = &[
             ME.deciding(DecisionKind::Mode, 2),
             number(ME, 5),
             ME.controls(TREASURE, 1),
+            Resolve,
             ME.counters(WYLL, CounterKind::PlusOne, 1),
         ]),
     BEEBLE_AND_DICE
@@ -545,7 +550,9 @@ const IGNORED: &[Scenario] = &[
             THEM.controls(ZOMBIE, 1),
         ]),
     Scenario::setup()
-        .titled("the third player ignores a roll of the first, and the rest triggers on what is left")
+        .titled(
+            "the third player ignores a roll of the first, and the rest triggers on what is left",
+        )
         .interaction(&[BOBBLEHEAD, NIGHT_SHIFT])
         .seats(3)
         .battlefield(P0, &[NIGHT_SHIFT, BOBBLEHEAD, BOBBLEHEAD, MOUNTAIN])

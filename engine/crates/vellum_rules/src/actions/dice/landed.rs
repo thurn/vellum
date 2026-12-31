@@ -2,7 +2,8 @@
 //! the rolls that an effect has its controller ignore, and what the player who rolled pays to raise
 //! or lower a result.
 //!
-//! Implements: CR 706.2a, CR 706.2b
+//! Implements: none. The parent module declares CR 706.2, whose optional and ordered modifiers these
+//! are.
 //!
 //! Every question here comes before a die is settled, so nothing has triggered on a roll that is
 //! ignored or on a result that is about to change. The questions go through the run's record of
@@ -142,11 +143,7 @@ impl Landed {
     /// The place of the die that `chooser` ignores.
     #[cold]
     #[inline(never)]
-    fn ignored<L: Layout>(
-        &self,
-        game: &mut Game<'_, L>,
-        chooser: Seat,
-    ) -> Result<usize, Full> {
+    fn ignored<L: Layout>(&self, game: &mut Game<'_, L>, chooser: Seat) -> Result<usize, Full> {
         let mut offered = Vec::new();
         for (place, die) in self.dice.iter().enumerate() {
             let shown = |&other: &usize| self.dice[other].natural == die.natural;
@@ -161,7 +158,10 @@ impl Landed {
         let prompt = Prompt::ignore_die(self.player);
         let d = Decision::options(chooser, DecisionKind::Mode, options, prompt);
         let chosen = replacement::answer(game.state, game.sink, &d)?;
-        Ok(offered.get(usize::from(chosen.index())).copied().unwrap_or(0))
+        Ok(offered
+            .get(usize::from(chosen.index()))
+            .copied()
+            .unwrap_or(0))
     }
 
     /// The player who rolled may pay to change results, where a permanent of theirs says so
@@ -240,7 +240,9 @@ impl Landed {
         offered: &[usize],
         modifier: i64,
     ) -> Result<Option<usize>, Full> {
-        let results = offered.iter().map(|&die| self.dice[die].result() + modifier);
+        let results = offered
+            .iter()
+            .map(|&die| self.dice[die].result() + modifier);
         let raise = results.clone().min().map_or(0, raised);
         let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
         options.push(Opt::Done)?;
@@ -294,7 +296,7 @@ fn number<L: Layout>(result: i64, raise: u16) -> Result<L::Count, Full> {
 /// The players who each ignore one of the dice `player` is about to roll, for the effects that wait
 /// for this roll ([`Replacement::extra_die_you_ignore`]), all of which end with it. The player who
 /// chooses is the one who controlled the ability, whatever became of it, and where that player has
-/// left the game, the next in turn order ([CR 800.4h]): "If a rule requires a player who has left
+/// left the game, the next in turn order (see [CR 800.4h]): "If a rule requires a player who has left
 /// the game to make a choice, the next player in turn order makes that choice." The later of two
 /// players sees what the earlier one left, so the player who rolls puts them in order (see
 /// [CR 616.1]): "the affected player chooses one to apply".
@@ -305,7 +307,8 @@ fn number<L: Layout>(result: i64, raise: u16) -> Result<L::Count, Full> {
 #[inline(never)]
 fn who_ignores<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Vec<Seat>, Full> {
     let mut waiting = Vec::new();
-    while let Some((source, timestamp, chooser)) = lasting::next_roll(game.state(), game.table, player)
+    while let Some((source, timestamp, chooser)) =
+        lasting::next_roll(game.state(), game.table, player)
     {
         game.state.use_up_lasting_replacement(source, timestamp);
         waiting.push(if game.state().players().contains(chooser) {
@@ -350,7 +353,7 @@ struct Modifier<L: Layout> {
 }
 
 impl<L: Layout> Modifier<L> {
-    /// Whether `player` can pay for it now ([CR 118.3]): "A player can't pay a cost without having
+    /// Whether `player` can pay for it now (see [CR 118.3]): "A player can't pay a cost without having
     /// the necessary resources to pay it fully." One to be done once each turn is spent only by
     /// paying, and a permanent that returns is a new object with its own (see CR 400.7).
     ///
@@ -393,10 +396,7 @@ impl<L: Layout> Modifier<L> {
 }
 
 /// The abilities with which `player` could pay to change a result now, in battlefield order.
-fn modifiers<L: Layout>(
-    game: &mut Game<'_, L>,
-    player: Seat,
-) -> Result<Vec<Modifier<L>>, Full> {
+fn modifiers<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Vec<Modifier<L>>, Full> {
     layers::refresh(game.state, game.table, game.sink)?;
     let s = game.state();
     let pick = |slot, _: &'static Ability, r: &'static Replacement| match *r {
@@ -412,13 +412,15 @@ fn modifiers<L: Layout>(
     };
     Ok(
         replacement::replacements(s, game.table, ReplacementKind::DieChoice, pick)
-            .map(|(slot, ability, rule, (payment, once_each_turn))| Modifier {
-                slot,
-                ability,
-                rule,
-                payment,
-                once_each_turn,
-            })
+            .map(
+                |(slot, ability, rule, (payment, once_each_turn))| Modifier {
+                    slot,
+                    ability,
+                    rule,
+                    payment,
+                    once_each_turn,
+                },
+            )
             .filter(|modifier| modifier.is_open(game, player))
             .collect(),
     )

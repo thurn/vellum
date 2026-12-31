@@ -255,6 +255,9 @@ macro_rules! with_later_purposes {
             /// one spell ([`crate::Governed::SpendAnyTypeForOneSpell`]), for the spell being cast,
             /// which the question is about.
             SpendAnyType = "spend-any-type" => YesNo,
+            /// Left or right, chosen as an ability resolves ([`crate::ChosenKind::Direction`]): Mystic
+            /// Barrier's "choose left or right".
+            Direction = "direction" => Catalog,
             /// The one roll that an effect has its controller ignore of the dice a player rolled at
             /// one time ([`crate::Rewrite::ExtraDieChooseIgnored`], see CR 706.6). Each die is an
             /// option of its own, two that show the same number included, and one must be taken.

@@ -239,6 +239,7 @@ const NUMBERED: &[&str] = &[
     "repeated-cost",
     "choose-attachment",
     "land-type",
+    "direction",
     "ignore-die",
     "die-modifier",
     "adjust-die",

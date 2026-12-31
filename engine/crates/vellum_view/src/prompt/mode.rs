@@ -201,8 +201,7 @@ fn default_option(purpose: Purpose, decision: &DecisionView) -> Option<usize> {
             | Purpose::IgnoreDie
             | Purpose::AdjustDie
             | Purpose::DieDirection
-    )
-        || (purpose == Purpose::Modes && !decision.prompt.marks.is_empty())
+    ) || (purpose == Purpose::Modes && !decision.prompt.marks.is_empty())
     {
         return None;
     }

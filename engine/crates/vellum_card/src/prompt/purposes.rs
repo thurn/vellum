@@ -457,9 +457,6 @@ with_later_purposes! {
     CardType = "card-type" => Catalog,
     /// Odd or even, chosen as a spell resolves: Mutinous Massacre's "Choose odd or even."
     Parity = "parity" => Catalog,
-    /// Left or right, chosen as an ability resolves ([`crate::ChosenKind::Direction`]): Mystic
-    /// Barrier's "choose left or right".
-    Direction = "direction" => Catalog,
     /// Which kind of counter to remove next from the object the prompt is about, or from the
     /// player its count names ([`crate::Prompt::counters_of_player`]), where an
     /// effect or a cost removes counters of any kind and it has more than one kind, or the
