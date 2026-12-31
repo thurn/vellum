@@ -5,6 +5,7 @@
 //! Shadow (This creature can block or be blocked by only creatures with shadow.)
 //! Dauthi Warlord's power is equal to the number of creatures on the battlefield with shadow.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
