@@ -43,6 +43,7 @@ mod playable_forms;
 mod props;
 mod render;
 mod returned_elsewhere;
+mod sheet_bindings;
 mod sheets;
 mod shuffle_together;
 mod slot_order;

@@ -531,6 +531,7 @@ pub mod statics_reads;
 pub mod station;
 mod sticker_abilities;
 mod sticker_sheets;
+mod sticker_sheets_25;
 mod stickers;
 mod stored_dice;
 mod successive_types;
