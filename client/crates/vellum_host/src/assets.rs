@@ -388,6 +388,11 @@ impl Assets {
         }
     }
 
+    /// Keeps the checkout's fonts from being loaded at startup.
+    pub(crate) fn skip_checkout_fonts(&mut self) {
+        self.checkout_fonts_loaded = true;
+    }
+
     /// Loads any script fonts present in the checkout's `data/fonts/ja/` directory once at
     /// startup.
     fn register_checkout_fonts(&mut self, client: &mut Client) {

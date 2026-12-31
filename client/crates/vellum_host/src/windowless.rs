@@ -41,6 +41,7 @@ pub struct Windowless {
     sender: Sender<Input>,
     receiver: Receiver<Input>,
     scans: Option<(Scans, vellum_art::Origins<'static>)>,
+    checkout_fonts: bool,
     #[cfg(feature = "drive")]
     drive: Option<crate::drive::Drive>,
 }
@@ -54,9 +55,18 @@ impl Windowless {
             sender,
             receiver,
             scans: None,
+            checkout_fonts: true,
             #[cfg(feature = "drive")]
             drive: None,
         }
+    }
+
+    /// Leaves the checkout's optional fonts unloaded, so that a measurement doesn't depend on
+    /// whether this machine has downloaded them.
+    #[must_use]
+    pub fn without_checkout_fonts(mut self) -> Self {
+        self.checkout_fonts = false;
+        self
     }
 
     /// Reads card scans from these caches and origins.
@@ -107,10 +117,13 @@ impl Windowless {
         let wake = move || {
             wake.send(Input::Nudge);
         };
-        let assets = match self.scans {
+        let mut assets = match self.scans {
             Some((scans, origins)) => Assets::start(&scans, origins, wake),
             None => Assets::live(wake),
         };
+        if !self.checkout_fonts {
+            assets.skip_checkout_fonts();
+        }
         let opening = opening(&options);
         let chosen = setup(&mut renderer, opening);
         let target = Target::offscreen(&renderer, opening.width, opening.height);

@@ -1,6 +1,7 @@
 //! Measures the peak live heap bytes allocated on the frame thread while one recorded game plays
 //! through the windowless app path with the real asset workers over an empty scan folder and no
-//! network, and holds it to the `memory.peak_bytes` limit in `data/client/budgets.json`.
+//! network, and holds it to the `memory.peak_bytes` limit in `data/client/budgets.json`. The
+//! optional fonts in `data/fonts/ja/` stay unloaded, because only some checkouts have them.
 
 #[path = "../../../test_data.rs"]
 mod test_data;
@@ -341,6 +342,7 @@ fn measure_recorded_game_peak() -> usize {
         slow_gpu: Duration::ZERO,
     })
     .with_scans(scans, ImageOrigin::Nowhere.origins())
+    .without_checkout_fonts()
     .run(client, Box::new(feed), |_, _| Chosen::BASELINE)
     .expect("run recorded game in windowless host");
 
