@@ -19,7 +19,6 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::scene::{Known, Outcome, Putter, Registers, Scene};
 use crate::layout::{Layout, Queue, Table, TargetRow};
-use crate::replacement::event::then_sacrifice;
 use crate::resolution::Resolution;
 use crate::state::{
     AbilityRef, PendingTrigger, StackItem, State, TARGETS, TargetPlaces, TriggeredAbility, Zone,
@@ -27,6 +26,7 @@ use crate::state::{
 };
 use crate::table::Capability;
 
+mod after_instruction;
 mod at_once;
 pub(crate) mod choices;
 pub(in crate::interpret) use choices::exile_times;
@@ -401,12 +401,8 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             self.game.sink.apart();
         }
         self.registers.outcome = outcome?;
-        let table = self.game.table;
-        if table.can_either(Capability::ReadsSourceStats, Capability::OwesSacrifices) {
-            if table.can(Capability::ReadsSourceStats) {
-                self.forget_source_that_stayed();
-            }
-            then_sacrifice::settle(self.game.state, table, self.game.sink)?;
+        if self.game.table.can(Capability::AfterInstruction) {
+            self.after_instruction()?;
         }
         Ok(())
     }

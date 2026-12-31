@@ -1,7 +1,7 @@
 //! Abilities that work outside the battlefield (CR 113.6) and state triggers (CR 603.8), each
 //! shown with a test card no printed card of the pool is yet.
 
-use vellum_card::effect::build::{gain_life, you};
+use vellum_card::effect::build::{create_tokens, gain_life, sequence, you};
 
 use super::begin;
 use super::events::{find, put, resolve_all};
@@ -281,6 +281,59 @@ fn a_watched_state_trigger_taken_off_the_stack_triggers_again() {
     );
     crate::facade::sba::check(&mut s, &t, &mut x.events).unwrap();
     assert_eq!(s.triggers().len(), 1, "again once it has left the stack");
+}
+
+/// "When you control no creatures, you gain 1 life, then create a Test Bear token." Its condition
+/// still holds after its first instruction, and no longer after its second.
+static SUMMONER: CardDef = CardDef {
+    name: "Test Summoner",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::triggered(&Trigger::state(&Condition::Compare(
+            Amount::Count(&Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ]),
+            }),
+            Comparison::Equal,
+            Amount::Fixed(0),
+        )))
+        .effect(&sequence(&[
+            gain_life(you(), 1),
+            create_tokens(you(), &BEAR, 1),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[&BEAR],
+};
+static SUMMONED: CardTable = CardTable::new(&[&LAND, &BEAR, &SUMMONER]);
+const SUMMONED_DECK: &Decklist = &[(1, "Test Summoner"), (34, "Test Land")];
+
+/// State triggers are matched between the instructions of a resolution, and one that is itself
+/// resolving does not trigger again there, because it has not resolved yet (CR 603.8).
+#[test]
+fn a_resolving_state_trigger_does_not_trigger_itself_again() {
+    let t = GameTable::new(
+        Format::CONSTRUCTED,
+        &SUMMONED,
+        [SUMMONED_DECK, SUMMONED_DECK],
+    )
+    .unwrap();
+    let mut s = State::new(&t, 7, Profile::EXACT).unwrap();
+    begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let mut x = Scratch::new();
+    put(&t, &mut s, &mut x, p, "Test Summoner");
+    crate::facade::sba::check(&mut s, &t, &mut x.events).unwrap();
+    assert_eq!(s.triggers().len(), 1, "no creature");
+    let life = s.player(p).life();
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(s.player(p).life(), life + 1, "it resolved once");
+    assert!(s.triggers().is_empty(), "a creature on the battlefield");
 }
 
 /// Abilities that say they work where the engine looks for none of their kind.

@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A state trigger missed a state that held only during a resolution.** Synod
+  Centurion survived when Cloudshift exiled and returned its controller's only
+  other artifact. State triggers were matched only as state-based actions were
+  checked, when the artifact was back, but they trigger "as soon as the game
+  state matches the condition" (see CR 603.8). They are now matched after each
+  instruction of a resolution too. Guard: the scenario in Synod Centurion's file
+  and `a_resolving_state_trigger_does_not_trigger_itself_again` in
+  `vellum_rules_tests`.
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took

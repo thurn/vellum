@@ -197,7 +197,7 @@ fn before_state_actions<L: Layout>(
         sectors::end_lost(s, t);
     }
     // See CR 603.8: "Note that state triggers aren't the same as state-based actions."
-    crate::stack::trigger::match_states(s, t)?;
+    crate::stack::trigger::match_states(s, t, None)?;
     // See CR 704.5aa: a speed changes no object, so it is set as it is found.
     let started = t.can(Capability::Speed) && crate::game::speed::starts(s, t, sink)?;
     Ok(Before {

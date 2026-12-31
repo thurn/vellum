@@ -6,7 +6,7 @@ use vellum_card::{ChosenKind, Condition, Filter, Node};
 
 use crate::card::TriggerEvent;
 use crate::filter::Evaluate as _;
-use crate::state::ObjectRef;
+use crate::state::{ObjectRef, StackEntry, StackItem};
 
 use super::{
     AbilityController, AbilityIx, AbilityRef, Capability, EventKind, FaceIx, Full, GameTable,
@@ -23,8 +23,12 @@ use super::{
 /// and ability, so nothing else records it; a source that changed zones is a new object, whose
 /// ability is another.
 ///
-/// Checked as state-based actions are, behind the game's [`EventKind::State`] listeners: a game
-/// none of whose cards has a state trigger pays one AND, and the rest is out of line.
+/// Checked as state-based actions are, and after each instruction of a spell or ability that
+/// resolves from the stack, `resolving`, because the condition may hold only until the next one
+/// ([`crate::interpret::Run::carry_out`]). A trigger made then waits until the resolution is over.
+/// `resolving` itself counts as on the stack. Both checks are behind the game's
+/// [`EventKind::State`] listeners: a game none of whose cards has a state trigger pays one AND, and
+/// the rest is out of line.
 ///
 /// The permanents' state triggers are read only when they are due ([`State::states_due`]): after
 /// the layer results were stored, or while one of them waits or is on the stack. A condition the
@@ -41,16 +45,24 @@ use super::{
 /// [CR 603.8]: https://yawgatog.com/resources/magic-rules/#R6038
 /// [`watched`]: vellum_kernel::static_ability::watched
 #[inline]
-pub(crate) fn match_states<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+pub(crate) fn match_states<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
+) -> Result<(), Full> {
     if t.listens_anywhere().hears(EventKind::State) {
-        match_states_out_of_line(s, t)?;
+        match_states_out_of_line(s, t, resolving)?;
     }
     Ok(())
 }
 
 #[cold]
 #[inline(never)]
-fn match_states_out_of_line<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+fn match_states_out_of_line<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
+) -> Result<(), Full> {
     let kind = EventKind::State;
     if t.listens_any().hears(kind) && s.listening().unwrap_or(t.listens_any()).hears(kind) {
         if s.states_due()
@@ -69,7 +81,7 @@ fn match_states_out_of_line<L: Layout>(s: &mut State<L>, t: &GameTable) -> Resul
                 for l in t.listeners(card, face, kind) {
                     if s.has_ability(slot, l.ability) {
                         pending |= state_trigger(
-                            s, t, &mut known, slot, card, face, l.ability, l.trigger,
+                            s, t, resolving, &mut known, slot, card, face, l.ability, l.trigger,
                         )?;
                     }
                 }
@@ -77,17 +89,17 @@ fn match_states_out_of_line<L: Layout>(s: &mut State<L>, t: &GameTable) -> Resul
             s.set_states_due(pending);
         } else {
             #[cfg(debug_assertions)]
-            none_would_trigger(s, t);
+            none_would_trigger(s, t, resolving);
         }
     }
     if t.can(Capability::LendsTriggers) {
         for (of, trigger) in super::other_zones::lent(s, t, kind)? {
-            state_trigger_of(s, t, of, &trigger, None)?;
+            state_trigger_of(s, t, resolving, of, &trigger, None)?;
         }
     }
     if t.listens_granted().hears(kind) && !s.grant_rows().is_empty() {
         super::other_zones::match_granted(s, t, kind, None, &mut |s, trigger, of, words| {
-            state_trigger_through(s, t, of, trigger, words)
+            state_trigger_through(s, t, resolving, of, trigger, words)
         })?;
     }
     if t.listens_away().hears(kind) {
@@ -109,7 +121,7 @@ fn match_states_out_of_line<L: Layout>(s: &mut State<L>, t: &GameTable) -> Resul
                             ability,
                             controller: controller.into(),
                         };
-                        state_trigger_of(s, t, of, l.trigger, None)?;
+                        state_trigger_of(s, t, resolving, of, l.trigger, None)?;
                     }
                 }
             }
@@ -123,7 +135,7 @@ fn match_states_out_of_line<L: Layout>(s: &mut State<L>, t: &GameTable) -> Resul
 /// a condition that holds now began to hold through a change the kernel does not watch
 /// ([`vellum_kernel::static_ability::watched`], [`vellum_kernel::static_ability::Inputs`]).
 #[cfg(debug_assertions)]
-fn none_would_trigger<L: Layout>(s: &State<L>, t: &GameTable) {
+fn none_would_trigger<L: Layout>(s: &State<L>, t: &GameTable, resolving: Option<&StackEntry<L>>) {
     let kind = EventKind::State;
     for &slot in s.battlefield() {
         let what = s.definition(slot);
@@ -135,10 +147,10 @@ fn none_would_trigger<L: Layout>(s: &State<L>, t: &GameTable) {
             if s.has_ability(slot, l.ability) {
                 let of = of_permanent(s, slot, card, face, TriggeredAbility::own(l.ability));
                 let holds = if let TriggerEvent::State(_) = l.trigger.event {
-                    !matches!(due(s, t, of, l.trigger, &mut None), Due::No)
+                    !matches!(due(s, t, resolving, of, l.trigger, &mut None), Due::No)
                 } else if let TriggerEvent::PermanentState { filter, condition } = l.trigger.event {
                     let mut any = false;
-                    permanent_state_due(s, t, of, filter, condition, None, &mut |_| {
+                    permanent_state_due(s, t, resolving, of, filter, condition, None, &mut |_| {
                         any = true;
                         true
                     });
@@ -187,6 +199,7 @@ type Answer<L> = (
 fn state_trigger<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
     known: &mut Known<L>,
     slot: L::Slot,
     card: L::Card,
@@ -196,13 +209,13 @@ fn state_trigger<L: Layout>(
 ) -> Result<bool, Full> {
     let of = of_permanent(s, slot, card, face, TriggeredAbility::own(ability));
     if matches!(trigger.event, TriggerEvent::PermanentState { .. }) {
-        return state_trigger_of(s, t, of, trigger, None);
+        return state_trigger_of(s, t, resolving, of, trigger, None);
     }
     let TriggerEvent::State(condition) = trigger.event else {
         unreachable!("a listener of state triggers is a state trigger");
     };
     if !vellum_kernel::static_ability::shared(condition) || s.words_of(slot) != Words::NONE {
-        return state_trigger_of(s, t, of, trigger, None);
+        return state_trigger_of(s, t, resolving, of, trigger, None);
     }
     let key = (card, face, ability, of.controller);
     let at = known
@@ -212,7 +225,7 @@ fn state_trigger<L: Layout>(
         .position(|k| key == (k.0, k.1, k.2, k.3));
     let answer = at.and_then(|i| known.0[i].map(|k| k.4));
     let mut asked = answer;
-    let result = state_trigger_of(s, t, of, trigger, Some(&mut asked));
+    let result = state_trigger_of(s, t, resolving, of, trigger, Some(&mut asked));
     if let (None, Some(holds)) = (answer, asked)
         && let Some(room) = known.0.iter_mut().find(|k| k.is_none())
     {
@@ -228,14 +241,15 @@ fn state_trigger<L: Layout>(
 fn state_trigger_of<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
     of: AbilityRef<L, TriggeredAbility>,
     trigger: &Trigger,
     known: Option<&mut Option<bool>>,
 ) -> Result<bool, Full> {
     if let TriggerEvent::PermanentState { filter, condition } = trigger.event {
-        return permanent_state_trigger_through(s, t, of, filter, condition, None);
+        return permanent_state_trigger_through(s, t, resolving, of, filter, condition, None);
     }
-    match due(s, t, of, trigger, known.unwrap_or(&mut None)) {
+    match due(s, t, resolving, of, trigger, known.unwrap_or(&mut None)) {
         Due::Pending => Ok(true),
         Due::Holds(pending) => enqueue(s, t, pending).map(|()| true),
         Due::No => Ok(false),
@@ -247,15 +261,16 @@ fn state_trigger_of<L: Layout>(
 fn state_trigger_through<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
     of: AbilityRef<L, TriggeredAbility>,
     trigger: &Trigger,
     words: Option<Words>,
 ) -> Result<(), Full> {
     if let TriggerEvent::PermanentState { filter, condition } = trigger.event {
-        permanent_state_trigger_through(s, t, of, filter, condition, words)?;
+        permanent_state_trigger_through(s, t, resolving, of, filter, condition, words)?;
         return Ok(());
     }
-    if let Due::Holds(mut pending) = due_through(s, t, of, trigger, &mut None, words) {
+    if let Due::Holds(mut pending) = due_through(s, t, resolving, of, trigger, &mut None, words) {
         if let Some(words) = words {
             pending.words = Some(s.capture_ability_words(words)?);
         }
@@ -269,16 +284,18 @@ fn state_trigger_through<L: Layout>(
 fn permanent_state_trigger_through<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
     of: AbilityRef<L, TriggeredAbility>,
     filter: &'static Filter,
     condition: &'static Condition,
     words: Option<Words>,
 ) -> Result<bool, Full> {
     let mut fire = Vec::new();
-    let mut pending = permanent_state_due(s, t, of, filter, condition, words, &mut |p| {
-        fire.push(p);
-        true
-    });
+    let mut pending =
+        permanent_state_due(s, t, resolving, of, filter, condition, words, &mut |p| {
+            fire.push(p);
+            true
+        });
     for mut p in fire {
         if let Some(words) = words {
             p.words = Some(s.capture_ability_words(words)?);
@@ -292,9 +309,14 @@ fn permanent_state_trigger_through<L: Layout>(
 /// Evaluates a per-object state-triggered ability against each matching permanent on the
 /// battlefield, calling `each` for each candidate that triggers and is neither waiting nor on
 /// the stack. Returns whether any candidate is already pending or triggered.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the ability's parts, spelled out"
+)]
 fn permanent_state_due<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
     of: AbilityRef<L, TriggeredAbility>,
     filter: &'static Filter,
     condition: &'static Condition,
@@ -319,7 +341,7 @@ fn permanent_state_due<L: Layout>(
                 && (on_battlefield || other.controller == of.controller)
                 && other_info.object == Some(candidate_ref)
         };
-        if super::waiting::waiting_or_on_stack_for(s, same) {
+        if is_resolving(resolving, same) || super::waiting::waiting_or_on_stack_for(s, same) {
             any_pending = true;
             continue;
         }
@@ -339,11 +361,23 @@ fn permanent_state_due<L: Layout>(
     any_pending
 }
 
+/// Whether `resolving`, which has left the state's stack while its instructions are carried out, is
+/// the triggered ability that `is` accepts. By the rules it is still on the stack until it has
+/// resolved, so it does not trigger again before then ([`match_states`]).
+fn is_resolving<L: Layout>(
+    resolving: Option<&StackEntry<L>>,
+    is: impl Fn(&AbilityRef<L, TriggeredAbility>, &TriggerInfo<L>) -> bool,
+) -> bool {
+    resolving.is_some_and(
+        |entry| matches!(&entry.item, StackItem::Triggered { of, info } if is(of, info)),
+    )
+}
+
 /// Where a state-triggered ability stands at a check ([`match_states`]).
 enum Due<L: Layout> {
-    /// It is waiting or on the stack, so it does not trigger again (CR 603.8).
+    /// It is waiting, on the stack or resolving, so it does not trigger again (CR 603.8).
     Pending,
-    /// Its condition holds and it is neither waiting nor on the stack: this triggers.
+    /// Its condition holds and it is neither waiting, on the stack nor resolving: this triggers.
     Holds(PendingTrigger<L>),
     /// Its condition does not hold.
     No,
@@ -355,11 +389,12 @@ enum Due<L: Layout> {
 fn due<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
     of: AbilityRef<L, TriggeredAbility>,
     trigger: &Trigger,
     answer: &mut Option<bool>,
 ) -> Due<L> {
-    due_through(s, t, of, trigger, answer, None)
+    due_through(s, t, resolving, of, trigger, answer, None)
 }
 
 /// [`due`] with the condition read through `words`, those of the text that granted the ability, or
@@ -367,6 +402,7 @@ fn due<L: Layout>(
 fn due_through<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
     of: AbilityRef<L, TriggeredAbility>,
     trigger: &Trigger,
     answer: &mut Option<bool>,
@@ -383,7 +419,7 @@ fn due_through<L: Layout>(
             == (of.source, of.card, of.face, of.ability)
             && (on_battlefield || other.controller == of.controller)
     };
-    if waiting_or_on_stack(s, same) {
+    if is_resolving(resolving, |of, _| same(of)) || waiting_or_on_stack(s, same) {
         return Due::Pending;
     }
     let info = TriggerInfo::new(None, of.controller.seat(), L::Count::default());

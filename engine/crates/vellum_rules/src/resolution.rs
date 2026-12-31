@@ -44,6 +44,9 @@ pub struct Resolution<'a, L: Layout = Small> {
     /// ([`vellum_kernel::asking`]): a replacement effect's choice below a body is answered from the
     /// same record, in the order the questions come.
     answers: Option<&'a mut dyn Answers<L>>,
+    /// Whether `entry` was on the stack. A mana ability never was, nor were the instructions of a
+    /// replacement effect, which are part of the event they change.
+    pub(crate) from_stack: bool,
     /// The question that paused this run.
     pub question: Option<Decision<L>>,
     /// For a mana ability that can produce more than one kind of mana, the kind its
@@ -80,6 +83,7 @@ impl<'a, L: Layout> Resolution<'a, L> {
             legal,
             mode_specs: None,
             answers,
+            from_stack: true,
             question: None,
             mana: ManaColor::Colorless,
             direct_words: None,
@@ -120,7 +124,10 @@ impl<'a, L: Layout> Resolution<'a, L> {
                 info: trigger.info,
             })
         };
-        Resolution::new(entry, ability, TargetPlaces::default(), None)
+        Resolution {
+            from_stack: false,
+            ..Resolution::new(entry, ability, TargetPlaces::default(), None)
+        }
     }
 
     /// The same resolution with `answers` as its answer source.
