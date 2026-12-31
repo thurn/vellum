@@ -25542,5 +25542,17 @@
       "library"
     ],
     "extra": []
+  },
+  "Discordant Spirit": {
+    "reason": "wording",
+    "note": "\"If it's during an opponent's end step\", checked at each end step, is the same as \"if it's an opponent's turn\", and one counter for each damage is a number of counters equal to the damage dealt to you.",
+    "missing": [
+      "1"
+    ],
+    "extra": [
+      "amount",
+      "during",
+      "was"
+    ]
   }
 }

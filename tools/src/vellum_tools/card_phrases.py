@@ -329,6 +329,8 @@ SENTENCES: list[tuple[str, str]] = [
 ]
 
 PHRASES: list[tuple[str, str]] = [
+    # An imperative after another instruction still names the controller (Chronatog).
+    (r"\b(until end of turn ?\. ?)you skip (your next turn)\b", r"\1skip \2"),
     # A delayed block trigger that lasts the turn is printed with its duration first
     # (Benefactor's Draught) or after the event (Mage Hunters' Onslaught). The comparison has
     # already moved a leading duration to the end of the sentence.

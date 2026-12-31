@@ -18,6 +18,12 @@ class Phrases(unittest.TestCase):
             "if you lose the flip , an opponent gains control of ~ .",
         )
 
+    def test_you_skip_your_next_turn(self) -> None:
+        self.assert_same_words(
+            "~ gets +3/+3 until end of turn . you skip your next turn .",
+            "~ gets +3/+3 until end of turn . skip your next turn .",
+        )
+
     def test_base_power_and_toughness_each_equal(self) -> None:
         self.assert_same_words(
             "it becomes a creature with power and toughness each equal to its mana value .",
