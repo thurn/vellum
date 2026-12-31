@@ -255,6 +255,7 @@ pub fn player_view_after<L: Layout>(
     }
     let (damage_effects, shielded) = damage::waiting(t, obs);
     finish_objects(t, obs, &mut objects, shielded);
+    marks::mark_no_combat_damage(t, obs, &mut objects);
     mark_public_piles(t, obs, moment, &mut objects);
     PlayerView {
         damage_effects,
@@ -637,6 +638,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         named_counters: Vec::new(),
         doesnt_untap: objects::doesnt_untap(t, obs, slot),
         shielded: false,
+        assigns_no_combat_damage: false,
         skips_next_untap: on_battlefield && objects::skips_next_untap(t, obs, slot),
         renowned: on_battlefield && obs.shown().marks(slot).contains(ObjectMarks::RENOWNED),
         paired_with: on_battlefield

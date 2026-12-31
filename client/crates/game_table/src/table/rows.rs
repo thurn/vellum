@@ -410,6 +410,9 @@ fn same_pile_face(a: &ObjectView, b: &ObjectView) -> bool {
         && a.tapped == b.tapped
         // Attackers pile only with attackers of the same player or permanent.
         && a.combat == b.combat
+        // One that assigns no combat damage is not over one that will: the inspector tells them
+        // apart, and a pile shows it for its top card alone.
+        && a.assigns_no_combat_damage == b.assigns_no_combat_damage
         && a.summoning_sick == b.summoning_sick
         && a.types == b.types
         && a.pt == b.pt

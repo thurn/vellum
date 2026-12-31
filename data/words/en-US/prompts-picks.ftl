@@ -857,6 +857,11 @@ prompt-may-copy-itself =
 prompt-may-ante =
     .title = Ante the top card of your library?
 
+# Composed: from Stromgald Spy's own words. As `prompt-may-shuffle`, for a "may have defending
+# player play with their hand revealed".
+prompt-may-reveal-defenders-hand =
+    .title = Have defending player play with their hand revealed?
+
 # Composed: no recording shows ripple. As `prompt-may-shuffle`, for a "may reveal the top four
 # cards of your library". `$most` is how many, always two or more.
 prompt-may-reveal-top =

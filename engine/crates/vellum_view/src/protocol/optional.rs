@@ -4,8 +4,8 @@
 //! effect asks, so the question is worded only where the ability has a single "may".
 
 use vellum_card::{
-    Ability, Amount, AnteEffect, Arrival, Behavior, Effect, KeywordEffect, Objects, Players,
-    StackEffect, TriggerEvent,
+    Ability, Amount, AnteEffect, Arrival, Behavior, Effect, Governed, KeywordEffect, Objects,
+    PlayerRules, Players, StackEffect, TriggerEvent,
 };
 use vellum_card_text::{render_counters, render_created_tokens, render_upkeep_action};
 use vellum_engine::layout::Queue;
@@ -104,6 +104,12 @@ pub(super) fn does(ability: &Ability) -> Option<Does> {
         } => Some(Does::PutCountersOnIt),
         ref effect if copies_one_spell(effect) && triggers_on_a_spell(ability) => {
             Some(Does::CopyThatSpell)
+        }
+        Effect::ChangeRule { rule, .. }
+            if rule.players == Players::DefendingPlayer
+                && matches!(rule.what, Governed::Player(PlayerRules::HAND_REVEALED)) =>
+        {
+            Some(Does::RevealDefendersHand)
         }
         // Ripple's question. One card is asked about under the name of the card that asks.
         Effect::Reveal(Objects::LibraryTop {

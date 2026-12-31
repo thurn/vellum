@@ -76,6 +76,8 @@ pub enum Does {
     CopyThatSpell,
     /// The optional effect antes the top card of the asked player's library.
     AnteTopCard,
+    /// The optional effect has the defending player play with their hand revealed.
+    RevealDefendersHand,
     /// The optional effect reveals this many cards from the top of the asked player's library.
     RevealTop(u8),
     /// Return the targeted permanent to its owner's hand.
