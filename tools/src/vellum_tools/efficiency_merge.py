@@ -144,9 +144,9 @@ def merge_values(key: str, was: object, a: object, b: object) -> object:
             return merge_objects({}, a, b)
         if isinstance(was, dict):
             return merge_objects(was, a, b)
-    entries = [object_list(side) for side in ([] if was is None else was, a, b)]
-    if entries[0] is not None and entries[1] is not None and entries[2] is not None:
-        return merge_arrays(entries[0], entries[1], entries[2])
+    base, left, right = (object_list(side) for side in ([] if was is None else was, a, b))
+    if base is not None and left is not None and right is not None:
+        return merge_arrays(base, left, right)
     old = string_set([] if was is None else was)
     mine, other = string_set(a), string_set(b)
     if old is None or mine is None or other is None:
