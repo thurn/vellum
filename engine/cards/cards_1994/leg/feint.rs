@@ -73,5 +73,41 @@ pub mod scenarios {
                 THEM.controls(BLOCKER, 1),
                 THEM.life(20),
             ]),
+        // The first strike damage and the regular damage are both prevented.
+        Scenario::new("Feint prevents every combat damage a double striker would deal")
+            .interaction(&[Card::FencingAce])
+            .battlefield(P0, &[Card::FencingAce, Card::Mountain])
+            .hand(P0, &[FEINT])
+            .actions(&[
+                TO_COMBAT,
+                ME.passes(),
+                ME.attacks_with(Card::FencingAce),
+                ME.casts(FEINT),
+                Resolve,
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+            ]),
+        // A fight is not combat damage, so both creatures deal theirs.
+        Scenario::new("Feint leaves noncombat damage alone")
+            .interaction(&[Card::PitFight])
+            .battlefield(
+                P0,
+                &[BLOCKER, Card::Mountain, Card::Mountain, Card::Mountain],
+            )
+            .battlefield(P1, &[BLOCKER])
+            .hand(P0, &[FEINT, Card::PitFight])
+            .actions(&[
+                TO_COMBAT,
+                ME.passes(),
+                ME.attacks_with(BLOCKER),
+                ME.passes(),
+                THEM.chooses(DecisionKind::Blocker, BLOCKER),
+                ME.casts(FEINT),
+                Resolve,
+                ME.casts(Card::PitFight),
+                Resolve,
+                ME.controls(BLOCKER, 0),
+                THEM.controls(BLOCKER, 0),
+            ]),
     ];
 }
