@@ -3,12 +3,11 @@
 //! turn (see CR 603.7b), and finds only what its controller still controls (see CR 701.21a).
 
 use vellum_card::effect::build::{
-    carried_objects_you_control, creature, delay_with, destroy, sacrifice, target,
+    carried_objects_you_control, delay_with, destroy, sacrifice, target,
 };
 use vellum_card::{Cost, Duration, TargetSpec, Trigger, card};
 
-use super::BEAR;
-use super::cast::Game;
+use super::cast::{BEAR, Game};
 use crate::facade::card::{Ability, CardDef, Face, ObjectAbility, Types};
 use crate::facade::ids::Slot;
 use crate::facade::state::Zone;
@@ -18,7 +17,13 @@ use crate::facade::{CardTable, Choice, Opt, Profile};
 /// that creature."
 static MOUNT: CardDef = card(
     "Test Mount",
-    &[Face::EMPTY.types(Types::CREATURE).pt(1, 1).abilities(&[
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }
+    .abilities(&[
         Ability::activated(Cost::TAP)
             .targeting(&[TargetSpec::creature()])
             .effect(&delay_with(1, target())),
@@ -33,7 +38,7 @@ static AXE: CardDef = card(
     &[Face::EMPTY
         .types(Types::ARTIFACT)
         .abilities(&[Ability::activated(Cost::NONE)
-            .targeting(&[creature()])
+            .targeting(&[TargetSpec::creature()])
             .effect(&destroy(target()))])],
 );
 
