@@ -393,6 +393,25 @@ fn decks(cards: &'static CardTable, scenario: &Scenario) -> Vec<Vec<(u8, &'stati
         .collect()
 }
 
+/// Puts the game at the setup's turn and step. A setup in the untap step, where no player ever
+/// has priority, is a turn that hasn't begun. Turn 0 leaves the game at its start.
+fn start<L: Layout>(t: &GameTable, s: &mut State<L>, scenario: &Scenario) -> Result<(), Failure> {
+    let setup = &scenario.setup;
+    if setup.turn == 0 {
+        return Ok(());
+    }
+    if setup.step == TurnStep::Untap {
+        s.board().begin_before_turn(setup.turn, setup.active);
+        return Ok(());
+    }
+    s.board().begin_at(setup.turn, setup.active, setup.step);
+    if t.can(vellum_engine::table::Capability::TurnStructure) {
+        s.plan_from_current_step(t)
+            .map_err(|_| setup_failure(scenario, "the initial turn plan is full".to_string()))?;
+    }
+    Ok(())
+}
+
 /// The setup's position: every card starts in its owner's library and moves to its zone.
 fn arrange<L: Layout>(
     t: &GameTable,
@@ -405,18 +424,7 @@ fn arrange<L: Layout>(
     let shared = setup.shared.is_some();
     slots.apply(&mut s);
     s.stack_attraction_decks(t);
-    // A setup in the untap step, where no player ever has priority, is a turn that hasn't begun.
-    let beginning = setup.turn > 0 && setup.step == TurnStep::Untap;
-    if beginning {
-        s.board().begin_before_turn(setup.turn, setup.active);
-    } else if setup.turn > 0 {
-        s.board().begin_at(setup.turn, setup.active, setup.step);
-        if t.can(vellum_engine::table::Capability::TurnStructure) {
-            s.plan_from_current_step(t).map_err(|_| {
-                setup_failure(scenario, "the initial turn plan is full".to_string())
-            })?;
-        }
-    }
+    start(t, &mut s, scenario)?;
     let full = |_| setup_failure(scenario, "a zone is full".to_string());
     for (p, player) in setup.seated() {
         leave_command_zone(&mut s, t, scenario, p, player)?;
