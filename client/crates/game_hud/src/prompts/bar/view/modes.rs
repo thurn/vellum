@@ -16,7 +16,9 @@ use kit_ui::widgets::{
     list,
 };
 use vellum_messages::Msg;
-use vellum_protocol::prompt::{ButtonId, ModeSelection, PromptButton, PromptView, Purpose};
+use vellum_protocol::prompt::{
+    ButtonId, ModeOption, ModeSelection, PromptButton, PromptView, Purpose,
+};
 use vellum_protocol::protocol::{Candidate, Counter, Side, Status};
 use vellum_protocol::script::Subject;
 
@@ -38,19 +40,7 @@ pub(super) fn view(
     let words = input.words;
     let choices = if let Some(selection) = modal_selection(prompt) {
         let labels: Vec<String> = (selection.options.iter())
-            .map(|option| {
-                let label = words.format(&option.label);
-                // A touch screen has no focus to light the player's portrait, so the button
-                // says who a direction names.
-                let Some(side) = option.player else {
-                    return label;
-                };
-                let player = match input.room.player_name(side) {
-                    Some(name) => name.to_owned(),
-                    None => side_name(side, words),
-                };
-                words.format(&Msg::prompt_candidate_named(label, player))
-            })
+            .map(|option| option_label(option, input))
             .collect();
         if prompt.is(Purpose::Sector) {
             let lines = sector_choices(selection, &labels, panel);
@@ -154,6 +144,22 @@ pub(super) fn view(
         )
     };
     panel.view(asks, &words.format(&prompt.subtitle), shared, choices)
+}
+
+/// What `option`'s button says. A direction is followed by the player it names, since a touch
+/// screen has no focus to light that player's portrait.
+fn option_label(option: &ModeOption, input: &HudIn<'_>) -> String {
+    let label = input.words.format(&option.label);
+    let Some(side) = option.player else {
+        return label;
+    };
+    let player = match input.room.player_name(side) {
+        Some(name) => name.to_owned(),
+        None => side_name(side, input.words),
+    };
+    input
+        .words
+        .format(&Msg::prompt_candidate_named(label, player))
 }
 
 /// Each sector has a button like the colors in a short catalog (`LegP5lqmrmY` 26:03.0,
