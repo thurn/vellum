@@ -27,6 +27,7 @@ const BADGES: ElementId = ElementId(u32::MAX - 11);
 const FIRST_BADGE: ElementId = ElementId(u32::MAX - 12);
 /// The first id of the controls that `place_named` adds, which count down from it.
 const PLACED: ElementId = ElementId(u32::MAX - 256);
+const THEIR_FANS: ElementId = ElementId(u32::MAX - 99);
 const PLAYER_COUNTERS: ElementId = ElementId(u32::MAX - 100);
 
 /// A group of table nodes whose occupied boxes can be queried by a control.
@@ -39,6 +40,9 @@ pub enum Group {
     Piles,
     /// The plates of the viewer's designations, emblems and dungeon (`hud::badges`).
     Badges,
+    /// The cards an opponent's hand row shows from other zones, such as their commander, which
+    /// the phone pager stands in its badge strip.
+    TheirFans,
 }
 
 impl Group {
@@ -50,6 +54,7 @@ impl Group {
             Self::Hand => HAND,
             Self::Piles => PILES,
             Self::Badges => BADGES,
+            Self::TheirFans => THEIR_FANS,
         }
     }
 
@@ -95,6 +100,7 @@ impl Default for PlacementScene {
             (HAND, "viewer hand"),
             (PILES, "zone piles"),
             (BADGES, "viewer badges"),
+            (THEIR_FANS, "opponent fans"),
             (PLAYER_COUNTERS, "player counters"),
         ] {
             tree.push(Node::screen(id, name, Rect::default()));

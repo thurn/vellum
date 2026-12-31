@@ -14,6 +14,7 @@ use vellum_protocol::script::Subject;
 
 use super::Message;
 use crate::hud::HudIn;
+use crate::hud::placement_scene::Group;
 use crate::prompts::{Piles, has_browser};
 
 pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> {
@@ -114,6 +115,17 @@ pub(super) fn place(prompt: &PromptView, input: &HudIn<'_>) -> Option<Rect> {
     });
     if let Some(foot) = pager_foot {
         y = y.max(foot + space::S);
+    }
+    // The phone pager stands a shown opponent's commander beside the badges, where it reaches
+    // lower than they do, so the toggle moves below the cards it would cover.
+    if input.pager.is_some()
+        && let Some(scene) = input.placement_scene
+    {
+        for card in scene.group(Group::TheirFans) {
+            if kit_scene::hit::intersection(card, Rect { y, height, ..slot }).is_some() {
+                y = card.bottom() + space::S;
+            }
+        }
     }
     let mut area = Rect { y, height, ..slot };
     area.y = clear_of_marked(prompt, input, area);

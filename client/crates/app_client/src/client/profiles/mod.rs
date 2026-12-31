@@ -225,6 +225,10 @@ fn project(
             {
                 Group::Hand
             }
+            // What an opponent may cast from outside their hand, such as their commander.
+            ZoneName::Command | ZoneName::Exile if game_table::table::in_hand_fan(object) => {
+                Group::TheirFans
+            }
             // Exile cards shown beside the permanent that holds them are interactive, too.
             ZoneName::Exile => match objects.card_place(usize::from(object.slot.0)) {
                 Some(Place::Card {

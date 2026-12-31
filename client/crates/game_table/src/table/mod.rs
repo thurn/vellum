@@ -332,6 +332,9 @@ pub struct Layout {
     /// In a game with Attractions, how many places farther along their piles stand to clear an
     /// ante pile: 0 or 1.
     pub(crate) attraction_piles: Option<f32>,
+    /// Whether some player has anted a card, so that the phone pager's badges stand right of
+    /// the pile that holds the shown opponent's. A game without ante never does.
+    pub(crate) shows_ante: bool,
     /// Revealed cards' centre in normalized device coordinates and height as a fraction of
     /// the window's height.
     pub(crate) revealed: Option<(Vec2, f32)>,
