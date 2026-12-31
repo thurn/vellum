@@ -50,7 +50,7 @@ use crate::table::{
 };
 use kit_base::data::Card;
 use kit_base::data::profiles::{
-    Banded, BandedRows as Rows, Bands, ProfileData, Region, Row, SlotName, TrayTuning,
+    AttractionPiles, Banded, BandedRows as Rows, Bands, ProfileData, Region, Row, SlotName, TrayTuning,
 };
 use kit_base::geometry::Band;
 use kit_scene::hit::CELL;
@@ -198,11 +198,45 @@ fn stack_height(camera: &Camera, middle: f32, (width, row_y, target): (f32, f32,
 }
 
 /// The centre of the opponent's piles stays clear of the top safe inset.
-fn opponent_pile_y(window: Window, bands: &TableBands, data: &Banded) -> f32 {
-    bands
-        .opponent_strip
+fn opponent_pile_y(window: Window, strip: Band, data: &Banded) -> f32 {
+    strip
         .middle()
         .max(window.safe_area.top + data.piles.opponent.below_safe)
+}
+
+/// The piles that can lie right of the opponent's graveyard in their strip.
+#[derive(Clone, Copy)]
+pub(super) struct Extras {
+    /// Whether exile has a pile, which the ante pile then stands past.
+    pub exile: bool,
+    pub ante: bool,
+    /// Where the Attraction piles stand, in a game with Attractions.
+    pub attractions: Option<AttractionPiles>,
+}
+
+/// How far right the opponent's ante and Attraction piles reach and how far down, in logical
+/// points, as `table::pile::past_exile` places them. None when neither lies there.
+pub(super) fn extra_piles(
+    window: Window,
+    strip: Band,
+    (data, card): (&Banded, Card),
+    shown: Extras,
+) -> Option<(f32, f32)> {
+    let piles = data.piles.opponent;
+    let past_ante = f32::from(u8::from(shown.ante));
+    // Steps from the exile pile's place, the third from the left.
+    let ante = f32::from(u8::from(shown.exile));
+    let last = match shown.attractions {
+        Some(attractions) => attractions.junkyard + past_ante,
+        None if shown.ante => ante,
+        None => return None,
+    };
+    let right = window.safe_area.left + piles.x.z + (piles.x.z - piles.x.y) * last;
+    let height = piles.width / ratio(card);
+    Some((
+        right + piles.width / 2.0,
+        opponent_pile_y(window, strip, data) + height / 2.0,
+    ))
 }
 
 /// The first pile in the player's strip, in logical points.
@@ -216,7 +250,7 @@ pub(super) fn library(
     let (pile, y) = if side == Side::YOU {
         (data.piles.you, bands.your_strip.middle())
     } else {
-        (data.piles.opponent, opponent_pile_y(window, bands, data))
+        (data.piles.opponent, opponent_pile_y(window, bands.opponent_strip, data))
     };
     let width = pile.width;
     let height = width / ratio(card);
@@ -236,7 +270,7 @@ fn piles(camera: &Camera, bands: &TableBands, data: &Banded) -> ([[Vec2; 3]; 2],
     let inset = window.safe_area;
     let pile_y = [
         bands.your_strip.middle(),
-        opponent_pile_y(window, bands, data),
+        opponent_pile_y(window, bands.opponent_strip, data),
     ];
     let pile_x = [data.piles.you.x, data.piles.opponent.x];
     let pile_width = [data.piles.you.width, data.piles.opponent.width];
@@ -622,10 +656,20 @@ fn centred_stack(
 }
 
 /// Fits the table inside the bands, with its stack between the creatures' rows.
-pub(super) fn layout(profile: &ProfileData, window: Window, data: &Banded) -> Layout {
+pub(super) fn layout(
+    profile: &ProfileData,
+    window: Window,
+    data: &Banded,
+    floor: Option<f32>,
+) -> Layout {
     let table = &profile.table;
     let sizes = table.bands.expect("validated banded table");
-    let area = battlefield_with(window, sizes, table.camera.card);
+    let mut area = battlefield_with(window, sizes, table.camera.card);
+    if let Some(floor) = floor {
+        let drop = (floor - area.y).max(0.0);
+        area.y += drop;
+        area.h -= drop;
+    }
     let (camera, land_rows) = fit_camera(profile, window, area);
     let lands = land_rows.map_or(table.lands, |lands| lands.row);
     let bands = bands_with(&camera, sizes, table.creatures.y, table.others.y);

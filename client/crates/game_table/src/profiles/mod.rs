@@ -40,6 +40,17 @@ pub struct Profile<'a> {
     bands: Option<&'a TableBands>,
     /// Whether some player has anted a card (`with_ante`).
     ante: bool,
+    /// Whether the game has Attractions (`with_attractions`).
+    attractions: bool,
+}
+
+/// Where the phone pager's badge strip starts, in logical points.
+#[derive(Clone, Copy)]
+struct StripPlace {
+    left: f32,
+    top: f32,
+    /// Whether the strip stands on a line of its own, under the piles.
+    under_piles: bool,
 }
 
 /// Where one player's life total and pool stand on a table of more than two players, in
@@ -81,6 +92,7 @@ impl<'a> Profile<'a> {
             seats: None,
             bands: None,
             ante: false,
+            attractions: false,
         }
     }
 
@@ -92,10 +104,18 @@ impl<'a> Profile<'a> {
         self
     }
 
-    /// Starts the phone pager's badges right of the shown opponent's ante pile, if `ante`.
+    /// Keeps the phone pager's badges clear of the shown opponent's ante pile, if `ante`.
     #[must_use]
     pub(crate) fn with_ante(mut self, ante: bool) -> Self {
         self.ante = ante;
+        self
+    }
+
+    /// Keeps the phone pager's badges clear of the shown opponent's Attraction piles, if
+    /// `attractions`.
+    #[must_use]
+    pub(crate) fn with_attractions(mut self, attractions: bool) -> Self {
+        self.attractions = attractions;
         self
     }
 
@@ -154,9 +174,14 @@ impl<'a> Profile<'a> {
     #[must_use]
     pub fn seated_layout(self, seats: usize, focus: Side) -> Layout {
         if self.data.badges.is_none() {
-            return self.regions_layout(seats);
+            return self.regions_layout(seats, None);
         }
-        let mut layout = self.regions_layout(2);
+        // Badges on a line of their own push the battlefield down below them.
+        let floor = (self.strip_place(seats))
+            .filter(|place| seats > 2 && place.under_piles)
+            .zip(self.data.badges)
+            .map(|(place, strip)| place.top + strip.height + strip.gap);
+        let mut layout = self.regions_layout(2, floor);
         if seats > layout.regions.len() {
             let opponent = layout.regions[Side::OPPONENT];
             let mut regions = PerSide::filled(seats, opponent);
@@ -189,32 +214,17 @@ impl<'a> Profile<'a> {
 
     /// Where each opponent's badge stands in the phone pager's strip, in logical points, by
     /// side, for a game of `seats` players: one after another in turn order from the strip's
-    /// `left`, each as wide as the strip's `width` or as the room left of its `right` allows,
-    /// and centred on the opponent's strip. None for a profile with no badge strip.
+    /// left, each as wide as the strip's `width` or as the room left of its `right` allows,
+    /// and centred on the opponent's strip or under its piles (`strip_place`). None for a
+    /// profile with no badge strip.
     #[must_use]
     pub fn badges(self, seats: usize) -> Option<PerSide<Rect>> {
-        let table = &self.data.table;
-        let (sizes, strip) = (table.bands?, self.data.badges?);
+        let strip = self.data.badges?;
         let (end, _) = self.badge_room()?;
-        let mut left = self.window.safe_area.left + strip.left;
+        let StripPlace { left, top, .. } = self.strip_place(seats)?;
         let opponents = seats.saturating_sub(1).max(1) as f32;
-        // The ante pile lies third from the left in the strip. The badges stand right of it
-        // while they can all still be pressed there; with more opponents than that they stay
-        // over it.
-        if self.ante
-            && let Some(banded) = table.banded
-        {
-            let piles = banded.piles.opponent;
-            let past = self.window.safe_area.left + piles.x.z + piles.width / 2.0 + strip.gap;
-            let narrowest = opponents * self.data.checks.target_points;
-            if past + narrowest + strip.gap * (opponents - 1.0) <= end {
-                left = left.max(past);
-            }
-        }
         let room = end - left;
         let width = ((room - strip.gap * (opponents - 1.0)) / opponents).min(strip.width);
-        let band = phone::strip_with(self.window, Side::OPPONENT, (sizes, table.camera.card));
-        let top = (band.middle() - strip.height / 2.0).max(self.window.safe_area.top);
         Some(PerSide::from_fn(seats, |side| {
             if side == Side::YOU {
                 return Rect::default();
@@ -229,12 +239,48 @@ impl<'a> Profile<'a> {
         }))
     }
 
+    /// Where the badge strip starts for a game of `seats` players. It stands in the opponent's
+    /// strip, right of the piles that reach into it, while every badge can still be pressed
+    /// there, and otherwise on a line of its own under those piles.
+    fn strip_place(self, seats: usize) -> Option<StripPlace> {
+        let table = &self.data.table;
+        let (sizes, strip) = (table.bands?, self.data.badges?);
+        let (end, _) = self.badge_room()?;
+        let band = phone::strip_with(self.window, Side::OPPONENT, (sizes, table.camera.card));
+        let mut place = StripPlace {
+            left: self.window.safe_area.left + strip.left,
+            top: (band.middle() - strip.height / 2.0).max(self.window.safe_area.top),
+            under_piles: false,
+        };
+        let piles = table.banded.and_then(|banded| {
+            let exile = self.data.table_style.show_optional_piles;
+            let shown = phone::Extras {
+                exile,
+                ante: self.ante,
+                attractions: self.attractions.then_some(table.pile.attractions),
+            };
+            phone::extra_piles(self.window, band, (&banded, table.camera.card), shown)
+        });
+        if let Some((right, bottom)) = piles {
+            let past = right + strip.gap;
+            let opponents = seats.saturating_sub(1).max(1) as f32;
+            let narrowest = opponents * self.data.checks.target_points;
+            if past + narrowest + strip.gap * (opponents - 1.0) <= end {
+                place.left = place.left.max(past);
+            } else {
+                place.top = bottom + strip.gap;
+                place.under_piles = true;
+            }
+        }
+        Some(place)
+    }
+
     /// Fits the table's containers for this window with a region for each of `seats` players,
-    /// without the phone pager.
-    fn regions_layout(self, seats: usize) -> Layout {
+    /// without the phone pager. A banded table's battlefield starts no higher than `floor`.
+    fn regions_layout(self, seats: usize, floor: Option<f32>) -> Layout {
         let table = &self.data.table;
         let mut layout = if let Some(banded) = table.banded {
-            phone::layout(self.data, self.window, &banded)
+            phone::layout(self.data, self.window, &banded, floor)
         } else {
             let anchored = table.anchored.as_ref().expect("validated anchored table");
             let mut layout = desktop::reference(self.data, anchored);
