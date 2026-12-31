@@ -173,7 +173,10 @@ impl Reduction {
 /// each X that its targets allow is tried.
 #[cold]
 #[inline(never)]
-#[allow(clippy::too_many_arguments, reason = "each check of the cost reads the closures before it")]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "each check of the cost reads the closures before it"
+)]
 pub(super) fn refused<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
