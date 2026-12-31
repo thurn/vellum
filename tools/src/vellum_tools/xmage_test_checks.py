@@ -29,7 +29,6 @@ from .xmage_test_values import (
     card_type,
 )
 
-
 # Checks. An `assert*` call is checked at the stop; a `check*` call during the game.
 
 Make = Callable[[list[Value]], list[Check]]
@@ -64,7 +63,9 @@ def _count(kind: str, owned: bool) -> Make:
         if len(args) == 2 and isinstance(args[0], str) and not owned:
             return [_check(kind, card=as_name(args[0]), value=as_int(args[1]))]
         card = as_name(args[1]) if len(args) == 3 else None
-        return [_check(kind, player=as_seat(args[0]), card=card, value=as_int(args[-1]))]
+        return [
+            _check(kind, player=as_seat(args[0]), card=card, value=as_int(args[-1]))
+        ]
 
     return make
 
@@ -81,7 +82,10 @@ def _power_toughness(args: list[Value]) -> list[Check]:
     value = [as_int(args[2]), as_int(args[3])]
     return [
         _check(
-            "power_toughness", player=as_seat(args[0]), card=as_name(args[1]), value=value
+            "power_toughness",
+            player=as_seat(args[0]),
+            card=as_name(args[1]),
+            value=value,
         )
     ]
 
@@ -116,7 +120,10 @@ def _ability(args: list[Value]) -> list[Check]:
     if len(args) == 5 and args[4] != 1:
         raise Unsupported("ability count")
     check = _check(
-        "ability", player=as_seat(args[0]), card=as_name(args[1]), value=as_keyword(args[2])
+        "ability",
+        player=as_seat(args[0]),
+        card=as_name(args[1]),
+        value=as_keyword(args[2]),
     )
     return [_unless(check, as_bool(args[3]))]
 
@@ -146,7 +153,10 @@ def _of_card(kind: str, read: Callable[[Value], str], holds: bool) -> Make:
 def _color(args: list[Value]) -> list[Check]:
     arity(args, 4)
     check = _check(
-        "color", player=as_seat(args[0]), card=as_name(args[1]), value=as_colors(args[2])
+        "color",
+        player=as_seat(args[0]),
+        card=as_name(args[1]),
+        value=as_colors(args[2]),
     )
     return [_unless(check, as_bool(args[3]))]
 

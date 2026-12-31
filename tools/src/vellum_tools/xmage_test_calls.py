@@ -327,7 +327,9 @@ def _add_target(game: Game, args: list[Value]) -> None:
     seat = as_seat(args[0])
     target = args[1]
     answer: Answer = (
-        PlayerRef(player=target.seat) if isinstance(target, Player) else as_answer(target)
+        PlayerRef(player=target.seat)
+        if isinstance(target, Player)
+        else as_answer(target)
     )
     times = as_int(args[2]) if len(args) > 2 else 1
     _queue(game, seat, "targets", [answer] * times)
