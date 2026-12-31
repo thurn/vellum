@@ -7,6 +7,7 @@ mod attached_sacrifice;
 mod attractions;
 mod borrowed_links;
 mod cast_offers;
+mod chosen_damage;
 mod commander_decks;
 mod commander_returned;
 mod copied_cards;

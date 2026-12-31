@@ -317,14 +317,22 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Whether a shield or a redirection in force applies to the next N damage, so a player may choose
-    /// which of the damage dealt at one time it applies to (see CR 615.7). One AND while no resolved
+    /// Whether a shield or a redirection in force applies to the next N damage, or a shield to the next
+    /// time that any of several sources would deal some ([`super::Shield::is_for_next_of_several`]), so
+    /// a player may choose which of the damage dealt at one time it applies to (see CR 615.7). One AND while no resolved
     /// effect prevents or changes damage.
     #[inline]
     pub fn limits_next_damage(&self) -> bool {
         self.has_damage_effects()
             && (0..self.effects.entries.as_slice().len())
-                .any(|at| self.left_of_next_damage(at).is_some())
+                .any(|at| self.left_of_next_damage(at).is_some() || self.is_for_next_of_several(at))
+    }
+
+    /// Whether the effect at `at` is a shield for the next time that any of several sources would deal
+    /// damage.
+    pub fn is_for_next_of_several(&self, at: usize) -> bool {
+        matches!(self.effects.entries.as_slice()[at].payload, Payload::Prevent(shield)
+            if shield.is_for_next_of_several())
     }
 
     /// How much is left of the shield or redirection at `at` that applies to the next N damage, or none

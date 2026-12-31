@@ -958,6 +958,7 @@ mod loyalty_removed;
 mod prevented_per_source;
 mod prevention;
 mod requirements;
+mod shared_prevention;
 mod solitary;
 mod stacked_damage;
 mod stacks;

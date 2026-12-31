@@ -557,14 +557,7 @@ fn prevented_by_shield<L: Layout>(
     // "The next time a creature of the chosen type would deal damage" is said of one token of a stack,
     // and the others of it deal theirs.
     let sources = counters.sources();
-    let of_one = sources > 1
-        && shield.is_some_and(|shield| {
-            shield.shield.limit == ShieldLimit::NextTime
-                && matches!(
-                    shield.shield.filter,
-                    ShieldFilter::OfCreatureType(_) | ShieldFilter::Sources(_)
-                )
-        });
+    let of_one = sources > 1 && shield.is_some_and(|shield| shield.shield.is_for_next_of_several());
     let amount = if of_one {
         counters.of_one(p.amount)?
     } else {
@@ -616,6 +609,7 @@ fn candidates<L: Layout>(
         let kept = || {
             let most = counters.not_kept(s, (c.key, c.at), p.amount);
             most == L::Count::default() && most < p.amount
+                || counters.awaits_another(c.key, p.source)
         };
         if applied.contains(&Some(c.key)) || (held && c.change.redirects()) || kept() {
             Ok(())

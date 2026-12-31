@@ -5,6 +5,9 @@
 
 use vellum_card::PreventSide;
 
+use super::{Shield, ShieldFilter, ShieldLimit};
+use crate::layout::Layout;
+
 /// Which side of a damage event a shield matches and whether it requires combat damage.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[repr(u8)]
@@ -76,5 +79,17 @@ impl ShieldScope {
             | Self::ToAnything => true,
             Self::To | Self::CombatTo | Self::ToAndBy | Self::CombatToAndBy => false,
         }
+    }
+}
+
+impl<L: Layout> Shield<L> {
+    /// Whether it prevents the next damage that any one of several sources would deal: "The next time
+    /// a creature of the chosen type would deal damage to you". One token of a stack is one of them.
+    pub const fn is_for_next_of_several(self) -> bool {
+        matches!(self.limit, ShieldLimit::NextTime)
+            && matches!(
+                self.filter,
+                ShieldFilter::OfCreatureType(_) | ShieldFilter::Sources(_)
+            )
     }
 }
