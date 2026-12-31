@@ -73,6 +73,7 @@ pub mod cast_once_per_type;
 pub mod casting;
 mod casting_permits;
 pub mod causes_and_batches;
+mod changed_rolls;
 mod changing_objects;
 mod chaos_and_replicas;
 mod chapter_and_origin_triggers;

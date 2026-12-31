@@ -593,6 +593,9 @@ impl RolloutPolicy {
             DecisionKind::Mode if d.prompt.purpose == Purpose::PayAnyLife => {
                 p.pay_any_life(d, pick)
             }
+            _ if crate::rollout::dice::asks(d.prompt.purpose) => {
+                crate::rollout::dice::decide(d, p.me, pick)
+            }
             DecisionKind::Mode if d.prompt.purpose == Purpose::BidLife => p.bid_life(d, pick),
             // Helping another player to pay for their spell is worth nothing to the one who helps.
             DecisionKind::Mode if d.prompt.purpose == Purpose::AssistPay => {

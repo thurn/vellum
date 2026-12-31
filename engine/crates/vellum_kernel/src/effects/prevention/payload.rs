@@ -16,7 +16,9 @@ impl<L: Layout> Payload<L> {
             Payload::Copy(values) | Payload::RulesText(values) => values.words_kept(),
             Payload::Mana(effect) => effect.words,
             Payload::Damage(effect) => effect.words,
-            Payload::Replacing(effect) | Payload::ReplacingAbout(effect, ..) => effect.words,
+            Payload::Replacing(effect)
+            | Payload::ReplacingAbout(effect, ..)
+            | Payload::ReplacingFor(effect, _) => effect.words,
             Payload::Prevent(shield) => match shield.filter {
                 ShieldFilter::Reflects(rider) => rider.words,
                 ShieldFilter::DealsBack(rider) => rider.words,
@@ -116,6 +118,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Mana(effect) => Payload::Mana(effect),
             Payload::Damage(effect) => Payload::Damage(effect.relayout()),
             Payload::Replacing(effect) => Payload::Replacing(effect),
+            Payload::ReplacingFor(effect, whom) => Payload::ReplacingFor(effect, whom),
             Payload::ReplacingAbout(effect, about, x) => Payload::ReplacingAbout(
                 effect,
                 ObjectRef {

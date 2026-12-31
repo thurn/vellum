@@ -83,6 +83,7 @@ mod pay;
 mod pick;
 mod prevention;
 mod redistribution;
+mod rolled_dice;
 mod split;
 mod throw;
 mod vote_of;

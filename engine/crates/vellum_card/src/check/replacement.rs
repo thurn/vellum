@@ -4,6 +4,7 @@
 use super::{Amount, Checked, CostAction, Malformed, Objects, Rewrite, Scope, Zone};
 use crate::continuous::Duration;
 use crate::continuous::Replaced;
+use crate::effect::DieAdjustmentPayment;
 use crate::effect::PaidAmount;
 use crate::{Players, Quality};
 
@@ -298,6 +299,11 @@ impl Scope<'_> {
                 | Rewrite::AdditionalVillainousChoice
                 | Rewrite::ExtraSpellCopy
                 | Rewrite::ExtraDieIgnoreLowest
+                | Rewrite::AdjustDie {
+                    payment: DieAdjustmentPayment::Life(1..)
+                        | DieAdjustmentPayment::RemoveCounter(_),
+                    ..
+                }
                 | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::ScryFirst(_)
@@ -397,6 +403,12 @@ impl Scope<'_> {
                         super::counters::listed_kinds(self.face, kinds)
                     }
                 }
+                Rewrite::ExtraDieChooseIgnored => Err(Malformed::NotYet(
+                    "a die to ignore in every roll: an instruction starts it for the next one",
+                )),
+                Rewrite::AdjustDie { .. } => Err(Malformed::NotYet(
+                    "a change to a die's result for no payment",
+                )),
                 Rewrite::EnterAsCopyOf(of) => super::next_enter::static_copies(replacement.replaces, of),
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
                 // The one who would create the tokens chooses, for the first of their own turn.

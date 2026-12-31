@@ -76,6 +76,17 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             ability.trigger().map(|trigger| trigger.event),
         );
     }
+    // "Do this only once each turn" said of changing a die roll's result.
+    found |= Capabilities::when(
+        matches!(
+            ability.replacement().map(|r| r.rewrite),
+            Some(vellum_card::Rewrite::AdjustDie {
+                once_each_turn: true,
+                ..
+            })
+        ),
+        Capability::AbilityUsedThisTurn,
+    );
     let origin = (ability.trigger()).is_some_and(Trigger::reads_cast_zone)
         || matches!(
             ability.replacement(),

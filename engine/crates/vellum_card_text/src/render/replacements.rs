@@ -84,6 +84,8 @@ impl Ctx {
                 | Rewrite::AdditionalVillainousChoice
                 | Rewrite::ExtraSpellCopy
                 | Rewrite::ExtraDieIgnoreLowest
+                | Rewrite::ExtraDieChooseIgnored
+                | Rewrite::AdjustDie { .. }
                 | Rewrite::ExtraPlanarDie,
             )
             | (
@@ -765,6 +767,8 @@ impl Ctx {
                 | Rewrite::AdditionalVillainousChoice
                 | Rewrite::ExtraSpellCopy
                 | Rewrite::ExtraDieIgnoreLowest
+                | Rewrite::ExtraDieChooseIgnored
+                | Rewrite::AdjustDie { .. }
                 | Rewrite::ExtraPlanarDie
                 | Rewrite::AttachToChosenPlayer
                 | Rewrite::BecomeCopyOf { .. }

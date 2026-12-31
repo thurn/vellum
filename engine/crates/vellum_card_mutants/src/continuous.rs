@@ -430,6 +430,13 @@ pub(super) fn replacements(
         Rewrite::Minus(n) => numbers(n, &Rewrite::Minus),
         Rewrite::SearchTop(n) => numbers(n, &Rewrite::SearchTop),
         Rewrite::DamageLifeFloor(n) => numbers(n, &Rewrite::DamageLifeFloor),
+        Rewrite::AdjustDie {
+            payment: vellum_card::DieAdjustmentPayment::Life(n),
+            once_each_turn,
+        } => numbers(n, &|n| Rewrite::AdjustDie {
+            payment: vellum_card::DieAdjustmentPayment::Life(n),
+            once_each_turn,
+        }),
         Rewrite::OneThenChangeRule | Rewrite::SplitOpponentDraw => numbers(1, &Rewrite::Plus),
         Rewrite::Choose(..)
         | Rewrite::ChooseNamesWithOpponent { .. }

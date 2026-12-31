@@ -171,7 +171,7 @@ pub(super) fn show_choices<L: Layout>(
             view.subtitle = subtitle;
         }
     }
-    if matches!(purpose, Purpose::OneOf | Purpose::Vote)
+    if matches!(purpose, Purpose::OneOf | Purpose::Vote | Purpose::AdjustDie)
         && d.candidates.options().any(|o| o == Opt::Done)
     {
         view.words.confirm = Msg::prompt_decline();

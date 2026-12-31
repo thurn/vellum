@@ -243,7 +243,13 @@ fn show_answers<L: Layout>(
         | Purpose::ReadAhead
         | Purpose::GuessManaValue
         | Purpose::Vote
+        | Purpose::AdjustDie
+        | Purpose::DieDirection
         | Purpose::Sector => show_choices(view, t, obs, d),
+        Purpose::IgnoreDie => {
+            show_choices(view, t, obs, d);
+            super::rolled_dice::word(view, obs, d);
+        }
         Purpose::ChoosePile | Purpose::ChooseRevealedPile | Purpose::ExiledPiles => {
             show_piles(view, t, obs, d);
         }

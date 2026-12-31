@@ -4,6 +4,7 @@
 //! Each string is an entry of `data/words/en-US/prompts-purposes.ftl`, whose comment above it
 //! holds the recording it comes from or says it is composed.
 
+use vellum_card::DieAdjustmentPayment;
 use vellum_card::prompt::PileConsequence;
 use vellum_engine::card::{Part, Place, Prompt, Purpose};
 use vellum_engine::state::CounterKind;
@@ -239,6 +240,28 @@ impl Holes<'_> {
             // Composed: the two sides of the mana value threshold are the chooser's options.
             Purpose::GuessManaValue => Said {
                 title: Msg::prompt_guess_mana_value_title(),
+                ..Said::default()
+            },
+            // Composed: the dice are the chooser's options.
+            Purpose::IgnoreDie => Said {
+                title: Msg::prompt_modes_title(1),
+                subtitle: Msg::prompt_ignore_die_yours(),
+                ..Said::default()
+            },
+            Purpose::DieModifier => Said::picks(Msg::prompt_die_modifier()).declining(),
+            Purpose::AdjustDie => Said {
+                title: Msg::prompt_modes_title(1),
+                subtitle: match prompt.adjusts_die_for() {
+                    Some(DieAdjustmentPayment::RemoveCounter(kind)) => {
+                        Msg::prompt_adjust_die_counter(kind.name())
+                    }
+                    _ => Msg::prompt_adjust_die_life(count),
+                },
+                ..Said::default()
+            },
+            Purpose::DieDirection => Said {
+                title: Msg::prompt_modes_title(1),
+                subtitle: Msg::prompt_die_direction_subtitle(),
                 ..Said::default()
             },
             Purpose::Sector => Said::chooses(

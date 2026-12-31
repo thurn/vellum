@@ -26,6 +26,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     rolled_results::BY_CARD,
     dice_heard_and_blocks::BY_CARD,
     dice_of_the_turn::BY_CARD,
+    changed_rolls::BY_CARD,
     revealed_by_dice::BY_CARD,
     assigned_results::BY_CARD,
     exile_return::BY_CARD,

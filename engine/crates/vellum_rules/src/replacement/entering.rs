@@ -526,6 +526,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraSpellCopy
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::ExtraDieChooseIgnored
+            | Rewrite::AdjustDie { .. }
             | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

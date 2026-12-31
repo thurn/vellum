@@ -118,7 +118,7 @@ pub use effect::{ASSIMILATED, assimilate, assimilated_onto, enters_as_aura};
 pub use effect::{
     Amount, Arrival, Attacking, Bring, CarriedPart, CastFace, CastTerms, ChoiceEffect, CoinFlips,
     ColorChooser, Comparison, Condition, ControlSpan, CopyChange, CopyException, CounterChoice,
-    CounteredTokens, Defenders, Departure, DieResult, DividedTotal, DoorChange, Drawers, Effect,
+    CounteredTokens, Defenders, Departure, DieAdjustmentPayment, DieResult, DividedTotal, DoorChange, Drawers, Effect,
     ExileMatch, FaceDownWay, Found, GraveyardKeyword, GroupRoll, JointChoice, KeepEffect,
     KeptManaInColors, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest, LinkedChoice,
     ManaGain, ManaInColorsOf, Manifest, NextSpellFlash, NextTime, Objects, OneColorTerms,
@@ -236,7 +236,7 @@ pub mod prelude {
         Choose, ChooseTotal, Chosen, ChosenKind, ChosenManaAmount, CoinFlips, Colors, CombatSide,
         CommanderKeyword, Comparison, Condition, CopyChange, CopyException, Cost, CostAction,
         CostPart, CostedAbilities, CounterKeyword, CounterKind, CounteredTokens, CrewPower,
-        DamageMatch, DeckCondition, DeckRule, Declared, Departure, DieResult, DraftNotes, Drafting,
+        DamageMatch, DeckCondition, DeckRule, Declared, Departure, DieAdjustmentPayment, DieResult, DraftNotes, Drafting,
         Duration, EMBALMED, ETERNALIZED, EachTurnAmong, EachTurnCast, Effect, EquipRule, ExceptIx,
         ExileMatch, ExtraModes, Face, FaceIx, Filter, FlashbackCost, FlavorWord, Found, Governed,
         GrantIx, GraveArrival, GraveyardLandPlay, GraveyardPlay, GroupRoll, HandSize, Join,

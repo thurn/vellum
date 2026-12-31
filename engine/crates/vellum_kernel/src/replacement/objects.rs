@@ -395,6 +395,8 @@ pub(super) fn with_objects(
             | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraSpellCopy
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::ExtraDieChooseIgnored
+            | Rewrite::AdjustDie { .. }
             | Rewrite::ExtraPlanarDie
             | Rewrite::ScryFirst(_)
             | Rewrite::ExploreTwice

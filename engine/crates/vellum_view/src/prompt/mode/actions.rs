@@ -16,7 +16,7 @@ pub(super) fn end_of(purpose: Purpose, words: &Words) -> Option<Candidate> {
     match purpose {
         Purpose::Modes => Some(Candidate::Pass),
         Purpose::RemoveCounterKind | Purpose::AddCounterKind => Some(Candidate::Done),
-        Purpose::OneOf | Purpose::Vote if !words.confirm.is_empty() => Some(Candidate::Done),
+        Purpose::OneOf | Purpose::Vote | Purpose::AdjustDie if !words.confirm.is_empty() => Some(Candidate::Done),
         _ => None,
     }
 }

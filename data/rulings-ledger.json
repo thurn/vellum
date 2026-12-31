@@ -2217,6 +2217,13 @@
       ]
     }
   ],
+  "Bamboozling Beeble": [
+    {
+      "published_at": "2022-10-07",
+      "hash": "6d751449c0bc",
+      "untestable": ""
+    }
+  ],
   "Bark-Knuckle Boxer": [
     {
       "published_at": "2024-07-26",
@@ -12316,6 +12323,18 @@
       "untestable": "The Germ's name is rules wording only; no game state or action shows whether a token is called Germ or Phyrexian Germ."
     }
   ],
+  "Night Shift of the Living Dead": [
+    {
+      "published_at": "2022-10-07",
+      "hash": "0005bdba6135",
+      "untestable": ""
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "2975a59650d8",
+      "untestable": ""
+    }
+  ],
   "Noble Hierarch": [
     {
       "published_at": "2020-08-07",
@@ -19302,6 +19321,18 @@
       "published_at": "2024-06-07",
       "hash": "24129044d8e7",
       "covered": "build::add_player_counters"
+    }
+  ],
+  "Xenosquirrels": [
+    {
+      "published_at": "2022-10-07",
+      "hash": "c3bdbd1dad40",
+      "untestable": ""
+    },
+    {
+      "published_at": "2022-10-07",
+      "hash": "c17ec8ed83d0",
+      "untestable": ""
     }
   ],
   "Yavimaya, Cradle of Growth": [

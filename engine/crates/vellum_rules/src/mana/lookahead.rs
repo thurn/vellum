@@ -320,6 +320,8 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::AdditionalVillainousChoice
             | Rewrite::ExtraSpellCopy
             | Rewrite::ExtraDieIgnoreLowest
+            | Rewrite::ExtraDieChooseIgnored
+            | Rewrite::AdjustDie { .. }
             | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

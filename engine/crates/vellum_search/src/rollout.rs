@@ -35,6 +35,7 @@ mod costs;
 mod counters;
 mod damage_order;
 mod decide;
+mod dice;
 mod dungeon;
 mod learn;
 mod pawprints;

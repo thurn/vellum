@@ -48,7 +48,7 @@ fn commanders_may_ask<L: Layout>(t: &GameTable) -> bool {
 
 /// [`may_ask`] for every cause but miracle and dredge, each of which can come up in any run.
 ///
-/// A player may choose a source to replace a loss, order draw replacements, ignore a coin or
+/// A player may choose a source to replace a loss, order draw replacements, ignore a coin or a die, pay to change a die's result, or
 /// choose new targets for an extra copy of a spell.
 /// A replacement can enter during the run, so check the table. A card whose
 /// static ability replaces damage, token creation, counters, life gain or loss,
@@ -72,6 +72,7 @@ fn may_ask_in_any_run(t: &GameTable) -> bool {
         ReplacementKind::CoinChoice,
         ReplacementKind::MillTimes,
         ReplacementKind::CopySpell,
+        ReplacementKind::DieChoice,
     ])
 }
 

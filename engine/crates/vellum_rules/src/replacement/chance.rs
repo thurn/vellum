@@ -13,6 +13,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::ReplacementKind;
 use crate::state::Count;
+use crate::table::GameTable;
 
 /// What replacement effects say of the coins a player flips for one instruction.
 #[derive(Clone, Copy, Debug)]
@@ -81,6 +82,14 @@ fn replaced_flips<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Fli
         (false, 0) => Flips::Fair,
         (false, n) => Flips::OneOf(1 << n.min(MOST_DOUBLINGS)),
     })
+}
+
+/// Whether the game has a card that asks a player something as dice are rolled: which roll to ignore
+/// ([`Rewrite::ExtraDieChooseIgnored`]), or whether to pay to change a result
+/// ([`Rewrite::AdjustDie`]). One AND.
+#[inline]
+pub(crate) fn may_choose(t: &GameTable) -> bool {
+    t.replaces_any().replaces(ReplacementKind::DieChoice)
 }
 
 /// How many extra dice `player` rolls and ignores the lowest of when rolling a die

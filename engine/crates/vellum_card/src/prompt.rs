@@ -575,6 +575,50 @@ impl Prompt {
         u8::try_from(seat).ok().and_then(crate::ids::Seat::try_new)
     }
 
+    /// The roll to ignore of the dice `roller` rolled ([`Purpose::IgnoreDie`]): the most is one more
+    /// than their seat.
+    pub const fn ignore_die(roller: crate::ids::Seat) -> Prompt {
+        Self::new(Purpose::IgnoreDie).most(roller as u16 + 1)
+    }
+
+    /// The player whose dice a [`Purpose::IgnoreDie`] prompt offers, or `None` for any other
+    /// ([`Prompt::ignore_die`]).
+    pub fn die_roller(self) -> Option<crate::ids::Seat> {
+        if self.purpose != Purpose::IgnoreDie {
+            return None;
+        }
+        let seat = self.most.checked_sub(1)?;
+        u8::try_from(seat).ok().and_then(crate::ids::Seat::try_new)
+    }
+
+    /// The die whose result to change for `payment` ([`Purpose::AdjustDie`]), of results raised by
+    /// `raise`. The count is the life to pay, or above any amount of life the place of the counter's
+    /// kind in [`CounterKind::ALL`].
+    pub const fn adjust_die(payment: crate::DieAdjustmentPayment, raise: u16) -> Prompt {
+        let count = match payment {
+            crate::DieAdjustmentPayment::Life(n) => n as u16,
+            crate::DieAdjustmentPayment::RemoveCounter(kind) => Self::A_COUNTER + kind as u16,
+        };
+        Self::new(Purpose::AdjustDie).count(count).most(raise)
+    }
+
+    const A_COUNTER: u16 = 1 << 8;
+
+    /// What a [`Purpose::AdjustDie`] prompt offers to pay, or `None` for any other
+    /// ([`Prompt::adjust_die`]).
+    pub fn adjusts_die_for(self) -> Option<crate::DieAdjustmentPayment> {
+        if self.purpose != Purpose::AdjustDie {
+            return None;
+        }
+        match self.count.checked_sub(Self::A_COUNTER) {
+            Some(place) => (CounterKind::ALL.get(usize::from(place)))
+                .map(|&kind| crate::DieAdjustmentPayment::RemoveCounter(kind)),
+            None => Some(crate::DieAdjustmentPayment::Life(
+                u8::try_from(self.count).ok()?,
+            )),
+        }
+    }
+
     /// The choice of one of two piles of permanents `player` controls, `count` in all
     /// ([`Purpose::ChooseRevealedPile`]): the most is one more than their seat, which tells it from
     /// a choice of cards on top of a library.

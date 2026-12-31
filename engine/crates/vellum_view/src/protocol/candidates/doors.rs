@@ -107,7 +107,20 @@ pub(crate) fn choice_label<L: Layout>(
             })
         }
         // Declining an optional instruction or an additional vote.
-        Opt::Done if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {
+        Opt::Number(_)
+            if matches!(
+                d.prompt.purpose,
+                Purpose::IgnoreDie | Purpose::AdjustDie | Purpose::DieDirection
+            ) =>
+        {
+            super::worded_option(d, o)
+        }
+        Opt::Done
+            if matches!(
+                d.prompt.purpose,
+                Purpose::OneOf | Purpose::Vote | Purpose::AdjustDie
+            ) =>
+        {
             Some(Msg::prompt_decline())
         }
         Opt::Number(place) if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {

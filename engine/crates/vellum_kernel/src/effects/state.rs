@@ -116,6 +116,7 @@ impl<L: Layout> State<L> {
                 | Continuous::EntersWithBy(..)
                 | Continuous::Replacing(..)
                 | Continuous::ReplacingAbout(..)
+                | Continuous::ReplacingFor(..)
                 | Continuous::NextDraw(..)
                 | Continuous::NextLoss(..)
                 | Continuous::SkipNext(..)

@@ -219,6 +219,9 @@ pub enum Continuous<L: Layout = Small> {
     /// [`Continuous::Replacing`] about a permanent as well, as "they enter as copies of the chosen
     /// creature" is. It lasts whatever becomes of that permanent, and keeps the X it remembers.
     ReplacingAbout(Seat, LastingReplacement, ObjectRef<L>, L::Count),
+    /// [`Continuous::Replacing`] of what the second player does, as "the next time target player
+    /// would roll one or more dice this turn" is. The first player is "you" in it.
+    ReplacingFor(Seat, LastingReplacement, Seat),
     /// Changes nothing: notes that the object dealt damage this turn while the player controlled
     /// it ([`State::note_damage_source`]).
     DamageSource(Seat, ObjectRef<L>),
@@ -408,6 +411,9 @@ pub enum Payload<L: Layout = Small> {
     /// [`Payload::Replacing`] about this permanent as well ([`Continuous::ReplacingAbout`]), as it
     /// was then, and the X it remembered: it may have left since.
     ReplacingAbout(LastingReplacement, ObjectRef<L>, L::Count),
+    /// [`Payload::Replacing`] of what this player does ([`Continuous::ReplacingFor`]), whom the
+    /// affected player, "you" in it, need not be.
+    ReplacingFor(LastingReplacement, Seat),
     /// The words that the text of an effect which changes this rule for the affected player had as it
     /// began ([`State::word_latest_rule`]). It has the timestamp and the duration of that effect.
     RuleWords(RuleId, Words),

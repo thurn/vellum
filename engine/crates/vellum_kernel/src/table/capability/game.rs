@@ -205,6 +205,11 @@ pub(in crate::table) fn ordered_replacements(
     }) {
         found = found | ReplacementKind::MoveChoice;
     }
+    if starts_replacement(defs, |r| {
+        matches!(r, vellum_card::Rewrite::ExtraDieChooseIgnored)
+    }) {
+        found = found | ReplacementKind::RollDie | ReplacementKind::DieChoice;
+    }
     found
 }
 

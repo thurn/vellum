@@ -13,51 +13,50 @@ use crate::state::State;
 /// entry for each face, and it can mark no more than 32 random entries.
 pub const MOST_FACES: u8 = 20;
 
-/// Rolls two dice together, ignoring `ignored` low dice, and keeps the remaining pair in
-/// draw order. A paused body records both retained values, so a retry keeps the same order
-/// while advancing the random stream by the original number of draws.
-pub fn roll_pair<L: Layout>(
+/// Rolls `count` dice with `sides` faces together, and `ignored` more like them, ignores the
+/// `ignored` lowest, the last rolled first among equals, and returns the rest in the order they were
+/// rolled. A paused body records each result returned, so it suits a few dice: a retry keeps the same
+/// order while advancing the random stream by the original number of draws.
+pub fn roll_in_order<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
     player: Seat,
     sides: u8,
+    count: u16,
     ignored: u8,
-) -> Result<[u8; 2], Full> {
-    let sides = sides.clamp(1, MOST_FACES);
-    let recorded = sink.asking.random_outcome().map(|first| {
-        let second = sink
-            .asking
-            .random_outcome()
-            .expect("a retained pair records two results");
-        [first, second]
-    });
-    let mut strongest = [(0, 0u16); 2];
-    for position in 0..u16::from(ignored) + 2 {
+) -> Result<Vec<u8>, Full> {
+    let sides = sides.max(1);
+    let mut kept = Vec::new();
+    for _ in 0..count {
+        let Some(outcome) = sink.asking.random_outcome() else {
+            break;
+        };
+        kept.push(u8::try_from(Into::<usize>::into(outcome)).expect("a die face"));
+    }
+    let recorded = !kept.is_empty();
+    for _ in 0..u32::from(count) + u32::from(ignored) {
         let drawn = draw(s, sides);
-        if recorded.is_none() {
-            let result = chance_roll(s, sink, player, sides, drawn).clamp(1, sides);
-            if result > strongest[0].0 {
-                strongest[1] = strongest[0];
-                strongest[0] = (result, position);
-            } else if result > strongest[1].0 {
-                strongest[1] = (result, position);
-            }
+        if !recorded {
+            kept.push(chance_roll(s, sink, player, sides, drawn).clamp(1, sides));
         }
     }
-    if let Some(pair) = recorded {
-        return Ok(
-            pair.map(|result| u8::try_from(Into::<usize>::into(result)).expect("a die face"))
-        );
+    if recorded {
+        return Ok(kept);
     }
-    if strongest[0].1 > strongest[1].1 {
-        strongest.swap(0, 1);
+    for _ in 0..ignored {
+        let lowest = (kept.iter().enumerate())
+            .rev()
+            .min_by_key(|&(_, &result)| result)
+            .map(|(place, _)| place);
+        if let Some(place) = lowest {
+            kept.remove(place);
+        }
     }
-    let pair = strongest.map(|(result, _)| result);
-    for result in pair {
+    for &result in &kept {
         sink.asking
             .note_random(super::index::<L>(usize::from(result)))?;
     }
-    Ok(pair)
+    Ok(kept)
 }
 
 fn draw<L: Layout>(s: &mut State<L>, sides: u8) -> u8 {
