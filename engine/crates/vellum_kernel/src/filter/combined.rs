@@ -1,9 +1,11 @@
 //! The arms of [`Filter`]'s evaluator that are read out of line: filters made of other filters
 //! and the filters of a few mechanics, moved here so the parent module's match stays small.
 //!
-//! Implements: CR 115.9b, CR 115.9c, CR 700.6
+//! Implements: CR 700.6
 
+mod extremes;
 mod so_far;
+mod targets;
 
 use core::cmp::Ordering;
 use vellum_card::ability::CounterKeyword;
@@ -25,6 +27,10 @@ use crate::table::GameTable;
 
 use super::shared::{compared, land_types, share_creature_type, shares_creature_type};
 pub(crate) use so_far::passes_so_far;
+pub use targets::targets_match;
+
+use extremes::{NOTHING, extreme, greatest_among};
+use targets::spell_targets;
 
 pub use super::shared::{creature_types, subtypes_share_creature_type};
 
@@ -529,209 +535,6 @@ fn linked_to_source<L: Layout>(s: &State<L>, slot: L::Slot, kind: LinkKind, x: u
             let source = s.object_ref(L::Slot::from_index(index));
             s.linked(kind, source).contains(slot)
         })
-}
-
-/// No card type is left out of the permanents that [`extreme`] compares.
-const NOTHING: vellum_card::Types = vellum_card::Types::NONE;
-
-/// Whether the permanent in `slot` is one of `types` that one of `players`, as `you` names them,
-/// controls, and no other such permanent has a greater `stat` ([`Filter::GreatestAmong`]). What
-/// different players control is compared together. Out of line: only a game with such a card
-/// comes here.
-#[cold]
-#[inline(never)]
-fn greatest_among<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    (stat, types): (Stat, vellum_card::Types),
-    (players, you): (&Players, Seat),
-) -> bool {
-    let compared = |slot: L::Slot| {
-        s.object(slot).on_battlefield()
-            && s.derived(slot).types.intersects(types)
-            && is_for(players, s.controller(slot), you)
-    };
-    compared(slot) && {
-        let value = s.filter_stat(t, slot, stat);
-        (s.battlefield().iter())
-            .all(|&other| !compared(other) || s.filter_stat(t, other, stat) <= value)
-    }
-}
-
-/// Whether the permanent in `slot` is one of `types`, and none of the types `except`, whose `stat`
-/// no other such permanent is `beyond`: greater, for [`Filter::Greatest`] and [`Filter::GreatestOfController`], or
-/// less, for [`Filter::Least`] and [`Filter::LeastOfController`], by the layer results as they stand. With `controllers`,
-/// only what its own controller controls is compared. A "dies" trigger asks before the creature moves (see [CR 603.10a]), so
-/// it is still among the creatures it is compared with, as are those that die with it. Out of
-/// line: only a game with such a card comes here.
-///
-/// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
-#[cold]
-#[inline(never)]
-fn extreme<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    (stat, types, except): (Stat, vellum_card::Types, vellum_card::Types),
-    beyond: Ordering,
-    controllers: bool,
-) -> bool {
-    let compared = |slot: L::Slot| {
-        s.object(slot).on_battlefield() && {
-            let has = s.derived(slot).types;
-            has.intersects(types) && !has.intersects(except)
-        }
-    };
-    if !compared(slot) {
-        return false;
-    }
-    let (controller, value) = (s.controller(slot), s.filter_stat(t, slot, stat));
-    s.battlefield().iter().all(|&other| {
-        !compared(other)
-            || (controllers && s.controller(other) != controller)
-            || s.filter_stat(t, other, stat).cmp(&value) != beyond
-    })
-}
-
-/// Whether the spell or ability in `slot` targets what `what` names ([CR 115.9b]): "An object
-/// that looks for a '[spell or ability] that targets [something]' checks the current state of
-/// that spell or ability's targets. If an object it targets is still in the zone it's
-/// expected to be in or a player it targets is still in the game, that target's current
-/// information is used, even if it's not currently legal for that spell or ability. If an
-/// object it targets is no longer in the zone it's expected to be in or a player it targets is
-/// no longer in the game, that target is ignored; its last known information is not used."
-///
-/// With `only` ([CR 115.9c]): "An object that looks for a '[spell or ability] that targets
-/// only [something]' checks the number of different objects or players that were chosen as
-/// targets of that spell or ability when it was put on the stack (as modified by effects that
-/// changed those targets), not the number of those objects or players that are currently legal
-/// targets. If that number is one (even if the spell or ability targets that object or player
-/// multiple times), the current state of that spell or ability's target is checked as
-/// described in rule 115.9b."
-///
-/// The reader passes the slot of the filter's source plus one as `x`, for "this creature";
-/// with `x` 0 there is no source and nothing is "this". A resolving spell has lost its entry on
-/// the stack, so all it can say is whether it targets "this" ([`State::resolving_spell_targets`]),
-/// in a game where a replacement of damage asks. Out of line: only a game with such a filter comes here.
-///
-/// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
-/// [CR 115.9c]: https://yawgatog.com/resources/magic-rules/#R1159c
-#[cold]
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
-fn spell_targets<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    what: &Recipients,
-    only: bool,
-    you: Seat,
-    words: &Words,
-    x: u32,
-) -> bool {
-    let spell = s.object_ref(slot);
-    let Some(entry) = s.spell(spell).and_then(|spell| s.spell_entry(spell)) else {
-        return !only
-            && matches!(what, Recipients::Permanents(Objects::This))
-            && x.checked_sub(1)
-                .and_then(|index| usize::try_from(index).ok())
-                .and_then(L::Slot::try_from_index)
-                .is_some_and(|source| s.resolving_spell_targets(spell, s.object_ref(source)));
-    };
-    let targets = crate::layout::Queue::as_slice(&entry.targets);
-    targets_match(s, t, targets, what, only, you, words, x)
-}
-
-/// Whether a spell or ability whose chosen targets are `targets` targets what `what` names,
-/// read as [`Filter::Targets`] is: [`spell_targets`] for a spell on the stack, and for a
-/// spell whose targets are still being chosen, the ones it would have.
-#[allow(clippy::too_many_arguments)]
-pub fn targets_match<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    targets: &[crate::stack::Target<L>],
-    what: &Recipients,
-    only: bool,
-    you: Seat,
-    words: &Words,
-    x: u32,
-) -> bool {
-    if only {
-        // A target chosen for two instances of the word "target" is one target here.
-        let mut first = targets
-            .iter()
-            .map(|target| (target.as_object(), target.as_player(), target.as_ability()));
-        let Some(one) = first.next() else {
-            return false;
-        };
-        if first.any(|other| other != one) {
-            return false;
-        }
-    }
-    targets
-        .iter()
-        .any(|&target| targeted_is(s, t, target, what, you, words, x))
-}
-
-/// Whether one chosen target is what `what` names, read as [`spell_targets`] says.
-fn targeted_is<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    target: crate::stack::Target<L>,
-    what: &Recipients,
-    you: Seat,
-    words: &Words,
-    x: u32,
-) -> bool {
-    let (players, objects) = match what {
-        Recipients::Players(players) => (Some(players), None),
-        Recipients::Permanents(objects) => (None, Some(objects)),
-        Recipients::Both(players, objects) => (Some(players), Some(objects)),
-        Recipients::AttackedBy(_)
-        | Recipients::PlayersWho(..)
-        | Recipients::RandomOpponent
-        | Recipients::TargetAndCreatures(_) => (None, None),
-    };
-    let source = x
-        .checked_sub(1)
-        .and_then(|index| usize::try_from(index).ok());
-    if let Some(object) = target.as_object() {
-        if !s.is_current(object) {
-            return false;
-        }
-        let Some(objects) = objects else {
-            return false;
-        };
-        let is_source = source.is_some_and(|index| object.slot.index() == index);
-        // "A single creature other than [this]" is every one of a set but the source.
-        let (objects, other) = if let Objects::Other(of) = objects {
-            (*of, true)
-        } else {
-            (objects, false)
-        };
-        if let Objects::All { zone, filter } = objects {
-            return !(other && is_source)
-                && s.object(object.slot).zone == *zone
-                && filter.matches(s, t, object.slot, you, words);
-        }
-        return matches!(objects, Objects::This) && is_source;
-    }
-    if target.as_ability().is_some() {
-        return super::aimed::is_named(s, t, target, objects, you, words, x);
-    }
-    match (target.as_player(), players) {
-        (Some(player), Some(Players::Enchanted)) => {
-            s.players().contains(player)
-                && source
-                    .and_then(L::Slot::try_from_index)
-                    .is_some_and(|slot| s.object(slot).enchanted_player() == Some(player))
-        }
-        (Some(player), Some(players)) => {
-            s.players().contains(player) && is_for(players, player, you)
-        }
-        _ => false,
-    }
 }
 
 /// Whether a spell cast as `face` is modal (see [CR 700.2]): "A spell or ability is modal if it has

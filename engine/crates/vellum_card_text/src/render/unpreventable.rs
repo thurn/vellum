@@ -93,12 +93,10 @@ impl Ctx {
         if let Filter::All(
             [
                 Filter::InZone(Zone::Stack),
-                Filter::Targets {
-                    what: &Recipients::Permanents(Objects::This),
-                    only: false,
-                },
+                Filter::Targets { what, only: false },
             ],
         ) = source
+            && matches!(**what, Recipients::Permanents(Objects::This))
         {
             return "spells that target it".to_owned();
         }
