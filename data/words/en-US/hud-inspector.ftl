@@ -217,3 +217,5 @@ hud-inspector-damage-attacker = { $card }: All damage that { $source } would dea
 hud-inspector-damage-combat = { $card }: Prevent all combat damage that would be dealt to and dealt by { $target } this turn.
 hud-inspector-damage-redirect = { $card }: Damage from { $source } to { $player } is redirected to { $target }.
 hud-inspector-damage-also = { $card }: The next damage from { $source } to { $player } is also dealt to { $target }.
+# Composed from the printed clause of cards such as Ophidian, once the effect applies.
+hud-inspector-no-combat-damage = This creature assigns no combat damage this turn.

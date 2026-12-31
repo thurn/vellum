@@ -166,6 +166,33 @@ fn a_wider_or_lethal_incoming_damage_badge_changes_the_signature() {
     assert_ne!(signature(&wider), signature(&lethal));
 }
 
+/// An unblocked attacker that an effect makes assign no combat damage, as Ophidian after its
+/// controller draws, adds nothing to the damage its defender stands to take.
+#[test]
+fn an_attacker_that_assigns_no_damage_is_not_counted_as_incoming() {
+    use game_play::hud::counts::incoming;
+
+    let mut builder = ViewBuilder::new();
+    for name in ["Ophidian", "Attacker"] {
+        let attacker = builder.card(ZoneName::Battlefield, Side::YOU, name);
+        attacker.pt = Some(PowerToughness {
+            power: 2,
+            toughness: 2,
+        });
+        attacker.combat = Some(Combat::Attacking {
+            planeswalker: None,
+            player: None,
+            target_departed: None,
+            blocked: false,
+        });
+    }
+    let mut view = builder.update().view;
+    view.turn.step = Step::DeclareBlockers;
+    assert_eq!(incoming(&view, Side::OPPONENT), Some(4));
+    view.objects[0].assigns_no_combat_damage = true;
+    assert_eq!(incoming(&view, Side::OPPONENT), Some(2));
+}
+
 #[test]
 fn large_counter_and_stat_values_change_the_signature() {
     let mut builder = ViewBuilder::new();

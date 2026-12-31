@@ -141,6 +141,7 @@ mod waterbend_costs;
 mod write_failures;
 
 mod ending_effects;
+mod no_combat_damage;
 mod script_order;
 mod script_piles;
 mod script_spans;

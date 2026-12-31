@@ -304,7 +304,7 @@ impl<'a> CardInputs<'a> {
         Some(Self {
             inspected,
             object,
-            damage: super::note::damage(view, object.slot),
+            damage: super::note::damage(view, object),
             name,
             data,
             area,

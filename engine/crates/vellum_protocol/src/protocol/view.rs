@@ -552,6 +552,10 @@ pub struct ObjectRecord {
     /// This permanent wears a shield while damage is prevented or redirected this turn.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub shielded: bool,
+    /// On the battlefield: a resolved effect says that this creature assigns no combat damage
+    /// (CR 510.1a), as after Ophidian's controller draws. The inspector says so.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub assigns_no_combat_damage: bool,
     /// On the battlefield: the permanent does not untap during its controller's next untap
     /// step ([CR 502.3]), because an effect marked it (Frost Breath, an exerted creature).
     /// MTG Arena shows an exerted creature with a mark of its own. A stun counter is

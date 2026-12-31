@@ -148,7 +148,7 @@ pub const fn index(side: Side) -> usize {
 ///
 /// [CR 510.1b]: "An unblocked creature assigns its combat damage to the player, planeswalker,
 /// or battle it's attacking." A blocked creature deals the player none, and each unblocked one
-/// deals its power once. An attacker whose attack is still being declared
+/// deals its power once, unless an effect makes it assign no combat damage. An attacker whose attack is still being declared
 /// (`pending_attackers`) is not counted yet.
 ///
 /// [CR 510.1b]: https://yawgatog.com/resources/magic-rules/#R5101b
@@ -181,7 +181,7 @@ pub fn incoming(view: &PlayerView, side: Side) -> Option<i64> {
         {
             continue;
         }
-        let power = if *blocked {
+        let power = if *blocked || object.assigns_no_combat_damage {
             0
         } else {
             let per_attacker = object.pt.as_ref().map_or(0, |pt| pt.power.max(0));

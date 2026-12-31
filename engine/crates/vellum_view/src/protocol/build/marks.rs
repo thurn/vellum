@@ -1,6 +1,7 @@
 //! What a view marks on its objects once all of them are drawn: the cards a player may play
 //! from a graveyard, exile or an opponent's hand, and the library cards that are revealed.
 
+use vellum_card::{Assigns, Governed};
 use vellum_engine::card::Types;
 use vellum_engine::sorting;
 use vellum_engine::state::{Duration, Permission, RuleKind};
@@ -8,6 +9,48 @@ use vellum_engine::{GameTable, Layout, Observation, SlotId, Zone};
 
 use super::super::{CastDuration, ExileCastKind, ExileStatus, ObjectView, Side, ZoneName};
 use super::players::side;
+
+/// Marks the permanents that a resolved effect makes assign no combat damage. A game whose cards
+/// have no such rule reads nothing, and a cached permanent is copied only if its mark changed.
+pub(super) fn mark_no_combat_damage<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    objects: &mut [ObjectView],
+) {
+    if t.rules_of(RuleKind::AssignsCombatDamage).is_empty() {
+        return;
+    }
+    for object in objects {
+        if object.zone == ZoneName::Battlefield
+            && let Some(slot) = L::Slot::from_num(object.slot.0)
+        {
+            let marked = assigns_no_combat_damage(t, obs, slot);
+            if object.assigns_no_combat_damage != marked {
+                object.assigns_no_combat_damage = marked;
+            }
+        }
+    }
+}
+
+/// Whether a resolved effect says that the permanent in `slot` assigns no combat damage, in place
+/// of [CR 510.1a](https://yawgatog.com/resources/magic-rules/#R5101a): "Each attacking creature
+/// and each blocking creature assigns combat damage equal to its power."
+fn assigns_no_combat_damage<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> bool {
+    let s = obs.shown();
+    s.effect_rule_ids_on(s.object_ref(slot)).any(|id| {
+        matches!(
+            t.rule(id).what,
+            Governed::AssignsCombatDamage {
+                by: Assigns::Nothing,
+                ..
+            }
+        )
+    })
+}
 
 /// Avoid copying a cached permanent when its shield has not changed.
 fn mark_shield(object: &mut ObjectView, marked: bool) {

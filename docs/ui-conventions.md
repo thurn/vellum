@@ -3146,6 +3146,14 @@ recordings do not show them.
   control and the existing token creation animation. The monarch badge glides to
   its new holder using the same animation as other monarch changes. Both players
   see the change.
+- **Creatures that assign no combat damage.** When an unblocked attacker's
+  ability makes it assign no combat damage (Ophidian, Keeper of Tresserhorn),
+  the ability goes on the stack as soon as blockers are declared. Once it
+  resolves, inspecting the creature shows "This creature assigns no combat
+  damage this turn." The creature stays forward with its attack line, and in the
+  damage step it makes no strike and no 0 appears. Its power leaves the damage
+  forecast beside the defending player's life total. It shares no pile with a
+  copy that still deals damage.
 - **Cumulative upkeep.** At the controller's upkeep the permanent gets an age
   counter, shown by the counter badge with its number, and one question asks for
   the whole cost: "Pay {count} life?" answered "Pay {count} Life" or "Decline"
@@ -3686,6 +3694,10 @@ recordings do not show them.
   Players can respond as usual. When it resolves, the milled cards move to their
   public destinations in one group. Then the life total and rad count change.
   Abilities triggered by milling go on the stack afterward.
+- **Reading a card in a revealed hand.** While an opponent plays with their hand
+  revealed (Telepathy, Stromgald Spy), or after an effect revealed some of its
+  cards, hovering a face-up card in their hand row shows the whole card in the
+  inspector, since only its lower edge shows on the table.
 - **Reduced motion.** Reduce motion offers System (the default), On and Off,
   where System follows the operating system's reduce-motion preference. When
   reduced motion is on, looping and ambient effects hold still, one-shot effects

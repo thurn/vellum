@@ -78,6 +78,9 @@ impl Holes<'_> {
             Purpose::May if self.does == Does::AnteTopCard => {
                 Said::may(Msg::prompt_may_ante_title())
             }
+            Purpose::May if self.does == Does::RevealDefendersHand => {
+                Said::may(Msg::prompt_may_reveal_defenders_hand_title())
+            }
             Purpose::May if let Does::RevealTop(n) = self.does => {
                 Said::may(Msg::prompt_may_reveal_top_title(i64::from(n)))
             }

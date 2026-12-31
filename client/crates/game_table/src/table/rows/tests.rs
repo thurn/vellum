@@ -81,3 +81,12 @@ fn copies_with_different_exhaust_abilities_left_do_not_pile() {
     }
     assert_eq!(pile_sizes(&knights), [2, 1, 1]);
 }
+
+/// With two alike attackers, one may already have an effect that makes it assign no damage while
+/// the other still deals its own.
+#[test]
+fn an_attacker_that_assigns_no_combat_damage_leaves_the_pile() {
+    let mut knights: Vec<_> = (1..=3).map(knight).collect();
+    knights[1].assigns_no_combat_damage = true;
+    assert_eq!(pile_sizes(&knights), [2, 1]);
+}
