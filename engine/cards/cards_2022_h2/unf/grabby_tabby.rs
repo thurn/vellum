@@ -185,6 +185,7 @@ pub mod scenarios {
                 advance_to(4, TurnStep::BeginningOfCombat),
                 ME.passes(),
                 ME.attacks_with(TABBY),
+                ME.done_attacking(),
                 ME.tapped(TABBY, 1),
             ]),
     ];
