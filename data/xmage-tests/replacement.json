@@ -39,6 +39,22 @@
     "hash": "85057b7cea04",
     "passes": true
   },
+  "cards/replacement/DoublingSeasonTest.java::test_LoyaltyCounters_DoubleSeason": {
+    "hash": "82ec80369684",
+    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does"
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_LoyaltyCounters_Pir": {
+    "hash": "d325deb9cb9d",
+    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does"
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_LoyaltyCounters_SeasonAndPir_PirFirst": {
+    "hash": "22e9fec94547",
+    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does"
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_LoyaltyCounters_SeasonAndPir_SeasonFirst": {
+    "hash": "b4d2e22dde91",
+    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does"
+  },
   "cards/replacement/DoublingSeasonTest.java::test_RiteOfReplication_TokensFromController_CanAttack": {
     "hash": "2fcf58d1f4ff",
     "unsupported": "unsupported: call assertTappedCount"
@@ -74,6 +90,16 @@
   "cards/replacement/DrawEffectsTest.java::testAlmsCollectorReflection3": {
     "hash": "a6d559329a80",
     "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAncientExcavationAlmsCollector": {
+    "hash": "718b8dd245f4",
+    "disputed": "Alms Collector turns the draw into one card, so one card is discarded; the test discards two",
+    "cr": "614.6"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAncientExcavationNotionThief": {
+    "hash": "7e387e0509d9",
+    "disputed": "Notion Thief takes every draw, so no card was drawn this way and none is discarded; the test discards three",
+    "cr": "614.6"
   },
   "cards/replacement/DrawEffectsTest.java::testAsmodeus1": {
     "hash": "f108b864d091",
@@ -205,7 +231,7 @@
   },
   "cards/replacement/GrindstoneTest.java::testGrindstoneProgenius": {
     "hash": "b1a3f50311b6",
-    "unsupported": "unsupported: call Assert.assertEquals"
+    "harness": "the test counts XMage's whole deck in exile; the translated library is smaller"
   },
   "cards/replacement/GrindstoneTest.java::testGrindstoneProgeniusDraw": {
     "hash": "4ecbc6ca693a",
@@ -311,6 +337,14 @@
     "hash": "50a6d473090b",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/replacement/RegenerateTest.java::test_Attached_Moved": {
+    "hash": "3193cc9449b0",
+    "harness": "XMage asks which of two identical regeneration shields applies; Vellum does not ask between identical effects, so the answer is unused (see CR 616.1)"
+  },
+  "cards/replacement/RegenerateTest.java::test_Attached_Normal": {
+    "hash": "99eef3315122",
+    "harness": "XMage asks which of two identical regeneration shields applies; Vellum does not ask between identical effects, so the answer is unused (see CR 616.1)"
+  },
   "cards/replacement/RegenerateTest.java::test_Attached_Sacrifice": {
     "hash": "b82528b245c1",
     "unsupported": "unmatched_ability: Sacrifice"
@@ -318,6 +352,14 @@
   "cards/replacement/RegenerateTest.java::test_Source_Blinked": {
     "hash": "d76d07cc04d7",
     "passes": true
+  },
+  "cards/replacement/RegenerateTest.java::test_Source_Normal": {
+    "hash": "b2029307dbc2",
+    "harness": "XMage asks which of two identical regeneration shields applies; Vellum does not ask between identical effects, so the answer is unused (see CR 616.1)"
+  },
+  "cards/replacement/RegenerateTest.java::test_Target_Normal": {
+    "hash": "35135563faf5",
+    "harness": "XMage asks which of two identical regeneration shields applies; Vellum does not ask between identical effects, so the answer is unused (see CR 616.1)"
   },
   "cards/replacement/SanctifierEnVecTest.java::testEtbWithPaintersServant": {
     "hash": "325147335d94",
@@ -331,9 +373,21 @@
     "hash": "dbef047f7365",
     "passes": true
   },
+  "cards/replacement/ShieldCounterTest.java::testCombatDamage": {
+    "hash": "81b55d585d72",
+    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does (Disciplined Duelist's shield counter)"
+  },
   "cards/replacement/ShieldCounterTest.java::testDamagePrevention": {
     "hash": "de131d8c2bc5",
     "passes": true
+  },
+  "cards/replacement/ShieldCounterTest.java::testDestroyEffect": {
+    "hash": "944e37fc36b7",
+    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does (Disciplined Duelist's shield counter)"
+  },
+  "cards/replacement/ShieldCounterTest.java::testNoncombatDamage": {
+    "hash": "74770d309fda",
+    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does (Disciplined Duelist's shield counter)"
   },
   "cards/replacement/SigardaHostOfHeronsTest.java::testSacrificeCost": {
     "hash": "0d143ae9656e",
@@ -533,7 +587,12 @@
   },
   "cards/replacement/prevent/DeflectingPalmTest.java::testPreventDamageFromSpell": {
     "hash": "aa63865c20c3",
-    "passes": true
+    "harness": "XMage asks to use the alternative cost; Vellum offers only the cost that can be paid, so the answer is unused"
+  },
+  "cards/replacement/prevent/DeflectingPalmTest.java::testPreventDamageWithDromokasCommand": {
+    "hash": "874dff6b5a42",
+    "failing": "Dromoka's Command does not prevent the damage Deflecting Palm deals after preventing damage",
+    "bug": true
   },
   "cards/replacement/prevent/DolmenGateTest.java::testDontPreventForBlockingCreature": {
     "hash": "edd75001df9b",
@@ -550,6 +609,13 @@
   "cards/replacement/prevent/MalignusNoPreventDamageTest.java::testBlockAnotherWithProRed": {
     "hash": "ab1a81ca7d60",
     "passes": true
+  },
+  "cards/replacement/prevent/MalignusNoPreventDamageTest.java::testBlockByCreatureWithProRed": {
+    "hash": "739228a9e508",
+    "scenario": [
+      "Malignus's damage kills a blocker with protection from red"
+    ],
+    "bug": true
   },
   "cards/replacement/prevent/SacredBoonTest.java::testSacredBoonBigDamage": {
     "hash": "3ff7222600e5",
