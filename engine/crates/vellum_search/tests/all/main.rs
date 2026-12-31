@@ -71,6 +71,7 @@ mod random_discard;
 mod random_pick_replay;
 mod relations;
 mod rollout;
+mod rollout_supplements;
 mod sacrifice;
 mod search_zones;
 mod secret_numbers;
