@@ -145,21 +145,22 @@ fn osteomancer_adept_shares_a_deck_with_other_cards_that_add_a_cost_to_a_cast() 
     run(&CARDS, &SCENARIO).unwrap();
 }
 
-/// Thieving Varmint's mana is only for spells its controller doesn't own. A card from the shared
-/// library has no owner until it is cast, and then the caster owns it, so the mana can't pay for
-/// it and the cast is not offered.
+/// Thieving Varmint's mana is only for spells its controller doesn't own. A card in the shared
+/// graveyard has no owner until it is cast, and then the caster owns it, so that mana can't help
+/// pay for its flashback and the cast is not offered. The Forest in hand gives P1 priority.
 #[test]
-fn mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_library() {
-    const SCENARIO: Scenario = Scenario::new("Thieving Varmint in a shared-deck game")
+fn mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard() {
+    const SCENARIO: Scenario = Scenario::new("Thieving Varmint and a shared graveyard")
         .at(1, P1, TurnStep::PrecombatMain)
-        .battlefield(P1, &[names::THIEVING_VARMINT])
-        .hand(P1, &[names::SCARE_TACTICS])
+        .battlefield(P1, &[names::THIEVING_VARMINT, names::ISLAND])
+        .hand(P1, &[names::FOREST])
         .shared_library(&[names::PLAINS])
+        .shared_graveyard(&[names::THINK_TWICE])
         .actions(&[Action::Assert {
             assertion: Assertion::CastAvailable {
                 player: P1,
-                zone: Zone::Hand,
-                card: names::SCARE_TACTICS,
+                zone: Zone::Graveyard,
+                card: names::THINK_TWICE,
                 available: false,
             },
         }]);
@@ -171,10 +172,11 @@ fn mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_library() 
 fn tmp_tbsew_cast() {
     const SCENARIO: Scenario = Scenario::new("tmp")
         .at(1, P1, TurnStep::PrecombatMain)
-        .battlefield(P1, &[names::THIEVING_VARMINT])
-        .hand(P1, &[names::SCARE_TACTICS])
+        .battlefield(P1, &[names::THIEVING_VARMINT, names::ISLAND])
+        .hand(P1, &[names::FOREST])
         .shared_library(&[names::PLAINS])
-        .actions(&[THEM.casts(names::SCARE_TACTICS), Resolve]);
+        .shared_graveyard(&[names::THINK_TWICE])
+        .actions(&[THEM.casts(names::THINK_TWICE), Resolve]);
 
     run(&CARDS, &SCENARIO).unwrap();
 }
