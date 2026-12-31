@@ -233,7 +233,8 @@ pub(crate) fn sacrificing_first<L: Layout>(
             zone: Zone::Battlefield,
             filter: *filter,
             other: true,
-            measure: Measure::Count(0),
+            // Every one of them goes: the number is only the fewest a cost could name.
+            measure: Measure::Count(1),
         },
     );
     let (action, chosen, _) = parts_of(&each);
