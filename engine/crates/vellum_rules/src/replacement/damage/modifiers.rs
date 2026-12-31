@@ -341,7 +341,9 @@ fn source_has_name<L: Layout>(
 /// [CR 115.9b]: https://yawgatog.com/resources/magic-rules/#R1159b
 #[inline]
 fn it<L: Layout>(s: &State<L>, t: &GameTable, matching: &DamageMatch, slot: L::Slot) -> u32 {
-    if matching.source.reads_block() || matching.source.reads_spell_targets() {
+    if matching.source.reads_spell_targets() {
+        crate::filter::source_as_x(slot)
+    } else if matching.source.reads_block() {
         crate::filter::object_as_x(s.object_ref(slot))
     } else {
         s.chosen_x(t, slot, &matching.source)

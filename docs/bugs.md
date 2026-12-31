@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A prevention of damage from "spells that target it", as Bronze Horse's is,
+  never prevented any. The damage source filter was told which permanent has
+  the ability only when it asked about blocking. The first fix then passed the
+  blocking filters' form of that value, which also counts zone changes, so it
+  matched only a permanent that had never moved. Guard: the card's scenario
+  casts it before the damage. Card validation refuses a source filter that asks
+  both questions. No type tells the two forms apart, as both are `u32`.
+
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just
   begun to accept such a rule, but the function that finds a starting rule's

@@ -35,6 +35,12 @@ impl Scope<'_> {
     const fn targeting_source(self, replaces: Replaced) -> Checked {
         match replaces {
             Replaced::Damage(matching) if matching.source.reads_spell_targets() => {
+                // The two read the permanent from differently encoded values of X.
+                if matching.source.reads_block() {
+                    return Err(Malformed::NotYet(
+                        "a damage source that asks both what it targets and what is in a block",
+                    ));
+                }
                 self.spell_filter(&matching.source)
             }
             _ => Ok(()),

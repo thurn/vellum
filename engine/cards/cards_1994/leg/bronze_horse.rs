@@ -27,19 +27,31 @@ pub static CARD: CardDef = Printed::BronzeHorse
 pub mod scenarios {
     use crate::prelude::*;
 
+    // The Horse is cast so that it has changed zones, as it has in a game.
     pub const SCENARIOS: &[Scenario] = &[Scenario::new("spells that target it deal it no damage")
         .interaction(&[Card::LightningBolt])
         .battlefield(
             P0,
             &[
-                Card::BronzeHorse,
                 Card::GrizzlyBears,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
+                Card::Mountain,
                 Card::Mountain,
                 Card::Mountain,
             ],
         )
-        .hand(P0, &[Card::LightningBolt, Card::LightningBolt])
+        .hand(
+            P0,
+            &[Card::BronzeHorse, Card::LightningBolt, Card::LightningBolt],
+        )
         .actions(&[
+            ME.casts(Card::BronzeHorse),
+            Resolve,
             ME.casts(Card::LightningBolt),
             ME.targets(Card::BronzeHorse),
             Resolve,
