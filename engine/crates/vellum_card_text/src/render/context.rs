@@ -121,6 +121,7 @@ impl Ctx {
             put_from_your_hand: false,
             drew_this_way: false,
             done_this_way: None,
+            counted: None,
             asked_as_it_was: false,
             milled_theirs: false,
             said_buried: false,
@@ -213,6 +214,7 @@ impl Ctx {
         self.linked_this_way = false;
         self.drew_this_way = false;
         self.done_this_way = None;
+        self.counted = None;
         self.milled_theirs = false;
         self.said_buried = false;
         self.revealed_yours = false;

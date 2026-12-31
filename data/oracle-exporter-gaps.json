@@ -824,6 +824,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Marshaling the Troops",
+    "scenario": "generated 3: cast from hand with filter partners",
+    "gap": "XMage asks which creatures to tap as the spell resolves, and the exporter supplies no answer to that choice (\"Missing CHOICE def\"). Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Mercadian Lift",
     "scenario": "generated 15: remove two winch counters for ability 1 on the battlefield",
     "gap": "XMage asks yes or no and then chooses the card without targeting it, and the exporter's answer is left over as a target. Forge plays the scenario."

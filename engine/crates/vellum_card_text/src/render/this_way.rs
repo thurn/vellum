@@ -87,11 +87,28 @@ impl Ctx {
     pub(super) fn gain_life(&mut self, player: Players, amount: Amount) -> String {
         // A destruction's "for each" counts permanents. `ThatMany` after one counts cards, two
         // for a merged creature, so it is not worded this way.
-        if amount == Amount::DestroyedThisWay
+        let destroyed = match amount {
+            Amount::DestroyedThisWay => Some(1),
+            Amount::Times(n, &Amount::DestroyedThisWay) => Some(n),
+            _ => None,
+        };
+        if let Some(n) = destroyed
             && let Some(noun) = self.destroyed_this_way.take()
         {
             return self.stated(player, ("gain", "gains"), |_| {
-                format!("1 life for each {noun} destroyed this way")
+                format!("{n} life for each {noun} destroyed this way")
+            });
+        }
+        let revealed = match amount {
+            Amount::ThatMany => Some(1),
+            Amount::Times(n, &Amount::ThatMany) => Some(n),
+            _ => None,
+        };
+        if let Some(n) = revealed
+            && let Some(counted) = self.counted
+        {
+            return self.stated(player, ("gain", "gains"), |_| {
+                format!("{n} life for each {}", counted.each())
             });
         }
         if amount == Amount::ThatMany {
@@ -116,6 +133,14 @@ impl Ctx {
             return vec![format!(
                 "{this} deals 1 damage to {to} for each card put into your hand this way"
             )];
+        }
+        if amount == Amount::ThatMany
+            && let Some(counted) = self.counted
+        {
+            let to = self.recipients(to);
+            let this = self.this_word();
+            let number = counted.number();
+            return vec![format!("{this} deals X damage to {to}, where X is {number}")];
         }
         let clauses = self.deal_damage(to, amount);
         self.dealt_damage_this_way |= matches!(to, Recipients::Permanents(_));
