@@ -438,4 +438,4 @@
     clippy::wildcard_imports,
     reason = "the links above name items from the root of the crate"
 )]
-use super::*;
+use super::{CardId, Layout, LifeNumber, Number, SignedNumber, SlotId, UnsignedNumber};
