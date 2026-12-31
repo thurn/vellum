@@ -5,7 +5,7 @@
 //! Whenever this creature blocks or becomes blocked by a creature with power 1 or less, destroy
 //! this creature at end of combat.
 // End of the generated card header.
-// Provisional (unread 289e93601a02, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::blocks_or_becomes_blocked_by(

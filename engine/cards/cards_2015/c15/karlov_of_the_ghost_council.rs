@@ -5,7 +5,7 @@
 //! Whenever you gain life, put two +1/+1 counters on Karlov.
 //! {W}{B}, Remove six +1/+1 counters from Karlov: Exile target creature.
 // End of the generated card header.
-// Provisional (unread 83276d16a33c, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

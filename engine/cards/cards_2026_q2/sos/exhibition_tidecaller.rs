@@ -5,7 +5,7 @@
 //! Opus — Whenever you cast an instant or sorcery spell, target player mills three cards. If five
 //! or more mana was spent to cast that spell, that player mills ten cards instead.
 // End of the generated card header.
-// Provisional (unread b076bf9745e7, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

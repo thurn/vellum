@@ -6,7 +6,7 @@
 //! This creature enters with two +1/+1 counters on it.
 //! When this creature dies, put its counters on target creature you control.
 // End of the generated card header.
-// Provisional (unread 76a6bd439c46, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

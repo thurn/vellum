@@ -6,7 +6,7 @@
 //! +1/+1 until end of turn and can't be blocked this turn.
 //! {1}{U}{B}: Mill a card.
 // End of the generated card header.
-// Provisional (unread b5ebd4b98fe6, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
