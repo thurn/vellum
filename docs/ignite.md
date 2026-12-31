@@ -4300,6 +4300,21 @@ file the change edits still runs on the replayed commit, and only its run on
 `staging` is saved. When the hub cannot answer, the landing compares the checks
 itself.
 
+### A diagnostic on a line the change wrote
+
+A compiler error or lint that points at a line the change wrote is the change's:
+that line is not on `staging`, so nothing `staging` does could excuse it. When
+the gate fails so, the landing is refused without building `staging`, and the
+reply names the check and the `file:line`. A line counts when the changed file
+holds it there and the file at the base holds no line like it, and only the
+primary place of each diagnostic is read. Of the checks that build and pass,
+only those of a `builds = true` family are read, because a test may print
+diagnostics of its own. The other failures of that gate are not compared either;
+the next landing compares any that are still there.
+
+In the 24 hours to 8:35 PM Pacific on December 30, 2026, landings built
+`staging` 160 times to compare Clippy failures, which took 3.2 CPU hours.
+
 ### Builds that fail on staging too
 
 A landing never pushes a change on which a build that a selected check needs has

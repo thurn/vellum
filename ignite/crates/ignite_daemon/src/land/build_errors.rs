@@ -17,7 +17,7 @@ use super::base::Pass;
 use super::comparison::Question;
 use super::env::CheckVerdict;
 use super::evidence::{self, Passes};
-use super::{Landing, broken_build, short};
+use super::{Landing, broken_build, own_lines, short};
 use crate::checks::{CheckRun, Excused, Failure, GateRun};
 use crate::server::Context;
 use crate::steps;
@@ -201,6 +201,10 @@ impl Landing {
         // several rounds.
         let known = errors.iter().all(|errors| !errors.is_empty());
         if !known || left.rounds >= ROUNDS {
+            return Builds::Refused;
+        }
+        if let Some((check, at)) = own_lines::written_by_change(ctx, pass, &checks, &gated.run) {
+            gated.base = Some(own_lines::why(&check, &at));
             return Builds::Refused;
         }
         let onto = &pass.rebased.onto;

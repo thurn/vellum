@@ -6250,5 +6250,10 @@
     "label": "A machine copies a large check listing from the hub instead of making it again: the hub sends it compressed, the transfer has 5 minutes instead of 30 seconds a try, and one listing that cannot be read no longer discards the others. On December 30, 2026 a sweep on multivac spent 57 minutes listing `oracle` and `client-completion`, which jarvis had already listed for the same inputs, and then ran no check.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose compiler error or lint points at a line the change wrote is refused without building `staging` to compare the failures. In the 24 hours to 8:35 PM Pacific on December 30, 2026, landings made 160 comparison builds for Clippy, with 3.2 CPU hours.",
+    "metric": "ignite.landing-minutes",
+    "expect": "down"
   }
 ]

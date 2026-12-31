@@ -171,6 +171,10 @@ impl Landing {
             if pass.repair.is_some() || steps::stop_requested() {
                 return Ok(gated);
             }
+            if let Some(why) = self.fails_on_own_lines(ctx, pass, &failed, &gated.run) {
+                gated.base = Some(why);
+                return Ok(gated);
+            }
             if self.fixed_since_base(ctx, pass, &failed)
                 && Self::leave_to_replay(pass, &failed, excused)
             {
