@@ -11,7 +11,8 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Apathy.abilities(&[
+pub static CARD: CardDef = Printed::Apathy
+    .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
         Ability::rule_change(&RuleChange {
             players: Players::You,
@@ -23,7 +24,10 @@ pub static CARD: CardDef = Printed::Apathy.abilities(&[
             controller_of(Objects::AttachedTo),
         ))
         .effect(&sequence(&[
-            may(that_player(), &discard_at_random(that_player(), Amount::Fixed(1))),
+            may(
+                that_player(),
+                &discard_at_random(that_player(), Amount::Fixed(1)),
+            ),
             if_then(Condition::Did, &Effect::Untap(Objects::AttachedTo)),
         ])),
     ])

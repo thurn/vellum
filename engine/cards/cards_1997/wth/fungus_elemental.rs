@@ -9,7 +9,8 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::FungusElemental.abilities(&[Ability::activated(Cost::of(
+pub static CARD: CardDef = Printed::FungusElemental
+    .abilities(&[Ability::activated(Cost::of(
         mana("{G}"),
         &[CostPart::sacrifice(Filter::Subtype(Subtype::Forest))],
     ))

@@ -11,7 +11,8 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::KithkinArmor.abilities(&[
+pub static CARD: CardDef = Printed::KithkinArmor
+    .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
         Ability::rule_change(&blocked_by(
             Objects::AttachedTo,

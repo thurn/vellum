@@ -11,7 +11,8 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::Paroxysm.abilities(&[
+pub static CARD: CardDef = Printed::Paroxysm
+    .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
         Ability::triggered(&Trigger::step(
             TurnStep::Upkeep,

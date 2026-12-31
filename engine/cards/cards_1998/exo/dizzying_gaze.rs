@@ -9,7 +9,8 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::DizzyingGaze.abilities(&[
+pub static CARD: CardDef = Printed::DizzyingGaze
+    .abilities(&[
         Ability::spell().target(&TargetSpec::permanent(Filter::All(&[
             Filter::Types(Types::CREATURE),
             Filter::Whose(&Players::You),

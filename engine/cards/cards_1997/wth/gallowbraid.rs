@@ -12,5 +12,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Gallowbraid
     .keywords(Keywords::TRAMPLE)
-    .abilities(&[Ability::cumulative_upkeep(Cost::of_parts(&[CostPart::Life(1)]))])
+    .abilities(&[Ability::cumulative_upkeep(Cost::of_parts(&[
+        CostPart::Life(1),
+    ]))])
     .card();

@@ -9,23 +9,23 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::UrborgStalker.abilities(&[Ability::triggered(&Trigger::step(
-        TurnStep::Upkeep,
-        Players::EachPlayer,
-    ))
-    .only_if(&Condition::Compare(
-        Amount::Count(&permanents_controlled_by(
-            &Players::ThatPlayer,
-            Filter::All(&[
-                Filter::Not(&Filter::Colors(Colors::BLACK)),
-                Filter::Not(&Filter::Types(Types::LAND)),
-            ]),
-        )),
-        Comparison::AtLeast,
-        Amount::Fixed(1),
-    ))
-    .effect(&Effect::DealDamage {
-        to: Recipients::Players(that_player()),
-        amount: Amount::Fixed(1),
-    })])
+pub static CARD: CardDef = Printed::UrborgStalker
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))
+            .only_if(&Condition::Compare(
+                Amount::Count(&permanents_controlled_by(
+                    &Players::ThatPlayer,
+                    Filter::All(&[
+                        Filter::Not(&Filter::Colors(Colors::BLACK)),
+                        Filter::Not(&Filter::Types(Types::LAND)),
+                    ]),
+                )),
+                Comparison::AtLeast,
+                Amount::Fixed(1),
+            ))
+            .effect(&Effect::DealDamage {
+                to: Recipients::Players(that_player()),
+                amount: Amount::Fixed(1),
+            }),
+    ])
     .card();

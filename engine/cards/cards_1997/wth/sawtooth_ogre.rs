@@ -9,7 +9,8 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::SawtoothOgre.abilities(&[
+pub static CARD: CardDef = Printed::SawtoothOgre
+    .abilities(&[
         Ability::triggered(&Trigger::blocks_or_becomes_blocked_by(
             &const { Filter::Types(Types::CREATURE) },
         ))

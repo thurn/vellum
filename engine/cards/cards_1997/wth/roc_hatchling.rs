@@ -16,7 +16,8 @@ const HATCHED: Condition = Condition::Compare(
     Amount::Fixed(0),
 );
 
-pub static CARD: CardDef = Printed::RocHatchling.abilities(&[
+pub static CARD: CardDef = Printed::RocHatchling
+    .abilities(&[
         Ability::replacing(&Replacement::enters_with_counters(
             CounterKind::Shell,
             &Amount::Fixed(4),

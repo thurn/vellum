@@ -8,7 +8,8 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::ForiysianBrigade.abilities(&[Ability::rule_change(&RuleChange {
+pub static CARD: CardDef = Printed::ForiysianBrigade
+    .abilities(&[Ability::rule_change(&RuleChange {
         players: Players::You,
         what: Governed::BlockAdditional(Objects::This, 1),
         when: When::AsUsual,

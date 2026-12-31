@@ -9,7 +9,8 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::HarvestWurm.abilities(&[when_enters(&sequence(&[
+pub static CARD: CardDef = Printed::HarvestWurm
+    .abilities(&[when_enters(&sequence(&[
         may_choose(
             you(),
             cards_in(

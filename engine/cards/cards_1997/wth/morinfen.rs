@@ -12,5 +12,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::Morinfen
     .keywords(Keywords::FLYING)
-    .abilities(&[Ability::cumulative_upkeep(Cost::of_parts(&[CostPart::Life(1)]))])
+    .abilities(&[Ability::cumulative_upkeep(Cost::of_parts(&[
+        CostPart::Life(1),
+    ]))])
     .card();

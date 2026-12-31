@@ -10,7 +10,8 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::CoilsOfTheMedusa.abilities(&[
+pub static CARD: CardDef = Printed::CoilsOfTheMedusa
+    .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,

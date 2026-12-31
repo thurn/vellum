@@ -12,7 +12,8 @@ use crate::prelude::*;
 static IS_ATTACKING: Condition = Condition::Is(Objects::AttachedTo, Filter::Attacking);
 static NOT_ATTACKING: Condition = Condition::Not(&IS_ATTACKING);
 
-pub static CARD: CardDef = Printed::TahngarthsRage.abilities(&[
+pub static CARD: CardDef = Printed::TahngarthsRage
+    .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
         Ability::static_ability(&LayerSpec {
             affected: Objects::AttachedTo,
