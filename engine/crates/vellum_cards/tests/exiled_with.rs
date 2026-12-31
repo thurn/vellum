@@ -62,7 +62,15 @@ fn mindreaver_counters_a_namesake_of_a_card_it_exiled() {
             ],
         )
         .hand(P0, &[names::GIANT_GROWTH, names::BALDUVIAN_BEARS])
-        .library(P0, &[names::BALDUVIAN_BEARS, names::ISLAND, names::ISLAND, names::ISLAND])
+        .library(
+            P0,
+            &[
+                names::BALDUVIAN_BEARS,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
         .actions(&[
             ME.casts(names::GIANT_GROWTH),
             ME.targets_player(ME),
@@ -79,121 +87,141 @@ fn mindreaver_counters_a_namesake_of_a_card_it_exiled() {
 
 #[test]
 fn dark_impostor_has_the_ability_of_the_creature_it_exiled() {
-    const SCENARIO: Scenario = Scenario::new("Dark Impostor has the ability of the creature it exiled")
-        .battlefield(
-            P0,
-            &[
-                names::DARK_IMPOSTOR,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-            ],
-        )
-        .battlefield(P1, &[names::PRODIGAL_SORCERER])
-        .actions(&[
-            ME.activates(names::DARK_IMPOSTOR, 0),
-            ME.targets(names::PRODIGAL_SORCERER),
-            Resolve,
-            ME.activates_lent(names::DARK_IMPOSTOR, 0, 0),
-            ME.targets_player(THEM),
-            Resolve,
-            THEM.life(19),
-        ]);
+    const SCENARIO: Scenario =
+        Scenario::new("Dark Impostor has the ability of the creature it exiled")
+            .battlefield(
+                P0,
+                &[
+                    names::DARK_IMPOSTOR,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                ],
+            )
+            .battlefield(P1, &[names::PRODIGAL_SORCERER])
+            .actions(&[
+                ME.activates(names::DARK_IMPOSTOR, 0),
+                ME.targets(names::PRODIGAL_SORCERER),
+                Resolve,
+                ME.activates_lent(names::DARK_IMPOSTOR, 0, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(19),
+            ]);
 
     run(&CARDS, &SCENARIO).unwrap();
 }
 
 #[test]
 fn patchwork_crawler_has_the_ability_of_the_card_it_exiled() {
-    const SCENARIO: Scenario = Scenario::new("Patchwork Crawler has the ability of the card it exiled")
-        .battlefield(P0, &[names::PATCHWORK_CRAWLER, names::ISLAND, names::ISLAND, names::ISLAND])
-        .graveyard(P0, &[names::PRODIGAL_SORCERER])
-        .actions(&[
-            ME.activates(names::PATCHWORK_CRAWLER, 0),
-            Resolve,
-            ME.activates_lent(names::PATCHWORK_CRAWLER, 0, 0),
-            ME.targets_player(THEM),
-            Resolve,
-            THEM.life(19),
-        ]);
+    const SCENARIO: Scenario =
+        Scenario::new("Patchwork Crawler has the ability of the card it exiled")
+            .battlefield(
+                P0,
+                &[
+                    names::PATCHWORK_CRAWLER,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .graveyard(P0, &[names::PRODIGAL_SORCERER])
+            .actions(&[
+                ME.activates(names::PATCHWORK_CRAWLER, 0),
+                Resolve,
+                ME.activates_lent(names::PATCHWORK_CRAWLER, 0, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(19),
+            ]);
 
     run(&CARDS, &SCENARIO).unwrap();
 }
 
 #[test]
 fn the_kenriths_royal_funeral_discounts_legends_for_the_card_it_exiled() {
-    const SCENARIO: Scenario = Scenario::new("The Kenriths' Royal Funeral discounts legends for the card it exiled")
-        .battlefield(
-            P0,
-            &[
-                names::PLAINS,
-                names::PLAINS,
-                names::PLAINS,
-                names::PLAINS,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-            ],
-        )
-        .hand(P0, &[names::THE_KENRITHS_ROYAL_FUNERAL, names::YARGLE_GLUTTON_OF_URBORG])
-        .graveyard(P0, &[names::YARGLE_GLUTTON_OF_URBORG])
-        .library(P0, &[names::ISLAND; 5])
-        .actions(&[
-            ME.casts(names::THE_KENRITHS_ROYAL_FUNERAL),
-            Resolve,
-            ME.target_count(1),
-            Resolve,
-            ME.casts(names::YARGLE_GLUTTON_OF_URBORG),
-            Resolve,
-            ME.controls(names::YARGLE_GLUTTON_OF_URBORG, 1),
-        ]);
+    const SCENARIO: Scenario =
+        Scenario::new("The Kenriths' Royal Funeral discounts legends for the card it exiled")
+            .battlefield(
+                P0,
+                &[
+                    names::PLAINS,
+                    names::PLAINS,
+                    names::PLAINS,
+                    names::PLAINS,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                ],
+            )
+            .hand(
+                P0,
+                &[
+                    names::THE_KENRITHS_ROYAL_FUNERAL,
+                    names::YARGLE_GLUTTON_OF_URBORG,
+                ],
+            )
+            .graveyard(P0, &[names::YARGLE_GLUTTON_OF_URBORG])
+            .library(P0, &[names::ISLAND; 5])
+            .actions(&[
+                ME.casts(names::THE_KENRITHS_ROYAL_FUNERAL),
+                Resolve,
+                ME.target_count(1),
+                Resolve,
+                ME.casts(names::YARGLE_GLUTTON_OF_URBORG),
+                Resolve,
+                ME.controls(names::YARGLE_GLUTTON_OF_URBORG, 1),
+            ]);
 
     run(&CARDS, &SCENARIO).unwrap();
 }
 
 #[test]
 fn nyla_returns_the_card_she_exiled() {
-    const SCENARIO: Scenario = Scenario::new("Nyla returns the card she exiled once you control no Clues")
-        .battlefield(P0, &[names::SWAMP; 5])
-        .hand(P0, &[names::NYLA_SHIRSHU_SLEUTH])
-        .graveyard(P0, &[names::ORNITHOPTER])
-        .actions(&[
-            ME.casts(names::NYLA_SHIRSHU_SLEUTH),
-            Resolve,
-            ME.target_count(1),
-            Resolve,
-            ME.has(Zone::Exile, names::ORNITHOPTER, 1),
-            advance_to(1, TurnStep::End),
-            Resolve,
-            ME.has(Zone::Hand, names::ORNITHOPTER, 1),
-        ]);
+    const SCENARIO: Scenario =
+        Scenario::new("Nyla returns the card she exiled once you control no Clues")
+            .battlefield(P0, &[names::SWAMP; 5])
+            .hand(P0, &[names::NYLA_SHIRSHU_SLEUTH])
+            .graveyard(P0, &[names::ORNITHOPTER])
+            .actions(&[
+                ME.casts(names::NYLA_SHIRSHU_SLEUTH),
+                Resolve,
+                ME.target_count(1),
+                Resolve,
+                ME.has(Zone::Exile, names::ORNITHOPTER, 1),
+                advance_to(1, TurnStep::End),
+                Resolve,
+                ME.has(Zone::Hand, names::ORNITHOPTER, 1),
+            ]);
 
     run(&CARDS, &SCENARIO).unwrap();
 }
 
 #[test]
 fn ashiok_brings_back_a_card_that_the_last_ability_exiled() {
-    const SCENARIO: Scenario = Scenario::new("Ashiok brings back a creature card that the last ability exiled")
-        .permanents(
-            P0,
-            &[Permanent::new(names::ASHIOK_NIGHTMARE_WEAVER).counters(CounterKind::Loyalty, 13)],
-        )
-        .library(P0, &[names::ISLAND; 3])
-        .library(P1, &[names::ISLAND; 3])
-        .graveyard(P1, &[names::LLANOWAR_ELVES])
-        .actions(&[
-            ME.activates(names::ASHIOK_NIGHTMARE_WEAVER, 2),
-            Resolve,
-            advance_to(3, TurnStep::PrecombatMain),
-            ME.activates(names::ASHIOK_NIGHTMARE_WEAVER, 1),
-            ME.x(1),
-            Resolve,
-            ME.controls(names::LLANOWAR_ELVES, 1),
-        ]);
+    const SCENARIO: Scenario =
+        Scenario::new("Ashiok brings back a creature card that the last ability exiled")
+            .permanents(
+                P0,
+                &[Permanent::new(names::ASHIOK_NIGHTMARE_WEAVER)
+                    .counters(CounterKind::Loyalty, 13)],
+            )
+            .library(P0, &[names::ISLAND; 3])
+            .library(P1, &[names::ISLAND; 3])
+            .graveyard(P1, &[names::LLANOWAR_ELVES])
+            .actions(&[
+                ME.activates(names::ASHIOK_NIGHTMARE_WEAVER, 2),
+                Resolve,
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.activates(names::ASHIOK_NIGHTMARE_WEAVER, 1),
+                ME.x(1),
+                Resolve,
+                ME.controls(names::LLANOWAR_ELVES, 1),
+            ]);
 
     run(&CARDS, &SCENARIO).unwrap();
 }
