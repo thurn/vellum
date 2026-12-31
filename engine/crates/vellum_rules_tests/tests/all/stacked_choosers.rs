@@ -69,7 +69,7 @@ fn one_token_of_a_stack_gathers_every_counter_and_none_is_made() {
     let mut each: Vec<(u64, u64)> = (s.battlefield().iter())
         .map(|&slot| {
             let counters = s.counters_of(slot, CounterKind::PlusOne);
-            (u64::from(counters), s.multiplicity(slot))
+            (counters, s.multiplicity(slot))
         })
         .collect();
     each.sort_unstable();
