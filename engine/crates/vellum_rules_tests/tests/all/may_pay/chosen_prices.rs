@@ -6,8 +6,8 @@ use vellum_card::effect::build::{
     permanents_controlled_by, sequence, that_player, those,
 };
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, CostAction, CostPart, Face, Filter, ManaCost, ObjectAbility,
-    ManaColor, ManaSet, Players, Prompt, Purpose, Types,
+    Ability, Amount, CardDef, Cost, CostAction, CostPart, Face, Filter, ManaColor, ManaCost,
+    ManaSet, ObjectAbility, Players, Prompt, Purpose, Types,
 };
 
 use super::{BEAR, LAND};
@@ -68,8 +68,9 @@ static DEVICE: CardDef = vellum_card::card(
 /// them."
 static BLUE_DEVICE: CardDef = vellum_card::card(
     "Test Blue Price Device",
-    &[Face::EMPTY.types(Types::ARTIFACT).abilities(&[
-        Ability::activated(Cost::NONE).effect(&sequence(&[
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::activated(Cost::NONE).effect(&sequence(&[
             choose_payable(
                 Players::You,
                 permanents_controlled_by(&Players::You, Filter::Types(Types::CREATURE)),
@@ -81,8 +82,7 @@ static BLUE_DEVICE: CardDef = vellum_card::card(
                 Cost::part(&CostPart::ManaForEach(ManaColor::Blue, &Amount::ThatMany)),
             ),
             if_then(if_you_do(), &destroy(those())),
-        ])),
-    ])],
+        ]))])],
 );
 static ISLAND: CardDef = vellum_card::card(
     "Test Blue Land",
