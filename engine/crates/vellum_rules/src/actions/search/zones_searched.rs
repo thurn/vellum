@@ -345,9 +345,10 @@ pub(crate) fn zones_instruction<L: Layout>(
 /// The searcher controls what they put onto the battlefield from another player's zones, however
 /// the cards found are divided (see CR 110.2a).
 const fn under_searcher(to: PutTo) -> PutTo {
-    match to {
-        PutTo::Battlefield { tapped } => PutTo::BattlefieldUnderYours { tapped },
-        other => other,
+    if let PutTo::Battlefield { tapped } = to {
+        PutTo::BattlefieldUnderYours { tapped }
+    } else {
+        to
     }
 }
 
