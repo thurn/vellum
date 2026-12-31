@@ -69,7 +69,7 @@ class Hunk:
 def items(text: str) -> list[Item]:
     """Every definition of the module and its classes, and every entry of a list, set or dict
     that is not inside an entry of another list or set."""
-    lines = text.splitlines()
+    lines: list[str] = text.splitlines()
     found: list[Item] = []
 
     def place(line: int, byte: int) -> Position:
