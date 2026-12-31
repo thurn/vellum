@@ -14,7 +14,7 @@
 use crate::prelude::*;
 
 /// The Aura cards among those exiled.
-const AURAS: Objects = matching(&Objects::ExiledThisWay, Filter::Subtype(Subtype::Aura));
+static AURA_SPELL: CastTerms = CastTerms::FREE.spells(&Filter::Subtype(Subtype::Aura));
 
 const AURAS_YOU_CONTROL: Amount = Amount::Count(&permanents(Filter::All(&[
     Filter::Subtype(Subtype::Aura),
@@ -26,7 +26,7 @@ pub static CARD: CardDef = Printed::HeraldOfAmity
     .abilities(&[
         when_enters(&sequence(&[
             exile(top_of_library(&you(), 8)),
-            may_cast_free(you(), AURAS),
+            may_cast_on(you(), Objects::ExiledThisWay, &AURA_SPELL),
             put_into_library(Objects::ExiledThisWay, LibraryPosition::BottomRandom),
         ])),
         Ability::triggered(&Trigger::ATTACKS)

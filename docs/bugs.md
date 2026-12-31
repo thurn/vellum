@@ -66,6 +66,7 @@ was not found and fixed in the same session. Newest first.
   `each_token_dealt_damage_gets_one_counter` and
   `each_token_dealt_enough_damage_gets_one_counter` in `counter_stacks`. No type
   makes a new trigger event say whether each token triggers for itself.
+
 - Where one player chose friend or foe for each player, every answer was
   announced over that player's life total and logged under their name, not over
   the player it was about. The event named whoever was asked. Guard:
@@ -79,10 +80,11 @@ was not found and fixed in the same session. Newest first.
   An effect that borrows from such cards now says it can give each keyword it
   names. No type ties a source of keywords to that check. Guard: the scenarios
   of Animus of Predation in which no other card has the keyword.
-- Eye of Doom put each player's doom counter before the next player chose, so
-  an ability that triggers on counters being put could trigger once per counter.
-  An effect of several steps under "each player" is grouped a step and a player
-  at a time. The choices and the counters are now one instruction
+
+- Eye of Doom put each player's doom counter before the next player chose, so an
+  ability that triggers on counters being put could trigger once per counter. An
+  effect of several steps under "each player" is grouped a step and a player at
+  a time. The choices and the counters are now one instruction
 
 - Eye of Doom put each player's doom counter before the next player chose, so an
   ability that triggers on counters being put could trigger once per counter. An

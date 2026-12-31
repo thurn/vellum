@@ -23,8 +23,8 @@ pub static CARD: CardDef = Printed::LieutenantNyotaUhura
                 exile(top_of_library_amount(&target_player(), &LAND_NAMES)),
                 may_cast_on(
                     you(),
-                    matching(&Objects::ExiledThisWay, INSTANT_OR_SORCERY),
-                    &CastTerms::FREE,
+                    Objects::ExiledThisWay,
+                    &const { CastTerms::FREE.spells(&INSTANT_OR_SORCERY) },
                 ),
                 put_into_library(Objects::ExiledThisWay, LibraryPosition::BottomRandom),
             ]))],

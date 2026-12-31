@@ -14,9 +14,44 @@ pub static CARD: CardDef = Printed::MindclawShaman
         .target(&TargetSpec::opponent())
         .effect(&sequence(&[
             reveal(hand_of(&target_player())),
-            may_cast_free(
+            may_cast_on(
                 you(),
-                cards_in(Zone::Hand, &target_player(), instant_or_sorcery()),
+                cards_in(Zone::Hand, &target_player(), Filter::Any),
+                &const { CastTerms::FREE.spells(const { &instant_or_sorcery() }) },
             ),
         ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SHAMAN: &str = Card::MindclawShaman;
+    const GIANT: &str = Card::BonecrusherGiant;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Stomp is an instant although the card that has it is a creature card.
+        Scenario::new("Mindclaw Shaman casts Stomp from the opponent's hand")
+            .hand(P0, &[SHAMAN])
+            .hand(P1, &[GIANT])
+            .battlefield(P0, &[Card::Mountain; 5])
+            .actions(&[
+                ME.casts(SHAMAN),
+                Resolve,
+                ME.targets_player(THEM),
+                Resolve,
+                ME.answers(
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: GIANT,
+                        face: FaceIx::BACK,
+                        costs: Castings::NONE,
+                    },
+                ),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(18),
+                THEM.has(Zone::Exile, GIANT, 1),
+            ]),
+    ];
+}

@@ -13,14 +13,17 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::EpicExperiment
     .abilities(&[Ability::spell().effect(&Effect::Sequence(&[
         exile(top_of_library_amount(&Players::You, &Amount::X)),
-        may_cast_any_number_free(
-            you(),
-            Objects::Matching(
-                &Objects::Those,
-                Filter::Types(Types::INSTANT.union(Types::SORCERY)),
-            ),
-            Amount::Plus(1, &Amount::X),
-        ),
+        Effect::MayCast {
+            player: you(),
+            card: Objects::Those,
+            terms: &const { CastTerms::FREE.spells(const { &instant_or_sorcery() }) },
+            free_below: Some(Amount::Plus(1, &Amount::X)),
+            copy: false,
+            face: CastFace::Up,
+            within_x: false,
+            any_number: true,
+            instead: None,
+        },
         put_into_graveyard(Objects::ExiledThisWay),
     ]))])
     .card();

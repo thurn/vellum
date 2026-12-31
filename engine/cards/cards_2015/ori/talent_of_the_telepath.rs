@@ -26,8 +26,8 @@ pub static CARD: CardDef = Printed::TalentOfTheTelepath
             }),
             if_else(
                 spell_mastery(),
-                &may_cast_up_to_free(you(), REVEALED_SPELLS, 2),
-                &may_cast_up_to_free(you(), REVEALED_SPELLS, 1),
+                &may_cast_up_to_on(you(), Objects::LookedAt, &TERMS, 2),
+                &may_cast_up_to_on(you(), Objects::LookedAt, &TERMS, 1),
             ),
             put_into_graveyard(Objects::LookedAt),
         ]))])
