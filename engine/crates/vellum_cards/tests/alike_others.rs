@@ -63,6 +63,20 @@ fn a_token_may_sacrifice_its_twin_and_stays() {
 }
 
 #[test]
+fn a_token_that_taps_itself_sacrifices_a_twin() {
+    let (t, mut s, stack) = three_of(names::VERMIN_GORGER);
+    let mut x = Scratch::new();
+    let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+        panic!("unexpected game over");
+    };
+    let activate = |opt| matches!(opt, Opt::Activate { slot, .. } if slot == stack);
+    choose(&t, &mut s, &d, activate);
+    play(&t, &mut s, |_| false, |s, _| s.stack().is_empty());
+    assert_eq!(total_by_name(&t, &s, names::VERMIN_GORGER), 2);
+    assert_eq!(s.player(Seat::P1).life(), 18);
+}
+
+#[test]
 fn a_token_with_twins_controls_other_creatures() {
     let (t, mut s, _) = three_of(names::EMPEROR_CROCODILE);
     play(&t, &mut s, |_| false, opponents_turn);

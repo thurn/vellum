@@ -15893,3 +15893,11 @@ was not found and fixed in the same session. Newest first.
   with `each_token`, `one_per_stack` or `unstacked`, and call none of the bare
   `Bitboard` methods. The lint that refuses those methods is not on yet. The
   tests are in `stacked_counts.rs` of `vellum_cards`.
+- **A stack of tokens had no "another".** In the Large layout, which keeps
+  identical tokens in one slot, three Cartel Aristocrat tokens could not
+  sacrifice one another, three Emperor Crocodile tokens all sacrificed
+  themselves, and Haradrim Spearmaster tokens could not target each other.
+  "Another", "no other" and "other" left out the source's whole slot, and so its
+  twins. They now leave out one token (`State::others` and
+  `State::each_other_token`). Guard: the `alike_others` scenarios in
+  `vellum_cards`; no type stops code that removes a source's slot from a set.
