@@ -17,5 +17,52 @@ pub static CARD: CardDef = Printed::DeadbridgeGoliath
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Embalmer's Tools makes Deadbridge Goliath's scavenge cost one less")
+                .interaction(&[Card::EmbalmersTools, Card::SilvercoatLion])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::SilvercoatLion,
+                        Card::EmbalmersTools,
+                    ],
+                )
+                .graveyard(P0, &[Card::DeadbridgeGoliath])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::activate(P0, Card::DeadbridgeGoliath, 0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Exile,
+                        card: Some(Card::DeadbridgeGoliath),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::SilvercoatLion,
+                        token: false,
+                        power: 7,
+                        toughness: 7,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P0,
+                        card: Card::Forest,
+                        count: 5,
+                    }),
+                ]),
+        ];
 }

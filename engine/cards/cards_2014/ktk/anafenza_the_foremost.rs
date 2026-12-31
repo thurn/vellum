@@ -42,6 +42,111 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Anafenza exiles Butcher Ghoul killed by Lightning Bolt, so it does not undie",
+        )
+        .interaction(&[Card::ButcherGhoul, Card::LightningBolt])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[Card::Swamp, Card::Swamp])
+        .hand(P0, &[Card::ButcherGhoul])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(P1, &[Card::Mountain, Card::AnafenzaTheForemost])
+        .hand(P1, &[Card::LightningBolt])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P0, Card::ButcherGhoul),
+            Action::pass(P1),
+            Action::cast(P1, Card::LightningBolt),
+            Action::choose(P1, DecisionKind::Target, Card::ButcherGhoul),
+            Action::assert(Assertion::Controls {
+                player: P1,
+                card: Card::AnafenzaTheForemost,
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::LightningBolt),
+                count: 1,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::ButcherGhoul,
+                count: 0,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Exile,
+                card: Some(Card::ButcherGhoul),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Exile,
+                card: Some(Card::ButcherGhoul),
+                count: 0,
+            }),
+        ]),
+        Scenario::new(
+            "Anafenza destroyed by Wrath of God still exiles Butcher Ghoul dying with her",
+        )
+        .interaction(&[Card::ButcherGhoul, Card::WrathOfGod])
+        .seed(0)
+        .at(1, P0, TurnStep::PrecombatMain)
+        .battlefield(P0, &[Card::Swamp, Card::Swamp])
+        .hand(P0, &[Card::ButcherGhoul])
+        .library(P0, &[Card::Island; 20])
+        .battlefield(
+            P1,
+            &[
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::Plains,
+                Card::AnafenzaTheForemost,
+            ],
+        )
+        .hand(P1, &[Card::WrathOfGod])
+        .library(P1, &[Card::Island; 20])
+        .actions(&[
+            Action::cast(P0, Card::ButcherGhoul),
+            Action::cast(P1, Card::WrathOfGod),
+            Action::pass(P1),
+            Action::AdvanceTo {
+                turn: 2,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::AnafenzaTheForemost),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some(Card::WrathOfGod),
+                count: 1,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: Card::ButcherGhoul,
+                count: 0,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Exile,
+                card: Some(Card::ButcherGhoul),
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Exile,
+                card: Some(Card::ButcherGhoul),
+                count: 0,
+            }),
+        ]),
         Scenario::new("Anafenza puts a +1/+1 counter on another tapped creature when she attacks")
             .permanents(
                 P0,

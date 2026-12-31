@@ -11,7 +11,7 @@
 //!
 //! Trample, hexproof
 // End of the generated card header.
-// Provisional (unread 9e7ebb16da84, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -34,3 +34,48 @@ pub static CARD: CardDef = card_with_shape(
         Printed::AncientOfTheEquinox.keywords(Keywords::HEXPROOF.union(Keywords::TRAMPLE)),
     ],
 );
+
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Autumnal Gloom counts four card types in a graveyard and transforms")
+                .interaction(&[
+                    Card::SilvercoatLion,
+                    Card::LightningBolt,
+                    Card::Fireball,
+                    Card::InfernalScarring,
+                ])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::AutumnalGloom])
+                .graveyard(
+                    P0,
+                    &[
+                        Card::SilvercoatLion,
+                        Card::LightningBolt,
+                        Card::Fireball,
+                        Card::InfernalScarring,
+                    ],
+                )
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::PrecombatMain,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::AutumnalGloom,
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::AncientOfTheEquinox,
+                        count: 1,
+                    }),
+                ]),
+        ];
+}
