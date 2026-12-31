@@ -31,6 +31,7 @@ pub static CARD: CardDef = Printed::SuperiorSpiderMan
     .flavor_words(&[FlavorWord::new(0, "Mind Swap")])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
@@ -111,10 +112,10 @@ pub mod scenarios {
                     0,
                     0,
                     0,
-                    289356276058554368,
-                    32768,
+                    289_356_276_058_554_368,
+                    32_768,
                     0,
-                    67108864,
+                    67_108_864,
                     0,
                 ]),
                 all_creature_types: false,

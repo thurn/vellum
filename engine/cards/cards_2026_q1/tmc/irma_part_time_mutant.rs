@@ -51,6 +51,7 @@ pub static CARD: CardDef = Printed::IrmaPartTimeMutant
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
@@ -173,8 +174,8 @@ pub mod scenarios {
                             0,
                             0,
                             0,
-                            274877906944,
-                            8388608,
+                            274_877_906_944,
+                            8_388_608,
                         ]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(0),

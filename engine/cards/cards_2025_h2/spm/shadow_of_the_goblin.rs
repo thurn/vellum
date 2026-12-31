@@ -21,6 +21,7 @@ pub static CARD: CardDef = Printed::ShadowOfTheGoblin
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

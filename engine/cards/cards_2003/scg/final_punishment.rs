@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::FinalPunishment
         })])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

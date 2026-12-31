@@ -20,6 +20,7 @@ pub static CARD: CardDef = Printed::ArrogantBloodlord
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

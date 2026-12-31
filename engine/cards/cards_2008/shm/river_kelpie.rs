@@ -30,6 +30,7 @@ pub static CARD: CardDef = Printed::RiverKelpie
     ])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

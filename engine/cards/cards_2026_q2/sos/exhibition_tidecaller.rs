@@ -26,6 +26,7 @@ pub static CARD: CardDef = Printed::ExhibitionTidecaller
     .flavor_words(&[FlavorWord::new(0, "Opus")])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

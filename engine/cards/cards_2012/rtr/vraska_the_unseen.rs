@@ -39,6 +39,7 @@ pub static CARD: CardDef = Printed::VraskaTheUnseen
     .card()
     .creating(&[&ASSASSIN]);
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 

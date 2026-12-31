@@ -57,6 +57,7 @@ pub static CARD: CardDef = Printed::MageDuel
         .refers(&[(0, Reference::It)])])
     .card();
 
+#[cfg(feature = "scenarios")]
 pub mod scenarios {
     use crate::prelude::*;
 
