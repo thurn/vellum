@@ -17933,6 +17933,15 @@
       "covered": "Filter::Subtype"
     }
   ],
+  "Undergrowth": [
+    {
+      "published_at": "2004-10-04",
+      "hash": "a45f8ab15626",
+      "scenario": [
+        "Undergrowth with its additional cost paid lets a red creature deal damage"
+      ]
+    }
+  ],
   "Underworld Breach": [
     {
       "published_at": "2020-01-24",

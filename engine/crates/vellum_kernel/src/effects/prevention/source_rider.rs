@@ -12,16 +12,15 @@ use crate::object::ObjectRef;
 use crate::relayout::slot;
 use vellum_card::{AbilityIx, FaceIx};
 
-/// The original spell and its target. Grouping the two slots together saves the
-/// padding in two separate object references and keeps a Small effect at 24 bytes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// The original spell and its target, packed without padding to keep a Small effect at 24 bytes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct LinkedRider<L: Layout> {
-    spell_slot: L::Slot,
-    target_slot: L::Slot,
-    spell_incarnation: u16,
-    target_incarnation: u16,
+    objects: Packed<L, 2>,
     pub face: FaceIx,
     pub ability: AbilityIx,
+    /// Which prevention instruction of the ability made the shield, for one whose filter is read
+    /// again ([`super::FilterAt::instruction`]), and 0 for any other.
+    pub instruction: u8,
 }
 
 impl<L: Layout> LinkedRider<L> {
@@ -32,53 +31,45 @@ impl<L: Layout> LinkedRider<L> {
         ability: AbilityIx,
     ) -> Self {
         Self {
-            spell_slot: spell.slot,
-            target_slot: target.slot,
-            spell_incarnation: spell.incarnation,
-            target_incarnation: target.incarnation,
+            objects: Packed::new([spell, target]),
             face,
             ability,
+            instruction: 0,
+        }
+    }
+
+    /// The same shield, made by the ability's prevention instruction at `instruction`.
+    #[must_use]
+    pub fn made_by(self, instruction: u8) -> Self {
+        Self {
+            instruction,
+            ..self
         }
     }
 
     pub fn spell(self) -> ObjectRef<L> {
-        ObjectRef {
-            slot: self.spell_slot,
-            incarnation: self.spell_incarnation,
-        }
+        self.objects.at(0)
     }
 
     pub fn target(self) -> ObjectRef<L> {
-        ObjectRef {
-            slot: self.target_slot,
-            incarnation: self.target_incarnation,
-        }
+        self.objects.at(1)
     }
 
     /// The same shield about `target`, which the permanent spell it named became
     /// ([`crate::State::carry_spell_shields`]).
     pub(super) fn with_target(self, target: ObjectRef<L>) -> Self {
-        Self::new(self.spell(), target, self.face, self.ability)
+        Self::new(self.spell(), target, self.face, self.ability).made_by(self.instruction)
     }
 }
 
 impl<L: Layout> LinkedRider<L> {
     pub(super) fn relayout<M: Layout>(self) -> LinkedRider<M> {
         LinkedRider {
-            spell_slot: slot(self.spell_slot),
-            target_slot: slot(self.target_slot),
-            spell_incarnation: self.spell_incarnation,
-            target_incarnation: self.target_incarnation,
+            objects: self.objects.relayout(),
             face: self.face,
             ability: self.ability,
+            instruction: self.instruction,
         }
-    }
-}
-
-impl<L: Layout> std::hash::Hash for LinkedRider<L> {
-    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        // ObjectRef hashes each incarnation relative to the current object for repetition.
-        (self.spell(), self.target(), self.face, self.ability).hash(state);
     }
 }
 
@@ -217,6 +208,8 @@ pub struct ReflectRider<L: Layout = Small> {
     pub ability: AbilityIx,
     /// The words that the filters of the spell are read through ([`super::FilterAt::words`]).
     pub words: u8,
+    /// The instruction of the spell with those filters ([`super::FilterAt::instruction`]).
+    pub instruction: u8,
 }
 
 impl<L: Layout> ReflectRider<L> {
@@ -226,6 +219,7 @@ impl<L: Layout> ReflectRider<L> {
             face: self.face,
             ability: None,
             words: self.words,
+            instruction: self.instruction,
         }
     }
 
@@ -238,17 +232,22 @@ impl<L: Layout> ReflectRider<L> {
             face: self.face,
             ability: self.ability,
             words: self.words,
+            instruction: self.instruction,
         }
     }
 }
+
+/// How many bits hold a seat in [`ReturnRider`].
+const SEAT_BITS: u32 = 3;
+const _: () = assert!(Seat::MAX <= 1 << SEAT_BITS);
 
 /// The spell that made a shield and the source of damage chosen for it ([`super::ShieldFilter::DealsBack`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ReturnRider<L: Layout = Small> {
     objects: Packed<L, 2>,
-    /// The player who cast the spell, whose damage it is. Nothing else of a resolved spell says so
-    /// for as long as the shield waits.
-    pub you: Seat,
+    /// [`ReturnRider::you`] in the low [`SEAT_BITS`] bits and the instruction that made the shield in
+    /// the rest. A byte for each would take a Small effect over 24 bytes.
+    you_and_instruction: u8,
     /// The face whose spell made the shield, and the words the spell is read through.
     face: FaceIx,
     pub(super) words: u8,
@@ -262,9 +261,12 @@ impl<L: Layout> ReturnRider<L> {
         source: ObjectRef<L>,
         written: super::FilterAt,
     ) -> Self {
+        // No text has nearly as many prevention instructions. One past the last number that fits
+        // is kept as that number, which names no instruction.
+        let instruction = written.instruction.min(u8::MAX >> SEAT_BITS);
         Self {
             objects: Packed::new([spell, source]),
-            you,
+            you_and_instruction: you.get() | instruction << SEAT_BITS,
             face: written.face,
             words: written.words,
         }
@@ -281,6 +283,12 @@ impl<L: Layout> ReturnRider<L> {
         self.objects.at(1)
     }
 
+    /// The player who cast the spell, whose damage it is. Nothing else of a resolved spell says so
+    /// for as long as the shield waits.
+    pub fn you(self) -> Seat {
+        Seat::new(self.you_and_instruction & ((1 << SEAT_BITS) - 1))
+    }
+
     /// Where the filter of the sources whose damage is dealt back is written, if the spell has one
     /// ([`vellum_card::Prevention::NextTimeDealtBackIf`]).
     pub fn at(self) -> super::FilterAt {
@@ -288,17 +296,18 @@ impl<L: Layout> ReturnRider<L> {
             face: self.face,
             ability: None,
             words: self.words,
+            instruction: self.you_and_instruction >> SEAT_BITS,
         }
     }
 
     pub(super) fn with_source(self, source: ObjectRef<L>) -> Self {
-        Self::new(self.spell(), self.you, source, self.at())
+        Self::new(self.spell(), self.you(), source, self.at())
     }
 
     pub(super) fn relayout<M: Layout>(self) -> ReturnRider<M> {
         ReturnRider {
             objects: self.objects.relayout(),
-            you: self.you,
+            you_and_instruction: self.you_and_instruction,
             face: self.face,
             words: self.words,
         }

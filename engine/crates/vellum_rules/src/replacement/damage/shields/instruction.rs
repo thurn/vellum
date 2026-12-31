@@ -1,24 +1,85 @@
-//! The prevention instruction within an ability's effect.
+//! The prevention instructions within an ability's effect, each of which has a number that its
+//! shields keep.
 //!
 //! Implements: none. The parent module matches shields.
 
-use super::FilterOf;
-use crate::card::Effect;
+use std::cell::Cell;
 
-/// What `read` finds in the first prevention instruction of `effect` that has one.
+use crate::card::{Ability, Behavior, Effect};
+
+/// The number of a prevention instruction that is not among those of its ability
+/// ([`number_of`]). No instruction has it, so a filter read for it is none.
+const UNLISTED: u8 = u8::MAX;
+
+/// The instructions of `ability`, then those of each of its modes: where the prevention
+/// instructions that [`number_of`] and [`instruction_at`] count are found.
+fn bodies(ability: &'static Ability) -> impl Iterator<Item = &'static Effect> {
+    let body = match ability.body() {
+        Behavior::Data(effect) => Some(effect),
+        Behavior::Custom(_) => None,
+    };
+    let modes = ability.modes().map_or(&[][..], |modes| modes.modes);
+    body.into_iter().chain(modes.iter().map(|mode| mode.effect))
+}
+
+/// Which prevention instruction of `ability` `made` is, for a shield to keep
+/// ([`crate::state::FilterAt::instruction`]). Two equal instructions share the first one's
+/// number, because the same filters are read from either.
+pub(crate) fn number_of(ability: &'static Ability, made: &Effect) -> u8 {
+    let passed = Cell::new(0);
+    let visit = |instruction: &'static Effect| {
+        let at = passed.replace(passed.get() + 1);
+        same(instruction, made).then_some(at)
+    };
+    (bodies(ability).find_map(|body| find_prevention(body, &visit))).unwrap_or(UNLISTED)
+}
+
+/// Whether two prevention instructions are written alike.
+fn same(one: &Effect, other: &Effect) -> bool {
+    let fields = |effect: &Effect| {
+        if let Effect::PreventDamage {
+            to,
+            prevention,
+            from,
+            side,
+            combat_only,
+            then,
+        } = *effect
+        {
+            Some((to, prevention, from, side, combat_only, then))
+        } else {
+            None
+        }
+    };
+    fields(one) == fields(other)
+}
+
+/// The prevention instruction of `ability` that [`number_of`] gives the number `number`.
+pub(super) fn instruction_at(ability: &'static Ability, number: u8) -> Option<&'static Effect> {
+    let left = Cell::new(number);
+    let visit = |instruction: &'static Effect| match left.get().checked_sub(1) {
+        Some(fewer) => {
+            left.set(fewer);
+            None
+        }
+        None => Some(instruction),
+    };
+    bodies(ability).find_map(|body| find_prevention(body, &visit))
+}
+
+/// The first answer `visit` gives for a prevention instruction of `effect`, asked in the order they
+/// are written.
 #[expect(
     clippy::too_many_lines,
     reason = "the exhaustive match classifies each effect instruction"
 )]
-pub(super) fn prevention_filter<T>(effect: &'static Effect, read: FilterOf<T>) -> Option<T> {
-    let find = |effect| prevention_filter(effect, read);
+fn find_prevention<T>(
+    effect: &'static Effect,
+    visit: &dyn Fn(&'static Effect) -> Option<T>,
+) -> Option<T> {
+    let find = |effect| find_prevention(effect, visit);
     match *effect {
-        Effect::PreventDamage {
-            ref to,
-            from,
-            prevention,
-            ..
-        } => read(to, from, prevention),
+        Effect::PreventDamage { .. } => visit(effect),
         Effect::Sequence(effects) | Effect::OneOf(effects) => effects.iter().find_map(find),
         Effect::Throw(throw) => throw.hit.iter().find_map(find),
         Effect::Choice(vellum_card::ChoiceEffect::RollGroup(vellum_card::GroupRoll {

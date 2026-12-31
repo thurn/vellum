@@ -25594,5 +25594,19 @@
       "only",
       "permanent"
     ]
+  },
+  "Undergrowth": {
+    "reason": "wording",
+    "note": "Only creatures deal combat damage, so all of it but what red creatures would deal is what nonred creatures would deal.",
+    "missing": [
+      "affect",
+      "effect",
+      "not",
+      "red"
+    ],
+    "extra": [
+      "instead",
+      "nonred"
+    ]
   }
 }

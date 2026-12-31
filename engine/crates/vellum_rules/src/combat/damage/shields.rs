@@ -6,14 +6,15 @@
 //! Implements: CR 609.7a, CR 615.3
 
 use vellum_card::{
-    AbilityIx, ChosenKind, Filter, Follow, Objects, Players, PreventSide, Prevention, Recipients,
-    SpecIx, Zone,
+    AbilityIx, ChosenKind, Effect, Filter, Follow, Objects, Players, PreventSide, Prevention,
+    Recipients, SpecIx, Zone,
 };
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
+use crate::replacement::damage::{ability_of, number_of};
 use crate::stack::delayed_triggers::wait_for_prevention;
 use crate::state::{
     ChosenSource, Continuous, Duration, FilterAt, LinkedRider, ObjectRef, PlayerRider, ReturnRider,
@@ -75,6 +76,15 @@ pub(crate) fn prevent_instruction<L: Layout>(
     side: PreventSide,
     combat_only: bool,
 ) -> Result<Outcome<L>, Stop> {
+    // As it is written, before what follows reads it another way: a shield keeps which one it is.
+    let instruction = Effect::PreventDamage {
+        to,
+        prevention,
+        from,
+        side,
+        combat_only,
+        then,
+    };
     // An ability about a permanent is about no player, even once that permanent has left.
     let to = if to == Recipients::CARRIED_TARGET && super::carries_an_object(run) {
         Recipients::Permanents(Objects::Carried)
@@ -99,7 +109,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
     if let Prevention::OfThisDamage(_) = prevention {
         return this_damage_shield(run, to, prevention);
     }
-    if let Some(outcome) = all_but_one(run, to, side, combat_only)? {
+    if let Some(outcome) = all_but_one(run, to, side, combat_only, &instruction)? {
         return Ok(outcome);
     }
     if let Some(Filter::SharesColorWithObjects(of)) = from {
@@ -126,11 +136,13 @@ pub(crate) fn prevent_instruction<L: Layout>(
     }
     let written = {
         let (game, resolution) = run.resolving();
-        let (_, face, ability) = resolution.text();
+        let (card, face, ability) = resolution.text();
+        let read_from = ability_of(game.table, card, face, ability).unwrap_or(resolution.ability);
         FilterAt {
             face,
             ability,
             words: resolution.kept_words(game)?,
+            instruction: number_of(read_from, &instruction),
         }
     };
     if let (Prevention::AllFromAnySource, Some(then)) = (prevention, then) {

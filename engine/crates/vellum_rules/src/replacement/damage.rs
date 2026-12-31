@@ -7,7 +7,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
-use crate::card::{Ability, AbilityKind, Effect};
+use crate::card::{Ability, AbilityKind};
 use crate::continuous::rule_change;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -45,7 +45,7 @@ mod remaining;
 mod shield_follows;
 mod shields;
 mod to_controller;
-pub(crate) use shields::but_one;
+pub(crate) use shields::{but_one, number_of};
 
 use changes::{Applied, Candidate, Candidates, Change, Follows, Key, Taken};
 pub(crate) use may_take::is_offered as may_take_damage;
@@ -682,19 +682,6 @@ pub(crate) fn ability_of<C: vellum_kernel::CardId>(
     match ability {
         Some(ability) => Some(face.ability(ability)),
         None => (face.abilities.iter()).find(|a| a.kind() == AbilityKind::Spell),
-    }
-}
-
-/// The instructions of [`ability_of`], but for those of its modes.
-fn body_of<C: vellum_kernel::CardId>(
-    t: &GameTable,
-    card: C,
-    face: vellum_card::FaceIx,
-    ability: Option<vellum_card::FaceAbility>,
-) -> Option<&'static Effect> {
-    match ability_of(t, card, face, ability)?.body() {
-        crate::card::Behavior::Data(effect) => Some(effect),
-        crate::card::Behavior::Custom(_) => None,
     }
 }
 

@@ -33,6 +33,7 @@ pub(super) fn shield<L: Layout>(
             face: written.face,
             ability: then,
             words: written.words,
+            instruction: written.instruction,
         }),
     };
     shield_you(run, shield)
