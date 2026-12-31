@@ -1,0 +1,39 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Angus Mackenzie {G}{W}{U}
+//! Legendary Creature — Human Cleric, 2/2
+//!
+//! {G}{W}{U}, {T}: Prevent all combat damage that would be dealt this turn. Activate only before
+//! the combat damage step.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::AngusMackenzie
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{G}{W}{U}"), &[CostPart::TAP]))
+            .only_if(&Condition::All(&[
+                during(None, TurnPoint::BeforeStep(TurnStep::FirstStrikeDamage)),
+                during(None, TurnPoint::BeforeStep(TurnStep::CombatDamage)),
+            ]))
+            .effect(&prevent_damage(
+                Recipients::Both(
+                    Players::EachPlayer,
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: Filter::Any,
+                    },
+                ),
+                Prevention::All,
+                None,
+                PreventSide::To,
+                true,
+            )),
+    ])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}
