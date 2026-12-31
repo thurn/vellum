@@ -17566,5 +17566,11 @@
     "card": "Teferi's Realm",
     "scenario": "generated 85: reach P1's upkeep before drawing on the battlefield",
     "gap": "Forge's script lists creature before artifact, the other way round from the card's text, and the harness answers the choice by its position, so Forge phases out another type. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "In the Eye of Chaos",
+    "scenario": "generated 4: cast a matching spell on the battlefield",
+    "gap": "XMage asks no yes-or-no question before the payment of {X}, so the script's answer of no is left unused (\"found [No]\"). Forge plays the scenario, and XMage plays the card's other scenario."
   }
 ]

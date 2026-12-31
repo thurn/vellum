@@ -25232,5 +25232,23 @@
       "a card; this rule only applies to an 'if' that immediately follows a ",
       "trigger condition.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Mana Vortex",
+    "scenario": "generated 2: cast from hand",
+    "reason": [
+      "When its controller declines to sacrifice a land, XMage leaves Mana ",
+      "Vortex on the stack instead of countering it: the counter is reached ",
+      "only if paying the accepted cost fails."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/ManaVortex.java#CounterSourceEffect",
+    "cr": [
+      "CR 118.12a (https://yawgatog.com/resources/magic-rules/#R11812a): ",
+      "\"Some spells, activated abilities, and triggered abilities read, '[Do ",
+      "something] unless [a player does something else].' This means the same ",
+      "thing as '[A player may do something else]. If [that player doesn't], ",
+      "[do something].'\""
+    ]
   }
 ]
