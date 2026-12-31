@@ -20,7 +20,7 @@ mod setup;
 #[cfg(test)]
 mod tests;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use serde::{Deserialize, Serialize};
@@ -178,7 +178,9 @@ pub struct Record {
     commander: bool,
     #[serde(default)]
     life: BTreeMap<SeatName, i16>,
-    keep_library: bool,
+    /// The players whose library holds only the test's own cards.
+    #[serde(default)]
+    keep_library: BTreeSet<SeatName>,
     #[serde(default)]
     setup: Vec<Setup>,
     #[serde(default)]

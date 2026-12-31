@@ -93,7 +93,7 @@ fn record(hand: &[&str], actions: &[Value], checks: &[Value]) -> Value {
         );
     }
     json!({"id": "cards/fixtures/made.java::test", "hash": "000000000000", "strict": true,
-           "seats": 2, "keep_library": false, "setup": setup, "actions": actions,
+           "seats": 2, "setup": setup, "actions": actions,
            "stop": {"turn": 1, "step": "BeginningOfCombat"}, "checks": checks})
 }
 
@@ -421,7 +421,7 @@ fn a_commander_game_of_four_deals_commanders_and_attacks_any_seat() {
     let life = |player: &str, value: u8| json!({"check": "life", "player": player, "value": value});
     agrees(json!({
         "id": "commander/fixtures/made.java::test", "hash": "000000000000", "strict": true,
-        "seats": 4, "commander": true, "keep_library": false,
+        "seats": 4, "commander": true,
         "life": {"A": 20, "B": 20, "C": 20, "D": 20},
         "setup": [
             setup("A", "command", "Grizzly Bears", 1),
@@ -434,4 +434,39 @@ fn a_commander_game_of_four_deals_commanders_and_attacks_any_seat() {
         "stop": {"turn": 5, "step": "PostcombatMain"},
         "checks": [life("C", 18), life("B", 20), life("D", 20)],
     }));
+}
+
+#[test]
+fn emptying_one_players_library_leaves_the_others() {
+    // P1 draws their one card on turn 2, and P0 still has cards to draw on turn 3.
+    let mut record = record(
+        &[],
+        &[],
+        &[json!({"check": "hand_count", "player": "A", "value": 1})],
+    );
+    record["keep_library"] = json!(["B"]);
+    record["setup"]
+        .as_array_mut()
+        .expect("a setup")
+        .push(json!({"player": "B", "zone": "library", "card": "Island", "count": 1,
+                     "tapped": false}));
+    record["stop"] = json!({"turn": 3, "step": "PrecombatMain"});
+    agrees(record);
+}
+
+#[test]
+fn another_players_card_that_may_be_cast_is_playable() {
+    let mut check = timed("playable", 0, json!({"ability": "Cast Bear Cub"}));
+    check["at"] = json!({"turn": 1, "step": "PostcombatMain"});
+    let mut record = record(&[], &[], &[check]);
+    record["setup"] = json!([
+        {"player": "A", "zone": "battlefield", "card": "Coram, the Undertaker", "count": 1,
+         "tapped": false},
+        {"player": "A", "zone": "battlefield", "card": "Forest", "count": 4, "tapped": false},
+        {"player": "B", "zone": "library", "card": "Bear Cub", "count": 1, "tapped": false},
+    ]);
+    record["attacks"] = json!([{"player": "A", "turn": 1, "card": "Coram, the Undertaker",
+                               "defender": {"player": "B"}}]);
+    record["stop"] = json!({"turn": 1, "step": "End"});
+    agrees(record);
 }

@@ -3,7 +3,6 @@
  "hash": "95b894f61bbd",
  "strict": true,
  "seats": 2,
- "keep_library": false,
  "stop": {"turn": 2, "step": "PrecombatMain"},
  "setup": [
   {"player": "A", "zone": "battlefield", "card": "Forest", "count": 1, "tapped": false},

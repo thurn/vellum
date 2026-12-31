@@ -207,7 +207,7 @@ pub(super) fn scenario(
         }
         // XMage puts each card it adds to a library on top of those before it.
         library.reverse();
-        if !record.keep_library {
+        if !record.keep_library.contains(&player) {
             library.extend(FILLER_LIBRARY.iter().cycle().take(FILLER_DEPTH));
         }
         if plain {
