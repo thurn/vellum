@@ -103,18 +103,12 @@ pub fn choose(asked: &[Ask], playing: &[Playing]) -> Choice {
 /// Wraps a converted effect so a stop is checked before every output sample.
 pub(super) struct Done<I> {
     input: I,
-    finished: Arc<AtomicBool>,
+    stopped: Arc<AtomicBool>,
 }
 
 impl<I> Done<I> {
-    pub(super) fn new(input: I, finished: Arc<AtomicBool>) -> Self {
-        Self { input, finished }
-    }
-}
-
-impl<I> Drop for Done<I> {
-    fn drop(&mut self) {
-        self.finished.store(true, Ordering::Relaxed);
+    pub(super) fn new(input: I, stopped: Arc<AtomicBool>) -> Self {
+        Self { input, stopped }
     }
 }
 
@@ -122,7 +116,7 @@ impl<I: Source> Iterator for Done<I> {
     type Item = Sample;
 
     fn next(&mut self) -> Option<Sample> {
-        if self.finished.load(Ordering::Relaxed) {
+        if self.stopped.load(Ordering::Relaxed) {
             return None;
         }
         self.input.next()
@@ -173,14 +167,15 @@ mod tests {
         mixer.add(Done::new(effect, Arc::clone(&stopped)));
 
         let other = SamplesBuffer::new(stereo, output_rate, vec![0.5; 2]);
-        let finished = Arc::new(AtomicBool::new(false));
-        mixer.add(Done::new(other, Arc::clone(&finished)));
+        let kept = Arc::new(AtomicBool::new(false));
+        mixer.add(Done::new(other, Arc::clone(&kept)));
 
         assert_eq!(output.next(), Some(1.5));
         stopped.store(true, Ordering::Relaxed);
         assert_eq!(output.next(), Some(0.5));
-        assert!(!finished.load(Ordering::Relaxed));
+        assert_eq!(Arc::strong_count(&kept), 2);
         assert_eq!(output.next(), None);
-        assert!(finished.load(Ordering::Relaxed));
+        // The mixer drops a source that has ended, which is how its voice is known to be over.
+        assert_eq!(Arc::strong_count(&kept), 1);
     }
 }

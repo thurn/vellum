@@ -2,7 +2,7 @@
 mod test_data;
 
 use game_play::play::Show;
-use game_play::sound::{Cue, Found, cues, id};
+use game_play::sound::{Cue, Found, cues, event, id};
 use game_table::table::Table;
 use kit_base::atlas::Tier;
 use kit_frame::frame::{Frame, FrameBuilder, Material, Sprite, sprites};
@@ -118,4 +118,31 @@ fn reduced_motion_skips_the_life_loss_burst_and_keeps_its_sound() {
     let sounds: Vec<_> = full.sounds.iter().map(|sound| sound.id).collect();
     assert_eq!(sounds, [id("drain")]);
     assert_eq!(reduced.sounds, full.sounds);
+}
+
+/// The records' sounds play in place of the step's own: a counter otherwise clicks as a chip.
+#[test]
+fn a_step_of_a_mechanic_with_a_record_asks_for_its_sound() {
+    let table = Played::of(&ViewBuilder::sample().build());
+    let act = Act::Count {
+        tally: Tally::Life {
+            player: Side::YOU,
+            life: 0,
+        },
+    };
+    for (case, mechanic, on) in [
+        ("crew resolves", "crew", "resolve"),
+        ("earthbend", "earthbend", "resolve"),
+        ("earthbent land rises", "earthbend", "rise"),
+    ] {
+        let mut timing = timing(0.0);
+        timing.case = Some(case.to_owned());
+        let found = Found {
+            table: &table,
+            earlier: &[],
+            timing: &timing,
+        };
+        let asked: Vec<_> = cues(&act, &found).map(|cue| cue.sound).collect();
+        assert_eq!(asked, vec![event(mechanic, on)], "{case}");
+    }
 }

@@ -16,7 +16,8 @@ use std::process::Command;
 
 fn main() {
     commit();
-    embed_effects();
+    embed("../../../data/client/effects", "effects.rs", &["palette"]);
+    embed("../../../data/client/mechanics", "mechanics.rs", &[]);
     println!("cargo:rerun-if-changed=tests/c");
     println!("cargo:rerun-if-changed=include/vellum_client.h");
     let target = std::env::var("CARGO_CFG_TARGET_OS").unwrap_or_default();
@@ -100,17 +101,19 @@ fn dirty() -> bool {
     git(&["status", "--porcelain", "--untracked-files=no"]).is_some_and(|out| !out.is_empty())
 }
 
-/// Lists the files to embed in the standalone app, including every newly added definition.
-fn embed_effects() {
-    const DIRECTORY: &str = "../../../data/client/effects";
-    println!("cargo:rerun-if-changed={DIRECTORY}");
-    let mut paths: Vec<_> = std::fs::read_dir(DIRECTORY)
-        .expect("effect definitions")
-        .map(|entry| entry.expect("effect file").path())
+/// Lists the JSON files of `directory` to embed in the standalone app, including every newly
+/// added one, as an array of names and texts in `output`.
+fn embed(directory: &str, output: &str, skipped: &[&str]) {
+    println!("cargo:rerun-if-changed={directory}");
+    let mut paths: Vec<_> = std::fs::read_dir(directory)
+        .expect("a directory of definitions")
+        .map(|entry| entry.expect("definition file").path())
         .filter(|path| {
             path.extension()
                 .is_some_and(|extension| extension == "json")
-                && path.file_stem().and_then(|stem| stem.to_str()) != Some("palette")
+                && !skipped
+                    .iter()
+                    .any(|name| path.file_stem().is_some_and(|stem| stem == *name))
         })
         .collect();
     paths.sort_unstable();
@@ -119,15 +122,15 @@ fn embed_effects() {
         let name = path
             .file_stem()
             .and_then(|name| name.to_str())
-            .expect("UTF-8 effect name");
-        let file = format!("/{DIRECTORY}/{name}.json");
+            .expect("UTF-8 definition name");
+        let file = format!("/{directory}/{name}.json");
         writeln!(
             source,
             "({name:?}, include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), {file:?}))),"
         )
-        .expect("write embedded effect");
+        .expect("write embedded definition");
     }
     source.push_str("]\n");
-    let output = PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo output"));
-    std::fs::write(output.join("effects.rs"), source).expect("write effect file list");
+    let out_dir = PathBuf::from(std::env::var_os("OUT_DIR").expect("Cargo output"));
+    std::fs::write(out_dir.join(output), source).expect("write definition file list");
 }

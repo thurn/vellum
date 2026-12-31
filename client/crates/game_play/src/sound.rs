@@ -13,6 +13,7 @@ use crate::play::nanoseconds;
 use kit_frame::frame::{Sound, SoundId};
 
 include!(concat!(env!("OUT_DIR"), "/sounds.rs"));
+include!(concat!(env!("OUT_DIR"), "/events.rs"));
 
 /// A sound a step asks for, the edge of the step it is asked for at, and how far into the step
 /// after that edge it sounds, as a share of the step's time (none: at the edge).
@@ -55,10 +56,40 @@ pub fn id(name: &str) -> SoundId {
     SoundId(u16::try_from(at).expect("the sounds' ids fit 16 bits"))
 }
 
-/// The name the manifest gives the sound `id`, the name the web interface's `Cue` carries.
+/// The id of the sound that the record of `mechanic` gives for `event`. The records' sounds
+/// are numbered after the manifest's.
+///
+/// # Panics
+///
+/// If no record has such an event.
+#[must_use]
+pub fn event(mechanic: &str, event: &str) -> SoundId {
+    let at = EVENTS
+        .iter()
+        .position(|other| (other.0, other.1) == (mechanic, event))
+        .unwrap_or_else(|| panic!("{mechanic} has no record with the event {event}"));
+    SoundId(u16::try_from(NAMES.len() + at).expect("the sounds' ids fit 16 bits"))
+}
+
+/// The name of the sound `id`: the manifest's, or `mechanic/event` for a record's.
 #[must_use]
 pub fn name(id: SoundId) -> &'static str {
-    NAMES[usize::from(id.0)]
+    let at = usize::from(id.0);
+    NAMES
+        .get(at)
+        .copied()
+        .unwrap_or_else(|| EVENTS[at - NAMES.len()].2)
+}
+
+/// The mechanic and event of a step, by its timing's case, for a mechanic whose record says
+/// how it sounds.
+fn mechanic_event(case: &str) -> Option<(&'static str, &'static str)> {
+    match case {
+        "crew resolves" => Some(("crew", "resolve")),
+        "earthbend" => Some(("earthbend", "resolve")),
+        "earthbent land rises" => Some(("earthbend", "rise")),
+        _ => None,
+    }
 }
 
 fn at(edge: Edge, sound: Option<&str>) -> [Option<Cue>; 2] {
@@ -157,6 +188,15 @@ pub fn cues(act: &Act, found: &Found<'_>) -> impl Iterator<Item = Cue> {
 /// The sounds the step with `act` asks for, at most two, one match over the verbs with no
 /// wildcard arm, so that a new verb does not build until it has a line.
 fn pair(act: &Act, found: &Found<'_>) -> [Option<Cue>; 2] {
+    // A mechanic with a record sounds as it says, instead of as the step's act would.
+    if let Some((mechanic, on)) = found.timing.case.as_deref().and_then(mechanic_event) {
+        let cue = Cue {
+            sound: event(mechanic, on),
+            edge: Edge::Start,
+            into: None,
+        };
+        return [Some(cue), None];
+    }
     let table = found.table;
     match act {
         // A card is placed as it lands; any other move sounds as it sets out. A permanent that

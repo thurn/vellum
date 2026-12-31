@@ -9,7 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use app_screens::screens::Music;
-use game_play::sound::NAMES;
+use game_play::sound::{EVENTS, NAMES};
+use kit_base::data::mechanics::{self, Layer, Recipe};
 use rodio::buffer::SamplesBuffer;
 use rodio::{Decoder, Source};
 use serde_json::Value;
@@ -138,6 +139,9 @@ impl Track {
 pub struct Manifest {
     /// The sound effects, the n-th being `SoundId(n)`: the manifest's `sounds` in file order.
     pub sounds: Vec<Cue>,
+    /// The sounds of the mechanics' records, in the order of `game_play::sound::EVENTS`: the
+    /// n-th is `SoundId(sounds.len() + n)`.
+    pub events: Vec<Recipe>,
     /// The music, in the order of `MUSIC`.
     pub music: Vec<Track>,
 }
@@ -147,8 +151,8 @@ impl Manifest {
     ///
     /// # Errors
     ///
-    /// When manifest.json or loops.json lacks an entry the client needs, or a sound has an
-    /// invalid priority.
+    /// When manifest.json or loops.json lacks an entry the client needs, a sound has an
+    /// invalid priority, or a mechanic's record does not parse or names no such sound.
     pub fn read() -> Result<Self, String> {
         let manifest: Value = serde_json::from_str(MANIFEST)
             .map_err(|error| format!("data/audio/manifest.json: {error}"))?;
@@ -203,7 +207,38 @@ impl Manifest {
                 Ok(Track { loops, variants })
             })
             .collect::<Result<_, String>>()?;
-        Ok(Self { sounds, music })
+        let mut recipes =
+            mechanics::parse(crate::data::MECHANICS.iter().copied(), &NAMES)?.into_iter();
+        let events = EVENTS
+            .iter()
+            .map(|&(mechanic, event, name)| {
+                recipes
+                    .find(|recipe| recipe.mechanic == mechanic && recipe.event == event)
+                    .ok_or_else(|| format!("the records lack the sound {name}"))
+            })
+            .collect::<Result<_, String>>()?;
+        Ok(Self {
+            sounds,
+            events,
+            music,
+        })
+    }
+
+    /// The layers that the sound `id` plays: a record's recipe, or the one plain layer of a
+    /// manifest sound. None for an id that names no sound.
+    #[must_use]
+    pub fn layers(&self, id: usize) -> Vec<Layer> {
+        if id < self.sounds.len() {
+            return vec![Layer {
+                base: id,
+                pitch: 0.0,
+                gain: 0.0,
+                at_ms: 0,
+            }];
+        }
+        self.events
+            .get(id - self.sounds.len())
+            .map_or_default(|recipe| recipe.layers.clone())
     }
 
     /// The entry of `music`.

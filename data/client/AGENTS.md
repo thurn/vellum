@@ -38,7 +38,9 @@ profiles.
   `player`, `pile` or `none`) and what a `click` does. Each of `events` names
   what it happens `on`, an `effect` of `effects/`, and its `sound` (a `base` of
   `data/audio/manifest.json`, `pitch` in semitones, `gain` in decibels,
-  `at_ms`). `silent` lists what Vellum decides unasked (`choice`, `why`).
+  `at_ms`). The app plays that `sound`: a script step asks for it by mechanic
+  and event (`mechanic_event` in `game_play`'s `sound.rs`), so a new record also
+  needs a line there. `silent` lists what Vellum decides unasked (`choice`, `why`).
   `arena` is a video id and time, or `"not seen"`. `shown` lists recordings in
   `corpus.txt` or fixtures, each `from` one moment `to` another.
   `mechanics-missing.txt` lists, sorted, every mechanic without a record. A new

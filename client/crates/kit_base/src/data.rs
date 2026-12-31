@@ -8,6 +8,7 @@ pub mod hud;
 pub mod input;
 pub mod light;
 pub mod lighting;
+pub mod mechanics;
 pub mod playback;
 pub mod pointer;
 pub mod presentation;

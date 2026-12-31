@@ -170,7 +170,7 @@ impl Audio {
     pub fn start(output: Output) -> Self {
         match output {
             Output::Device => Self::start_with_opener(DefaultSink, None),
-            Output::Silent => Self::spawn(None, None),
+            Output::Silent => Self::spawn(None, None, None),
         }
     }
 
@@ -178,17 +178,31 @@ impl Audio {
     /// effects are available from the first cue, indexed by sound id and then variant.
     #[must_use]
     pub fn start_with_opener(opener: impl Sink, effects: Option<Vec<Vec<Clip>>>) -> Self {
-        Self::spawn(Some(Box::new(opener)), effects)
+        Self::spawn(Some(Box::new(opener)), None, effects)
     }
 
-    fn spawn(opener: Option<Box<dyn Sink>>, effects: Option<Vec<Vec<Clip>>>) -> Self {
+    /// `start_with_opener`, with `manifest` in place of the app's.
+    #[must_use]
+    pub fn start_with_manifest(
+        opener: impl Sink,
+        manifest: Manifest,
+        effects: Vec<Vec<Clip>>,
+    ) -> Self {
+        Self::spawn(Some(Box::new(opener)), Some(manifest), Some(effects))
+    }
+
+    fn spawn(
+        opener: Option<Box<dyn Sink>>,
+        manifest: Option<Manifest>,
+        effects: Option<Vec<Vec<Clip>>>,
+    ) -> Self {
         let (sender, receiver) = mpsc::channel();
         let position = Arc::new(Mutex::new(None));
         let thread = {
             let sender = sender.clone();
             let position = Arc::clone(&position);
             spawn_named("audio", move || {
-                run(opener, effects, &sender, &receiver, position)
+                run(opener, manifest, effects, &sender, &receiver, position)
             })
         };
         Self {
@@ -292,11 +306,12 @@ struct Fading {
     started: Instant,
 }
 
-/// One effect sent to the mixer. Dropping its source sets the same flag as stopping it.
+/// One effect sent to the mixer, as one source for each of its layers. Each source holds
+/// `stopped`: setting it ends them all, and the voice is over once they are all dropped.
 struct EffectVoice {
     playing: voices::Playing,
     cue: usize,
-    finished: Arc<AtomicBool>,
+    stopped: Arc<AtomicBool>,
 }
 
 /// The audio thread's state.
@@ -344,12 +359,13 @@ struct Thread {
 /// to play it dropped for having no output.
 fn run(
     opener: Option<Box<dyn Sink>>,
+    manifest: Option<Manifest>,
     effects: Option<Vec<Vec<Clip>>>,
     sender: &Sender<Message>,
     receiver: &Receiver<Message>,
     position: Arc<Mutex<Option<Position>>>,
 ) -> usize {
-    let manifest = match Manifest::read() {
+    let manifest = match manifest.map_or_else(Manifest::read, Ok) {
         Ok(manifest) => manifest,
         Err(error) => {
             println!("vellum: the app is silent: {error}");
@@ -365,7 +381,7 @@ fn run(
         }));
     }
     let mut thread = Thread {
-        copies: vec![0; manifest.sounds.len()],
+        copies: vec![0; manifest.sounds.len() + manifest.events.len()],
         voices: Vec::with_capacity(voices::LIMIT),
         next_voice: 0,
         manifest,
@@ -493,7 +509,8 @@ impl Thread {
         self.below(2001) as f32 / 1000.0 - 1.0
     }
 
-    /// Plays an effect at varied pitch and level if it fits the copy and priority limits.
+    /// Plays an effect at varied pitch and level if it fits the copy and priority limits. Its
+    /// layers are one voice, ranked and counted as its first layer's sound says.
     fn play(&mut self, sound: Sound) {
         if self.open_output() {
             self.restart_music();
@@ -503,7 +520,11 @@ impl Thread {
             return;
         };
         let id = usize::from(sound.id.0);
-        let Some(cue) = self.manifest.sounds.get(id).copied() else {
+        let layers = self.manifest.layers(id);
+        let Some(cue) = layers
+            .first()
+            .map(|layer| self.manifest.sounds[layer.base])
+        else {
             return;
         };
         if self.effects.is_none() || self.levels.effects <= 0.0 {
@@ -525,33 +546,42 @@ impl Thread {
             return;
         }
 
-        let variant = self.below(cue.variants);
-        let Some(buffer) = self
-            .effects
-            .as_ref()
-            .and_then(|effects| effects.get(id)?.get(variant))
-            .map(|clip| clip.buffer.clone())
-        else {
-            return;
-        };
-        let speed = 1.0 + self.jitter() * PITCH_JITTER;
+        // Every layer strays alike, so that they keep their pitches and levels to each other.
+        let jitter_speed = 1.0 + self.jitter() * PITCH_JITTER;
+        let jitter_db = self.jitter() * GAIN_JITTER_DB;
         let theirs = if sound.theirs { THEIRS_DB } else { 0.0 };
-        let gain = from_db(cue.gain + theirs + self.jitter() * GAIN_JITTER_DB);
-        let input = buffer.speed(speed).amplify(self.levels.effects * gain);
-        // Convert before wrapping so the mixer's resampler cannot play buffered samples
-        // after the stop flag is set.
-        let input = UniformSourceIterator::new(input, channels, sample_rate);
+        let stopped = Arc::new(AtomicBool::new(false));
+        let mut sources = Vec::with_capacity(layers.len());
+        for layer in layers {
+            let base = self.manifest.sounds[layer.base];
+            let variant = self.below(base.variants);
+            let Some(buffer) = self
+                .effects
+                .as_ref()
+                .and_then(|effects| effects.get(layer.base)?.get(variant))
+                .map(|clip| clip.buffer.clone())
+            else {
+                return;
+            };
+            let speed = jitter_speed * (layer.pitch / 12.0).exp2();
+            let gain = from_db(base.gain + layer.gain + theirs + jitter_db);
+            let input = buffer.speed(speed).amplify(self.levels.effects * gain);
+            // Convert before wrapping so the mixer's resampler cannot play buffered samples
+            // after the stop flag is set.
+            let input = UniformSourceIterator::new(input, channels, sample_rate)
+                .delay(Duration::from_millis(layer.at_ms.into()));
+            sources.push(Done::new(input, Arc::clone(&stopped)));
+        }
 
         if !choice.stop.is_empty() {
             for voice in &self.voices {
                 if choice.stop.contains(&voice.playing.id) {
-                    voice.finished.store(true, Ordering::Relaxed);
+                    voice.stopped.store(true, Ordering::Relaxed);
                 }
             }
             self.reap_voices();
         }
 
-        let finished = Arc::new(AtomicBool::new(false));
         self.voices.push(EffectVoice {
             playing: voices::Playing {
                 id: self.next_voice,
@@ -559,18 +589,20 @@ impl Thread {
                 started: Instant::now(),
             },
             cue: id,
-            finished: Arc::clone(&finished),
+            stopped,
         });
         self.next_voice += 1;
         self.copies[id] += 1;
         if let Some(mixer) = &self.mixer {
-            mixer.add(Box::new(Done::new(input, finished)));
+            for source in sources {
+                mixer.add(Box::new(source));
+            }
         }
     }
 
     fn reap_voices(&mut self) {
         self.voices.retain(|voice| {
-            if voice.finished.load(Ordering::Relaxed) {
+            if voice.stopped.load(Ordering::Relaxed) || Arc::strong_count(&voice.stopped) == 1 {
                 self.copies[voice.cue] -= 1;
                 return false;
             }

@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use app_screens::screens::Music;
+use kit_base::data::mechanics::{self, Layer, Recipe};
 use kit_frame::frame::{Sound, SoundId};
 use rodio::buffer::SamplesBuffer;
 use rodio::{ChannelCount, SampleRate, Source};
@@ -785,4 +786,123 @@ fn a_failed_reopen_during_music_retries_and_resumes_when_the_device_returns() {
         *events.lock().unwrap(),
         vec![Open, Played(1), Open, Open, Played(2)]
     );
+}
+
+/// An output that keeps every source it is given and plays none, so that a test can read what
+/// each one would play.
+#[derive(Clone, Default)]
+struct Kept(Arc<Mutex<Vec<Box<dyn Source + Send>>>>);
+
+impl Sink for Kept {
+    fn open(&mut self) -> Result<Box<dyn Mixer>, String> {
+        Ok(Box::new(self.clone()))
+    }
+}
+
+impl Mixer for Kept {
+    fn format(&self) -> (ChannelCount, SampleRate) {
+        FORMAT
+    }
+
+    fn add(&self, source: Box<dyn Source + Send>) {
+        self.0.lock().unwrap().push(source);
+    }
+
+    fn lost(&self) -> bool {
+        false
+    }
+}
+
+/// The samples of each source the audio thread starts when the sound with `layers`, one of a
+/// record, is asked for `times` times at the effects volume `effects`. Every base sound is one
+/// tenth of a second of a level signal.
+fn play_recipe(layers: &[Layer], times: usize, effects: u8) -> Vec<Vec<f32>> {
+    let mut manifest = Manifest::read().unwrap();
+    let id = manifest.sounds.len() + manifest.events.len();
+    manifest.events.push(Recipe {
+        mechanic: "test".to_owned(),
+        event: "test".to_owned(),
+        layers: layers.to_vec(),
+    });
+    let clips = manifest
+        .sounds
+        .iter()
+        .map(|cue| {
+            let clip = Clip {
+                buffer: SamplesBuffer::new(FORMAT.0, FORMAT.1, vec![0.25; 4_800]),
+                frames: 4_800,
+            };
+            vec![clip; cue.variants]
+        })
+        .collect();
+    let kept = Kept::default();
+    let audio = Audio::start_with_manifest(kept.clone(), manifest, clips);
+    audio.levels(100, 0, effects, false);
+    for _ in 0..times {
+        audio.play(Sound {
+            id: SoundId(u16::try_from(id).unwrap()),
+            theirs: false,
+        });
+    }
+    audio.stop();
+    let sources = std::mem::take(&mut *kept.0.lock().unwrap());
+    sources.into_iter().map(Iterator::collect).collect()
+}
+
+fn layer(name: &str, pitch: f32, gain: f32, at_ms: u32) -> Layer {
+    Layer {
+        base: usize::from(game_play::sound::id(name).0),
+        pitch,
+        gain,
+        at_ms,
+    }
+}
+
+/// The silence before a source starts, and what it plays after.
+fn split(samples: &[f32]) -> (usize, &[f32]) {
+    let delay = samples.iter().take_while(|sample| **sample == 0.0).count();
+    (delay, &samples[delay..])
+}
+
+#[test]
+fn a_recipe_starts_a_source_per_layer_with_its_pitch_gain_and_delay() {
+    // The second layer starts after the first has ended.
+    let layers = [
+        layer("resolve", 0.0, 0.0, 0),
+        layer("resolve", 12.0, -6.0, 250),
+    ];
+    let sources = play_recipe(&layers, 1, 100);
+    let [first, second] = sources.as_slice() else {
+        panic!("{} sources", sources.len());
+    };
+    let (first_delay, first) = split(first);
+    let (second_delay, second) = split(second);
+    assert_eq!((first_delay, second_delay), (0, 12_000));
+    // An octave up plays in half the time, whatever the random pitch, which both layers share.
+    assert!(first.len().abs_diff(2 * second.len()) <= 4);
+    let decibels = 20.0 * (second[100] / first[100]).log10();
+    assert!((decibels + 6.0).abs() < 0.01, "{decibels}");
+}
+
+#[test]
+fn a_recipe_is_one_voice_with_the_limit_of_its_first_layer() {
+    // `tick` allows one copy and `resolve` more.
+    let layers = [layer("tick", 0.0, 0.0, 0), layer("resolve", 0.0, 0.0, 20)];
+    assert_eq!(play_recipe(&layers, 3, 100).len(), 2);
+    let layers = [layer("resolve", 0.0, 0.0, 0), layer("tick", 0.0, 0.0, 20)];
+    assert_eq!(play_recipe(&layers, 3, 100).len(), 6);
+}
+
+#[test]
+fn a_recipe_is_silent_at_an_effects_volume_of_zero() {
+    let layers = [layer("resolve", 0.0, 0.0, 0)];
+    assert!(play_recipe(&layers, 1, 0).is_empty());
+}
+
+#[test]
+fn a_record_with_an_unknown_base_sound_fails_as_it_is_read() {
+    let record = r#"{"name": "test", "events": [{"on": "resolve",
+        "sound": [{"base": "kazoo", "pitch": 0, "gain": 0, "at_ms": 0}]}]}"#;
+    let error = mechanics::parse([("test", record)], &game_play::sound::NAMES).unwrap_err();
+    assert_eq!(error, "mechanics/test.json: no base sound kazoo");
 }
