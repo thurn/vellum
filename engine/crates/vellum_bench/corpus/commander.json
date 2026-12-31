@@ -1,0 +1,1210 @@
+{
+  "fixture": "lucca-champion-decisions/v1",
+  "decks": [
+    "commander-adeline",
+    "commander-urza",
+    "commander-reki",
+    "commander-griselbrand"
+  ],
+  "positions": [
+    {
+      "seed": 12648430,
+      "turn": 5,
+      "kind": "turn",
+      "board": {
+        "turn": 5,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 40,
+            "hand": [
+              "Crucible of Worlds",
+              "Flickerwisp",
+              "Plains",
+              "Plains",
+              "Thalia, Guardian of Thraben",
+              "White Knight"
+            ],
+            "graveyard": [],
+            "library": 92,
+            "known": [
+              {
+                "depth": 91,
+                "card": "Plains",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Batterskull",
+              "Concentrate",
+              "Flow State",
+              "Horizon Scholar",
+              "Island",
+              "Island",
+              "Memory Lapse"
+            ],
+            "graveyard": [],
+            "library": 91
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Bloated Contaminator",
+              "Chromatic Lantern",
+              "Craterhoof Behemoth",
+              "Forest",
+              "Lightning Greaves",
+              "Temur Sabertooth",
+              "Venerable Kumo"
+            ],
+            "graveyard": [],
+            "library": 91
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Acererak the Archlich",
+              "Animate Dead",
+              "Mindslaver",
+              "Reanimate",
+              "Swamp",
+              "Swamp",
+              "Ugin, Eye of the Storms"
+            ],
+            "graveyard": [],
+            "library": 91
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Plains",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Forest",
+            "owner": 2,
+            "controller": 2,
+            "sick": true
+          },
+          {
+            "card": "Swamp",
+            "owner": 3,
+            "controller": 3,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12648428,
+      "turn": 6,
+      "kind": "reply",
+      "board": {
+        "turn": 6,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 40,
+            "hand": [
+              "Plains",
+              "Plains",
+              "Plains",
+              "Plains",
+              "Plains"
+            ],
+            "graveyard": [],
+            "library": 93,
+            "known": [
+              {
+                "depth": 91,
+                "card": "Exalted Angel",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 92,
+                "card": "Plains",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Curate",
+              "Horizon Scholar",
+              "Thieving Skydiver",
+              "Unsummon"
+            ],
+            "shown": [
+              "Horizon Scholar",
+              "Thieving Skydiver",
+              "Unsummon"
+            ],
+            "graveyard": [
+              "Trinket Mage"
+            ],
+            "library": 92,
+            "known": [
+              {
+                "depth": 91,
+                "card": "Malcolm, Alluring Scoundrel",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Aluren",
+              "Chromatic Lantern",
+              "Forest",
+              "Forest",
+              "Gemrazer",
+              "Master of the Hunt",
+              "Silent Arbiter"
+            ],
+            "graveyard": [],
+            "library": 91
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Snuff Out",
+              "Swamp",
+              "Swamp",
+              "Swamp"
+            ],
+            "graveyard": [
+              "Grief"
+            ],
+            "exile": [
+              {
+                "card": "Dismember"
+              }
+            ],
+            "library": 90
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Swamp",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true
+          },
+          {
+            "card": "Plains",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Skullclamp",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Forest",
+            "owner": 2,
+            "controller": 2,
+            "sick": true
+          },
+          {
+            "card": "Swamp",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Painter's Servant",
+            "owner": 3,
+            "controller": 3,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12648174,
+      "turn": 6,
+      "kind": "turn",
+      "board": {
+        "turn": 6,
+        "ordinal": 2,
+        "active": 2,
+        "players": [
+          {
+            "life": 40,
+            "hand": [
+              "Control Magic",
+              "Force of Negation",
+              "Island",
+              "Island",
+              "Island",
+              "Island",
+              "Island"
+            ],
+            "graveyard": [],
+            "library": 91
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Forest",
+              "Natural Order",
+              "Reality Smasher",
+              "Temur Sabertooth",
+              "Woodfall Primus"
+            ],
+            "graveyard": [
+              "Generous Ent"
+            ],
+            "library": 90
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Deathmark",
+              "Night's Whisper",
+              "Pentad Prism",
+              "The Eldest Reborn",
+              "Ugin, Eye of the Storms"
+            ],
+            "graveyard": [],
+            "library": 92,
+            "known": [
+              {
+                "depth": 91,
+                "card": "Swamp",
+                "by": [
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Glorious Anthem",
+              "Kabira Outrider",
+              "Palace Jailer",
+              "Plains",
+              "Plains",
+              "Stoneforge Mystic",
+              "Swords to Plowshares"
+            ],
+            "graveyard": [],
+            "library": 91
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Forest",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Swamp",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Leonin Scimitar",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Plains",
+            "owner": 3,
+            "controller": 3,
+            "sick": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Forest",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Deeproot Warrior",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12648174,
+      "turn": 6,
+      "kind": "reply",
+      "board": {
+        "turn": 6,
+        "ordinal": 2,
+        "active": 2,
+        "players": [
+          {
+            "life": 40,
+            "hand": [
+              "Control Magic",
+              "Force of Negation",
+              "Island",
+              "Island",
+              "Island",
+              "Island",
+              "Island"
+            ],
+            "graveyard": [],
+            "library": 91
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Forest",
+              "Natural Order",
+              "Reality Smasher",
+              "Temur Sabertooth",
+              "Woodfall Primus"
+            ],
+            "graveyard": [
+              "Generous Ent"
+            ],
+            "library": 90
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Deathmark",
+              "Night's Whisper",
+              "Pentad Prism",
+              "The Eldest Reborn",
+              "Ugin, Eye of the Storms"
+            ],
+            "graveyard": [],
+            "library": 92,
+            "known": [
+              {
+                "depth": 91,
+                "card": "Swamp",
+                "by": [
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Glorious Anthem",
+              "Kabira Outrider",
+              "Palace Jailer",
+              "Plains",
+              "Plains",
+              "Stoneforge Mystic",
+              "Swords to Plowshares"
+            ],
+            "graveyard": [],
+            "library": 91
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Forest",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Swamp",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Leonin Scimitar",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Plains",
+            "owner": 3,
+            "controller": 3,
+            "sick": true
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Forest",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Deeproot Warrior",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12647918,
+      "turn": 5,
+      "kind": "turn",
+      "board": {
+        "turn": 5,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 40,
+            "hand": [
+              "Forest",
+              "Forest",
+              "Forest",
+              "Myr Retriever",
+              "Naturalize",
+              "Tarmogoyf"
+            ],
+            "graveyard": [],
+            "library": 91
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Arcane Signet",
+              "Dauthi Voidwalker",
+              "Gurmag Angler",
+              "Knowledge Pool",
+              "Swamp",
+              "Swamp",
+              "Swamp"
+            ],
+            "graveyard": [],
+            "library": 91
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Elite Spellbinder",
+              "Knight of Grace",
+              "Monastery Mentor",
+              "Phelia, Exuberant Shepherd",
+              "Plains",
+              "Stony Silence"
+            ],
+            "graveyard": [],
+            "library": 91
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Clever Impersonator",
+              "Counterspell",
+              "Frost Breath",
+              "Island",
+              "Island",
+              "Narset, Parter of Veils",
+              "Unsubstantiate"
+            ],
+            "graveyard": [],
+            "library": 91
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Forest",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Fyndhorn Elves",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Swamp",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Plains",
+            "owner": 2,
+            "controller": 2,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Skullclamp",
+            "owner": 2,
+            "controller": 2,
+            "sick": true
+          },
+          {
+            "card": "Island",
+            "owner": 3,
+            "controller": 3,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12647918,
+      "turn": 9,
+      "kind": "reply",
+      "board": {
+        "turn": 9,
+        "ordinal": 2,
+        "active": 0,
+        "players": [
+          {
+            "life": 40,
+            "hand": [
+              "Forest",
+              "Forest",
+              "Myr Retriever",
+              "Naturalize",
+              "Tarmogoyf",
+              "Woodfall Primus"
+            ],
+            "graveyard": [],
+            "library": 90,
+            "commanders": [
+              {
+                "card": "Reki, the History of Kamigawa",
+                "casts": 1
+              }
+            ]
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Arcane Signet",
+              "Gurmag Angler",
+              "Knowledge Pool",
+              "Swamp",
+              "Swamp",
+              "Swamp"
+            ],
+            "graveyard": [],
+            "library": 90
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Crucible of Worlds",
+              "Elite Spellbinder",
+              "Monastery Mentor",
+              "Phelia, Exuberant Shepherd",
+              "Stony Silence"
+            ],
+            "graveyard": [],
+            "library": 90
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Clever Impersonator",
+              "Counterspell",
+              "Frost Breath",
+              "Island",
+              "Narset, Parter of Veils",
+              "Unsubstantiate"
+            ],
+            "graveyard": [],
+            "library": 90
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Forest",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Fyndhorn Elves",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Swamp",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Plains",
+            "owner": 2,
+            "controller": 2,
+            "tapped": true
+          },
+          {
+            "card": "Skullclamp",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Island",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true
+          },
+          {
+            "card": "Forest",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Reki, the History of Kamigawa",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Swamp",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Dauthi Voidwalker",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Plains",
+            "owner": 2,
+            "controller": 2,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Knight of Grace",
+            "owner": 2,
+            "controller": 2,
+            "sick": true
+          },
+          {
+            "card": "Island",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Ledger Shredder",
+            "owner": 3,
+            "controller": 3,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12647663,
+      "turn": 5,
+      "kind": "turn",
+      "board": {
+        "turn": 5,
+        "ordinal": 2,
+        "active": 2,
+        "players": [
+          {
+            "life": 40,
+            "hand": [
+              "Animate Dead",
+              "Crucible of Worlds",
+              "Drudge Skeletons",
+              "Pentad Prism",
+              "Swamp"
+            ],
+            "graveyard": [],
+            "library": 92,
+            "known": [
+              {
+                "depth": 91,
+                "card": "Troll of Khazad-dûm",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Kabira Outrider",
+              "Lightning Greaves",
+              "Plains",
+              "Plains",
+              "Plains",
+              "Plains",
+              "Smuggler's Copter"
+            ],
+            "graveyard": [],
+            "library": 91
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Crucible of Worlds",
+              "Island",
+              "Island",
+              "Kappa Cannoneer",
+              "Mana Drain",
+              "Subtlety",
+              "Thieving Skydiver"
+            ],
+            "graveyard": [
+              "Brainstorm"
+            ],
+            "library": 90,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Curate",
+                "by": [
+                  2
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Spell Snare",
+                "by": [
+                  2
+                ]
+              }
+            ]
+          },
+          {
+            "life": 40,
+            "hand": [
+              "Aluren",
+              "Arcane Signet",
+              "Forest",
+              "Krosan Grip",
+              "Lure",
+              "Sylvan Library"
+            ],
+            "graveyard": [],
+            "library": 91
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Forest",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Wild Nacatl",
+            "owner": 3,
+            "controller": 3,
+            "sick": true
+          },
+          {
+            "card": "Swamp",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Asphodel Wanderer",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Plains",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12647663,
+      "turn": 25,
+      "kind": "reply",
+      "board": {
+        "turn": 25,
+        "ordinal": 2,
+        "active": 2,
+        "players": [
+          {
+            "life": 33,
+            "hand": [
+              "Cursed Totem"
+            ],
+            "graveyard": [
+              "Animate Dead"
+            ],
+            "library": 87,
+            "known": [
+              {
+                "depth": 86,
+                "card": "Troll of Khazad-dûm",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 39,
+            "hand": [
+              "Battlewise Valor",
+              "Bruna, the Fading Light",
+              "Celestial Purge",
+              "Immolating Glare",
+              "Phelia, Exuberant Shepherd"
+            ],
+            "graveyard": [],
+            "library": 86,
+            "commanders": [
+              {
+                "card": "Adeline, Resplendent Cathar",
+                "casts": 3
+              }
+            ]
+          },
+          {
+            "life": 32,
+            "hand": [
+              "Control Magic",
+              "Narset, Parter of Veils",
+              "Propaganda"
+            ],
+            "graveyard": [
+              "Subtlety",
+              "Mana Drain",
+              "Curate",
+              "Concentrate",
+              "Brainstorm"
+            ],
+            "exile": [
+              {
+                "card": "Spell Snare"
+              }
+            ],
+            "library": 81
+          },
+          {
+            "life": 29,
+            "hand": [
+              "Forest",
+              "Forest"
+            ],
+            "graveyard": [
+              "Krosan Grip"
+            ],
+            "library": 84,
+            "commanders": [
+              {
+                "card": "Reki, the History of Kamigawa",
+                "casts": 1,
+                "damage": [
+                  0,
+                  0,
+                  1,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Forest",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true
+          },
+          {
+            "card": "Wild Nacatl",
+            "owner": 3,
+            "controller": 3
+          },
+          {
+            "card": "Swamp",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Asphodel Wanderer",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Plains",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Thieving Skydiver",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Forest",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true
+          },
+          {
+            "card": "Sylvan Library",
+            "owner": 3,
+            "controller": 3
+          },
+          {
+            "card": "Swamp",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Drudge Skeletons",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Plains",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Lightning Greaves",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Crucible of Worlds",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Forest",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true
+          },
+          {
+            "card": "Reki, the History of Kamigawa",
+            "owner": 3,
+            "controller": 3
+          },
+          {
+            "card": "Pentad Prism",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Plains",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Island",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Forest",
+            "owner": 3,
+            "controller": 3
+          },
+          {
+            "card": "Aluren",
+            "owner": 3,
+            "controller": 3
+          },
+          {
+            "card": "Marionette Apprentice",
+            "owner": 0,
+            "controller": 0,
+            "counters": [
+              {
+                "kind": "+1/+1",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "card": "Plains",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Smuggler's Copter",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Kappa Cannoneer",
+            "owner": 2,
+            "controller": 2,
+            "counters": [
+              {
+                "kind": "+1/+1",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "card": "Forest",
+            "owner": 3,
+            "controller": 3
+          },
+          {
+            "card": "Chromatic Lantern",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true
+          },
+          {
+            "card": "Lure",
+            "owner": 3,
+            "controller": 3,
+            "attachedTo": 7
+          },
+          {
+            "card": "Swamp",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Crucible of Worlds",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Plains",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Adeline, Resplendent Cathar",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Quantum Riddler",
+            "owner": 2,
+            "controller": 2
+          },
+          {
+            "card": "Forest",
+            "owner": 3,
+            "controller": 3,
+            "sick": true
+          },
+          {
+            "card": "Arcane Signet",
+            "owner": 3,
+            "controller": 3,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Swamp",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Crypt Feaster",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Kabira Outrider",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

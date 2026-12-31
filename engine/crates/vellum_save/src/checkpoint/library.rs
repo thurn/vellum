@@ -5,10 +5,29 @@ use vellum_engine::rng::SplitMix64;
 use vellum_engine::{GameTable, Layout, Seat, State};
 
 use super::Side;
+use super::commanders::{in_command_zone, restore};
+
+/// Puts each side's library in order ([`arrange_library`]), the one shared library once, and
+/// puts back what was counted about its commanders.
+pub(super) fn arrange_libraries<L: Layout>(
+    t: &GameTable,
+    s: &mut State<L>,
+    sides: &[Side],
+    shared: bool,
+    seed: u64,
+) -> Result<(), String> {
+    for (p, side) in s.seated().in_seat_order().zip(sides) {
+        if !shared || p == Seat::P0 {
+            arrange_library(t, s, p, side, seed)?;
+        }
+        restore(t, s, p, &side.commanders)?;
+    }
+    Ok(())
+}
 
 /// Puts the cards left in `p`'s library in order, top first: those some player knows where
 /// `side` says, the rest as `seed` shuffles them.
-pub(super) fn arrange_library<L: Layout>(
+fn arrange_library<L: Layout>(
     t: &GameTable,
     s: &mut State<L>,
     p: Seat,
@@ -70,7 +89,9 @@ pub(super) fn take_out<L: Layout>(
     player: Seat,
     name: &str,
 ) -> Result<L::Slot, String> {
-    let slot = from_library(t, s, player, name)?;
+    // A commander was dealt into the command zone and not into the library (CR 903.6).
+    let slot = from_library(t, s, player, name)
+        .or_else(|error| in_command_zone(t, s, player, name).ok_or(error))?;
     if s.shares_zones() {
         s.claim(slot, player);
     }

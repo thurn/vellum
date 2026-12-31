@@ -89,7 +89,7 @@ def load_gate(root: Path) -> CalibratedGate:
         raise calibration.SetupError(f"invalid {GATE_FILE.name}: {error}") from error
 
 
-# The tracked, ungated benchmark: Dandân's decisions (docs/benchmarking.md). Counted in the
+# The tracked, ungated benchmarks: Dandân's decisions and Commander's (docs/benchmarking.md). Counted in the
 # gate's run and written to the trend beside the gated count, with no bar.
 TRACKED: dict[str, str] = champion_counts.TRACKED
 
@@ -101,10 +101,11 @@ def champion_total(out: str) -> int | None:
 
 
 def champion_lines(out: str, total: int, tracked: dict[str, int]) -> list[str]:
-    """The total beside the Dandân count, then the per-deck table, as lines to print."""
+    """The total beside the tracked counts, then the per-deck table, as lines to print."""
     lines = [f"champion total: {total:,} instructions"]
     lines += [
-        f"dandan: {n:,} instructions, tracked and not gated" for n in tracked.values()
+        f"{series.removeprefix('champion-')}: {n:,} instructions, tracked and not gated"
+        for series, n in tracked.items()
     ]
     steps = champion_counts.steps_by_pairing(out)
     rows = champion_counts.deck_rows(champion_counts.decide_counts(out), steps)

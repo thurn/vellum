@@ -24,6 +24,7 @@ use vellum_engine::{
     CardId as _, CardIx, GameTable, Layout, Number as _, Seat, State, Zone, ZoneKey, ZoneRule,
 };
 
+mod commanders;
 mod counters;
 mod diff;
 mod exception;
@@ -33,13 +34,14 @@ mod nameless;
 mod owners;
 mod start;
 
+pub use commanders::Commander;
 pub use counters::{CounterName, PlayerCounter};
 pub use exception::{Defined, Exception};
 pub use face::Face;
 pub use owners::Gained;
 pub use start::{clean, start};
 
-use library::{arrange_library, take_out};
+use library::{arrange_libraries, take_out};
 use owners::Owned;
 
 /// The board as a turn begins.
@@ -101,6 +103,8 @@ pub struct Side {
     /// The cards of this player's, off the battlefield, that another player first owned.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gained: Vec<Gained>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub commanders: Vec<Commander>,
 }
 
 /// A card of a library that some player knows, as a look at the top puts it.
@@ -318,7 +322,9 @@ impl Checkpoint {
             battlefield: (0..battlefield.len())
                 .map(|at| permanent(t, s, at, &place))
                 .collect(),
-            lingering: s.off_board(t).or_else(|| owners::unlisted(t, s)),
+            lingering: (s.off_board(t))
+                .or_else(|| owners::unlisted(t, s))
+                .or_else(|| commanders::unlisted(t, s)),
         }
     }
 
@@ -580,12 +586,7 @@ impl Checkpoint {
         }
         // The libraries go last: in the shared-deck format the other side's exile comes out of
         // the one library too.
-        for (p, side) in s.seated().in_seat_order().zip(&self.players) {
-            if !shared || p == Seat::P0 {
-                arrange_library(t, s, p, side, seed)?;
-            }
-        }
-        Ok(())
+        arrange_libraries(t, s, &self.players, shared, seed)
     }
 
     /// Where `replayed`, the board a replay reached as this turn began in the game of `t`,
@@ -774,6 +775,7 @@ fn side<L: Layout>(
             .collect(),
         ante: owners::ante(t, s, p),
         gained: owners::gained(t, s, p),
+        commanders: commanders::record(t, s, p),
     }
 }
 

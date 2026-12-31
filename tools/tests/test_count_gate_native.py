@@ -263,6 +263,9 @@ def test_relative_count_reuses_the_absolute_build(
     (libdir / "libstd-fake.rlib").touch()
 
     tracked = next(iter(count_gate.TRACKED.values()))
+    tracked_summaries = {
+        name: summary(name, 500) for name in count_gate.TRACKED.values()
+    }
     script = f"""#!{sys.executable}
 import json, os, shutil, sys
 from pathlib import Path
@@ -313,8 +316,8 @@ elif program.name == "lucca_counts":
         sys.exit(17)
     flag = "--envs=LUCCA_STEPS="
     steps = next(arg.removeprefix(flag) for arg in args if arg.startswith(flag))
-    if args[-1] == {tracked!r}:
-        print({summary(tracked, 500)!r})
+    if args[-1] in {tracked_summaries!r}:
+        print({tracked_summaries!r}[args[-1]])
     else:
         print(Path("crates/vellum_bench/corpus/result").read_text())
         with open(steps, "a") as file:
@@ -364,7 +367,7 @@ elif program.name == "lucca_counts":
     measurement = json.loads(report.read_text())
     assert (measurement["measured"], measurement["tracked"]) == (
         900,
-        {next(iter(count_gate.TRACKED)): 500},
+        dict.fromkeys(count_gate.TRACKED, 500),
     )
     assert stamp.read_text().strip() == "streamed"
 
@@ -404,7 +407,7 @@ elif program.name == "lucca_counts":
     assert [line for line in warm if " lucca_counts " in line] == [
         f"{side} lucca_counts {benchmark}"
         for side in expected_sides
-        for benchmark in (GATE.benchmark, tracked)
+        for benchmark in (GATE.benchmark, *count_gate.TRACKED.values())
     ]
 
     # Repeating the comparison keeps the shared target and the base's count. A base that
@@ -433,7 +436,8 @@ elif program.name == "lucca_counts":
         )
         assert (
             f"{base_count / 10:,.0f} instructions per step before, "
-            f"{candidate_count / 10:,.0f} after" in verdicts[2]
+            f"{candidate_count / 10:,.0f} after"
+            in verdicts[1 + len(count_gate.TRACKED)]
         )
 
     # The calibrated worker also builds and counts each side once when it needs a base.
@@ -1144,16 +1148,20 @@ def test_calibrated_counts_reuse_only_unchanged_workloads(
     legacy: Path = corpus / "lucca/deck-a--deck-a.json"
     legacy.parent.mkdir(parents=True)
     legacy.write_text(run_output(1000) + "\n")
-    dandan = corpus / "dandan.json"
+    dandan: Path = corpus / "dandan.json"
     tracked = count_gate.TRACKED["champion-dandan"]
 
     steps = '\n{"pairing":"dandan","steps":10}\n'
     dandan.write_text(summary(tracked, 100) + steps)
+    four = count_gate.TRACKED["champion-commander"]
+    commander: Path = corpus / "commander.json"
+    commander.write_text(summary(four, 300) + '\n{"pairing":"commander","steps":10}\n')
     build_input = tmp_path / "bench-source"
     build_input.write_text("""\
 #!/bin/bash
 case "${!#}" in
   *::decide::*) file=lucca/deck-a--deck-a.json ;;
+  *::commander::*) file=commander.json ;;
   *) file=dandan.json ;;
 esac
 echo "$file" >>"$HOME/calls"
@@ -1212,22 +1220,25 @@ gungraun-runner() {{ echo gungraun-runner; }}
         build, *hashes = preparation.read_text().splitlines()
         assert build.startswith("cargo bench ")
         assert build.count("--bench lucca_counts") == 1
+        read = [commander.name, dandan.name, legacy.name]
         assert sorted(hashes) == (
-            ["hash bench", "hash dandan.json", f"hash {legacy.name}"] if scope else []
+            ["hash bench", *(f"hash {name}" for name in read)] if scope else []
         )
         return counts(result.stdout), calls.read_text().splitlines()
 
-    both = ["lucca/" + legacy.name, dandan.name]
+    every = ["lucca/" + legacy.name, dandan.name, commander.name]
     assert run("profile") == (
-        count_relative.Counts(1000, {"champion-dandan": 100}, {"deck-a": 10.0}),
-        both,
+        count_relative.Counts(
+            1000, {"champion-dandan": 100, "champion-commander": 300}, {"deck-a": 10.0}
+        ),
+        every,
     )
     dandan.write_text(summary(tracked, 200) + steps)
     after, reran = run("profile")
     assert reran == ["dandan.json"]
-    assert run("") == (after, both)
+    assert run("") == (after, every)
     assert after == count_relative.Counts(
-        1000, {"champion-dandan": 200}, {"deck-a": 10.0}
+        1000, {"champion-dandan": 200, "champion-commander": 300}, {"deck-a": 10.0}
     )
     assert run("profile") == (after, [])
     for saved in (tmp_path / "bench-workload-counts").glob("*.out"):
@@ -1235,7 +1246,7 @@ gungraun-runner() {{ echo gungraun-runner; }}
             saved.unlink()
     assert run("profile") == (after, [dandan.name])
     build_input.write_text(build_input.read_text() + "# changed executable\n")
-    assert run("profile") == (after, both)
+    assert run("profile") == (after, every)
     monkeypatch.setenv("FIXTURE_RUSTC", "rustc 2")
-    assert run("profile") == (after, both)
-    assert run("other profile") == (after, both)
+    assert run("profile") == (after, every)
+    assert run("other profile") == (after, every)

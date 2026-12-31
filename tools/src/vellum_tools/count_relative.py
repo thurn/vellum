@@ -88,6 +88,11 @@ def judge_relative(gate: Gate, before: Counts, after: Counts) -> tuple[bool, lis
                 f"{name}: {was:,} before, {now:,} after, {100.0 * (now - was) / was:+.3f}%,"
                 " tracked and not gated"
             )
+        elif series in after.tracked:
+            # A series that the starting commit does not count yet.
+            lines.append(
+                f"{name}: {after.tracked[series]:,} after, tracked and not gated"
+            )
     for deck, now in sorted(after.decks.items()):
         if deck in before.decks:
             was = before.decks[deck]

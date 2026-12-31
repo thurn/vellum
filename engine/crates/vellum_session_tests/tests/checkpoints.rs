@@ -640,3 +640,39 @@ fn arrange_preserves_more_than_255_player_counters_on_large_state() {
     let energy: Vec<_> = recovered.player_counters(Seat::P0).collect();
     assert_eq!(energy, vec![(CounterKind::Energy, 300)]);
 }
+
+#[test]
+fn a_commander_off_the_command_zone_keeps_its_casts_and_damage_after_recovery() {
+    use vellum_cards::decks::named;
+    use vellum_engine::state::Zone;
+    use vellum_engine::{Format, GameTable, Large, Profile, State};
+
+    let decks = ["commander-adeline", "commander-reki"].map(|key| named(key).unwrap());
+    let leaders = decks.map(|d| [(1, d.commanders[0])]);
+    let table = GameTable::with_commanders(
+        Format::commander(),
+        &CARDS,
+        &decks.map(|d| d.list),
+        &[&leaders[0], &leaders[1]],
+        &[],
+    )
+    .unwrap();
+    let mut initial = State::<Large>::deal(&table, 5, Profile::EXACT).unwrap();
+    let commander = initial.commanders_of(Seat::P0).sole().unwrap();
+    initial.board().place(commander, Zone::Battlefield).unwrap();
+    initial.set_commander_casts(commander, 2);
+    initial.set_commander_damage(Seat::P1, commander, 5);
+
+    let mut saved = Checkpoint::of(&table, &initial);
+    saved.turn = 1;
+    let serialized = serde_json::to_string(&saved).unwrap();
+    let loaded: Checkpoint = serde_json::from_str(&serialized).unwrap();
+    let mut recovered = State::<Large>::deal(&table, 5, Profile::EXACT).unwrap();
+    loaded.arrange(&table, &mut recovered, 5).unwrap();
+
+    let commander = recovered.commanders_of(Seat::P0).sole().unwrap();
+    assert!(recovered.battlefield().contains(&commander));
+    assert!(!recovered.in_command_zone(commander));
+    assert_eq!(recovered.casts(commander), 2);
+    assert_eq!(recovered.commander_damage(Seat::P1, commander), 5);
+}
