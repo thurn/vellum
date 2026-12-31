@@ -15405,12 +15405,12 @@ was not found and fixed in the same session. Newest first.
   graveyard of the shared-deck format, which has no owner until it is cast. The
   payment now takes the caster as its owner. Guard: the scenario "Lord of the
   Forsaken's mana casts a card from a graveyard the players share".
-- **One spell's damage to a target and to you was two events.** Pilgrim of Justice,
-  naming Char, prevented the 4 damage to the target and let the 2 damage to Char's
-  controller through (CR 120.2b, CR 608.2h). Char and 42 other definitions said
-  "damage to X and damage to Y" as two damage instructions in a `sequence`. They
-  now use `Effect::DealDamageSplit`. No check guards the class: the rendered text
-  of both forms is the same "and" sentence once the definition asks for
-  `Join::And`. Guard for the next-damage effects: the test in
-  `next_damage_event/by_source.rs`.
 
+- **One spell's damage to a target and to you was two events.** Pilgrim of
+  Justice, naming Char, prevented the 4 damage to the target and let the 2
+  damage to Char's controller through (CR 120.2b, CR 608.2h). Char and 42 other
+  definitions said "damage to X and damage to Y" as two damage instructions in a
+  `sequence`. They now use `Effect::DealDamageSplit`. No check guards the class:
+  the rendered text of both forms is the same "and" sentence once the definition
+  asks for `Join::And`. Guard for the next-damage effects: the test in
+  `next_damage_event/by_source.rs`.

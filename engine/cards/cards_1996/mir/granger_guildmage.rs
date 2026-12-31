@@ -5,7 +5,7 @@
 //! {R}, {T}: This creature deals 1 damage to any target and 1 damage to you.
 //! {W}, {T}: Target creature gains first strike until end of turn.
 // End of the generated card header.
-// Provisional (unread 7a89e7208bce, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

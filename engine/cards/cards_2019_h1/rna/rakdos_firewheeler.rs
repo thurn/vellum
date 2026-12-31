@@ -5,7 +5,7 @@
 //! When this creature enters, it deals 2 damage to target opponent and 2 damage to up to one target
 //! creature or planeswalker.
 // End of the generated card header.
-// Provisional (unread ce52b2ab329a, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -28,4 +28,5 @@ pub static CARD: CardDef = Printed::RakdosFirewheeler
                 (Recipients::Permanents(nth_target(1)), Amount::Fixed(2)),
             ],
         })])
+    .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();

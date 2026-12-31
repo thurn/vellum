@@ -4,7 +4,7 @@
 //!
 //! Psionic Blast deals 4 damage to any target and 2 damage to you.
 // End of the generated card header.
-// Provisional (unread 6b26c759f39f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

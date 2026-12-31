@@ -4,7 +4,7 @@
 //!
 //! Chandra's Outrage deals 4 damage to target creature and 2 damage to that creature's controller.
 // End of the generated card header.
-// Provisional (unread ee58b1b88034, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

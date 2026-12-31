@@ -47,6 +47,34 @@ const LARGE_FLIER: Witness = Witness {
     prelude: &[],
 };
 
+/// A lifelink creature of player 1's (Child of Night with eight +1/+1 counters) for damage that
+/// a spell or ability deals in several parts: were the targeted creature the source instead, its
+/// controller would gain life.
+pub(super) const LIFELINK_CREATURE: Witness = Witness {
+    words: "with a lifelink creature of toughness 9",
+    mine: &[],
+    theirs: &[Permanent::new(names::CHILD_OF_NIGHT).counters(CounterKind::PlusOne, 8)],
+    hand: &[],
+    theirs_graveyard: &[],
+    mine_graveyard: &[],
+    mine_library: &[],
+    prelude: &[],
+};
+
+/// Who `effect` has this object deal damage to, and how much: [`Effect::DealDamage`], and each
+/// part of an [`Effect::DealDamageSplit`] from this object.
+pub(super) fn dealt_by_this(effect: &Effect) -> impl Iterator<Item = (Recipients, Amount)> {
+    let (one, parts): (_, &[(Recipients, Amount)]) = match *effect {
+        Effect::DealDamage { to, amount } => (Some((to, amount)), &[]),
+        Effect::DealDamageSplit {
+            from: Objects::This,
+            parts,
+        } => (None, parts),
+        _ => (None, &[]),
+    };
+    one.into_iter().chain(parts.iter().copied())
+}
+
 /// Late damage witnesses appended in `followed` so earlier scenario numbers stay unchanged.
 pub(super) fn late_damage_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     let mut needs_flier = false;
@@ -57,7 +85,7 @@ pub(super) fn late_damage_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     {
         let deals_damage = ability
             .data_effects()
-            .any(|e| e.any(&|i| matches!(i, Effect::DealDamage { .. })));
+            .any(|e| e.any(&|i| dealt_by_this(i).next().is_some()));
         if !deals_damage {
             continue;
         }
@@ -242,52 +270,63 @@ fn collect_boundaries(
 ) {
     let found = RefCell::new(Vec::new());
     effect.any(&|e| {
-        let (objects, amount, minus_one) = match *e {
-            Effect::DealDamage {
-                to: Recipients::Permanents(objects) | Recipients::Both(_, objects),
-                amount: Amount::Fixed(n),
-            } if n >= 1 => (objects, n, false),
-            Effect::AddCounters {
-                objects,
-                kind: CounterKind::MinusOne,
-                count: Amount::Fixed(n),
-            } if n >= 1 => (objects, n, true),
-            _ => return false,
-        };
-        match objects {
-            Objects::Target(idx) => {
-                if let Some(spec) = targets.get(idx.index())
-                    && matches!(
-                        spec.kind,
-                        TargetKind::Permanent
-                            | TargetKind::SpellOrPermanent
-                            | TargetKind::PermanentOrPlayer
-                    )
-                {
+        let mut recipients = Vec::new();
+        if let Effect::AddCounters {
+            objects,
+            kind: CounterKind::MinusOne,
+            count: Amount::Fixed(n),
+        } = *e
+        {
+            recipients.push((objects, n, true));
+        }
+        for dealt in dealt_by_this(e) {
+            if let (
+                Recipients::Permanents(objects) | Recipients::Both(_, objects),
+                Amount::Fixed(n),
+            ) = dealt
+            {
+                recipients.push((objects, n, false));
+            }
+        }
+        for (objects, amount, minus_one) in recipients {
+            if amount == 0 {
+                continue;
+            }
+            match objects {
+                Objects::Target(idx) => {
+                    if let Some(spec) = targets.get(idx.index())
+                        && matches!(
+                            spec.kind,
+                            TargetKind::Permanent
+                                | TargetKind::SpellOrPermanent
+                                | TargetKind::PermanentOrPlayer
+                        )
+                    {
+                        found.borrow_mut().push(RecipientBoundary {
+                            filter: spec.filter,
+                            amount,
+                            target_index: Some(idx.index()),
+                            minus_one,
+                            mode,
+                            has_sac_artifact,
+                        });
+                    }
+                }
+                Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                } => {
                     found.borrow_mut().push(RecipientBoundary {
-                        filter: spec.filter,
+                        filter,
                         amount,
-                        target_index: Some(idx.index()),
+                        target_index: None,
                         minus_one,
                         mode,
                         has_sac_artifact,
                     });
                 }
+                _ => {}
             }
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            } => {
-                found.borrow_mut().push(RecipientBoundary {
-                    filter,
-                    amount,
-                    target_index: None,
-                    minus_one,
-                    mode,
-                    has_sac_artifact,
-                });
-            }
-            _ => {}
         }
         false
     });

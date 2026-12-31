@@ -4,7 +4,7 @@
 //!
 //! Explosive Welcome deals 5 damage to any target and 3 damage to any other target. Add {R}{R}{R}.
 // End of the generated card header.
-// Provisional (unread 6cb5cbb912ff, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

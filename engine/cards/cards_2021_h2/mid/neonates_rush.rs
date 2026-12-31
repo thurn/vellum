@@ -5,7 +5,7 @@
 //! This spell costs {1} less to cast if you control a Vampire.
 //! Neonate's Rush deals 1 damage to target creature and 1 damage to its controller. Draw a card.
 // End of the generated card header.
-// Provisional (unread 2ad7ea60c513, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

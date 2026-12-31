@@ -28,5 +28,4 @@ pub static CARD: CardDef = Printed::ChandraFlamesFury
                 amount: Amount::Fixed(10),
             }),
     ])
-    .wordings(&[Wording::of(1).refers(&[(1, Reference::That(ReferenceNoun::Creature))])])
     .card();

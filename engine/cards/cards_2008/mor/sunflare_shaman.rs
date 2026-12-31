@@ -5,7 +5,7 @@
 //! {1}{R}, {T}: This creature deals X damage to any target and X damage to itself, where X is the
 //! number of Elemental cards in your graveyard.
 // End of the generated card header.
-// Provisional (unread cb322e2e341d, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

@@ -275,7 +275,14 @@ impl Ctx {
                         self.targets.get(n.index()).filter(|spec| !spec.several()) =>
                 {
                     let noun = self.noun(super::conditions::kind_of(spec.filter), Kind::Permanent);
-                    format!("that {}'s controller", noun.singular(Kind::Permanent))
+                    // A target of more than one type is "that permanent".
+                    let noun = noun.singular(Kind::Permanent);
+                    let noun = if noun.contains(" or ") {
+                        "permanent"
+                    } else {
+                        &noun
+                    };
+                    format!("that {noun}'s controller")
                 }
                 Recipients::Players(_)
                 | Recipients::Permanents(_)

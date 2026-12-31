@@ -4,7 +4,7 @@
 //!
 //! {T}: This creature deals 2 damage to any target and 3 damage to you.
 // End of the generated card header.
-// Provisional (unread 73129815b19d, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Shower of Sparks deals 1 damage to target creature and 1 damage to target player or
 //! planeswalker.
 // End of the generated card header.
-// Provisional (unread e790212e671e, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

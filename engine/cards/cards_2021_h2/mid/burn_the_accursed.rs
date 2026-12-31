@@ -5,7 +5,7 @@
 //! Burn the Accursed deals 5 damage to target creature and 2 damage to that creature's controller.
 //! If that creature would die this turn, exile it instead.
 // End of the generated card header.
-// Provisional (unread ee4b5e5b1998, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
