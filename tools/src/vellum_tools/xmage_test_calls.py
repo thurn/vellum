@@ -136,6 +136,11 @@ _SUBTYPES = {
 _COLOR_NAMES = {"WHITE": "W", "BLUE": "U", "BLACK": "B", "RED": "R", "GREEN": "G"}
 
 
+def _untap_of_turn_2() -> Time:
+    """Where XMage stops a test that never calls `setStopAt`."""
+    return {"turn": 2, "step": "Untap"}
+
+
 @dataclass
 class Game:
     """What the calls of one test have said so far."""
@@ -150,8 +155,7 @@ class Game:
     blocks: list[Block] = field(default_factory=list[Block])
     answers: dict[str, Answers] = field(default_factory=dict[str, Answers])
     checks: list[Check] = field(default_factory=list[Check])
-    # Without `setStopAt` XMage stops at the untap step of turn 2.
-    stop: Time = field(default_factory=lambda: {"turn": 2, "step": "Untap"})
+    stop: Time = field(default_factory=_untap_of_turn_2)
 
 
 # Argument readers. Each gives the argument in the format's terms or raises.
