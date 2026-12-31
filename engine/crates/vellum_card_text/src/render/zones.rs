@@ -83,12 +83,18 @@ impl Ctx {
         let looks = self.clause(player, ("look", "looks"), |c| {
             format!("at {}", c.top_cards(library, count))
         });
+        let one = matches!(count, Amount::Fixed(1));
+        // "Any number" may be none, so only the one card says "you may".
+        if !one {
+            let library = self.possessive(library);
+            let puts = format!(
+                "put any number of them on the bottom of {library} library in any order and the \
+                 rest on top of the library in any order"
+            );
+            return vec![looks, puts];
+        }
         self.may = true;
-        let them = if matches!(count, Amount::Fixed(1)) {
-            "that card"
-        } else {
-            "any number of them"
-        };
+        let them = "that card";
         let puts = self.clause(player, ("put", "puts"), |c| {
             format!("{them} on the bottom of {} library", c.possessive(library))
         });

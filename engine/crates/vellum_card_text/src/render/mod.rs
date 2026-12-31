@@ -105,6 +105,7 @@ mod each_player;
 mod effects;
 mod empower_jace;
 mod equip_choice;
+mod exchange_choices;
 mod exchanged;
 mod face_down;
 mod fights;
