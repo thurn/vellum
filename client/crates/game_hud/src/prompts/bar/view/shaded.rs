@@ -197,6 +197,8 @@ fn over_slot(
     if let Some((opponent_query, _)) = scene.opponent_orb() {
         of.push(opponent_query);
     }
+    // An energy or poison badge reaches past its player's orb.
+    of.push(PlacementScene::player_counters_query());
     scene
         .place_named(
             "prompt pill",
