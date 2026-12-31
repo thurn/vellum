@@ -160,6 +160,14 @@ fn replaced<L: Layout>(
         };
         applied.push(Some(c.from))?;
         p.amount = c.change.apply(p.amount)?;
+        // The replacement now puts them, so one that asks for an effect applies to a cost's
+        // counters too (see [CR 614.16]): "These replacement effects apply if the effect of a
+        // resolving spell or ability creates a token or puts a counter on a permanent, and
+        // they also apply if another replacement or prevention effect does so, even if the
+        // original event being modified wasn’t itself an effect."
+        //
+        // [CR 614.16]: https://yawgatog.com/resources/magic-rules/#R61416
+        p.by_effect = true;
     }
     Ok(p.amount)
 }
