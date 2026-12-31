@@ -38,7 +38,7 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Devout Harpist destroys an Aura on a creature, not one on a land")
-            .interaction(&[GROWTH])
+            .interaction(&[GROWTH, STRENGTH])
             .battlefield(P0, &[HARPIST, Card::Plains, Card::Forest])
             .hand(P0, &[STRENGTH, GROWTH])
             .actions(&[
@@ -47,7 +47,6 @@ pub mod scenarios {
                 Resolve,
                 harpist_offered(false),
                 ME.casts(STRENGTH),
-                ME.targets(HARPIST),
                 Resolve,
                 harpist_offered(true),
                 ME.activates(HARPIST, 0),
