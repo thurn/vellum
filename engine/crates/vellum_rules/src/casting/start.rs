@@ -39,6 +39,7 @@ use super::costs::{From, Only};
 use super::legal::special::{face_down_casts, transformed_casts};
 use super::legal::{Situation, cast_options, split_second};
 use super::permit::{Beyond, allows_face, grant};
+use super::targets::random::cost_awaits_draw;
 
 mod any_number;
 mod increase;
@@ -499,10 +500,10 @@ pub(crate) fn search_cast_options<L: Layout>(
 /// A pause leaves the cast at its question in the replayed view. The committed state still
 /// holds the original resolution and its record.
 ///
-/// Returns whether the spell was cast. A cast with assist that its caster could not pay for in the
-/// end is undone (see [CR 734.1]), and then the game is as it was before: this state is the replayed
-/// one, so a copy of it taken here reverses everything, whatever zone the card was in and whatever
-/// permission let it be cast.
+/// Returns whether the spell was cast. A cast that its caster could not pay for in the end, one
+/// with assist or with a target drawn at random, is undone (see [CR 734.1]), and then the game is
+/// as it was before: this state is the replayed one, so a copy of it taken here reverses
+/// everything, whatever zone the card was in and whatever permission let it be cast.
 ///
 /// [CR 734.1]: https://yawgatog.com/resources/magic-rules/#R7341
 ///
@@ -536,8 +537,9 @@ fn cast_within<L: Layout>(
         unreachable!("a cast option");
     };
     let face = how.face();
-    let before = super::assist::may_undo(game.state, game.table, player, slot, face)
-        .then(|| (Box::new(game.state.clone()), game.sink.len()));
+    let undoable = super::assist::may_undo(game.state, game.table, player, slot, face)
+        || cost_awaits_draw(game.state, game.table, option);
+    let before = undoable.then(|| (Box::new(game.state.clone()), game.sink.len()));
     // The resolving entry still occupies its original place in the event stream. The
     // spell goes above it; all of its casting steps belong to that new entry.
     game.sink.enter(|entry| Cause::Player {

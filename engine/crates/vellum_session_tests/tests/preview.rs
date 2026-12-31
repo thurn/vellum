@@ -621,3 +621,45 @@ fn hundreds_of_plans_are_paid_from_one_search() {
         }
     }
 }
+
+/// The payments shown for the activation of Goblin Test Pilot, "any target chosen at random", whose
+/// controller has two untapped Islands and whose opponent has `theirs`.
+fn pilot_payments(theirs: &'static [Permanent]) -> Vec<Payment> {
+    const MINE: &[Permanent] = &[
+        Permanent::new(names::GOBLIN_TEST_PILOT),
+        Permanent::new(names::ISLAND),
+        Permanent::new(names::ISLAND),
+    ];
+    let scenario = Scenario::new("random target")
+        .permanents(P0, MINE)
+        .permanents(P1, theirs);
+    let (t, mut s) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+    let Step::Decide(d) = next(&mut s, &t, &mut Scratch::new(), &mut Replay) else {
+        panic!("a decision");
+    };
+    let payments = payments(&s, &t, &d);
+    let Candidates::Options(opts) = d.candidates else {
+        panic!("options");
+    };
+    opts.iter()
+        .zip(payments)
+        .find(|&(&o, _)| {
+            matches!(o, Opt::Activate { slot, .. }
+                if s.definition_name(&t, slot) == names::GOBLIN_TEST_PILOT)
+        })
+        .expect("the Pilot's ability is offered")
+        .1
+}
+
+/// The lands a preview marks would say whether a permanent that costs {2} more to target is about
+/// to be drawn, so none is shown where the game has such a cost.
+#[test]
+fn the_payment_for_a_random_target_does_not_tell_what_will_be_drawn() {
+    const TAXED: &[Permanent] = &[
+        Permanent::new(names::KOPALA_WARDEN_OF_WAVES),
+        Permanent::new(names::MERFOLK_OF_THE_PEARL_TRIDENT),
+    ];
+    const PLAIN: &[Permanent] = &[Permanent::new(names::MERFOLK_OF_THE_PEARL_TRIDENT)];
+    assert_eq!(pilot_payments(TAXED), []);
+    assert_eq!(pilot_payments(PLAIN).len(), 1);
+}

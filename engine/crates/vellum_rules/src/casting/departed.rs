@@ -6,7 +6,8 @@
 //! Otherwise the casting is taken back ([CR 601.2]): "If a player is unable to comply with the
 //! requirements of a step listed below while performing that step, the casting of the spell is
 //! illegal; the game returns to the moment before the casting of that spell was proposed". The
-//! state keeps a copy of that moment only for a spell with assist, until its payment begins
+//! state keeps a copy of that moment only for a spell with assist, until its payment begins, and for
+//! a spell or activation whose cost a target drawn at random may change
 //! ([`State::keep_before_cast`]). For any other the card goes back to where it was cast from, and
 //! a cost already paid stays paid. A session takes back a cast in progress before a player
 //! concedes, from the copy it keeps, so few castings of a person come here.
@@ -260,7 +261,9 @@ pub(super) fn take_back<L: Layout>(
         }
         CastKind::Activation => {
             s.take_ability_off_stack(sink, place)?;
-            s.settle_question();
+            if !s.undo_cast() {
+                s.settle_question();
+            }
         }
         CastKind::Trigger => {
             let entry = s.take_ability_off_stack(sink, place)?;

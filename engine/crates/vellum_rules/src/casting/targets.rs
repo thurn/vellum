@@ -575,6 +575,25 @@ pub(super) fn options_with_limit<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
 ) -> (TargetSet<L>, u64) {
+    let (mut set, limit) = legal_with_limit(s, t, c);
+    let entry = top(s);
+    // The caster pays, whoever chooses the target.
+    let payer = Casting {
+        player: entry.controller(),
+        ..*c
+    };
+    if costs::may_filter(t) {
+        // A table too small to try a choice offers the targets as they are.
+        costs::affordable(s, t, &payer, entry, &mut set).unwrap_or_default();
+    }
+    if costs::priced(t) {
+        evidence::affordable(s, t, &payer, entry, &mut set).unwrap_or_default();
+    }
+    (set, limit)
+}
+
+/// [`options_with_limit`] with the targets whose cost the caster could not pay among them.
+fn legal_with_limit<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> (TargetSet<L>, u64) {
     let entry = top(s);
     // The spec, and whether a later spec of its ability is "another target", from one lookup
     // of the ability's specs. A modal spell's spec, or a spliced card's, is found apart.
@@ -641,18 +660,6 @@ pub(super) fn options_with_limit<L: Layout>(
     }
     if spec.chosen_by_opponent == Some(OpponentsChoice::TheyControl) {
         chooser::narrow(s, c.player, entry.controller(), &mut set);
-    }
-    // The caster pays, whoever chooses the target.
-    let payer = Casting {
-        player: entry.controller(),
-        ..*c
-    };
-    if costs::priced(t) || t.can(Capability::AbilityCostReduction) {
-        // A table too small to try a choice offers the targets as they are.
-        costs::affordable(s, t, &payer, entry, &mut set).unwrap_or_default();
-    }
-    if costs::priced(t) {
-        evidence::affordable(s, t, &payer, entry, &mut set).unwrap_or_default();
     }
     (set, limit)
 }

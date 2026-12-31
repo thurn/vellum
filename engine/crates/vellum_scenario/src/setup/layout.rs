@@ -15,7 +15,8 @@ use crate::{Failure, Scenario};
 /// the life paid to activate an ability, kept in the same record
 /// ([`Capability::ReadsActivationLife`]), none adds more
 /// restricted mana than Small's pool holds, none has assist, whose undone casts need the state
-/// before them, which only Large keeps ([`State::keep_before_cast`]), none counts the name
+/// before them, which only Large keeps ([`State::keep_before_cast`]), none draws a target at random
+/// that may change what it costs, which may be undone too, none counts the name
 /// stickers on itself, whose changed name only Large remembers once it leaves, and none changes a
 /// power or toughness past Small's numbers ([`Modification::ModifyPtLarge`]), and the game has
 /// no teams, which only Large records. A game in a
@@ -73,6 +74,7 @@ fn play_with_layout<T, Table: Borrow<GameTable>, Context>(
         && !t.can_either(Capability::SpentOnX, Capability::ReadsActivationLife)
         && !t.can(Capability::Assist)
         && !has_large_change(t)
+        && !draws_priced_target(t)
         && scenario.setup.teams.is_none()
         && !large::overfills_the_pool(t)
         && !large::keeps_names(t)
@@ -96,6 +98,24 @@ fn has_subgame_card(table: &GameTable) -> bool {
                 .iter()
                 .any(vellum_engine::card::Ability::starts_subgame)
         })
+    })
+}
+
+/// Whether a card has a target drawn at random in a game whose costs may depend on targets
+/// ([`vellum_engine::cost_awaits_draw`]).
+fn draws_priced_target(table: &GameTable) -> bool {
+    table.can_either(
+        Capability::PricesByTargets,
+        Capability::AbilityCostReduction,
+    ) && table.indices::<LargeCardIx>().any(|card| {
+        (table.def(card).faces.iter())
+            .flat_map(|face| face.abilities.iter().chain(face.grants))
+            .any(|ability| match ability.targets_or_modes() {
+                Ok(specs) => specs.iter().any(|spec| spec.random),
+                Err(modal) => (modal.modes.iter())
+                    .flat_map(|mode| mode.targets)
+                    .any(|spec| spec.random),
+            })
     })
 }
 

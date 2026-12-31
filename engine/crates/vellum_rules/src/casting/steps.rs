@@ -276,7 +276,9 @@ pub(super) fn advance<L: Layout>(
                     if !spec.random {
                         break;
                     }
-                    super::targets::random::announce(s, t, sink, &mut c)?;
+                    if !super::targets::random::announce(s, t, sink, &mut c)? {
+                        return Ok(());
+                    }
                     continue;
                 }
                 c.spec = c.spec.next();
@@ -302,6 +304,10 @@ pub(super) fn finish_announcing<L: Layout>(
     }
     if !c.triggered() {
         let mut c = c;
+        // No target is left to draw, so an activation is not undone any more.
+        if c.kind == CastKind::Activation {
+            s.forget_before_cast();
+        }
         if super::targets::costs::priced(t) {
             super::targets::evidence::lock_in(s, t)?;
         }

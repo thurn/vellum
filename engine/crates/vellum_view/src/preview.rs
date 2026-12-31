@@ -11,8 +11,8 @@ use vellum_engine::state::Pending;
 use vellum_engine::table::Capability;
 use vellum_engine::{
     Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Number as _, Opt, Replay,
-    Scratch, Seat, SlotId, State, Step, Zone, apply, apply_decided, apply_each, cost_being_cast,
-    next,
+    Scratch, Seat, SlotId, State, Step, Zone, apply, apply_decided, apply_each, cost_awaits_draw,
+    cost_being_cast, next,
 };
 
 use crate::prompt::forced;
@@ -138,7 +138,8 @@ fn targets<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>) -> Vec<Vec<T
 }
 
 /// The ways each candidate of `d`, the open decision in `s`, can be paid, in candidate order:
-/// none for a candidate that starts no cast or activation.
+/// none for a candidate that starts no cast or activation, or for one whose cost a target still to
+/// be drawn at random may change ([`cost_awaits_draw`]), as its payment would tell what is drawn.
 ///
 /// [CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b): "If the spell has a
 /// variable cost that will be paid as it's being cast (such as an {X} in its mana cost; see
@@ -197,6 +198,10 @@ fn payments<L: Layout>(
                 }
                 _ => return Vec::new(),
             };
+            // Playing the cast out on the copy would draw the target the game is about to draw.
+            if cost_awaits_draw(before, t, o) {
+                return Vec::new();
+            }
             // The walk sees where the cast ends.
             let at = priced(at, before, t);
             let mut copy = forced(s);
