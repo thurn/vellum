@@ -1,6 +1,6 @@
 //! State-based actions (architecture §8.4).
 //!
-//! Implements: CR 104.2a, CR 104.3a, CR 104.3g, CR 104.3i, CR 104.4a, CR 104.4d, CR 704.3, CR 704.8, CR 704.5a, CR 704.5b, CR 704.5c, CR 704.5d, CR 704.5e, CR 704.5f, CR 704.5g, CR 704.5h, CR 704.5i, CR 704.5j, CR 704.5m, CR 704.5q, CR 704.5r, CR 704.5s, CR 704.6c, CR 810.8a, CR 810.8b
+//! Implements: CR 104.2a, CR 104.3a, CR 104.3g, CR 104.3i, CR 104.4a, CR 104.4d, CR 704.3, CR 704.8, CR 704.5a, CR 704.5b, CR 704.5c, CR 704.5d, CR 704.5e, CR 704.5f, CR 704.5g, CR 704.5h, CR 704.5i, CR 704.5j, CR 704.5m, CR 704.5q, CR 704.5r, CR 704.5s, CR 704.6a, CR 704.6b, CR 704.6c, CR 810.8a, CR 810.8b, CR 810.8c, CR 810.8d
 
 mod attachments;
 mod by_power;

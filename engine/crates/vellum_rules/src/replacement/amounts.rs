@@ -449,6 +449,10 @@ fn gain_instead<L: Layout>(
 /// the loss lethal. A replacement that sets life to a specific number changes the
 /// loss to the difference, or gives life instead (see [CR 119.5](https://yawgatog.com/resources/magic-rules/#R1195)): "the player gains
 /// or loses the necessary amount of life to end up with the new total."
+///
+/// Where a team shares its life total, a permanent of any of its players replaces what reduces it to
+/// 0 or less, and what they all lose in one event is compared with it together
+/// ([`Sink::teammates_lose`](crate::replacement::event::Sink::teammates_lose)).
 #[cold]
 #[inline(never)]
 fn replaced_loss<L: Layout>(
@@ -467,6 +471,7 @@ fn replaced_loss<L: Layout>(
     while loss > 0 {
         let s = game.state();
         let now = s.player(player).life().to_i64();
+        let beside = game.sink.teammates_lose;
         let pick = |slot, _: &Ability, r: &Replacement| match (r.replaces, r.rewrite) {
             (Replaced::LoseLife(players), Rewrite::Multiply(n))
                 if if matches!(players, Players::Enchanted) {
@@ -478,7 +483,9 @@ fn replaced_loss<L: Layout>(
                 Some(Change::Multiply(n))
             }
             (Replaced::LifeReducedToZeroOrLess, Rewrite::TransformAndSetLifeOrLose(n))
-                if !floored && loss >= now && s.controller(slot) == player =>
+                if !floored
+                    && loss.saturating_add(beside) >= now
+                    && s.sharing_totals(player).contains(s.controller(slot)) =>
             {
                 Some(Change::TransformAndSetLife(n))
             }
@@ -523,6 +530,9 @@ fn replaced_loss<L: Layout>(
                     .state
                     .permanent_at(slot)
                     .expect("a replacement on the battlefield");
+                let controller = game.state.controller(slot);
+                // The team's total becomes the number, whatever its other players would lose.
+                game.sink.teammates_lose = 0;
                 let (card, face, ability) =
                     super::draws::ability_card(game.state, game.table, slot, index);
                 if !crate::actions::transform::during_replacement(game, permanent)? {
@@ -535,10 +545,10 @@ fn replaced_loss<L: Layout>(
                 }
                 loss = now.checked_sub(n.into()).ok_or_else(Full::here)?;
                 if loss < 0 {
-                    // Only the permanent of the player whose life it is applies (see above).
+                    // The ability of the permanent sets the total, whatever caused the loss.
                     life::gain_by(
                         game,
-                        player,
+                        controller,
                         player,
                         L::Life::try_from_i64(-loss).ok_or_else(Full::here)?,
                     )?;

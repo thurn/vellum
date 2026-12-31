@@ -1888,8 +1888,16 @@ takes with them everyone `State::lose_together` names, the game ends when the
 players left are all on one team (`State::outcome_after_loss`), and
 `Outcome::Win` names one player who stands for the team (`State::winners`). The
 rules also play the turn structure and priority of shared turns. Casting, step
-triggers and combat in a shared turn, sharing the totals themselves, who starts
-and handing creatures to a teammate are stored but not yet played.
+triggers and combat in a shared turn, who starts and handing creatures to a
+teammate are stored but not yet played.
+
+Where a team shares its totals, the record of each of its players holds the
+team's life total and poison counters, and the kernel's mutators write every
+change to all of them, so whoever reads a player's life reads the team's (CR
+810.9a). The events and the counts of this turn still name the one player it
+happened to. `State::check_invariants` holds that the records agree. What the
+players of a team lose in one event is compared together with the total before
+it (`Sink::teammates_lose`), as by Worship and Enduring Angel.
 
 With shared turns `Turn::active` is still one seat, the primary player of the
 active team. Rules code asks `State::is_active` whether it is a player's turn,
@@ -1911,6 +1919,9 @@ open:
   101.2). An effect that replaces a loss, such as Exquisite Archangel's, also
   keeps them in it when the leader loses, but not when the leader concedes,
   since a concession is made outside of any resolution or check.
+- Where one player proliferates onto several players of a team that shares its
+  poison counters, the first of them in seat order gets the one poison counter
+  that the team gets (CR 701.34b).
 - Where totals are shared, a team has one loss. If several members have an
   effect that would replace it, the first of them in turn order does so.
 - The player `Outcome::Win` names is the first in seat order of those still in
@@ -2062,7 +2073,7 @@ hooks and side piles take the place of new kernel code where they can
 | Mode             | Values of `Format`             | Still to build                                                                                                             |
 | ---------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | Commander        | `modules/commander`            | Nothing: built, as described above                                                                                         |
-| Two-Headed Giant | Teams of two (`TeamRules`)     | Life shared by a team (life is per player); casting, triggers, attacks and blocks in a shared turn                         |
+| Two-Headed Giant | Teams of two (`TeamRules`)     | Casting, triggers, attacks and blocks in a shared turn                                                                     |
 | Planechase       | None                           | A planar `DeckRole` variant; the planar die as a special action; plane and phenomenon cards as objects in the command zone |
 | Archenemy        | One against many (`TeamRules`) | Casting, triggers and attacks in a shared turn; a `DeckRole` variant for a scheme deck; scheme cards                       |
 | DanDân           | `modules/dandan`               | Nothing: built, as described above                                                                                         |

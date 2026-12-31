@@ -6,7 +6,7 @@
 //!
 //! [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
 //!
-//! Implements: CR 122.1 only
+//! Implements: CR 122.1 only, CR 810.10 only
 
 use vellum_card::CounterKind;
 
@@ -15,6 +15,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small};
+use crate::player_set::PlayerSet;
 use crate::relayout::{Relayout, number, queue};
 use crate::state::State;
 use crate::static_ability::Inputs;
@@ -155,7 +156,8 @@ impl<L: Layout> State<L> {
     }
 
     /// Gives the player counters of one kind (CR 122.1). If the layout has no room
-    /// for the count or a new row, leaves the store unchanged.
+    /// for the count or a new row, leaves the store unchanged. Poison counters go to every player
+    /// whose they are ([`State::holders_of_counters`]).
     #[cold]
     #[inline(never)]
     pub fn add_player_counters(
@@ -167,23 +169,40 @@ impl<L: Layout> State<L> {
         if amount == L::Count::ZERO {
             return Ok(());
         }
-        let store = &mut self.player_counters;
-        match store.search(player, kind) {
-            Ok(at) => {
-                let row = &mut store.rows.as_mut_slice()[at];
-                row.count = row.count.checked_add(amount).ok_or(Full::here())?;
+        // Only `Large` has teammates. It has room for any row, and their counts are equal, so if
+        // one is too great the first is, before anything is written.
+        for holder in self.holders_of_counters(player, kind).in_seat_order() {
+            let store = &mut self.player_counters;
+            match store.search(holder, kind) {
+                Ok(at) => {
+                    let row = &mut store.rows.as_mut_slice()[at];
+                    row.count = row.count.checked_add(amount).ok_or(Full::here())?;
+                }
+                Err(at) => store.rows.insert(
+                    at,
+                    Row {
+                        player: holder,
+                        kind,
+                        count: amount,
+                    },
+                )?,
             }
-            Err(at) => store.rows.insert(
-                at,
-                Row {
-                    player,
-                    kind,
-                    count: amount,
-                },
-            )?,
         }
         self.player_counters_changed();
         Ok(())
+    }
+
+    /// The players whose record of counters of `kind` changes with that of `player`: for poison,
+    /// everyone who shares it ([CR 810.10]: "The poison counters are shared by the team."), and
+    /// for every other kind `player` alone.
+    ///
+    /// [CR 810.10]: https://yawgatog.com/resources/magic-rules/#R81010
+    fn holders_of_counters(&self, player: Seat, kind: CounterKind) -> PlayerSet {
+        if kind == CounterKind::Poison {
+            self.sharing_totals(player)
+        } else {
+            PlayerSet::only(player)
+        }
     }
 
     /// Marks the layer results stale while a static ability on the battlefield compares or
@@ -194,21 +213,24 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Removes counters from a player who has at least this many (CR 122.1).
+    /// Removes counters from a player who has at least this many (CR 122.1), and poison counters
+    /// from every player who shares them ([`State::holders_of_counters`]).
     #[cold]
     #[inline(never)]
     pub fn remove_player_counters(&mut self, player: Seat, kind: CounterKind, amount: L::Count) {
         if amount == L::Count::ZERO {
             return;
         }
-        let store = &mut self.player_counters;
-        let at = store
-            .search(player, kind)
-            .expect("the player has counters of this kind");
-        let row = &mut store.rows.as_mut_slice()[at];
-        row.count -= amount;
-        if row.count == L::Count::ZERO {
-            store.rows.remove(at);
+        for holder in self.holders_of_counters(player, kind).in_seat_order() {
+            let store = &mut self.player_counters;
+            let at = store
+                .search(holder, kind)
+                .expect("the player has counters of this kind");
+            let row = &mut store.rows.as_mut_slice()[at];
+            row.count -= amount;
+            if row.count == L::Count::ZERO {
+                store.rows.remove(at);
+            }
         }
         self.player_counters_changed();
     }

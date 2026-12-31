@@ -2,7 +2,7 @@
 //! "Mutators"): one for each thing the rules do to a player. No `&mut` to a player leaves the
 //! crate.
 //!
-//! Implements: none. The player record stores values read and written by the rules.
+//! Implements: CR 810.9 only
 
 use vellum_card::{ManaColor, UnspentMana};
 
@@ -326,16 +326,35 @@ impl<L: Layout> State<L> {
         debug_assert!(amount >= L::Life::ZERO);
         let life = &mut self.player_mut(player).life;
         *life = life.checked_add(amount).ok_or(Full::here())?;
-        self.life_changed();
+        self.life_changed(player);
         Ok(Event::LifeGain { player, amount })
     }
 
-    /// Marks the layer results stale while a static ability on the battlefield compares a
-    /// life total ([`Inputs::LIFE`]).
+    /// Follows every change of the life total of `player`: gives their new total to the teammates
+    /// who share it, and marks the layer results stale while a static ability on the battlefield
+    /// compares a life total ([`Inputs::LIFE`]).
     #[inline]
-    pub(crate) fn life_changed(&mut self) {
+    pub(crate) fn life_changed(&mut self, player: Seat) {
+        if self.shares_totals() {
+            self.share_life(player);
+        }
         if self.layer_inputs.contains(Inputs::LIFE) {
             self.flags.derived_dirty = true;
+        }
+    }
+
+    /// Every teammate's record holds the team's one life total, so whoever reads a player's life
+    /// reads the team's ([CR 810.9]): "Damage, loss of life, and gaining life happen to each
+    /// player individually. The result is applied to the team's shared life total." The event still
+    /// names the one player it happened to.
+    ///
+    /// [CR 810.9]: https://yawgatog.com/resources/magic-rules/#R8109
+    #[cold]
+    #[inline(never)]
+    fn share_life(&mut self, player: Seat) {
+        let life = self.player(player).life;
+        for teammate in self.teammates_of(player).in_seat_order() {
+            self.player_mut(teammate).life = life;
         }
     }
 
@@ -362,7 +381,7 @@ impl<L: Layout> State<L> {
         debug_assert!(amount >= L::Life::ZERO);
         let life = &mut self.player_mut(player).life;
         *life = life.checked_sub(amount).ok_or(Full::here())?;
-        self.life_changed();
+        self.life_changed(player);
         Ok(Event::LifeLoss { player, amount })
     }
 
@@ -387,7 +406,7 @@ impl<L: Layout> State<L> {
             *life = life
                 .checked_sub(life_lost.to_layout().ok_or(Full::here())?)
                 .ok_or(Full::here())?;
-            self.life_changed();
+            self.life_changed(player);
         }
         Ok(Event::Damage {
             source,

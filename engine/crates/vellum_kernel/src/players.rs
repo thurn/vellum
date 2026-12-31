@@ -140,6 +140,21 @@ impl<L: Layout> State<L> {
         self.seating.teams().leaders()
     }
 
+    /// The players whose life total and poison counters are those of `player`: `player`, and their
+    /// teammates still in the game where the team shares them (see [CR 810.9a]): "that cost or
+    /// effect uses the team's life total instead."
+    ///
+    /// [CR 810.9a]: https://yawgatog.com/resources/magic-rules/#R8109a
+    #[inline]
+    pub fn sharing_totals(&self, player: Seat) -> PlayerSet {
+        let alone = PlayerSet::only(player);
+        if self.shares_totals() {
+            alone.union(self.teammates_of(player))
+        } else {
+            alone
+        }
+    }
+
     /// Who loses the game if `player` does: `player`, and with them their teammates still in the
     /// game if the team wins and loses together (see [CR 810.8a]: "If either player on a team loses
     /// the game, the team loses the game.") or `player` leads it (see [CR 104.3i]: "a team loses the

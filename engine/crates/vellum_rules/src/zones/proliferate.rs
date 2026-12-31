@@ -3,7 +3,7 @@
 //!
 //! [CR 701.34a]: https://yawgatog.com/resources/magic-rules/#R70134a
 //!
-//! Implements: CR 701.34a
+//! Implements: CR 701.34a, CR 701.34b
 
 use vellum_card::Recipients;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
@@ -90,7 +90,7 @@ pub(crate) fn add_each_kind<L: Layout>(
     give_permanents(game, permanents, by)?;
     if !players.is_empty() {
         counters::at_once::begin(game.table, game.sink);
-        let given = give_players(game, players, by);
+        let given = give_players(game, players, by, false);
         counters::at_once::finish(game, given)?;
     }
     Ok(Outcome::acted_on(run.state(), permanents))
@@ -108,7 +108,7 @@ fn once<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Bitboard<L::Slot>, Stop> 
     game.sink.together();
     let given = give_permanents(game, permanents, by).and_then(|given| {
         counters::at_once::begin(game.table, game.sink);
-        let players_given = give_players(game, players, by);
+        let players_given = give_players(game, players, by, true);
         counters::at_once::finish(game, players_given).map(|()| given)
     });
     game.sink.apart();
@@ -163,15 +163,29 @@ fn give_permanents<L: Layout>(
 }
 
 /// Has `by` give each of `players`, in seat order, one more counter of each kind they have.
+/// With `proliferating`, one player of each team that shares its poison counters gets a poison
+/// counter ([CR 701.34b]): "If more than one player on a team is chosen this way, only one of those
+/// players can be given an additional poison counter." The rule lets the player who proliferates
+/// choose which, and here it is the first of them in seat order: who chose may leave out the others.
+///
+/// [CR 701.34b]: https://yawgatog.com/resources/magic-rules/#R70134b
 fn give_players<L: Layout>(
     game: &mut Game<'_, L>,
     players: PlayerSet,
     by: Seat,
+    proliferating: bool,
 ) -> Result<(), Full> {
+    let mut poisoned = PlayerSet::NOBODY;
     for player in players.in_seat_order() {
         let kinds = kinds::<L>(game.state.player_counters(player).map(|(kind, _)| kind))?;
         for &kind in kinds.as_slice() {
             let kind = CounterKind::ALL[usize::from(kind)];
+            if proliferating && kind == CounterKind::Poison {
+                if poisoned.contains(player) {
+                    continue;
+                }
+                poisoned = poisoned.union(game.state.sharing_totals(player));
+            }
             counters::give_player_counters(game, player, by, kind, L::Count::ONE)?;
         }
     }

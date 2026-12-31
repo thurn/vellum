@@ -10,6 +10,7 @@ use crate::facade::{
 use vellum_kernel::format::Format;
 
 mod hands;
+mod totals;
 mod turns;
 
 type Slot = <Large as crate::facade::Layout>::Slot;

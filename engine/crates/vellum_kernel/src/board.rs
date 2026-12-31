@@ -482,7 +482,7 @@ impl<L: Layout> Board<'_, L> {
 
     pub fn set_life(&mut self, player: Seat, life: L::Life) {
         self.0.player_mut(player).life = life;
-        self.0.life_changed();
+        self.0.life_changed(player);
     }
 
     /// Says the commander in `slot` has been cast from the command zone `casts` times (see

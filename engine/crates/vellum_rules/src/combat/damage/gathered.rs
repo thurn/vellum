@@ -31,6 +31,7 @@ use super::on_stack::{CombatAssignment, combat_shares};
 use super::{Recipient, apply, replaced_stacked, to_each_token};
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
+use crate::continuous::rule_change::damage_takes_life;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
@@ -300,7 +301,11 @@ impl<L: Layout> Gathered<L> {
         }
         if floors {
             for (player, total) in &mut totals {
-                let gained = self.life_to_gain(game, *player)?;
+                let mut gained = 0_i64;
+                for gainer in game.state.sharing_totals(*player).in_seat_order() {
+                    let life = self.life_to_gain(game, gainer)?;
+                    gained = gained.checked_add(life).ok_or_else(Full::here)?;
+                }
                 total.most = life_floor::most_lost(game, *player, gained)?;
             }
         }
@@ -386,15 +391,17 @@ impl<L: Layout> Gathered<L> {
                 }
             };
             let noted = before(game, row);
-            let (amount, to, lifelink) = apply::<L, false>(
-                game,
-                row.source,
-                row.to,
-                (row.amount, row.dealers),
-                self.combat,
-                loss,
-                as_though,
-            )?;
+            let hit = (row.source, row.to, (row.amount, row.dealers));
+            let mut apply = |game: &mut Game<'_, L>| {
+                let (source, to, amount) = hit;
+                apply::<L, false>(game, source, to, amount, self.combat, loss, as_though)
+            };
+            let (amount, to, lifelink) = match row.to {
+                Recipient::Player(player) if loss.is_some() && game.state.shares_totals() => {
+                    beside_teammates(game, player, &mut losses, &mut apply)?
+                }
+                Recipient::Player(_) | Recipient::Permanent(_) => apply(game)?,
+            };
             let row = Row { to, amount, ..row };
             dealt(game, row, lifelink, noted)?;
         }
@@ -501,4 +508,46 @@ impl<L: Layout> Gathered<L> {
             },
         )
     }
+}
+
+/// Deals `player` damage with `apply`, where teammates who share their life total are dealt some in
+/// the same event (see [CR 810.9]): "The result is applied to the team's shared life total." `losses`
+/// holds what each of them is yet to lose. What replaces a loss that would leave the total at 0 or
+/// less counts theirs, and if it applies they lose nothing more. What `player` loses is no longer
+/// theirs to lose where an ability keeps the total from falling below a number.
+///
+/// [CR 810.9]: https://yawgatog.com/resources/magic-rules/#R8109
+#[cold]
+#[inline(never)]
+fn beside_teammates<L: Layout, T>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    losses: &mut [(Seat, LifeLoss<L>)],
+    apply: &mut dyn FnMut(&mut Game<'_, L>) -> Result<T, Full>,
+) -> Result<T, Full> {
+    let teammates = game.state.teammates_of(player);
+    let yet = (losses.iter())
+        .filter(|&&(seat, _)| {
+            teammates.contains(seat) && damage_takes_life(game.state, game.table, seat)
+        })
+        .try_fold(0_i64, |sum, (_, loss)| {
+            sum.checked_add(loss.amount.to_i64())
+        })
+        .ok_or_else(Full::here)?;
+    let life = |game: &Game<'_, L>| game.state().player(player).life().to_i64();
+    let had = life(game);
+    game.sink.teammates_lose = yet;
+    let done = apply(game);
+    let replaced = std::mem::take(&mut game.sink.teammates_lose) != yet;
+    let done = done?;
+    let lost = had.saturating_sub(life(game)).max(0);
+    for (seat, loss) in losses {
+        if teammates.contains(*seat) {
+            if replaced {
+                *loss = LifeLoss::NONE;
+            }
+            loss.most = loss.most.map(|most| most.saturating_sub(lost).max(0));
+        }
+    }
+    Ok(done)
 }
