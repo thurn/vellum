@@ -46,6 +46,8 @@ pub const fn delay_carrying(ability: u8, carrying: Amount) -> Effect {
 /// that is the `ability`th of its face, which reads `object` as [`carried_object`](super::carried_object).
 /// `Objects::And(&target(), &Objects::Paid(CostAction::Sacrifice))` is "that card and the
 /// sacrificed card": the card the cost sacrificed is carried from the zone it went to.
+/// [`permanents`](super::permanents) carries the permanents the filter names as this instruction
+/// runs: "those creatures", for which no instruction before need have acted on them.
 pub const fn delay_with(ability: u8, object: Objects) -> Effect {
     Effect::Delay {
         ability: AbilityIx::new(ability),

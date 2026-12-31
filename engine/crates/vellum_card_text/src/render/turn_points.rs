@@ -279,6 +279,10 @@ impl Ctx {
                     },
                 ],
             ) => Some(format!("during combat {}", self.during(None, *before))),
+            Condition::During {
+                turn: Some(Players::EachOpponent),
+                point: TurnPoint::BeforeStep(TurnStep::BeginningOfCombat),
+            } => Some("during an opponent's turn and only before combat".to_owned()),
             // "Before combat or during combat before blockers are declared".
             Condition::Any(
                 [

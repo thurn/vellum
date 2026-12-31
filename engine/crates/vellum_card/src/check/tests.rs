@@ -401,6 +401,29 @@ fn a_delay_carries_one_object_into_a_delayed_ability_only() {
         Ability::spell().effect(&delay_with(1, Objects::ExiledWithThis)),
         RETURN_IT,
     ];
+    // The permanents a filter names now are carried; the cards in a graveyard are not.
+    const THOSE_PERMANENTS: &[Ability] = &[
+        Ability::spell().effect(&delay_with(
+            1,
+            Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::Types(Types::CREATURE),
+            },
+        )),
+        RETURN_IT,
+    ];
+    const A_GRAVEYARD: &[Ability] = &[
+        Ability::spell().effect(&delay_with(
+            1,
+            Objects::All {
+                zone: Zone::Graveyard,
+                filter: Filter::Types(Types::CREATURE),
+            },
+        )),
+        RETURN_IT,
+    ];
+    assert_eq!(checked(THOSE_PERMANENTS), Ok(()));
+    assert_eq!(checked(A_GRAVEYARD), Err(Malformed::Delayed));
     const NOT_DELAYED: &[Ability] =
         &[Ability::triggered(&Trigger::ENTERS).effect(&return_to_battlefield(carried_object()))];
     // "Return that card and the sacrificed card", as one ability; no other pair with a target.

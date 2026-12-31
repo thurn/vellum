@@ -106,6 +106,16 @@ impl Ctx {
             Objects::DestroyedBySpell => "the cards put into a graveyard this way".to_owned(),
             Objects::CounteredSources | Objects::SourcesToCounter => "that permanent".to_owned(),
             // The condition stands before the permanent it is about.
+            // "Destroy each of those creatures that didn't attack this turn", of the set a
+            // filter named as the delayed ability was made.
+            Objects::Matching(&Objects::Carried, Filter::Not(&Filter::AttackedThisTurn))
+                if matches!(
+                    self.carried_object(),
+                    Some(Objects::All { zone: Zone::Battlefield, .. })
+                ) =>
+            {
+                "each of those creatures that didn't attack this turn".to_owned()
+            }
             // "Those creatures", of the permanents that the spell cast targets.
             Objects::Matching(&Objects::Carried, filter)
                 if (self.trigger).is_some_and(crate::Trigger::reads_targets_of_a_cast) =>
