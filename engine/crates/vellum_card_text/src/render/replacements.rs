@@ -445,6 +445,7 @@ impl Ctx {
                 vec![format!("as {this} enters, choose {name}")]
             }
             (_, Rewrite::EntersUnless { cost, may }) => self.enters_unless(&this, cost, may),
+            (_, Rewrite::SacrificeAllFirst(of)) => self.sacrifice_all_first(&this, *of),
             (Replaced::ThisTurnedFaceUp, Rewrite::EnterAsCopy { of, except, .. }) => {
                 self.turned_up_as_copy("is turned face up", *of, except)
             }

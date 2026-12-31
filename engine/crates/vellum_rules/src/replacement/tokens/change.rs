@@ -258,6 +258,7 @@ impl Change {
             | Rewrite::MayRevealToLibraryTop
             | Rewrite::EffectDiscardToTop
             | Rewrite::EntersUnless { .. }
+            | Rewrite::SacrificeAllFirst(_)
             | Rewrite::EntersAsFlippedForm(_)
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }

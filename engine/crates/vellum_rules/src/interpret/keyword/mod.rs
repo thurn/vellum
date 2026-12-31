@@ -43,6 +43,7 @@ mod keep_in_hand;
 mod learn;
 mod link_exiled;
 mod lose_mana;
+mod mill_until;
 mod mobilize;
 mod move_blocker;
 mod myriad;
@@ -58,6 +59,7 @@ mod planechase;
 mod populate;
 mod random_number;
 mod recruit;
+mod remember_player;
 mod reflect_prevented;
 mod remember_sacrificed;
 mod remove_all_but;
@@ -99,6 +101,14 @@ pub(crate) fn keyword<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     match *effect {
         KeywordEffect::Bolster { player, count } => bolster::instruction(run, player, count),
+        KeywordEffect::MillUntil {
+            player,
+            filter,
+            most,
+        } => Ok(mill_until::instruction(run, player, filter, most)?),
+        KeywordEffect::RememberPlayer { objects, player } => {
+            Ok(remember_player::instruction(run, objects, player)?)
+        }
         KeywordEffect::Blight { player, count } => blight::instruction(run, player, count),
         KeywordEffect::ChooseSector => choose_sector::instruction(run),
         KeywordEffect::RememberSacrificedOnSpell => Ok(remember_sacrificed::instruction(run)?),

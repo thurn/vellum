@@ -27,6 +27,8 @@ impl KeywordEffect {
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
+            | KeywordEffect::MillUntil { .. }
+            | KeywordEffect::RememberPlayer { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }

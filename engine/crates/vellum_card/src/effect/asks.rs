@@ -487,6 +487,7 @@ impl Effect {
                     | crate::Taken::RevealedPiles { .. }
                     | crate::Taken::OneFromRevealedPileRestBottom { .. }
                     | crate::Taken::SeparatedBy { .. }
+                    | crate::Taken::SearchOneOfTwoPiles { .. }
                     | crate::Taken::OpponentSeparatesPiles,
                 ..
             } = effect

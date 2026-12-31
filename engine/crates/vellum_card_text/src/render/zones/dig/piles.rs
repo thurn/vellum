@@ -45,6 +45,23 @@ impl Ctx {
         ]
     }
 
+    /// "Target opponent looks at the top ten cards of your library and separates them into two
+    /// face-down piles. Exile one of those piles. Search the other pile for a card, put it into
+    /// your hand, then shuffle the rest of that pile into your library."
+    pub(super) fn dig_search_one_pile(&mut self, look: Amount, separator: Players) -> Vec<String> {
+        let cards = self.top_cards(Players::You, look);
+        let separates = self.clause(separator, ("look", "looks"), |_| {
+            format!("at {cards} and separates them into two face-down piles")
+        });
+        vec![
+            separates,
+            "exile one of those piles".to_owned(),
+            "search the other pile for a card, put it into your hand, then shuffle the rest of \
+             that pile into your library"
+                .to_owned(),
+        ]
+    }
+
     /// "Exile the top three cards of your library in a face-down pile, then exile the top three
     /// cards of your library in another face-down pile. Look at the cards in each pile, then
     /// turn a pile of your choice face up. An opponent chooses one of those piles. Put that pile

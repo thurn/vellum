@@ -470,6 +470,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::Plus(_)
             | Rewrite::OneThenChangeRule
             | Rewrite::EntersUnless { .. }
+            | Rewrite::SacrificeAllFirst(_)
             | Rewrite::EntersAsFlippedForm(_)
             | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }

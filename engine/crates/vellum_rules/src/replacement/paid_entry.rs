@@ -195,6 +195,55 @@ pub(crate) fn pay<L: Layout>(
     paid
 }
 
+/// "Instead sacrifice each other permanent named [this] you control, then put this land onto
+/// the battlefield" ([`Rewrite::SacrificeAllFirst`]), of `m`, a move onto the battlefield: the
+/// permanents go before any object of the batch moves, so two that enter at the same time do not
+/// see each other. Nothing is asked (see CR 614.1c).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the permanent enters with (see CR 614.12)"
+)]
+#[cold]
+#[inline(never)]
+pub(crate) fn sacrificing_first<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    m: Move<L>,
+) -> Result<(), Full> {
+    let copied = selected_copy(sink, m.slot);
+    let face = entering_values(s, t, m.slot, m.entry, copied).face(t);
+    let Some((n, filter, ability)) = (0u8..).zip(face.abilities).find_map(|(n, a)| {
+        let r = a.replacement()?;
+        match (r.replaces, r.rewrite) {
+            (Replaced::ThisEnters, Rewrite::SacrificeAllFirst(filter)) => Some((n, filter, a)),
+            _ => None,
+        }
+    }) else {
+        return Ok(());
+    };
+    if layers::lost_entering(s, t, m.slot, m.entry, face, copied)?.contains(AbilityIx::new(n)) {
+        return Ok(());
+    }
+    crate::coverage::hit(ability);
+    let player = super::entering_player(s, m.slot, m.entry.controller);
+    let each = CostPart::Chosen(
+        CostAction::Sacrifice,
+        Chosen {
+            zone: Zone::Battlefield,
+            filter: *filter,
+            other: true,
+            measure: Measure::Count(0),
+        },
+    );
+    let (action, chosen, _) = parts_of(&each);
+    let others = parts::outside_casting(s, t, player, m.slot, action, chosen);
+    if others.is_empty() {
+        return Ok(());
+    }
+    pay(s, t, sink, m.slot, player, &each, others)
+}
+
 /// Applies an "enters only if paid" replacement to `m`, a move onto the battlefield whose
 /// other replacements have applied: its controller pays the cost, or the move becomes one to
 /// its owner's graveyard. A land being played has paid already (`entry.cost_paid`). The questions

@@ -72,6 +72,7 @@ pub(super) const fn held(effect: &Effect) -> Operands<'_> {
                 | Taken::SeparatedBy { .. }
                 | Taken::OpponentSeparatesPiles
                 | Taken::ExiledPiles { .. }
+                | Taken::SearchOneOfTwoPiles { .. }
                 | Taken::ExiledFaceDownPile { .. }
                 | Taken::ChooseAmount(..)
                 | Taken::FaceDown(_) => None,

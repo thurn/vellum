@@ -392,6 +392,8 @@ fn kinds(
             // The engine pays a discard from the hand or a sacrifice, of a number of objects.
             (Replaced::ThisEnters, Rewrite::EntersUnless { cost, .. })
                 if cost.paid_to_enter().is_some() => {}
+            // The engine sacrifices them as the permanent is moved, asking nothing.
+            (Replaced::ThisEnters, Rewrite::SacrificeAllFirst(_)) => {}
             (Replaced::Draw(players, _), rewrite @ (Rewrite::Instead | Rewrite::MayInstead)) => {
                 reads_players(players)?;
                 mask |= draw_kinds(ability, matches!(rewrite, Rewrite::MayInstead))?;

@@ -200,6 +200,13 @@ pub enum Taken {
     OpponentSeparatesPiles,
     /// Two piles of the look's count each, exiled face down, of which `chooser` picks yours.
     ExiledPiles { chooser: &'static Players },
+    /// "[Opponent] looks at the top [n] cards of your library and separates them into two face-down
+    /// piles. Exile one of those piles. Search the other pile for a card, put it into your hand,
+    /// then shuffle the rest of that pile into your library" (Phyrexian Portal). `separator` looks
+    /// and makes the piles, either of which may be empty, and the player whose library it is knows
+    /// only how many cards each has. With fewer than [n] cards in the library the card's condition
+    /// keeps it from happening. The outcome is the card put into the hand.
+    SearchOneOfTwoPiles { separator: &'static Players },
     /// "Exile any number of them in a face-down pile and the rest in a face-up pile. Defending
     /// player chooses one of those piles. Put that pile into your hand": the player who looked
     /// makes the piles, either of which may be empty ([CR 700.3d]), and `chooser` picks one of

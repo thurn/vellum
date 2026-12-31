@@ -179,6 +179,7 @@ impl Count {
             | Rewrite::MayRevealToLibraryTop
             | Rewrite::EffectDiscardToTop
             | Rewrite::EntersUnless { .. }
+            | Rewrite::SacrificeAllFirst(_)
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent

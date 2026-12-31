@@ -79,6 +79,7 @@ pub fn search_library<L: Layout>(
         n,
         &Described::by_x(x),
         Purpose::Search,
+        None,
     )
     .map(|(cards, _)| cards)
 }
@@ -91,6 +92,7 @@ fn library_picks<L: Layout>(
     n: u32,
     described: &Described<L>,
     purpose: Purpose,
+    pile: Option<Bitboard<L::Slot>>,
 ) -> Result<(Bitboard<L::Slot>, bool), Stop> {
     // See CR 101.2: an effect may stop the player from searching. The search is skipped without
     // triggering "searches their library" abilities; subsequent non-search instructions (such as
@@ -103,6 +105,10 @@ fn library_picks<L: Layout>(
     // CR 701.23f: "If searching a zone is replaced with searching a portion of that zone, any
     // other instructions that refer to searching the zone still apply."
     let portion = crate::replacement::library_searched(game, player, owner)?;
+    let portion = match pile {
+        Some(pile) => Some(within(pile, portion)),
+        None => portion,
+    };
     // Different names are a quality, so fewer may be found (see CR 701.23b).
     let any_cards = filter == Filter::Any && purpose != Purpose::SearchDifferentNames;
     let min = if any_cards { n } else { 0 };
@@ -182,6 +188,28 @@ pub(super) fn searched<L: Layout>(
         crate::stack::trigger::player_acted(game.state, game.table, player, Act::SearchOwnLibrary)?;
     }
     Ok(())
+}
+
+/// "Search the other pile for a card": `player` searches `pile`, cards of their own library, for
+/// one card, which they must find where the pile holds any (see CR 701.23d). Returns the card
+/// found, still in the library; nothing where it was exiled as it was found.
+pub(crate) fn search_pile<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    pile: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let (found, exiled) = library_picks(
+        game,
+        resolution,
+        (player, player),
+        Filter::Any,
+        1,
+        &Described::by_x(0),
+        Purpose::Search,
+        Some(pile),
+    )?;
+    Ok(if exiled { Bitboard::EMPTY } else { found })
 }
 
 /// Recompute the eligible cards after each pick when the search restricts the

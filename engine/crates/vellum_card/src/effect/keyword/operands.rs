@@ -174,6 +174,21 @@ impl KeywordEffect {
                 amount: Some(count),
                 ..Operands::NONE
             },
+            KeywordEffect::MillUntil {
+                player,
+                filter,
+                most,
+            } => Operands {
+                players: Some(player),
+                filter: Some(filter),
+                amount: Some(most),
+                ..Operands::NONE
+            },
+            KeywordEffect::RememberPlayer { objects, player } => Operands {
+                players: Some(player),
+                objects: Some(objects),
+                ..Operands::NONE
+            },
             KeywordEffect::RememberSacrificedOnSpell => Operands {
                 objects: Some(&Objects::Sacrificed),
                 ..Operands::NONE

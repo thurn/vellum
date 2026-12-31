@@ -208,6 +208,9 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         Taken::OpponentSeparatesPiles => Value::from("OpponentSeparatesPiles"),
         Taken::FaceDown(1) => Value::from("ExileFaceDown"),
         Taken::FaceDown(n) => serde_json::json!({ "face_down": n }),
+        Taken::SearchOneOfTwoPiles { separator } => {
+            serde_json::json!({ "search_one_of_two_piles": format!("{separator:?}") })
+        }
         Taken::ExiledPiles { chooser } => {
             serde_json::json!({ "exiled_piles": format!("{chooser:?}") })
         }

@@ -1,0 +1,38 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Sheltered Valley
+//! Land
+//!
+//! If this land would enter, instead sacrifice each other permanent named Sheltered Valley you
+//! control, then put this land onto the battlefield.
+//! At the beginning of your upkeep, if you control three or fewer lands, you gain 1 life.
+//! {T}: Add {C}.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::ShelteredValley
+    .abilities(&[
+        Ability::replacing(&Replacement::this_enters(Rewrite::SacrificeAllFirst(
+            &Filter::Named(Card::ShelteredValley),
+        ))),
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+            .only_if(&Condition::Compare(
+                Amount::Count(&permanents(Filter::All(&[
+                    Filter::Types(Types::LAND),
+                    Filter::Whose(&Players::You),
+                    Filter::InZone(Zone::Battlefield),
+                ]))),
+                Comparison::AtMost,
+                Amount::Fixed(3),
+            ))
+            .effect(&gain_life(you(), 1)),
+        Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
+    ])
+    .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[];
+}

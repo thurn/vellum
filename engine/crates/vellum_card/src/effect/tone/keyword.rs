@@ -44,6 +44,10 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
             TargetTone::Harmful,
         ),
         KeywordEffect::NextTime(next) => next_time::tone(next, target),
+        KeywordEffect::MillUntil { player, .. } => tone_if(
+            is_target_recipient(Recipients::Players(player), target),
+            TargetTone::Harmful,
+        ),
         KeywordEffect::ExtraTurn(extra) => next_time::extra_turn(extra.player, target),
         KeywordEffect::CreateAttached { token, to, .. } => {
             if is_target_obj(to, target) {
@@ -76,6 +80,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::RememberSacrificedOnSpell
         | KeywordEffect::NoteNumberOnSpell(_)
         | KeywordEffect::ChooseSector
+        | KeywordEffect::RememberPlayer { .. }
         | KeywordEffect::Incubate { .. }
         | KeywordEffect::Investigate { .. }
         | KeywordEffect::InvestigateTimes { .. }

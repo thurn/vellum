@@ -291,6 +291,52 @@ pub(super) fn instruction_exiled<L: Layout>(
     Ok(Outcome::acted_on(run.state(), taken))
 }
 
+/// "[Separator] looks at the top [look] cards of your library and separates them into two
+/// face-down piles. Exile one of those piles. Search the other pile for a card, put it into your
+/// hand, then shuffle the rest of that pile into your library."
+///
+/// Only the separator learns the cards, and keeps knowing those exiled. The player whose library it
+/// is picks a pile knowing only how many cards each has (see CR 700.3d: either may be empty). The
+/// pile picked is exiled face down (see CR 406.3). The other is searched as a library is, so a card
+/// that stops or narrows a search does so here; the library is shuffled even when that pile is
+/// empty (see CR 701.24c). The outcome is the card put into the hand.
+#[cold]
+#[inline(never)]
+pub(super) fn instruction_search_one_pile<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    look: u32,
+    separator: Players,
+) -> Result<Outcome<L>, Stop> {
+    let mut taken = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let Some(separator) = choices::choose_a_player(run, player, separator)? else {
+            continue;
+        };
+        let looked = super::top(run.state(), player, look);
+        zones::look_at(run.game(), separator, looked);
+        let first = first_pile(run, separator, looked, Purpose::Separate, true)?;
+        let second = looked & !first;
+        let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
+        let prompt = Prompt::new(Purpose::ChoosePile)
+            .count(count)
+            .places(prompt::Place::Exile, prompt::Place::Exile);
+        let (game, resolution) = run.resolving();
+        let (exiled, searched) = if choices::choose_pile(game, resolution, player, first, prompt)? {
+            (first, second)
+        } else {
+            (second, first)
+        };
+        zones::exile_face_down_by(run.game(), player, exiled, Reason::Effect)?;
+        let (game, resolution) = run.resolving();
+        let found = crate::actions::search::search_pile(game, resolution, player, searched)?;
+        zones::move_all_by(game, player, found, Zone::Hand, Reason::Effect)?;
+        taken |= found;
+        crate::actions::shuffle::shuffle(run.game(), player)?;
+    }
+    Ok(Outcome::acted_on(run.state(), taken))
+}
+
 /// "Look at the top [look] cards of your library. Exile any number of them in a face-down pile and
 /// the rest in a face-up pile. [Chooser] chooses one of those piles. Put that pile into your hand."
 ///
@@ -314,7 +360,7 @@ pub(super) fn instruction_exiled_face_down<L: Layout>(
             continue;
         }
         zones::look_at(run.game(), player, looked);
-        let down = first_pile(run, player, looked, Purpose::Separate)?;
+        let down = first_pile(run, player, looked, Purpose::Separate, false)?;
         let up = looked & !down;
         zones::exile_face_down_by(run.game(), player, down, Reason::Effect)?;
         zones::move_all_by(run.game(), player, up, Zone::Exile, Reason::Effect)?;
@@ -362,11 +408,15 @@ fn first_pile<L: Layout>(
     separator: Seat,
     cards: Bitboard<L::Slot>,
     purpose: Purpose,
+    both_face_down: bool,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     crate::interpret::note_guess_or_pile(run)?;
     let (game, resolution) = run.resolving();
     let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
-    let prompt = Prompt::new(purpose).part(Part::First).count(count(cards));
+    let mut prompt = Prompt::new(purpose).part(Part::First).count(count(cards));
+    if both_face_down {
+        prompt = prompt.places(prompt::Place::Exile, prompt::Place::Exile);
+    }
     let mut first = Bitboard::EMPTY;
     while !(cards & !first).is_empty() {
         let left = cards & !first;
@@ -405,7 +455,7 @@ fn split_and_choose<L: Layout>(
     if cards.is_empty() {
         return Ok(None);
     }
-    let first = first_pile(run, separator, cards, separate)?;
+    let first = first_pile(run, separator, cards, separate, false)?;
     let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
     let game = run.game();
     let second = cards & !first;

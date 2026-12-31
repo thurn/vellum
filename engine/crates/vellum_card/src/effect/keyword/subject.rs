@@ -12,6 +12,7 @@ impl KeywordEffect {
             KeywordEffect::Players(effect) => Some(*effect.players()),
             KeywordEffect::Bolster { player, .. }
             | KeywordEffect::Blight { player, .. }
+            | KeywordEffect::MillUntil { player, .. }
             | KeywordEffect::Learn(player)
             | KeywordEffect::ExtraTurn(ExtraTurn { player, .. })
             | KeywordEffect::NextTime(
@@ -46,7 +47,8 @@ impl KeywordEffect {
             | KeywordEffect::ExileAndCollectEvidence { .. }
             | KeywordEffect::RemoveAllBut { .. }
             | KeywordEffect::CopyEachAndOfferCast(_) => Some(Players::You),
-            KeywordEffect::ShuffleIntoTop { .. }
+            KeywordEffect::RememberPlayer { .. }
+            | KeywordEffect::ShuffleIntoTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
