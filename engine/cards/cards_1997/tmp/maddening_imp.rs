@@ -71,6 +71,7 @@ pub mod scenarios {
             .library(P0, &[Card::Island, Card::Island])
             .library(P1, &[Card::Island, Card::Island])
             .actions(&[
+                THEM.passes(),
                 ME.activates(IMP, 0),
                 THEM.casts(BEARS),
                 advance_to(3, TurnStep::Upkeep),
