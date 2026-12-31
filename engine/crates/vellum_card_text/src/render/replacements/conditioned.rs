@@ -3,7 +3,7 @@
 use super::super::Ctx;
 use crate::ability::Ability;
 use crate::continuous::{Replaced, Replacement, Rewrite};
-use crate::effect::{Condition, Objects};
+use crate::effect::{Amount, Condition, Objects};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -63,6 +63,14 @@ impl Ctx {
                     (replaces, rewrite),
                     (Replaced::Damage(_), Rewrite::PreventAll)
                 ) && matches!(condition, Condition::Is(Objects::This, Filter::Attacking))
+                // "As long as you control another creature, prevent all damage".
+                || matches!(
+                    (replaces, rewrite),
+                    (Replaced::Damage(_), Rewrite::PreventAll)
+                ) && matches!(
+                    condition,
+                    Condition::Compare(Amount::Count(&Objects::Other(_)), ..)
+                )
                 || matches!(replaces, Replaced::Damage(_))
                     && ability.designation() == crate::ability::Designation::Revolt
             {

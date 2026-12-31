@@ -11,6 +11,31 @@ class Phrases(unittest.TestCase):
     def assert_same_words(self, oracle: str, rendered: str) -> None:
         self.assertEqual(card_words.spoken(oracle), card_words.spoken(rendered))
 
+    def test_the_other_creature_in_a_block_is_that_creature(self) -> None:
+        self.assert_same_words(
+            "whenever enchanted creature blocks or becomes blocked by a creature , the other"
+            " creature gains first strike until end of turn .",
+            "whenever enchanted creature blocks or becomes blocked by a creature , that creature"
+            " gains first strike until end of turn .",
+        )
+
+    def test_an_effect_that_leaves_one_color_of_damage_alone(self) -> None:
+        self.assert_same_words(
+            "prevent all combat damage that would be dealt this turn . if ~'s additional cost was"
+            " paid , this effect doesn't affect combat damage that would be dealt by red"
+            " creatures .",
+            "prevent all combat damage that would be dealt this turn . if ~'s additional cost was"
+            " paid , prevent all combat damage that would be dealt by all nonred creatures this"
+            " turn instead .",
+        )
+
+    def test_a_count_of_the_destroyed_asks_whether_it_was_destroyed(self) -> None:
+        self.assert_same_words(
+            "destroy ~ unless you pay {3} . if ~ is destroyed this way , it deals 7 damage to you .",
+            "destroy ~ unless you pay {3} . if the number of permanents destroyed this way is at"
+            " least 1 , it deals 7 damage to you .",
+        )
+
     def test_base_power_and_toughness_each_equal(self) -> None:
         self.assert_same_words(
             "it becomes a creature with power and toughness each equal to its mana value .",

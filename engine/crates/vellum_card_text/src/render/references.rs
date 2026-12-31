@@ -259,6 +259,12 @@ impl Ctx {
                 format!("creatures banded with {}", self.objects(named))
             }
             // "The creature cards among the top ten cards of your library".
+            // "Tap all creatures that blocked this creature this turn": of those in a block with
+            // it, the ones that blocked.
+            Objects::Matching(
+                &Objects::BlockedOrWasBlockedByThisTurn(&of),
+                Filter::BlockedThisTurn,
+            ) => format!("all creatures that blocked {} this turn", self.objects(of)),
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);
                 let noun = self.noun(filter, kind).plural(kind);

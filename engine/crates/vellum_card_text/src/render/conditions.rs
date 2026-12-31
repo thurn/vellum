@@ -212,6 +212,15 @@ impl Ctx {
             Condition::Is(objects, Filter::BlockedThisTurn) => {
                 format!("{} blocked this turn", self.objects(objects))
             }
+            // "If this creature blocked or was blocked by a blue creature this turn".
+            Condition::Is(objects, Filter::BlockedOrBlockedByMatchingThisTurn(by)) => {
+                let kind = Kind::Permanent;
+                let by = self.noun(*by, kind).indefinite(kind);
+                format!(
+                    "{} blocked or was blocked by {by} this turn",
+                    self.objects(objects)
+                )
+            }
             Condition::Is(objects, Filter::AttackedOrBlockedSinceYourLastUpkeep) => {
                 format!(
                     "{} attacked or blocked since your last upkeep",

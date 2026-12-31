@@ -8,6 +8,7 @@ use crate::ability::Behavior;
 use crate::continuous::Governed;
 use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
     /// "It deals 10 damage to that permanent or player and the damage can't be prevented."
@@ -87,7 +88,12 @@ impl Ctx {
         if let Filter::OneOf(objects) = source {
             return self.objects(*objects);
         }
-        let kind = if asks_for_creatures(source) {
+        // "By instant and sorcery spells", "by spells that target it".
+        let spells = matches!(source, Filter::All(each)
+            if each.contains(&Filter::InZone(Zone::Stack)));
+        let kind = if spells {
+            Kind::Spell
+        } else if asks_for_creatures(source) {
             Kind::Permanent
         } else {
             Kind::Source

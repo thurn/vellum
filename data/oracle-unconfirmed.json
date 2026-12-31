@@ -4267,5 +4267,35 @@
       "spells from being cast; rather, they cause regeneration shields to not ",
       "be applied.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Rysorian Badger",
+    "scenario": "generated 5: attack with your creatures on the battlefield",
+    "kind": "unproven",
+    "reason": [
+      "With no creature card in the defending player's graveyard, Forge ",
+      "leaves the defending player at 20. Nothing can be exiled, so the ",
+      "Badger should still deal its 2 combat damage; Forge's cause was not ",
+      "read."
+    ],
+    "cr": [
+      "CR 608.2d (https://yawgatog.com/resources/magic-rules/#R6082d): \"If ",
+      "an effect of a spell or ability offers any choices other than choices ",
+      "already made as part of casting the spell, activating the ability, or ",
+      "otherwise putting the spell or ability on the stack, the player ",
+      "announces these while applying the effect. The player can't choose an ",
+      "option that's illegal or impossible, with the exception that having a ",
+      "library with no cards in it doesn't make drawing a card an impossible ",
+      "action (see rule 121.3). If an effect divides or distributes ",
+      "something, such as damage or counters, as a player chooses among any ",
+      "number of untargeted players and/or objects, the player chooses the ",
+      "amount and division such that each chosen player or object receives at ",
+      "least one of whatever is being divided. (Note that if an effect ",
+      "divides or distributes something, such as damage or counters, as a ",
+      "player chooses among some number of target objects and/or players, the ",
+      "amount and division were determined as the spell or ability was put ",
+      "onto the stack rather than at this time; see rule 601.2d.)\""
+    ]
   }
 ]

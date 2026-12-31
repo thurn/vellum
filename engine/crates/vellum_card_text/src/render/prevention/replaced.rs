@@ -12,6 +12,7 @@ use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
 use crate::effect::{Amount, Objects, Players, Recipients};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
     /// The clause of a static prevention of the damage that `matching` matches
@@ -42,6 +43,15 @@ impl Ctx {
             return format!(
                 "prevent all {damage} {sources} would deal to {this} and to creatures banded with {this}"
             );
+        }
+        // "Prevent all damage that would be dealt by instant and sorcery spells" names no
+        // recipient.
+        if matching.to.is_none()
+            && matches!(matching.source, Filter::All(each)
+                if each.contains(&Filter::InZone(Zone::Stack)))
+        {
+            let source = self.damage_sources(matching.source);
+            return format!("prevent all {damage} that would be dealt by {source}");
         }
         let to = match matching.to {
             None => "a permanent or player".to_owned(),
@@ -348,12 +358,7 @@ pub(in crate::render) fn asks_for_creatures(filter: Filter) -> bool {
     let creatures = Filter::Types(Types::CREATURE);
     // "By creatures with first strike": creatures and no other type.
     filter == creatures
-        || matches!(filter, Filter::All(each) if each.contains(&creatures)
-            && each
-                .iter()
-                .filter(|one| matches!(one, Filter::Types(_)))
-                .count()
-                == 1)
+        || matches!(filter, Filter::All(each) if each.contains(&creatures))
 }
 
 /// "Damage", "combat damage" or "noncombat damage", as [`DamageMatch::combat`] says.
