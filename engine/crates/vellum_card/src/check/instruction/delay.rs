@@ -54,28 +54,11 @@ impl Scope<'_> {
                         && (carrying.is_none() || !counts_damage(trigger))
                         // "That player's" step waits for the player it carries, so it needs one.
                         && (player.is_some() || !matches!(trigger.whose, Players::ThatPlayer))
-                        && (trigger.until.is_none()
-                            || (trigger.is_paid_action() && object.is_some())
-                            || ((trigger_checks::watches_carried(trigger)
-                                // About the attack: what is carried is for the effect.
-                                || matches!(
-                                    trigger.event,
-                                    crate::TriggerEvent::PlayerAttacks(_)
-                                ))
-                                && object.is_some()
-                                && trigger_checks::carries_until(trigger))
-                            || (matches!(object, Some(Objects::Those))
-                                && trigger_checks::while_exiled(trigger))
-                            // A number alone, of an ability about whatever does the event.
-                            || (object.is_none()
-                                && player.is_none()
-                                && carrying.is_some()
-                                && matches!(trigger.event, crate::TriggerEvent::Attacks)
-                                && !trigger_checks::watches_carried(trigger)
-                                && trigger_checks::carries_until(trigger))
-                            || (object.is_some()
-                                && matches!(self.ability.kind(), AbilityKind::Activated | AbilityKind::Triggered)
-                                && trigger_checks::while_source(trigger)))
+                        && lasts_with(
+                            trigger,
+                            (*player, *object, *carrying),
+                            matches!(self.ability.kind(), AbilityKind::Activated | AbilityKind::Triggered),
+                        )
                         && !matches!(trigger.event, crate::TriggerEvent::Reflexive)
                 }
                 None => false,
@@ -140,4 +123,35 @@ const fn beside_player(
                 None
             )
         )
+}
+
+/// Whether a delayed ability that carries `player`, `object` and `carrying` may last as long as
+/// `trigger` says. `of_an_ability` says an activated or triggered ability makes it.
+const fn lasts_with(
+    trigger: &crate::Trigger,
+    (player, object, carrying): (Option<Players>, Option<Objects>, Option<Amount>),
+    of_an_ability: bool,
+) -> bool {
+    trigger.until.is_none()
+        || (trigger.is_paid_action() && object.is_some())
+        || ((trigger_checks::watches_carried(trigger)
+            // About the attack: what is carried is for the effect.
+            || matches!(
+                trigger.event,
+                crate::TriggerEvent::PlayerAttacks(_)
+            ))
+            && object.is_some()
+            && trigger_checks::carries_until(trigger))
+        || (matches!(object, Some(Objects::Those))
+            && trigger_checks::while_exiled(trigger))
+        // A number alone, of an ability about whatever does the event.
+        || (object.is_none()
+            && player.is_none()
+            && carrying.is_some()
+            && matches!(trigger.event, crate::TriggerEvent::Attacks)
+            && !trigger_checks::watches_carried(trigger)
+            && trigger_checks::carries_until(trigger))
+        || (object.is_some()
+            && of_an_ability
+            && trigger_checks::while_source(trigger))
 }
