@@ -6,7 +6,7 @@
 //! This creature doesn't untap during your untap step if an opponent controls two or more
 //! creatures.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
