@@ -166,6 +166,22 @@ pub(crate) fn permanent_acted<L: Layout>(
     player_acted_on(s, t, player, act, Some(permanent))
 }
 
+/// Matches `player` putting a sticker of `kind` on `object`, once it is there (see CR 123.3). The
+/// event carries the kind as its amount, which [`vellum_card::Condition::PlacedSticker`] reads. Its
+/// caller tests first that a card of the game listens for acts.
+#[cold]
+#[inline(never)]
+pub(crate) fn sticker_placed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    object: ObjectRef<L>,
+    kind: vellum_card::StickerKind,
+) -> Result<(), Full> {
+    let act = Act::places_sticker(kind);
+    player_acted_with(s, t, player, act, Some(object), L::Count::from(kind as u8))
+}
+
 /// `player` activates a mana ability of `source`, a permanent or a card in a hand or a graveyard ([`Act::ActivatesMana`], see [CR 605.3b]): "An
 /// activated mana ability doesn't go on the stack, so it can't be targeted, countered, or
 /// otherwise responded to." It comes here before the costs are paid, so that a permanent its own
@@ -306,6 +322,13 @@ pub(super) fn acted<L: Layout>(
         }
         // "A loyalty ability of a Chandra planeswalker": the permanent with the ability.
         Act::ActivatesLoyalty if acts.has(act) => {
+            object.is_some_and(|object| subject.matches(object, words))
+        }
+        // The object the sticker was put on, whoever controls it and wherever it is.
+        Act::PlacesNameSticker
+        | Act::PlacesArtSticker
+        | Act::PlacesAbilitySticker
+        | Act::PlacesPowerToughnessSticker => {
             object.is_some_and(|object| subject.matches(object, words))
         }
         // The source of the mana ability, which has paid no cost yet.

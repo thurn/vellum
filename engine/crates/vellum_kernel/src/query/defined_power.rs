@@ -34,14 +34,15 @@ impl<L: Layout> State<L> {
     /// copiable values ([`State::copiable_pt`]), then what its characteristic-defining
     /// abilities define (see [CR 613.4a]): "Layer 7a: Effects from characteristic-defining
     /// abilities that define power and/or toughness are applied." The effects that reach other
-    /// zones change no power, but the object's own static ability may set its base values
-    /// in layer 7b. One test while no card of the game has either kind of ability.
+    /// zones change no power, but the object's own static ability or a sticker on it may set its
+    /// base values in layer 7b. A few tests while the game has none of these.
     ///
     /// [CR 613.4a]: https://yawgatog.com/resources/magic-rules/#R6134a
     #[inline]
     pub(crate) fn pt_elsewhere(&self, t: &GameTable, slot: L::Slot) -> (L::Pt, L::Pt) {
         if t.can_either(Capability::DefinesPt, Capability::KeepsCounters)
             || (t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere())
+            || self.has_sheets()
         {
             self.trace_pt(t, slot, &mut |_, _, _| {})
         } else {
@@ -81,6 +82,10 @@ impl<L: Layout> State<L> {
         if self.lost_abilities_in_graveyard(t, slot) {
             let (p, tough) = self.copiable_pt(t, slot);
             let (mut power, mut toughness) = (L::Pt::from(p), L::Pt::from(tough));
+            if let Some(size) = self.sticker_size_elsewhere(t, slot, values) {
+                (power, toughness) = size;
+                record(vellum_card::Layer::PtSetting, power, toughness);
+            }
             if t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere() {
                 let words = self.words_of(slot);
                 self.apply_reach_pt(
@@ -138,7 +143,8 @@ impl<L: Layout> State<L> {
         let omits_definitions = values.omits_pt_definitions(t);
         let self_static = values.facts(t).has_off_battlefield_static();
         let reaches = t.can(Capability::ReachesElsewhere) && self.reaches_elsewhere();
-        if omits_definitions && !self_static && !reaches {
+        let stickered = self.sticker_size_elsewhere(t, slot, values);
+        if omits_definitions && !self_static && !reaches && stickered.is_none() {
             return (power, toughness);
         }
         let words = self.words_of(slot);
@@ -257,6 +263,11 @@ impl<L: Layout> State<L> {
                     record(vellum_card::Layer::PtSetting, power, toughness);
                 }
             }
+        }
+        // A sticker was put on the object after it got the timestamp of its own abilities.
+        if let Some(size) = stickered {
+            (power, toughness) = size;
+            record(vellum_card::Layer::PtSetting, power, toughness);
         }
         if reaches {
             self.apply_reach_pt(

@@ -550,6 +550,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::HasPhyrexianMana
             | Filter::Goaded
             | Filter::Renowned
+            | Filter::Stickered(_)
             | Filter::Suspected
             | Filter::Prepared
             | Filter::Greatest(..)

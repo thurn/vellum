@@ -434,6 +434,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::ChooseCardInEachGraveyard { .. }
         | ChoiceEffect::ChooseOwnedFrom { .. }
         | ChoiceEffect::ReturnOneOf { .. }
+        | ChoiceEffect::PlaceSticker { .. }
         | ChoiceEffect::CreateCopyOfOne { .. }
         | ChoiceEffect::ExilePiles { .. }
         | ChoiceEffect::MayCopyCardThatLeft { .. }

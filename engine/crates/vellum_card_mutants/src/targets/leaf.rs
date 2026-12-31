@@ -246,6 +246,15 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
                 Filter::WithCounter(Some(other)),
             )]
         }
+        // With a sticker of any kind, or of one kind only.
+        Filter::Stickered(kind) => {
+            let other = if kind.is_some() {
+                None
+            } else {
+                Some(vellum_card::StickerKind::Name)
+            };
+            vec![(format!("stickered {other:?}"), Filter::Stickered(other))]
+        }
         // One counter fewer, and one more.
         Filter::CountersAtLeast(kind, n) => [n.saturating_sub(1), n.saturating_add(1)]
             .into_iter()

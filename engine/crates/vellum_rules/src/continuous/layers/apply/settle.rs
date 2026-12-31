@@ -76,6 +76,7 @@ pub(in crate::continuous::layers) fn settle<L: Layout>(
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::SetBasePower(_)
+        | LayerChange::SetStickerPt(..)
         | LayerChange::SetBaseToughness(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt

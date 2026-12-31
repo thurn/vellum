@@ -125,6 +125,22 @@ pub enum DesignationView {
     /// A public color change on a permanent or spell, or the color chosen for a commander in the
     /// command zone (see [`ObjectView::changed_colors`]).
     ChangedColors { colors: u8 },
+    /// One sticker on an object in any public zone
+    /// ([CR 123.4](https://yawgatog.com/resources/magic-rules/#R1234)), the earliest first: the
+    /// insert number of its sheet and its slot there, from 0. A sheet has three names, three
+    /// pictures, two abilities, and two powers and toughnesses, in that order.
+    Sticker { sheet: u8, slot: u8 },
+}
+
+impl DesignationView {
+    /// What is printed on the sticker, if it is one.
+    pub fn sticker(self) -> Option<vellum_card::StickerFace> {
+        let DesignationView::Sticker { sheet, slot } = self else {
+            return None;
+        };
+        let sheet = vellum_card::SheetId::try_new(sheet)?;
+        (slot < vellum_card::SheetId::SLOTS).then(|| sheet.sticker(slot).face)
+    }
 }
 
 /// The two labels of the piles that creatures are divided into for a combat.

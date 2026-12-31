@@ -49,6 +49,13 @@ pub(super) fn continues_with_then(before: &Effect, after: &Effect) -> bool {
                 }],
                 ..
             }
+        ) | (
+            // "You get {TK}, then you may put a sticker on a nonland permanent you own."
+            Effect::AddPlayerCounters {
+                kind: CounterKind::Ticket,
+                ..
+            },
+            Effect::Choice(vellum_card::ChoiceEffect::PlaceSticker { .. })
         )
     );
     counts_the_token || joined_by_then(before, after)

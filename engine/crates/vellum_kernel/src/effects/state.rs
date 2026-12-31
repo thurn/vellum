@@ -135,6 +135,9 @@ impl<L: Layout> State<L> {
                 | Continuous::CardEscape(..)
                 | Continuous::CastOncePerType(..)
                 | Continuous::EntryChoice(..)
+                | Continuous::Sheet(..)
+                | Continuous::Sticker(..)
+                | Continuous::StickerHeir(..)
                 | Continuous::Lingering(_)
                 | Continuous::ExtraTurn(..) => {}
             }

@@ -22,6 +22,11 @@ pub(super) fn list<L: Layout>(
     list: &mut Option<Applying<L>>,
 ) -> Result<(), Full> {
     let listed = list_resolved(s, list);
+    let listed = if s.has_sheets() {
+        listed.and(list_stickers(s, list))
+    } else {
+        listed
+    };
     let listed = if t.can(Capability::KeywordCounters) {
         listed.and(list_counters(s, t, list))
     } else {
@@ -37,6 +42,33 @@ pub(super) fn list<L: Layout>(
     } else {
         listed
     }
+}
+
+/// Lists the power and toughness stickers on permanents, each with its own timestamp (see
+/// [CR 613.7k](https://yawgatog.com/resources/magic-rules/#R6137k)), which set the values of a
+/// creature in layer 7b (see CR 123.8).
+#[cold]
+#[inline(never)]
+fn list_stickers<L: Layout>(
+    s: &Rederive<'_, L>,
+    list: &mut Option<Applying<L>>,
+) -> Result<(), Full> {
+    for sticker in s.permanents_stickered_sizes() {
+        let Some(position) = s.battlefield_position(sticker.slot) else {
+            continue;
+        };
+        let target = Target::Position(index::<L>(position));
+        let change = LayerChange::SetStickerPt(sticker.power, sticker.toughness);
+        push(
+            list,
+            sticker.timestamp,
+            target,
+            sticker.source,
+            change,
+            None,
+        )?;
+    }
+    Ok(())
 }
 
 /// Lists the continuous effects of resolved spells and abilities that change a permanent

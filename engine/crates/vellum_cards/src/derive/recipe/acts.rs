@@ -248,6 +248,10 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::WinsClash
         | Act::FacesDilemma
         | Act::TapsForTeamwork
+        | Act::PlacesNameSticker
+        | Act::PlacesArtSticker
+        | Act::PlacesAbilitySticker
+        | Act::PlacesPowerToughnessSticker
         | Act::Connives
         | Act::Milled
         // Its scenarios are written by hand.

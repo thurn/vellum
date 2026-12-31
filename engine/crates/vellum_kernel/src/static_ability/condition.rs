@@ -94,6 +94,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::PlacedSticker(_)
         | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::EnteredThisTurn(_)
@@ -301,6 +302,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Token(_)
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::PlacedSticker(_)
         | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::DrewInDrawStep(_)
@@ -603,6 +605,7 @@ pub fn holds<L: Layout>(
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::PlacedSticker(_)
         | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::Is(..)

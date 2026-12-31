@@ -203,6 +203,7 @@ impl Ctx {
             }
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(false),
             Condition::CastAnother(filter) => self.cast_another(filter, false),
+            Condition::PlacedSticker(kind) => super::super::stickers::placed(kind, false),
             Condition::RolledAtLeast(n) => format!("none of those results was {n} or higher"),
             Condition::BentAll(players) => self.done_all_four(players, false),
             Condition::FaceDownPlay(players) => self.face_down_play(players, false),

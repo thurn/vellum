@@ -177,6 +177,7 @@ mod shared_phrases;
 mod shared_subject;
 mod stated_passages;
 mod statics;
+mod stickers;
 mod taken;
 mod their_next_turn;
 mod this_way;

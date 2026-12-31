@@ -614,6 +614,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Suspended
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Greatest(..)

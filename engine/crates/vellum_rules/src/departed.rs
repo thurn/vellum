@@ -190,6 +190,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::Unblocked
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Unpaired

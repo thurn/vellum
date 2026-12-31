@@ -32,6 +32,7 @@ pub mod printed;
 mod relocate;
 pub mod sheets;
 pub mod shortcuts;
+pub mod stickers;
 pub mod store;
 pub mod tokens;
 

@@ -203,6 +203,28 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             });
             add(Kind::EffectPlayers, format!("{other:?}"), changed);
         }
+        // A sticker of any kind for one of one kind, and an art sticker for one of any.
+        ChoiceEffect::PlaceSticker {
+            player,
+            on,
+            spec,
+            then,
+        } => {
+            const ART: vellum_card::StickerSpec =
+                vellum_card::StickerSpec::of(vellum_card::StickerKind::Art);
+            let (said, other) = if spec.kind.is_some() {
+                ("any kind of sticker", &vellum_card::StickerSpec::ANY)
+            } else {
+                ("an art sticker", &ART)
+            };
+            let changed = Effect::Choice(ChoiceEffect::PlaceSticker {
+                player,
+                on,
+                spec: other,
+                then,
+            });
+            add(Kind::EffectObjects, said.to_owned(), changed);
+        }
         // A copy of each of them, with no choice.
         ChoiceEffect::CreateCopyOfOne { among } => {
             let each = vellum_card::effect::build::create_copy(Players::You, among);

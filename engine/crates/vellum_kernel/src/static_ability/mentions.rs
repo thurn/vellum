@@ -130,6 +130,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Suspended
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Greatest(..)
@@ -311,6 +312,7 @@ pub(super) fn mentions_attacking(filter: Filter) -> bool {
         | Filter::Suspended
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Greatest(..)
@@ -534,6 +536,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Foretold
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Greatest(..)

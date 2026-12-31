@@ -139,6 +139,8 @@ pub(super) fn combined<L: Layout>(
         Filter::HasWarp => s.has_warp(t, slot),
         Filter::HasForetell => s.has_foretell(t, slot),
         Filter::Renowned => s.marks(slot).contains(crate::memos::ObjectMarks::RENOWNED),
+        // See CR 123.5: an object keeps its stickers in any public zone.
+        Filter::Stickered(kind) => s.is_stickered(slot, kind),
         // See CR 701.60b: "Only permanents can have the suspected designation." The mark
         // ends with its permanent, so a card elsewhere has none.
         Filter::Suspected => s.marks(slot).contains(crate::memos::ObjectMarks::SUSPECTED),

@@ -26,6 +26,25 @@ pub(super) fn lock(slot: ObjectId, door: DoorSide, room: Arg) -> (Msg, Candidate
     (label, Candidate::Lock { slot, door })
 }
 
+/// What one of the instructions of "[do this] or [do that]" is called, by its place: the face a card
+/// may return with, a direction, or the instruction's own words.
+fn instruction_label<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u8) -> Option<Msg> {
+    if returned_either_face(t, obs).is_some() {
+        return Some(match place {
+            0 => Msg::prompt_candidate_return_face_up(),
+            _ => Msg::prompt_candidate_return_face_down(),
+        });
+    }
+    if let Some(left) = direction(t, obs, place) {
+        return Some(if left {
+            Msg::prompt_candidate_left()
+        } else {
+            Msg::prompt_candidate_right()
+        });
+    }
+    instruction(t, obs, place).map(Msg::literal)
+}
+
 /// What an option is called that only the whole decision `d` can name: a door of a Room, or
 /// one of the instructions of "[do this] or [do that]".
 pub(crate) fn choice_label<L: Layout>(
@@ -107,6 +126,10 @@ pub(crate) fn choice_label<L: Layout>(
                 None => Msg::prompt_candidate_previous_object(number),
             })
         }
+        Opt::Number(option) if d.prompt.purpose == Purpose::ChooseSticker => {
+            let option = vellum_engine::UnsignedNumber::to_u8_saturating(option);
+            crate::prompt::wording::sticker_option(option, obs.shown().sheets(d.player))
+        }
         // Declining an optional instruction or an additional vote.
         Opt::Number(_)
             if matches!(
@@ -120,21 +143,11 @@ pub(crate) fn choice_label<L: Layout>(
             Some(Msg::prompt_decline())
         }
         Opt::Number(place) if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {
-            let place = vellum_engine::UnsignedNumber::to_u8_saturating(place);
-            if returned_either_face(t, obs).is_some() {
-                return Some(match place {
-                    0 => Msg::prompt_candidate_return_face_up(),
-                    _ => Msg::prompt_candidate_return_face_down(),
-                });
-            }
-            if let Some(left) = direction(t, obs, place) {
-                return Some(if left {
-                    Msg::prompt_candidate_left()
-                } else {
-                    Msg::prompt_candidate_right()
-                });
-            }
-            instruction(t, obs, place).map(Msg::literal)
+            instruction_label(
+                t,
+                obs,
+                vellum_engine::UnsignedNumber::to_u8_saturating(place),
+            )
         }
         _ => None,
     }

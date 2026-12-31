@@ -253,6 +253,7 @@ impl Evaluate for Filter {
             Filter::CameUnderControlThisTurn => s.came_under_control_this_turn(slot),
             Filter::WithCounter(Some(kind)) => !s.counters_of(slot, kind).is_zero(),
             Filter::WithCounter(None) => s.counters(slot).any(),
+            Filter::Stickered(kind) => s.is_stickered(slot, kind),
             Filter::Token => o.is_token_permanent(),
             // See CR 903.3d: "If an effect refers to a commander in a specific zone, it refers
             // to a card in that zone that is a commander." The candidates are the zone's already.

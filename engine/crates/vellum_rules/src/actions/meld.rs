@@ -108,6 +108,7 @@ pub(crate) fn instruction<L: Layout>(
     let Some(melded) = meldable(s, game.table, source, other) else {
         return Ok(Outcome::NOTHING);
     };
+    let stickers_first = s.melds_older_stickers(other, source);
     game.sink.copies.push(EnteringCopy {
         copier: source,
         original_face: vellum_card::FaceIx::FRONT,
@@ -159,7 +160,8 @@ pub(crate) fn instruction<L: Layout>(
     let Some(permanent) = game.state.permanent_at(source) else {
         return Ok(Outcome::NOTHING);
     };
-    game.state.meld_under(game.sink, permanent, other)?;
+    game.state
+        .meld_under(game.sink, permanent, other, stickers_first)?;
     layers::refresh(game.state, game.table, game.sink)?;
     if let Some(arriving) = &arriving {
         let (game, resolution) = run.resolving();

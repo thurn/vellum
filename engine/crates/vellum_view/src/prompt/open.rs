@@ -245,6 +245,7 @@ fn show_answers<L: Layout>(
         | Purpose::Vote
         | Purpose::AdjustDie
         | Purpose::DieDirection
+        | Purpose::ChooseSticker
         | Purpose::Sector => show_choices(view, t, obs, d),
         Purpose::IgnoreDie => {
             show_choices(view, t, obs, d);

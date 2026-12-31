@@ -8,6 +8,7 @@ mod families;
 mod relocate;
 mod sheets;
 mod shortcuts;
+mod stickers;
 
 use crate::complete::Group;
 use crate::files::{card_files, set_crates};

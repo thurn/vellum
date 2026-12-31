@@ -526,6 +526,7 @@ mod standing_reads;
 pub mod standing_rules;
 pub mod statics_reads;
 pub mod station;
+mod stickers;
 mod successive_types;
 pub mod summons;
 mod survival_instructions;

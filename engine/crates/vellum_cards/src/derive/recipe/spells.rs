@@ -165,7 +165,12 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         Act::FacesDilemma => ("face a dilemma", names::MOUNTAIN, 3, names::GOBLIN_SURPRISE),
         // A die roll that every engine replays, unlike which cards are discarded at random.
         Act::Randomizes => ("roll a die", names::ISLAND, 4, names::CONTACT_OTHER_PLANE),
-        Act::Crews
+        // The rules library gives a player a sheet, which no spell does.
+        Act::PlacesNameSticker
+        | Act::PlacesArtSticker
+        | Act::PlacesAbilitySticker
+        | Act::PlacesPowerToughnessSticker
+        | Act::Crews
         | Act::Saddles
         | Act::Enlists
         | Act::Champions

@@ -638,6 +638,7 @@ mod static_abilities;
 mod statics_elsewhere;
 mod station;
 mod stax;
+mod stickers;
 mod strive;
 mod stun_targets;
 mod subgames;

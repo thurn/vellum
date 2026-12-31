@@ -59,6 +59,18 @@ pub(super) const fn held(choice: &ChoiceEffect) -> Operands<'_> {
             Operands::of_objects(among).filter(Some(filter))
         }
         ChoiceEffect::PayItsReducedManaCostOrSacrifice { of, .. } => Operands::of_objects(of),
+        ChoiceEffect::PlaceSticker {
+            player, on, spec, ..
+        } => {
+            let held = Operands {
+                objects: Some(on),
+                ..Operands::of_players(player)
+            };
+            match spec.free_up_to {
+                Some(cap) => held.amount(cap),
+                None => held,
+            }
+        }
         ChoiceEffect::EachTakesFromRight { filter } => Operands::NONE.filter(Some(filter)),
         ChoiceEffect::ChooseParty(players) => {
             Operands::of_players(players).filter(Some(&Filter::PARTY_MEMBER))

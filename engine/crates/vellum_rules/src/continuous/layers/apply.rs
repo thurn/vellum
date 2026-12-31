@@ -262,6 +262,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::SetBasePower(_)
+        | LayerChange::SetStickerPt(..)
         | LayerChange::SetBaseToughness(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
@@ -590,6 +591,15 @@ fn modify<L: Layout>(
         LayerChange::DefinedPt(power, toughness) | LayerChange::SetBasePt(power, toughness) => {
             d.power = power;
             d.toughness = toughness;
+        }
+        // See CR 123.8: "A power and toughness sticker on a creature ... sets that object's power and
+        // toughness to the values printed on that sticker". One on a permanent that is no creature
+        // waits until it is.
+        LayerChange::SetStickerPt(power, toughness) => {
+            if d.types.contains(vellum_card::Types::CREATURE) {
+                d.power = power;
+                d.toughness = toughness;
+            }
         }
         LayerChange::ModifyPt(p, t) => {
             use vellum_kernel::Number as _;

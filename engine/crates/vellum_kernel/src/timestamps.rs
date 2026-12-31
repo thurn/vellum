@@ -47,6 +47,10 @@ impl<L: Layout> State<L> {
     /// [CR 613.7m]: https://yawgatog.com/resources/magic-rules/#R6137m
     pub fn order_timestamps(&mut self, order: &[L::Slot]) {
         debug_assert!(order.len() <= 128, "a batch moves at most 128 objects");
+        self.flags.derived_dirty = true;
+        if self.order_with_stickers(order) {
+            return;
+        }
         let mut timestamps = [0u16; 128];
         let timestamps = &mut timestamps[..order.len()];
         for (timestamp, &slot) in timestamps.iter_mut().zip(order) {
@@ -57,7 +61,6 @@ impl<L: Layout> State<L> {
         for (&timestamp, &slot) in timestamps.iter().zip(order) {
             self.object_mut(slot).timestamp = timestamp;
         }
-        self.flags.derived_dirty = true;
     }
 
     /// Numbers the live timestamps 0, 1, 2 and on in the order they were given: those of

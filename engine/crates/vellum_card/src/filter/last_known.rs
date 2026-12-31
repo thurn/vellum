@@ -159,6 +159,7 @@ impl Filter {
             | Filter::OwnedByController
             | Filter::Goaded
             | Filter::Renowned
+            | Filter::Stickered(_)
             | Filter::Suspected
             | Filter::Prepared
             | Filter::RingBearer(_)

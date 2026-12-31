@@ -70,6 +70,11 @@ fn check_with<L: Layout>(
     if losses::check_losses(s, t, sink)? {
         return Ok(true);
     }
+    // See CR 123.5c: a choice that no question could ask as the cards moved, as under a cost's.
+    if s.sticker_split().is_some() && matches!(s.pending(), Pending::None) {
+        crate::zones::piles::open(s, Bitboard::EMPTY);
+        return Ok(true);
+    }
     layers::refresh(s, t, sink)?;
     let before = if t.can(Capability::BeforeStateActions) {
         before_state_actions(s, t, sink)?

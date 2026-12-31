@@ -134,6 +134,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::HasPhyrexianMana
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Greatest(..)

@@ -570,6 +570,12 @@ fn player_source(text: &mut String, p: Seat, player: &crate::PlayerSetup, format
         );
     }
     draft_notes_source(text, p, player.draft_notes);
+    if !player.supplement.sheets.is_empty() {
+        let sheets: Vec<String> = (player.supplement.sheets.iter())
+            .map(|sheet| format!("SheetId::new({})", sheet.number()))
+            .collect();
+        let _ = writeln!(text, "    .sticker_sheets(P{p}, &[{}])", sheets.join(", "));
+    }
     if player.commander_casts > 0 {
         let _ = writeln!(
             text,

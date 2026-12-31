@@ -31,9 +31,12 @@ impl Ctx {
     }
 }
 
-/// Counter symbols for a payment, or the amount and kind for an unnamed symbol. A payment of no
+/// Counter symbols for a payment, or the amount and kind for a counter with no symbol. A payment of no
 /// energy is "0 {E}", since no symbol would say what is paid.
 pub fn counter_payment(kind: CounterKind, count: u8) -> String {
+    if kind == CounterKind::Ticket && count > 0 {
+        return "{TK}".repeat(usize::from(count));
+    }
     if kind != CounterKind::Energy {
         let name = kind.name();
         return counted(

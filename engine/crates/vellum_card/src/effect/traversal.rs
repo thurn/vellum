@@ -25,9 +25,10 @@ impl Effect {
                 super::ChoiceEffect::CollectOptions { effects, .. }
                 | super::ChoiceEffect::Joint(super::JointChoice::DistinctPlayers(effects)),
             ) => Branches::Sequence(effects),
-            Effect::Choice(super::ChoiceEffect::RollGroup(super::GroupRoll { then, .. })) => {
-                Branches::Sequence(then)
-            }
+            Effect::Choice(
+                super::ChoiceEffect::RollGroup(super::GroupRoll { then, .. })
+                | super::ChoiceEffect::PlaceSticker { then, .. },
+            ) => Branches::Sequence(then),
             Effect::Choice(super::ChoiceEffect::ResultTable(results)) => {
                 Branches::Table(&[], results)
             }

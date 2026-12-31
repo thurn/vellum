@@ -60,7 +60,7 @@ pub(super) struct Line {
 }
 
 /// How many statuses a permanent can wear as a label in the copy label's style.
-const STATUSES: usize = 9;
+const STATUSES: usize = 10;
 
 /// Whether `object` has each of those statuses, and the word its label says.
 fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
@@ -86,6 +86,11 @@ fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
         (
             designated(DesignationView::Commander),
             Msg::hud_control_commander,
+        ),
+        (
+            (object.designations.iter())
+                .any(|designation| matches!(designation, DesignationView::Sticker { .. })),
+            Msg::hud_control_stickered,
         ),
     ]
 }

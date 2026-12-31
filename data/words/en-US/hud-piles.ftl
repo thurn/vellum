@@ -60,6 +60,9 @@ hud-control-sector-alpha = Alpha
 hud-control-sector-beta = Beta
 hud-control-sector-gamma = Gamma
 
+# Composed: the label of an object with a sticker on it, in the same style. Arena has no stickers.
+hud-control-stickered = Stickered
+
 # Composed: the label a creature wears at the foot of its card for the pile it is in, and an
 # attacker for the pile that can block it, in the style of "Copy". The words of the Oracle text.
 # Dividing creatures so is not in the recordings.

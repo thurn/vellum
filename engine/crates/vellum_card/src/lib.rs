@@ -157,7 +157,7 @@ pub use shortcut::{
 };
 pub use supplement::{
     AttractionCard, AttractionPrint, Lights, SheetEntry, SheetId, StickerDef, StickerFace,
-    Supplement,
+    StickerId, StickerKind, StickerSpec, Supplement,
 };
 pub use target::{
     Abilities, CarriedChoice, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec,
@@ -264,4 +264,5 @@ pub mod prelude {
         card, card_with_shape, mana,
     };
     pub use crate::{CombatEffect, DesignationEffect, FaceDownEffect, NextSpellEffect};
+    pub use crate::{SheetId, StickerKind, StickerSpec};
 }

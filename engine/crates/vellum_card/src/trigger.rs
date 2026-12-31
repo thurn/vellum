@@ -25,6 +25,7 @@ mod mana;
 mod named;
 mod permanent_state;
 mod room;
+mod stickers;
 mod subject;
 mod watched;
 

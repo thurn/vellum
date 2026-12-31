@@ -83,6 +83,7 @@ impl Scope<'_> {
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
+            | Condition::PlacedSticker(_)
             | Condition::RolledAtLeast(_)
             | Condition::SpentMana(_)
             | Condition::ItIs(_)

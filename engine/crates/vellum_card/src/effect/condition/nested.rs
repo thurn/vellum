@@ -150,6 +150,7 @@ impl Condition {
                 | Condition::ShareColor(_)
                 | Condition::SameColors(_)
                 | Condition::FirstCastThisTurn { .. }
+                | Condition::PlacedSticker(_)
                 | Condition::RolledAtLeast(_) => false,
             }
     }

@@ -51,6 +51,9 @@ impl Ctx {
                 | CounterChoice::SubstituteEachKind { .. },
             )) => self.later_choice(c),
             ChoiceEffect::Joint(joint) => self.joint(joint),
+            ChoiceEffect::PlaceSticker { on, spec, then, .. } => {
+                self.place_sticker(*on, spec, then)
+            }
             c @ (ChoiceEffect::KeepAmountSacrificeRest { .. }
             | ChoiceEffect::KeepInHandDiscardRest { .. }
             | ChoiceEffect::ChooseParty(_)

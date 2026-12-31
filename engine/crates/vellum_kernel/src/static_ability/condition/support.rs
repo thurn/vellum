@@ -76,6 +76,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::PlacedSticker(_)
         | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::Is(..)
