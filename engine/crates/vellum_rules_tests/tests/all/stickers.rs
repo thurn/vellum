@@ -6,14 +6,21 @@
 
 use vellum_card::prelude::*;
 use vellum_card::{ObjectAbility, StickerFace, StickerId, Subject};
+use vellum_card::definition::{Shape, card_with_shape};
+use vellum_card::effect::build::meld;
+use vellum_card::FaceIx;
 use vellum_kernel::format::Format;
 
 use super::LAND;
 use super::cast::Game;
 use crate::facade::ids::{Seat, Slot, SlotId as _};
+use crate::facade::state::ZoneKey;
 use crate::facade::replacement::event::Sink;
 use crate::facade::zone::Place;
-use crate::facade::{CardTable, DecisionKind, Decklist, GameTable, Opt, Profile, State};
+use crate::facade::{
+    CardTable, Choice, DecisionKind, Decklist, GameTable, Large, Layout, Opt, Profile, Replay,
+    Scratch, State, Step, TurnStep, apply, concede, next,
+};
 
 const CREATURE_YOU_CONTROL: Filter =
     Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]);
@@ -163,7 +170,53 @@ static OGRE: CardDef = card(
     }],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &DEVICE, &LISTENER, &RETURNS, &BEAR, &OGRE]);
+/// One card of a meld pair, with "{0}: Exile this creature and a creature that is its partner,
+/// then meld them."
+static LEFT: CardDef = card_with_shape(
+    "Test Left Half",
+    Shape::Meld {
+        with: "Test Right Half",
+        into: "Test Whole",
+    },
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        abilities: &[Ability::activated(Cost::NONE).effect(&meld(Filter::Types(Types::CREATURE)))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static RIGHT: CardDef = card_with_shape(
+    "Test Right Half",
+    Shape::Meld {
+        with: "Test Left Half",
+        into: "Test Whole",
+    },
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static WHOLE: CardDef = card_with_shape(
+    "Test Whole",
+    Shape::Melded,
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(6),
+        toughness: Some(6),
+        ..Face::EMPTY
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &DEVICE, &LISTENER, &RETURNS, &BEAR, &OGRE, &LEFT, &RIGHT, &WHOLE,
+]);
 const DECK: &Decklist = &[
     (40, "Test Land"),
     (1, "Test Device"),
@@ -171,6 +224,8 @@ const DECK: &Decklist = &[
     (2, "Test Returning Instant"),
     (8, "Test Bear"),
     (8, "Test Ogre"),
+    (1, "Test Left Half"),
+    (1, "Test Right Half"),
 ];
 
 /// Its names are Eldrazi, Guacamole and Tightrope, and its powers and toughnesses 1/4 for two
@@ -620,6 +675,104 @@ fn a_merged_permanent_that_goes_to_a_hand_keeps_no_sticker() {
     activate(&mut g, device, BOUNCE, Some(bear));
     assert_eq!(g.current().kind, DecisionKind::Priority);
     assert_eq!((on(&g, bear), on(&g, ogre)), (vec![], vec![]));
+}
+
+/// CR 123.5a: the stickers of two melded cards are all on the melded permanent, and "maintain
+/// their relative timestamp order", so the newer power and toughness sticker gives its size.
+#[test]
+fn melded_cards_keep_the_order_of_their_stickers() {
+    for partners_is_older in [true, false] {
+        let (mut g, device) = game(1, 5);
+        let left = g.give(g.me, LEFT.name, Zone::Battlefield);
+        let right = g.give(g.me, RIGHT.name, Zone::Battlefield);
+        let (older, newer) = if partners_is_older {
+            (right, left)
+        } else {
+            (left, right)
+        };
+        place(&mut g, device, older, first(SMALL));
+        place(&mut g, device, newer, first(LARGE));
+
+        activate(&mut g, left, 0, None);
+        while g.current().kind != DecisionKind::Priority {
+            g.pick_object(left);
+        }
+
+        assert_eq!(g.s.object(right).zone(), Zone::Merged);
+        assert_eq!(on(&g, left), [first(SMALL), first(LARGE)]);
+        assert_eq!(size(&mut g, left), (5, 3));
+        g.s.check_invariants(&g.t).unwrap();
+    }
+}
+
+/// CR 800.4a: a player who leaves while another player is being asked which card keeps the
+/// stickers takes nothing of that question with them, so it is still asked, and only once.
+#[test]
+fn a_player_leaving_does_not_repeat_the_question_of_which_card_keeps_the_stickers() {
+    let (owner, leaver) = (Seat::P1, Seat::P2);
+    let mut t = GameTable::for_seats(
+        Format::CONSTRUCTED,
+        &CARDS,
+        &[DECK; 3],
+        &[&[], &[], &[]],
+    )
+    .unwrap();
+    t.register_sheets(owner, &[SHEET]);
+    let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
+    s.board().begin_at(1, Seat::P0, TurnStep::PrecombatMain);
+    s.give_sheet(owner, SHEET).unwrap();
+    let put = |s: &mut State<Large>, name: &str, to: Zone| {
+        let cards = s.zone(ZoneKey::Of(owner, Zone::Library))
+            | s.zone(ZoneKey::Of(owner, Zone::Hand));
+        let slot = (crate::fixture_slots(cards))
+            .find(|&slot| s.definition_name(&t, slot) == name)
+            .expect("a card of that name");
+        s.move_object(&mut Sink::off(), slot, to, Place::Top).unwrap();
+        slot
+    };
+    let bear = put(&mut s, BEAR.name, Zone::Battlefield);
+    let ogre = put(&mut s, OGRE.name, Zone::Stack);
+    let spell = s.spell(s.object_ref(ogre)).unwrap();
+    let permanent = s.permanent_at(bear).unwrap();
+    (s.merge(&mut Sink::off(), spell, FaceIx::FRONT, permanent, true)).unwrap();
+    let stickered = s.object_ref(bear);
+    s.put_sticker(
+        <Large as Layout>::Card::FIRST,
+        stickered,
+        first(ART),
+        0,
+    )
+    .unwrap();
+    s.move_object(&mut Sink::off(), bear, Zone::Graveyard, Place::Top)
+        .unwrap();
+
+    let mut x = Scratch::recording();
+    let mut decide = |s: &mut State<Large>, x: &mut Scratch<Large>| match next(s, &t, x, &mut Replay)
+    {
+        Step::Decide(d) => d,
+        Step::Over(o) => panic!("the game ended: {o:?}"),
+    };
+    let asked = decide(&mut s, &mut x);
+    assert_eq!(
+        (asked.player, asked.prompt.purpose),
+        (owner, Purpose::KeepStickers)
+    );
+    concede(&mut s, &t, &mut x, leaver);
+    let mut d = decide(&mut s, &mut x);
+    assert_eq!(
+        (d.player, d.prompt.purpose),
+        (owner, Purpose::KeepStickers)
+    );
+    let mut answered = 0;
+    while d.kind != DecisionKind::Priority {
+        answered += 1;
+        assert!(answered <= 2, "the piles are never settled: {d:?}");
+        assert_eq!(d.prompt.purpose == Purpose::KeepStickers, answered == 1);
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+        d = decide(&mut s, &mut x);
+    }
+    assert_eq!(s.sticker_split(), None);
+    s.check_invariants(&t).unwrap();
 }
 
 fn place_on_merged(g: &mut Game, device: Slot, bear: Slot, ogre: Slot) {

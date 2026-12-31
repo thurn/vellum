@@ -353,15 +353,17 @@ impl<L: Layout> State<L> {
     }
 
     /// Ends what the stores hold about the object in `slot`, which moves to `to`, but for its
-    /// stickers where they go along: with an object in a public zone, and with one of the cards of a
-    /// merged token that ceases to exist, `parted` (see CR 123.5). Whether any do.
+    /// stickers where they go along: with an object in a public zone, and, `parted`, with one of
+    /// the cards of a merged permanent that goes to a public zone though its own card does not,
+    /// which is a token that ceases to exist or a card in a hidden zone (see CR 123.5). Whether any
+    /// do.
     pub(crate) fn forget_but_stickers(
         &mut self,
         slot: L::Slot,
         to: Zone,
         parted: bool,
     ) -> Result<bool, Full> {
-        let kept = to.is_public() || to == Zone::Nowhere && parted;
+        let kept = to.is_public() || parted;
         let lifted = self.has_sheets() && self.lift_stickers(slot, kept);
         self.forget_moved_object(slot, to)?;
         Ok(lifted)
@@ -460,8 +462,8 @@ impl<L: Layout> State<L> {
 
     /// Says where the stickers of the merged or melded permanent whose own card is in `slot` are
     /// until its owner chooses, once its `others` have moved after it: they stay on its own card, or
-    /// are on the first of the others if that was a token, which has ceased to exist. Nothing unless
-    /// stickers `lifted` from it.
+    /// are on the first of the others in a public zone if its own card is in none. Only cards in
+    /// a public zone may keep them. Nothing unless stickers `lifted` from it.
     ///
     /// # Errors
     ///
@@ -477,14 +479,15 @@ impl<L: Layout> State<L> {
         if !lifted {
             return Ok(());
         }
-        let holder = if self.object(slot).zone() == Zone::Nowhere {
-            let Some(&first) = others.first() else {
+        let holder = if self.object(slot).zone().is_public() {
+            slot
+        } else {
+            let public = |&&card: &&L::Slot| self.object(card).zone().is_public();
+            let Some(&first) = others.iter().find(public) else {
                 return Ok(());
             };
             self.land_stickers(first);
             first
-        } else {
-            slot
         };
         self.note_sticker_heirs(holder, others)
     }
@@ -502,7 +505,7 @@ impl<L: Layout> State<L> {
     fn note_sticker_heirs(&mut self, holder: L::Slot, others: &[L::Slot]) -> Result<(), Full> {
         let from = self.object_ref(holder);
         for &other in others {
-            if other != holder {
+            if other != holder && self.object(other).zone().is_public() {
                 let heir = Continuous::StickerHeir(self.object_ref(other), from);
                 self.start_effect(L::Card::FIRST, heir, Duration::Indefinite)?;
             }

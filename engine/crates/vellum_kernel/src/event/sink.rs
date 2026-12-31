@@ -311,6 +311,10 @@ pub struct Sink<L: Layout = Small> {
     /// library: the permanent's other cards go there and its commander cards to the command
     /// zone. Kept as `chosen` is, from the choice until the batch has moved.
     pub parted: L::Queue<(L::Slot, Zone), 2>,
+    /// The commander cards under the merged permanents of [`Sink::parted`] that the batch moves
+    /// straight to the command zone, whatever zone the permanent goes to, so that they can keep
+    /// its stickers (see CR 123.5c). Set as the batch is about to move and emptied once it has.
+    pub command_bound: Bitboard<L::Slot>,
     /// The tokens of the batch under way that a replacement effect added to those an effect
     /// creates (`vellum_card`'s `Rewrite::PlusToken`): they enter as the others do, tapped,
     /// attacking or with counters, but have none of what is each other token's own. Empty but
@@ -465,6 +469,7 @@ impl<L: Layout> Sink<L> {
             reflected_parts: Vec::new(),
             looked: None,
             parted: Default::default(),
+            command_bound: Bitboard::EMPTY,
             added: Bitboard::EMPTY,
             left_behind: Bitboard::EMPTY,
             exiling_face_down: false,
