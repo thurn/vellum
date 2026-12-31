@@ -612,7 +612,7 @@ impl<L: Layout> State<L> {
             | Pending::DeclareAttackers { .. }
             | Pending::DeclareBlockers { .. }
             | Pending::AgreeToBlock { .. }
-            | Pending::AgreeToAttack
+            | Pending::AgreeToAttack { .. }
             | Pending::TurningFaceUp { .. }
             | Pending::OrderEntered { .. }
             | Pending::EnterChoosing { .. }
@@ -643,7 +643,7 @@ impl<L: Layout> State<L> {
             Pending::ColorForLife(paying) => paying.attacking().map_or(Ok(()), |cost| {
                 fits_number::<M::Mana>("attack payment mana", cost.generic.to_i64())
             }),
-            Pending::PayingToAttack { remaining } => {
+            Pending::PayingToAttack { remaining, .. } => {
                 fits_number::<M::Mana>("attack payment mana", remaining.generic.to_i64())
             }
             Pending::PayingToBlock { remaining, .. } => {

@@ -31,8 +31,8 @@ pub(crate) fn prune<L: Layout>(
     // A permanent keeps no record of who controlled it as it was declared. An attacker's
     // controller was the attacking player. A blocker's, and an attacked planeswalker's, was a
     // defending player, of which a two-player game has one: with more, a change from one
-    // defending player to another is a change this does not see.
-    let attacking = s.turn().active();
+    // defending player to another is a change this does not see, and so is one between teammates who
+    // share their turns.
     let defending = s.defending_players();
     let mut index = 0;
     while let Some(&slot) = s.battlefield().get(index) {
@@ -44,7 +44,7 @@ pub(crate) fn prune<L: Layout>(
         };
         let changed = |controller: Seat| {
             if attacker {
-                controller != attacking
+                !s.is_active(controller)
             } else {
                 !defending.contains(controller)
             }

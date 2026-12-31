@@ -7,6 +7,7 @@ use super::must_attack_count;
 use super::solitary::may_join;
 use crate::bitboard::Bitboard;
 use crate::combat::crowded::room_at;
+use crate::combat::shared_attack::may_declare;
 use crate::combat::unattackable::declared_targets;
 use crate::combat::{attack_cost, eligible_attackers};
 use crate::continuous::combat_rules::{attack_prices, attacks_for_free};
@@ -56,7 +57,7 @@ pub(in crate::combat) fn leaves_a_requirement<L: Layout>(
     let mut more = 0;
     let alone = Bitboard::single(chosen);
     for other in eligible_attackers::<L, false>(s, t)
-        .filter(|&slot| slot != chosen && may_join(s, t, alone, slot))
+        .filter(|&slot| slot != chosen && may_declare(s, slot) && may_join(s, t, alone, slot))
     {
         more += usize::from(must_attack_count(s, t, other)? > own);
     }

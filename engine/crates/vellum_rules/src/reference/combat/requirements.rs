@@ -220,6 +220,10 @@ pub(super) fn partners_among<L: Layout>(
 /// How many requirements the creature in `slot` has to attack that ask nothing until some creature
 /// attacks: those of every creature its controller has, and its own.
 pub(super) fn once_any_attacks<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
+    if s.shares_turns() {
+        // A teammate's attack asks nothing of them, so [`together`] has these.
+        return 0;
+    }
     all_attack_if_any_does(s, t)
         + creature_requirements(s, t, slot, RuleKind::AttacksIfOthersAttack)
 }
@@ -250,11 +254,22 @@ pub(super) fn of_controllers_effects<L: Layout>(
     count
 }
 
+/// A requirement of some creatures that counts once one of others, or of themselves, attacks.
+pub(super) struct Together<L: Layout> {
+    pub(super) creatures: Vec<L::Slot>,
+    pub(super) causes: Vec<L::Slot>,
+}
+
 /// For each ability that has some creatures all attack if one of them does, which of the active
-/// player's creatures those are.
-pub(super) fn together<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<Vec<L::Slot>> {
-    let active = s.turn().active();
+/// player's creatures those are. Where teams share their turns, also each requirement that only one
+/// player's creatures set off for that player's creatures.
+pub(super) fn together<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<Together<L>> {
     let mut together = Vec::new();
+    if s.shares_turns() {
+        for player in s.active_players().in_seat_order() {
+            of_each_player(s, t, player, &mut together);
+        }
+    }
     for &maker in s.battlefield() {
         for (index, ability) in s.abilities(t, maker) {
             let Some(rule) = ability.rule() else {
@@ -267,18 +282,55 @@ pub(super) fn together<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<Vec<L::Slo
                 && crate::interpret::static_condition_holds(s, t, maker, index, ability)
             {
                 let (you, words) = (s.controller(maker), s.words_of(maker));
-                let creatures = (s.battlefield().iter().copied())
+                let creatures: Vec<L::Slot> = (s.battlefield().iter().copied())
                     .filter(|&slot| {
-                        s.controller(slot) == active
+                        s.is_active(s.controller(slot))
                             && s.derived(slot).types.contains(Types::CREATURE)
                             && filter.matches(s, t, slot, you, &words)
                     })
                     .collect();
-                together.push(creatures);
+                if !creatures.is_empty() {
+                    together.push(Together {
+                        causes: creatures.clone(),
+                        creatures,
+                    });
+                }
             }
         }
     }
     together
+}
+
+/// Adds to `together` what an attack of one creature of `player` asks of that player's creatures: that
+/// all of them attack, by an opponent's ability or its own, or that one that says so does.
+fn of_each_player<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    together: &mut Vec<Together<L>>,
+) {
+    let theirs: Vec<L::Slot> = (s.battlefield().iter().copied())
+        .filter(|&slot| {
+            s.controller(slot) == player && s.derived(slot).types.contains(Types::CREATURE)
+        })
+        .collect();
+    let mut add = |creatures: &[L::Slot], causes: &[L::Slot], times: usize| {
+        for _ in 0..times {
+            together.push(Together {
+                creatures: creatures.to_vec(),
+                causes: causes.to_vec(),
+            });
+        }
+    };
+    if theirs.is_empty() {
+        return;
+    }
+    add(&theirs, &theirs, said_of_all(s, t, player));
+    for &slot in &theirs {
+        let own = creature_requirements(s, t, slot, RuleKind::AttacksIfOthersAttack);
+        add(&[slot], &theirs, own);
+        add(&theirs, &[slot], brings_the_others(s, t, slot));
+    }
 }
 
 /// The attackers of `attackers`, by number, that the creature in `slot` must each block if able, once
@@ -351,9 +403,18 @@ pub(super) fn matching_blocks_of_effects<L: Layout>(
     blocks
 }
 
-/// How many abilities say that all of the active player's creatures attack if one does.
+/// How many abilities say that all of the active player's creatures attack if one does. None where
+/// teams share their turns ([`together`]).
 pub(super) fn all_attack_if_any_does<L: Layout>(s: &State<L>, t: &GameTable) -> usize {
-    let active = s.turn().active();
+    if s.shares_turns() {
+        0
+    } else {
+        said_of_all(s, t, s.turn().active())
+    }
+}
+
+/// How many abilities say that all of `player`'s creatures attack if one does.
+fn said_of_all<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> usize {
     let mut count = 0;
     for &maker in s.battlefield() {
         for (index, ability) in s.abilities(t, maker) {
@@ -364,7 +425,7 @@ pub(super) fn all_attack_if_any_does<L: Layout>(s: &State<L>, t: &GameTable) -> 
                 ability.kind() == AbilityKind::Static
                     && matches!(rule.what, Governed::AllAttackIfAnyDoes)
                     && rule.players == Players::EachOpponent
-                    && s.are_opponents(s.controller(maker), active)
+                    && s.are_opponents(s.controller(maker), player)
                     && crate::interpret::static_condition_holds(s, t, maker, index, ability),
             );
         }
@@ -372,12 +433,11 @@ pub(super) fn all_attack_if_any_does<L: Layout>(s: &State<L>, t: &GameTable) -> 
     count
 }
 
-/// Whether an ability of an opponent's permanent says that the active player must attack with at
-/// least one creature.
-pub(super) fn one_attacker_demanded<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    let active = s.turn().active();
+/// Whether an ability of an opponent's permanent says that `player` must attack with at least one
+/// creature.
+pub(super) fn one_attacker_demanded<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
     s.battlefield().iter().any(|&maker| {
-        s.are_opponents(s.controller(maker), active)
+        s.are_opponents(s.controller(maker), player)
             && s.abilities(t, maker).any(|(index, ability)| {
                 ability.kind() == AbilityKind::Static
                     && ability.rule().is_some_and(|rule| {
@@ -390,12 +450,20 @@ pub(super) fn one_attacker_demanded<L: Layout>(s: &State<L>, t: &GameTable) -> b
 }
 
 /// How many abilities of the creature in `slot` say that every creature of its controller attacks if
-/// it does.
+/// it does. None where teams share their turns ([`together`]).
 pub(super) fn brings_every_creature<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
 ) -> usize {
+    if s.shares_turns() {
+        0
+    } else {
+        brings_the_others(s, t, slot)
+    }
+}
+
+fn brings_the_others<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> usize {
     (s.abilities(t, slot))
         .filter(|&(index, ability)| {
             ability.kind() == AbilityKind::Static

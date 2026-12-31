@@ -4,6 +4,7 @@
 //!
 //! Implements: none. Checks the declaration of attackers (CR 508.1).
 
+use super::parts::payer;
 use super::prices::of_target;
 use super::requirements::once_any_attacks;
 use super::{creature_requirements, goad_requirements, hosts, pays_to_attack};
@@ -11,7 +12,6 @@ use crate::PlayerSet;
 use crate::card::{ManaCost, Types};
 use crate::combat;
 use crate::continuous::combat_rules::{attacks_for_free, combat_cost_on};
-use crate::continuous::rule_change::makers;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, RuleKind, State};
@@ -85,18 +85,9 @@ fn obeyed<L: Layout>(
     added: &[L::Slot],
     more: &dyn Fn(L::Slot) -> usize,
 ) -> Option<usize> {
-    let hosts: Vec<Seat> = makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers)
-        .filter(|&(_, id, _)| {
-            matches!(
-                t.rule(id).what,
-                vellum_card::Governed::MustAttackYouOrPlaneswalkers
-            )
-        })
-        .map(|(_, _, you)| you)
-        .filter(|&you| s.defending_players().contains(you))
-        .collect();
+    let hosts = hosts::demands(s, t);
     let places = places(s, t);
-    let mut met = PlayerSet::default();
+    let mut met: Vec<hosts::Demand> = Vec::new();
     let mut fixed = 0;
     for &slot in already {
         let target = s.object(slot).attack_target()?;
@@ -108,14 +99,14 @@ fn obeyed<L: Layout>(
             | AttackTarget::RemovedPlaneswalker(_) => None,
         };
         if let Some(player) = player {
-            met.insert(player);
+            meet(&mut met, (payer(s, slot), player));
         }
         fixed += own(s, t, slot, target, player, more);
     }
     // Each way to fill the places so far, with the players attacked and the most obeyed that way.
     let mut ways = vec![(vec![0u64; places.len()], met, fixed)];
     for &slot in added {
-        let mut next: Vec<(Vec<u64>, PlayerSet, usize)> = Vec::new();
+        let mut next: Vec<(Vec<u64>, Vec<hosts::Demand>, usize)> = Vec::new();
         for (at, place) in places.iter().enumerate() {
             if barred(s, t, slot, place) || !affordable(s, t, already, slot, place.target) {
                 continue;
@@ -125,12 +116,12 @@ fn obeyed<L: Layout>(
                 if place.room.is_some_and(|room| taken[at] >= room) {
                     continue;
                 }
-                let (mut taken, mut met) = (taken.clone(), *met);
+                let (mut taken, mut met) = (taken.clone(), met.clone());
                 if place.room.is_some() {
                     taken[at] += 1;
                 }
                 if let Some(player) = place.player {
-                    met.insert(player);
+                    meet(&mut met, (payer(s, slot), player));
                 }
                 let value = so_far + own;
                 if let Some(same) = next.iter_mut().find(|way| way.0 == taken && way.1 == met) {
@@ -143,8 +134,16 @@ fn obeyed<L: Layout>(
         ways = next;
     }
     (ways.into_iter())
-        .map(|(_, met, value)| value + hosts.iter().filter(|&&host| met.contains(host)).count())
+        .map(|(_, met, value)| value + hosts.iter().filter(|host| met.contains(host)).count())
         .max()
+}
+
+/// Notes in `met` that `one` is met, in an order that doesn't depend on which was met first.
+fn meet(met: &mut Vec<hosts::Demand>, one: hosts::Demand) {
+    if !met.contains(&one) {
+        met.push(one);
+        met.sort_unstable_by_key(|(by, host)| (by.index(), host.index()));
+    }
 }
 
 /// Whether each of `added` can attack something for free, with room for them all together.
@@ -227,7 +226,12 @@ fn affordable<L: Layout>(
     target: AttackTarget<L>,
 ) -> bool {
     of_target(s, t, slot, target).is_none_or(|price| {
-        super::prices::is_free(&price) || pays_to_attack(s, t, already, price).unwrap_or(true)
+        let player = payer(s, slot);
+        let theirs: Vec<L::Slot> = (already.iter().copied())
+            .filter(|&other| payer(s, other) == player)
+            .collect();
+        super::prices::is_free(&price)
+            || pays_to_attack(s, t, player, &theirs, price).unwrap_or(true)
     })
 }
 

@@ -208,6 +208,7 @@ fn under_manual_payment_the_cost_to_attack_is_paid_one_source_at_a_time() {
     assert_eq!(
         *g.s.pending(),
         Pending::PayingToAttack {
+            done: vellum_kernel::PlayerSet::NOBODY,
             remaining: ManaCost::generic(1),
         }
     );
@@ -376,6 +377,7 @@ fn stacked_tokens_starting_and_joining_a_band_preserve_the_attack_target() {
     );
     let Pending::DeclareAttackers {
         most: _,
+        done: _,
         attacker: Some(first),
     } = *s.pending()
     else {

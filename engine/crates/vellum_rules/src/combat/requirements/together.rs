@@ -11,35 +11,50 @@
 //! the same of each [`Scene`], a choice of which of them the finished declaration will have set off,
 //! and offers what some scene allows.
 //!
+//! Where teams share their turns, "If a creature an opponent controls attacks, all creatures that
+//! opponent controls attack if able." and the two other requirements that some attacker sets off
+//! ([`super::toll`]) are about one player's creatures too: a teammate's attack sets off none of
+//! them. They are then sets of the same kind, whose creatures and whose causes may differ
+//! ([`sets_of_each_player`]).
+//!
 //! In a game with no card that says it, [`possible`] is one test.
 //!
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
 //!
 //! Implements: none. Counts the requirements of the declaration of attackers (CR 508.1).
 
+use super::{if_others, if_this};
 use crate::bitboard::Bitboard;
 use crate::card::Types;
 use crate::combat::attack_cost;
 use crate::continuous::rule_change::makers;
 use crate::filter::Evaluate as _;
-use crate::ids::SlotId;
+use crate::ids::{Seat, SlotId};
 use crate::layout::Layout;
 use crate::state::{RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::Governed;
 
-/// Some creatures of the active player that must all attack if one of them does.
+/// Some creatures of the active player, or of their team, that must all attack if one of `causes` does.
 #[derive(Clone, Copy)]
 struct Together<S: SlotId> {
     creatures: Bitboard<S>,
+    /// The creatures any of which sets it off: the same ones, but for a requirement that one creature
+    /// makes of others or has because of others.
+    causes: Bitboard<S>,
     /// How many permanents say so, each a requirement of its own on each of the creatures.
     permanents: u32,
 }
 
 /// Whether some card of the game says it.
 #[inline]
-pub(super) fn possible(t: &GameTable) -> bool {
+pub(super) fn possible<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     let of_kind = t.rules_of(RuleKind::AllAttackIfAnyDoes);
+    if s.shares_turns() {
+        return !of_kind.is_empty()
+            || !t.rules_of(RuleKind::AttacksIfOthersAttack).is_empty()
+            || !t.rules_of(RuleKind::AllAttackIfThisDoes).is_empty();
+    }
     !of_kind.is_empty() && some_say(t)
 }
 
@@ -54,45 +69,100 @@ fn some_say(t: &GameTable) -> bool {
 #[cold]
 #[inline(never)]
 fn sets<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<Together<L::Slot>> {
-    let active = s.turn().active();
     let mut sets: Vec<Together<L::Slot>> = Vec::new();
     for (maker, id, you) in makers(s, t, RuleKind::AllAttackIfAnyDoes) {
         let rule = t.rule(id);
         let Governed::AllAttackIfAnyMatchingDoes(filter) = rule.what else {
             continue;
         };
-        if !s.is_for(&rule.players, active, you) {
+        let attacking = (s.active_players()).filter(|player| s.is_for(&rule.players, player, you));
+        if attacking.is_empty() {
             continue;
         }
         let words = s.words_of(maker);
         let creatures: Bitboard<L::Slot> = (s.permanents_with_derived())
             .filter(|(slot, d)| {
-                d.controller == active
+                attacking.contains(d.controller)
                     && d.types.contains(Types::CREATURE)
                     && filter.matches(s, t, *slot, you, &words)
             })
             .map(|(slot, _)| slot)
             .collect();
-        if creatures.is_empty() {
-            continue;
-        }
-        if let Some(same) = sets.iter_mut().find(|set| set.creatures == creatures) {
-            same.permanents += 1;
-        } else {
-            sets.push(Together {
-                creatures,
-                permanents: 1,
-            });
+        add(&mut sets, creatures, creatures, 1);
+    }
+    if s.shares_turns() {
+        for player in s.active_players().in_seat_order() {
+            sets_of_each_player(s, t, player, &mut sets);
         }
     }
     sets
+}
+
+/// Adds to `sets` the requirement of `permanents` abilities that `creatures` attack if one of
+/// `causes` does.
+fn add<S: SlotId>(
+    sets: &mut Vec<Together<S>>,
+    creatures: Bitboard<S>,
+    causes: Bitboard<S>,
+    permanents: u32,
+) {
+    if creatures.is_empty() || permanents == 0 {
+        return;
+    }
+    if let Some(same) =
+        (sets.iter_mut()).find(|set| set.creatures == creatures && set.causes == causes)
+    {
+        same.permanents += permanents;
+    } else {
+        sets.push(Together {
+            creatures,
+            causes,
+            permanents,
+        });
+    }
+}
+
+/// Adds to `sets` the requirements that some attacker of `player` sets off and that are about
+/// that player's creatures alone: those of every creature ([`Governed::AllAttackIfAnyDoes`]), those
+/// of one creature because another attacks ([`super::if_others`]), and those that one creature
+/// makes of the others ([`super::if_this`]).
+#[cold]
+#[inline(never)]
+fn sets_of_each_player<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    sets: &mut Vec<Together<L::Slot>>,
+) {
+    let theirs: Bitboard<L::Slot> = (s.permanents_with_derived())
+        .filter(|(_, d)| d.controller == player && d.types.contains(Types::CREATURE))
+        .map(|(slot, _)| slot)
+        .collect();
+    let every = makers(s, t, RuleKind::AllAttackIfAnyDoes)
+        .filter(|&(_, id, you)| {
+            let rule = t.rule(id);
+            matches!(rule.what, Governed::AllAttackIfAnyDoes)
+                && s.is_for(&rule.players, player, you)
+        })
+        .fold(0, |count, _| count + 1);
+    add(sets, theirs, theirs, every);
+    let brings = t.rules_of(RuleKind::AllAttackIfThisDoes);
+    for &slot in s.battlefield() {
+        if theirs.contains(slot) {
+            let one = Bitboard::single(slot);
+            add(sets, one, theirs, if_others::count(s, t, slot));
+            if !brings.is_empty() {
+                add(sets, theirs, one, if_this::said_by(s, t, slot, brings));
+            }
+        }
+    }
 }
 
 /// How many such requirements the creature in `slot` has now that some creature it must attack
 /// together with, or itself, is declared as an attacker.
 #[inline]
 pub(super) fn count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u32 {
-    if possible(t) {
+    if possible(s, t) {
         count_in_force(s, t, slot)
     } else {
         0
@@ -104,7 +174,7 @@ pub(super) fn count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u3
 fn count_in_force<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u32 {
     let declared = attack_cost::attacking(s);
     (sets(s, t).iter())
-        .filter(|set| set.creatures.contains(slot) && !(set.creatures & declared).is_empty())
+        .filter(|set| set.creatures.contains(slot) && !(set.causes & declared).is_empty())
         .map(|set| set.permanents)
         .sum()
 }
@@ -123,6 +193,8 @@ pub(super) struct Scene<S: SlotId> {
     /// The requirements of every creature that an attacker makes ([`super::if_this`]) and that the
     /// state doesn't show, because the declaration is measured from before that attacker.
     each: u32,
+    /// Whether the creatures named by [`Scene::must_have`] count [`Scene::PRESENT`] more each.
+    seeks: bool,
 }
 
 impl<S: SlotId> Default for Scene<S> {
@@ -132,11 +204,35 @@ impl<S: SlotId> Default for Scene<S> {
             begun: Vec::new(),
             out: Bitboard::EMPTY,
             each: 0,
+            seeks: false,
         }
     }
 }
 
 impl<S: SlotId> Scene<S> {
+    /// What a creature that this scene must have attack counts beside its requirements: more than all of
+    /// them together, so that a declaration reaches it only with that creature.
+    const PRESENT: u32 = 1 << 20;
+
+    /// The creatures that this scene has attack because each alone sets off a requirement of others,
+    /// which those may obey without it. Every other requirement is of creatures that set it off
+    /// themselves.
+    pub(super) fn must_have(&self) -> Bitboard<S> {
+        (self.more.iter())
+            .filter(|set| !(set.creatures & !set.causes).is_empty())
+            .fold(Bitboard::EMPTY, |all, set| all | set.causes)
+    }
+
+    /// What the picks of this scene must reach beside the requirements to be obeyed: that each creature
+    /// of [`Scene::must_have`] attacks, but for those that `owes` a cost, which count nothing.
+    pub(super) fn presence(&self, owes: &dyn Fn(S) -> bool) -> u32 {
+        if !self.seeks {
+            return 0;
+        }
+        let present = self.must_have().filter(|slot| !owes(slot));
+        present.one_per_stack().count() * Self::PRESENT
+    }
+
     /// Whether this asks nothing more than the attackers already declared do.
     pub(super) fn is_plain(&self) -> bool {
         self.more.is_empty() && self.each == 0
@@ -164,6 +260,19 @@ impl<S: SlotId> Scene<S> {
             .map(|set| set.permanents)
             .sum::<u32>()
             + self.each
+            + if self.seeks && self.must_have().contains(slot) {
+                Self::PRESENT
+            } else {
+                0
+            }
+    }
+
+    /// The same requirements, whether or not what sets them off attacks.
+    pub(super) fn without_presence(&self) -> Scene<S> {
+        Scene {
+            seeks: false,
+            ..self.clone()
+        }
     }
 
     /// The same requirements with every creature free to attack, as the most that can be obeyed is
@@ -171,6 +280,7 @@ impl<S: SlotId> Scene<S> {
     pub(super) fn with_everyone(&self) -> Scene<S> {
         Scene {
             out: Bitboard::EMPTY,
+            seeks: false,
             ..self.clone()
         }
     }
@@ -183,6 +293,7 @@ impl<S: SlotId> Scene<S> {
             begun: Vec::new(),
             out: Bitboard::EMPTY,
             each,
+            seeks: false,
         }
     }
 }
@@ -210,23 +321,29 @@ pub(super) fn scenes<L: Layout>(
     declared: Bitboard<L::Slot>,
 ) -> Vec<Scene<L::Slot>> {
     let (begun, waiting): (Vec<_>, Vec<_>) =
-        (sets(s, t).into_iter()).partition(|set| !(set.creatures & declared).is_empty());
+        (sets(s, t).into_iter()).partition(|set| !(set.causes & declared).is_empty());
     let mut scenes = vec![Scene {
         more: Vec::new(),
         begun,
         out: Bitboard::EMPTY,
         each: 0,
+        seeks: true,
     }];
-    for set in waiting {
+    // Requirements with the same causes are set off together.
+    let mut waiting = waiting;
+    while let Some(set) = waiting.first().copied() {
+        let (off, rest): (Vec<_>, Vec<_>) =
+            (waiting.into_iter()).partition(|other| other.causes == set.causes);
+        waiting = rest;
         let with: Vec<_> = (scenes.iter())
             .map(|scene| {
                 let mut scene = scene.clone();
-                scene.more.push(set);
+                scene.more.extend(&off);
                 scene
             })
             .collect();
         for scene in &mut scenes {
-            scene.out |= set.creatures;
+            scene.out |= set.causes;
         }
         scenes.extend(with);
     }

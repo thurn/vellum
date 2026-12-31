@@ -5,7 +5,7 @@
 use vellum_kernel::stacks::{MAX_MULTIPLICITY, TokenMultiplicity as _};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use super::defenders::ask_attackers;
+use super::shared_attack::{ask_attackers, attacking_player, of_player};
 use super::unattackable::declared_targets;
 use super::{class_of, declare_attacker, eligible_attackers};
 use crate::bitboard::Bitboard;
@@ -71,9 +71,10 @@ pub(super) fn attack_all<L: Layout>(
     let stacked = L::Multiplicity::SUPPORTED && s.multiplicity(slot) > 1;
     let expand_class = single_target
         && !t.can(crate::table::Capability::CombatRequirements)
-        && (!stacked || s.profile().group_picks.contains(s.turn().active()));
+        && (!stacked || s.profile().group_picks.contains(attacking_player(s)));
     if expand_class {
-        let class = class_of(s, eligible_attackers::<L, false>(s, t).collect(), slot);
+        let eligible = eligible_attackers::<L, false>(s, t).collect();
+        let class = class_of(s, of_player(s, eligible, attacking_player(s)), slot);
         // Declaring an attacker leaves the battlefield's order as it is.
         for i in 0..s.battlefield().len() {
             let member = s.battlefield()[i];

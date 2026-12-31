@@ -4,7 +4,8 @@
 //!
 //! Implements: none. Checks the declaration of attackers (CR 508.1).
 
-use super::requirements::all_attack_if_any_does;
+use super::parts::payer;
+use super::requirements::once_any_attacks;
 use super::{creature_requirements, goad_requirements};
 use crate::PlayerSet;
 use crate::card::Types;
@@ -15,6 +16,26 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AttackTarget, RuleKind, State};
 use crate::table::GameTable;
+
+/// An active player who must attack a defending player with a creature, and that defending player.
+pub(super) type Demand = (Seat, Seat);
+
+/// One entry for each permanent that says it and each active player it says it to.
+pub(super) fn demands<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<Demand> {
+    let hosts: Vec<Seat> = makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers)
+        .filter(|&(_, id, _)| {
+            matches!(
+                t.rule(id).what,
+                vellum_card::Governed::MustAttackYouOrPlaneswalkers
+            )
+        })
+        .map(|(_, _, you)| you)
+        .filter(|&you| s.defending_players().contains(you))
+        .collect();
+    (s.active_players().in_seat_order())
+        .flat_map(|by| hosts.iter().map(move |&host| (by, host)))
+        .collect()
+}
 
 /// The most requirements that `already`, which attack what they do, and `added`, which may attack
 /// anything they can for free, obey together. `of_each` holds the most each of them obeys of its
@@ -28,31 +49,22 @@ pub(super) fn obeyed<L: Layout>(
     more: &dyn Fn(L::Slot) -> usize,
 ) -> usize {
     let own = |of: &[usize]| of.iter().sum::<usize>();
-    // One entry for each permanent that says it, with its controller.
-    let hosts: Vec<Seat> = makers(s, t, RuleKind::MustAttackYouOrPlaneswalkers)
-        .filter(|&(_, id, _)| {
-            matches!(
-                t.rule(id).what,
-                vellum_card::Governed::MustAttackYouOrPlaneswalkers
-            )
-        })
-        .map(|(_, _, you)| you)
-        .filter(|&you| s.defending_players().contains(you))
-        .collect();
+    let hosts = demands(s, t);
     if hosts.is_empty() {
         return own(of_each);
     }
-    let met: PlayerSet = s.players().filter(|player| {
-        already
-            .iter()
-            .any(|&slot| match s.object(slot).attack_target() {
-                Some(AttackTarget::Player(attacked)) => attacked == player,
-                Some(AttackTarget::Planeswalker(walker)) => s.controller(walker) == player,
-                _ => false,
-            })
-    });
+    let mut met: Vec<Demand> = Vec::new();
+    for &slot in already {
+        match s.object(slot).attack_target() {
+            Some(AttackTarget::Player(attacked)) => met.push((payer(s, slot), attacked)),
+            Some(AttackTarget::Planeswalker(walker)) => {
+                met.push((payer(s, slot), s.controller(walker)));
+            }
+            _ => {}
+        }
+    }
     let (fixed, free) = of_each.split_at(already.len());
-    own(fixed) + send(s, t, &hosts, added, free, met, more)
+    own(fixed) + send(s, t, &hosts, added, free, &met, more)
 }
 
 /// The most that `added`, each of which obeys the number in `own` of its own at most, and the
@@ -60,25 +72,24 @@ pub(super) fn obeyed<L: Layout>(
 fn send<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    hosts: &[Seat],
+    hosts: &[Demand],
     added: &[L::Slot],
     own: &[usize],
-    met: PlayerSet,
+    met: &[Demand],
     more: &dyn Fn(L::Slot) -> usize,
 ) -> usize {
     let (Some((&slot, added)), Some((&most, own))) = (added.split_first(), own.split_first())
     else {
-        return hosts.iter().filter(|&&host| met.contains(host)).count();
+        return hosts.iter().filter(|host| met.contains(host)).count();
     };
     let mut best = most + send(s, t, hosts, added, own, met, more);
     for &host in hosts {
-        if met.contains(host) {
+        if met.contains(&host) || host.0 != payer(s, slot) {
             continue;
         }
-        if let Some(there) = at_host(s, t, slot, host) {
-            let mut met = met;
-            met.insert(host);
-            best = best.max(there + more(slot) + send(s, t, hosts, added, own, met, more));
+        if let Some(there) = at_host(s, t, slot, host.1) {
+            let met = [met, &[host]].concat();
+            best = best.max(there + more(slot) + send(s, t, hosts, added, own, &met, more));
         }
     }
     best
@@ -110,7 +121,7 @@ fn at_host<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, host: Seat) ->
     };
     Some(
         creature_requirements(s, t, slot, RuleKind::MustAttack)
-            + all_attack_if_any_does(s, t)
+            + once_any_attacks(s, t, slot)
             + goad_requirements(s, t, slot, attacking, PlayerSet::only(host)),
     )
 }

@@ -13,7 +13,8 @@ use crate::layout::{Layout, Small};
 use crate::mana_memory::RememberedMana;
 use crate::object::ObjectRef;
 use crate::pending::{
-    Casting, ColorForLife, DamageDivision, FaceUpPayment, LethalAssignment, OutletPaid, Pending,
+    Casting, ColorForLife, DamageDivision, DoneAttacking, FaceUpPayment, LethalAssignment,
+    OutletPaid, Pending,
 };
 
 /// The pending action before entering an explicit mana activation.
@@ -29,7 +30,7 @@ pub enum ManaActionStart<L: Layout> {
     Price(L::Slot, ObjectAbility, ManaCost, u8),
     FacingUp(L::Slot, Cost, FaceUpPayment<L>),
     Companion(Seat, ManaCost),
-    Attacking(ManaCost<L::Mana>),
+    Attacking(ManaCost<L::Mana>, DoneAttacking),
     Blocking(ManaCost<L::Mana>, PlayerSet),
     Unlocking(Seat, L::Slot, Door, ManaCost),
     ColorForLife(ColorForLife<L>),
@@ -44,11 +45,11 @@ pub enum ManaActionStart<L: Layout> {
     /// The choice of a type of mana.
     Type(ManaType<L>),
     /// [`Pending::DeclareAttackers`].
-    DeclaringAttackers(Option<L::Slot>, u8),
+    DeclaringAttackers(Option<L::Slot>, DoneAttacking, u8),
     /// [`Pending::DeclareBlockers`].
     DeclaringBlockers(Option<L::Slot>, PlayerSet, u8),
     /// [`Pending::AgreeToAttack`].
-    AgreeingToAttack,
+    AgreeingToAttack(DoneAttacking),
     /// [`Pending::AgreeToBlock`].
     AgreeingToBlock(PlayerSet),
     /// [`Pending::Exert`].
@@ -56,7 +57,7 @@ pub enum ManaActionStart<L: Layout> {
     /// [`Pending::Enlist`].
     Enlisting(L::Slot, u8),
     /// [`Pending::PayingPartsToAttack`].
-    AttackingWithParts(Bitboard<L::Slot>),
+    AttackingWithParts(Bitboard<L::Slot>, DoneAttacking),
     /// [`Pending::PayingPartsToBlock`].
     BlockingWithParts(Bitboard<L::Slot>, PlayerSet),
     /// [`Pending::CombatDamage`]: its source, the sources done and the lethal assignments.
@@ -103,7 +104,9 @@ impl<L: Layout> ManaActionStart<L> {
                 effect,
                 remaining,
             } => Self::EndingEffect(player, effect, remaining),
-            &Pending::PayingToAttack { remaining } => Self::Attacking(remaining),
+            &Pending::PayingToAttack { remaining, done } => {
+                Self::Attacking(remaining, DoneAttacking(done))
+            }
             &Pending::PayingToBlock { remaining, done } => Self::Blocking(remaining, done),
             &Pending::UnlockingDoor {
                 player,
@@ -119,19 +122,23 @@ impl<L: Layout> ManaActionStart<L> {
             } => Self::Plotting(player, slot, remaining),
             &Pending::Discard(count) => Self::Discarding(count),
             &Pending::LegendRule { kept } => Self::LegendRule(kept),
-            &Pending::DeclareAttackers { attacker, most } => {
-                Self::DeclaringAttackers(attacker, most)
-            }
+            &Pending::DeclareAttackers {
+                attacker,
+                done,
+                most,
+            } => Self::DeclaringAttackers(attacker, DoneAttacking(done), most),
             &Pending::DeclareBlockers {
                 blocker,
                 done,
                 most,
             } => Self::DeclaringBlockers(blocker, done, most),
-            Pending::AgreeToAttack => Self::AgreeingToAttack,
+            &Pending::AgreeToAttack { done } => Self::AgreeingToAttack(DoneAttacking(done)),
             &Pending::AgreeToBlock { done } => Self::AgreeingToBlock(done),
             &Pending::Exert { attacker } => Self::Exerting(attacker),
             &Pending::Enlist { attacker, seen } => Self::Enlisting(attacker, seen),
-            &Pending::PayingPartsToAttack { picked } => Self::AttackingWithParts(picked),
+            &Pending::PayingPartsToAttack { picked, done } => {
+                Self::AttackingWithParts(picked, DoneAttacking(done))
+            }
             &Pending::PayingPartsToBlock { picked, done } => Self::BlockingWithParts(picked, done),
             Pending::CombatDamage {
                 source,
@@ -193,19 +200,25 @@ impl<L: Layout> ManaActionStart<L> {
             &Self::Discarding(count) => Pending::Discard(count),
             &Self::LegendRule(kept) => Pending::LegendRule { kept },
             Self::Type(choosing) => Pending::ManaType(*choosing),
-            &Self::DeclaringAttackers(attacker, most) => {
-                Pending::DeclareAttackers { attacker, most }
+            &Self::DeclaringAttackers(attacker, DoneAttacking(done), most) => {
+                Pending::DeclareAttackers {
+                    attacker,
+                    done,
+                    most,
+                }
             }
             &Self::DeclaringBlockers(blocker, done, most) => Pending::DeclareBlockers {
                 blocker,
                 done,
                 most,
             },
-            Self::AgreeingToAttack => Pending::AgreeToAttack,
+            &Self::AgreeingToAttack(DoneAttacking(done)) => Pending::AgreeToAttack { done },
             &Self::AgreeingToBlock(done) => Pending::AgreeToBlock { done },
             &Self::Exerting(attacker) => Pending::Exert { attacker },
             &Self::Enlisting(attacker, seen) => Pending::Enlist { attacker, seen },
-            &Self::AttackingWithParts(picked) => Pending::PayingPartsToAttack { picked },
+            &Self::AttackingWithParts(picked, DoneAttacking(done)) => {
+                Pending::PayingPartsToAttack { picked, done }
+            }
             &Self::BlockingWithParts(picked, done) => Pending::PayingPartsToBlock { picked, done },
             Self::Dividing(source, done, lethal) => Pending::CombatDamage {
                 source: *source,
@@ -224,7 +237,9 @@ impl<L: Layout> ManaActionStart<L> {
                 effect,
                 remaining,
             },
-            &Self::Attacking(remaining) => Pending::PayingToAttack { remaining },
+            &Self::Attacking(remaining, DoneAttacking(done)) => {
+                Pending::PayingToAttack { remaining, done }
+            }
             &Self::ColorForLife(paying) => Pending::ColorForLife(paying),
             &Self::Blocking(remaining, done) => Pending::PayingToBlock { remaining, done },
             &Self::Unlocking(player, slot, door, remaining) => Pending::UnlockingDoor {
@@ -247,11 +262,11 @@ impl<L: Layout> ManaActionStart<L> {
             self,
             Self::DeclaringAttackers(..)
                 | Self::DeclaringBlockers(..)
-                | Self::AgreeingToAttack
+                | Self::AgreeingToAttack(_)
                 | Self::AgreeingToBlock(_)
                 | Self::Exerting(_)
                 | Self::Enlisting(..)
-                | Self::AttackingWithParts(_)
+                | Self::AttackingWithParts(..)
                 | Self::BlockingWithParts(..)
                 | Self::Dividing(..)
                 | Self::DividingExactly(_)

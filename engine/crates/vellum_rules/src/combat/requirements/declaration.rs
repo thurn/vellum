@@ -18,9 +18,11 @@ use super::places::free_places;
 use super::solitary::{Solitary, may_join, only_attacks_alone};
 use super::together::{self, Scene};
 use super::toll;
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost::{self, AttackCosts};
 use crate::combat::crowded as limits;
+use crate::combat::shared_attack::{done, later, may_declare};
 use crate::combat::unattackable::limits_possible;
 use crate::combat::{attack_parts, attackable, eligible_attackers};
 use crate::fixed::Full;
@@ -58,6 +60,36 @@ pub(super) struct Picks<S: SlotId> {
     /// What tells whether a creature may join a band, one of which has to allow it. None if
     /// nothing keeps a creature from attacking what the band does.
     pub(super) joining: Vec<Joining<S>>,
+}
+
+/// Whose creatures count among those still to declare ([`Declaration::parts`]).
+#[derive(Clone, Copy)]
+enum Whose {
+    /// Those of the whole team, for the most that its attack can obey.
+    Everyone,
+    /// Those of the players who are still to declare.
+    Undeclared,
+    /// Those of these players.
+    Of(PlayerSet),
+}
+
+impl Whose {
+    /// Those who are still to declare: everyone, unless a teammate finished.
+    fn undeclared<L: Layout>(s: &State<L>) -> Whose {
+        if done(s).is_empty() {
+            Whose::Everyone
+        } else {
+            Whose::Undeclared
+        }
+    }
+
+    fn has<L: Layout>(self, s: &State<L>, slot: L::Slot) -> bool {
+        match self {
+            Whose::Everyone => true,
+            Whose::Undeclared => may_declare(s, slot),
+            Whose::Of(players) => players.contains(s.controller(slot)),
+        }
+    }
 }
 
 /// The creatures still to declare, those that can only attack alone apart from the rest.
@@ -110,7 +142,7 @@ pub(super) fn always_paying<L: Layout>(
 
 impl<L: Layout> Declaration<'_, L> {
     pub(super) fn picks(&self, s: &State<L>, t: &GameTable) -> Result<Picks<L::Slot>, Full> {
-        if self.has_requirement && together::possible(t) {
+        if self.has_requirement && together::possible(s, t) {
             self.picks_together(s, t)
         } else {
             self.picks_in(s, t, &Scene::default(), None)
@@ -192,7 +224,7 @@ impl<L: Layout> Declaration<'_, L> {
             |hosts: &[Host]| -> u32 { (hosts.iter()).map(|host| u32::from(host.permanents)).sum() };
         let met = weight(&declaration.unmet).saturating_sub(weight(&self.unmet));
         let scene = scene.at_the_start(if_this::count(s, t));
-        let parts = declaration.parts(&start, t, &scene)?;
+        let parts = declaration.parts(&start, t, &scene, Whose::Everyone)?;
         let most = parts.best(&start, t, declaration.costs)?;
         Ok(most.saturating_sub(met))
     }
@@ -222,11 +254,13 @@ impl<L: Layout> Declaration<'_, L> {
         }
     }
 
+    /// The creatures still to declare of `whose`, with those declared and what requires them.
     fn parts(
         &self,
         s: &State<L>,
         t: &GameTable,
         scene: &Scene<L::Slot>,
+        whose: Whose,
     ) -> Result<Parts<L::Slot>, Full> {
         let (declared, costs) = (self.declared, self.costs);
         let has_alone = !t.rules_of(RuleKind::Alone).is_empty();
@@ -255,6 +289,7 @@ impl<L: Layout> Declaration<'_, L> {
                 .filter(|&slot| {
                     !self.always_pay.contains(slot)
                         && !scene.leaves_out(slot)
+                        && whose.has(s, slot)
                         && may_join(s, t, declared, slot)
                 })
                 .map(rules)
@@ -289,21 +324,22 @@ impl<L: Layout> Declaration<'_, L> {
         goal: Option<u32>,
     ) -> Result<Picks<L::Slot>, Full> {
         let costs = self.costs;
-        let has_alone = !t.rules_of(RuleKind::Alone).is_empty();
-        let parts = self.parts(s, t, scene)?;
-        // The most that can be obeyed is of every creature, those that this scene leaves home too.
-        let everyone = if scene.leaves_some_out() {
-            Some(self.parts(s, t, &scene.with_everyone())?)
-        } else {
-            None
-        };
+        let parts = self.parts(s, t, scene, Whose::undeclared(s))?;
+        // The most that can be obeyed is of every creature, those that this scene leaves home too, and
+        // those that a teammate who finished left home.
+        let everyone =
+            if scene.leaves_some_out() || !scene.must_have().is_empty() || !done(s).is_empty() {
+                Some(self.parts(s, t, &scene.with_everyone(), Whose::Everyone)?)
+            } else {
+                None
+            };
         let measured = everyone.as_ref().unwrap_or(&parts);
         let goal = match goal {
             Some(goal) => goal,
             None => measured.best(s, t, costs)?,
         };
         let chosen = parts.board.chosen;
-        let done = scene.is_plain()
+        let mut finished = scene.is_plain()
             && chosen.count <= self.limit
             && !chosen.short_of_company()
             && !chosen.needs_greater_unmet()
@@ -320,6 +356,52 @@ impl<L: Layout> Declaration<'_, L> {
                         costs,
                     )?))
             && !(self.must_attack && measured.attack_unpaid(s, t, costs)?);
+        // A player may finish too once a teammate still to declare can go on to a legal attack.
+        let later = later(s);
+        if !finished && !later.is_empty() {
+            let of_them = Whose::Of(later);
+            let rest = self.parts(s, t, scene, of_them)?;
+            finished = !(self.kept(s, t, scene, goal, &rest, of_them)?).is_empty();
+        }
+        let whose = Whose::undeclared(s);
+        let kept = self.kept(s, t, scene, goal, &parts, whose)? & self.attackers;
+        let Parts { board, hosts, .. } = parts;
+        let mut joining = Vec::new();
+        if !hosts.is_empty() || !t.rules_of(RuleKind::AttacksPermanent).is_empty() {
+            joining.push(Joining {
+                hosts,
+                board,
+                goal: goal + self.presence(s, t, scene),
+                scene: scene.clone(),
+            });
+        }
+        Ok(Picks {
+            done: finished,
+            kept,
+            joining,
+        })
+    }
+
+    /// [`Scene::presence`], where a creature that owes a cost counts nothing.
+    fn presence(&self, s: &State<L>, t: &GameTable, scene: &Scene<L::Slot>) -> u32 {
+        scene.presence(&|slot| self.always_pay.contains(slot) || attack_parts::owes(s, t, slot))
+    }
+
+    /// The creatures of `parts`, those of `whose`, of which a declaration that `scene` describes and
+    /// that obeys `goal` requirements can have each. Where no teammate is still to declare, only the
+    /// creatures that can be declared next are tried.
+    fn kept(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        scene: &Scene<L::Slot>,
+        goal: u32,
+        parts: &Parts<L::Slot>,
+        whose: Whose,
+    ) -> Result<Bitboard<L::Slot>, Full> {
+        let costs = self.costs;
+        let has_alone = !t.rules_of(RuleKind::Alone).is_empty();
+        let goal = goal + self.presence(s, t, scene);
         let Parts {
             board,
             solitary,
@@ -331,13 +413,14 @@ impl<L: Layout> Declaration<'_, L> {
             for &slot in s.battlefield() {
                 if self.always_pay.contains(slot)
                     && !scene.leaves_out(slot)
+                    && whose.has(s, slot)
                     && !only_attacks_alone(s, t, slot)
                 {
                     payers.push(self.pick(s, t, slot, scene)?);
                 }
             }
             if L::Multiplicity::SUPPORTED {
-                list_tokens(s, &mut payers, most_company(&board).max(2));
+                list_tokens(s, &mut payers, most_company(board).max(2));
             }
         }
         let taps = has_alone && !t.rules_of(RuleKind::AttackCostPart).is_empty();
@@ -350,46 +433,37 @@ impl<L: Layout> Declaration<'_, L> {
                 let best = solitary.best(s, t, Some(pick), costs)?;
                 return Ok(best.is_some_and(|n| n >= goal));
             }
-            match hosts.best(&board, s, t, Some(pick), costs)? {
+            match hosts.best(board, s, t, Some(pick), costs)? {
                 Some(n) => Ok(n >= goal),
                 // The completions counted add only creatures that can attack for free. One that owes a
                 // cost is company too for a creature that can't attack without others or needs
                 // greater power.
                 None => Ok::<_, Full>(
-                    can_be_completed(&board, &payers, pick, goal)
+                    can_be_completed(board, &payers, pick, goal)
                         && attackable::payable(s, t, pick.slot)?,
                 ),
             }
         };
+        let asked = |slot| match whose {
+            Whose::Of(_) => whose.has(s, slot),
+            Whose::Everyone | Whose::Undeclared => self.attackers.contains(slot),
+        };
         let mut kept = Bitboard::EMPTY;
         for &pick in board.eligible.iter().chain(solitary.eligible()) {
-            if self.attackers.contains(pick.slot) && allows(pick)? {
+            if asked(pick.slot) && allows(pick)? {
                 kept.insert(pick.slot);
             }
         }
         for slot in s.battlefield().iter().copied() {
             if self.always_pay.contains(slot)
                 && !scene.leaves_out(slot)
-                && self.attackers.contains(slot)
+                && asked(slot)
                 && attackable::payable(s, t, slot)?
                 && allows(self.pick(s, t, slot, scene)?)?
             {
                 kept.insert(slot);
             }
         }
-        let mut joining = Vec::new();
-        if !hosts.is_empty() || !t.rules_of(RuleKind::AttacksPermanent).is_empty() {
-            joining.push(Joining {
-                hosts,
-                board,
-                goal,
-                scene: scene.clone(),
-            });
-        }
-        Ok(Picks {
-            done,
-            kept,
-            joining,
-        })
+        Ok(kept)
     }
 }

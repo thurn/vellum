@@ -38,6 +38,7 @@ use vellum_kernel::{Number as _, Seat};
 
 use super::attack_cost::{self, attacking};
 use super::attack_parts;
+use super::shared_attack::{of_player, payer_of};
 use crate::bitboard::Bitboard;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
@@ -109,7 +110,7 @@ pub(crate) fn decision<L: Layout>(s: &State<L>, attacker: L::Slot) -> Result<Dec
     options.push(Opt::Yes)?;
     options.push(Opt::No)?;
     Ok(Decision::options(
-        s.turn().active(),
+        payer_of(s, attacker),
         DecisionKind::YesNo,
         options,
         Prompt::new(Purpose::Exert),
@@ -295,7 +296,7 @@ pub(crate) fn enlist_decision<L: Layout>(
     }
     options.push(Opt::Done)?;
     Ok(Decision::options(
-        s.turn().active(),
+        player,
         DecisionKind::ChooseObject,
         options,
         Prompt::new(Purpose::Enlist),
@@ -449,11 +450,11 @@ fn leaves_attack_payable<L: Layout>(
     }
     let mut enlisted = Bitboard::EMPTY;
     enlisted.insert(slot);
-    attack_parts::leaves_mana(s, t, attackers, &|tapped| {
-        Ok(
-            !tapped.contains(slot)
-                && attack_cost::pays_without(s, t, attackers, tapped | enlisted)?,
-        )
+    let player = payer_of(s, slot);
+    let attackers = of_player(s, attackers, player);
+    attack_parts::leaves_mana(s, t, player, attackers, &|tapped| {
+        Ok(!tapped.contains(slot)
+            && attack_cost::pays_without(s, t, player, attackers, tapped | enlisted)?)
     })
     // A total too large for this layout is reported where it is paid.
     .unwrap_or(true)
@@ -493,9 +494,12 @@ fn next_enlist<L: Layout>(
     from_seen: u8,
 ) -> Option<(L::Slot, u8)> {
     let attackers = attacking(s);
-    if !has_enlist_candidate(s, t, s.turn().active(), attackers) {
+    // The active players who have a creature to tap: each taps their own.
+    let able = (s.active_players()).filter(|player| has_enlist_candidate(s, t, player, attackers));
+    if able.is_empty() {
         return None;
     }
+    let attackers = attackers.filter(|slot| able.contains(payer_of(s, slot)));
     let mut past = after.is_none();
     for &slot in s.battlefield() {
         if !past {

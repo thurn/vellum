@@ -1892,9 +1892,10 @@ loses and leaves together as its options say (`sba::losses`): a player who loses
 takes with them everyone `State::lose_together` names, the game ends when the
 players left are all on one team (`State::outcome_after_loss`), and
 `Outcome::Win` names one player who stands for the team (`State::winners`). The
-rules also play the turn structure and priority of shared turns. Casting, step
-triggers and combat in a shared turn, who starts and handing creatures to a
-teammate are stored but not yet played.
+rules also play the turn structure and priority of shared turns, and the
+declaration of attackers. Casting, step triggers, blocks and combat damage in a
+shared turn, who starts and handing creatures to a teammate are stored but not
+yet played.
 
 Where a team shares its totals, the record of each of its players holds the
 team's life total and poison counters, and the kernel's mutators write every
@@ -1935,6 +1936,16 @@ open:
   player: they draw, choose what untaps and discard so, and a team that has
   priority is asked so, also after a teammate has acted
   (`State::give_priority`).
+- They declare attackers so too, as parts of one declaration
+  (`vellum_rules/src/combat/shared_attack.rs`, CR 805.10b). The requirements and
+  restrictions are checked over the creatures of the whole team. A player may
+  finish while a teammate who is still to declare can make the attack legal, so
+  the first of them can leave the second with a creature that has to attack.
+  Then the attackers tap, each player pays for their own in seat order, and the
+  attack is announced once. An attacker whose cost its controller can no longer
+  pay, because a teammate's payment used what it needed, doesn't attack.
+- A limit that one player's attack has is one on the attack of their team, and a
+  band is of creatures that one player declares.
 
 The shared-deck format follows the rules Wizards of the Coast published with the
 Secret Lair Dandân deck (magic.wizards.com, 2026-03-15): 20 life, seven-card

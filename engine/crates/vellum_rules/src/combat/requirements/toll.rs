@@ -18,6 +18,9 @@
 //! that owes a cost wherever it may attack is never required to
 //! ([`super::must_attack_count_at`]).
 //!
+//! Where teams share their turns, each of the four is about the creatures of one player and a
+//! teammate's attack sets off none of them, so [`super::together`] counts them all.
+//!
 //! In a game with no card that says it, [`count`] is one test.
 //!
 //! [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
@@ -40,7 +43,7 @@ use vellum_card::Governed;
 /// each of them.
 #[inline]
 pub(super) fn count<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
-    if t.rules_of(RuleKind::AllAttackIfAnyDoes).is_empty() {
+    if t.rules_of(RuleKind::AllAttackIfAnyDoes).is_empty() || s.shares_turns() {
         0
     } else {
         count_in_force(s, t)
@@ -66,13 +69,17 @@ fn count_in_force<L: Layout>(s: &State<L>, t: &GameTable) -> u32 {
 /// ([`if_others::count`]), and those it has with some other creatures of which one attacks by now
 /// ([`together::count`]).
 pub(super) fn conditional<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u32 {
-    count(s, t) + if_this::count(s, t) + if_others::count(s, t, slot) + together::count(s, t, slot)
+    let sets = together::count(s, t, slot);
+    if s.shares_turns() {
+        return sets;
+    }
+    count(s, t) + if_this::count(s, t) + if_others::count(s, t, slot) + sets
 }
 
 /// Whether some creature may have a [`conditional`] requirement that any attack sets off.
 #[inline]
 pub(super) fn conditional_possible<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
-    if_others::possible(t) || count(s, t) > 0 || if_this::count(s, t) > 0
+    !s.shares_turns() && (if_others::possible(t) || count(s, t) > 0 || if_this::count(s, t) > 0)
 }
 
 /// Whether declaring no attacker is legal though attacking would obey requirements: some of them

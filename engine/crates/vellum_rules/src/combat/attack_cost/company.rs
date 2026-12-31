@@ -1,4 +1,4 @@
-//! Whether the active player can pay for the other attackers that a creature can't attack without:
+//! Whether the attacking players can pay for the other attackers that a creature can't attack without:
 //! one for "can't attack alone", two for "can't attack unless at least two other creatures attack",
 //! or one with greater power (see [CR 508.1c]).
 //!
@@ -10,6 +10,7 @@ use super::super::attack_parts;
 use super::super::requirements::{
     Also, Partners, company_to_attack, may_join, needs_greater_power_to_attack,
 };
+use super::super::shared_attack::{may_declare, of_player, payer_of};
 use super::{
     AttackTarget, Bitboard, Full, Funds, GameTable, Layout, ManaCost, Queue as _, RuleKind, State,
     Summed, attack_cost_of, attack_life_of, combat_cost_on, pays_total, plus, room_at, tapping,
@@ -32,13 +33,20 @@ pub(super) struct Needed {
     partners: Partners,
 }
 
-/// The creatures counted so far, what each of those added attacks and what they all cost.
-struct Paying<'a, L: Layout> {
+/// The creatures counted so far, what each of those added attacks and what they cost each player who
+/// pays: one, unless teams share their turns.
+struct Paying<L: Layout> {
     attackers: Bitboard<L::Slot>,
     places: Vec<AttackTarget<L>>,
+    accounts: Vec<Account<L>>,
+}
+
+/// What the creatures of one player cost them, and what they pay with.
+#[derive(Clone)]
+struct Account<L: Layout> {
     owed: ManaCost<L::Mana>,
     life: ManaCost<L::Mana>,
-    funds: &'a Funds<L>,
+    funds: Funds<L>,
 }
 
 impl Needed {
@@ -122,17 +130,29 @@ impl Needed {
         target: AttackTarget<L>,
     ) -> Result<bool, Full> {
         let moved = Some((chosen, target));
+        let account = |moved, funds: Funds<L>| {
+            let theirs = of_player(s, attackers, funds.player());
+            Ok(Account {
+                owed: total_with(s, t, theirs, moved, Summed::Mana)?,
+                life: total_with(s, t, theirs, moved, Summed::Life)?,
+                funds,
+            })
+        };
+        let mut accounts = vec![account(moved, *funds)?];
+        if s.shares_turns() {
+            for player in s.active_players().without(funds.player()).in_seat_order() {
+                accounts.push(account(None, Funds::of(s, t, player)?)?);
+            }
+        }
         let paying = Paying {
             attackers,
             places: vec![target],
-            owed: total_with(s, t, attackers, moved, Summed::Mana)?,
-            life: total_with(s, t, attackers, moved, Summed::Life)?,
-            funds,
+            accounts,
         };
         // Tokens of one stack are company for each other.
         let mut others = Vec::new();
         for slot in super::super::eligible_attackers::<L, false>(s, t) {
-            if may_join(s, t, attackers, slot) {
+            if may_join(s, t, attackers, slot) && may_declare(s, slot) {
                 let tokens = s.multiplicity(slot) - u64::from(slot == chosen);
                 let tokens = usize::try_from(tokens.min(self.company.max(2).into()));
                 others.extend(std::iter::repeat_n(slot, tokens.unwrap_or(0)));
@@ -146,7 +166,7 @@ impl Needed {
         self,
         s: &State<L>,
         t: &GameTable,
-        paying: &Paying<'_, L>,
+        paying: &Paying<L>,
         others: &[L::Slot],
     ) -> Result<bool, Full> {
         let exceed = self.exceed();
@@ -169,6 +189,16 @@ impl Needed {
             let needed = self.with(s, t, other);
             let mut attackers = paying.attackers;
             attackers.insert(other);
+            let payer = payer_of(s, other);
+            let account = (paying.accounts.iter())
+                .position(|account| account.funds.player() == payer)
+                .unwrap_or(0);
+            let before = &paying.accounts[account];
+            let theirs = of_player(s, attackers, payer);
+            // Each may be able to pay for itself, though not all of them together.
+            if !attack_parts::payable_together(s, t, payer, theirs) {
+                continue;
+            }
             let mut rest = others.to_vec();
             rest.remove(at);
             if exceed.is_none() && !self.partners.unmet() {
@@ -191,12 +221,12 @@ impl Needed {
                 )?;
                 let tax = tax_per_counter(s, t, other, place)?;
                 let more = plus(more, times(ManaCost::generic(1), tax)?)?;
-                let owed = plus(paying.owed, more)?;
+                let owed = plus(before.owed, more)?;
                 let life = times(attack_life_of(s, t, place)?, 1)?;
-                let life = plus(paying.life, life)?;
-                let tapping = tapping(s, attackers);
-                let paid = attack_parts::leaves_mana(s, t, attackers, &|tapped| {
-                    pays_total(s, t, paying.funds, (owed, life), tapping | tapped)
+                let life = plus(before.life, life)?;
+                let tapping = tapping(s, theirs);
+                let paid = attack_parts::leaves_mana(s, t, payer, theirs, &|tapped| {
+                    pays_total(s, t, &before.funds, (owed, life), tapping | tapped)
                 })?;
                 if !paid {
                     continue;
@@ -206,12 +236,13 @@ impl Needed {
                 }
                 let mut places = paying.places.clone();
                 places.push(place);
+                let mut accounts = paying.accounts.clone();
+                accounts[account].owed = owed;
+                accounts[account].life = life;
                 let with_other = Paying {
                     attackers,
                     places,
-                    owed,
-                    life,
-                    funds: paying.funds,
+                    accounts,
                 };
                 if needed.adds(s, t, &with_other, &rest)? {
                     return Ok(true);

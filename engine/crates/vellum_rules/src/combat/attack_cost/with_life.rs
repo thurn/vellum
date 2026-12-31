@@ -8,7 +8,7 @@
 
 use vellum_card::ManaCost;
 
-use super::{AttackCosts, Summed, attacking, plus, tapping, total_with};
+use super::{AttackCosts, Summed, attackers_of, plus, tapping, total_with};
 use crate::bitboard::Bitboard;
 use crate::casting::color_for_life;
 use crate::combat::attack_agreement;
@@ -47,9 +47,16 @@ impl<L: Layout> AttackCosts<L> {
         });
         // The life of the creatures declared, and of the others.
         let symbols = times::<L::Mana>(life, more).and_then(|more| match self.declared {
-            Some(_) if attack_life_possible(t) => {
-                plus(total_with(s, t, attacking(s), None, Summed::Life)?, more)
-            }
+            Some(_) if attack_life_possible(t) => plus(
+                total_with(
+                    s,
+                    t,
+                    attackers_of(s, self.funds.player()),
+                    None,
+                    Summed::Life,
+                )?,
+                more,
+            ),
             _ => Ok(more),
         });
         let (total, symbols) = match (total, symbols) {
@@ -64,7 +71,7 @@ impl<L: Layout> AttackCosts<L> {
     }
 }
 
-/// Whether the active player can pay `total` from `funds` with none of `tapped`, some of its symbols
+/// Whether the player whose `funds` these are can pay `total` with none of `tapped`, some of its symbols
 /// with life where a rule lets them, and any of the Phyrexian ones of `life`, beside the life that is
 /// owed outright, its generic amount ([`Summed::Life`]). They can't pay as much
 /// as they refused to pay for this attack ([`attack_cost_most`]).
@@ -75,12 +82,12 @@ pub(super) fn pays_total<L: Layout>(
     (total, life): (ManaCost<L::Mana>, ManaCost<L::Mana>),
     tapped: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
-    let most = attack_cost_most(s);
+    let player = funds.player();
+    let most = attack_cost_most(s, player);
     let outright = life.generic.to_u64();
     if most < u8::MAX && (attack_agreement::mana_owed(total) > most || outright > u64::from(most)) {
         return Ok(false);
     }
-    let player = s.turn().active();
     if !can_pay_outright(s, t, player, outright) {
         return Ok(false);
     }
@@ -95,15 +102,16 @@ pub(super) fn pays_total<L: Layout>(
     })
 }
 
-/// The Phyrexian symbols of the total cost to attack for the creatures declared, each as a
+/// The Phyrexian symbols of the total cost to attack for the creatures `player` declared, each as a
 /// symbol of its color.
 #[cold]
 #[inline(never)]
 pub(crate) fn phyrexian_owed<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
 ) -> Result<ManaCost<L::Mana>, Full> {
-    total_with(s, t, attacking(s), None, Summed::Life)
+    total_with(s, t, attackers_of(s, player), None, Summed::Life)
 }
 
 /// Whether `player` can pay `amount` life (see CR 119.4).
@@ -134,7 +142,7 @@ pub(in crate::combat) fn life_owed<L: Layout>(
         .to_u64())
 }
 
-/// Has the active player pay the life that `attackers` cost outright. It is paid before any mana
+/// Has `player` pay the life that `attackers` cost outright. It is paid before any mana
 /// (see [CR 508.1j]): "Once the player has enough mana in their mana pool, they pay all costs in any
 /// order." So a mana ability activated for the rest of the cost can't take the life that this needs.
 ///
@@ -143,10 +151,10 @@ pub(super) fn pay_outright<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    player: Seat,
     attackers: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let owed = life_owed(s, t, attackers)?;
-    let player = s.turn().active();
     pay_life(s, t, sink, player, owed)
 }
 

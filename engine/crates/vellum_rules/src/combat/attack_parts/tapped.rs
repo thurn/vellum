@@ -11,11 +11,13 @@
 
 use vellum_card::CostAction;
 
-use super::{Owed, ask, assigned, attacking, listed, owed};
+use super::{Owed, after, ask, assigned, attackers_of, listed, owed};
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::continuous::combat_rules::combat_cost_on_possible;
 use crate::engine::interchangeable;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{RuleKind, State};
@@ -34,32 +36,37 @@ pub(super) fn mana_possible(t: &GameTable) -> bool {
     !t.rules_of(RuleKind::AttackCost).is_empty() || combat_cost_on_possible(t)
 }
 
-/// Asks for the creatures that the attackers owe, if they owe any to be tapped, before any mana is
+/// Asks for the creatures that the attackers of the player who pays after those of `done` owe, if
+/// they owe any to be tapped, before any mana is
 /// paid. Returns whether it asked.
 #[inline]
 pub(in crate::combat) fn taps_first<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
+    done: PlayerSet,
 ) -> Result<bool, Full> {
-    Ok(!t.rules_of(RuleKind::AttackCostPart).is_empty()
-        && taps(&owed(s, t, attacking(s)))
-        && ask(s, t, sink)?)
+    if t.rules_of(RuleKind::AttackCostPart).is_empty() {
+        return Ok(false);
+    }
+    let player = after(s, done);
+    Ok(taps(&owed(s, t, player, attackers_of(s, player))) && ask(s, t, sink, done)?)
 }
 
-/// Whether `pays` holds for the creatures tapped in some way to pay what `attackers` owe that is not
+/// Whether `pays` holds for the creatures tapped in some way to pay what `player` owes for `attackers` that is not
 /// mana. It is asked once, of no creature, where they owe none to be tapped.
 #[inline]
 pub(in crate::combat) fn leaves_mana<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     attackers: Bitboard<L::Slot>,
     pays: Pays<'_, L>,
 ) -> Result<bool, Full> {
     if t.rules_of(RuleKind::AttackCostPart).is_empty() {
         return pays(Bitboard::EMPTY);
     }
-    some_way_leaves_mana(s, t, attackers, pays)
+    some_way_leaves_mana(s, t, player, attackers, pays)
 }
 
 #[cold]
@@ -67,10 +74,11 @@ pub(in crate::combat) fn leaves_mana<L: Layout>(
 fn some_way_leaves_mana<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     attackers: Bitboard<L::Slot>,
     pays: Pays<'_, L>,
 ) -> Result<bool, Full> {
-    let owed = owed(s, t, attackers);
+    let owed = owed(s, t, player, attackers);
     // What can't be paid with every creature can't be paid with fewer.
     if !pays(Bitboard::EMPTY)? || !taps(&owed) {
         return pays(Bitboard::EMPTY);

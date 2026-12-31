@@ -13,6 +13,7 @@ use super::solitary::company_to_attack;
 use super::unless_also::Also;
 use crate::bitboard::Bitboard;
 use crate::combat::attack_cost::{AttackCosts, AttackSource};
+use crate::combat::shared_attack::payer_of;
 use crate::engine::interchangeable;
 use crate::fixed::Full;
 use crate::ids::SlotId;
@@ -205,6 +206,7 @@ fn best_paid_attack<L: Layout>(
         if let Some(class) = classes.iter_mut().find(|class| {
             class.source == source
                 && class.needs == needs
+                && payer_of(s, class.members[0].slot) == payer_of(s, slot)
                 && (source != AttackSource::Rich || interchangeable(s, class.members[0].slot, slot))
         }) {
             class.members.push(pick);

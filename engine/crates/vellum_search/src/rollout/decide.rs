@@ -87,7 +87,7 @@ impl RolloutPolicy {
                         if matches!(
                             obs.shown().pending(),
                             vellum_engine::state::Pending::AgreeToBlock { .. }
-                                | vellum_engine::state::Pending::AgreeToAttack
+                                | vellum_engine::state::Pending::AgreeToAttack { .. }
                         ) =>
                     {
                         false

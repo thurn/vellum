@@ -3,7 +3,7 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring attackers.
 
-use super::{attack_agreement, attack_cost, attack_untapped, has, stacks};
+use super::{attack_agreement, attack_cost, attack_untapped, has, shared_attack, stacks};
 use vellum_card::Span;
 use vellum_kernel::memos::Met;
 use vellum_kernel::reference::Permanent;
@@ -38,17 +38,22 @@ use crate::table::{Capability, GameTable};
 /// active player declares attackers. This turn-based action doesn't use the stack."). A cost
 /// to attack that asks how to pay it splits the group at the question.
 ///
+/// Where teams share their turns, all of this waits until the last active player has declared
+/// ([`shared_attack::declare_next`]).
+///
 /// [CR 508.1]: https://yawgatog.com/resources/magic-rules/#R5081
 pub(super) fn finish_attack<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
+    let mut done = shared_attack::done(s);
     s.settle_question();
-    if attack_agreement::possible(t) && attack_agreement::ask(s, t)? {
+    if attack_agreement::possible(t) && attack_agreement::ask(s, t, done)? {
         return Ok(());
     }
-    declare(s, t, sink)
+    done.insert(shared_attack::after(s, done));
+    shared_attack::declare_next(s, t, sink, done)
 }
 
 /// [`finish_attack`] once the attack stands: whoever pays for it has agreed to, or nobody had to.

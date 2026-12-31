@@ -184,8 +184,9 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::Exert { attacker } => Pending::Exert {
                 attacker: slot(attacker),
             },
-            &Pending::PayingPartsToAttack { picked } => Pending::PayingPartsToAttack {
+            &Pending::PayingPartsToAttack { picked, done } => Pending::PayingPartsToAttack {
                 picked: bits(picked),
+                done,
             },
             &Pending::PayingPartsToBlock { picked, done } => Pending::PayingPartsToBlock {
                 picked: bits(picked),
@@ -242,11 +243,17 @@ impl<L: Layout> Relayout for Pending<L> {
                     (slot(saved), by)
                 }),
             },
-            &Pending::DeclareAttackers { attacker, most } => Pending::DeclareAttackers {
+            &Pending::DeclareAttackers {
+                attacker,
+                done,
+                most,
+            } => Pending::DeclareAttackers {
                 attacker: attacker.map(slot),
+                done,
                 most,
             },
-            &Pending::PayingToAttack { remaining } => Pending::PayingToAttack {
+            &Pending::PayingToAttack { remaining, done } => Pending::PayingToAttack {
+                done,
                 remaining: vellum_card::ManaCost {
                     generic: number(remaining.generic),
                     symbols: remaining.symbols,
@@ -273,7 +280,7 @@ impl<L: Layout> Relayout for Pending<L> {
                 most,
             },
             &Pending::AgreeToBlock { done } => Pending::AgreeToBlock { done },
-            Pending::AgreeToAttack => Pending::AgreeToAttack,
+            &Pending::AgreeToAttack { done } => Pending::AgreeToAttack { done },
             Pending::CombatDamage {
                 source,
                 done,

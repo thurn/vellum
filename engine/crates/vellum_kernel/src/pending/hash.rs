@@ -1,7 +1,7 @@
 //! The hash of a pending question, in the format the benchmark pins read.
 //! Implements: none. Hashes what the kernel stores.
 
-use super::{FaceUpPayment, Pending};
+use super::{DoneAttacking, FaceUpPayment, Pending};
 use crate::layout::Layout;
 
 // The original derived hash wrote each variant's tag as an isize. The enum now has a
@@ -30,8 +30,14 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                     chosen.hash(state);
                 }
             }
-            Self::DeclareAttackers { attacker, most } => {
-                (6_isize, attacker).hash(state);
+            // `done` is empty in every game whose teams don't share their turns, here and in the
+            // payments for an attack, so the hashes of those games are unchanged.
+            Self::DeclareAttackers {
+                attacker,
+                done,
+                most,
+            } => {
+                (6_isize, attacker, DoneAttacking(*done)).hash(state);
                 if *most != u8::MAX {
                     most.hash(state);
                 }
@@ -118,7 +124,9 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             } => (45_isize, player, effect, remaining).hash(state),
             Self::ArrangePiles { group } => (21_isize, group).hash(state),
             Self::ManaType(choice) => (22_isize, choice).hash(state),
-            Self::PayingToAttack { remaining } => (23_isize, remaining).hash(state),
+            Self::PayingToAttack { remaining, done } => {
+                (23_isize, remaining, DoneAttacking(*done)).hash(state);
+            }
             Self::PayingToBlock { remaining, done } => (35_isize, remaining, done).hash(state),
             Self::ManaPrice {
                 slot,
@@ -209,9 +217,11 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 remaining,
             } => (36_isize, player, slot, remaining).hash(state),
             Self::AgreeToBlock { done } => (39_isize, done).hash(state),
-            Self::PayingPartsToAttack { picked } => (40_isize, picked).hash(state),
+            Self::PayingPartsToAttack { picked, done } => {
+                (40_isize, picked, DoneAttacking(*done)).hash(state);
+            }
             Self::PayingPartsToBlock { picked, done } => (44_isize, picked, done).hash(state),
-            Self::AgreeToAttack => 42_isize.hash(state),
+            Self::AgreeToAttack { done } => (42_isize, DoneAttacking(*done)).hash(state),
         }
     }
 }

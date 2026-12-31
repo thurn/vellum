@@ -249,7 +249,7 @@ pub struct DamageDivision<L: Layout = Small> {
 impl Copy for DamageDivision<Small> {}
 
 mod color_for_life;
-pub use color_for_life::ColorForLife;
+pub use color_for_life::{ColorForLife, DoneAttacking};
 
 /// What the controller of a land being played has answered by the time they are asked about
 /// its additional counters ([`Pending::EnterChoosing`]).
@@ -324,7 +324,15 @@ pub enum Pending<L: Layout = Small> {
     /// the attack may cost, in mana and in permanents, [`u8::MAX`] for no limit: once the player has
     /// refused to pay for an attack with creatures that another player chose, the next attack
     /// proposed costs less (see CR 508.1h).
-    DeclareAttackers { attacker: Option<L::Slot>, most: u8 },
+    ///
+    /// Where teams share their turns, each active player declares attackers in seat order as a part of
+    /// one declaration (see CR 805.10b). `done` holds those whose part is finished or who had no
+    /// creature to attack with, and the next one declares. It is empty in every other game.
+    DeclareAttackers {
+        attacker: Option<L::Slot>,
+        done: PlayerSet,
+        most: u8,
+    },
     /// A defending player declares blockers (see CR 509.1), one creature at a time: `blocker`
     /// is the creature just chosen, whose attacker is still to choose, if any. `done` holds the
     /// defending players already declared or passed over (see CR 802.4); the next one declares.
@@ -439,20 +447,29 @@ pub enum Pending<L: Layout = Small> {
     /// The attackers are declared and tapped, and the active player pays `remaining`, what is
     /// left of the total cost to attack (see [CR 508.1h], see [CR 508.1i]), one plan or one
     /// source at a time. The attack is announced once it is all paid: this is the last step
-    /// of declaring attackers.
+    /// of declaring attackers. Where teams share their turns each active player pays for their own
+    /// creatures, in seat order, and `done` holds those who paid before. It is empty in every other
+    /// game.
     ///
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     /// [CR 508.1i]: https://yawgatog.com/resources/magic-rules/#R5081i
-    PayingToAttack { remaining: ManaCost<L::Mana> },
+    PayingToAttack {
+        remaining: ManaCost<L::Mana>,
+        done: PlayerSet,
+    },
     /// The attackers are declared and tapped, any mana they cost is paid, and the active player
     /// chooses the permanents that pay the rest of the cost to attack, those of
     /// [`vellum_card::Governed::AttackCostPart`] (see [CR 508.1h], see [CR 508.1j]), one at a
     /// time. `picked` holds those chosen so far. They stay where they are until the last is
-    /// chosen, and then the whole cost is paid and the attack is announced.
+    /// chosen, and then the whole cost is paid and the attack is announced. `done` holds the
+    /// teammates who paid before, as in [`Pending::PayingToAttack`].
     ///
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
     /// [CR 508.1j]: https://yawgatog.com/resources/magic-rules/#R5081j
-    PayingPartsToAttack { picked: Bitboard<L::Slot> },
+    PayingPartsToAttack {
+        picked: Bitboard<L::Slot>,
+        done: PlayerSet,
+    },
     /// The defending player declaring blockers has chosen them and paid any mana they cost, and
     /// chooses the permanents that pay the rest of the cost to block, those of
     /// [`vellum_card::Governed::AttackOrBlockCostPart`] (see [CR 509.1d], see [CR 509.1f]), one at a
@@ -610,10 +627,11 @@ pub enum Pending<L: Layout = Small> {
     AgreeToBlock { done: PlayerSet },
     /// Whether the active player pays the total cost of an attack with creatures that another player
     /// chose for them (see [CR 508.1h]). None of them has tapped yet. Refusing takes the attackers
-    /// back, and others are proposed.
+    /// back, and others are proposed. `done` holds the teammates whose part of the attack is finished,
+    /// as in [`Pending::DeclareAttackers`].
     ///
     /// [CR 508.1h]: https://yawgatog.com/resources/magic-rules/#R5081h
-    AgreeToAttack,
+    AgreeToAttack { done: PlayerSet },
     /// A state-based loss replacement can ask which source or life replacement
     /// to apply, and a permanent put into a graveyard which replacement applies to it. Replay the
     /// check from before any of its simultaneous actions.
@@ -721,7 +739,7 @@ impl<L: Layout> Pending<L> {
             | Pending::PayingPartsToBlock { .. }
             | Pending::PayingToBlock { .. }
             | Pending::AgreeToBlock { .. }
-            | Pending::AgreeToAttack
+            | Pending::AgreeToAttack { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }
             | Pending::Exert { .. }
