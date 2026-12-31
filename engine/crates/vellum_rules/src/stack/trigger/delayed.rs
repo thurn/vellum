@@ -683,6 +683,10 @@ fn members_in_event<L: Layout>(
     source: Option<ObjectRef<L>>,
     e: &MatchedEvent<L>,
 ) -> u64 {
+    // Each copy that a stack entry stands for targets what the entry does.
+    if let MatchedEvent::Targeted { place, .. } | MatchedEvent::PlayerTargeted { place, .. } = *e {
+        return times::copies_at(s, place.into());
+    }
     let damaged = super::damage::occurrences(s, trigger, e);
     damaged.max(tokens_in_event(s, trigger, source, e))
 }
