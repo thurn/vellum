@@ -10,7 +10,7 @@ use crate::continuous::{Duration, Governed, RuleChange};
 use crate::cost::CostAction;
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
-use crate::{Players, Types, Zone};
+use crate::{Keywords, Players, Types, Zone};
 
 impl Ctx {
     /// A combat requirement, restriction or cost to attack, said of the creatures it is about
@@ -117,6 +117,15 @@ impl Ctx {
                     "{blockers} can block creatures with landwalk abilities as though they didn't \
                      have those abilities"
                 )
+            }
+            Governed::BlockDespite(walks) => {
+                let named: Vec<String> = Keywords::LANDWALK
+                    .iter()
+                    .filter(|&&(walk, _)| self.words.landwalk(walks).contains(walk))
+                    .map(|(_, land)| format!("{}walk", land.name().to_lowercase()))
+                    .collect();
+                let named = named.join(" or ");
+                format!("creatures with {named} can be blocked as though they didn't have {named}")
             }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
             Governed::AttackAsThoughHasty {
@@ -446,6 +455,7 @@ impl Ctx {
             | Governed::CantBeTargetedByOpponents(_)
             | Governed::CantBeTargetedByOpponentsSpells { .. }
             | Governed::CantBeTargetedByOpponentsAbilities { .. }
+            | Governed::CantBeTargetedByAbilities { .. }
             | Governed::CantBeTargetedByOnly(..)
             | Governed::CantBeTargetedBySpells { .. }
             | Governed::TargetedBySource(..)

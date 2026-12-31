@@ -266,6 +266,14 @@ pub(super) fn opponent_rule(ctx: &mut Ctx, what: Governed) -> String {
                 ctx.group(objects)
             )
         }
+        Governed::CantBeTargetedByAbilities { objects, sources } => {
+            let targets = targets(ctx, objects);
+            let sources = ctx.noun(*sources, Kind::Source).plural(Kind::Source);
+            format!(
+                "{} can't be the {targets} of abilities from {sources}",
+                ctx.group(objects)
+            )
+        }
         // "This creature can't be the target of nongreen spells or abilities from nongreen
         // sources."
         Governed::TargetedBySource(objects, sources) => {

@@ -220,7 +220,9 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         // they are for hexproof from a color (see CR 608.2b).
         matches!(
             rule.what,
-            Governed::TargetedBySource(..) | Governed::CantBeTargetedByOpponentsAbilities { .. }
+            Governed::TargetedBySource(..)
+                | Governed::CantBeTargetedByOpponentsAbilities { .. }
+                | Governed::CantBeTargetedByAbilities { .. }
         ),
         Capability::Hexproof,
     );

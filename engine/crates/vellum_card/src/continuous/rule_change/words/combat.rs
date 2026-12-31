@@ -45,6 +45,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         Governed::BlockDespiteLandwalk(_) => {
             "with creatures that can block creatures with landwalk".to_owned()
         }
+        Governed::BlockDespite(_) => {
+            "able to block creatures as though they lacked some landwalk abilities".to_owned()
+        }
         Governed::AttackDespiteDefender(_) => {
             "with creatures that can attack as though they didn't have defender".to_owned()
         }
@@ -238,6 +241,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantBeTargetedByOpponentsAbilities { .. }
+        | Governed::CantBeTargetedByAbilities { .. }
         | Governed::CantBeTargetedByOnly(..)
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)

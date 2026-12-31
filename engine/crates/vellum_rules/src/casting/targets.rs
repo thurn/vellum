@@ -5,7 +5,8 @@
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Castings, Colors, FaceIx, TargetSpec, Types, Words};
+use crate::card::{Ability, Castings, FaceIx, TargetSpec, Words};
+use crate::continuous::rule_change::Qualities;
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::filter::Evaluate;
@@ -146,11 +147,11 @@ impl Chooser {
 }
 
 /// The face elected before the card moves to the stack, or what marks a copy of a spell before
-/// it has an object of its own: its colors and card types, if they are read.
+/// it has an object of its own: its colors, card types and subtypes, if they are read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SpellPreview {
     Cast(FaceIx),
-    Copy(Option<(Colors, Types)>),
+    Copy(Option<Qualities>),
 }
 
 /// Nothing on the stack yet: an ability being activated, or a copy being made.
@@ -270,8 +271,8 @@ impl<L: Layout> Itself<L> {
 
     /// A copy of a spell or of an ability before it is on the stack: no candidate itself, and
     /// every entry on the stack is below it. `spell` says which it copies, and `qualities` are
-    /// the colors and card types of a copied spell, if they are read.
-    pub(crate) fn copy(spell: bool, qualities: Option<(Colors, Types)>) -> Itself<L> {
+    /// those of a copied spell, if they are read.
+    pub(crate) fn copy(spell: bool, qualities: Option<Qualities>) -> Itself<L> {
         Itself {
             preview: spell.then_some(SpellPreview::Copy(qualities)),
             ..Itself::default()

@@ -765,6 +765,10 @@ pub enum RuleKind {
     /// (see CR 702.14c, see CR 609.4). Only a static ability makes it. Asked of a blocker for an
     /// attacker with landwalk.
     BlocksDespiteLandwalk,
+    /// Creatures can be blocked as though they didn't have some landwalk keywords (see CR 702.14c,
+    /// see CR 609.4). Only a static ability makes it. Asked of the permanents that say it, for an
+    /// attacker with landwalk.
+    LandwalkIgnored,
     /// Another player chooses which creatures of the players this applies to are declared as
     /// attackers (see [CR 508.1a]): "The active player chooses which creatures that they control, if
     /// any, will attack." Only a resolving effect starts it, with the seat of the player who chooses

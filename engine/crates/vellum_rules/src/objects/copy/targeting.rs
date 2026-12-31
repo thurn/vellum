@@ -218,8 +218,8 @@ pub(crate) fn instruction<L: Layout>(
     let probe = probe_of(&original, judge);
     // An ability's targets are asked of its source, which its copies keep (see CR 707.10b).
     let is_spell = original.spell().is_some();
-    let qualities =
-        (is_spell && rule_change::asks_what_targets(t)).then(|| (what.colors(t), what.types(t)));
+    let qualities = (is_spell && rule_change::asks_what_targets(t))
+        .then(|| rule_change::Qualities::copied(what, t));
     let left_out = targeted_already(run.state(), &probe, to, by);
     let mut players = PlayerSet::NOBODY;
     let chosen = casting::chosen_type::of_spell(run.state(), t, original.spell());
@@ -656,7 +656,11 @@ pub(crate) fn could_target<L: Layout>(
         .flatten();
     departed.is_some_and(|row| {
         let is_spell = row.entry.spell().is_some();
-        let qualities = is_spell.then(|| (row.colors_and_gift.colors(), row.types));
+        let qualities = is_spell.then(|| rule_change::Qualities {
+            colors: row.colors_and_gift.colors(),
+            types: row.types,
+            subtypes: row.copiable.subtypes(t),
+        });
         let itself = casting::Itself::copy(is_spell, qualities)
             .naming_triggered_on(&row.entry)
             .choosing(casting::chosen_type::of_spell(s, t, row.entry.spell()));

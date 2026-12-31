@@ -578,7 +578,7 @@ fn choose_new_targets<L: Layout>(
         paid: copy.paid(),
     };
     let qualities = crate::continuous::rule_change::asks_what_targets(game.table)
-        .then(|| (what.colors(game.table), what.types(game.table)));
+        .then(|| crate::continuous::rule_change::Qualities::copied(what, game.table));
     retarget_copy(game, resolution, controller, copy, modes, qualities, chosen)
 }
 
@@ -588,7 +588,7 @@ fn retarget_copy<L: Layout>(
     controller: Seat,
     copy: &mut StackEntry<L>,
     modes: ModePicks,
-    qualities: Option<(vellum_card::Colors, vellum_card::Types)>,
+    qualities: Option<crate::continuous::rule_change::Qualities>,
     chosen: u16,
 ) -> Result<(), Stop> {
     let Some(ability) = copy.ability_in(game.table) else {

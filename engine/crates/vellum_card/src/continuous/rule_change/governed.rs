@@ -226,6 +226,7 @@ pub enum Governed {
     BlocksShadow(Objects),
     BlocksAsThoughShadow(Objects),
     BlockDespiteLandwalk(Objects),
+    BlockDespite(Keywords),
     AttackDespiteDefender(Objects),
     AttackDespiteDefenderAgainst(Players),
     AttackAsThoughHasty {
@@ -523,6 +524,10 @@ pub enum Governed {
     CantBeTargetedByOpponentsAbilities {
         objects: Objects,
         sources: Filter,
+    },
+    CantBeTargetedByAbilities {
+        objects: Objects,
+        sources: &'static Filter,
     },
     CantBeTargetedBySpells {
         objects: Objects,

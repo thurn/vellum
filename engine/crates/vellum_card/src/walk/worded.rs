@@ -131,6 +131,9 @@ impl CardDef {
                 {
                     note(changes_protection(words, protection));
                 }
+                if let Some(Governed::BlockDespite(walks)) = ability.rule().map(|rule| rule.what) {
+                    note(changes_one(words, walks.landwalk()));
+                }
                 match ability.replacement().map(|r| r.replaces) {
                     Some(Replaced::TokensOfSubtype { subtype, .. }) => {
                         note(changes_one(words, Subtypes::of(&[subtype])));

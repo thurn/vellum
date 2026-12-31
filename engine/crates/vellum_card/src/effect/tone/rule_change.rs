@@ -164,6 +164,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::CantBeTargetedByOpponents(_)
         | Governed::CantBeTargetedByOpponentsSpells { .. }
         | Governed::CantBeTargetedByOpponentsAbilities { .. }
+        | Governed::CantBeTargetedByAbilities { .. }
         | Governed::CantBeTargetedByOnly(..)
         | Governed::CantBeTargetedBySpells { .. }
         | Governed::TargetedBySource(..)
@@ -271,6 +272,7 @@ pub(super) fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> Ton
         | Governed::BlocksShadow(_)
         | Governed::BlocksAsThoughShadow(_)
         | Governed::BlockDespiteLandwalk(_)
+        | Governed::BlockDespite(_)
         | Governed::ChooseBlocks(_)
         | Governed::AttackerChoosesBlocks
         | Governed::ChooseAttackers(_)

@@ -3,11 +3,11 @@
 //!
 //! Implements: none. Filters targets under the rules declared by the parent module.
 
-use vellum_card::{Colors, FaceIx, Keywords, Subtype, TargetSpec, Types};
+use vellum_card::{Colors, FaceIx, Keywords, Subtype, TargetSpec};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::continuous::rule_change::{self, Targeting};
+use crate::continuous::rule_change::{self, Qualities, Targeting};
 use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -176,27 +176,17 @@ fn quality_refuses<L: Layout>(
     if keywords.contains(Keywords::HEXPROOF_FROM_ABILITIES) && itself.is_ability() {
         return true;
     }
-    let (colors, types) = source_qualities(s, t, source, *itself);
-    keywords.hexproof_from_source(colors, types)
+    let of = source_qualities(s, t, source, *itself);
+    keywords.hexproof_from_source(of.colors, of.types)
 }
 
 /// Whether an Aura spell chooses or checks these targets: the one being cast, by the subtypes that its
-/// face has on the stack, one on the stack, or a copy of one. Of a copy only the card types are known
-/// here, and an enchantment spell with a target is an Aura spell (see CR 303.4a).
+/// face has on the stack, one on the stack, or a copy of one.
 #[cold]
 #[inline(never)]
 fn is_aura_spell<L: Layout>(s: &State<L>, t: &GameTable, itself: &Itself<L>) -> bool {
-    let subtypes = match (itself.preview, itself.spell) {
-        (Some(SpellPreview::Copy(qualities)), _) => {
-            return qualities.is_some_and(|(_, types)| types.contains(Types::ENCHANTMENT));
-        }
-        (Some(SpellPreview::Cast(face)), Some(slot)) => {
-            s.spell_characteristics(t, slot, face).subtypes
-        }
-        (_, Some(slot)) => s.subtypes_now(t, slot),
-        (_, None) => return false,
-    };
-    t.subtypes().has(Subtype::Aura).of(subtypes)
+    let of = source_qualities(s, t, None, *itself);
+    of.subtypes.contains(t.subtypes(), Subtype::Aura)
 }
 
 /// The face a spell not yet on the stack will be cast with.
@@ -275,10 +265,10 @@ fn source_colors<L: Layout>(
     source: Option<ObjectRef<L>>,
     itself: Itself<L>,
 ) -> Colors {
-    source_qualities(s, t, source, itself).0
+    source_qualities(s, t, source, itself).colors
 }
 
-/// Whether an ability is choosing targets, and the colors and card types of its source or of the
+/// Whether an ability is choosing targets, and the [`Qualities`] of its source or of the
 /// spell or the copy of one that is ([`source_qualities`]).
 pub(super) fn targeting<L: Layout>(
     s: &State<L>,
@@ -286,11 +276,9 @@ pub(super) fn targeting<L: Layout>(
     source: Option<ObjectRef<L>>,
     itself: Itself<L>,
 ) -> Targeting {
-    let (colors, types) = source_qualities(s, t, source, itself);
     Targeting {
         ability: itself.is_ability(),
-        colors,
-        types,
+        qualities: source_qualities(s, t, source, itself),
         source_controller: source_controller(s, source),
     }
 }
@@ -311,7 +299,7 @@ fn source_controller<L: Layout>(s: &State<L>, source: Option<ObjectRef<L>>) -> O
     }
 }
 
-/// Reads the colors and card types of the ability's source in its original zone, or as it
+/// Reads the colors, card types and subtypes of the ability's source in its original zone, or as it
 /// last was there (see [CR 608.2b]): "If the source of an ability has left the zone it was in, its
 /// last known information is used during this process." A spell is read on the stack
 /// or by the characteristics that its chosen face would have there (see CR 709.3b).
@@ -324,28 +312,37 @@ fn source_qualities<L: Layout>(
     t: &GameTable,
     source: Option<ObjectRef<L>>,
     itself: Itself<L>,
-) -> (Colors, Types) {
+) -> Qualities {
+    let now = |slot| Qualities {
+        colors: s.colors(t, slot),
+        types: s.types(t, slot),
+        subtypes: s.subtypes_now(t, slot),
+    };
     if let Some(source) = source {
         let object = s.object(source.slot);
         return if s.is_current(source) && object.zone() != Zone::Nowhere && !object.is_phased_out()
         {
-            (s.colors(t, source.slot), s.types(t, source.slot))
+            now(source.slot)
         } else {
             s.last_known(source)
-                .map_or((Colors::NONE, Types::NONE), |row| {
-                    (row.derived.colors, row.derived.types)
+                .map_or_else(Qualities::default, |row| Qualities {
+                    colors: row.derived.colors,
+                    types: row.derived.types,
+                    subtypes: row.derived.subtypes,
                 })
         };
     }
     match (itself.preview, itself.spell) {
-        (Some(SpellPreview::Copy(qualities)), _) => {
-            qualities.unwrap_or((Colors::NONE, Types::NONE))
-        }
+        (Some(SpellPreview::Copy(qualities)), _) => qualities.unwrap_or_default(),
         (Some(SpellPreview::Cast(face)), Some(slot)) => {
             let spell = s.spell_characteristics(t, slot, face);
-            (spell.colors, spell.types)
+            Qualities {
+                colors: spell.colors,
+                types: spell.types,
+                subtypes: spell.subtypes,
+            }
         }
-        (_, Some(spell)) => (s.colors(t, spell), s.types(t, spell)),
-        (_, None) => (Colors::NONE, Types::NONE),
+        (_, Some(spell)) => now(spell),
+        (_, None) => Qualities::default(),
     }
 }

@@ -494,6 +494,7 @@ impl RuleKind {
                 | Governed::CantBeTargetedByOpponents(_)
                 | Governed::CantBeTargetedByOpponentsSpells { .. }
                 | Governed::CantBeTargetedByOpponentsAbilities { .. }
+                | Governed::CantBeTargetedByAbilities { .. }
                 | Governed::CantBeTargetedByOnly(..)
                 | Governed::CantBeTargetedBySpells { .. }
                 | Governed::IgnoreOpponentHexproof
@@ -514,6 +515,7 @@ impl RuleKind {
                 | Governed::BlocksAsThoughShadow(_)
                 | Governed::BlockThoughTapped(_)
                 | Governed::BlockDespiteLandwalk(_)
+                | Governed::BlockDespite(_)
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AttackAsThoughHasty { .. }
                 | Governed::AttackDespiteDefenderAgainst(_)

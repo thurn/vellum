@@ -400,7 +400,9 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
             } => {
                 recipes.push(Recipe::Attack(P1));
             }
-            Governed::BlockSameSector => recipes.push(Recipe::Attack(P0)),
+            Governed::BlockSameSector | Governed::BlockDespite(_) => {
+                recipes.push(Recipe::Attack(P0));
+            }
             Governed::Attack(_) if let Some(filter) = needed_of_the_defender(ability) => {
                 recipes.push(Recipe::AttackWithout(filter));
             }

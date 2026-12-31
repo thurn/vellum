@@ -174,6 +174,14 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             objects: o,
             sources,
         } => small::untargetable_by_abilities(o, sources),
+        // Only the opponents' abilities.
+        G::CantBeTargetedByAbilities { objects, sources } => vec![(
+            "opponents' abilities".to_owned(),
+            G::CantBeTargetedByOpponentsAbilities {
+                objects,
+                sources: *sources,
+            },
+        )],
         G::TargetedBySource(o, sources) => small::untargetable_by_source(o, sources),
         // Anyone's spells and abilities, not only those `by` accepts.
         G::CounterBy { objects, .. } => vec![("any countering".to_owned(), G::Counter(objects))],
@@ -521,6 +529,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::BlocksShadow(_)
         | G::BlocksAsThoughShadow(_)
         | G::BlockDespiteLandwalk(_)
+        | G::BlockDespite(_)
         | G::AttackDespiteDefender(_)
         | G::AttackAsThoughHasty { .. }
         | G::AttackDespiteDefenderAgainst(_)

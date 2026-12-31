@@ -76,6 +76,12 @@ pub(super) fn of_restriction_or_ignored(rule: &RuleChange) -> Result<RuleKind, U
     }
 }
 
+/// Whether `filter` asks only for what a spell and an ability's source both have to read: colors,
+/// card types and subtypes.
+fn reads_qualities(filter: &Filter) -> bool {
+    (filter.accepts_qualities((Colors::NONE, Types::NONE), &|_| false, &Words::NONE)).is_some()
+}
+
 /// The kind of `what`, a change to the hexproof, ward, or opponent-targeting rules of permanents
 /// and graveyard cards.
 pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unchecked> {
@@ -122,9 +128,18 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
         When::Never,
     ) = (what, when)
     {
-        let read = sources.accepts_qualities(Colors::NONE, Types::NONE, &Words::NONE);
         // "Enchanted creature can't be the target of spells" asks nothing of the host.
-        return if read.is_some()
+        return if reads_qualities(&sources)
+            && (matches!(objects, Objects::This | Objects::AttachedTo)
+                || of_battlefield_or_graveyard(objects))
+        {
+            Ok(RuleKind::CantBeTargeted)
+        } else {
+            Err(Unchecked::Filter)
+        };
+    }
+    if let (Governed::CantBeTargetedByAbilities { objects, sources }, When::Never) = (what, when) {
+        return if reads_qualities(sources)
             && (matches!(objects, Objects::This | Objects::AttachedTo)
                 || of_battlefield_or_graveyard(objects))
         {

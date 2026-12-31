@@ -6,7 +6,7 @@
 //!
 //! Implements: none. Classifies combat rule changes described by card definitions.
 
-use vellum_card::{BlockedBy, Governed, Objects, Players, RuleChange, Zone};
+use vellum_card::{BlockedBy, Governed, Keywords, Objects, Players, RuleChange, Zone};
 
 use super::super::filters::of_a_permanent;
 use super::super::{RuleKind, Unchecked};
@@ -181,6 +181,14 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
                 RuleKind::BlocksDespiteLandwalk
             };
             for_controller(rule, kind)
+        }
+        // For the blockers of every player, of the landwalk abilities that are keywords.
+        Governed::BlockDespite(walks) if rule.players == Players::EachPlayer => {
+            if walks.is_empty() || !walks.minus(Keywords::ANY_LANDWALK).is_empty() {
+                Err(Unchecked::Rule)
+            } else {
+                Ok(RuleKind::LandwalkIgnored)
+            }
         }
         // Of the same creatures as `MustAttack`: "target creature blocks this turn if able",
         // "Enchanted creature ... blocks each combat if able."

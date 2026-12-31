@@ -50,8 +50,8 @@ pub(crate) use counter_tax::{
     tax_per_counter_in_force, tax_per_counter_possible,
 };
 pub(crate) use defender_against::{defender_waived_against, partial_defender_waiver};
-pub(crate) use landwalk::blocks_despite_landwalk;
 pub(in crate::continuous) use landwalk::is_landwalk;
+pub(crate) use landwalk::{blocks_despite_landwalk, without_ignored_landwalk};
 pub(crate) use named_player::{
     cant_attack_named_players, must_attack_each_other, must_attack_named_player,
 };
