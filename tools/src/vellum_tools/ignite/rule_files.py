@@ -15,7 +15,12 @@ from .. import git_changes
 SELF = "tools/src/vellum_tools/ignite/rules.py"
 SOURCE_MANIFEST = "ignite/checks/rules.toml"
 SHARED: frozenset[str] = frozenset(
-    {SELF, SOURCE_MANIFEST, "tools/src/vellum_tools/ignite/rule_files.py"}
+    {
+        SELF,
+        SOURCE_MANIFEST,
+        "tools/src/vellum_tools/ignite/rule_checks.py",
+        "tools/src/vellum_tools/ignite/rule_files.py",
+    }
 )
 
 

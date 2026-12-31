@@ -16,6 +16,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list 
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run commit {checks}"
 inputs = [
   "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/ignite/rule_checks.py",
   "tools/src/vellum_tools/**",
 ]
 
@@ -72,6 +73,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list 
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run source {checks}"
 inputs = [
   "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/ignite/rule_checks.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/**",
 ]
@@ -96,7 +98,10 @@ needs = ["python-env", "engine-scenario"]
 # The one check and its input patterns are constants in rules.py, so a card or engine change
 # keeps the listing, although it changes what `engine-scenario` is built from.
 list_needs = ["python-env"]
-list_inputs = ["tools/src/vellum_tools/ignite/rules.py"]
+list_inputs = [
+  "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/ignite/rule_checks.py",
+]
 list_inputs_complete = true
 always = true
 # `STORE`, `CARDS` and `SHARED` of draft_scope.py; test_draft_scope.py holds this list to them.
@@ -138,6 +143,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list 
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-borrowed {checks}"
 inputs = [
   "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/ignite/rule_checks.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/**",
 ]
@@ -170,6 +176,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list 
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-compile {checks}"
 inputs = [
   "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/ignite/rule_checks.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/**",
 ]
@@ -194,6 +201,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list 
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-daily {checks}"
 inputs = [
   "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/ignite/rule_checks.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/**",
 ]
@@ -215,6 +223,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list 
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run markdown {checks}"
 inputs = [
   "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/ignite/rule_checks.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/**",
 ]
@@ -233,6 +242,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list 
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run repository {checks}"
 inputs = [
   "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/ignite/rule_checks.py",
   "tools/src/vellum_tools/paths.py",
   "tools/src/vellum_tools/**",
 ]

@@ -17,15 +17,16 @@ import shlex
 import shutil
 import subprocess
 import sys
-import tomllib
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import tomllib
+
 from . import paths, system
-from .ignite import rules as check_rules
+from .ignite import rule_checks as check_rules
 
 # Exit code Ignite returns when an operation is still running and names a handle to wait on.
 IGNITE_RUNNING = 5

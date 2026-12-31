@@ -172,6 +172,9 @@ cast_precision_loss = "allow"
 cast_sign_loss = "allow"
 many_single_char_names = "allow"
 module_name_repetitions = "allow"
+# `source:function-length` replaces this: it needs no build, and it counts the cases a function
+# lists (`match` arms, struct and array entries) once, so one more arm does not fail it.
+too_many_lines = "allow"
 must_use_candidate = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
