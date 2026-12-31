@@ -347,8 +347,9 @@ The verbs an agent uses while working:
   machine with no listings. A family whose check names all hold one text declares
   it as `names_hold`. Where no listing of such a family is kept for the tree's
   inputs, a bare word without that text does not list it, so a card's name does
-  not build the client to list `client-completion`. A change to one card file changes the inputs of most
-  Rust families, and listing them all again built every product:
+  not build the client to list `client-completion`. A change to one card file
+  changes the inputs of most Rust families, and listing them all again built
+  every product:
   `ignite test oust` after a one-line comment change in Oust took 39 minutes on
   2026-11-19. A name that no listing holds may name a check added since, so then
   every family without a kept listing for the tree's inputs is listed too, in

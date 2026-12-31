@@ -390,7 +390,7 @@ pub(crate) fn test_families<'a>(
     let mut located_scopes: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for &(name, family) in &all {
         let is_kept = kept.contains_key(name);
-        // Listing `client-completion` builds the client, and no card's name is in its names.
+        // Listing such a family may build a product only to find that none of its names match.
         if let Some(held) = &family.names_hold
             && !is_kept
             && !all_matches
