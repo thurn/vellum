@@ -508,7 +508,7 @@ fn number_for(
         // An effect that has resolved keeps no permanent whose name a creature could share.
         (false, _)
             if kind == RuleKind::Goaded
-                && (rule.what.group()).is_some_and(|group| group.filter.reads_source_name()) =>
+                && (rule.what.group()).is_some_and(|group| group.filter.reads_names_from_source()) =>
         {
             Err(Unchecked::Filter)
         }

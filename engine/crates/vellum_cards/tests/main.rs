@@ -17,6 +17,7 @@ mod dump;
 mod entering_visibility;
 mod exhaust;
 mod exile_counters;
+mod exiled_with;
 mod fixtures {
     pub mod formats;
 }

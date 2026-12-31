@@ -441,6 +441,19 @@ impl<L: Layout> crate::state::State<L> {
         self.linked(LinkKind::ChosenAsEntered, self.object_ref(maker)) & self.permanents().slots()
     }
 
+    /// The object that `x` stands for ([`crate::filter::object_as_x`]): the latest one in its
+    /// slot whose incarnation has that low byte, which may have left since. None for 0.
+    pub(super) fn linked_object(&self, x: u32) -> Option<ObjectRef<L>> {
+        Link::<L>::of_x(x).map(|link| {
+            let now = self.object_ref(link.slot);
+            let since = now.incarnation.to_le_bytes()[0].wrapping_sub(link.generation);
+            ObjectRef {
+                incarnation: now.incarnation.wrapping_sub(u16::from(since)),
+                ..now
+            }
+        })
+    }
+
     /// The objects linked to `source` as `kind` says: the cards exiled with it, or the
     /// permanents put onto the battlefield with it (see
     /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability

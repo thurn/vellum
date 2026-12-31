@@ -83,6 +83,24 @@ impl<L: Layout> State<L> {
         cards
     }
 
+    /// [`State::named_as_exiled_with`] the object `x` stands for
+    /// ([`crate::filter::object_as_x`]), as a target's "with the same name as a card exiled with
+    /// this creature" reads its source. The source may have left, sacrificed to pay for the
+    /// ability, and its cards stay exiled with it (see [CR 608.2h]): "if it's no longer in that
+    /// zone, ... the effect uses the object's last known information." With no source, `x` is 0
+    /// and nothing passes.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn named_as_exiled_with_x(&self, t: &GameTable, slot: L::Slot, x: u32) -> bool {
+        let names = self.names_of(t, slot);
+        self.linked_object(x).is_some_and(|source| {
+            self.exiled_with(t, source)
+                .any(|card| crate::filter::same_name(names, self.names_of(t, card)))
+        })
+    }
+
     /// Whether the object in `slot` has a name in common with a card exiled with the object in
     /// `source` (see CR 201.2a and see CR 607.2a).
     #[cold]

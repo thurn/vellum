@@ -153,7 +153,7 @@ pub fn enchanted_as_x<L: Layout>(s: &State<L>, slot: L::Slot) -> u32 {
 /// for each while no card of the game can enchant a player or reads what its source is.
 #[inline]
 pub fn names_as_x<L: Layout>(s: &State<L>, t: &GameTable, p: L::Slot, objects: &Filter) -> u32 {
-    if t.can(Capability::ReadsSourceStats) && objects.reads_source_name() {
+    if t.can(Capability::ReadsSourceStats) && objects.reads_names_from_source() {
         return super::object_as_x(s.object_ref(p));
     }
     if t.can(Capability::PlayerAttachments) && names_enchanted_player(objects) {

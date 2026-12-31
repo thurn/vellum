@@ -285,6 +285,11 @@ impl Evaluate for Filter {
             Filter::SameNameAs(vellum_card::Objects::This) => {
                 names::shares_with_source(s, t, slot, x)
             }
+            // A target's "with the same name as a card exiled with this": X is the ability's
+            // source.
+            Filter::SameNameAs(vellum_card::Objects::ExiledWithThis) => {
+                s.named_as_exiled_with_x(t, slot, x)
+            }
             // "Aura attached to a creature": what it is attached to is read with its own
             // controller and types (see CR 303.4e). An Aura that enchants a player is attached
             // to no object (see CR 303.4b).

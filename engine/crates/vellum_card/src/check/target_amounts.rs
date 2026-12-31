@@ -126,7 +126,7 @@ impl Scope<'_> {
             ));
         }
         // The reader passes the source as X, so no other part may compare a number or a player.
-        if filter.reads_source_name()
+        if filter.reads_names_from_source()
             && (filter.stat_values() > 0
                 || filter.chosen_values() > 0
                 || filter.reads_carried_player()
