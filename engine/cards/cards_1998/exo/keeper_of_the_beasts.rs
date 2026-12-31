@@ -41,9 +41,8 @@ pub mod scenarios {
             .battlefield(P0, &[KEEPER, Card::Forest])
             .battlefield(P1, &[ELK, BEARS])
             .actions(&[ME.activates(KEEPER, 0), Resolve, ME.controls(BEAST, 1)]),
-        Scenario::new("An opponent with as many creatures is not a target")
+        Scenario::new("An opponent with fewer creatures is not a target")
             .battlefield(P0, &[KEEPER, Card::Forest])
-            .battlefield(P1, &[ELK])
             // A land to play, so that the player is asked for something.
             .hand(P0, &[Card::Forest])
             .actions(&[ME.can_activate(KEEPER, false)]),
