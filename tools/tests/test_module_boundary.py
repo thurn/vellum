@@ -389,6 +389,23 @@ def test_registry_generator_update_requires_current_outputs(trees: Trees) -> Non
     assert boundary.check(root, base=base) == boundary.Classification("core")
 
 
+def test_new_registry_generator_adapts_modules_over_an_old_base(trees: Trees) -> None:
+    root, old = trees
+    # The base's registry is what its own generator wrote.
+    put(root, "modules/registry/rules/build.rs", "// Previous generator output\n")
+    update_base(trees)
+
+    put(root, "tools/src/vellum_tools/modules/sync.py", "# Updated generator\n")
+    put(root, SOURCE, "// Adapt to the new registry\n")
+    put(root, f"{API}/src/lib.rs", "pub fn setup_modes() {}\n")
+    sync.write(sync.changes(root / "modules"))
+    commit(root, "Adapts-Modules: demo: export a list of modes")
+    base = git(old, "rev-parse", "HEAD")
+    assert boundary.check(root, old, base=base) == boundary.Classification(
+        "core", ("demo",)
+    )
+
+
 @pytest.mark.parametrize(
     "trailer", ["Adapts-Modules: demo: use new setup", "Adapts-Modules:"]
 )
