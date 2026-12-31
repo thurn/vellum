@@ -26,6 +26,9 @@ const GOLEM: &str = names::CLAY_GOLEM;
 /// "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest
 /// roll. Whenever you roll one or more dice, put a +1/+1 counter on Wyll."
 const WYLL: &str = names::WYLL_BLADE_OF_FRONTIERS;
+/// "At the beginning of combat on your turn, roll two six-sided dice. For each [4], it gains lifelink.
+/// If you rolled doubles, it also gains double strike."
+const CELEBR: &str = names::CELEBR_8000;
 /// "Your life total can't change."
 const EMPERION: &str = names::PLATINUM_EMPERION;
 /// "This creature enters with X d6 of +1/+1 counters."
@@ -307,6 +310,32 @@ const PAID_COUNTERS: &[Scenario] = &[
             UP,
             ME.controls(TREASURE, 1),
             ME.controls(SQUIRRELS, 0),
+        ]),
+    SQUIRRELS_AND_DIE
+        .titled("two 4s are no doubles once one of them is a 5")
+        .interaction(&[CELEBR])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(SQUIRRELS).counters(CounterKind::PlusOne, 2),
+                Permanent::new(CELEBR),
+            ],
+        )
+        .rolls(&[4, 4])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            stack(1),
+            Resolve,
+            number(ME, 4),
+            UP,
+            // The other 4 stays.
+            DECLINE,
+            ME.attacks_with(CELEBR),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::PostcombatMain),
+            // Lifelink for the 4, and one strike for 3.
+            THEM.life(17),
+            ME.life(23),
         ]),
     SQUIRRELS_AND_DIE
         .titled("a die rolled to pay a cost can be changed before the cost reads it")

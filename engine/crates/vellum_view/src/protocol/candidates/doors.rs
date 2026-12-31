@@ -115,12 +115,7 @@ pub(crate) fn choice_label<L: Layout>(
         {
             super::worded_option(d, o)
         }
-        Opt::Done
-            if matches!(
-                d.prompt.purpose,
-                Purpose::OneOf | Purpose::Vote | Purpose::AdjustDie
-            ) =>
-        {
+        Opt::Done if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {
             Some(Msg::prompt_decline())
         }
         Opt::Number(place) if matches!(d.prompt.purpose, Purpose::OneOf | Purpose::Vote) => {
