@@ -286,6 +286,10 @@ impl Mode {
             );
             None
         } else if end.is_some() {
+            // It answers nothing itself: the session takes the answer before it back.
+            if purpose == Purpose::ChooseSticker && !words.decline.is_empty() {
+                buttons.push(labelled(ButtonId::Back, words.decline.clone(), true, false));
+            }
             actions::push(&mut buttons, pass, decision.cancellable, words)
         } else {
             None
@@ -575,6 +579,7 @@ impl Mode {
                     | Purpose::RerollDice
                     | Purpose::ExchangeDie
                     | Purpose::ExchangeBaseStat
+                    | Purpose::ChooseSticker
             );
         view.marks = (self.about.iter().filter(|_| marked))
             .map(|&slot| Marked {

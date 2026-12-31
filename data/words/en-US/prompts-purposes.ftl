@@ -835,6 +835,18 @@ prompt-sticker-option =
         [one] ticket
        *[other] tickets
     })
+# How many tickets the player has, under the question which sticker, and what a sticker may cost where
+# it is put on without paying.
+prompt-sticker-cap =
+    .tickets = You have { $tickets } { $tickets ->
+        [one] ticket.
+       *[other] tickets.
+    }
+    .free = Ticket cost { $tickets } or less.
+# Goes back from which sticker to which object gets it.
+prompt-sticker-back = Back
+# On a sticker that is on an object already, after what it says.
+prompt-sticker-used = { $sticker } · Used
 prompt-name-position = Choose a name.
 prompt-keep-stickers = Choose which card keeps the stickers.
 prompt-choose-letter = Choose a letter.

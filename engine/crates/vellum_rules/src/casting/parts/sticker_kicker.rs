@@ -96,18 +96,17 @@ pub(super) fn decision<L: Layout>(
 ) -> Result<Decision<L>, Full> {
     let spell = itself(top(s));
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let purpose = if step(c).left == POSITION {
+    let prompt = if step(c).left == POSITION {
         for position in 0..stickers::positions(s, t, spell) {
             list.push(Opt::Number(L::Count::from(position)))?;
         }
-        Purpose::NamePosition
+        Prompt::new(Purpose::NamePosition)
     } else {
         for option in stickers::options(&offered(s, t, c)) {
             list.push(Opt::Number(L::Count::from(option)))?;
         }
-        Purpose::ChooseSticker
+        stickers::prompt(s, c.player, &StickerSpec::ANY, None, false)
     };
-    let prompt = Prompt::new(purpose);
     let about = Bitboard::single(spell);
     Ok(Decision::options(c.player, DecisionKind::Mode, list, prompt).about(about))
 }

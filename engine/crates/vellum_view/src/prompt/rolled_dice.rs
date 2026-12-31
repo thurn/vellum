@@ -35,6 +35,7 @@ pub(super) fn show_stored<L: Layout>(
                 token_printing: None,
                 player: None,
                 face_down: false,
+                sticker: None,
             })
         })
         .collect();

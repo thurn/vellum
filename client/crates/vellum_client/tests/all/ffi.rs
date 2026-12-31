@@ -19,6 +19,7 @@ mod relay_refusals;
 mod slow_call;
 mod solo_play;
 mod startup;
+mod stickers;
 mod supplements;
 mod text_entry;
 mod throw;

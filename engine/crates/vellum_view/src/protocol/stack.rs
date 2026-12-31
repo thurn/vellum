@@ -403,8 +403,19 @@ fn ability_name<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntr
         let row = (obs.shown()).last_known(e.source().filter(|_| def.shape == Shape::Inherent)?)?;
         Some(row.copiable.name(t)).filter(|name| !name.is_empty())
     };
+    // No row is kept of a source that nothing reads any more, but the card itself is still in view.
+    let has = || {
+        let slot = e.source().filter(|_| def.shape == Shape::Inherent)?.slot;
+        matches!(
+            obs.object(slot).zone(),
+            vellum_engine::Zone::Graveyard | vellum_engine::Zone::Exile
+        )
+        .then(|| name(t, obs, slot))
+        .flatten()
+    };
     given
         .or_else(had)
+        .or_else(has)
         .unwrap_or_else(|| def.face_name(door_with(t, e).1))
         .to_owned()
 }

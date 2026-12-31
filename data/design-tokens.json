@@ -1144,6 +1144,10 @@
         "value": 60,
         "note": "The width of a one-letter button that a finger can press, with the gap after it: as many letters go in a row as fit."
       },
+      "SHEET_COLUMN_WIDTH": {
+        "value": 280,
+        "note": "The widest column of one sticker sheet in the list of a player's sheets, so that its rules text wraps."
+      },
       "NAME_ENTRY_WIDTH": {
         "value": 350,
         "note": "The most width of a button with a whole card name, which is longer than what other buttons say."

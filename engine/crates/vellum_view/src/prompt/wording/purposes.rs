@@ -761,10 +761,8 @@ impl Holes<'_> {
             },
             Purpose::StickerObject => Said::picks(Msg::prompt_sticker_object()),
             Purpose::KeepStickers => Said::picks(Msg::prompt_keep_stickers()),
-            // The options are the decision's candidates, so only the title is worded.
             Purpose::ChooseSticker => Said {
                 title: Msg::prompt_choose_sticker(),
-                decline: Msg::prompt_done(),
                 ..Said::default()
             },
             Purpose::NamePosition => Said {

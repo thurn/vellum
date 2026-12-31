@@ -84,6 +84,7 @@ fn code(symbol: &str) -> Option<char> {
         "T" => 0xe61a,
         "Q" => 0xe61b,
         "E" => 0xe907,
+        "TK" => 0xe9c4,
         number => 0xe605 + number.parse::<u32>().ok().filter(|&n| n < 16)?,
     };
     char::from_u32(point)

@@ -142,6 +142,7 @@ pub(super) fn show_modes<L: Layout>(
                     token_printing: None,
                     face_down: false,
                     player: None,
+                    sticker: None,
                 })
                 .collect(),
             spree,
@@ -175,6 +176,7 @@ fn labelled_option<L: Layout>(
         token_printing,
         face_down,
         player: crate::protocol::direction_player(t, obs, option),
+        sticker: None,
     }
 }
 
@@ -276,6 +278,7 @@ pub(super) fn show_choices<L: Layout>(
                 }),
                 face_down: false,
                 player: None,
+                sticker: None,
             })
         })
         .collect();
@@ -332,6 +335,7 @@ pub(super) fn show_counters_or_tokens<L: Layout>(
                 token_printing: None,
                 face_down: false,
                 player: None,
+                sticker: None,
             })
         })
         .collect();

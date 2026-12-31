@@ -5,6 +5,11 @@
       "at": "end",
       "shows": "pile \"Junkyard\""
     },
+    "Sticker and reroll prompts": {
+      "recording": "sticker-name-stolen",
+      "at": "end",
+      "shows": "region \"Your Sticker Sheets\""
+    },
     "Assist": {
       "recording": "assist-four-watch",
       "at": "end",

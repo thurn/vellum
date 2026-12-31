@@ -6,7 +6,7 @@
 //! [CR 123.3]: https://yawgatog.com/resources/magic-rules/#R1233
 
 use vellum_card::{
-    CounterKind, Purpose, StickerDef, StickerFace, StickerId, StickerKind, StickerSpec,
+    CounterKind, Prompt, Purpose, StickerDef, StickerFace, StickerId, StickerKind, StickerSpec,
 };
 
 use crate::casting::parts::pay_player_counter_count;
@@ -18,6 +18,7 @@ use crate::replacement::event::EventKind;
 use crate::stack::trigger;
 use crate::state::State;
 use crate::table::GameTable;
+use vellum_kernel::UnsignedNumber;
 use vellum_kernel::event::Event;
 
 /// The stickers that `player` may place now, by [CR 123.3]: "that player chooses a sticker that is
@@ -50,6 +51,20 @@ fn has_text<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, id: StickerId)
     (s.sheets(player))
         .find(|&(place, _)| place == id.sheet)
         .is_some_and(|(_, sheet)| t.sticker_grants::<L>(sheet, id.slot).next().is_some())
+}
+
+/// The question which of the stickers that [`legal`] finds goes on an object, which `player` chose
+/// in the question before it if `again`.
+pub(crate) fn prompt<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    spec: &StickerSpec,
+    cap: Option<L::Count>,
+    again: bool,
+) -> Prompt {
+    let most = cap.unwrap_or_else(|| s.player_counters_of(player, CounterKind::Ticket));
+    let most = u16::try_from(UnsignedNumber::to_u64(most)).unwrap_or(u16::MAX);
+    Prompt::sticker(spec.kind, most, cap.is_some(), again)
 }
 
 /// The answers to [`Purpose::ChooseSticker`]: no sticker, and then each of `stickers`.

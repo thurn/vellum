@@ -3936,24 +3936,34 @@ recordings do not show them.
   sticker sheets.", "Choose dice to reroll.", "Choose an object to sticker.",
   "Choose a sticker.", "Choose a name.", "Choose which card keeps the stickers."
   and "Choose a letter.". Choosing sheets and declining a sticker end with
-  "Done". A sole object that can take a sticker is not asked about. Each sticker
-  offered is a button: a name in quotation marks, a picture by its place on its
-  sheet, or a power and toughness with its ticket cost. The places for a name
-  sticker are buttons with the whole name that each would make, two in a row on
-  desktop and one on a phone, for the object's controller, and the letters are
-  buttons in rows of nine, or of as many as fit a phone. Both choices are then
-  told as any chosen value is. When Monitor Monitor lets a player reroll, the
-  chooser asks "Choose dice to reroll." over "Pay {1}." right after the dice are
-  rolled, with each number they show as an option, which can be taken once for
-  each die that shows it. The button below says "Decline" until a die is taken
-  and "Pay {1}" after that. The permanent that offers it is outlined, and with
-  several, "Change a roll?" has the player pick one first. The dice are thrown
-  on the table once, with the results that count. A creature spell that Wicker
-  Picker lets you kick opens the way chooser with one copy for each number of
-  sticker kickers paid, captioned "Cast With" and "Sticker Kicker", and each one
-  paid then asks "Choose a sticker." about the spell on the stack, which Cancel
-  still takes back whole. That spell wears the tag "Kicker". An object with a
-  sticker wears the label "Stickered", and inspecting it lists its stickers.
+  "Done". A sole object that can take a sticker is not asked about. Every
+  sticker of the player's sheets is a button, sheet by sheet: a name in
+  quotation marks, a picture by its place on its sheet, or an ability or a power
+  and toughness with its ticket cost. A sticker already on an object says
+  "Used", and it and one that costs too many tickets are dimmed in their places.
+  The line under the question says how many tickets the player has, or the
+  highest cost where they pay none. Done puts no sticker on the object. Back,
+  shown when the player chose the object, takes that choice back with Undo. The
+  places for a name sticker are buttons with the whole name that each would
+  make, two in a row on desktop and one on a phone, for the object's controller,
+  and the letters are buttons in rows of nine, or of as many as fit a phone.
+  Both choices are then told as any chosen value is. When Monitor Monitor lets a
+  player reroll, the chooser asks "Choose dice to reroll." over "Pay {1}." right
+  after the dice are rolled, with each number they show as an option, which can
+  be taken once for each die that shows it. The button below says "Decline"
+  until a die is taken and "Pay {1}" after that. The permanent that offers it is
+  outlined, and with several, "Change a roll?" has the player pick one first.
+  The dice are thrown on the table once, with the results that count. A creature
+  spell that Wicker Picker lets you kick opens the way chooser with one copy for
+  each number of sticker kickers paid, captioned "Cast With" and "Sticker
+  Kicker", and each one paid then asks "Choose a sticker." about the spell on
+  the stack, which Cancel still takes back whole. That spell wears the tag
+  "Kicker". An object with a sticker wears the label "Stickered", and inspecting
+  it lists its stickers. A player with sticker sheets has a plate with a pale
+  sheet on it in the row of their emblems, for everyone to see. Its tip,
+  "Sticker Sheets", lists each sheet's stickers, with the used ones dimmed. On a
+  narrow phone each sheet has a plate of its own, "Sticker Sheet 1" and so on. A
+  ticket counter wears the ticket symbol of the printed {TK}.
 - **Strive.** A strive spell’s payment prompt shows the total cost including
   each target beyond the first. The target prompt offers only as many targets as
   the player can pay for.

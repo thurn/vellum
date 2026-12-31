@@ -156,6 +156,7 @@ mod splits;
 mod stalls;
 mod start_decks;
 mod start_modes;
+mod stickers;
 mod stop_places;
 mod stopped_games;
 mod stopping;

@@ -23,6 +23,7 @@ mod pill;
 mod shaded;
 mod sizes;
 mod slots;
+mod stickers;
 mod waiting;
 use slots::{BESIDE_DOCK, LOWERED_STRIP, LOWEST_STRIP, PromptSlots, STACKED_MIDDLES, table_rows};
 pub use waiting::OPPONENTS_TURN;

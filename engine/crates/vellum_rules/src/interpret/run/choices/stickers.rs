@@ -70,7 +70,8 @@ fn place_one<L: Layout>(
         return Ok(None);
     }
     let (game, resolution) = run.resolving();
-    let slot = if let Some(sole) = owned.sole() {
+    let sole = owned.sole();
+    let slot = if let Some(sole) = sole {
         sole
     } else {
         let prompt = Prompt::new(Purpose::StickerObject).most(1);
@@ -79,12 +80,13 @@ fn place_one<L: Layout>(
             None => return Ok(None),
         }
     };
+    let prompt = stickers::prompt(game.state, player, spec, cap, sole.is_none());
     let chosen = choices::mode_about(
         game,
         resolution,
         player,
         stickers::options(&stickers),
-        Prompt::new(Purpose::ChooseSticker),
+        prompt,
         Bitboard::single(slot),
     )?;
     if chosen == Purpose::NO_STICKER {

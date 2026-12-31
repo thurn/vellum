@@ -164,6 +164,7 @@ impl Display for PromptButton {
             ButtonId::Confirm => f.write_str("confirm")?,
             ButtonId::Decline => f.write_str("decline")?,
             ButtonId::Cancel => f.write_str("cancel")?,
+            ButtonId::Back => f.write_str("back")?,
             ButtonId::Auto => f.write_str("auto")?,
             ButtonId::PassOn => f.write_str("passOn")?,
             ButtonId::ShowZone { player, zone } => {

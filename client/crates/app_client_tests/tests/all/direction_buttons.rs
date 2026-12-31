@@ -26,6 +26,7 @@ fn direction(label: &str, index: u16, player: Side) -> ModeOption {
         token_printing: None,
         face_down: false,
         player: Some(player),
+        sticker: None,
     }
 }
 
