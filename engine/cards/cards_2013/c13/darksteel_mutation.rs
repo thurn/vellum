@@ -26,3 +26,39 @@ pub static CARD: CardDef = Printed::DarksteelMutation
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Codsworth can't attach a Lion Sash that Darksteel Mutation took reconfigure from",
+    )
+    .interaction(&[
+        Card::LionSash,
+        Card::CodsworthHandyHelper,
+        Card::VedalkenOrrery,
+    ])
+    .battlefield(
+        P0,
+        &[
+            Card::CodsworthHandyHelper,
+            Card::LionSash,
+            Card::VedalkenOrrery,
+            Card::Plains,
+            Card::Plains,
+        ],
+    )
+    .hand(P0, &[Card::DarksteelMutation])
+    .actions(&[
+        ME.activates(Card::CodsworthHandyHelper, 2),
+        ME.targets(Card::CodsworthHandyHelper),
+        ME.casts(Card::DarksteelMutation),
+        ME.targets(Card::LionSash),
+        Resolve,
+        Resolve,
+        ME.creature(Card::LionSash, true),
+        ME.has(Zone::Graveyard, Card::DarksteelMutation, 0),
+        ME.pt(Card::CodsworthHandyHelper, 2, 3),
+    ])];
+}

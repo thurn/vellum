@@ -38,5 +38,23 @@ pub static CARD: CardDef = Printed::AjaniVengeant
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Ajani Vengeant keeps Sublime Archangel tapped through the next untap step",
+    )
+    .interaction(&[Card::SublimeArchangel])
+    .battlefield(P0, &[Card::SublimeArchangel])
+    .battlefield(P1, &[Card::AjaniVengeant])
+    .library(P0, &[Card::Island; 6])
+    .library(P1, &[Card::Island; 6])
+    .actions(&[
+        ME.attacks_with(Card::SublimeArchangel),
+        ME.answers(DecisionKind::AttackTarget, Pick::DefendingPlayer),
+        advance_to(2, TurnStep::PrecombatMain),
+        THEM.activates(Card::AjaniVengeant, 0),
+        THEM.targets(Card::SublimeArchangel),
+        Resolve,
+        advance_to(3, TurnStep::Draw),
+        ME.tapped(Card::SublimeArchangel, 1),
+        THEM.life(15),
+    ])];
 }

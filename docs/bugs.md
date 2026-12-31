@@ -48,6 +48,12 @@ was not found and fixed in the same session. Newest first.
   from a Warrior lord". No type stops another chosen value, such as a color,
   from being left out of that preview.
 
+- `Codsworth, Handy Helper` attached a `Lion Sash` that `Darksteel Mutation` had
+  enchanted, so the Mutation fell off and the Sash stayed attached. An Equipment
+  that is a creature can't equip without reconfigure, and the check read
+  reconfigure from the printed card even after an effect removed the creature's
+  abilities. Guard: the scenario in `Darksteel Mutation`'s file. Found by
+  XMage's attachment tests.
 - A creature card cast face down while an ability resolved (Illusionary Mask)
   was never offered with an additional cost that a permanent gives creature
   spells, such as the offspring of Zinnia, Valley's Voice, because that offer
@@ -145,7 +151,6 @@ was not found and fixed in the same session. Newest first.
   only. Banding, delve, convoke and improvise are now declared where grants are
   read too. Guard: `a_granted_keyword_has_the_capabilities_of_a_printed_one` in
   `vellum_kernel`, which compares the two for every keyword.
-
 - A creature that may enter as a copy, returned from `Tawnos's Coffin` with
   three or more kinds of counter, got only two of them, whether or not it copied
   anything. The kinds past what an entry holds wait in the sink with those of a

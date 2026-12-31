@@ -46,3 +46,51 @@ pub static CARD: CardDef = Printed::AssaultSuit
         Ability::equip(mana("{3}")),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Assault Suit keeps Bile Urchin from being sacrificed for its own cost")
+            .interaction(&[Card::BileUrchin])
+            .battlefield(
+                P0,
+                &[
+                    Card::AssaultSuit,
+                    Card::BileUrchin,
+                    Card::Swamp,
+                    Card::Swamp,
+                    Card::Swamp,
+                ],
+            )
+            .actions(&[
+                ME.can_activate(Card::BileUrchin, true),
+                ME.activates(Card::AssaultSuit, 4),
+                Resolve,
+                ME.can_activate(Card::BileUrchin, false),
+            ]),
+        Scenario::new(
+            "Assault Suit keeps the equipped creature from paying Blood Bairn's sacrifice",
+        )
+        .interaction(&[Card::BloodBairn, Card::WalkingCorpse])
+        .battlefield(
+            P0,
+            &[
+                Card::AssaultSuit,
+                Card::BloodBairn,
+                Card::WalkingCorpse,
+                Card::Swamp,
+                Card::Swamp,
+                Card::Swamp,
+            ],
+        )
+        .actions(&[
+            ME.can_activate(Card::BloodBairn, true),
+            ME.activates(Card::AssaultSuit, 4),
+            ME.targets(Card::WalkingCorpse),
+            Resolve,
+            ME.can_activate(Card::BloodBairn, false),
+        ]),
+    ];
+}

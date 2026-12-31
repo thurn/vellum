@@ -27,5 +27,33 @@ pub static CARD: CardDef = Printed::PsychicPossession
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Codsworth can't move Psychic Possession from a player onto a creature")
+                .interaction(&[Card::CodsworthHandyHelper])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::CodsworthHandyHelper,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .hand(P0, &[Card::PsychicPossession])
+                .library(P0, &[Card::Island; 6])
+                .library(P1, &[Card::Island; 6])
+                .actions(&[
+                    ME.casts(Card::PsychicPossession),
+                    Resolve,
+                    ME.activates(Card::CodsworthHandyHelper, 2),
+                    Resolve,
+                    ME.controls(Card::PsychicPossession, 1),
+                    advance_to(2, TurnStep::Draw),
+                    Resolve,
+                    ME.yes(),
+                    ME.has_cards(Zone::Hand, 1),
+                ]),
+        ];
 }

@@ -95,5 +95,30 @@ pub mod scenarios {
                 ME.tapped(RATS, 1),
                 ME.tapped(Prop::GreenWhiteCreature, 1),
             ]),
+        Scenario::new("Triton Tactics keeps a creature its target blocked from untapping")
+            .interaction(&[Card::Soulmender, Card::SilvercoatLion])
+            .at(1, P1, TurnStep::BeginningOfCombat)
+            .battlefield(P0, &[Card::Island, Card::Soulmender])
+            .hand(P0, &[Card::TritonTactics])
+            .battlefield(P1, &[Card::SilvercoatLion])
+            .library(P0, &[Card::Island; 6])
+            .library(P1, &[Card::Island; 6])
+            .actions(&[
+                ME.passes(),
+                THEM.attacks_with(Card::SilvercoatLion),
+                ME.casts(Card::TritonTactics),
+                ME.answers(DecisionKind::TargetCount, Pick::Number { n: 1 }),
+                ME.targets(Card::Soulmender),
+                Resolve,
+                THEM.passes(),
+                ME.passes(),
+                ME.chooses(DecisionKind::Blocker, Card::Soulmender),
+                advance_to(2, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::PrecombatMain),
+                THEM.tapped(Card::SilvercoatLion, 1),
+                ME.pt(Card::Soulmender, 1, 1),
+            ]),
     ];
 }

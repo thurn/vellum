@@ -275,7 +275,7 @@ fn enchantable<L: Layout>(
 /// that loses the subtype 'Equipment' can't equip a creature. An Equipment can't equip
 /// itself." Whether it has reconfigure is read from its copiable values, so an Equipment
 /// creature with reconfigure may be attached by any effect, as Lion Sash's ruling says of
-/// Brass Squire's.
+/// Brass Squire's, unless an effect has removed its abilities.
 ///
 /// [CR 701.3b](https://yawgatog.com/resources/magic-rules/#R7013b): "If an effect tries to
 /// attach an object that isn't an Aura, Equipment, or Fortification to another object or
@@ -322,7 +322,8 @@ fn may_equip_one_of<L: Layout>(
         || permanent.types.contains(Types::LAND) && is(Subtype::Fortification);
     hosts
         && equipment != host
-        && (!gear.types.contains(Types::CREATURE) || reconfigures(s, t, equipment))
+        && (!gear.types.contains(Types::CREATURE)
+            || reconfigures(s, t, equipment) && !s.lost_beyond_mana(equipment))
         && !protected()
         && rule_change::may_be_attached_to(s, t, equipment, host)
 }

@@ -1,0 +1,336 @@
+{
+  "cards/rules/ActivateAbilityOnlyLimitedTimesTest.java::testAbilityCanBeActivatedTwice": {
+    "hash": "5bacab52fe72",
+    "passes": true
+  },
+  "cards/rules/ActivateAbilityOnlyLimitedTimesTest.java::testAbilityCanBeActivatedTwiceIfBlinked": {
+    "hash": "44b9b303fe17",
+    "unsupported": "unknown card Cast Wall of Wood"
+  },
+  "cards/rules/ActivateAbilityOnlyLimitedTimesTest.java::testAbilityCantBeActivatedTwice": {
+    "hash": "c9c9ec2eb540",
+    "scenario": [
+      "two Walls of Roots each add one mana for Garruk's Companion"
+    ]
+  },
+  "cards/rules/ActivateAbilityOnlyLimitedTimesTest.java::test_MaxActivationsIncrease": {
+    "hash": "ef8d1bf975c4",
+    "unsupported": "no card with the ability Power-up &mdash; {5}{U}"
+  },
+  "cards/rules/AdditionalCostRuleTest.java::testAdditionalCostDisplayed": {
+    "hash": "c27fb6c29cd2",
+    "unsupported": "unsupported: local variable, loop, call Assert.assertTrue"
+  },
+  "cards/rules/AlternativeCostRuleTest.java::test_AlternativeCostSourceAbility_OneCardMustNotAffectAnother": {
+    "hash": "f4b99ca7419b",
+    "passes": true
+  },
+  "cards/rules/AlternativeCostRuleTest.java::test_AlternativeCostSourceAbility_PlayerAlternativeCostMustAffectAllCards": {
+    "hash": "450e4d339ab6",
+    "passes": true
+  },
+  "cards/rules/AlternativeCostRuleTest.java::test_DisplayedText": {
+    "hash": "2f71334ba978",
+    "unsupported": "unsupported: local variable, loop, call Assert.assertTrue"
+  },
+  "cards/rules/AlternativeCostRuleTest.java::test_PayLife": {
+    "hash": "1352e2e2bcd4",
+    "unsupported": "unanswered: which way to cast Contagion"
+  },
+  "cards/rules/AttachmentTest.java::testAttachNonAttachable": {
+    "hash": "b299622043e1",
+    "scenario": [
+      "Codsworth can't attach a Lion Sash that Darksteel Mutation took reconfigure from"
+    ],
+    "bug": true
+  },
+  "cards/rules/AttachmentTest.java::testAuraMoveFromExileWithNoAttachableObject": {
+    "hash": "dd707a59d806",
+    "unsupported": "the game never stops at turn 2 Untap"
+  },
+  "cards/rules/AttachmentTest.java::testAuraMoveFromGraveyardWithNoAttachableObject": {
+    "hash": "47dee64a6769",
+    "scenario": [
+      "Replenish leaves Divine Favor in the graveyard with no creature to enchant"
+    ]
+  },
+  "cards/rules/AttachmentTest.java::testAuraMoveFromHandWithNoAttachableObject": {
+    "hash": "167fcce89266",
+    "harness": "Vellum does not offer an Aura with nothing to enchant, so XMage's yes and pick are unused."
+  },
+  "cards/rules/AttachmentTest.java::testCastAuraIllegalTarget": {
+    "hash": "32a761e349fc",
+    "scenario": [
+      "Arcane Flight fizzles when One with the Stars makes its target no creature"
+    ]
+  },
+  "cards/rules/AttachmentTest.java::testCurseFallsOffFromGainedProtection": {
+    "hash": "7a3f0e8da513",
+    "passes": true
+  },
+  "cards/rules/AttachmentTest.java::testDeniedMoveIllegalAuraTarget": {
+    "hash": "a371fe5a4ff0",
+    "scenario": [
+      "Codsworth can't move Wild Growth from its land onto a creature"
+    ]
+  },
+  "cards/rules/AttachmentTest.java::testDeniedMoveIllegalAuraTargetNotCardType": {
+    "hash": "f386232a9947",
+    "harness": "assertAttachedTo names the host's controller, which the translation reads as the Aura's."
+  },
+  "cards/rules/AttachmentTest.java::testDeniedMoveIllegalCardAuraTarget": {
+    "hash": "f3d43b6bca25",
+    "scenario": [
+      "Codsworth can't move Spellweaver Volute from a graveyard card onto a creature"
+    ]
+  },
+  "cards/rules/AttachmentTest.java::testDeniedMoveIllegalEquipmentTarget": {
+    "hash": "9f1ae84fc5d3",
+    "scenario": [
+      "Bonesplitter stays put when One with the Stars answers Codsworth moving it"
+    ]
+  },
+  "cards/rules/AttachmentTest.java::testDeniedMoveIllegalPlayerAuraTarget": {
+    "hash": "095eca0c747a",
+    "scenario": [
+      "Codsworth can't move Psychic Possession from a player onto a creature"
+    ]
+  },
+  "cards/rules/AttachmentTest.java::testDreamLeashNoUntappedPermanents": {
+    "hash": "1382c09b61fc",
+    "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/rules/AttachmentTest.java::testProtectionPreventsAttachment": {
+    "hash": "55900a5fbf97",
+    "scenario": [
+      "Codsworth can't move Agoraphobia onto a creature with protection from blue"
+    ]
+  },
+  "cards/rules/AttachmentTest.java::testProtectionShedsAttachments": {
+    "hash": "642cfc9d973d",
+    "scenario": [
+      "a creature that gains protection from red sheds Agility and Jackhammer"
+    ]
+  },
+  "cards/rules/CantBeEnchantedTest.java::testConsecrateLand": {
+    "hash": "f167c28ac86f",
+    "passes": true
+  },
+  "cards/rules/CantBeEnchantedTest.java::testConsecrateLandEnchantedBefore": {
+    "hash": "559b54846095",
+    "scenario": [
+      "Consecrate Land puts a Psychic Venom already on the land into the graveyard"
+    ]
+  },
+  "cards/rules/CantBeSacrificedTest.java::testAssaultSuitWithSacAnotherCost": {
+    "hash": "41bb02dd2707",
+    "scenario": [
+      "Assault Suit keeps the equipped creature from paying Blood Bairn's sacrifice"
+    ]
+  },
+  "cards/rules/CantBeSacrificedTest.java::testAssaultSuitWithSacEffect": {
+    "hash": "97e2e468a33b",
+    "harness": "The opponent's only creature is sacrificed without a question, so XMage's choice is unused."
+  },
+  "cards/rules/CantBeSacrificedTest.java::testAssaultSuitWithSacSourceCost": {
+    "hash": "745475df4221",
+    "scenario": [
+      "Assault Suit keeps Bile Urchin from being sacrificed for its own cost"
+    ]
+  },
+  "cards/rules/CantBeSacrificedTest.java::testJonIrenicusWithSacSourceCost": {
+    "hash": "b3553dd5ed18",
+    "harness": "The player checked never gets priority, so two can't-sacrifice checks are skipped."
+  },
+  "cards/rules/CantBeTargetTest.java::testVinesofVastwood": {
+    "hash": "ad084bd1db77",
+    "harness": "Vellum does not offer a kicker that can't be paid, so XMage's no is unused."
+  },
+  "cards/rules/CantCastTest.java::testAlhammarret": {
+    "hash": "a018937485f0",
+    "harness": "The only card that can be named is taken without a question."
+  },
+  "cards/rules/CantCastTest.java::testEtherswornCanonist": {
+    "hash": "a291f2eb8547",
+    "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/rules/CantCastTest.java::testPanic": {
+    "hash": "9dd742c2d91d",
+    "passes": true
+  },
+  "cards/rules/CantCastTest.java::testVoidWinnowerEvenSpell": {
+    "hash": "5e9820a09f13",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/rules/CantCastTest.java::testVoidWinnowerEvenSpellWithX": {
+    "hash": "f56e778855c3",
+    "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/rules/CantCastTest.java::testVoidWinnowerUnevenSpellWithX": {
+    "hash": "8e71d054e17c",
+    "passes": true
+  },
+  "cards/rules/CantCastTest.java::testVoidWinnowerWithMorph": {
+    "hash": "fa3b632de47e",
+    "unsupported": "unsupported: branch, unresolved value, assert before execute"
+  },
+  "cards/rules/CantCastTest.java::testVoidWinnowerZero": {
+    "hash": "3857e81efac5",
+    "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/rules/CantDrawTest.java::testCardsNotDrawnFromLibraryEffect": {
+    "hash": "06ab8cd2c5b2",
+    "disputed": "It expects Sylvan Library's controller to pay 4 life under Leovold, but a player limited to one draw each turn can't choose to draw two, so nothing follows.",
+    "cr": "121.2b"
+  },
+  "cards/rules/CantDrawTest.java::testCardsNotDrawnFromLibraryEffectNoUse": {
+    "hash": "df53699206ee",
+    "harness": "Vellum does not offer the extra draws that can't be chosen, so XMage's no is unused."
+  },
+  "cards/rules/CantSearchTest.java::testStranglehold": {
+    "hash": "2013e8e8ab76",
+    "unsupported": "permanent_count with no card"
+  },
+  "cards/rules/DoThisOnlyOnceEachTurnTest.java::testAbilityCantTriggerSameTurn": {
+    "hash": "05df750c7e91",
+    "scenario": [
+      "Nykthos Paragon puts counters for only the first life gain of a turn"
+    ]
+  },
+  "cards/rules/DoThisOnlyOnceEachTurnTest.java::testAbilityFizzlesSameTurn": {
+    "hash": "a1944f8a950b",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/rules/DoThisOnlyOnceEachTurnTest.java::testAbilityRefusedThenTriggers": {
+    "hash": "9bf05bdb1698",
+    "passes": true
+  },
+  "cards/rules/DoThisOnlyOnceEachTurnTest.java::testAbilityTriggersNextTurn": {
+    "hash": "1b55b5a70d49",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/rules/DoThisOnlyOnceEachTurnTest.java::testEmetSelch": {
+    "hash": "e3641126727c",
+    "unsupported": "unanswered: CastOffer"
+  },
+  "cards/rules/DoThisOnlyOnceEachTurnTest.java::testOnduSpiritdancer": {
+    "hash": "675ef84ed039",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/rules/DontUntapTest.java::TestAjaniVengeantFirst": {
+    "hash": "d249d17e5910",
+    "scenario": [
+      "Ajani Vengeant keeps Sublime Archangel tapped through the next untap step"
+    ]
+  },
+  "cards/rules/DontUntapTest.java::testExhaustionEffect": {
+    "hash": "b10804ae00e0",
+    "scenario": [
+      "a Reassembling Skeleton returned after Exhaustion doesn't untap either"
+    ]
+  },
+  "cards/rules/DontUntapTest.java::testIcebreakerKrakenEffect": {
+    "hash": "a0ddc0618f37",
+    "scenario": [
+      "Icebreaker Kraken keeps artifacts and creatures tapped, including later ones"
+    ]
+  },
+  "cards/rules/DontUntapTest.java::testManaVaporsEffect": {
+    "hash": "b671e6654f02",
+    "scenario": [
+      "Mana Vapors keeps the Mountain that cast Lightning Bolt tapped"
+    ]
+  },
+  "cards/rules/DontUntapTest.java::testMisstepEffect": {
+    "hash": "67d2d42f40f7",
+    "scenario": [
+      "a Reassembling Skeleton returned after Misstep doesn't untap either"
+    ]
+  },
+  "cards/rules/DontUntapTest.java::testPollenLullabyEffect": {
+    "hash": "8c8c94cecf70",
+    "harness": "The only opponent to clash with is taken without a question."
+  },
+  "cards/rules/DontUntapTest.java::testTritonTactics": {
+    "hash": "029073fec86d",
+    "scenario": [
+      "Triton Tactics keeps a creature its target blocked from untapping"
+    ]
+  },
+  "cards/rules/HoneCounterRuleTest.java::testHoneCountersBoostEquippedCreature": {
+    "hash": "6bda74815c55",
+    "unsupported": "unsupported: call addCounters"
+  },
+  "cards/rules/HoneCounterRuleTest.java::testHoneCountersDoNothingIfNotEquipped": {
+    "hash": "6fd0ae42b446",
+    "unsupported": "unsupported: call addCounters"
+  },
+  "cards/rules/LegendRuleTest.java::testRegular": {
+    "hash": "c64302177e95",
+    "passes": true
+  },
+  "cards/rules/MeliraSylvokOutcastTest.java::testBlight": {
+    "hash": "65bd72d5f7fa",
+    "unsupported": "unsupported: no execute"
+  },
+  "cards/rules/MeliraSylvokOutcastTest.java::testUnpayableCost": {
+    "hash": "bc20edad7bca",
+    "unsupported": "unsupported: no execute"
+  },
+  "cards/rules/NamePredicateTest.java::testCityInABottle": {
+    "hash": "43239ed05e0d",
+    "scenario": [
+      "City in a Bottle sacrifices Camel and stops Desert Nomads being cast"
+    ]
+  },
+  "cards/rules/NamePredicateTest.java::test_SearchPermanentsByName": {
+    "hash": "d806f271e225",
+    "unsupported": "unsupported: unresolved value, helper method"
+  },
+  "cards/rules/TokenLimitTest.java::testOnePlayerHitsLimit": {
+    "hash": "07aa4cbd6513",
+    "unsupported": "unknown card Warrior Token"
+  },
+  "cards/rules/TokenLimitTest.java::testOnePlayerHitsLimitWithOtherPlayer": {
+    "hash": "221e96146ab5",
+    "unsupported": "unknown card Warrior Token"
+  },
+  "cards/rules/TriggerAbilityOnlyLimitedTimesTest.java::testTriggerOnceEachGame": {
+    "hash": "ba9a7e8c0da2",
+    "passes": true
+  },
+  "cards/rules/TriggerAbilityOnlyLimitedTimesTest.java::testTriggerOnceEachTurn": {
+    "hash": "db59121fa54d",
+    "scenario": [
+      "Enduring Innocence draws once a turn, and again after it is blinked"
+    ]
+  },
+  "cards/rules/TriggerAbilityOnlyLimitedTimesTest.java::testTriggerTwiceSameGameIfBlinked": {
+    "hash": "d90222f804b8",
+    "scenario": [
+      "a blinked Acrobatic Cheerleader can get a flying counter again"
+    ]
+  },
+  "cards/rules/TriggerAbilityOnlyLimitedTimesTest.java::testTriggerTwiceSameTurnIfBlinked": {
+    "hash": "cb09f89e9f26",
+    "scenario": [
+      "Enduring Innocence draws once a turn, and again after it is blinked"
+    ]
+  },
+  "cards/rules/WorldEnchantmentsRuleTest.java::TestTwoWorldEnchantments": {
+    "hash": "bd9e646ec2b5",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBase"
+  },
+  "cards/rules/WorldEnchantmentsRuleTest.java::TestTwoWorldEnchantmentsFromTriggers": {
+    "hash": "328aa4d5bf29",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBase"
+  },
+  "cards/rules/WorldEnchantmentsRuleTest.java::TestTwoWorldEnchantmentsNotInRangeOfInfluence": {
+    "hash": "794408d2797d",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBase"
+  },
+  "cards/rules/WorldEnchantmentsRuleTest.java::TestTwoWorldEnchantmentsWithSameOrder": {
+    "hash": "b92ccb49988e",
+    "unsupported": "unsupported: base class CardTestMultiPlayerBase"
+  }
+}

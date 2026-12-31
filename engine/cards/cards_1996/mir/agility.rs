@@ -25,3 +25,39 @@ pub static CARD: CardDef = Printed::Agility
     ])
     .grants(&[Ability::flanking()])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("a creature that gains protection from red sheds Agility and Jackhammer")
+                .interaction(&[Card::Jackhammer, Card::KeeperOfKookus])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::KeeperOfKookus,
+                        Card::Jackhammer,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::Agility])
+                .actions(&[
+                    ME.activates(Card::Jackhammer, 1),
+                    Resolve,
+                    ME.casts(Card::Agility),
+                    Resolve,
+                    ME.pt(Card::KeeperOfKookus, 4, 2),
+                    ME.activates(Card::KeeperOfKookus, 0),
+                    Resolve,
+                    ME.has(Zone::Graveyard, Card::Agility, 1),
+                    ME.controls(Card::Jackhammer, 1),
+                    ME.pt(Card::KeeperOfKookus, 1, 1),
+                ]),
+        ];
+}

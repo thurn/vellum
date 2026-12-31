@@ -18,3 +18,37 @@ pub static CARD: CardDef = Printed::AcrobaticCheerleader
     ])
     .flavor_words(&[FlavorWord::new(0, "Survival")])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("a blinked Acrobatic Cheerleader can get a flying counter again")
+                .interaction(&[Card::MomentaryBlink])
+                .battlefield(
+                    P0,
+                    &[Card::AcrobaticCheerleader, Card::Plains, Card::Plains],
+                )
+                .hand(P0, &[Card::MomentaryBlink])
+                .library(P0, &[Card::Island; 6])
+                .library(P1, &[Card::Island; 6])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Card::AcrobaticCheerleader),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    Resolve,
+                    ME.counters(Card::AcrobaticCheerleader, CounterKind::Flying, 1),
+                    ME.casts(Card::MomentaryBlink),
+                    ME.counters(Card::AcrobaticCheerleader, CounterKind::Flying, 0),
+                    advance_to(3, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(Card::AcrobaticCheerleader),
+                    advance_to(3, TurnStep::PostcombatMain),
+                    Resolve,
+                    ME.counters(Card::AcrobaticCheerleader, CounterKind::Flying, 1),
+                ]),
+        ];
+}

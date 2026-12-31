@@ -30,3 +30,53 @@ pub static CARD: CardDef = Printed::EnduringInnocence
         returns_as_an_enchantment(),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Enduring Innocence draws once a turn, and again after it is blinked")
+                .interaction(&[Card::LlanowarElves, Card::MomentaryBlink])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::EnduringInnocence,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Plains,
+                    ],
+                )
+                .hand(
+                    P0,
+                    &[
+                        Card::LlanowarElves,
+                        Card::LlanowarElves,
+                        Card::LlanowarElves,
+                        Card::MomentaryBlink,
+                    ],
+                )
+                .library(P0, &[Card::Island; 6])
+                .library(P1, &[Card::Island; 6])
+                .actions(&[
+                    ME.casts(Card::LlanowarElves),
+                    Resolve,
+                    Resolve,
+                    ME.has_cards(Zone::Hand, 4),
+                    ME.casts(Card::LlanowarElves),
+                    Resolve,
+                    stack(0),
+                    ME.has_cards(Zone::Hand, 3),
+                    ME.casts(Card::MomentaryBlink),
+                    ME.targets(Card::EnduringInnocence),
+                    Resolve,
+                    ME.casts(Card::LlanowarElves),
+                    Resolve,
+                    Resolve,
+                    ME.has_cards(Zone::Hand, 2),
+                ]),
+        ];
+}

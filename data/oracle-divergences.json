@@ -25978,5 +25978,29 @@
       "graveyard, and abilities that trigger when an object that all players ",
       "can see is put into a hand or library.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Darksteel Mutation",
+    "scenario": [
+      "Codsworth can't attach a Lion Sash that Darksteel Mutation took ",
+      "reconfigure from"
+    ],
+    "reason": [
+      "XMage removes every subtype from the enchanted creature, so a Lion ",
+      "Sash stops being an Equipment. The card's ruling says an Equipment ",
+      "keeps that subtype."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/continuous/",
+      "BecomesCreatureAttachedEffect.java#apply"
+    ],
+    "cr": [
+      "CR 205.1a (https://yawgatog.com/resources/magic-rules/#R2051a): \"If ",
+      "an object’s card type is removed, the subtypes correlated with that ",
+      "card type will remain if they are also the subtypes of a card type the ",
+      "object currently has; otherwise, they are also removed for the entire ",
+      "time the object’s card type is removed.\""
+    ]
   }
 ]

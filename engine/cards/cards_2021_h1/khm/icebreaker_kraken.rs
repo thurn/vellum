@@ -38,3 +38,48 @@ pub static CARD: CardDef = Printed::IcebreakerKraken
         .effect(&return_to_hand(this())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Icebreaker Kraken keeps artifacts and creatures tapped, including later ones",
+    )
+    .interaction(&[
+        Card::MarbleChalice,
+        Card::ReassemblingSkeleton,
+        Card::SilvercoatLion,
+    ])
+    .battlefield(
+        P0,
+        &[
+            Card::SilvercoatLion,
+            Card::MarbleChalice,
+            Card::Swamp,
+            Card::Swamp,
+        ],
+    )
+    .graveyard(P0, &[Card::ReassemblingSkeleton])
+    .battlefield(P1, &[Card::Island; 12])
+    .hand(P1, &[Card::IcebreakerKraken])
+    .library(P0, &[Card::Island; 6])
+    .library(P1, &[Card::Island; 6])
+    .actions(&[
+        ME.activates(Card::MarbleChalice, 0),
+        Resolve,
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(Card::SilvercoatLion),
+        advance_to(2, TurnStep::PrecombatMain),
+        THEM.casts(Card::IcebreakerKraken),
+        Resolve,
+        Resolve,
+        THEM.passes(),
+        ME.activates(Card::ReassemblingSkeleton, 0),
+        advance_to(3, TurnStep::PostcombatMain),
+        ME.tapped(Card::SilvercoatLion, 1),
+        ME.tapped(Card::MarbleChalice, 1),
+        ME.tapped(Card::ReassemblingSkeleton, 1),
+    ])];
+}

@@ -24,3 +24,36 @@ pub static CARD: CardDef = Printed::NykthosParagon
             },
         ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Nykthos Paragon puts counters for only the first life gain of a turn")
+                .interaction(&[Card::WhitesunsPassage])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::NykthosParagon,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[Card::WhitesunsPassage, Card::WhitesunsPassage])
+                .actions(&[
+                    ME.casts(Card::WhitesunsPassage),
+                    Resolve,
+                    Resolve,
+                    ME.yes(),
+                    ME.pt(Card::NykthosParagon, 9, 11),
+                    ME.casts(Card::WhitesunsPassage),
+                    Resolve,
+                    stack(0),
+                    ME.pt(Card::NykthosParagon, 9, 11),
+                ]),
+        ];
+}

@@ -21,5 +21,17 @@ pub static CARD: CardDef = Printed::Replenish
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Replenish leaves Divine Favor in the graveyard with no creature to enchant",
+    )
+    .interaction(&[Card::DivineFavor])
+    .battlefield(P0, &[Card::Plains; 4])
+    .hand(P0, &[Card::Replenish])
+    .graveyard(P0, &[Card::DivineFavor])
+    .actions(&[
+        ME.casts(Card::Replenish),
+        Resolve,
+        ME.has(Zone::Graveyard, Card::DivineFavor, 1),
+        ME.life(20),
+    ])];
 }

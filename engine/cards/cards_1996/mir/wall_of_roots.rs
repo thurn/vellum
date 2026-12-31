@@ -25,5 +25,17 @@ pub static CARD: CardDef = Printed::WallOfRoots
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("two Walls of Roots each add one mana for Garruk's Companion")
+                .interaction(&[Card::GarruksCompanion])
+                .battlefield(P0, &[Card::WallOfRoots, Card::WallOfRoots])
+                .hand(P0, &[Card::GarruksCompanion])
+                .actions(&[
+                    ME.casts(Card::GarruksCompanion),
+                    Resolve,
+                    ME.controls(Card::GarruksCompanion, 1),
+                    ME.pt(Card::WallOfRoots, 0, 4),
+                ]),
+        ];
 }

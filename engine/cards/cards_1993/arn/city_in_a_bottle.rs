@@ -95,5 +95,31 @@ pub mod scenarios {
                 ME.has(Zone::Graveyard, CITY, 1),
                 THEM.has(Zone::Graveyard, CITY, 1),
             ]),
+        Scenario::new("City in a Bottle sacrifices Camel and stops Desert Nomads being cast")
+            .interaction(&[Card::Camel, Card::DesertNomads])
+            .battlefield(
+                P0,
+                &[
+                    Card::Camel,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::CityInABottle, Card::DesertNomads])
+            .actions(&[
+                ME.casts(Card::CityInABottle),
+                Resolve,
+                Resolve,
+                ME.has(Zone::Graveyard, Card::Camel, 1),
+                Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: Card::DesertNomads,
+                    available: false,
+                }),
+            ]),
     ];
 }

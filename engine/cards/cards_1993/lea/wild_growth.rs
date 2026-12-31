@@ -74,5 +74,23 @@ pub mod scenarios {
                 ME.tapped(Card::ReflectingPool, 0),
                 ME.deciding(DecisionKind::Priority, 2),
             ]),
+        Scenario::new("Codsworth can't move Wild Growth from its land onto a creature")
+            .interaction(&[Card::CodsworthHandyHelper])
+            .battlefield(P0, &[Card::CodsworthHandyHelper, Card::Forest])
+            .hand(P0, &[Card::WildGrowth, Card::GarruksCompanion])
+            .library(P0, &[Card::Island; 4])
+            .library(P1, &[Card::Island; 4])
+            .actions(&[
+                ME.casts(Card::WildGrowth),
+                Resolve,
+                ME.activates(Card::CodsworthHandyHelper, 2),
+                Resolve,
+                ME.has(Zone::Graveyard, Card::WildGrowth, 0),
+                ME.pt(Card::CodsworthHandyHelper, 2, 3),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.casts(Card::GarruksCompanion),
+                Resolve,
+                ME.controls(Card::GarruksCompanion, 1),
+            ]),
     ];
 }

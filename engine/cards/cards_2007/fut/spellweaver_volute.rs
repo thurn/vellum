@@ -41,5 +41,29 @@ pub static CARD: CardDef = Printed::SpellweaverVolute
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Codsworth can't move Spellweaver Volute from a graveyard card onto a creature",
+    )
+    .interaction(&[Card::CodsworthHandyHelper])
+    .battlefield(
+        P0,
+        &[
+            Card::CodsworthHandyHelper,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+            Card::Island,
+        ],
+    )
+    .hand(P0, &[Card::SpellweaverVolute])
+    .graveyard(P0, &[Card::Counterspell])
+    .actions(&[
+        ME.casts(Card::SpellweaverVolute),
+        Resolve,
+        ME.activates(Card::CodsworthHandyHelper, 2),
+        Resolve,
+        ME.controls(Card::SpellweaverVolute, 1),
+        ME.has(Zone::Graveyard, Card::SpellweaverVolute, 0),
+    ])];
 }

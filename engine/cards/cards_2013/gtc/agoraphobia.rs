@@ -21,3 +21,33 @@ pub static CARD: CardDef = Printed::Agoraphobia
         Ability::activated(Cost::mana(mana("{2}{U}"))).effect(&return_to_hand(this())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Codsworth can't move Agoraphobia onto a creature with protection from blue",
+    )
+    .interaction(&[Card::CodsworthHandyHelper, Card::BloatedToad])
+    .battlefield(
+        P0,
+        &[
+            Card::CodsworthHandyHelper,
+            Card::BloatedToad,
+            Card::Island,
+            Card::Island,
+        ],
+    )
+    .hand(P0, &[Card::Agoraphobia])
+    .actions(&[
+        ME.casts(Card::Agoraphobia),
+        Resolve,
+        ME.activates(Card::CodsworthHandyHelper, 2),
+        ME.targets(Card::BloatedToad),
+        Resolve,
+        ME.pt(Card::BloatedToad, 2, 2),
+        ME.pt(Card::CodsworthHandyHelper, -3, 3),
+        ME.has(Zone::Graveyard, Card::Agoraphobia, 0),
+    ])];
+}
