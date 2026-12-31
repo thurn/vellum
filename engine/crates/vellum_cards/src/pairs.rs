@@ -14,7 +14,7 @@ use vellum_engine::TurnStep;
 use vellum_engine::rng::SplitMix64;
 use vellum_scenario::{Action, P0, P1, Permanent, PlayerSetup, Scenario};
 
-use crate::generate::{Pool, Script, TURN, leak, play, triggers_before_main};
+use crate::generate::{Pool, Script, TURN, leak, never_dealt, play, triggers_before_main};
 use crate::{CARDS, derive, names};
 
 static INDEX: LazyLock<Index> = LazyLock::new(Index::new);
@@ -74,7 +74,7 @@ impl Index {
         let mut readers = Pool::default();
         let mut partners = Pool::default();
         for def in CARDS.cards() {
-            if def.shape == Shape::Melded || def.front().types.contains(Types::DUNGEON) {
+            if def.shape == Shape::Melded || never_dealt(def.front()) {
                 continue;
             }
             let mut copy = 0;

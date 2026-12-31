@@ -130,6 +130,23 @@ fn mix(x: u64) -> u64 {
     z ^ (z >> 31)
 }
 
+/// Whether a card is one no generated position may hold, because it belongs to none of the
+/// hand, library, graveyard or battlefield of a game played with these decks. A dungeon card
+/// is brought into the command zone by venturing (see CR 309.2a). An Attraction has an
+/// Astrotorium back: it starts in its owner's Attraction deck, which a generated player does
+/// not bring, and it is never in a hand, library or graveyard ([CR 718.6]): "If a card with an
+/// Astrotorium card back would be put into a zone other than the battlefield, exile, or the
+/// command zone from anywhere, instead its owner puts it into the command zone."
+///
+/// [CR 718.6]: https://yawgatog.com/resources/magic-rules/#R7186
+pub(crate) fn never_dealt(front: &Face) -> bool {
+    front.types.contains(Types::DUNGEON)
+        || front
+            .subtypes
+            .read(&vellum_card::Words::NONE)
+            .contains(Subtype::Attraction)
+}
+
 /// The cards a generated position draws from.
 #[derive(Default)]
 struct Pools {
@@ -155,9 +172,7 @@ impl Pools {
                 continue;
             }
             let front = def.front();
-            // A dungeon card is never dealt: a player brings it into the command zone by
-            // venturing (see CR 309.2a), so a hand, a library or a battlefield never holds one.
-            if front.types.contains(Types::DUNGEON) {
+            if never_dealt(front) {
                 continue;
             }
             let basic = front.supertypes.contains(Supertypes::BASIC);
@@ -596,5 +611,16 @@ mod tests {
             "{changed} of 4100 draws changed"
         );
         assert_eq!(a.next_u64(), b.next_u64());
+    }
+
+    /// Vellum once dealt Balloon Stand into a hand, and Forge disagreed about the hand's size.
+    #[test]
+    fn no_attraction_is_dealt() {
+        let pools = Pools::new();
+        for pool in [&pools.lands, &pools.permanents, &pools.cards] {
+            for name in pool.entries() {
+                assert!(!never_dealt(CARDS.get(name).unwrap().front()), "{name}");
+            }
+        }
     }
 }
