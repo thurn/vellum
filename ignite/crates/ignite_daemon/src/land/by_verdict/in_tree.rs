@@ -157,7 +157,7 @@ impl Landing {
                 if let Ok(Some((found, tree))) = replay {
                     (partial_verdicts, partial_held) = match found {
                         Ok((verdicts, held, ..)) => (verdicts, held),
-                        Err(stale) => (stale.verdicts, stale.held),
+                        Err(stale) => (stale.verdicts, (*stale.held.0, stale.held.1)),
                     };
                     cut_off = Some(tree);
                 }
@@ -240,7 +240,7 @@ impl Landing {
             Some((Err(mut stale), tree)) => {
                 if !on_replay {
                     stale.verdicts.clear();
-                    stale.held = (CheckRun::default(), 0.0);
+                    stale.held = Default::default();
                 }
                 turns.remember_verdicts(&candidate.onto, &stale.verdicts, 0.0);
                 turns.remember_held(&candidate.onto, &stale.held.0, stale.held.1);
@@ -353,7 +353,7 @@ impl Landing {
             .map_err(|(mut stale, (verdicts, held, _))| {
                 stale.ran_s = Some(seconds);
                 stale.verdicts = verdicts;
-                stale.held = held;
+                stale.held = (Box::new(held.0), held.1);
                 stale
             })
     }

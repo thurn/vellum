@@ -106,7 +106,7 @@ pub(super) struct Stale {
     pub verdicts: Vec<CheckVerdict>,
     /// The run of the switched-off checks that the ticket holds, which comes before the others,
     /// and the seconds it took. Its passes are kept for the next pass too.
-    pub held: (CheckRun, f64),
+    pub held: (Box<CheckRun>, f64),
 }
 
 impl Stale {
@@ -117,7 +117,7 @@ impl Stale {
             ran_s: None,
             only_listed: false,
             verdicts: Vec::new(),
-            held: (CheckRun::default(), 0.0),
+            held: Default::default(),
         }
     }
 }
@@ -411,7 +411,7 @@ impl ReadPaths {
             ran_s: None,
             only_listed,
             verdicts: Vec::new(),
-            held: (CheckRun::default(), 0.0),
+            held: Default::default(),
         });
     }
 }
