@@ -4321,15 +4321,15 @@ because an edit higher in the file moves them.
   not excuse the build.
 
 When the build at `staging` fails with known compiler errors, the landing also
-reports the check, the commit and the errors to the hub
-(`POST /broken-builds`, and `POST /cloud/v1/broken-builds` for a cloud
-session). The hub files one P0 `tier:light` ticket, "Build fails: <family> at
-staging", which holds them. A later report whose errors are all among those
-adds a line to that ticket, whichever check found them. The landing's refusal,
-or the `known` line of a landing that goes on, names the ticket, so that its
-worker does not write the same repair. A landing waits at most 5 seconds for the
-answer, and one whose hub does not answer, or does not know the request, ends as
-it would have without the report.
+reports the check, the commit and the errors to the hub (`POST /broken-builds`,
+and `POST /cloud/v1/broken-builds` for a cloud session). The hub files one P0
+`tier:light` ticket, "Build fails: <family> at staging", which holds them. A
+later report whose errors are all among those adds a line to that ticket,
+whichever check found them. The landing's refusal, or the `known` line of a
+landing that goes on, names the ticket, so that its worker does not write the
+same repair. A landing waits at most 5 seconds for the answer, and one whose hub
+does not answer, or does not know the request, ends as it would have without the
+report.
 
 A repair of `staging` compiles, so its gate passes and it lands as usual. A
 family that cannot be listed because its build failed is not compared: without a
@@ -6087,8 +6087,8 @@ landings that each compile alone can leave a tip that does not compile. While it
 stays that way, tip rounds end after their build checks, and new tickets and
 later landings start on code nobody can compile. With
 `[revert] broken_build = true`, a tip round can remove such a landing. This
-applies to checks of a family declared `builds = true`.
-The ticket that a landing has filed for the broken build (see
+applies to checks of a family declared `builds = true`. The ticket that a
+landing has filed for the broken build (see
 [Builds that fail on staging too](#builds-that-fail-on-staging-too)) reverts
 nothing: only a tip round does, after it has searched for the culprit.
 

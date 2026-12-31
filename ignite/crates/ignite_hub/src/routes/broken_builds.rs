@@ -41,7 +41,11 @@ pub(super) fn cloud(
         return failure(400, "the body must be a broken build");
     };
     report.ticket = ticket.clone();
-    report.errors = report.errors.iter().map(|error| redact_text(error)).collect();
+    report.errors = report
+        .errors
+        .iter()
+        .map(|error| redact_text(error))
+        .collect();
     answer(conn, &report, now)
 }
 
