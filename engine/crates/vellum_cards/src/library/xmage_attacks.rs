@@ -348,6 +348,10 @@ const CURSE_OF_HOSPITALITY: &[Scenario] =
             .hand(P0, &[names::CURSE_OF_HOSPITALITY])
             .battlefield(P1, &[names::JACE_MEMORY_ADEPT, names::ALPHA_MYR])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::CURSE_OF_HOSPITALITY),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::choose(P0, DecisionKind::Attacker, names::ADAPTIVE_SNAPJAW),

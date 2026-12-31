@@ -37,6 +37,10 @@ const NATURES_WILL: &[Scenario] =
                 ],
             )
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::NATURES_WILL),
                 Action::pass(P0),
                 Action::choose(P0, DecisionKind::Attacker, names::GRIZZLY_BEARS),
@@ -304,6 +308,10 @@ const RIELLE_THE_EVERWISE: &[Scenario] =
                 ],
             )
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::FAITHLESS_LOOTING),
                 Action::choose(P0, DecisionKind::ChooseObject, names::BRAINWASH),
                 Action::choose(P0, DecisionKind::ChooseObject, names::BRAINWASH),
@@ -453,8 +461,10 @@ const SOUL_CONDUIT: &[Scenario] =
                 ],
             )
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::LIVE_FAST),
                 Action::pass(P0),
                 Action::pass(P0),

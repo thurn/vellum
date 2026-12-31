@@ -149,6 +149,10 @@ const THE_HORUS_HERESY: &[Scenario] =
             ],
         )
         .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::THE_HORUS_HERESY),
             Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
             Action::choose(P0, DecisionKind::Target, names::GOBLIN_PIKER),
