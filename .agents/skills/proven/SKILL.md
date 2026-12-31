@@ -32,6 +32,7 @@ Your ticket has one `sprint:` label. Read that file, and only that one.
   same day (below). One cause is one ticket, however many cards show it.
 - The interface comes before rules when both wait, and repairs come before new
   cards.
+- A card for which `just card pairs "<name>"` prints a difference is not done.
 - No ticket waits for a person. Make any choice the plan leaves open, and record
   it with `ignite ticket comment <ticket> "Chose ... because ..."`.
 - When the work has taken twice the estimate that `ignite start` printed, land

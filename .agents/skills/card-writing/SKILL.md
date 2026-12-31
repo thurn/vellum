@@ -27,6 +27,7 @@ their comments, `just code outline <file>` lists a vocabulary file's entries, an
    `just card check "<name>" --no-oracles`, then `just card check "<name>"`.
    Read the `generated` and `oracles` lines.
    Follow "Checking coverage" and "Recording rulings" below.
+   Run `just card pairs "<name>"` too: a card with a difference is not done.
 5. The interface corpus guards only the cards that `data/client/corpus.txt` names.
    Run `just client corpus --update <card>/` and commit the file in two cases: the
    card is already named there and you changed its recordings, or it shows a new

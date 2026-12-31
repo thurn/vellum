@@ -13,6 +13,8 @@ mod sized_both;
 pub(crate) mod stack;
 mod together;
 
+pub use stack::can_stack;
+
 pub(crate) use attacking_each::create_copy_attacking_each;
 pub(crate) use copies::{as_copied, create_copies_instruction, inherited};
 use copies::{of_each, this_card};

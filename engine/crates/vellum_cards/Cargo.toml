@@ -105,6 +105,9 @@ vellum_workspace_hack = { path = "../vellum_workspace_hack" }
 vellum_cards = { path = ".", features = ["scenarios"] }
 # The team formats, whose players begin at different life totals.
 vellum_module_testing = { path = "../vellum_module_testing" }
+# A test card in tests/exhaust/batches.rs has a Rust body that counts a token stack wrongly,
+# which no card in the vocabulary can be made to do.
+vellum_rules = { path = "../vellum_rules" }
 # The exhaustive search that tests/exhaust.rs runs from every scenario's end position.
 vellum_exhaust = { path = "../vellum_exhaust" }
 

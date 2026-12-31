@@ -65,6 +65,7 @@ pub use vellum_rules::paid_action_threatened_by_stack;
 pub use vellum_rules::tapped_bars_block;
 pub use vellum_rules::zones::attractions::visit as visit_attractions;
 pub use vellum_rules::zones::put_onto_battlefield;
+pub use vellum_rules::zones::tokens::can_stack;
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, StationsBy, Together,
     activation_costs_nothing, activation_mana, apply, apply_decided, apply_each,

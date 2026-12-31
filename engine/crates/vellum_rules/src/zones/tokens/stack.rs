@@ -40,7 +40,7 @@ const fn holds_of_each(rule: &RuleChange) -> bool {
     clippy::disallowed_methods,
     reason = "inspecting a token's definition before creation to check stackability"
 )]
-pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
+pub fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     if !L::Multiplicity::SUPPORTED || !t.batches() {
         return false;
     }

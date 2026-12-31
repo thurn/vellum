@@ -8,17 +8,19 @@ use vellum_card::effect::build::{
 };
 use vellum_card::phrases::{creature_you_control, damage_plus};
 use vellum_card::{
-    Ability, Amount, Arrival, CardDef, DamageMatch, Dealing, Effect, Face, Filter, Keywords,
+    Ability, Amount, Arrival, CardDef, Cost, DamageMatch, Dealing, Effect, Face, Filter, Keywords,
     ManaCost, Objects, Players, PreventSide, Prevention, Recipients, Subject, TargetSpec, Trigger,
     Types, card,
 };
 use vellum_cards::{CARDS, names};
-use vellum_engine::{CardTable, Large};
+use vellum_engine::card::Flow;
+use vellum_engine::{CardTable, CustomBody, Game, Large, Layout, Resolution, custom_body};
+use vellum_rules::game::life;
 use vellum_scenario::prelude::{
     Action, CounterKind, DecisionKind, ME, P0, P1, Pick, Resolve, Scenario, THEM, TurnStep, Zone,
     advance_to,
 };
-use vellum_scenario::{Batching, Live, plays_alike_with_batches};
+use vellum_scenario::{Batching, Live, Pair, paired_games, plays_alike_with_batches};
 
 const CREATURE: Face = Face::EMPTY.types(Types::CREATURE);
 const SPELL: Face = Face::EMPTY.types(Types::SORCERY).cost(ManaCost::NONE);
@@ -108,8 +110,51 @@ static GROWTH: CardDef = card(
         })])],
 );
 
+/// Gains 1 life for each slot that holds a creature, so a stack counts once: a stack bug.
+struct LifePerSlot;
+
+impl CustomBody for LifePerSlot {
+    fn resolve<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>) -> Flow {
+        let s = game.state();
+        let slots = (s.battlefield().iter())
+            .filter(|&&slot| s.derived(slot).types.contains(Types::CREATURE))
+            .count();
+        let slots = u8::try_from(slots).expect("a small board");
+        life::gain(game, resolution.controller(), slots.into())?;
+        Ok(())
+    }
+}
+
+static SLOT_CENSUS: CardDef = card(
+    "Test Slot Census",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .abilities(&[Ability::activated(Cost::TAP).custom(custom_body::<LifePerSlot>())])],
+);
+static TOKEN_CENSUS: CardDef = card(
+    "Test Token Census",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .abilities(&[Ability::activated(Cost::TAP).effect(&Effect::GainLife {
+            player: you(),
+            amount: Amount::Count(&PACK),
+        })])],
+);
+
 static FIXTURE_CARDS: &[&CardDef] = &[
-    &BITER, &MITE, &BEAR, &WALL, &BITERS, &MITES, &BEARS, &BITE, &TORCH, &SHIELD, &GROWTH,
+    &BITER,
+    &MITE,
+    &BEAR,
+    &WALL,
+    &BITERS,
+    &MITES,
+    &BEARS,
+    &BITE,
+    &TORCH,
+    &SHIELD,
+    &GROWTH,
+    &SLOT_CENSUS,
+    &TOKEN_CENSUS,
 ];
 static FIXTURES: LazyLock<CardTable> =
     LazyLock::new(|| CardTable::overriding(&CARDS, FIXTURE_CARDS));
@@ -287,4 +332,39 @@ fn generated_tokens_play_alike_with_and_without_batches() {
         }
         compare(&CARDS, &sacrifice(size), size);
     }
+}
+
+/// The paired games of a board with `census` and one creature that can become a stack.
+fn paired(census: &'static CardDef) -> Vec<Pair> {
+    let scenario = Scenario::new("A census of the creatures")
+        .battlefield(P0, vec![census.name, BEAR.name].leak());
+    paired_games(&FIXTURES, &scenario, 1)
+}
+
+#[test]
+fn paired_games_report_a_card_that_counts_a_stack_once_and_no_other() {
+    let right = paired(&TOKEN_CENSUS);
+    let [pair] = right.as_slice() else {
+        panic!("one permanent can be a stack: {right:?}");
+    };
+    assert_eq!((pair.permanent, &pair.difference), (BEAR.name, &None));
+
+    let wrong = paired(&SLOT_CENSUS);
+    let [pair] = wrong.as_slice() else {
+        panic!("one permanent can be a stack: {wrong:?}");
+    };
+    let difference = pair
+        .difference
+        .as_ref()
+        .expect("the census counts a stack once");
+    assert!(
+        difference.what.contains("life"),
+        "the life totals differ: {difference:?}"
+    );
+    assert!(!difference.choices.is_empty(), "{difference:?}");
+    assert_eq!(
+        paired(&SLOT_CENSUS),
+        wrong,
+        "the same seed plays the same games"
+    );
 }

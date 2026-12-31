@@ -56,6 +56,9 @@
 //! cards are listed too. The `card-scenarios` family puts the hash in each check's digest, so an
 //! edit to one card file reruns only the checks whose sources it changed.
 //!
+//! `vellum_scenario pairs NAME... | --every N`: plays each card's scenarios as paired games, with
+//! alike tokens in one slot and in a slot each, and prints where they differ (`command/pairs.rs`).
+//!
 //! `vellum_scenario inventory` lists the runtime card definitions and their face names,
 //! including definitions generated from the store.
 //!
@@ -71,6 +74,7 @@
 //! ([`crate::agree`]). Each line also holds both abilities as `Debug` prints them, under
 //! `"draft_debug"` and `"audited_debug"`. An unknown card or index exits 2.
 
+mod pairs;
 mod selectors;
 mod timed;
 
@@ -86,7 +90,7 @@ use vellum_scenario::{DumpOptions, Scenario};
 const USAGE: &str = "usage: vellum_scenario dump [PATH] [--checkpoints] [--mana-pools] [--generated N] [--pairs N] [--windows N] [--seed S] [--card NAME]... \
                      [--names FILE] [--cards FILE] [--page OFFSET SIZE | --pages OFFSET SIZE | --shrink FILE] \
                      | run --card NAME | check [--card NAME]... | sources | generated --card NAME... \
-                     | same FILE | timed | render [--json] [NAME]... | render --json --written | inventory";
+                     | same FILE | pairs NAME... | pairs --every N | timed | render [--json] [NAME]... | render --json --written | inventory";
 
 fn usage() -> ExitCode {
     eprintln!("{USAGE}");
@@ -103,6 +107,9 @@ pub fn scenario_command() -> ExitCode {
         && command == "same"
     {
         return same(file);
+    }
+    if args.first().is_some_and(|a| a == "pairs") {
+        return pairs::run(&args[1..]);
     }
     if args == ["timed"] {
         return timed::run();
