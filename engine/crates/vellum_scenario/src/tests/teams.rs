@@ -20,10 +20,11 @@ const SHARED_TOTALS: TeamRules = TeamRules {
     deploy_creatures: false,
 };
 
-const PAIRS: Scenario = Scenario::new("teams")
-    .seats(4)
-    .teams(SHARED_TOTALS)
-    .at(1, P0, TurnStep::PrecombatMain);
+const PAIRS: Scenario =
+    Scenario::new("teams")
+        .seats(4)
+        .teams(SHARED_TOTALS)
+        .at(1, P0, TurnStep::PrecombatMain);
 
 const fn life(player: vellum_engine::Seat, life: i16) -> Action {
     Action::assert(Assertion::Life { player, life })

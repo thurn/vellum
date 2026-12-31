@@ -48,11 +48,14 @@ pub const SIZZLE_SPARES_A_TEAMMATE: &[Scenario] = &[
     ]),
     // CR 104.2c: "Each player on the winning team wins the game, even if one or more of those
     // players had previously lost that game."
-    sizzle("Sizzle wins the game for a teammate who has already lost", PAIRS)
-        .life(P1, 0)
-        .life(P2, 3)
-        .life(P3, 3)
-        .actions(&[Player(P0).casts(SIZZLE), Resolve, team_wins(Player(P1))]),
+    sizzle(
+        "Sizzle wins the game for a teammate who has already lost",
+        PAIRS,
+    )
+    .life(P1, 0)
+    .life(P2, 3)
+    .life(P3, 3)
+    .actions(&[Player(P0).casts(SIZZLE), Resolve, team_wins(Player(P1))]),
     sizzle(
         "Sizzle spares the teammate where teams share turns",
         TeamRules {
