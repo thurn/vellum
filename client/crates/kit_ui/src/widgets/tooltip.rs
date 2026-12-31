@@ -4,7 +4,7 @@
 //! on one line. It may stand anywhere in the screen's tree; the flat layer shows it beside the
 //! element it explains once the pointer has rested there (`layout::tip`).
 
-use crate::element::{Anchor, Element, Presence, Timing, TipPlacement};
+use crate::element::{Anchor, Element, LayerDepth, Presence, Timing, TipPlacement};
 use crate::layout::TIP_PREFIX;
 use kit_base::data::flat::Tooltip;
 use kit_base::pose::Curve;
@@ -34,6 +34,8 @@ fn build(words: String, of: &str, metrics: Tooltip, placement: Option<TipPlaceme
         )))
         .passes(true);
     element.anchor = Some(Anchor::Tip(placement));
+    // A chooser's cards are drawn above the HUD, and can lie where the tip opens.
+    element.layer_depth = LayerDepth::AboveCards;
     element
 }
 

@@ -12,7 +12,7 @@ use game_table::table::Window;
 use game_table::words::{describe_key, english};
 use glam::Vec2;
 use kit_base::tokens::{color, gradient, size, type_style};
-use kit_frame::frame::{Frame, Material, RADIAL, Role, StateBits, Wake};
+use kit_frame::frame::{Band, Frame, Material, PaintBand, RADIAL, Role, StateBits, Wake};
 use kit_probe::agent::Rule;
 use kit_probe::agent::checks::{anchors_hold, minimum_sizes, on_screen, reachable, text_fits};
 use kit_ui::element::Action;
@@ -334,6 +334,10 @@ fn a_tooltip_shows_after_the_pointer_rests_500_ms_and_not_before() {
     // It stands above the button.
     let (_, _, _, tip_bottom) = edges(frame, tip);
     assert!(tip_bottom <= undo_top);
+    // It is painted over the cards a chooser shows, which can lie where it opens. No fixture
+    // holds a resting pointer beside an open chooser, so the generic checks never see that.
+    let band = PaintBand::of(&frame.resolved[tip]).records(Band::Opaque);
+    assert!(band > Band::LayerCards, "{band:?}");
     assert!(anchors_hold(frame, &context()).is_empty());
     let mut displaced = frame.clone();
     for corner in &mut displaced.resolved[tip].corners {
