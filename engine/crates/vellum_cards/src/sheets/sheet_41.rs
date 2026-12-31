@@ -14,9 +14,8 @@ pub static SHEET: SheetEntry = SheetEntry::new(
     &[Ability::static_ability(&LayerSpec {
         affected: Objects::This,
         condition: None,
-        modifications: &[Modification::AddProtection(Protection::From(&Filter::All(&[
-            creature(),
-            Filter::CreatureTypeCountAtLeast(2),
-        ])))],
+        modifications: &[Modification::AddProtection(Protection::From(&Filter::All(
+            &[creature(), Filter::CreatureTypeCountAtLeast(2)],
+        )))],
     })],
 );

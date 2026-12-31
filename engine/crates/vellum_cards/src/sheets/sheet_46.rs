@@ -27,8 +27,7 @@ pub static SHEET: SheetEntry = SheetEntry::new(
             Duration::EndOfTurn,
             CastTerms::PLAIN,
         ))],
-    &[Ability::triggered(&DIES)
-    .effect(&sequence(&[
+    &[Ability::triggered(&DIES).effect(&sequence(&[
         lose_life(each_opponent(), 1),
         gain_life(you(), 1),
     ]))],

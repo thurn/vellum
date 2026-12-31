@@ -19,13 +19,11 @@ const BLOCKED: Trigger = Trigger::becomes_blocked_by(&Filter::Types(Types::CREAT
 
 pub static SHEET: SheetEntry = SheetEntry::new(
     &[Ability::triggered(&LAND_ENTERS)
-    .landfall()
-    .effect(&add_counters(this(), CounterKind::PlusOne, 1))],
-    &[
-        Ability::triggered(&BLOCKED).effect(&modify(
-            Objects::TriggeredOn,
-            &[Modification::ModifyPt(-4, -4)],
-            Duration::EndOfTurn,
-        )),
-    ],
+        .landfall()
+        .effect(&add_counters(this(), CounterKind::PlusOne, 1))],
+    &[Ability::triggered(&BLOCKED).effect(&modify(
+        Objects::TriggeredOn,
+        &[Modification::ModifyPt(-4, -4)],
+        Duration::EndOfTurn,
+    ))],
 );
