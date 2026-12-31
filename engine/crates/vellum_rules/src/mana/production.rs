@@ -122,7 +122,7 @@ pub(super) fn activate_product<L: Layout>(
             !matches!(term.amount, Amount::Fixed(_) | Amount::X)
                 || matches!(term.kinds, Kinds::ColorsOfThis | Kinds::DeckColors)
         }) {
-            s.record_last_known(permanent)?;
+            s.record_last_known(t, permanent)?;
         }
         // See [CR 601.2h](https://yawgatog.com/resources/magic-rules/#R6012h):
         // "The player pays the total cost." The source leaves before the ability resolves.
@@ -131,7 +131,7 @@ pub(super) fn activate_product<L: Layout>(
         if let Some(permanent) = s.permanent_at(slot) {
             remembered::keep_source(s, t, permanent)?;
         }
-        s.record_last_known(permanent)?;
+        s.record_last_known(t, permanent)?;
         event::move_one(s, t, sink, slot, Zone::Hand, event::Reason::Effect)?;
     }
     crate::coverage::hit(printed);

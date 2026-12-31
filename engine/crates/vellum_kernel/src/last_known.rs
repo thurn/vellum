@@ -25,6 +25,7 @@
 mod announced;
 mod attackers;
 mod cast;
+mod changed_names;
 mod choice;
 mod departed_spell;
 mod departing;
@@ -38,6 +39,7 @@ mod standing;
 
 pub use announced::Announced;
 pub use attackers::asks_of_attackers;
+pub use changed_names::ChangedNames;
 pub use departed_spell::{DEPARTED_SPELLS, DepartedSpell};
 pub use exiled_spell::RememberedSpell;
 pub use flags::KnownFlags;
@@ -119,6 +121,8 @@ pub struct LastKnown<L: Layout = Small> {
     /// What it remembered that a copy of it may take ([`State::inherited`]): the X of an X/X
     /// token and the permanent that created it. Both memos end as it leaves.
     pub inherited: Inherited<L>,
+    /// The names that stickers and effects had given it, read with [`LastKnown::names`].
+    pub(crate) changed_names: L::ChangedNames,
 
     pub copiable: Copiable<L>,
 }
@@ -237,6 +241,9 @@ impl<L: Layout> std::hash::Hash for LastKnown<L> {
             self.chosen.hash(h);
         }
         // Tagged with a kind that `chosen` never starts with.
+        if self.changed_names != L::ChangedNames::default() {
+            self.changed_names.hash(h);
+        }
         if !self.other_names.numbers().is_empty() {
             u8::MAX.hash(h);
             self.other_names.numbers().hash(h);
@@ -410,12 +417,16 @@ impl<L: Layout> State<L> {
     /// Keeps the last-known information of a permanent about to leave the battlefield.
     /// Pass a permanent just checked against this state, with up-to-date layer results.
     /// A second ability looking back at the same permanent uses the same row.
-    pub fn record_last_known(&mut self, permanent: Permanent<L>) -> Result<(), Full> {
+    pub fn record_last_known(
+        &mut self,
+        t: &GameTable,
+        permanent: Permanent<L>,
+    ) -> Result<(), Full> {
         debug_assert!(
             !self.flags.derived_dirty,
             "last-known information with stale layers"
         );
-        self.save_last_known(permanent.into(), *self.derived(permanent.slot()))
+        self.save_last_known(t, permanent.into(), *self.derived(permanent.slot()))
     }
 
     /// Keeps a row of the object in `slot`, on the battlefield or in another zone: what a
@@ -427,10 +438,11 @@ impl<L: Layout> State<L> {
         keywords: Keywords,
     ) -> Result<(), Full> {
         if let Some(permanent) = self.permanent_at(slot) {
-            self.record_last_known(permanent)
+            self.record_last_known(t, permanent)
         } else {
             let characteristics = self.elsewhere(t, slot);
             self.save_last_known(
+                t,
                 self.object_ref(slot),
                 Derived {
                     keywords,
@@ -447,7 +459,12 @@ impl<L: Layout> State<L> {
         }
     }
 
-    fn save_last_known(&mut self, object: ObjectRef<L>, derived: Derived<L>) -> Result<(), Full> {
+    fn save_last_known(
+        &mut self,
+        t: &GameTable,
+        object: ObjectRef<L>,
+        derived: Derived<L>,
+    ) -> Result<(), Full> {
         let slot = object.slot;
         if self.last_known(object).is_some() {
             return Ok(());
@@ -496,6 +513,7 @@ impl<L: Layout> State<L> {
             other_names: self.other_names(slot)?,
             paid: self.costs_paid(slot),
             inherited: self.inherited(slot),
+            changed_names: self.names_to_keep(t, slot)?,
 
             copiable: self.copiable(slot),
         };

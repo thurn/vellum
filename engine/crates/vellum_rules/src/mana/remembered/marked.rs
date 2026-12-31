@@ -119,7 +119,7 @@ pub(in crate::mana) fn keep_source<L: Layout>(
     permanent: Permanent<L>,
 ) -> Result<(), Full> {
     if t.can(Capability::MarksMana) || t.listens_anywhere().hears(EventKind::TappedForMana) {
-        s.record_last_known(permanent)?;
+        s.record_last_known(t, permanent)?;
     }
     Ok(())
 }

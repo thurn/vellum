@@ -67,7 +67,7 @@ impl<L: Layout> Payload<L> {
             | Payload::DamageToPlayer(..)
             | Payload::DamageBy(..)
             | Payload::TurnFact(_)
-            | Payload::SpellCast(_)
+            | Payload::SpellCast(..)
             | Payload::SpellResolved(_)
             | Payload::NextDraw(_)
             | Payload::NextLoss(_)
@@ -97,7 +97,9 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Regeneration(then) => Payload::Regeneration(then.map(|of| of.relayout())),
             Payload::Copy(values) => Payload::Copy(values.relayout()),
             Payload::EntryChoice(values) => Payload::EntryChoice(values.relayout()),
-            Payload::SpellCast(values) => Payload::SpellCast(values.relayout()),
+            Payload::SpellCast(values, names) => {
+                Payload::SpellCast(values.relayout(), crate::relayout::relayout_changed(names))
+            }
             Payload::SpellResolved(values) => Payload::SpellResolved(values.relayout()),
             Payload::Text(change) => Payload::Text(change),
             Payload::RulesText(values) => Payload::RulesText(values.relayout()),

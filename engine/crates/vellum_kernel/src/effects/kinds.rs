@@ -97,7 +97,7 @@ impl<L: Layout> Payload<L> {
             Payload::NextLoss(_) => Kinds::NEXT_LOSS,
             Payload::EntryChoice(_) => Kinds::ENTRY_CHOICE,
             Payload::OneTime(_) => Kinds::ONE_TIME,
-            Payload::SpellCast(_) => Kinds::SPELL_CAST,
+            Payload::SpellCast(..) => Kinds::SPELL_CAST,
             Payload::SpellResolved(_) => Kinds::SPELL_RESOLVED,
             Payload::Lingering(_) => Kinds::LINGERING,
             Payload::Sheet { .. } | Payload::Sticker { .. } | Payload::StickerHeir(_) => {

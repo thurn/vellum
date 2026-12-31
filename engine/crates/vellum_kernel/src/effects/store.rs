@@ -9,6 +9,7 @@ use crate::fit::{Misfit, fits_number, room};
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
 use crate::invariants::{At, Violation, check};
+use crate::last_known::ChangedNames as _;
 use crate::layout::{Layout, Number, Queue, Table};
 use crate::memos::LinkKind;
 use crate::object::ObjectRef;
@@ -137,8 +138,11 @@ impl<L: Layout> Store<L> for Effects<L> {
                 Payload::Copy(values)
                 | Payload::EntryChoice(values)
                 | Payload::RulesText(values)
-                | Payload::SpellCast(values)
                 | Payload::SpellResolved(values) => values.fits::<M>()?,
+                Payload::SpellCast(values, names) => {
+                    values.fits::<M>()?;
+                    M::ChangedNames::keep(names.names()).map_err(|_| Misfit::DepartedNames)?;
+                }
                 Payload::Layer(change) => change.fits::<M>()?,
                 Payload::EntersWith(_, count) => {
                     fits_number::<M::Count>("additional counters", count.to_i64())?;
@@ -633,7 +637,7 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
                     | super::damage_sources::TurnFact::SpellDamage(..)
                     | super::damage_sources::TurnFact::ActionTaken(..)
             )
-            | Payload::SpellCast(_)
+            | Payload::SpellCast(..)
             | Payload::SpellResolved(_)
             | Payload::CastOncePerType(..)
             | Payload::Sheet { .. }

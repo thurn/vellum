@@ -194,7 +194,7 @@ impl<L: Layout> Effects<L> {
         let mut notes = self.of(NOTES).iter();
         let e = notes.find(|e| e.payload.kind() & NOTES != 0)?;
         let name = t.def(e.source).name;
-        Some(if matches!(e.payload, Payload::SpellCast(_)) {
+        Some(if matches!(e.payload, Payload::SpellCast(..)) {
             format!("{name} cast this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::Enlisted(_))) {
             format!("a creature enlisted by {name} this combat")
@@ -256,7 +256,7 @@ impl<L: Layout> Effects<L> {
                         | Payload::DamageToPlayer(..)
                         | Payload::DamageBy(..)
                         | Payload::TurnFact(_)
-                        | Payload::SpellCast(_)
+                        | Payload::SpellCast(..)
                 )
             });
         }

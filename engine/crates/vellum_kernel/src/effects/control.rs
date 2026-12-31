@@ -360,7 +360,7 @@ impl<L: Layout> State<L> {
         let done = self.effects.end(|e| match (e.affected, e.payload) {
             // What dealt damage this turn did, whoever controlled it: the note ends with the turn.
             // So was a spell cast this turn, whoever cast it.
-            (_, Payload::DamageSource(_) | Payload::SpellCast(_)) => true,
+            (_, Payload::DamageSource(_) | Payload::SpellCast(..)) => true,
             (
                 Affects::Player(p),
                 Payload::Rule(id) | Payload::RuleBy(id, _) | Payload::RuleWith(id, _),

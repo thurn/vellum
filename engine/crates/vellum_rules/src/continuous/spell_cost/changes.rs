@@ -434,9 +434,8 @@ pub(super) fn same_named_in_graveyards<L: Layout>(
         }
     }
     cards.remove(spell);
-    let spell = s.copiable(spell);
     let shares = |card: L::Slot| {
-        (s.names_of(t, card).own()).any(|name| spell.has_name_as_spell(t, face, name))
+        (s.names_of(t, card).own()).any(|name| s.has_name_as_spell(t, spell, face, name))
     };
     cards.filter(shares).count()
 }

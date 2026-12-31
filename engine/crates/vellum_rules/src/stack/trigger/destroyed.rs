@@ -120,7 +120,7 @@ pub(crate) fn match_destroyed<L: Layout>(
                 look_back(s, t, trigger, of, &own, left, words.is_some())
             },
         )?;
-        keep_last_known(s, object, waiting)?;
+        keep_last_known(s, t, object, waiting)?;
     }
     Ok(())
 }
@@ -167,7 +167,7 @@ pub(crate) fn match_put_by_opponent<L: Layout>(
             look_back(s, t, trigger, of, &own, left, words.is_some())
         },
     )?;
-    keep_last_known(s, object, waiting)
+    keep_last_known(s, t, object, waiting)
 }
 
 #[expect(clippy::too_many_arguments, reason = "trigger matching context")]

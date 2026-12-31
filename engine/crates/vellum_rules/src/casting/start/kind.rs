@@ -15,7 +15,7 @@ use crate::fixed::Full;
 use crate::interpret::Run;
 use crate::layout::{Layout, Queue};
 use crate::state::{Continuous, CostChange, Duration, StackEntry, State};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// What `kind` compares a spell with, read as the offer is made and passed to [`retain_kind`]: the
 /// card types of the objects a spell that "shares a card type with it" shares one with, as they
@@ -119,11 +119,15 @@ fn is_kind<L: Layout>(
         }
         // The names the spell would have: one half's of a split card, or both halves' of one cast
         // fused, which are those the card has in a hand (see CR 709.4d).
+        // A stickered card is cast under the name its stickers give it (see CR 123.5).
+        Filter::Named(name) if t.can(Capability::SetsNames) => {
+            s.has_name_as_spell(t, slot, face, name)
+        }
         Filter::SameNameAsSpellCastThisTurn => {
             let card = s.copiable(slot);
             let fused = index == FaceIx::FUSED;
             let spell = if fused { card } else { card.turned(t, index) };
-            s.shares_name_with_cast(t, spell.names(t).into())
+            s.shares_name_with_cast(t, s.names_as_spell(t, slot, spell).into())
         }
         // "Mana value equal to 1 plus ...", of the spell the face would be. X is 0 in a spell cast
         // without paying its mana cost (see CR 107.3b), and in one not yet cast.

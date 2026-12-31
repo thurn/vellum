@@ -178,7 +178,7 @@ fn match_leaving_triggers<L: Layout>(
         if merges {
             other_zones::look_back_merged(s, t, left, to, reason)?;
         }
-        keep_last_known(s, object, waiting)?;
+        keep_last_known(s, t, object, waiting)?;
     }
     Ok(())
 }
@@ -272,7 +272,7 @@ fn match_batched_leaving<L: Layout>(
                     super::zone_batch::queue_batched_zone_trigger(s, t, of, info, words, caused)?;
                 if triggered {
                     if let Some(permanent) = s.permanent(object) {
-                        s.record_last_known(permanent)?;
+                        s.record_last_known(t, permanent)?;
                     }
                     break;
                 }
@@ -542,13 +542,14 @@ fn with_departing_costs<L: Layout>(
 /// some ability triggered on it: if more than the `waiting` triggers from before it now wait.
 pub(super) fn keep_last_known<L: Layout>(
     s: &mut State<L>,
+    t: &GameTable,
     left: ObjectRef<L>,
     waiting: usize,
 ) -> Result<(), Full> {
     if s.triggers().len() > waiting
         && let Some(permanent) = s.permanent(left)
     {
-        s.record_last_known(permanent)?;
+        s.record_last_known(t, permanent)?;
     }
     Ok(())
 }

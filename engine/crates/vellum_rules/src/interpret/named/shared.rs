@@ -146,7 +146,7 @@ impl<L: Layout> Scene<'_, L> {
             && self.paid_gone()
         {
             let row = self.paid_object().and_then(|paid| self.s.last_known(paid));
-            return row.is_some_and(|row| same_name(names, row.copiable.names(self.t)));
+            return row.is_some_and(|row| same_name(names, row.names(self.t)));
         }
         self.objects(others)
             .any(|other| same_name(names, self.s.names_of(self.t, other)))
@@ -166,11 +166,10 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     pub(super) fn departed_names(&self, of: Objects) -> Option<Names> {
         let left = self.departed_permanent(of)?;
-        let copiable = match self.s.departed_spell(left) {
-            Some(spell) => spell.copiable,
-            None => self.s.last_known(left)?.copiable,
-        };
-        Some(copiable.names(self.t).into())
+        Some(match self.s.departed_spell(left) {
+            Some(spell) => spell.names(self.t),
+            None => self.s.last_known(left)?.names(self.t),
+        })
     }
 
     /// Whether the object in `slot` has the same name as a card spliced onto one of `spells`: one

@@ -248,6 +248,9 @@ pub trait Layout: Copy + Debug + Default + Eq + Hash + Send + Sync + 'static {
     /// The card names of a departed permanent beyond its first, which only Large can hold
     /// ([`crate::last_known::OtherNames`]).
     type OtherNames: crate::last_known::OtherNames;
+    /// The names that stickers and effects gave a departed object or a spell that was cast,
+    /// which only Large can hold ([`crate::last_known::ChangedNames`]).
+    type ChangedNames: crate::last_known::ChangedNames;
     /// The command zone and the commanders of a Commander game, only in Large
     /// ([`crate::command_zone`]).
     type Command: crate::command_zone::CommandStore<Self>;
@@ -327,6 +330,7 @@ impl Layout for Small {
     type StackedMask = ();
     type Batch = ();
     type OtherNames = ();
+    type ChangedNames = ();
     type Command = ();
     type Ante = ();
 
@@ -419,6 +423,7 @@ impl Layout for Large {
     type StackedMask = Bitboard<LargeSlot>;
     type Batch = Batch;
     type OtherNames = Vec<u8>;
+    type ChangedNames = crate::filter::Names;
     type Command = crate::command_zone::Lazy<Large>;
     type Ante = crate::ante::Lazy<Large>;
 

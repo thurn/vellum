@@ -673,7 +673,7 @@ impl<L: Layout> State<L> {
                 | Payload::DamageToPlayer(..)
                 | Payload::DamageBy(..)
                 | Payload::TurnFact(_)
-                | Payload::SpellCast(_)
+                | Payload::SpellCast(..)
                 | Payload::SpellResolved(_)
                 | Payload::CardAbility(..)
                 | Payload::CardBarred

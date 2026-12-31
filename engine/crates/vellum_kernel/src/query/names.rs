@@ -10,6 +10,7 @@ use crate::chosen::ChosenValue;
 use crate::effects::{LayerChange, Permanents};
 use crate::filter::{AllNames, UNLISTED_NAME};
 use crate::layout::Layout;
+use crate::query::sticker_names::kept_words;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
@@ -144,6 +145,7 @@ impl<L: Layout> State<L> {
         kept.then(|| AllNames {
             cards: t.cards(),
             filter,
+            stickers: kept_words(self.name_stickers_since(slot, Some((timestamp, "")))),
         })
     }
 

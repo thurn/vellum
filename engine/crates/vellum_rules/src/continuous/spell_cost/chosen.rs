@@ -138,7 +138,7 @@ fn has_chosen_name<L: Layout>(
         if s.object(spell).zone() == Zone::Stack {
             s.has_name(t, spell, name)
         } else {
-            s.copiable(spell).has_name_as_spell(t, face, name)
+            s.has_name_as_spell(t, spell, face, name)
         }
     })
 }

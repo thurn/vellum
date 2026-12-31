@@ -13,6 +13,7 @@ use crate::memos::Kinds;
 use crate::object::ObjectRef;
 use crate::reference::Permanent;
 use crate::state::StackEntry;
+use crate::table::GameTable;
 
 impl<L: Layout> crate::state::State<L> {
     /// The original source of a spell's delayed return, even after that source
@@ -91,7 +92,7 @@ impl<L: Layout> crate::state::State<L> {
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
     #[inline(never)]
-    pub fn keep_convoker(&mut self, convoker: Permanent<L>) -> Result<(), Full> {
+    pub fn keep_convoker(&mut self, t: &GameTable, convoker: Permanent<L>) -> Result<(), Full> {
         let left = Memo::ConvokerLeft(Link::to(convoker.into()));
         let spells: Bitboard<L::Slot> = (self.stack.iter())
             .filter_map(StackEntry::spell)
@@ -104,7 +105,7 @@ impl<L: Layout> crate::state::State<L> {
         if spells.is_empty() {
             return Ok(());
         }
-        self.record_last_known(convoker)?;
+        self.record_last_known(t, convoker)?;
         for spell in spells.iter() {
             // A move that did not happen may have left the memo of this same object.
             if !self.memos.has(Kinds::CONVOKED, spell, left) {

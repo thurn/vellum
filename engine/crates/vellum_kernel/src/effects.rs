@@ -238,7 +238,7 @@ pub enum Continuous<L: Layout = Small> {
     ControlledDamageBy(Seat, ObjectRef<L>, L::Count),
     TurnFact(Affects<L>, damage_sources::TurnFact<L>),
     /// Names a spell cast this turn ([`State::note_spell_names`]) or first resolved this game.
-    SpellCast(Seat, Copiable<L>),
+    SpellCast(Seat, Copiable<L>, L::ChangedNames),
     SpellResolved(Seat, Copiable<L>),
     /// Replaces the player's next draw, or each of their draws ([`next_draw`]).
     NextDraw(Seat, NextDraw<L>),
@@ -409,7 +409,8 @@ pub enum Payload<L: Layout = Small> {
     /// while they controlled it ([`Continuous::ControlledDamageBy`]).
     DamageBy(ObjectRef<L>, L::Count),
     TurnFact(damage_sources::TurnFact<L>),
-    SpellCast(Copiable<L>),
+    /// The values a spell had as it was cast, with the names a sticker had given it.
+    SpellCast(Copiable<L>, L::ChangedNames),
     SpellResolved(Copiable<L>),
     /// Replaces the affected player's next draw ([`Continuous::NextDraw`]).
     NextDraw(NextDraw<L>),

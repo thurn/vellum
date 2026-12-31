@@ -2,7 +2,7 @@
 //! this turn".
 //!
 //! Each name is one entry for each player who cast it, with the payload [`Payload::SpellCast`] of the copiable
-//! values that the spell had as it was cast, so it outlives the spell, whatever becomes of it. The
+//! values that the spell had as it was cast and the names a sticker had given it, so it outlives the spell, whatever becomes of it. The
 //! entry is on the player who cast the spell, so a card can ask about one player's spells or
 //! anyone's. A copy that was not cast is never noted (see CR 707.10). The entries end
 //! as the next turn begins and not in the cleanup step, where a spell may still be cast. They are
@@ -13,12 +13,19 @@
 use crate::filter::{Names, same_name};
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::last_known::ChangedNames as _;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::store::Duration;
 use crate::table::GameTable;
 
 use super::{Affects, Continuous, Kinds, Payload};
+
+/// Whether `payload` records a spell that had one of `names` as it was cast.
+fn had_name_of<L: Layout>(t: &GameTable, payload: Payload<L>, names: Names) -> bool {
+    matches!(payload, Payload::SpellCast(spell, changed)
+        if same_name(names, changed.names().or_own(|| spell.names(t))))
+}
 
 impl<L: Layout> State<L> {
     /// Notes the names of the spell in `slot`, which `caster` has just cast (see CR 601.2i). A spell
@@ -33,13 +40,17 @@ impl<L: Layout> State<L> {
         slot: L::Slot,
     ) -> Result<(), Full> {
         let spell = self.copiable(slot);
-        let mut names = spell.names(t).into_iter().flatten();
-        if names.all(|name| self.player_cast_name(t, caster, [Some(name), None].into())) {
+        let changed = self.names_to_keep(t, slot)?;
+        let names = changed.names().or_own(|| spell.names(t));
+        if names
+            .own()
+            .all(|name| self.player_cast_name(t, caster, [Some(name), None].into()))
+        {
             return Ok(());
         }
         self.start_effect(
             spell.card(),
-            Continuous::SpellCast(caster, spell),
+            Continuous::SpellCast(caster, spell, changed),
             Duration::Indefinite,
         )
     }
@@ -50,9 +61,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn shares_name_with_cast(&self, t: &GameTable, names: Names) -> bool {
-        (self.effects.of(Kinds::SPELL_CAST).iter()).any(
-            |e| matches!(e.payload, Payload::SpellCast(spell) if same_name(names, spell.names(t))),
-        )
+        (self.effects.of(Kinds::SPELL_CAST).iter()).any(|e| had_name_of(t, e.payload, names))
     }
 
     /// [`State::shares_name_with_cast`] of the spells that `player` cast
@@ -62,8 +71,6 @@ impl<L: Layout> State<L> {
     pub fn player_cast_name(&self, t: &GameTable, player: Seat, names: Names) -> bool {
         (self.effects.of(Kinds::SPELL_CAST).iter())
             .filter(|e| e.affected == Affects::Player(player))
-            .any(|e| {
-                matches!(e.payload, Payload::SpellCast(spell) if same_name(names, spell.names(t)))
-            })
+            .any(|e| had_name_of(t, e.payload, names))
     }
 }

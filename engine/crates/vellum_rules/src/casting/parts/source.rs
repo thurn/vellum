@@ -129,7 +129,7 @@ pub(in crate::casting) fn keep_watched_source<L: Layout>(
     };
     crate::continuous::layers::refresh(s, t, sink)?;
     match s.permanent(source) {
-        Some(permanent) => s.record_last_known(permanent),
+        Some(permanent) => s.record_last_known(t, permanent),
         None => Ok(()),
     }
 }

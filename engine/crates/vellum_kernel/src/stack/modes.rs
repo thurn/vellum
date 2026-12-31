@@ -12,6 +12,7 @@ use crate::memos::Memo;
 use crate::object::ObjectRef;
 use crate::reference::Permanent;
 use crate::state::{AbilityRef, State, TriggeredAbility};
+use crate::table::GameTable;
 
 /// The modes chosen for a modal triggered ability on the stack ([`StackEntry::modes`]), a bit
 /// each by the mode's printed place. A triggered ability chooses each mode at most once (the
@@ -213,12 +214,13 @@ impl<L: Layout> State<L> {
     /// with the modes chosen for its ability `of`, which waits or is on the stack.
     pub fn keep_modes_chosen(
         &mut self,
+        t: &GameTable,
         source: Permanent<L>,
         of: &AbilityRef<L, impl Into<TriggeredAbility> + Copy>,
         this_turn: bool,
     ) -> Result<(), Full> {
         let modes = self.modes_chosen_before(of, this_turn);
-        self.record_last_known(source)?;
+        self.record_last_known(t, source)?;
         let source: ObjectRef<L> = source.into();
         if let Some(row) =
             (self.last_known.as_mut_slice().iter_mut()).find(|row| row.object() == source)

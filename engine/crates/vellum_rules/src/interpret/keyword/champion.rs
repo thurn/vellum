@@ -82,7 +82,7 @@ fn remember<L: Layout>(run: &mut Run<'_, '_, L>, slot: L::Slot) -> Result<Object
     crate::continuous::layers::rederive(game.state, game.table)?;
     let object = game.state.object_ref(slot);
     if let Some(permanent) = game.state.permanent(object) {
-        game.state.record_last_known(permanent)?;
+        game.state.record_last_known(game.table, permanent)?;
     }
     Ok(object)
 }
