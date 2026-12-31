@@ -242,13 +242,7 @@ pub(crate) fn leave<L: Layout>(
         Entry::default(),
     )?;
     layers::refresh(s, t, sink)?;
-    // Teammates who now sit next to each other see each other's hands (see CR 811.5): "Teammates
-    // can't review each other's hands unless they are sitting next to each other."
-    s.open_hands();
-    // If they had priority, the next player in turn order still in the game gets it.
-    if s.turn().priority() == player {
-        s.give_priority(player);
-    }
+    pass_on_from(s, player);
     if let Some(game) = undone {
         s.put_before_cast(game);
     }
@@ -258,6 +252,17 @@ pub(crate) fn leave<L: Layout>(
         s.forget_before_cast();
     }
     Ok(())
+}
+
+/// What `player`, who has left, passes on to those still in the game. If they had priority, the
+/// next player in turn order gets it. Teammates who now sit next to each other see each other's
+/// hands (see CR 811.5): "Teammates can't review each other's hands unless they are sitting next
+/// to each other."
+fn pass_on_from<L: Layout>(s: &mut State<L>, player: Seat) {
+    s.open_hands();
+    if s.turn().priority() == player {
+        s.give_priority(player);
+    }
 }
 
 /// Ends `player`'s control of each spell they took (see CR 800.4a): "any effects which give
