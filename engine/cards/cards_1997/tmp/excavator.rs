@@ -40,7 +40,7 @@ pub mod scenarios {
                 P0,
                 &[
                     Permanent::new(Card::Excavator),
-                    Permanent::new(Card::OmoQueenOfVesuva),
+                    Permanent::new(Card::OmoQueenOfVesuva).tapped(),
                     Permanent::new(Card::GrizzlyBears),
                     Permanent::new(Card::Forest).counters(CounterKind::Everything, 1),
                 ],
