@@ -288,7 +288,9 @@ In `vellum_session`, read and write JSON through `vellum_save::json`, since
   step, the oracles and the interface among them, and `--mark` writes what a
   card still owes on its `// Provisional` line. `just set debt <code>` lists
   what a set's cards owe, and `just set debt --all` counts what every card file
-  does. `just set seen <name>` records that someone looked at a card's moments.
+  does. `data/unproven-cards.txt` names the cards whose scenarios may show too
+  little without that line: whoever proves one deletes its name.
+  `just set seen <name>` records that someone looked at a card's moments.
   `just set read <name>` records that someone compared a card that
   `just card ingest` wrote with its Oracle text and rulings, which removes
   `unread` from its line (`docs/engine-architecture.md` §17.3).

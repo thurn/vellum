@@ -439,6 +439,11 @@ inputs = [
 # 0.1 CPU-seconds a card, and reran whenever any card changed. The adapter is
 # tools/src/vellum_tools/ignite/card_scenarios.py.
 #
+# A card may pass with mutants that survive when `data/unproven-cards.txt` names it or its
+# `// Provisional` line says `proof`. The list is in `digest_inputs` and not in `inputs`: an edit
+# lists the checks again, and reruns only the checks of the cards it added or removed, whose
+# `digest` says whether the list names them.
+#
 # Each check's own inputs are its card file and the files of the cards its hand-written scenarios
 # list as `interaction`, and its `digest` is what `vellum_scenario sources` prints: a hash of the
 # positions its generated scenarios start from, what is done from each, and the definitions of
@@ -491,7 +496,7 @@ run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-sc
 # The listing comes from what a built program prints, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.
 listing_ignores_comments = true
-digest_inputs = ["engine/cards/*/*/*.rs"]
+digest_inputs = ["engine/cards/*/*/*.rs", "data/unproven-cards.txt"]
 # The check of which cards each hand-written scenario names runs outside the budget for every
 # change to a card file, the rules library or the props. A card that lands with a file can break
 # another card's scenarios that name it, which that card's own check does not rerun for. Before

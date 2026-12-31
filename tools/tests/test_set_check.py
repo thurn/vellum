@@ -730,6 +730,15 @@ def test_seen_settles_the_ui_and_debt_lists_what_is_left(
     assert set_debt.run_debt(asked, sources) == 0
     assert "unread          1  " in capsys.readouterr().out
 
+    # The list takes every card that owes `proof` and loses no name.
+    listed = tmp_path / provisional.UNPROVEN_LIST
+    listed.parent.mkdir(exist_ok=True)
+    listed.write_text("zz/gone/card\n", encoding="utf-8")
+    write = argparse.Namespace(code=None, all=False, write_unproven=True)
+    assert set_debt.run_debt(write, sources, tmp_path) == 0
+    weak = tree.path(WEAK).relative_to(sources.cards).with_suffix("").as_posix()
+    assert listed.read_text(encoding="utf-8") == f"{weak}\nzz/gone/card\n"
+
 
 def test_the_line_goes_below_the_header_and_leaves_with_its_last_debt() -> None:
     assert provisional.HEADER_END == card_header.END

@@ -17,7 +17,9 @@ read it. `just set read` removes the word. `card_ingest/marker.py` finds the unr
 What reads the line, besides the readers of `unread`:
 
 - `card-scenarios` (`ignite/card_scenarios.py`) passes a card with the debt `proof` whose
-  scenarios show too little, and still fails one whose scenarios fail.
+  scenarios show too little, and still fails one whose scenarios fail. It passes a card that
+  `data/unproven-cards.txt` names in the same way, so that the tolerance outlasts the line.
+  `just set debt --write-unproven` adds the cards with `proof` to that list.
 - The interface corpus (`client/corpus.py`) leaves out the recordings of a card with `unread` or
   `ui`, and those of a card with the note `sampled`: someone looked at its moments, and the
   nightly sweep goes on testing one such card in eight.
@@ -44,6 +46,9 @@ RULINGS = "rulings"
 UI = "ui"
 # Not a debt: the card's moments were looked at, and its recordings stay out of the corpus.
 SAMPLED = "sampled"
+# The cards whose scenarios may show too little with or without a line: one
+# `<crate>/<set>/<card>` per line, sorted. Whoever proves a card deletes its name.
+UNPROVEN_LIST = "data/unproven-cards.txt"
 DEBTS: dict[str, str] = {
     UNREAD: "`just card ingest` wrote the file and nobody has read it",
     PROOF: "a mutant survives the card's scenarios, or an ability is exercised by none",
@@ -89,6 +94,14 @@ def words(text: str) -> tuple[str, ...]:
 
 def read(path: Path) -> tuple[str, ...]:
     return words(path.read_text(encoding="utf-8"))
+
+
+def unproven_cards(root: Path) -> frozenset[str]:
+    """The names in the unproven list of the repository at `root`, none if it has no list."""
+    path = root / UNPROVEN_LIST
+    if not path.is_file():
+        return frozenset()
+    return frozenset(path.read_text(encoding="utf-8").split())
 
 
 def hashed(rest: str) -> str:
