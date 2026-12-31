@@ -1,4 +1,7 @@
 use game_probe::story::{Body, Capture, SettingsStory, Story};
+use game_table::settings::{
+    FontScale, FpsLimit, Graphics, Locale, ReduceMotion, RenderScale, WindowMode, WindowSize,
+};
 use vellum_protocol::protocol::{CardType, ObjectId, Side, Status, ZoneName};
 use vellum_protocol::script::Act;
 use vellum_protocol::testing::{ScriptBuilder, object};
@@ -102,7 +105,7 @@ fn a_settings_story_round_trips_editable_feature_inputs() {
             screen: Some("game".to_owned()),
             music: Some(19),
             muted: Some(true),
-            choices: vec![("graphics".to_owned(), "enhanced".to_owned())],
+            graphics: Some(Graphics::Enhanced),
             enhanced_available: Some(false),
             input: kit_scene::rebinds::Overrides {
                 keyboard: [("confirm".to_owned(), None)].into(),
@@ -150,18 +153,14 @@ fn a_settings_story_round_trips_every_setting() {
     ] {
         assert_eq!(value, Some(true));
     }
-    for (key, value) in [
-        ("graphics", "baseline"),
-        ("locale", "german"),
-        ("fps-limit", "60"),
-        ("window-mode", "windowed"),
-        ("render-scale", "85"),
-        ("window-size", "1500x1000"),
-        ("font-scale", "150"),
-        ("reduce-motion", "off"),
-    ] {
-        assert_eq!(settings.choice(key), Some(value), "{key}");
-    }
+    assert_eq!(settings.graphics, Some(Graphics::Baseline));
+    assert_eq!(settings.locale, Some(Locale::German));
+    assert_eq!(settings.fps_limit, Some(FpsLimit::Sixty));
+    assert_eq!(settings.window_mode, Some(WindowMode::Windowed));
+    assert_eq!(settings.render_scale, Some(RenderScale::Percent85));
+    assert_eq!(settings.window_size, Some(WindowSize::Custom(1500, 1000)));
+    assert_eq!(settings.font_scale, Some(FontScale::Percent150));
+    assert_eq!(settings.reduce_motion, Some(ReduceMotion::Off));
     let written = settings.write(story.header, None);
     assert_eq!(written, source);
     assert_eq!(Story::parse(&written).unwrap(), story);
@@ -197,7 +196,7 @@ fn table_story_accepts_colourblind_header_key() {
 fn story_header_accepts_font_scale() {
     let source = "story feature 1280x800 desktop\nfont-scale 150\nfeature settings\nscreen start\n";
     let story = Story::parse(source).expect("valid font-scale header");
-    assert_eq!(story.font_scale, Some(150));
+    assert_eq!(story.font_scale, Some(FontScale::Percent150));
 
     let bad = "story feature 1280x800 desktop\nfont-scale 125\nfeature settings\nscreen start\n";
     let why = Story::parse(bad).unwrap_err();

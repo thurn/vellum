@@ -15,7 +15,6 @@ use kit_probe::story::{Header, Player, parse_header};
 use crate::driver::{
     Duration, Moment, Page, Recording, settings_element, settings_story_font_scale,
 };
-use crate::settings::Named;
 use crate::stories::Source;
 
 use super::Client;
@@ -58,9 +57,7 @@ impl Playback {
             ));
         }
         let story = Story::parse(&source.text)?;
-        let header_font_scale = story
-            .font_scale
-            .and_then(|percent| crate::settings::FontScale::from_name(&percent.to_string()));
+        let header_font_scale = story.font_scale;
         let (data, window, profile) =
             story_window(story.header, story.profile.as_deref(), original, scale)?;
         let base = |messages, seat| {

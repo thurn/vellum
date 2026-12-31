@@ -1,7 +1,8 @@
 //! Routes toolkit field changes and clipboard and native entry requests.
 
-use super::{Client, Platform};
+use super::Client;
 use crate::command::Request;
+use game_table::settings::Platform;
 use kit_ui::input::Input as DeviceInput;
 
 use kit_ui::input::{Key, KeyCode, Pointer, TextChange};
