@@ -150,8 +150,16 @@ fn domain_of_kind<L: Layout>(
     // it's in the public zone it was expected to be in". Otherwise it uses last known
     // information. A host that has left since is a new object in its new zone (see CR 400.7),
     // which the spec may name.
-    if let Some(source) = source
-        && spec.filter.excludes_attached_host()
+    // "Other than the creature tapped this way": once the cost is paid, what it tapped (see CR
+    // 608.2k). Before that, when targets are chosen (see CR 601.2h), a cost that taps the
+    // enchanted creature will tap the source's host.
+    let tapped = spec.filter.excludes_tapped_as_cost();
+    if tapped && let Some(paid) = itself.paid {
+        if s.is_current(paid) {
+            within.remove(paid.slot);
+        }
+    } else if let Some(source) = source
+        && (tapped || spec.filter.excludes_attached_host())
     {
         let host = if s.is_current(source) {
             s.object(source.slot).attached_to()

@@ -244,6 +244,27 @@ impl Filter {
         matches!(self, Filter::Whose(Players::ControllerOf(_)))
     }
 
+    /// Whether it refuses the permanent its ability's cost tapped, "other than the creature tapped
+    /// this way": `Not(&OneOf(&Objects::Paid(CostAction::Tap)))`. A target spec reads it of the
+    /// ability on the stack; no filter evaluation knows what that cost took. Targets are chosen
+    /// before the cost is paid (see CR 601.2h), when it refuses what the source is attached to,
+    /// so it is for a cost that taps the enchanted creature.
+    pub const fn excludes_tapped_as_cost(&self) -> bool {
+        if let Filter::All(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if filters[i].excludes_tapped_as_cost() {
+                    return true;
+                }
+                i += 1;
+            }
+        }
+        matches!(
+            self,
+            Filter::Not(Filter::OneOf(crate::Objects::Paid(crate::CostAction::Tap)))
+        )
+    }
+
     /// Whether it refuses what the ability's source is attached to, as "any other target" does
     /// beside "enchanted creature deals damage": `Not(&OneOf(&Objects::AttachedTo))`. A target
     /// spec reads it of its source; no filter evaluation knows what that is attached to.
