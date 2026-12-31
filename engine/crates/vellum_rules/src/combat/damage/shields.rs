@@ -565,13 +565,15 @@ fn in_combat_with_target(objects: Objects) -> Option<(CombatSide, Objects)> {
     else {
         return None;
     };
-    let filter = match filter {
-        Filter::All([Filter::Types(Types::CREATURE), filter]) => *filter,
-        filter => filter,
+    let filter = if let Filter::All([Filter::Types(Types::CREATURE), filter]) = filter {
+        *filter
+    } else {
+        filter
     };
-    match filter {
-        Filter::InCombatWith(side, of @ Objects::Target(_)) => Some((side, *of)),
-        _ => None,
+    if let Filter::InCombatWith(side, of @ Objects::Target(_)) = filter {
+        Some((side, *of))
+    } else {
+        None
     }
 }
 
