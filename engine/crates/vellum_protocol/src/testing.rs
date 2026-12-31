@@ -106,6 +106,13 @@ impl ViewBuilder {
         self.view.objects.last_mut().expect("just pushed")
     }
 
+    /// Seats one more player, a copy of the last one.
+    pub fn seat(&mut self) -> &mut Self {
+        let last = self.view.players.seats.last().cloned();
+        self.view.players.seats.extend(last);
+        self
+    }
+
     /// Sets the script the view arrives with.
     pub fn script(&mut self, script: Script) -> &mut Self {
         self.view.script = Some(script);
