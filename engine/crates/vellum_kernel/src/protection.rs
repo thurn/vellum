@@ -295,7 +295,7 @@ impl<L: Layout> State<L> {
                     return None;
                 }
             }
-            GrantSource::Counter => return None,
+            GrantSource::Counter | GrantSource::Sticker(_) => return None,
         };
         let (from, spared) = from.sparing();
         Some(GivenProtection {
@@ -338,7 +338,7 @@ impl<L: Layout> State<L> {
                         None
                     }
                 }
-                GrantSource::Counter => None,
+                GrantSource::Counter | GrantSource::Sticker(_) => None,
             }
         };
         let by_row = (self.grant_rows().iter().enumerate())
@@ -460,7 +460,7 @@ pub fn row<L: Layout>(
             .and_then(|place| u8::try_from(place).ok())
             .expect("a static ability of the card gives the protection"),
         // The effect itself holds the number.
-        GrantSource::Effect(_) | GrantSource::Counter => 0,
+        GrantSource::Effect(_) | GrantSource::Counter | GrantSource::Sticker(_) => 0,
     };
     GrantRow::protecting(card, place, source)
 }

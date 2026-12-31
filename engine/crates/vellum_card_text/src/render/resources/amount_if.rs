@@ -126,6 +126,7 @@ pub(super) fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::AllPlayerCounters(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
+            | Amount::StickerTotal { .. }
             | Amount::ColorsOf(_)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)

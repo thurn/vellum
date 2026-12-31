@@ -17,6 +17,7 @@ mod devoured;
 mod difference;
 mod player_counts;
 mod stats;
+mod stickers;
 mod this_way;
 mod zone_moves;
 
@@ -347,6 +348,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::TotalToxic(which)))
             .collect(),
+        Amount::StickerTotal { on, toughness } => stickers::total(*on, toughness),
         Amount::NotedTypes(_) => vec![("one, not noted types".to_owned(), Amount::Fixed(1))],
         Amount::CreatureTypesOf(which) => {
             let mut out: Neighbours<Amount> = objects(which)

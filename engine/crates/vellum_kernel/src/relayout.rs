@@ -245,6 +245,7 @@ impl<L: Layout> Relayout for GrantRow<L> {
             source: match self.source {
                 GrantSource::Permanent(s) => GrantSource::Permanent(slot(s)),
                 GrantSource::Counter => GrantSource::Counter,
+                GrantSource::Sticker(i) => GrantSource::Sticker(index::<M>(i.into())),
                 GrantSource::Effect(i) => GrantSource::Effect(index::<M>(i.into())),
             },
         }

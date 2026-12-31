@@ -296,6 +296,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::UnlockedDoors(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
+            | Amount::StickerTotal { .. }
             | Amount::ColorsOf(_)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
@@ -470,9 +471,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
     {
         return Characteristics::COLORS;
     }
-    // The cards exiled with the permanent, which no layer changes.
-    if let vellum_card::Modification::CopyCreatureTypesFrom(_) =
-        spec.modifications[usize::from(part)]
+    // The cards exiled with the permanent and the stickers on what "you" own, which no layer changes
+    // but the one for control, done before any of these applies.
+    if let vellum_card::Modification::CopyCreatureTypesFrom(_)
+    | vellum_card::Modification::StickerAbilities(_) = spec.modifications[usize::from(part)]
     {
         return Characteristics::NONE;
     }

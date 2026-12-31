@@ -34,11 +34,17 @@ impl Ctx {
         then: &'static [Effect],
     ) -> String {
         let name = sticker(spec.kind);
-        let what = if spec.limit > 1 {
-            format!("up to {} {name}s", number(spec.limit))
-        } else {
-            with_article(name)
-        };
+        // Each of several stickers goes on an object chosen for it.
+        if spec.limit > 1 {
+            let most = number(spec.limit);
+            let among = self.stickered(on);
+            let mut said = vec![format!(
+                "distribute up to {most} {name}s among one or {most} {among}"
+            )];
+            said.extend(then.iter().flat_map(|effect| self.effect(effect)));
+            return said.join(". ");
+        }
+        let what = with_article(name);
         let object = if let Objects::All { zone, filter } = on {
             let kind = Kind::of_zone(zone);
             self.noun(filter, kind).indefinite(kind)
@@ -181,5 +187,40 @@ impl Ctx {
         };
         let put = if third { "puts" } else { "put" };
         format!("whenever {who} {put} {what} on {object}")
+    }
+
+    /// "All abilities of ability stickers on [objects]"
+    /// ([`vellum_card::Modification::StickerAbilities`]).
+    pub(super) fn sticker_abilities(&mut self, on: Objects) -> String {
+        format!(
+            "all abilities of ability stickers on {}",
+            self.stickered(on)
+        )
+    }
+
+    /// The objects that stickers are on, with no "each" or "all": "other permanents you own and cards
+    /// in your graveyard".
+    fn stickered(&mut self, on: Objects) -> String {
+        match on {
+            Objects::All { zone, filter } => {
+                let kind = Kind::of_zone(zone);
+                self.noun(filter, kind).plural(kind)
+            }
+            Objects::Other(on) => format!("other {}", self.stickered(*on)),
+            Objects::And(one, other) => {
+                format!("{} and {}", self.stickered(*one), self.stickered(*other))
+            }
+            on => self.objects(on),
+        }
+    }
+
+    /// "The total power of all stickers on [objects]", or for the toughness, which cards name
+    /// second, "those stickers' total toughness" ([`vellum_card::Amount::StickerTotal`]).
+    pub(super) fn sticker_total(&mut self, on: Objects, toughness: bool) -> String {
+        if toughness {
+            "those stickers' total toughness".to_owned()
+        } else {
+            format!("the total power of all stickers on {}", self.stickered(on))
+        }
     }
 }

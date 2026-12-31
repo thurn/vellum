@@ -480,6 +480,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
                         Modification::BorrowKeywords { .. }
                             | Modification::BorrowProtection(_)
                             | Modification::BorrowColorProtection(_)
+                            | Modification::StickerAbilities(_)
                     ) || matches!(m, Modification::DefinePt { .. })
                         && !crate::listener::given_by_exception(face, index)
                 })

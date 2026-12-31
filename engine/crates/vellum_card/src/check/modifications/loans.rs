@@ -150,3 +150,30 @@ pub(super) const fn creature_types(of: &crate::Objects) -> super::Checked {
         ))
     }
 }
+
+/// Checks the objects whose ability stickers a static ability gives the abilities of
+/// ([`crate::Modification::StickerAbilities`]). Who owns an object and what this permanent is
+/// attached to are the same whichever layer applies, so the layers may read them as layer 6 does.
+pub(super) const fn stickered(on: &Objects) -> Result<(), Malformed> {
+    if let Objects::Other(on) = on {
+        stickered(on)
+    } else if let Objects::And(one, other) = on {
+        match stickered(one) {
+            Ok(()) => stickered(other),
+            malformed => malformed,
+        }
+    } else if matches!(
+        on,
+        Objects::This
+            | Objects::All {
+                zone: crate::Zone::Battlefield | crate::Zone::Graveyard,
+                filter: crate::Filter::Owned(crate::Players::You),
+            }
+    ) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "ability stickers on anything but this permanent and the permanents or the cards in a graveyard that you own",
+        ))
+    }
+}

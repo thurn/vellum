@@ -172,6 +172,7 @@ fn own_amount<L: Layout>(s: &State<L>, slot: L::Slot, you: Seat, amount: Amount)
         | Amount::UnlockedDoors(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
+        | Amount::StickerTotal { .. }
         | Amount::ColorsOf(_)
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)

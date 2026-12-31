@@ -16,7 +16,7 @@
 //! object it became ([`State::land_stickers`]). In a game with no sticker placed, everything here is one
 //! AND of the store's kinds.
 //!
-//! Implements: CR 123.1, CR 123.4, CR 123.5 only, CR 123.5a, CR 123.5b, CR 123.8
+//! Implements: CR 123.1, CR 123.4, CR 123.5 only, CR 123.5a, CR 123.5b, CR 123.8 only
 //!
 //! [CR 123.1]: https://yawgatog.com/resources/magic-rules/#R1231
 //! [CR 123.5]: https://yawgatog.com/resources/magic-rules/#R1235
@@ -35,6 +35,10 @@ use crate::query::Copiable;
 use crate::state::{State, Zone};
 use crate::store::{Duration, Ended};
 use crate::table::GameTable;
+
+mod abilities;
+
+pub use abilities::StickerGrant;
 
 /// A sticker on an object.
 #[derive(Clone, Copy, Debug)]

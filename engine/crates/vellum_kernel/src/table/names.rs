@@ -8,8 +8,9 @@ use vellum_card::{CardDef, Face, FaceIx};
 use super::GameTable;
 
 /// The catalog numbers and additional face names for the cards in `defs` ([`GameTable::names`]).
-/// The catalog skips tokens, emblems and the nameless definitions of face-down permanents
-/// ([`vellum_card::FACE_DOWN_COPY`] and those like it). A split card contributes each
+/// The catalog skips tokens, emblems, the nameless definitions of face-down permanents
+/// ([`vellum_card::FACE_DOWN_COPY`] and those like it), and the definitions that hold only rules,
+/// such as those of a designation, of speed and of a sticker sheet. A split card contributes each
 /// half's name (see [CR 709.4a], "Each split card has two names.").
 ///
 /// [CR 201.4c] says "If a player wants to choose a flip card’s alternative name, the player
@@ -26,6 +27,7 @@ use super::GameTable;
 pub(super) fn card_names(defs: &[&'static CardDef]) -> (Vec<usize>, Vec<&'static str>) {
     let is_card = |def: &CardDef| {
         !def.name.is_empty()
+            && !matches!(def.shape, Shape::Designation(_) | Shape::Inherent)
             && !defs
                 .iter()
                 .any(|d| d.tokens.iter().any(|&token| std::ptr::eq(token, def)))

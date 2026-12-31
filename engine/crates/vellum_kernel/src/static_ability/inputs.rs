@@ -422,6 +422,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Toughness(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
+            | Amount::StickerTotal { .. }
             | Amount::ColorsOf(_)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
@@ -638,6 +639,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::AllPlayerCounters(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
+        | Amount::StickerTotal { .. }
         | Amount::ColorsOf(_)
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)

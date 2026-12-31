@@ -182,7 +182,7 @@ fn table_shared(
         &[],
         &side_slices,
         &[],
-        &attractions::supplements(&key.5),
+        &attractions::supplements(&key.5, players),
     )
     .map_err(|error| setup_failure(scenario, format!("{error:?}")))?;
     if counters {
@@ -212,7 +212,6 @@ fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Fa
                 ),
                 other => setup_failure(scenario, format!("{other:?}")),
             })?;
-        built.register_sheets(seat, player.supplement.sheets);
     }
     Ok(built)
 }
@@ -262,7 +261,7 @@ fn table_of_cards(cards: &'static CardTable, scenario: &Scenario) -> Result<Game
         let decks = decks(cards, scenario);
         let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
         let given = attractions::decks(cards, players);
-        let supplements = attractions::supplements(&given);
+        let supplements = attractions::supplements(&given, players);
         let format = Format::constructed();
         GameTable::with_supplements(format, cards, &decks, &[], &sideboards, &[], &supplements)
             .map_err(table_failure)?
@@ -338,7 +337,7 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
         &commanders,
         &companions,
         &identities,
-        &attractions::supplements(&given),
+        &attractions::supplements(&given, scenario.setup.players()),
     )
     .map_err(|error| setup_failure(scenario, format!("{error:?}")))
 }

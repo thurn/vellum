@@ -544,6 +544,12 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| i64::try_from(scene.s.total_toxic(scene.t, slot)).unwrap_or(i64::MAX),
                 |_| 0,
             ),
+            // See CR 123.8a: what the stickers print, whatever size the permanents have.
+            Amount::StickerTotal { on, toughness } => self.total(
+                *on,
+                |scene, slot| scene.s.sticker_total(slot, toughness),
+                |_| 0,
+            ),
             // See CR 205.3m: the creature types of each, all of them for one that is every
             // creature type.
             Amount::CreatureTypesOf(objects) => {

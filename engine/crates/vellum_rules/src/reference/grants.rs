@@ -74,15 +74,14 @@ fn granted_by_counters<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) ->
         .collect()
 }
 
-/// The abilities granted to the permanent in `slot`, in no order: those the exceptions
-/// of a copy effect give it, those of each static ability of a permanent on the battlefield that
-/// affects it, those of each player's emblems, those of the cards in graveyards whose abilities
-/// work there, and those of each effect of a resolved spell or ability on it. `None` where
-/// the reference cannot say: a static ability with a condition, one that affects permanents
-/// in a way it does not read, or one whose filter reads power, toughness or abilities, which
-/// the layers read as layer 6 applies and not as they finally are.
-fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<Grants<L>> {
-    let mut grants = granted_by_counters(s, t, slot);
+/// Adds the abilities that cards in exile give the permanent in `slot`: those encoded on it, and
+/// those that an ability exiled for its combat damage.
+fn granted_by_cards_in_exile<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    grants: &mut Grants<L>,
+) {
     if t.can(Capability::HasCipher)
         && let Some(cipher) = t.cipher_card()
     {
@@ -107,10 +106,29 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
             }
         }
     }
+}
+
+/// The abilities granted to the permanent in `slot`, in no order: those the exceptions
+/// of a copy effect give it, those of each static ability of a permanent on the battlefield that
+/// affects it, those of each player's emblems, those of the cards in graveyards whose abilities
+/// work there, and those of each effect of a resolved spell or ability on it. `None` where
+/// the reference cannot say: a static ability with a condition, one that affects permanents
+/// in a way it does not read, or one whose filter reads power, toughness or abilities, which
+/// the layers read as layer 6 applies and not as they finally are.
+fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<Grants<L>> {
+    let mut grants = granted_by_counters(s, t, slot);
+    granted_by_cards_in_exile(s, t, slot, &mut grants);
+    for grant in s.sticker_grants(t, slot) {
+        grants.push((grant, Words::NONE));
+    }
     if s.has_text_beyond_face(slot) {
         for grant in s.copy_grants(t, slot) {
             grants.push((grant, s.words_of(slot)));
         }
+    }
+    let mut all: Vec<L::Slot> = s.battlefield().to_vec();
+    for player in s.players().in_seat_order() {
+        all.extend(s.graveyard(player));
     }
     for &from in s.battlefield() {
         let (card, face) = s.definition(from).record(t);
@@ -125,6 +143,7 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
                 matches!(
                     m,
                     Modification::Grant(_)
+                        | Modification::StickerAbilities(_)
                         | Modification::Chosen {
                             kind: ChosenKind::LandType,
                             ..
@@ -139,6 +158,11 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
                 for &m in spec.modifications {
                     if let Modification::Grant(grant) = m {
                         grants.push((GrantRef::<L>::on_face(t, card, face, grant), words));
+                    } else if let Modification::StickerAbilities(on) = m {
+                        for &bearer in all.iter().filter(|&&bearer| bears(s, on, from, bearer)) {
+                            let given = s.sticker_grants(t, bearer).into_iter();
+                            grants.extend(given.map(|grant| (grant, Words::NONE)));
+                        }
                     } else if let Modification::Chosen {
                         kind: kind @ ChosenKind::LandType,
                         ..
@@ -192,6 +216,21 @@ fn reference_grants<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Op
         }
     }
     Some(grants)
+}
+
+/// Whether the permanent or the card in a graveyard in `bearer` is among the objects `on` of a
+/// [`Modification::StickerAbilities`] of the permanent in `from`.
+fn bears<L: Layout>(s: &State<L>, on: &Objects, from: L::Slot, bearer: L::Slot) -> bool {
+    if let Objects::Other(on) = on {
+        bearer != from && bears(s, on, from, bearer)
+    } else if let Objects::And(one, other) = on {
+        bears(s, one, from, bearer) || bears(s, other, from, bearer)
+    } else if let Objects::All { zone, .. } = on {
+        let object = s.object(bearer);
+        object.zone() == *zone && object.owner() == Some(s.controller(from))
+    } else {
+        bearer == from
+    }
 }
 
 /// Appends each ability that the static abilities of the players' emblems grant the permanent in

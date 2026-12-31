@@ -705,6 +705,20 @@ pub enum Modification {
     ///
     /// [CR 613.1d]: https://yawgatog.com/resources/magic-rules/#R6131d
     CopyCreatureTypesFrom(&'static Objects),
+    /// Layer 6: "has all abilities of ability stickers on [objects]" ([CR 613.1f]): every ability
+    /// printed on an ability sticker that one of the objects has, whether or not that object still
+    /// has the ability itself ([CR 123.7a]): "it refers to the ability that sticker grants to the
+    /// object it is on, even if the object it is on doesn’t currently have that ability due to
+    /// another effect." It gives nothing that those objects were granted by an effect like it, and
+    /// an ability that names its own object means the one that has it ([CR 201.5]). The objects are
+    /// this permanent, or permanents and cards in graveyards that a filter accepts by who owns
+    /// them. Only a static ability of a permanent says it: Clandestine Chameleon and Pin
+    /// Collection.
+    ///
+    /// [CR 123.7a]: https://yawgatog.com/resources/magic-rules/#R1237a
+    /// [CR 201.5]: https://yawgatog.com/resources/magic-rules/#R2015
+    /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+    StickerAbilities(&'static Objects),
 }
 
 /// The cost of a flashback an effect grants ([`Modification::GrantFlashback`]).

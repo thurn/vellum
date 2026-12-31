@@ -109,7 +109,6 @@
   "engine/crates/vellum_rules/src/reference/combat.rs::declarations": 161,
   "engine/crates/vellum_rules/src/reference/combat.rs::verify_all_paths": 207,
   "engine/crates/vellum_rules/src/reference/combat/blocking.rs::BlockEnv::build": 186,
-  "engine/crates/vellum_rules/src/reference/grants.rs::reference_grants": 101,
   "engine/crates/vellum_rules/src/reference/outlets.rs::Brute::search": 151,
   "engine/crates/vellum_rules/src/reference/sequences.rs::activations": 237,
   "engine/crates/vellum_rules/src/reference/sequences/changes.rs::live_mana_changes": 160,

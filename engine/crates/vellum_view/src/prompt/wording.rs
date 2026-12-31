@@ -231,7 +231,7 @@ pub fn guess_mana_value_option(over: u16, option: u8) -> Msg {
 }
 
 /// What an option of [`Purpose::ChooseSticker`] offers a player whose sheets are `sheets`: the words
-/// of a name, a picture's place on its sheet, or a power and toughness, with what it costs, or
+/// of a name, a picture's place on its sheet, rules text, or a power and toughness, with what it costs, or
 /// "Done" to put no sticker on the object. `None` for a sticker of no sheet of theirs.
 pub(crate) fn sticker_option(
     option: u8,
@@ -247,7 +247,9 @@ pub(crate) fn sticker_option(
     Some(match sticker.face {
         StickerFace::Name(words) => Msg::prompt_sticker_option_name(words),
         StickerFace::Art(place) => Msg::prompt_sticker_option_art(i64::from(place) + 1),
-        StickerFace::Ability(_) => Msg::prompt_sticker_option_ability(tickets),
+        StickerFace::Ability(_) => {
+            Msg::prompt_sticker_option_ability(sheet.ability_text(id.slot)?, tickets)
+        }
         StickerFace::PowerToughness(power, toughness) => {
             Msg::prompt_sticker_option_size(format!("{power}/{toughness}"), tickets)
         }

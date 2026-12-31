@@ -390,7 +390,8 @@ fn chapter_numbers<L: Layout>(
 /// Under [CR 113.7](https://yawgatog.com/resources/magic-rules/#R1137), "The source of an
 /// ability is the object that generated it." A granted ability shows the recipient's face
 /// on the stack, just as granted suspend shows the exiled card. Keep the definition's name
-/// if the source has left or is hidden.
+/// if the source has left or is hidden, but where that is the name of no card, as with an ability
+/// of a sticker on a creature that died, use the name the source had.
 fn ability_name<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntry<L>) -> String {
     let def = t.def(e.card());
     let given = (def.shape == Shape::Inherent
@@ -398,7 +399,12 @@ fn ability_name<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &StackEntr
     .then(|| e.source().filter(|&source| obs.shown().is_current(source)))
     .flatten()
     .and_then(|source| name(t, obs, source.slot));
+    let had = || {
+        let row = (obs.shown()).last_known(e.source().filter(|_| def.shape == Shape::Inherent)?)?;
+        Some(row.copiable.name(t)).filter(|name| !name.is_empty())
+    };
     given
+        .or_else(had)
         .unwrap_or_else(|| def.face_name(door_with(t, e).1))
         .to_owned()
 }

@@ -2,7 +2,7 @@
 //! [`crate::CounterKind::Ticket`].
 
 use crate::effect::{ChoiceEffect, Effect, Objects, Players};
-use crate::{Filter, StickerKind, StickerSpec, Types};
+use crate::{Amount, Filter, StickerKind, StickerSpec, Types};
 
 /// [`ChoiceEffect::PlaceSticker`]: "you may put a sticker on [object]", any one sticker for its
 /// ticket cost.
@@ -53,4 +53,24 @@ pub const fn nonland_permanent_you_own() -> Objects {
         Filter::Owned(&Players::You),
     ]);
     super::permanents(NONLAND)
+}
+
+/// "Distribute up to two art stickers among one or two [objects]": the player chooses an object for
+/// each sticker in turn, so both may go on one of them.
+pub const fn distribute_two_art_stickers(among: Objects) -> Effect {
+    const TWO: StickerSpec = StickerSpec {
+        limit: 2,
+        ..StickerSpec::of(StickerKind::Art)
+    };
+    may_put_stickers(among, &TWO, &[])
+}
+
+/// "You may put an ability sticker with ticket cost X or less on [object] without paying that
+/// sticker's ticket cost", where X is the [`Amount::X`] of the spell or ability.
+pub const fn may_put_free_ability_sticker_within_x(on: Objects) -> Effect {
+    const FREE: StickerSpec = StickerSpec {
+        free_up_to: Some(&Amount::X),
+        ..StickerSpec::of(StickerKind::Ability)
+    };
+    may_put_stickers(on, &FREE, &[])
 }

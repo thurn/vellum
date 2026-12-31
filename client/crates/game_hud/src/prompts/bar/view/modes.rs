@@ -199,9 +199,17 @@ const LETTERS_IN_ROW: usize = 9;
 /// The names in a row on desktop. A phone gives each a row, so that a long name stays readable.
 const NAMES_IN_ROW: usize = 2;
 
+/// How many stickers with rules text are in a row on desktop, where one of four buttons is too
+/// narrow to read a sentence on.
+const TEXTS_IN_ROW: usize = 2;
+
+/// The most characters a sticker's label has on one of four buttons. A longer one is rules text.
+const SHORT_LABEL: usize = 24;
+
 /// Each option has a button of words, at most `in_row` in rows that share the panel's width: the
 /// names, pictures and costs of up to three sticker sheets, and the letters, are too many for one
-/// column. Composed: Arena has no stickers.
+/// column. Stickers with a sentence of rules text follow the others on wider buttons. Composed:
+/// Arena has no stickers.
 fn word_rows(
     purpose: Purpose,
     selection: &ModeSelection,
@@ -209,19 +217,27 @@ fn word_rows(
     panel: Panel,
     in_row: usize,
 ) -> Element {
-    let options: Vec<_> = selection.options.iter().zip(labels).collect();
-    let columns = in_row as f32;
-    let width = (panel.area.width - (columns - 1.0) * size::ENTRY_GAP) / columns;
+    let is_text =
+        |label: &str| purpose == Purpose::ChooseSticker && label.chars().count() > SHORT_LABEL;
+    let (long, short): (Vec<_>, Vec<_>) =
+        (selection.options.iter().zip(labels)).partition(|(_, label)| is_text(label));
     let widest = if purpose == Purpose::NamePosition {
         size::NAME_ENTRY_WIDTH
     } else {
         size::BUTTON_WIDTH
     };
-    let rows = options.chunks(in_row).map(|options| {
+    let rows = (short.chunks(in_row).map(|row| (row, in_row, widest))).chain(
+        long.chunks(TEXTS_IN_ROW)
+            .map(|row| (row, TEXTS_IN_ROW, f32::INFINITY)),
+    );
+    let rows = rows.map(|(options, columns, widest)| {
+        let columns = columns as f32;
+        let share = (panel.area.width - (columns - 1.0) * size::ENTRY_GAP) / columns;
+        let width = widest.min(share);
         let entries = options.iter().map(|(option, label)| {
             let mut entry = catalog::entry(purpose, label, false)
                 .min_width(0.0)
-                .width(widest.min(width))
+                .width(width)
                 .min_height(panel.button_height)
                 .fit(true)
                 .shrink(0.0);

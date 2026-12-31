@@ -22,6 +22,8 @@ fn each_sheet_file_fills_its_own_number_and_the_rest_stay_empty() {
     assert_eq!(table[1], "Some(&sheets::sheet_02::SHEET),");
     assert_eq!(table[47], "Some(&sheets::sheet_48::SHEET),");
     assert_eq!(table.iter().filter(|&&entry| entry == "None,").count(), 46);
+    let text = "Some(vellum_card::sheet_card!(sheets::sheet_48::SHEET)),";
+    assert_eq!(source.matches(text).count(), 1, "{source}");
 }
 
 #[test]

@@ -375,7 +375,10 @@ impl<L: Layout> GrantRow<L> {
     pub fn lender(self) -> Option<L::Slot> {
         match self.source {
             GrantSource::Permanent(slot) if self.is_lent() => Some(slot),
-            GrantSource::Permanent(_) | GrantSource::Effect(_) | GrantSource::Counter => None,
+            GrantSource::Permanent(_)
+            | GrantSource::Effect(_)
+            | GrantSource::Counter
+            | GrantSource::Sticker(_) => None,
         }
     }
 
@@ -432,6 +435,9 @@ pub enum GrantSource<L: Layout = Small> {
     /// ([`vellum_card::CounterKind::grants_ability`]). Every permanent with one has the bit of
     /// the same row, so a game with many of them does not fill the table.
     Counter,
+    /// An ability sticker on the permanent (see CR 123.7), by its zero-based place among the
+    /// state's sticker effects ([`crate::State::sticker_timestamp`]).
+    Sticker(L::Index),
 }
 
 impl<L: Layout> Grants<L> {

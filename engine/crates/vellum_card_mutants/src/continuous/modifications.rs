@@ -193,6 +193,11 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 }
             }
         }
+        M::StickerAbilities(on) => {
+            for (_, on) in crate::operands::objects(*on) {
+                add(M::StickerAbilities(leak(on)));
+            }
+        }
         M::BorrowColorProtection(&LentFrom::Battlefield(filter)) => {
             for (_, filter) in super::filters(filter) {
                 add(M::BorrowColorProtection(leak(LentFrom::Battlefield(

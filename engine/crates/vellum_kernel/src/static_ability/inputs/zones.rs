@@ -94,6 +94,7 @@ pub(super) fn reads_hand(amount: &Amount) -> bool {
         | Amount::AllPlayerCounters(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
+        | Amount::StickerTotal { .. }
         | Amount::ColorsOf(_)
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)
@@ -256,6 +257,7 @@ pub(super) fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::AllPlayerCounters(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
+        | Amount::StickerTotal { .. }
         | Amount::ColorsOf(_)
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)

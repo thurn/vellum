@@ -50,13 +50,20 @@ pub fn sheets_source(dir: &Path, out_dir: &Path) -> Result<String, String> {
         Err(e) => return Err(format!("{}: {e}", dir.display())),
     }
     let (mut modules, mut table) = (String::new(), String::new());
+    let mut cards = String::new();
     for (index, &written) in present.iter().enumerate() {
         if written {
             let module = format!("sheet_{:02}", index + 1);
             writeln!(modules, "    pub mod {module};").unwrap();
             writeln!(table, "    Some(&sheets::{module}::SHEET),").unwrap();
+            writeln!(
+                cards,
+                "    Some(vellum_card::sheet_card!(sheets::{module}::SHEET)),"
+            )
+            .unwrap();
         } else {
             writeln!(table, "    None,").unwrap();
+            writeln!(cards, "    None,").unwrap();
         }
     }
     // An inline module's path is the directory its file modules are read from, which the
@@ -77,6 +84,8 @@ pub fn sheets_source(dir: &Path, out_dir: &Path) -> Result<String, String> {
          pub use vellum_card::prelude::*;\n    }}\n\n\
          {modules}}}\n\n\
          /// Each sheet's entry at its insert number less one.\n\
-         pub static SHEETS: [Option<&vellum_card::SheetEntry>; {SHEETS}] = [\n{table}];\n"
+         pub static SHEETS: [Option<&vellum_card::SheetEntry>; {SHEETS}] = [\n{table}];\n\n\
+         /// Each sheet's rules text as a game's card table has it, at its insert number less one.\n\
+         static SHEET_CARDS: [Option<vellum_card::SheetCard>; {SHEETS}] = [\n{cards}];\n"
     ))
 }

@@ -63,7 +63,7 @@ fn place_one<L: Layout>(
         Some(cap) => Some(run.amount_for(player, *cap)?),
         None => None,
     };
-    let stickers = stickers::legal(run.state(), player, spec, cap);
+    let stickers = stickers::legal(run.state(), run.game.table, player, spec, cap);
     let owned =
         (run.scene().objects(on)).filter(|slot| run.state().object(slot).owner() == Some(player));
     if stickers.is_empty() || owned.is_empty() {

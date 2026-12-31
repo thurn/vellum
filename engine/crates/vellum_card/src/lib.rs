@@ -158,8 +158,8 @@ pub use shortcut::{
     ShortcutPick, ShortcutStep,
 };
 pub use supplement::{
-    AttractionCard, AttractionPrint, Lights, NameMetric, SheetEntry, SheetId, StickerDef,
-    StickerFace, StickerId, StickerKind, StickerSpec, Supplement,
+    AttractionCard, AttractionPrint, Lights, NameMetric, SheetCard, SheetEntry, SheetId,
+    StickerDef, StickerFace, StickerId, StickerKind, StickerSpec, Supplement,
 };
 pub use target::{
     Abilities, CarriedChoice, OpponentsChoice, PerPlayer, Takes, TargetKind, TargetSpec,

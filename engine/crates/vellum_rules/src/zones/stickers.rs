@@ -30,18 +30,26 @@ use vellum_kernel::event::Event;
 /// [CR 123.3c]: https://yawgatog.com/resources/magic-rules/#R1233c
 pub(crate) fn legal<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     player: Seat,
     spec: &StickerSpec,
     cap: Option<L::Count>,
 ) -> Vec<(StickerId, StickerDef)> {
     let most = cap.unwrap_or_else(|| s.player_counters_of(player, CounterKind::Ticket));
     let mut stickers = s.unused_stickers(player);
-    stickers.retain(|(_, sticker)| {
+    stickers.retain(|(id, sticker)| {
         spec.kind.is_none_or(|kind| sticker.face.kind() == kind)
             && L::Count::from(sticker.tickets) <= most
-            && !matches!(sticker.face, StickerFace::Ability([]))
+            && (!matches!(sticker.face, StickerFace::Ability(_)) || has_text(s, t, player, *id))
     });
     stickers
+}
+
+/// Whether the game has the abilities of the ability sticker `id` of `player`'s.
+fn has_text<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, id: StickerId) -> bool {
+    (s.sheets(player))
+        .find(|&(place, _)| place == id.sheet)
+        .is_some_and(|(_, sheet)| t.sticker_grants::<L>(sheet, id.slot).next().is_some())
 }
 
 /// The answers to [`Purpose::ChooseSticker`]: no sticker, and then each of `stickers`.

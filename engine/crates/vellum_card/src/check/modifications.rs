@@ -141,6 +141,9 @@ impl Scope<'_> {
                     self.borrowed_at_once(Some(keywords), from)
                 }
                 Modification::BorrowProtection(from) => self.borrowed_at_once(None, from),
+                Modification::StickerAbilities(_) => Err(Malformed::NotYet(
+                    "abilities of stickers that a resolving effect gives",
+                )),
                 Modification::BorrowColorProtection(_) => Err(Malformed::NotYet(
                     "protection from any color that a resolving effect borrows",
                 )),
@@ -353,6 +356,7 @@ impl Scope<'_> {
             }
             Modification::BorrowProtection(from) => self.borrowed_from(from),
             Modification::BorrowColorProtection(from) => self.colors_borrowed_from(from),
+            Modification::StickerAbilities(on) => loans::stickered(on),
             Modification::LoseProtectionFrom(_)
                 if matches!(self.ability.kind(), crate::AbilityKind::Static) =>
             {

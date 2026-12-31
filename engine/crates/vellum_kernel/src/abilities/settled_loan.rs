@@ -66,7 +66,7 @@ impl<L: Layout> State<L> {
     ) -> Option<ObjectRef<L>> {
         let of_row = |row: GrantRow<L>| match row.source {
             GrantSource::Permanent(granter) => Some(self.object_ref(granter)),
-            GrantSource::Effect(_) | GrantSource::Counter => None,
+            GrantSource::Effect(_) | GrantSource::Counter | GrantSource::Sticker(_) => None,
         };
         match ability {
             ObjectAbility::Granted(k) => of_row(self.granted_row(slot, k)?.1),

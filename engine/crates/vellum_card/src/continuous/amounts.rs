@@ -79,6 +79,7 @@ impl Modification {
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::BorrowColorProtection(_)
+            | Modification::StickerAbilities(_)
             | Modification::GrantDredge(_)
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType

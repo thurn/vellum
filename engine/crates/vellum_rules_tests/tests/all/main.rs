@@ -644,6 +644,7 @@ mod static_abilities;
 mod statics_elsewhere;
 mod station;
 mod stax;
+mod sticker_abilities;
 mod sticker_names;
 mod sticker_queries;
 mod stickers;

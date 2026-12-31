@@ -370,6 +370,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::AllPlayerCounters(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
+        | Amount::StickerTotal { .. }
         | Amount::ColorsOf(_)
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)

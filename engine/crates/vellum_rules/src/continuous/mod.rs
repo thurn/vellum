@@ -321,6 +321,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::BorrowColorProtection(_)
+            | Modification::StickerAbilities(_)
             // The card table refuses it of a resolving effect.
             | Modification::HexproofFromOwnColors
             | Modification::Lend(vellum_card::Lent {

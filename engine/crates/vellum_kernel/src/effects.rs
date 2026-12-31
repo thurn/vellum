@@ -104,7 +104,7 @@ pub use regeneration::RegenerationRider;
 pub use replacing::{LastingReplacement, LastingReplacementAt};
 use sets::Sets;
 pub use sets::{LockedIn, SETS};
-pub use stickers::{Placed, StickeredSize};
+pub use stickers::{Placed, StickerGrant, StickeredSize};
 
 /// The continuous effects a [`Small`] game holds at once. One past it stalls the game into
 /// [`crate::Large`], whose store grows.

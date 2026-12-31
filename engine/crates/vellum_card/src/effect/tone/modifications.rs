@@ -60,6 +60,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::BorrowKeywords { .. }
             | Modification::BorrowProtection(_)
             | Modification::BorrowColorProtection(_)
+            | Modification::StickerAbilities(_)
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryNonbasicLandType
             | Modification::AddEveryLandType

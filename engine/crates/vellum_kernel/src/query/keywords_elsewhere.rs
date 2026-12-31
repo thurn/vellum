@@ -25,6 +25,9 @@ impl<L: Layout> State<L> {
         if t.can(Capability::KeepsCounters) {
             base = base.union(self.counter_keywords_elsewhere(t, slot));
         }
+        if self.has_sheets() {
+            base = base.union(self.sticker_keywords_elsewhere(t, slot));
+        }
         if o.zone() == Zone::Stack && self.keyed.contains(slot) && self.has_layer_effects() {
             base.union(self.spell_keywords(slot))
         } else {

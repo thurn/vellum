@@ -2,7 +2,9 @@
 //!
 //! Implements: none. Indexes supported card definitions by name.
 
-use vellum_card::{AttractionCard, AttractionPrint, CardDef, DeckEntry, FaceIx};
+use vellum_card::{
+    AttractionCard, AttractionPrint, CardDef, DeckEntry, FaceIx, SheetCard, SheetId,
+};
 
 /// Every card the program knows, built once and shared by every thread as a `&'static`: the
 /// cards written in files, which [`CardTable::cards`] lists, and the cards complete from the
@@ -28,6 +30,8 @@ pub struct CardTable {
     shortcuts: &'static [&'static vellum_card::ShortcutDef],
     /// Every printing of an Attraction, each at its number ([`AttractionPrint`]).
     attractions: &'static [AttractionCard],
+    /// The rules text of each sticker sheet, at the sheet's insert number less one.
+    sheets: &'static [Option<SheetCard>],
 }
 
 /// One of a [`CardTable`]'s two lists of cards: one slice, or the slices of several crates
@@ -107,6 +111,7 @@ impl CardTable {
             by_back_face: std::sync::OnceLock::new(),
             shortcuts: &[],
             attractions: &[],
+            sheets: &[],
         }
     }
 
@@ -115,6 +120,22 @@ impl CardTable {
     pub const fn with_attractions(mut self, attractions: &'static [AttractionCard]) -> Self {
         self.attractions = attractions;
         self
+    }
+
+    /// This table with `sheets`, the rules text of each sticker sheet at its insert number less one.
+    #[must_use]
+    pub const fn with_sheets(mut self, sheets: &'static [Option<SheetCard>]) -> Self {
+        self.sheets = sheets;
+        self
+    }
+
+    /// The rules text of `sheet`, or `None` while nobody has written it. For a table
+    /// [`CardTable::overriding`] another it is its base's.
+    pub fn sheet(&self, sheet: SheetId) -> Option<SheetCard> {
+        match self.base {
+            Some(base) => base.sheet(sheet),
+            None => (self.sheets.get(usize::from(sheet.number() - 1)).copied()).flatten(),
+        }
     }
 
     /// Every printing of an Attraction, by number: for a table [`CardTable::overriding`] another,

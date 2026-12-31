@@ -31,7 +31,9 @@ fn sticker_lines(object: &ObjectView, words: &Words) -> impl Iterator<Item = Str
         let line = match designation.sticker()? {
             StickerFace::Name(name) => Msg::hud_inspector_sticker_name(name),
             StickerFace::Art(place) => Msg::hud_inspector_sticker_art(i64::from(place) + 1),
-            StickerFace::Ability(_) => Msg::hud_inspector_sticker_ability(),
+            StickerFace::Ability(_) => {
+                Msg::hud_inspector_sticker_ability(designation.sticker_text()?)
+            }
             StickerFace::PowerToughness(power, toughness) => {
                 Msg::hud_inspector_sticker_size(format!("{power}/{toughness}"))
             }

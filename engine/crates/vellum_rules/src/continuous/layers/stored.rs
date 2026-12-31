@@ -23,7 +23,7 @@ pub(super) fn list<L: Layout>(
 ) -> Result<(), Full> {
     let listed = list_resolved(s, list);
     let listed = if s.has_sheets() {
-        listed.and(list_stickers(s, list))
+        listed.and(list_stickers(s, t, list))
     } else {
         listed
     };
@@ -46,11 +46,14 @@ pub(super) fn list<L: Layout>(
 
 /// Lists the power and toughness stickers on permanents, each with its own timestamp (see
 /// [CR 613.7k](https://yawgatog.com/resources/magic-rules/#R6137k)), which set the values of a
-/// creature in layer 7b (see CR 123.8).
+/// creature in layer 7b (see CR 123.8), and each ability of the ability stickers on permanents, which
+/// layer 6 gives them (see CR 123.7), so an effect that removes abilities takes away those of the
+/// stickers that were there before it.
 #[cold]
 #[inline(never)]
 fn list_stickers<L: Layout>(
     s: &Rederive<'_, L>,
+    t: &GameTable,
     list: &mut Option<Applying<L>>,
 ) -> Result<(), Full> {
     for sticker in s.permanents_stickered_sizes() {
@@ -67,6 +70,15 @@ fn list_stickers<L: Layout>(
             change,
             None,
         )?;
+    }
+    for given in s.permanents_sticker_grants(t) {
+        let Some(position) = s.battlefield_position(given.slot) else {
+            continue;
+        };
+        let on = Target::Position(index::<L>(position));
+        let change = LayerChange::Grant(given.grant.grant, Words::NONE);
+        let from = Some(given.source);
+        push::<L>(list, given.timestamp, on, given.grant.card, change, from)?;
     }
     Ok(())
 }

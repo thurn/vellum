@@ -53,6 +53,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::AddEveryCreatureType
                 | Modification::AddEveryNonbasicLandType
                 | Modification::CopyCreatureTypesFrom(_)
+                | Modification::StickerAbilities(_)
                 | Modification::GrantOthers
                 | Modification::LoseAllAbilities
                 | Modification::ModifyPt(_, _)

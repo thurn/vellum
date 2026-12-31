@@ -6,7 +6,7 @@ use vellum_kernel::derive::Rederive;
 
 use super::amounts::{self, defined};
 use super::borrowed::{self, borrow_keywords, borrows_colors, borrows_protection};
-use super::{Reader, reads_each};
+use super::{Reader, reads_each, stickers};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::LayerChange;
@@ -28,6 +28,8 @@ pub(in crate::continuous::layers) fn settle<L: Layout>(
         // A borrowed protection is read of cards off the battlefield, which no layer changes, and
         // each permanent is given it apart ([`borrowed::protect`]).
         LayerChange::Read { .. } if borrows_protection(t, source, change).is_some() => Ok(change),
+        // What the stickers on some objects print is given apart too ([`stickers::grant_printed`]).
+        LayerChange::Read { .. } if stickers::gives(t, source, change).is_some() => Ok(change),
         // So are the creature types borrowed from cards in exile ([`borrowed::creature_types`]).
         LayerChange::Read {
             layer: vellum_card::Layer::Type,
@@ -203,6 +205,7 @@ pub(super) fn read<L: Layout>(
         }
         Modification::BorrowProtection(_)
         | Modification::BorrowColorProtection(_)
+        | Modification::StickerAbilities(_)
         | Modification::CopyCreatureTypesFrom(_) => {
             unreachable!("`borrowed` applies what an ability takes from other objects")
         }

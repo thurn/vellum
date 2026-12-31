@@ -138,6 +138,14 @@ pub enum DesignationView {
 }
 
 impl DesignationView {
+    /// The English rules text of the sticker, if it is an ability sticker.
+    pub fn sticker_text(self) -> Option<&'static str> {
+        let DesignationView::Sticker { sheet, slot } = self else {
+            return None;
+        };
+        vellum_card::SheetId::try_new(sheet)?.ability_text(slot)
+    }
+
     /// What is printed on the sticker, if it is one.
     pub fn sticker(self) -> Option<vellum_card::StickerFace> {
         let DesignationView::Sticker { sheet, slot } = self else {

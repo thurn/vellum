@@ -509,6 +509,9 @@ impl Ctx {
             Modification::BorrowProtection(from) => {
                 format!("{has} {}", self.borrowed_protection(from))
             }
+            Modification::StickerAbilities(on) => {
+                format!("{has} {}", self.sticker_abilities(*on))
+            }
             Modification::BorrowColorProtection(from) => {
                 format!("{has} {}", self.borrowed_color_protection(from))
             }

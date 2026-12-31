@@ -206,6 +206,7 @@ impl Scope<'_> {
                         | Modification::AddEveryCreatureType
                         | Modification::AddEveryNonbasicLandType
                         | Modification::CopyCreatureTypesFrom(_)
+                        | Modification::StickerAbilities(_)
                         | Modification::GrantOthers
                         | Modification::AddColorWords(_)
                         | Modification::SetBasePt(..)

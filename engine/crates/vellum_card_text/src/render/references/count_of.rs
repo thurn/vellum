@@ -702,6 +702,7 @@ impl Ctx {
             )
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
+            | Amount::StickerTotal { .. }
             | Amount::ColorsOf(_)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)

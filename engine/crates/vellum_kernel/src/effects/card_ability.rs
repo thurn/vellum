@@ -38,7 +38,8 @@ impl<L: Layout> State<L> {
     }
 
     /// The abilities effects give the card in `slot` now: what resolved effects gave it, then what
-    /// static abilities give it. With neither, one AND and one test of a list's length.
+    /// static abilities give it, then what its ability stickers do. With none of them, two ANDs and one
+    /// test of a list's length.
     pub fn card_grants<'s>(
         &'s self,
         t: &'s GameTable,
@@ -59,7 +60,9 @@ impl<L: Layout> State<L> {
                 grant,
             })
         });
-        resolved.chain(self.static_card_grants(t, slot))
+        // The abilities of its stickers, which it has in every zone (see CR 123.7).
+        let stickers = self.sticker_grants_elsewhere(t, slot);
+        (resolved.chain(self.static_card_grants(t, slot))).chain(stickers)
     }
 
     /// The `k`th ability effects give the card in `slot`
@@ -130,7 +133,9 @@ impl<L: Layout> State<L> {
         t: &GameTable,
         among: Bitboard<L::Slot>,
     ) -> Bitboard<L::Slot> {
-        if self.effects.of(Kinds::CARD_ABILITY).iter().next().is_none() && !self.reaches_elsewhere()
+        if self.effects.of(Kinds::CARD_ABILITY).iter().next().is_none()
+            && !self.reaches_elsewhere()
+            && !self.has_sheets()
         {
             return Bitboard::EMPTY;
         }

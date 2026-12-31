@@ -168,6 +168,7 @@ impl Amount {
                 Some(objects) => objects.names_paid(),
                 None => false,
             },
+            Amount::StickerTotal { on, .. } => on.names_paid(),
         }
     }
 }

@@ -298,6 +298,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::AllPlayerCounters(_)
         | Amount::ManaValue(_)
         | Amount::TotalToxic(_)
+        | Amount::StickerTotal { .. }
         | Amount::BushidoPoints(_)
         | Amount::ColorsOf(_)
         | Amount::ChosenColorsOf(_)

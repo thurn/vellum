@@ -218,6 +218,9 @@ pub(super) fn timestamp_with<L: Layout>(
     match source {
         None | Some(GrantSource::Counter) => own,
         Some(GrantSource::Permanent(granter)) => own.max(s.object(granter).timestamp()),
+        Some(GrantSource::Sticker(index)) => {
+            (s.sticker_timestamp(index)).map_or(own, |created| own.max(created))
+        }
         Some(GrantSource::Effect(index)) => {
             let created = s.layer_effects().nth(index.into());
             created.map_or(own, |(effect, ..)| own.max(effect.timestamp))

@@ -817,12 +817,12 @@ prompt-choose-sheets = Choose up to three sticker sheets.
 prompt-reroll-dice = Choose dice to reroll.
 prompt-sticker-object = Choose an object to sticker.
 prompt-choose-sticker = Choose a sticker.
-# The stickers offered: a word for a name, a picture by its place on its sheet, an ability, and a
+# The stickers offered: a word for a name, a picture by its place on its sheet, rules text, and a
 # power and toughness. The last two say their ticket cost.
 prompt-sticker-option =
     .name = “{ $words }”
     .art = Art { $place }
-    .ability = Ability ({ $tickets } { $tickets ->
+    .ability = { $text } ({ $tickets } { $tickets ->
         [one] ticket
        *[other] tickets
     })

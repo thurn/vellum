@@ -136,6 +136,29 @@ was not found and fixed in the same session. Newest first.
   permanents that leave. It now counts them for each event that an ability of a
   permanent does. Guard: the same comparison, on the card's generated scenarios.
 
+- The game panicked when a creature that has all abilities of the ability
+  stickers on other permanents was on the battlefield with an effect that
+  removes abilities. The search for which effect depends on which settles each
+  change first, and it tried to read an amount from a change that has none, as
+  did the list of what each change reads. Guard: the tests in
+  `sticker_abilities.rs` in `vellum_rules_tests` have such a creature lose its
+  abilities. No type separates the changes that `LayerChange::Read` settles to a
+  number from those that are applied to each permanent.
+
+- A player choosing a card name was offered "Sticker Sheet", "Speed" and the
+  names of designations. The game keeps the rules of each in a definition beside
+  its cards, and the list of names left out only tokens and nameless
+  definitions. It now leaves out the shapes that are never cards. Guard:
+  `a_sheet_is_no_card_name` in `vellum_rules_tests`.
+
+- A card in a graveyard kept the keywords of its stickers under an effect that
+  removes all abilities from cards there, and lost its stickers' other abilities
+  even when the stickers came after that effect. The two queries each had their
+  own idea of the order. Both now read one function, which compares each
+  sticker's timestamp with the effect's. Guard:
+  `a_removal_in_graveyards_takes_only_the_abilities_of_earlier_stickers` in
+  `vellum_rules_tests`.
+
 - Undergrowth cast without its additional cost did not prevent the damage of red
   creatures, though only the paid version leaves them out. A prevention shield
   kept which ability made it but not which instruction, so the filter was read

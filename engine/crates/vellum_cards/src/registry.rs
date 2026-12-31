@@ -22,7 +22,8 @@ const SET_STORE_CARDS: &[&[&CardDef]] = &[];
 // `shortcuts`, a module per file of `src/shortcuts/`, and `SHORTCUTS`, the table of them.
 include!(concat!(env!("OUT_DIR"), "/shortcuts.rs"));
 
-// `sheets`, a module per file of `src/sheets/`, and `SHEETS`, the table of them by number.
+// `sheets`, a module per file of `src/sheets/`, `SHEETS`, the table of them by number, and
+// `SHEET_CARDS`, the definition that holds each one's abilities in a game.
 include!(concat!(env!("OUT_DIR"), "/sheets.rs"));
 
 // `ATTRACTIONS`, every printing of an Attraction by number.
@@ -39,7 +40,8 @@ pub fn sheet(id: vellum_card::SheetId) -> Option<&'static vellum_card::SheetEntr
 /// [`CardTable::get`] finds by name (`vellum_card_build`'s `complete`).
 pub static CARDS: CardTable =
     CardTable::of_parts_with_shortcuts(SET_CARDS, SET_STORE_CARDS, SHORTCUTS)
-        .with_attractions(ATTRACTIONS);
+        .with_attractions(ATTRACTIONS)
+        .with_sheets(&SHEET_CARDS);
 
 /// Every set crate's scenarios, gathered by `vellum_card_checks`, which a card edit does not
 /// compile again.

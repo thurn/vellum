@@ -512,6 +512,7 @@ impl Ctx {
             Amount::TotalToxic(objects) => {
                 format!("{} total toxic value", self.objects_possessive(objects))
             }
+            Amount::StickerTotal { on, toughness } => self.sticker_total(*on, toughness),
             Amount::CreatureTypesOf(objects) => {
                 format!("the number of creature types of {}", self.objects(objects))
             }

@@ -510,6 +510,17 @@ pub enum Amount {
     ///
     /// [CR 702.164b]: https://yawgatog.com/resources/magic-rules/#R702164b
     TotalToxic(Objects),
+    /// "The total power of all stickers on [objects]", or with `toughness` "those stickers' total
+    /// toughness" ([CR 123.8a]): "An effect that refers to the power and/or toughness of a sticker
+    /// refers only to the printed power and/or toughness values on a power and toughness sticker."
+    /// Every one of them counts, also one that a later sticker on the same object overrides and one
+    /// on a permanent that is no creature.
+    ///
+    /// [CR 123.8a]: https://yawgatog.com/resources/magic-rules/#R1238a
+    StickerTotal {
+        on: &'static Objects,
+        toughness: bool,
+    },
     /// "The number of creature types of [objects]", as "+1/+1 for each of its creature types"
     /// counts them ([CR 205.3m]): "Creatures and kindreds share their lists of subtypes; these
     /// subtypes are called creature types." An object that is every creature type has all of

@@ -422,6 +422,7 @@ impl Amount {
                     objects.walk(visit);
                 }
             }
+            Amount::StickerTotal { on, .. } => on.walk(visit),
         }
     }
 }

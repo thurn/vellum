@@ -4,7 +4,7 @@
 //! [CR 123.1]: https://yawgatog.com/resources/magic-rules/#R1231
 
 use vellum_card::{CounterKind, ManaColor, SheetId, Subtype};
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{Counters, ME, Resolve, THEM, advance_to, stack};
 
@@ -24,10 +24,24 @@ const FIGHT: &str = names::FIGHT_THE_FIGHT;
 const VOYAGE: &str = names::LAST_VOYAGE_OF_THE;
 /// The Rocketship's crew ability, after its two triggers.
 const CREW: u8 = 2;
+const PLAINS: &str = names::PLAINS;
+const FOREST: &str = names::FOREST;
+const CHAMELEON: &str = names::CLANDESTINE_CHAMELEON;
+const PINS: &str = names::PIN_COLLECTION;
+const AMBASSADOR: &str = names::AMBASSADOR_BLORPITYBLORPBOOP;
+const ROXI: &str = names::ROXI_PUBLICIST_TO_THE_STARS;
 
 /// "Eldrazi Guacamole Tightrope": its powers and toughnesses are 1/4 for two tickets and 5/3 for
 /// three.
 const FIRST: &[SheetId] = &[SheetId::new(1)];
+/// "Urza's Dark Cannonball": its abilities are "Exalted, exalted" for two tickets and shadow for
+/// three.
+const EXALTED: &[SheetId] = &[SheetId::new(4)];
+/// "Trained Blessed Mind": its abilities are "{T}: Exile target card from a graveyard" for two
+/// tickets and a threshold ability for three.
+const EXILES: &[SheetId] = &[SheetId::new(44)];
+/// The places of the abilities.
+const ABILITIES: [u8; 2] = [SheetId::FIRST_ABILITY, SheetId::FIRST_ABILITY + 1];
 /// The place of the first picture among a sheet's stickers.
 const ART: u8 = 3;
 /// The places of the powers and toughnesses.
@@ -49,6 +63,10 @@ pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (SHIP, INITIALS),
     (FIGHT, FIGHTS),
     (VOYAGE, VOYAGES),
+    (CHAMELEON, SHARED_ABILITIES),
+    (PINS, ABILITIES_OF_AN_EQUIPMENT),
+    (AMBASSADOR, TOTAL_SIZES),
+    (ROXI, DISTRIBUTED),
 ];
 
 pub const ART_STICKERS: &[Scenario] =
@@ -321,7 +339,6 @@ pub const FIGHTS: &[Scenario] = &[
 ];
 
 const SWAMP: &str = names::SWAMP;
-const PLAINS: &str = names::PLAINS;
 
 const VOYAGE_SETUP: Scenario = Scenario::setup()
     .hand(P0, &[VOYAGE])
@@ -444,5 +461,131 @@ pub const VOYAGES: &[Scenario] = &[
             ME.has(Zone::Graveyard, VOYAGE, 1),
             stack(0),
             THEM.controls(BEARS, 1),
+        ]),
+];
+
+/// An ability sticker gives its abilities to the object it is on (see CR 123.7), and Clandestine
+/// Chameleon has them too.
+pub const SHARED_ABILITIES: &[Scenario] = &[Scenario::new(
+    "a sticker with two abilities gives both to its creature and to the Chameleon",
+)
+.hand(P0, &[CHAMELEON])
+.battlefield(P0, &[BEARS, FOREST, FOREST, FOREST, FOREST])
+.sticker_sheets(P0, EXALTED)
+.actions(&[
+    ME.casts(CHAMELEON),
+    Resolve,
+    Resolve,
+    ME.picks_up_to(BEARS),
+    ME.puts_sticker(0, ABILITIES[0]),
+    ME.player_counters(CounterKind::Ticket, 0),
+    ME.attacks_with(BEARS),
+    ME.chooses(DecisionKind::TriggerOrder, BEARS),
+    ME.chooses(DecisionKind::TriggerOrder, BEARS),
+    ME.chooses(DecisionKind::TriggerOrder, CHAMELEON),
+    Resolve,
+    Resolve,
+    Resolve,
+    Resolve,
+    ME.pt(BEARS, 6, 6),
+])];
+
+pub const ABILITIES_OF_AN_EQUIPMENT: &[Scenario] = &[
+    Scenario::new("the equipped creature and the Pins each have the ability of a free sticker")
+        .hand(P0, &[PINS])
+        .battlefield(P0, &[BEARS, PLAINS, PLAINS, PLAINS, PLAINS, PLAINS])
+        .graveyard(P1, &[ISLAND, MOUNTAIN])
+        .sticker_sheets(P0, EXILES)
+        .actions(&[
+            ME.casts(PINS),
+            ME.x(2),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(0, ABILITIES[0]),
+            ME.activates(PINS, 2),
+            Resolve,
+            ME.pt(BEARS, 3, 3),
+            ME.activates_granted(PINS, 0),
+            ME.targets(ISLAND),
+            Resolve,
+            ME.activates_granted(BEARS, 0),
+            Resolve,
+            THEM.has(Zone::Exile, ISLAND, 1),
+            THEM.has(Zone::Exile, MOUNTAIN, 1),
+        ]),
+    Scenario::new("no ability sticker costs so little that the Pins could get it for X of 0")
+        .hand(P0, &[PINS])
+        .battlefield(P0, &[BEARS, PLAINS, PLAINS, PLAINS])
+        .player_counters(P0, &[tickets(5)])
+        .sticker_sheets(P0, EXILES)
+        .actions(&[
+            ME.casts(PINS),
+            ME.x(0),
+            Resolve,
+            Resolve,
+            ME.player_counters(CounterKind::Ticket, 5),
+            ME.can_activate(PINS, true),
+        ]),
+];
+
+pub const TOTAL_SIZES: &[Scenario] = &[Scenario::new(
+    "the Ambassador's base power and toughness become the total of both stickers on one creature",
+)
+.interaction(&[ROBOT])
+.hand(P0, &[AMBASSADOR, ROBOT])
+.battlefield(
+    P0,
+    &[
+        BEARS, FOREST, FOREST, FOREST, FOREST, ISLAND, ISLAND, ISLAND, ISLAND,
+    ],
+)
+.player_counters(P0, &[tickets(1)])
+.sticker_sheets(P0, FIRST)
+.actions(&[
+    ME.casts(ROBOT),
+    Resolve,
+    Resolve,
+    ME.picks_up_to(BEARS),
+    ME.puts_sticker(0, SIZES[0]),
+    ME.casts(AMBASSADOR),
+    Resolve,
+    Resolve,
+    ME.picks_up_to(BEARS),
+    ME.puts_sticker(0, SIZES[1]),
+    ME.pt(BEARS, 5, 3),
+    advance_to(1, TurnStep::BeginningOfCombat),
+    Resolve,
+    ME.yes(),
+    ME.pt(AMBASSADOR, 6, 7),
+])];
+
+pub const DISTRIBUTED: &[Scenario] = &[
+    Scenario::new("two art stickers on one permanent make Roxi's power 1")
+        .hand(P0, &[ROXI])
+        .battlefield(P0, &[BEARS, ISLAND, ISLAND, MOUNTAIN, MOUNTAIN])
+        .sticker_sheets(P0, FIRST)
+        .actions(&[
+            ME.casts(ROXI),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(BEARS),
+            ME.puts_sticker(0, ART),
+            ME.picks_up_to(BEARS),
+            ME.puts_sticker(0, ART + 1),
+            ME.pt(ROXI, 1, 4),
+        ]),
+    Scenario::new("an art sticker on each of two permanents makes Roxi's power 2")
+        .hand(P0, &[ROXI])
+        .battlefield(P0, &[BEARS, ISLAND, ISLAND, MOUNTAIN, MOUNTAIN])
+        .sticker_sheets(P0, FIRST)
+        .actions(&[
+            ME.casts(ROXI),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(BEARS),
+            ME.puts_sticker(0, ART),
+            ME.picks_up_to(ROXI),
+            ME.puts_sticker(0, ART + 1),
+            ME.pt(ROXI, 2, 4),
         ]),
 ];

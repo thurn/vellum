@@ -18,6 +18,7 @@ mod nonmana;
 mod positions;
 mod reads;
 mod settle;
+mod stickers;
 mod symbols;
 
 use vellum_kernel::derive::Rederive;
@@ -104,6 +105,9 @@ pub(super) fn apply_to_members<L: Layout>(
     }
     if let Some(row) = super::granted::lent_row(t, source, change, granter) {
         return grant(s, members, row);
+    }
+    if let Some(on) = stickers::gives(t, source, change) {
+        return stickers::grant_printed(s, t, members, on, (by, granter));
     }
     if let Some(from) = borrows_protection(t, source, change) {
         return borrowed::protect(s, t, members, from, by);

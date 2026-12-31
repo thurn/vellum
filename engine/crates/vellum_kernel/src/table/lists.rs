@@ -17,7 +17,7 @@ use crate::format::{DeckRole, Format, ZoneRule};
 use crate::ids::{CardId, Seat};
 
 use super::deck_colors::DeckColors;
-use super::{CardTable, Decklist, GameTable, TableError};
+use super::{CardTable, Decklist, GameTable, TableError, sheets};
 
 /// One list of game indices for each seat.
 type Indices = Vec<Vec<usize>>;
@@ -149,7 +149,7 @@ impl GameTable {
     }
 
     /// [`GameTable::with_companions`], with `supplements[i]` what seat `i` brings beside its cards:
-    /// an Attraction deck (see CR 718.2). `outside[i]` is the seat's list outside the game, its
+    /// an Attraction deck (see CR 718.2) and sticker sheets (see CR 123.2). `outside[i]` is the seat's list outside the game, its
     /// sideboard or its companion as `format` has it.
     ///
     /// Whether the lists are legal is the caller's to check (see CR 718.2a and see CR 718.2b).
@@ -169,6 +169,9 @@ impl GameTable {
             ..Lists::decks(decks)
         };
         let mut table = Self::from_lists(format, cards, lists, &[])?;
+        for (player, given) in Seat::ALL.into_iter().zip(supplements) {
+            table.register_sheets(player, given.sheets);
+        }
         table.commander_colors.identities = (0..decks.len())
             .map(|seat| match identities.get(seat) {
                 Some(&identity) if commanders.get(seat).is_some_and(|list| !list.is_empty()) => {
@@ -260,7 +263,8 @@ fn seat_list(lists: &[Vec<usize>], player: Seat) -> &[usize] {
 /// The game indices of each seat's deck, sideboard and commander, in the roles `format` gives
 /// its lists ([`Format::decks`]). In the shared-deck format the first deck is the shared
 /// library, and a second deck or a sideboard is refused. A commander is refused in a format
-/// without them, and in a Commander game each seat has one or two.
+/// without them, and in a Commander game each seat has one or two. The definitions that hold the
+/// abilities of the sticker sheets follow the cards ([`sheets::gather`]).
 pub(super) fn gather_lists<'a>(
     format: Format,
     cards: &'static CardTable,
@@ -350,6 +354,7 @@ pub(super) fn gather_lists<'a>(
             }
         }
     }
+    sheets::gather(cards, lists.supplements, defs);
     Ok((indices, outside, leaders))
 }
 

@@ -682,6 +682,13 @@ impl Scope<'_> {
             Amount::GenericInCost(_) => Err(Malformed::NotYet(
                 "Amount::GenericInCost of anything but Objects::TriggeredOn",
             )),
+            Amount::StickerTotal {
+                on: on @ Objects::All { .. },
+                ..
+            } => self.objects(on),
+            Amount::StickerTotal { .. } => Err(Malformed::NotYet(
+                "Amount::StickerTotal of anything but Objects::All",
+            )),
             Amount::TotalToxic(_) => Err(Malformed::NotYet(
                 "Amount::TotalToxic of anything but a permanent just chosen and Objects::All",
             )),

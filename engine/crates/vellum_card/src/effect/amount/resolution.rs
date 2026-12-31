@@ -178,6 +178,7 @@ impl Amount {
                 }
                 None => true,
             },
+            Amount::StickerTotal { on, .. } => on.needs_a_resolution(),
         }
     }
 }

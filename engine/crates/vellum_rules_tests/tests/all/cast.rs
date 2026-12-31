@@ -699,6 +699,11 @@ impl Game {
     /// A game of `deck` mirrors of the cards in `cards`, with empty hands.
     pub fn with(cards: &'static CardTable, deck: &Decklist, profile: Profile) -> Game {
         let t = GameTable::new(Format::CONSTRUCTED, cards, [deck, deck]).unwrap();
+        Game::at_table(t, profile)
+    }
+
+    /// A game at the table `t`, with empty hands.
+    pub fn at_table(t: GameTable, profile: Profile) -> Game {
         let mut s = State::new(&t, 5, profile).unwrap();
         begin(&t, &mut s);
         let me = s.turn().starting_player();

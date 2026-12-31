@@ -54,11 +54,11 @@ pub(super) fn payable<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> b
 /// [CR 123.3b]): "A player can’t put a sticker on an object that they don’t own."
 ///
 /// [CR 123.3b]: https://yawgatog.com/resources/magic-rules/#R1233b
-fn offered<L: Layout>(s: &State<L>, c: &Casting<L>) -> Vec<(StickerId, StickerDef)> {
+fn offered<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> Vec<(StickerId, StickerDef)> {
     if !s.has_sheets() || s.object(itself(top(s))).owner() != Some(c.player) {
         return Vec::new();
     }
-    stickers::legal(s, c.player, &StickerSpec::ANY, None)
+    stickers::legal(s, t, c.player, &StickerSpec::ANY, None)
 }
 
 /// Pays the part at `index` ([CR 702.33h]): "you get a ticket counter and you may put a sticker on
@@ -78,7 +78,7 @@ pub(super) fn pay_or_ask<L: Layout>(
     let (player, one) = (c.player, L::Count::from(1_u8));
     let game = &mut Game::new(s, t, sink);
     counters::give_player_counters(game, player, player, CounterKind::Ticket, one)?;
-    if offered(s, &c).is_empty() {
+    if offered(s, t, &c).is_empty() {
         return Ok(false);
     }
     c.step = CastStep::Objects(PayingObjects::start(index, STICKER));
@@ -102,7 +102,7 @@ pub(super) fn decision<L: Layout>(
         }
         Purpose::NamePosition
     } else {
-        for option in stickers::options(&offered(s, c)) {
+        for option in stickers::options(&offered(s, t, c)) {
             list.push(Opt::Number(L::Count::from(option)))?;
         }
         Purpose::ChooseSticker
@@ -135,7 +135,7 @@ pub(super) fn perform<L: Layout>(
         stickers::settle_position(&mut Game::new(s, t, sink), spell, newest, chosen)?;
         Some(StickerKind::Name)
     } else {
-        let (card, offered) = (top(s).card(), offered(s, &c));
+        let (card, offered) = (top(s).card(), offered(s, t, &c));
         let (game, on) = (&mut Game::new(s, t, sink), (c.player, spell));
         let placed = stickers::put(game, card, on, &offered, chosen, true)?;
         if let Some((id, StickerKind::Name)) = placed {

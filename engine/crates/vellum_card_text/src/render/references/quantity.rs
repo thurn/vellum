@@ -222,6 +222,7 @@ impl Ctx {
             | Amount::AllPlayerCounters(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
+            | Amount::StickerTotal { .. }
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::NotedTypes(_)

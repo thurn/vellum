@@ -40,6 +40,7 @@ pub fn source(text: &str) -> Result<String, String> {
         .and_then(serde_json::Value::as_array)
         .ok_or("supplements.json has no list sheets")?;
     let mut rows = String::new();
+    let mut texts = String::new();
     for (index, sheet) in sheets.iter().enumerate() {
         let number = sheet.get("number").and_then(serde_json::Value::as_u64);
         if number != Some(index as u64 + 1) {
@@ -51,11 +52,16 @@ pub fn source(text: &str) -> Result<String, String> {
         let row = slots(index as u64 + 1, sheet)
             .ok_or_else(|| format!("supplements.json: sheet {} is no sheet", index + 1))?;
         writeln!(rows, "    [{row}],").unwrap();
+        let [first, second] = (abilities(sheet))
+            .ok_or_else(|| format!("supplements.json: sheet {} has no abilities", index + 1))?;
+        writeln!(texts, "    [{first:?}, {second:?}],").unwrap();
     }
     Ok(format!(
         "/// Every sheet's stickers by slot, at its insert number less one.\n\
          static STICKERS: [[StickerDef; SheetId::SLOTS as usize]; SheetId::COUNT as usize] = \
-         [\n{rows}];\n"
+         [\n{rows}];\n\n\
+         /// The rules text of every sheet's two ability stickers, without reminder text.\n\
+         static STICKER_TEXTS: [[&str; 2]; SheetId::COUNT as usize] = [\n{texts}];\n"
     ))
 }
 
@@ -110,6 +116,16 @@ fn slots(number: u64, sheet: &serde_json::Value) -> Option<String> {
         slot(tickets, &format!("PowerToughness({power}, {toughness})"));
     }
     Some(row)
+}
+
+/// What one sheet's two ability stickers print, without the reminder text in parentheses.
+fn abilities(sheet: &serde_json::Value) -> Option<[String; 2]> {
+    let mut lines = sheet.get("oracle_text")?.as_str()?.lines().map(|line| {
+        let (_, printed) = line.split_once(" — ")?;
+        let end = printed.find(" (").unwrap_or(printed.len());
+        Some(printed[..end].to_owned())
+    });
+    Some([lines.next()??, lines.next()??])
 }
 
 /// The power and toughness that `printed` is, if it is nothing else.

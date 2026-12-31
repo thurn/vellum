@@ -6,6 +6,7 @@
 //! identifier names.
 
 use crate::ability::Ability;
+use crate::definition::{CardDef, Face, Shape, card_with_shape};
 
 /// One sticker sheet, by its insert number in the `sunf` set: 1 to [`SheetId::COUNT`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -44,6 +45,9 @@ impl SheetId {
     /// and toughnesses, whose slots are in that order.
     pub const SLOTS: u8 = 10;
 
+    /// The slot of the first ability sticker. The second is next.
+    pub const FIRST_ABILITY: u8 = 6;
+
     /// The sticker in `slot`, from 0 to [`SheetId::SLOTS`] less one. The abilities of an ability
     /// sticker are empty here: a [`SheetEntry`] has them.
     pub const fn sticker(self, slot: u8) -> StickerDef {
@@ -51,8 +55,17 @@ impl SheetId {
     }
 }
 
-// `STICKERS`, every sheet's slots in insert order, which the build script writes from
-// `data/supplements.json`.
+impl SheetId {
+    /// The English rules text printed on the ability sticker in `slot`, without reminder text, or
+    /// `None` for a sticker of another kind.
+    pub fn ability_text(self, slot: u8) -> Option<&'static str> {
+        let place = usize::from(slot.checked_sub(SheetId::FIRST_ABILITY)?);
+        STICKER_TEXTS[usize::from(self.0 - 1)].get(place).copied()
+    }
+}
+
+// `STICKERS`, every sheet's slots in insert order, and `STICKER_TEXTS`, which the build script
+// writes from `data/supplements.json`.
 include!(concat!(env!("OUT_DIR"), "/stickers.rs"));
 
 /// One printing of an Attraction: its row, from 0, in the `attractions` list of
@@ -247,7 +260,8 @@ impl NameMetric {
 pub struct StickerSpec {
     /// The kind it must be. None accepts any kind.
     pub kind: Option<StickerKind>,
-    /// How many may be placed, one after another.
+    /// How many may be placed, one after another, each on an object chosen for it: "distribute up
+    /// to two art stickers among one or two nonland permanents you own".
     pub limit: u8,
     /// "With ticket cost X or less ... without paying that sticker's ticket cost": free up to the
     /// evaluated ticket cap, which excludes stickers of a higher cost. None pays each cost.
@@ -281,9 +295,92 @@ pub struct StickerDef {
 
 /// The rules text of one sheet's two ability stickers, in printed order. Each sheet has a file of
 /// its own that writes one, so sheets are added independently.
+///
+/// Each ability is written as one that another object is granted ([`Face::grants`]): "this" is the
+/// object that has the ability, and a keyword is a static ability that gives it to
+/// [`crate::Objects::This`].
 #[derive(Clone, Copy, Debug)]
 pub struct SheetEntry {
     pub abilities: [&'static [Ability]; 2],
+    /// The tokens that the abilities create, each listed once.
+    pub tokens: &'static [&'static CardDef],
+}
+
+impl SheetEntry {
+    /// The entry of a sheet whose first ability sticker prints `first` and whose second prints
+    /// `second`.
+    pub const fn new(first: &'static [Ability], second: &'static [Ability]) -> SheetEntry {
+        SheetEntry {
+            abilities: [first, second],
+            tokens: &[],
+        }
+    }
+
+    /// The entry, with the tokens its abilities create.
+    #[must_use]
+    pub const fn creating(self, tokens: &'static [&'static CardDef]) -> SheetEntry {
+        SheetEntry { tokens, ..self }
+    }
+
+    /// How many abilities its two stickers print.
+    pub const fn count(&self) -> usize {
+        self.abilities[0].len() + self.abilities[1].len()
+    }
+
+    /// The abilities of both stickers, in printed order: `N` is [`SheetEntry::count`].
+    ///
+    /// # Panics
+    ///
+    /// If `N` is another number, or a sticker prints no ability.
+    pub const fn printed<const N: usize>(&self) -> [Ability; N] {
+        let [first, second] = self.abilities;
+        assert!(N == self.count(), "the number of the sheet's abilities");
+        assert!(
+            !first.is_empty() && !second.is_empty(),
+            "an ability sticker prints an ability"
+        );
+        let mut printed = [first[0]; N];
+        let mut i = 0;
+        while i < N {
+            printed[i] = if i < first.len() {
+                first[i]
+            } else {
+                second[i - first.len()]
+            };
+            i += 1;
+        }
+        printed
+    }
+
+    /// The definition that a game with the sheet has among its cards, whose one face, `face`, grants
+    /// [`SheetEntry::printed`], so that everything a game works out from its cards' abilities covers
+    /// the sheet's too. It is no card: nothing puts it in a zone, and a sticker sheet has no
+    /// characteristics ([CR 123.2](https://yawgatog.com/resources/magic-rules/#R1232)).
+    pub const fn card(&self, face: &'static [Face; 1]) -> CardDef {
+        card_with_shape("Sticker Sheet", Shape::Inherent, face).creating(self.tokens)
+    }
+}
+
+/// A sheet's rules text as a game's card table has it.
+#[derive(Clone, Copy, Debug)]
+pub struct SheetCard {
+    pub entry: &'static SheetEntry,
+    /// [`SheetEntry::card`].
+    pub card: &'static CardDef,
+}
+
+/// The [`SheetCard`] of the [`SheetEntry`] in the static `$entry`, in statics of its own.
+#[macro_export]
+macro_rules! sheet_card {
+    ($entry:path) => {{
+        static PRINTED: [$crate::Ability; $entry.count()] = $entry.printed();
+        static FACE: [$crate::Face; 1] = [$crate::Face::EMPTY.grants(&PRINTED)];
+        static CARD: $crate::CardDef = $entry.card(&FACE);
+        $crate::SheetCard {
+            entry: &$entry,
+            card: &CARD,
+        }
+    }};
 }
 
 #[cfg(test)]

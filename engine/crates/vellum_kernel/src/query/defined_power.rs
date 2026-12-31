@@ -229,6 +229,7 @@ impl<L: Layout> State<L> {
                     | Modification::BorrowKeywords { .. }
                     | Modification::BorrowProtection(_)
                     | Modification::BorrowColorProtection(_)
+                    | Modification::StickerAbilities(_)
                     | Modification::GrantDredge(_)
                     | Modification::GrantMayhem
                     | Modification::AddEveryBasicLandType
@@ -608,6 +609,7 @@ impl<L: Layout> State<L> {
             | Amount::AllPlayerCounters(_)
             | Amount::ManaValue(_)
             | Amount::TotalToxic(_)
+            | Amount::StickerTotal { .. }
             | Amount::ColorsOf(_)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
@@ -755,6 +757,8 @@ impl<L: Layout> State<L> {
             (self.colors(t, slot)).intersects(colors.read(words))
         } else if let Filter::Named(name) = filter {
             self.has_name(t, slot, name)
+        } else if let Filter::Stickered(kind) = filter {
+            self.is_stickered(slot, kind)
         } else if matches!(filter, Filter::HasAdventure) {
             self.has_adventure(t, slot)
         } else if matches!(filter, Filter::HasCycling) {

@@ -59,12 +59,15 @@ pub(super) fn decks(
     decks
 }
 
-/// [`decks`] as a table takes them. The sticker sheets wait for the rules that place stickers.
-pub(super) fn supplements(decks: &[Vec<AttractionPrint>]) -> Vec<Supplement<'_>> {
-    (decks.iter())
-        .map(|deck| Supplement {
+/// [`decks`] as a table takes them, with the sticker sheets that each of `players` brings.
+pub(super) fn supplements<'a>(
+    decks: &'a [Vec<AttractionPrint>],
+    players: &[PlayerSetup],
+) -> Vec<Supplement<'a>> {
+    (decks.iter().zip(players))
+        .map(|(deck, player)| Supplement {
             attractions: deck,
-            sheets: &[],
+            sheets: player.supplement.sheets,
         })
         .collect()
 }

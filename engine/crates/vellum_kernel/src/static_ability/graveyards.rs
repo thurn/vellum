@@ -395,7 +395,8 @@ fn negates(filter: Filter) -> bool {
 
 /// Whether `filter` asks only for card types, supertypes, subtypes and colors, which the layers read
 /// of a card in a graveyard or in exile from its own type line and mana cost, where it has no layer results, and
-/// for its name, an Adventure or a cycling ability, which are on the card itself. No effect gives cycling to a
+/// for its name, an Adventure or a cycling ability, which are on the card itself, or its stickers, which no
+/// layer changes. No effect gives cycling to a
 /// card in either zone: the card table refuses one that would.
 pub fn reads_printed(filter: Filter) -> bool {
     match filter {
@@ -410,6 +411,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::DoubleFaced
         | Filter::NameFirstPrintedIn(_)
         | Filter::Named(_)
+        | Filter::Stickered(_)
         | Filter::NameNotedInDraft(_)
         | Filter::SubtypeWord(_) => true,
         Filter::Not(filter) => reads_printed(*filter),
@@ -492,7 +494,6 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Suspended
         | Filter::Goaded
         | Filter::Renowned
-        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Greatest(..)

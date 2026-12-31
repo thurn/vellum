@@ -256,6 +256,34 @@ impl Ctx {
     /// equal to this creature's power until end of turn": one amount sets both numbers of
     /// each ([CR 613.4b](https://yawgatog.com/resources/magic-rules/#R6134b)).
     fn may_have_base_pt_become(&mut self, effect: &Effect) -> Option<String> {
+        // "Its base power become equal to the total power of all stickers on permanents you control
+        // and its base toughness become equal to those stickers' total toughness".
+        if let Effect::Modify {
+            objects,
+            modifications:
+                [
+                    Modification::SetBasePt(
+                        power @ Amount::StickerTotal {
+                            on,
+                            toughness: false,
+                        },
+                        toughness @ Amount::StickerTotal {
+                            on: same,
+                            toughness: true,
+                        },
+                    ),
+                ],
+            duration: Duration::Indefinite,
+        } = effect
+            && on == same
+        {
+            let who = self.objects(*objects);
+            let (power, toughness) = (self.amount(**power), self.amount(**toughness));
+            return Some(format!(
+                "you may have {who}'s base power become equal to {power} and its base toughness \
+                 become equal to {toughness}"
+            ));
+        }
         let Effect::Modify {
             objects,
             modifications,

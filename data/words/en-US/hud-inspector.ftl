@@ -18,7 +18,7 @@ hud-inspector-sector = Sector: { $sector }
 # Composed: one line for each sticker on the object. Arena has no stickers.
 hud-inspector-sticker-name = Name sticker: “{ $words }”
 hud-inspector-sticker-art = Art sticker { $place }
-hud-inspector-sticker-ability = Ability sticker
+hud-inspector-sticker-ability = Ability sticker: { $text }
 hud-inspector-sticker-size = Power and toughness sticker: { $size }
 # Composed from the Oracle text of the effect that divides the defending creatures: the line on an
 # attacker whose label is left or right.
