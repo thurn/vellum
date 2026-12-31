@@ -2,9 +2,11 @@
 
 use vellum_engine::event::{Event, Recipient, Tagged};
 use vellum_engine::{
-    Large, Layout, Observation, Outcome, Relayout, Scratch, Seat, SlotId as _, Zone, observe,
-    observe_with_resolving, paused_events,
+    Large, Layout, Observation, Outcome, PlayerSet, Relayout, Scratch, Seat, SlotId as _, Zone,
+    observe, observe_with_resolving, paused_events,
 };
+
+use vellum_engine::state::ObjectRef;
 
 use crate::preview;
 use crate::protocol::{
@@ -67,6 +69,19 @@ impl Game {
         self.draw()
     }
 
+    /// Records what last lowered the life of `player`, which where a team shares its life
+    /// ([CR 810.9](https://yawgatog.com/resources/magic-rules/#R8109)) is its teammates' too.
+    fn note_source(&mut self, player: Seat, source: Option<ObjectRef<Large>>) {
+        let lowered = on_board!(&self.board, b => if b.state.shares_totals() {
+            b.state.team(player)
+        } else {
+            PlayerSet::only(player)
+        });
+        for player in lowered.in_seat_order() {
+            self.hurt_by[player.index()] = source;
+        }
+    }
+
     /// Keeps, for each player, what dealt the damage that last lowered their life in `events`,
     /// which names the culprit should they lose by it.
     fn note_hurt(&mut self, events: &[Tagged<Large>]) {
@@ -76,8 +91,8 @@ impl Game {
                     source,
                     to: Recipient::Player(player),
                     ..
-                } => self.hurt_by[player.index()] = Some(source),
-                Event::LifeLoss { player, .. } => self.hurt_by[player.index()] = None,
+                } => self.note_source(player, Some(source)),
+                Event::LifeLoss { player, .. } => self.note_source(player, None),
                 Event::LeftGame { player, cause } => {
                     self.departed[player.index()] = Some(loss_reason(&cause));
                 }

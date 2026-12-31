@@ -200,6 +200,7 @@ fn the_losers_orb_goes_dark_and_a_draw_darkens_neither() {
                 winner: Side::YOU,
                 reason: LossReason::Effect,
                 by: None,
+                with: Vec::new(),
             }),
         ));
         client.frame(100 * MS);

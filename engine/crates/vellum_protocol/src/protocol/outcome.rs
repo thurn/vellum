@@ -13,12 +13,24 @@ pub enum OutcomeView {
         reason: LossReason,
         /// The card that made them lose, when one did and the session saw it.
         by: Option<Culprit>,
+        /// The winner's teammates, who win with them, those who had lost included
+        /// ([CR 104.2c](https://yawgatog.com/resources/magic-rules/#R1042c)).
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        with: Vec<Side>,
     },
     Draw,
     /// The engine gave up when a budget or capacity ran out; not a rules outcome.
     Stalled {
         reason: Stall,
     },
+}
+
+impl OutcomeView {
+    /// Whether `side` won: as the winner, or with them.
+    #[must_use]
+    pub fn won(&self, side: Side) -> bool {
+        matches!(self, OutcomeView::Win { winner, with, .. } if *winner == side || with.contains(&side))
+    }
 }
 
 /// Why a player lost the game.

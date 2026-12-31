@@ -94,6 +94,7 @@ fn accessors_report_game_in_progress_and_game_over() {
             winner: Side::YOU,
             reason: LossReason::Life,
             by: None,
+            with: Vec::new(),
         },
     }))));
     client.frame(1_000_000);

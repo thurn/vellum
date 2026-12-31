@@ -459,6 +459,7 @@ fn the_games_last_play_is_left_to_be_seen() {
                     winner: if seat == 0 { Side::OPPONENT } else { Side::YOU },
                     reason: LossReason::Life,
                     by: None,
+                    with: Vec::new(),
                 },
             };
         }
@@ -485,6 +486,7 @@ fn the_spell_that_ends_a_game_leaves_the_stack_after_the_dwell() {
                     winner: if seat == 0 { Side::YOU } else { Side::OPPONENT },
                     reason: LossReason::Effect,
                     by: None,
+                    with: Vec::new(),
                 },
             };
         }

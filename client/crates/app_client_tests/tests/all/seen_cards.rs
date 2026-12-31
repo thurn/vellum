@@ -162,6 +162,7 @@ fn the_result_waits_for_a_private_look() {
                 winner: Side::YOU,
                 reason: LossReason::Library,
                 by: None,
+                with: Vec::new(),
             },
         };
         let mut client = client_in(start, size, Insets::default());

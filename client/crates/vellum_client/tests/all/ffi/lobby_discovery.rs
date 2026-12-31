@@ -286,11 +286,13 @@ fn check_installed_match_results(
         winner: Side::OPPONENT,
         reason: LossReason::Concede,
         by: None,
+        with: Vec::new(),
     };
     let victory = OutcomeView::Win {
         winner: Side::YOU,
         reason: LossReason::Life,
         by: None,
+        with: Vec::new(),
     };
     for (game_number, you, opponent, phase, outcome, label) in [
         (1, 0, 1, Sideboarding, Some(loss.clone()), "Defeat"),

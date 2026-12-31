@@ -240,14 +240,14 @@ impl Priority {
             cards,
             pass,
             companion,
-            yours: table.view.turn.active == Side::YOU,
+            yours: table.view.is_active(Side::YOU),
             // A view that does not say has turns that alternate.
             next_yours: table
                 .view
                 .turn
                 .next_active
-                .map_or(table.view.turn.active != Side::YOU, |next| {
-                    next == Side::YOU
+                .map_or(!table.view.is_active(Side::YOU), |next| {
+                    table.view.takes_turn_with(next, Side::YOU)
                 }),
             word: decision.prompt.words.decline.clone(),
             buttons: Vec::new(),

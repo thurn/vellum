@@ -274,6 +274,7 @@ pub fn player_view_after<L: Layout>(
             number: turn.number(),
             own_number: own_number(turn.number()),
             active: side(obs, turn.active()),
+            shared: shown.shares_turns(),
             step: turn.step().into(),
             priority: Some(side(obs, turn.priority())),
             starting: obs.starting_player().map(|p| side(obs, p)),

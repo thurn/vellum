@@ -499,6 +499,7 @@ mod milestone_three {
                 winner: Side::YOU,
                 reason: LossReason::Life,
                 by: None,
+                with: Vec::new(),
             },
         };
         assert_eq!(screens::music(Screen::Game, Some(&view)), Some(Music::Win));

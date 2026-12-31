@@ -58,10 +58,16 @@ pub(super) fn outcome_view<L: Layout>(
                 None if loser.drew_from_empty() => (LossReason::Library, None),
                 None => (LossReason::Effect, None),
             };
+            let teammates = obs.shown().team(player).without(player);
+            let mut with: Vec<_> = (teammates.in_seat_order())
+                .map(|teammate| side(obs, teammate))
+                .collect();
+            with.sort_unstable_by_key(|teammate| teammate.index());
             OutcomeView::Win {
                 winner: side(obs, player),
                 reason,
                 by,
+                with,
             }
         }
         Outcome::Draw => OutcomeView::Draw,
@@ -71,20 +77,31 @@ pub(super) fn outcome_view<L: Layout>(
     }
 }
 
-/// The player who lost last in a game `winner` won: the one player other than the winner who
-/// was still in the game as it ended. The state keeps everyone who lost in its last round of
-/// losses among its players, as nobody leaves a game that ends (see
+/// The player who lost last in a game `winner` won: a player off the winning team who was still
+/// in the game as it ended. The state keeps everyone who lost in its last round of losses among
+/// its players, as nobody leaves a game that ends (see
 /// [CR 104.2a](https://yawgatog.com/resources/magic-rules/#R1042a)): "A player still in the
-/// game wins the game if that player's opponents have all left the game." Of several, the
+/// game wins the game if that player's opponents have all left the game."
+///
+/// Of several, such as a team that lost together, the one the loss happened to as far as the
+/// state shows it (no life left, a draw from an empty library), else the leader the others lose
+/// with ([CR 104.3i](https://yawgatog.com/resources/magic-rules/#R1043i)), and otherwise the
 /// first in turn order after the winner.
 pub fn last_loser<L: Layout>(obs: Observation<'_, L>, winner: Seat) -> Seat {
     let s = obs.shown();
-    let mut losers = s.players().without(winner);
+    let team = s.team(winner);
+    let mut losers = s.players().without_all(team);
     if losers.is_empty() {
-        losers = s.seated().without(winner);
+        losers = s.seated().without_all(team);
     }
-    s.players_in_turn_order_from(winner, losers)
-        .next()
+    let in_turn = || s.players_in_turn_order_from(winner, losers);
+    in_turn()
+        .find(|&p| {
+            let player = obs.player(p);
+            player.life() <= <L::Life as vellum_engine::Number>::ZERO || player.drew_from_empty()
+        })
+        .or_else(|| in_turn().find(|&p| s.leaders().contains(p)))
+        .or_else(|| in_turn().next())
         .expect("a game someone won seated someone else")
 }
 

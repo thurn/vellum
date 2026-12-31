@@ -366,6 +366,7 @@ fn match_update() -> vellum_protocol::GameUpdate {
             winner: Side::OPPONENT,
             reason: LossReason::Life,
             by: None,
+            with: Vec::new(),
         }),
         changes: vec![MatchChange::OwnershipTransfer {
             name: "Mountain".into(),

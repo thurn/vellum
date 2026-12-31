@@ -384,6 +384,7 @@ fn a_concession_ends_the_game_in_defeat_and_its_replay_reproduces_it() {
                 winner: Side::OPPONENT,
                 reason: LossReason::Concede,
                 by: None,
+                with: Vec::new()
             }
         }
     );
@@ -462,6 +463,7 @@ fn a_concession_is_taken_where_the_game_waits_on_a_decision() {
                             winner: Side::OPPONENT,
                             reason: LossReason::Concede,
                             by: None,
+                            ..
                         }
                     }
                 ));

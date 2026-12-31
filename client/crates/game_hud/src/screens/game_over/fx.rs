@@ -176,6 +176,7 @@ mod tests {
             winner,
             reason: LossReason::Life,
             by: None,
+            with: Vec::new(),
         };
         assert_eq!(tint_of(Some(&win(Side::YOU))), Some(GOLD));
         assert_eq!(tint_of(Some(&win(Side::OPPONENT))), Some(VIOLET));

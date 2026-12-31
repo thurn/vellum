@@ -145,6 +145,7 @@ fn play_three_screens(name: &str, scanned: bool) {
             winner: Side::YOU,
             reason: LossReason::Concede,
             by: None,
+            with: Vec::new(),
         },
     };
     let progress = Arc::new(Mutex::new(Progress::default()));
