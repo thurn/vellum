@@ -119,7 +119,8 @@ pub(crate) fn each_token_triggers(ability: &Ability) -> bool {
 }
 
 /// Takes the source of `entry` off its stack where `ability` says "other" of it, so that the rest
-/// of the stack is those others, as [`part_from_others`] does for what an ability triggered on.
+/// of the stack is those others, as [`part_from_others`] does for what an ability triggered on. An
+/// activated ability's source was taken off as it was activated.
 pub(super) fn part_source_from_others<L: Layout>(
     s: &mut State<L>,
     sink: &mut Sink<L>,
@@ -132,7 +133,7 @@ pub(super) fn part_source_from_others<L: Layout>(
         && s.permanent(source).is_some()
         && s.multiplicity(source.slot) > 1
         && ability.names_others_than_source()
-        && let StackItem::Triggered { of, .. } | StackItem::Activated { of, .. } = &mut entry.item
+        && let StackItem::Triggered { of, .. } = &mut entry.item
     {
         let split = s.split_token_stack(sink, source.slot, 1)?;
         of.source = Some(s.object_ref(split));
