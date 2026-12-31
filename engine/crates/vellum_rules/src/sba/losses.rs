@@ -206,7 +206,10 @@ fn life_after<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> i64 {
         }
     })
     .next();
-    fixed.map_or_else(|| i64::from(t.format().starting_life()), |(.., n)| n)
+    fixed.map_or_else(
+        || i64::from(t.format().starting_life(s.controller(slot))),
+        |(.., n)| n,
+    )
 }
 
 /// The source may itself be dealt lethal damage at the same time (see CR 704.5g–h).

@@ -423,7 +423,7 @@ fn players_leave_long_commander_games() {
 /// is asked to declare twice, and the first turn is a player's who is still in the game.
 fn leaves_during_the_mulligans(kept: usize, leaves: impl Fn(Seat) -> Seat) {
     let t = commander_table(0);
-    assert_eq!(t.format().starting_life(), 40);
+    assert_eq!(t.format().starting_life(Seat::P0), 40);
     assert_eq!(t.format().losses().commander_damage, Some(21));
     let mut s = State::<Large>::deal(&t, 0, Profile::EXACT).expect("deal");
     let mut x = Scratch::<Large>::new();

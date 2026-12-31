@@ -218,11 +218,11 @@ fn a_seats_list_is_two_commanders_and_then_its_companion() {
 #[test]
 fn mode_uses_the_commander_roles_even_when_starting_life_differs() {
     use vellum_card_names::names::URZA_LORD_HIGH_ARTIFICER;
-    use vellum_module::FormatRules;
+    use vellum_module::{FormatRules, StartingLife};
     use vellum_session::perturb::Dealt;
 
     let format = Format::new(FormatRules {
-        starting_life: 35,
+        starting_life: StartingLife::Each(35),
         ..POD.format.rules()
     });
     let mode = Mode { format, ..POD };

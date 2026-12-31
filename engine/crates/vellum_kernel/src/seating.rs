@@ -6,6 +6,7 @@
 use std::hash::{Hash, Hasher};
 
 use crate::fixed::Full;
+use crate::format::{TeamHands, TeamRules, Teams};
 use crate::ids::{Seat, SlotId};
 use crate::layout::{Item, Layout};
 use crate::player_set::PlayerSet;
@@ -15,8 +16,27 @@ mod starting_decks;
 /// A layout's record of the seats of a game ([`crate::Layout::Seating`]): who was dealt in,
 /// and who of them has left the game since.
 pub trait Seating: Item + Copy + Default {
-    /// The record of a game dealt to the first `seats` seats, none of whom has left.
-    fn dealt(seats: u8) -> Self;
+    /// The record of a game dealt to the first `seats` seats, on the format's `teams`, none of
+    /// whom has left.
+    fn dealt(seats: u8, teams: &Teams) -> Self;
+
+    /// Who is on whose team, the same for the whole game.
+    fn teams(self) -> TeamTable;
+
+    /// Records [`Seating::teams`], used when copying seating across layouts.
+    fn set_teams(&mut self, teams: TeamTable);
+
+    /// The team of `player`: they and their teammates, those who have left included.
+    #[inline]
+    fn team(self, player: Seat) -> PlayerSet {
+        self.teams().of[player.index()]
+    }
+
+    /// The players still in the game ([`crate::State::players`]).
+    #[inline]
+    fn players(self) -> PlayerSet {
+        self.seated().without_all(self.left())
+    }
 
     /// Everyone dealt into the game, those who have left included.
     fn seated(self) -> PlayerSet;
@@ -71,10 +91,7 @@ pub trait Seating: Item + Copy + Default {
     /// ([`crate::State::next_player`]), or `None` if nobody is.
     #[inline]
     fn next(self, player: Seat) -> Option<Seat> {
-        let mut players = self.seated();
-        for gone in self.left().in_seat_order() {
-            players.remove(gone);
-        }
+        let players = self.players();
         if self.reversed() {
             players.before(player)
         } else {
@@ -90,12 +107,130 @@ pub trait Seating: Item + Copy + Default {
     }
 }
 
+/// Who is on whose team and what teams share, from the format's [`Teams`]. A state can't reach its
+/// format, so its seating keeps this. In a game without teams each player is a team of one and
+/// every option is off ([`TeamTable::ALONE`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TeamTable {
+    /// The whole team of each seat, with the seat itself.
+    of: [PlayerSet; Seat::MAX],
+    /// The players whose loss is their team's.
+    leaders: PlayerSet,
+    /// The options below, a bit for each.
+    flags: u8,
+}
+
+impl TeamTable {
+    const SHARED_TURNS: u8 = 1;
+    const SHARED_TOTALS: u8 = 1 << 1;
+    const NEIGHBORS_SEE_HANDS: u8 = 1 << 2;
+    const TEAM_SEES_HANDS: u8 = 1 << 3;
+    const OPEN_HANDS: u8 = Self::NEIGHBORS_SEE_HANDS | Self::TEAM_SEES_HANDS;
+
+    /// The teams of a game without teams.
+    pub(crate) const ALONE: TeamTable = {
+        let mut of = [PlayerSet::NOBODY; Seat::MAX];
+        let mut seat = 0;
+        while seat < Seat::MAX {
+            of[seat] = PlayerSet::from_bits(1 << seat);
+            seat += 1;
+        }
+        TeamTable {
+            of,
+            leaders: PlayerSet::NOBODY,
+            flags: 0,
+        }
+    };
+
+    /// The teams of the first `seats` seats.
+    fn dealt(seats: u8, teams: &Teams) -> TeamTable {
+        let Teams::Of(rules) = teams else {
+            return TeamTable::ALONE;
+        };
+        let TeamRules {
+            of_seat,
+            shared_turns,
+            shared_totals,
+            leaders,
+            hands,
+            // The turn reads this one from the format ([`crate::format::Format::first_draw`]).
+            first_team_skips_draw: _,
+            // The game's table reads this one from the format.
+            deploy_creatures: _,
+        } = *rules;
+        let everyone = PlayerSet::seats(usize::from(seats));
+        let mut table = TeamTable {
+            leaders: everyone.filter(|player| leaders[player.index()]),
+            ..TeamTable::ALONE
+        };
+        for player in everyone.in_seat_order() {
+            table.of[player.index()] =
+                everyone.filter(|other| of_seat[other.index()] == of_seat[player.index()]);
+        }
+        if shared_turns {
+            table.flags |= Self::SHARED_TURNS;
+        }
+        if shared_totals {
+            table.flags |= Self::SHARED_TOTALS;
+        }
+        table.flags |= match hands {
+            TeamHands::Hidden => 0,
+            TeamHands::Neighbors => Self::NEIGHBORS_SEE_HANDS,
+            TeamHands::All => Self::TEAM_SEES_HANDS,
+        };
+        table
+    }
+
+    #[inline]
+    pub(crate) fn leaders(self) -> PlayerSet {
+        self.leaders
+    }
+
+    #[inline]
+    pub(crate) fn shares_turns(self) -> bool {
+        self.flags & Self::SHARED_TURNS != 0
+    }
+
+    #[inline]
+    pub(crate) fn shares_totals(self) -> bool {
+        self.flags & Self::SHARED_TOTALS != 0
+    }
+
+    /// Whether some teammate sees a player's hand.
+    #[inline]
+    pub(crate) fn opens_hands(self) -> bool {
+        self.flags & Self::OPEN_HANDS != 0
+    }
+
+    /// Whether only the teammates next to a player see their hand.
+    #[inline]
+    pub(crate) fn opens_hands_to_neighbors(self) -> bool {
+        self.flags & Self::NEIGHBORS_SEE_HANDS != 0
+    }
+}
+
 /// [`crate::Small`]'s seating: two players, both always in the game. A game of two ends the
 /// moment either player leaves it, so nobody is ever recorded as having left.
 impl Seating for () {
     #[inline]
-    fn dealt(seats: u8) {
+    fn dealt(seats: u8, teams: &Teams) {
         debug_assert_eq!(seats, 2, "Small seats two players");
+        debug_assert_eq!(*teams, Teams::None, "a game between teams needs Large");
+    }
+
+    #[inline]
+    fn teams(self) -> TeamTable {
+        TeamTable::ALONE
+    }
+
+    #[inline]
+    fn set_teams(&mut self, teams: TeamTable) {
+        debug_assert_eq!(teams, TeamTable::ALONE, "a game between teams needs Large");
+    }
+
+    #[inline]
+    fn team(self, player: Seat) -> PlayerSet {
+        PlayerSet::only(player)
     }
 
     #[inline]
@@ -168,7 +303,7 @@ impl Seating for () {
 }
 
 /// [`crate::Large`]'s seating: the players dealt in, those of them who have left, how
-/// many players began the current game, and which way its turn order runs.
+/// many players began the current game, which way its turn order runs, and their teams.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LargeSeating {
     seated: PlayerSet,
@@ -179,20 +314,29 @@ pub struct LargeSeating {
     starting_decks: Option<[u16; Seat::MAX]>,
     /// [`Seating::reversed`].
     reversed: bool,
+    /// [`Seating::teams`].
+    teams: TeamTable,
 }
 
 /// Two players, as [`crate::Small`] seats them: the seating of a game widened from it.
 impl Default for LargeSeating {
     fn default() -> Self {
-        LargeSeating::dealt(2)
+        LargeSeating::dealt(2, &Teams::None)
     }
 }
 
 /// Nothing for the seating of a game of two in which nobody has left, so such a game hashes
 /// as it did before games kept their seating.
+///
+/// The teams are left out of every hash: the format sets them for the whole game, so two states of
+/// one game never differ in them.
 impl Hash for LargeSeating {
     fn hash<H: Hasher>(&self, h: &mut H) {
-        if *self != LargeSeating::default() {
+        let without_teams = LargeSeating {
+            teams: TeamTable::ALONE,
+            ..*self
+        };
+        if without_teams != LargeSeating::default() {
             self.seated.hash(h);
             self.left.hash(h);
             if !self.lost.is_empty() {
@@ -212,7 +356,7 @@ impl Hash for LargeSeating {
 }
 
 impl Seating for LargeSeating {
-    fn dealt(seats: u8) -> Self {
+    fn dealt(seats: u8, teams: &Teams) -> Self {
         assert!(
             (1..=Seat::MAX).contains(&usize::from(seats)),
             "a game seats 1 to {} players",
@@ -225,7 +369,18 @@ impl Seating for LargeSeating {
             began_with: seats,
             starting_decks: None,
             reversed: false,
+            teams: TeamTable::dealt(seats, teams),
         }
+    }
+
+    #[inline]
+    fn teams(self) -> TeamTable {
+        self.teams
+    }
+
+    #[inline]
+    fn set_teams(&mut self, teams: TeamTable) {
+        self.teams = teams;
     }
 
     #[inline]
@@ -259,11 +414,7 @@ impl Seating for LargeSeating {
     }
 
     fn for_new_game(self) -> Self {
-        let mut players = self.seated;
-        for gone in self.left.in_seat_order() {
-            players.remove(gone);
-        }
-        let began_with = u8::try_from(players.count()).expect("a player count fits in u8");
+        let began_with = u8::try_from(self.players().count()).expect("a player count fits in u8");
         LargeSeating {
             seated: self.seated,
             left: self.left,
@@ -272,6 +423,7 @@ impl Seating for LargeSeating {
             starting_decks: None,
             // A new game has the default turn order (see CR 103.1).
             reversed: false,
+            teams: self.teams,
         }
     }
 

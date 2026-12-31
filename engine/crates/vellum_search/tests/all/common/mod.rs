@@ -12,7 +12,9 @@ use vellum_engine::{
     Decision, Format, GameTable, Layout, Observation, Outcome, Profile, Replay, Scratch, Seat,
     State, Step, apply, next, observe,
 };
-use vellum_kernel::format::{DeckRoles, FormatRules, Mulligan, SeatRange, ZoneRule};
+use vellum_kernel::format::{
+    DeckRoles, FormatRules, Mulligan, SeatRange, StartingLife, StartingPlayer, Teams, ZoneRule,
+};
 use vellum_search::{
     Agent, AgentDecision, Budget, DEEP_SEARCHER, DEEP_SEER_UNANCHORED, GameAgent, GreedyAgent,
     RandomAgent, deep_family,
@@ -26,22 +28,28 @@ pub(crate) const SHARED_ZONES_FORMAT: Format = Format::new(FormatRules {
     zones: ZoneRule::SharedLibraryAndGraveyard,
     mulligan: Mulligan::LondonWithFreeRedraw,
     seats: SeatRange { min: 2, max: 2 },
-    starting_life: 20,
+    starting_life: StartingLife::Each(20),
     decks: DeckRoles::SharedLibrary,
     minimum_deck: None,
     maximum_sideboard: 0,
     commander_damage: None,
+    poison: 10,
+    starts: StartingPlayer::PlayOrDraw,
+    teams: Teams::None,
 });
 
 pub(crate) const COMMANDER_FORMAT: Format = Format::new(FormatRules {
     zones: ZoneRule::PerPlayer,
     mulligan: Mulligan::London,
     seats: SeatRange { min: 2, max: 6 },
-    starting_life: 40,
+    starting_life: StartingLife::Each(40),
     decks: DeckRoles::CommanderLibraryAndCompanion,
     minimum_deck: None,
     maximum_sideboard: 1,
     commander_damage: Some(21),
+    poison: 10,
+    starts: StartingPlayer::PlayOrDraw,
+    teams: Teams::None,
 });
 
 /// A game between two fuzz decks drawn from `seed`, under the exact profile on even seeds and

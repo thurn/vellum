@@ -103,6 +103,8 @@ vellum_test_files = { path = "../vellum_test_files" }
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }
 # Tests read every card's scenarios and check them for surviving mutants.
 vellum_cards = { path = ".", features = ["scenarios"] }
+# The team formats, whose players begin at different life totals.
+vellum_module_testing = { path = "../vellum_module_testing" }
 # The exhaustive search that tests/exhaust.rs runs from every scenario's end position.
 vellum_exhaust = { path = "../vellum_exhaust" }
 

@@ -3,8 +3,6 @@
 //!
 //! Implements: CR 117.1, CR 117.3, CR 117.4, CR 117.5
 
-use vellum_kernel::format::StartingPlayer;
-
 use crate::casting::land::play_land;
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt, Outcome, StallReason, Step};
 use crate::fixed::Full;
@@ -755,9 +753,10 @@ fn perform_unpaused<L: Layout>(
         | DecisionKind::ChooseObject
         | DecisionKind::ChooseUpTo => unreachable!("answered through the pending state"),
         DecisionKind::PlayOrDraw => {
-            let starting = match t.format().starting_player() {
-                StartingPlayer::PlayOrDraw if option() == Opt::Play => d.player,
-                StartingPlayer::PlayOrDraw => s.next_player(d.player),
+            let starting = if option() == Opt::Play {
+                d.player
+            } else {
+                s.next_player(d.player)
             };
             start::set_starting_player(s, t, sink, starting)
         }

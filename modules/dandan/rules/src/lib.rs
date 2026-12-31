@@ -1,7 +1,8 @@
 //! Dandân uses one library and one graveyard for both players.
 
 use vellum_module::{
-    Deck, DeckList, DeckRole, DeckRoles, Format, FormatRules, Mode, Mulligan, SeatRange, ZoneRule,
+    Deck, DeckList, DeckRole, DeckRoles, Format, FormatRules, Mode, Mulligan, SeatRange,
+    StartingLife, StartingPlayer, Teams, ZoneRule,
 };
 
 // The Secret Lair Dandân decklist, published by Wizards of the Coast on March 15, 2026.
@@ -38,11 +39,14 @@ pub const MODES: &[Mode] = &[Mode::new(
         zones: ZoneRule::SharedLibraryAndGraveyard,
         mulligan: Mulligan::LondonWithFreeRedraw,
         seats: SeatRange { min: 2, max: 2 },
-        starting_life: 20,
+        starting_life: StartingLife::Each(20),
         decks: DeckRoles::SharedLibrary,
         minimum_deck: None,
         maximum_sideboard: 0,
         commander_damage: None,
+        poison: 10,
+        starts: StartingPlayer::PlayOrDraw,
+        teams: Teams::None,
     }),
     &[Deck {
         key: "forgetful-fish",

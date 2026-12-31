@@ -33,7 +33,7 @@ fn assert_position<L: Layout>(format: Format) {
     assert_eq!(state.players().count(), 2);
     assert_eq!(
         state.player(Seat::P0).life(),
-        L::Life::from(format.starting_life())
+        L::Life::from(format.starting_life(Seat::P0))
     );
 }
 

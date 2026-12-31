@@ -10,6 +10,7 @@ use std::fmt;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 
 use crate::decision::{Candidates, OPTIONS, Opt};
+use crate::format::Teams;
 use crate::ids::{CardId, Seat, SlotId, SlotPlace};
 use crate::last_known::{ChangedNames as _, DepartedSpell, OtherNames as _};
 use crate::layout::{Item, Layout, Number, Queue, Table, UnsignedNumber as _};
@@ -46,6 +47,9 @@ pub enum Misfit {
     /// The game seats more players than the layout has room for ([`SlotId::PLAYERS`]): a
     /// game of more than two is dealt in [`crate::Large`].
     TooManySeats { seats: usize, room: usize },
+    /// A game between teams requires Large, which records them ([`crate::State::team`]), however
+    /// few players it seats.
+    Teams,
     /// The game's table holds more distinct cards, tokens and emblems than the layout's game
     /// index numbers ([`CardId::COUNT`] of its [`Layout::Card`]).
     TooManyCards { cards: usize, indices: usize },
@@ -144,6 +148,7 @@ impl fmt::Display for Misfit {
                 f,
                 "the game seats {seats} players, more than the {room} this layout seats"
             ),
+            Misfit::Teams => write!(f, "a game between teams needs the layout that records them"),
             Misfit::TooManyCards { cards, indices } => write!(
                 f,
                 "the game has {cards} distinct cards, more than the {indices} this layout numbers"
@@ -253,6 +258,9 @@ impl GameTable {
                 seats,
                 room: M::Slot::PLAYERS,
             });
+        }
+        if M::Slot::PLAYERS == 2 && self.format().teams() != Teams::None {
+            return Err(Misfit::Teams);
         }
         if self.len() <= M::Card::COUNT {
             Ok(())

@@ -10,6 +10,8 @@ use crate::decision::Outcome;
 use crate::ids::Seat;
 use crate::player_set::PlayerSet;
 
+mod teams;
+
 /// The variable rules of a mode. A game keeps the checked value on its table.
 /// Rules shared by all modes stay constants in the accessors on [`Format`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -17,7 +19,7 @@ pub struct FormatRules {
     pub zones: ZoneRule,
     pub mulligan: Mulligan,
     pub seats: SeatRange,
-    pub starting_life: i16,
+    pub starting_life: StartingLife,
     pub decks: DeckRoles,
     /// The minimum for a variable-size deck. An exact size is checked by the mode.
     pub minimum_deck: Option<u16>,
@@ -25,6 +27,19 @@ pub struct FormatRules {
     pub maximum_sideboard: u8,
     /// The damage from a single commander that causes a loss.
     pub commander_damage: Option<u8>,
+    /// The number of poison counters that causes a loss.
+    pub poison: u8,
+    pub starts: StartingPlayer,
+    pub teams: Teams,
+}
+
+/// The life total each player begins the game with ([`Format::starting_life`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum StartingLife {
+    /// The same for every player.
+    Each(i16),
+    /// One for each seat. Entries past the last seat are ignored.
+    BySeat([i16; Seat::MAX]),
 }
 
 /// The orders in which the table can assign game indices to the lists.
@@ -94,15 +109,58 @@ impl SeatRange {
 }
 
 /// How seats are grouped into sides.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Teams {
+    /// Everyone plays alone: each player is a team of one.
     None,
+    Of(TeamRules),
 }
 
-/// What the winner of the starting-player draw chooses.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// Which seats are teammates, and what a team shares. Each option is independent of the others,
+/// so a mode may combine them freely within what [`Format::new`] accepts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is an option of its own that a mode turns on"
+)]
+pub struct TeamRules {
+    /// The team of each seat, numbered from 0. Entries past the last seat are ignored.
+    pub of_seat: [u8; Seat::MAX],
+    /// Teams take turns, have priority, attack and block together (see CR 805).
+    pub shared_turns: bool,
+    /// Teammates share one life total and their poison counters, and win and lose together
+    /// (see CR 810.8, see CR 810.9, and see CR 810.10).
+    pub shared_totals: bool,
+    /// The seats whose loss is their team's loss, such as an emperor's (see CR 104.3i). Entries
+    /// past the last seat are ignored.
+    pub leaders: [bool; Seat::MAX],
+    /// Which teammates may look at a player's hand.
+    pub hands: TeamHands,
+    /// The team that plays first skips its first draw step (see CR 103.8b).
+    pub first_team_skips_draw: bool,
+    /// Each creature can be handed to a teammate (see CR 804).
+    pub deploy_creatures: bool,
+}
+
+/// Which teammates may look at a player's hand ([`crate::State::sees_hand_of`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum TeamHands {
+    Hidden,
+    /// Those who sit next to the player (see CR 811.5).
+    Neighbors,
+    /// Every teammate (see CR 808.5, and see CR 810.5).
+    All,
+}
+
+/// How the player who takes the first turn is found.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum StartingPlayer {
+    /// A random player chooses to play first or to draw first (see CR 103.1).
     PlayOrDraw,
+    /// The middle player of a random team (see CR 808.4, and see CR 809.4).
+    MiddleOfRandomTeam,
+    /// Always this seat, or its team (see CR 103.1b).
+    Seat(Seat),
 }
 
 /// How players replace their opening hands.
@@ -118,7 +176,8 @@ pub enum Mulligan {
 /// Who skips the draw on their first turn ([`Format::first_draw`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FirstDraw {
-    /// The starting player skips the draw step of their first turn, as in a game of two.
+    /// The starting player skips the draw step of their first turn, as in a game of two, or the
+    /// starting team its own.
     SkippedByStartingPlayer,
     /// Nobody skips it, as in a multiplayer game.
     NobodySkips,
@@ -175,7 +234,10 @@ impl Format {
             min >= 2 && min <= max && max as usize <= Seat::MAX,
             "invalid seat range"
         );
-        assert!(rules.starting_life > 0, "starting life must be positive");
+        teams::check_starting_life(&rules);
+        teams::check_starting_player(&rules);
+        teams::check(&rules);
+        assert!(rules.poison > 0, "the poison limit must be positive");
         assert!(
             !matches!(rules.minimum_deck, Some(0)),
             "a deck minimum must be positive"
@@ -228,11 +290,14 @@ impl Format {
                 min: 2,
                 max: Seat::P5.get() + 1,
             },
-            starting_life: 20,
+            starting_life: StartingLife::Each(20),
             decks: DeckRoles::LibraryAndSideboard,
             minimum_deck: Some(60),
             maximum_sideboard: 15,
             commander_damage: None,
+            poison: 10,
+            starts: StartingPlayer::PlayOrDraw,
+            teams: Teams::None,
         })
     }
 
@@ -244,11 +309,14 @@ impl Format {
             zones: ZoneRule::SharedLibraryAndGraveyard,
             mulligan: Mulligan::LondonWithFreeRedraw,
             seats: SeatRange { min: 2, max: 2 },
-            starting_life: 20,
+            starting_life: StartingLife::Each(20),
             decks: DeckRoles::SharedLibrary,
             minimum_deck: None,
             maximum_sideboard: 0,
             commander_damage: None,
+            poison: 10,
+            starts: StartingPlayer::PlayOrDraw,
+            teams: Teams::None,
         })
     }
 
@@ -275,11 +343,14 @@ impl Format {
                 min: 2,
                 max: Seat::P5.get() + 1,
             },
-            starting_life: 40,
+            starting_life: StartingLife::Each(40),
             decks: DeckRoles::CommanderLibraryAndCompanion,
             minimum_deck: None,
             maximum_sideboard: 1,
             commander_damage: Some(21),
+            poison: 10,
+            starts: StartingPlayer::PlayOrDraw,
+            teams: Teams::None,
         })
     }
 
@@ -326,19 +397,26 @@ impl Format {
     }
 
     pub const fn teams(self) -> Teams {
-        Teams::None
+        self.0.teams
     }
 
-    /// See [CR 103.4]: "Each player begins the game with a starting life total of 20."
+    /// The life total `player` begins the game with. See [CR 103.4]: "Each player begins the game
+    /// with a starting life total of 20. Some variant games have different starting life totals."
+    /// One may differ by seat (see [CR 904.5]): "The archenemy's starting life total is 40.
+    /// Each other player's starting life total is 20."
     ///
     /// A Commander game starts at 40 (see [CR 903.7]): "each player sets their life total to
     /// 40 and draws a hand of seven cards."
     ///
     /// [CR 103.4]: https://yawgatog.com/resources/magic-rules/#R1034
     /// [CR 903.7]: https://yawgatog.com/resources/magic-rules/#R9037
+    /// [CR 904.5]: https://yawgatog.com/resources/magic-rules/#R9045
     #[inline]
-    pub const fn starting_life(self) -> i16 {
-        self.0.starting_life
+    pub const fn starting_life(self, player: Seat) -> i16 {
+        match self.0.starting_life {
+            StartingLife::Each(life) => life,
+            StartingLife::BySeat(lives) => lives[player.index()],
+        }
     }
 
     /// See [CR 103.5]: "Each player draws a number of cards equal to their starting hand
@@ -372,7 +450,7 @@ impl Format {
     /// [CR 103.1]: https://yawgatog.com/resources/magic-rules/#R1031
     #[inline]
     pub const fn starting_player(self) -> StartingPlayer {
-        StartingPlayer::PlayOrDraw
+        self.0.starts
     }
 
     /// See [CR 103.5]: "To take a mulligan, a player shuffles the cards in their hand back
@@ -388,19 +466,27 @@ impl Format {
         self.0.mulligan
     }
 
-    /// Who skips their first draw in a game dealt to `seats` seats, the same in every format.
-    /// See [CR 103.8a]: "In a two-player game, the player who plays first skips the draw step
+    /// Who skips their first draw in a game dealt to `seats` seats. See [CR 103.8a]: "In a two-player game, the player who plays first skips the draw step
     /// (see rule 504, “Draw Step”) of their first turn." See [CR 103.8c]: "In all other
     /// multiplayer games, no player skips the draw step of their first turn."
     ///
+    /// A format between teams may have the starting team skip it (see [CR 103.8b]): "the team who
+    /// plays first skips the draw step of their first turn."
+    ///
     /// [CR 103.8a]: https://yawgatog.com/resources/magic-rules/#R1038a
+    /// [CR 103.8b]: https://yawgatog.com/resources/magic-rules/#R1038b
     /// [CR 103.8c]: https://yawgatog.com/resources/magic-rules/#R1038c
     #[inline]
     pub const fn first_draw(self, seats: u8) -> FirstDraw {
-        if seats > 2 {
-            FirstDraw::NobodySkips
-        } else {
-            FirstDraw::SkippedByStartingPlayer
+        if seats <= 2 {
+            return FirstDraw::SkippedByStartingPlayer;
+        }
+        match self.0.teams {
+            Teams::Of(TeamRules {
+                first_team_skips_draw: true,
+                ..
+            }) => FirstDraw::SkippedByStartingPlayer,
+            Teams::Of(_) | Teams::None => FirstDraw::NobodySkips,
         }
     }
 
@@ -477,20 +563,22 @@ impl Format {
     /// See [CR 704.5b]: "If a player attempted to draw a card from a library with no cards
     /// in it since the last time state-based actions were checked, that player loses the game."
     /// See [CR 704.5c]: "If a player has ten or more poison counters, that player loses the
-    /// game."
+    /// game." A format sets another number of poison counters (see [CR 704.6b]): "if a team has
+    /// fifteen or more poison counters, that team loses the game."
     /// In a Commander game, see [CR 704.6c]: "a player who’s been dealt 21 or more combat
     /// damage by the same commander over the course of the game loses the game."
     ///
     /// [CR 704.5a]: https://yawgatog.com/resources/magic-rules/#R7045a
     /// [CR 704.5b]: https://yawgatog.com/resources/magic-rules/#R7045b
     /// [CR 704.5c]: https://yawgatog.com/resources/magic-rules/#R7045c
+    /// [CR 704.6b]: https://yawgatog.com/resources/magic-rules/#R7046b
     /// [CR 704.6c]: https://yawgatog.com/resources/magic-rules/#R7046c
     #[inline]
     pub const fn losses(self) -> Losses {
         Losses {
             life: 0,
             empty_library: true,
-            poison: 10,
+            poison: self.0.poison,
             commander_damage: self.0.commander_damage,
         }
     }
@@ -498,8 +586,7 @@ impl Format {
     /// The result after a loss if at most one side is left, `remaining` being the players
     /// still in the game who do not lose now (`State::players`, which leaves out those who
     /// left earlier): none while more than one side is, and the game goes on without the
-    /// losers. Without teams, each seat is
-    /// its own side (see [CR 104.2a]: "A player still in the game wins the game if that
+    /// losers. Each seat is its own side, in a format between teams too (see [CR 104.2a]: "A player still in the game wins the game if that
     /// player's opponents have all left the game."). No remaining side means a draw
     /// (see [CR 104.4a]: "If all the players remaining in a game lose simultaneously, the
     /// game is a draw.").
@@ -510,7 +597,7 @@ impl Format {
     pub fn outcome_after_loss(self, remaining: PlayerSet) -> Option<Outcome> {
         debug_assert!(remaining.count() < u32::from(self.seats().max));
         match self.teams() {
-            Teams::None => {
+            Teams::None | Teams::Of(_) => {
                 if remaining.count() > 1 {
                     return None;
                 }

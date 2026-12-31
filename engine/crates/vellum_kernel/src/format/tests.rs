@@ -18,7 +18,7 @@ fn each_getter_answers_for_every_format() {
         assert_eq!(format.turn(), &TurnStep::ALL);
     }
     for format in [Format::CONSTRUCTED, SHARED_ZONES_FORMAT] {
-        assert_eq!(format.starting_life(), 20);
+        assert_eq!(format.starting_life(Seat::P0), 20);
         assert_eq!(
             format.losses(),
             Losses {
@@ -64,7 +64,7 @@ fn each_getter_answers_for_every_format() {
     assert_eq!(commander.zones(), ZoneRule::PerPlayer);
     assert_eq!(commander.simultaneous_draws(), SimultaneousDraws::Together);
     assert_eq!(commander.mulligan(), Mulligan::London);
-    assert_eq!(commander.starting_life(), 40);
+    assert_eq!(commander.starting_life(Seat::P0), 40);
     assert_eq!(
         commander.decks(),
         &[DeckRole::Commander, DeckRole::Library, DeckRole::Companion]
@@ -88,7 +88,7 @@ fn a_mode_combines_choices_in_a_constant() {
     const CUSTOM: Format = Format::new(FormatRules {
         seats: SeatRange { min: 3, max: 4 },
         mulligan: Mulligan::LondonWithFreeRedraw,
-        starting_life: 25,
+        starting_life: StartingLife::Each(25),
         minimum_deck: Some(40),
         maximum_sideboard: 5,
         ..Format::CONSTRUCTED.rules()
@@ -102,7 +102,7 @@ fn a_mode_combines_choices_in_a_constant() {
     assert_eq!(CUSTOM.zones(), ZoneRule::PerPlayer);
     assert_eq!(CUSTOM.simultaneous_draws(), SimultaneousDraws::Together);
     assert_eq!(CUSTOM.mulligan(), Mulligan::LondonWithFreeRedraw);
-    assert_eq!(CUSTOM.starting_life(), 25);
+    assert_eq!(CUSTOM.starting_life(Seat::P0), 25);
     assert_eq!(CUSTOM.minimum_deck(), Some(40));
     assert_eq!(CUSTOM.maximum_sideboard(), 5);
     assert_eq!(CUSTOM.seats(), SeatRange { min: 3, max: 4 });
@@ -135,7 +135,7 @@ fn invalid_format_choices_are_refused() {
             ..shared
         },
         FormatRules {
-            starting_life: 0,
+            starting_life: StartingLife::Each(0),
             ..regular
         },
         FormatRules {
@@ -186,6 +186,140 @@ fn invalid_format_choices_are_refused() {
         assert!(
             std::panic::catch_unwind(|| Format::new(rules)).is_err(),
             "accepted {rules:?}"
+        );
+    }
+}
+
+/// Two teams of two with every option off, in a game of exactly four.
+const PAIRS: TeamRules = TeamRules {
+    of_seat: [0, 0, 1, 1, 0, 0],
+    shared_turns: false,
+    shared_totals: false,
+    leaders: [false; Seat::MAX],
+    hands: TeamHands::Hidden,
+    first_team_skips_draw: false,
+    deploy_creatures: false,
+};
+
+/// Constructed's rules for `min` to `max` seats in `teams`.
+const fn between(teams: TeamRules, min: u8, max: u8) -> FormatRules {
+    FormatRules {
+        seats: SeatRange { min, max },
+        teams: Teams::Of(teams),
+        ..Format::CONSTRUCTED.rules()
+    }
+}
+
+#[test]
+fn a_format_between_teams_sets_its_options() {
+    const TEAMS: TeamRules = TeamRules {
+        shared_turns: true,
+        shared_totals: true,
+        first_team_skips_draw: true,
+        ..PAIRS
+    };
+    const FORMAT: Format = Format::new(FormatRules {
+        starting_life: StartingLife::BySeat([30, 30, 25, 25, 0, 0]),
+        starts: StartingPlayer::Seat(Seat::P2),
+        poison: 15,
+        ..between(TEAMS, 4, 4)
+    });
+    assert_eq!(FORMAT.teams(), Teams::Of(TEAMS));
+    assert_eq!(FORMAT.starting_player(), StartingPlayer::Seat(Seat::P2));
+    assert_eq!(FORMAT.losses().poison, 15);
+    assert_eq!(FORMAT.first_draw(4), FirstDraw::SkippedByStartingPlayer);
+    assert_eq!(
+        Format::new(between(PAIRS, 4, 4)).first_draw(4),
+        FirstDraw::NobodySkips
+    );
+    assert_eq!(
+        [Seat::P0, Seat::P1, Seat::P2, Seat::P3].map(|seat| FORMAT.starting_life(seat)),
+        [30, 30, 25, 25]
+    );
+    // Teams that sit apart are refused only where they act together.
+    let apart = TeamRules {
+        of_seat: [0, 1, 0, 1, 0, 1],
+        ..PAIRS
+    };
+    let _ = Format::new(between(apart, 2, 6));
+}
+
+/// `new` refuses each with the message, which a constant's evaluation reports as a compile error.
+#[test]
+fn invalid_teams_are_refused() {
+    let free = Format::CONSTRUCTED.rules();
+    let teams = |of_seat| TeamRules { of_seat, ..PAIRS };
+    let leaders = |leaders| TeamRules { leaders, ..PAIRS };
+    let shared_turns = |of_seat| TeamRules {
+        shared_turns: true,
+        ..teams(of_seat)
+    };
+    let adjacent = "the members of each team must sit in adjacent seats";
+    let gap = "teams are numbered from 0 without a gap";
+    let two = "a game between teams has at least two";
+    let life = "starting life must be positive";
+    for (rules, message) in [
+        (between(teams([0; 6]), 4, 4), two),
+        // Two seats of the same team, though a third seat would have opponents.
+        (between(PAIRS, 2, 4), two),
+        (between(teams([1, 1, 2, 2, 0, 0]), 4, 4), gap),
+        (between(teams([0, 0, 1, 3, 0, 0]), 4, 4), gap),
+        (between(teams([0, 0, 1, 9, 0, 0]), 4, 4), gap),
+        (between(shared_turns([0, 1, 0, 1, 0, 0]), 4, 4), adjacent),
+        (between(shared_turns([0, 1, 1, 0, 0, 0]), 4, 4), adjacent),
+        (
+            FormatRules {
+                starts: StartingPlayer::MiddleOfRandomTeam,
+                ..between(teams([0, 1, 0, 1, 0, 0]), 4, 4)
+            },
+            adjacent,
+        ),
+        (
+            FormatRules {
+                starting_life: StartingLife::BySeat([30, 30, 30, 20, 30, 30]),
+                ..between(
+                    TeamRules {
+                        shared_totals: true,
+                        ..PAIRS
+                    },
+                    4,
+                    4,
+                )
+            },
+            "a team that shares its life total has one starting life total",
+        ),
+        (
+            between(leaders([true, true, false, false, false, false]), 4, 4),
+            "a team has at most one leader",
+        ),
+        (
+            between(leaders([false, false, false, true, false, false]), 3, 4),
+            "a leader must always be dealt in",
+        ),
+        (
+            FormatRules {
+                starts: StartingPlayer::Seat(Seat::P2),
+                ..free
+            },
+            "a fixed starting seat must always be dealt in",
+        ),
+        (
+            FormatRules {
+                starting_life: StartingLife::BySeat([20, 20, 20, 20, 20, 0]),
+                ..free
+            },
+            life,
+        ),
+        (
+            FormatRules { poison: 0, ..free },
+            "the poison limit must be positive",
+        ),
+    ] {
+        let refused = std::panic::catch_unwind(|| Format::new(rules)).expect_err("accepted");
+        assert_eq!(
+            refused.downcast_ref::<&str>(),
+            Some(&message),
+            "for {rules:?}"
         );
     }
 }

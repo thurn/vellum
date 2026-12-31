@@ -436,8 +436,8 @@ fn read_amount<L: Layout>(
             (s.player(results.you()).life().to_i64()).saturating_mul(i64::from(times))
         }
         // See CR 103.4: "Each player begins the game with a starting life total of 20.", or of
-        // 40 in a Commander game.
-        Some(Counted::StartingLife) => results.starting_life(),
+        // what the format says instead.
+        Some(Counted::StartingLife) => results.starting_life(results.you()),
         Some(Counted::Plus(more, amount)) => {
             i64::from(more).saturating_add(read_amount_cold(s, at, amount, results))
         }
@@ -446,7 +446,7 @@ fn read_amount<L: Layout>(
             .min()
             .unwrap_or(0),
         Some(Counted::AtLife(threshold)) => {
-            wide(threshold.count(s, results.you(), results.starting_life()))
+            wide(threshold.count(s, results.you(), &|player| results.starting_life(player)))
         }
         Some(Counted::PlayerCounters(kind)) => player_counters(s, results.you(), kind),
         // Of several opponents, one alone must have that many.

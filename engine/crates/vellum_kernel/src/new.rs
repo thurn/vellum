@@ -9,7 +9,7 @@ use crate::chance;
 use crate::event::{Listens, Replaces};
 use crate::fit::Misfit;
 use crate::fixed::Full;
-use crate::format::{Format, StartingPlayer, ZoneRule};
+use crate::format::{Format, StartingPlayer, Teams, ZoneRule};
 use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, PileCards, Piles, Queue, Seating as _, Table};
 use crate::object::{Derived, Grants, Object};
@@ -28,13 +28,13 @@ use crate::subgame::CompletedTurns;
 use crate::table::GameTable;
 use crate::turn::{Turn, plan::TurnPlan};
 
-/// A player before the game begins ([CR 103.4]): "Each player begins the game with a starting life
+/// `player` before the game begins ([CR 103.4]): "Each player begins the game with a starting life
 /// total of 20."
 ///
 /// [CR 103.4]: https://yawgatog.com/resources/magic-rules/#R1034
-pub(crate) fn new_player<L: Layout>(format: Format) -> Player<L> {
+pub(crate) fn new_player<L: Layout>(format: Format, player: Seat) -> Player<L> {
     Player {
-        life: L::Life::from(format.starting_life()),
+        life: L::Life::from(format.starting_life(player)),
         mana: ManaPool::default(),
         remembered: Default::default(),
         lands_played: 0,
@@ -145,6 +145,7 @@ impl<L: Layout> State<L> {
         let format = t.format();
         let mut s: State<L> = State::empty_in(format, profile);
         s.rng = Rng::new(seed);
+        s.seat(format, t.seats());
         let mut deck: PileCards<L> = Default::default();
         for card in t.deck(Seat::P0) {
             // The deck was just found to fit.
@@ -174,20 +175,24 @@ impl<L: Layout> State<L> {
     }
 
     /// Seats the first `seats` players, each with a new player's entry ([`Layout::Seating`]).
-    /// A game of two needs nothing: [`State::empty_in`] seats two.
+    /// A game of two without teams needs nothing: [`State::empty_in`] seats two.
     fn seat(&mut self, format: Format, seats: u8) {
-        if seats != 2 {
-            self.seating = L::Seating::dealt(seats);
+        let teams = format.teams();
+        if seats != 2 || teams != Teams::None {
+            self.seating = L::Seating::dealt(seats, &teams);
             for player in self.seated().in_seat_order() {
-                self.players[player.index()] = new_player(format);
+                self.players[player.index()] = new_player(format, player);
             }
         }
     }
 
-    /// Opens the game's first question, the coin flip winner's choice to play or draw.
+    /// Opens the game's first question, the coin flip winner's choice to play or draw. Nothing
+    /// yet starts a team's middle player or a fixed seat unasked, so those formats ask it too.
     fn begin(&mut self, format: Format) {
         self.pending = match format.starting_player() {
-            StartingPlayer::PlayOrDraw => Pending::PlayOrDraw {
+            StartingPlayer::PlayOrDraw
+            | StartingPlayer::MiddleOfRandomTeam
+            | StartingPlayer::Seat(_) => Pending::PlayOrDraw {
                 chooser: chance::starting_player_chooser(self),
             },
         };
@@ -225,7 +230,7 @@ impl<L: Layout> State<L> {
         next.seating = self.seating.for_new_game();
         next.keep_first_owners(self);
         for player in self.seated().in_seat_order() {
-            next.players[player.index()] = new_player(table.format());
+            next.players[player.index()] = new_player(table.format(), player);
         }
         let shared = next.shares_zones();
         for player in self.players().in_seat_order() {
@@ -394,7 +399,7 @@ impl<L: Layout> State<L> {
             // seat past them its player.
             players: Table::from_fn(|i| {
                 if i < 2 {
-                    new_player(format)
+                    new_player(format, Seat::ALL[i])
                 } else {
                     Player::unseated()
                 }

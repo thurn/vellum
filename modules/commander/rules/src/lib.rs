@@ -5,7 +5,7 @@ mod legality;
 
 use vellum_module::{
     AssignedDeck, Assignment, CardFacts, DeckRoles, Format, FormatRules, Mode, Msg, Mulligan, Play,
-    SeatRange, SetupInput, ZoneRule,
+    SeatRange, SetupInput, StartingLife, StartingPlayer, Teams, ZoneRule,
 };
 
 pub use legality::validate_with_color;
@@ -20,11 +20,14 @@ pub const MODES: &[Mode] = &[Mode {
             zones: ZoneRule::PerPlayer,
             mulligan: Mulligan::London,
             seats: SeatRange { min: 2, max: 6 },
-            starting_life: 40,
+            starting_life: StartingLife::Each(40),
             decks: DeckRoles::CommanderLibraryAndCompanion,
             minimum_deck: None,
             maximum_sideboard: 1,
             commander_damage: Some(21),
+            poison: 10,
+            starts: StartingPlayer::PlayOrDraw,
+            teams: Teams::None,
         }),
         decks::DECKS,
     )

@@ -176,6 +176,20 @@ impl PlayerSet {
         self
     }
 
+    /// The set without any member of `others`.
+    #[inline]
+    #[must_use]
+    pub const fn without_all(self, others: PlayerSet) -> PlayerSet {
+        PlayerSet(self.0 & !others.0)
+    }
+
+    /// The players in both sets.
+    #[inline]
+    #[must_use]
+    pub const fn intersection(self, other: PlayerSet) -> PlayerSet {
+        PlayerSet(self.0 & other.0)
+    }
+
     #[inline]
     pub fn contains(self, player: Seat) -> bool {
         self.0 & (1 << player.get()) != 0

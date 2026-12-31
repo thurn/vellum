@@ -43,10 +43,15 @@ impl LifeThreshold {
     }
 
     /// How many players of `s` it counts for an ability `you` control, where each player began the
-    /// game with `starting_life`. A player who has left the game is not counted.
+    /// game with the life total `starting_life` gives. A player who has left the game is not counted.
     #[cold]
     #[inline(never)]
-    pub fn count<L: Layout>(self, s: &State<L>, you: Seat, starting_life: i64) -> usize {
+    pub fn count<L: Layout>(
+        self,
+        s: &State<L>,
+        you: Seat,
+        starting_life: &dyn Fn(Seat) -> i64,
+    ) -> usize {
         let among = if self.players == Players::EachPlayer {
             s.players()
         } else {
@@ -55,8 +60,10 @@ impl LifeThreshold {
         (among.in_seat_order())
             .filter(|&player| {
                 let life = s.player(player).life().to_i64();
-                (self.comparison)
-                    .holds_wide(life.saturating_mul(i64::from(self.times)), starting_life)
+                (self.comparison).holds_wide(
+                    life.saturating_mul(i64::from(self.times)),
+                    starting_life(player),
+                )
             })
             .count()
     }

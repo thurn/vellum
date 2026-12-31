@@ -8186,6 +8186,7 @@ dependencies = [
  "vellum_engine",
  "vellum_exhaust",
  "vellum_kernel",
+ "vellum_module_testing",
  "vellum_scenario",
  "vellum_scenario_types",
  "vellum_test_files",
@@ -8546,6 +8547,7 @@ version = "0.1.0"
 dependencies = [
  "vellum_card",
  "vellum_kernel",
+ "vellum_module_testing",
  "vellum_workspace_hack",
 ]
 

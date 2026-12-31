@@ -677,8 +677,8 @@ impl<L: Layout> LayerResults for SoFar<'_, '_, L> {
         })
     }
 
-    fn starting_life(&self) -> i64 {
-        i64::from(self.t.format().starting_life())
+    fn starting_life(&self, player: Seat) -> i64 {
+        i64::from(self.t.format().starting_life(player))
     }
 
     fn graveyard_cards(&self, scope: GraveyardScope, filter: Filter) -> usize {

@@ -37,7 +37,7 @@ fn picks(play: Play, seats: &[SeatChoice<'_>]) -> Vec<String> {
 #[test]
 fn commander_seats_two_through_six_at_forty_life() {
     let format = MODE.format;
-    assert_eq!(format.starting_life(), 40);
+    assert_eq!(format.starting_life(Seat::P0), 40);
     assert_eq!(
         format.decks(),
         &[DeckRole::Commander, DeckRole::Library, DeckRole::Companion]

@@ -10,13 +10,19 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::copiable::additions::Addition;
 use vellum_kernel::event::Sink;
 use vellum_kernel::filter::Evaluate;
-use vellum_kernel::format::{DeckRoles, Format, FormatRules, Mulligan, SeatRange, ZoneRule};
+use vellum_kernel::format::{
+    DeckRoles, Format, FormatRules, Mulligan, SeatRange, StartingLife, StartingPlayer, Teams,
+    ZoneRule,
+};
 use vellum_kernel::mutate::Arrival;
 use vellum_kernel::profile::Profile;
 use vellum_kernel::state::{Derived, StackEntry, StackItem};
 use vellum_kernel::table::CardTable;
 use vellum_kernel::zone::Place;
 use vellum_kernel::{CardIx, Copiable, GameTable, Observation, Seat, Slot, SlotId, State};
+
+#[path = "queries/teams.rs"]
+mod teams;
 
 static SOLDIER: CardDef = CardDef {
     name: "Test Soldier",
@@ -503,11 +509,14 @@ fn a_shared_card_has_no_controller_or_owner_until_claimed() {
         zones: ZoneRule::SharedLibraryAndGraveyard,
         mulligan: Mulligan::LondonWithFreeRedraw,
         seats: SeatRange { min: 2, max: 2 },
-        starting_life: 20,
+        starting_life: StartingLife::Each(20),
         decks: DeckRoles::SharedLibrary,
         minimum_deck: None,
         maximum_sideboard: 0,
         commander_damage: None,
+        poison: 10,
+        starts: StartingPlayer::PlayOrDraw,
+        teams: Teams::None,
     });
     let t = GameTable::new(SHARED_ZONES_FORMAT, &CARDS, [&[(2, "Test Bear")], &[]]).unwrap();
     assert_eq!(t.format().zones(), ZoneRule::SharedLibraryAndGraveyard);
