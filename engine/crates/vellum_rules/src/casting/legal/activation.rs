@@ -616,8 +616,9 @@ fn activation_pays<L: Layout, const TARGETS: bool>(
                     if chosen.measure == Measure::ForMana {
                         return convoke::creatures_pay(s, t, funds, cost, objects, spent, paying);
                     }
+                    let able = objects & !spent;
                     return parts::payable_with_substitutes(
-                        s, t, funds, cost, most, objects, spent, paying,
+                        s, t, funds, cost, most, able, spent, paying,
                     );
                 };
                 parts::after_free_substitutes(s, t, funds, cost, most, objects, spent, paying)

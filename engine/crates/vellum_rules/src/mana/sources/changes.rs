@@ -3,11 +3,16 @@
 //!
 //! Implements: none. Shares the answers of a payment's checks.
 
-use super::super::Taps;
+use super::super::rich::RichActivation;
 use super::super::solver::PlanRef;
+use super::super::{Paying, Taps};
 use super::{CLASS_CONSUMED, CLASS_COSTLY, CLASS_HAND, Sources};
+use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::state::State;
+use crate::table::GameTable;
 
 /// The flags of a class whose sources a payment changes beyond tapping them: it sacrifices
 /// them, exiles them from the hand, or does more as their mana ability says ("This land deals
@@ -47,4 +52,26 @@ impl<L: Layout> ByChanges<L> {
         self.known.push((key, answer));
         Ok(answer)
     }
+}
+
+/// The sources `player` could use for `paying`, with none of `exclude`, that a mana ability takes
+/// more from than a tap: it sacrifices or exiles them, or removes counters from them. Another cost
+/// can't be paid with what it took.
+pub(crate) fn used_up<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let sources = Sources::of(s, t, player, exclude, paying)?;
+    let classes = (sources.classes().iter())
+        .filter(|class| class.is_consumed() || class.is_hand())
+        .map(|class| class.members);
+    let extras = (sources.extras.iter())
+        .filter(|extra| extra.activations.iter().any(RichActivation::uses_up))
+        .map(|extra| extra.members);
+    Ok(classes
+        .chain(extras)
+        .fold(Bitboard::EMPTY, |all, members| all | members))
 }

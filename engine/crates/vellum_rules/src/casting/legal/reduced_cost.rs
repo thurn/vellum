@@ -73,7 +73,8 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
                     costs,
                     cost,
                     paying,
-                    Bitboard::EMPTY,
+                    tapped,
+                    convoke::Rest::holding(kept),
                 ))
                 || convoke::part_of(s, t, now.player, slot, face).is_some_and(|index| {
                     let rest = convoke::Rest::holding(kept);

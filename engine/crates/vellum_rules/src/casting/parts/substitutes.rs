@@ -5,7 +5,9 @@
 use vellum_kernel::Number as _;
 use vellum_kernel::layout::PaymentCost;
 
+use super::super::costs::spent_by_entry;
 use super::super::for_objects::ForObjects;
+use super::super::mana_payment::PermanentCost;
 use super::super::{delve, outlets};
 
 use super::{
@@ -150,7 +152,7 @@ pub(super) fn options<L: Layout>(
         return Ok(out);
     }
     let can_end = if delving {
-        let done = delve::after_delve_pays(s, t, entry, funds.as_ref(), by_symbol, c.free());
+        let done = delve::after_delve_pays(s, t, c, entry, funds.as_ref(), by_symbol);
         if !done && let Some(minimum) = delve_minimum {
             // Each additional card pays one more generic mana (see CR 702.66a).
             // A legal first pick guarantees a way to pay with at most `left` cards.
@@ -159,7 +161,7 @@ pub(super) fn options<L: Layout>(
             while low < high {
                 let mid = low.midpoint(high);
                 let rest = by_symbol.left(delve::after_delving::<L>(by_symbol.cost, mid));
-                if delve::after_delve_pays(s, t, entry, funds.as_ref(), rest, c.free()) {
+                if delve::after_delve_pays(s, t, c, entry, funds.as_ref(), rest) {
                     high = mid;
                 } else {
                     low = mid + 1;
@@ -229,6 +231,12 @@ fn object_options<L: Layout>(
         | super::super::reduced::tapped(s, t)
         | super::escalate::reserved(s, t)
         | kept);
+    // What a mana ability may take from the spell's other parts, which are checked with each answer.
+    let other = if delving || funds.is_none() || activation.is_some() {
+        None
+    } else {
+        other_parts(s, t, c, entry)?
+    };
     let fewer = delve::after_delving::<L>(cost.cost, 1);
     // Cards from a graveyard are chosen from the bottom up (see `choices`): each set is
     // one sequence of answers, and a card leaves only those above it to choose after.
@@ -263,10 +271,10 @@ fn object_options<L: Layout>(
             delve::after_delve_pays(
                 s,
                 t,
+                c,
                 entry,
                 funds,
                 cost.left(delve::after_delving::<L>(fewer, most)),
-                c.free(),
             )
         } else if paying_objects.part == waterbend::PART {
             waterbent_rest_pays(s, t, c, entry, funds, (cost.left(fewer), left - 1, rest))
@@ -290,7 +298,7 @@ fn object_options<L: Layout>(
                 (s, t, c.player, action, chosen.zone, slot),
                 (funds, cost.left(fewer), left - 1, paying),
                 later,
-                kept,
+                (kept, other.as_ref()),
             )?
         } else {
             let most = (left - 1).min(
@@ -307,7 +315,26 @@ fn object_options<L: Layout>(
     Ok(objects)
 }
 
-/// Checks whether tapping `slot` leaves `cost` payable. For a token stack with multiplicity
+/// The other parts of the spell being cast that a mana ability could take from
+/// ([`PermanentCost::contested`]).
+fn other_parts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+) -> Result<Option<PermanentCost<L>>, Full> {
+    let exclude = super::kept::reserved_by(s, t, entry) | spent_by_entry(s, t, entry);
+    PermanentCost::contested(
+        s,
+        t,
+        c,
+        entry,
+        exclude,
+        mana::Paying::of_cast(s, t, entry, c),
+    )
+}
+
+/// Checks whether tapping `slot` leaves `cost` payable, and the `other` parts of the spell. For a token stack with multiplicity
 /// above one, simulates splitting one token off and tapping it so the remaining tokens stay
 /// available for the rest of the cost, matching `object_picks` when the player pays.
 fn keeps_payable_with_funds<L: Layout>(
@@ -321,19 +348,29 @@ fn keeps_payable_with_funds<L: Layout>(
     ),
     (funds, cost, most, paying): (&Funds<L>, ForObjects<L>, u8, mana::Paying<L>),
     later: Bitboard<L::Slot>,
-    kept: Bitboard<L::Slot>,
+    (kept, other): (Bitboard<L::Slot>, Option<&PermanentCost<L>>),
 ) -> Result<bool, Full> {
+    let pays = |s: &State<L>, funds: &Funds<L>, later, exclude| match other {
+        None => Ok(cost.pays_with_substitutes(s, t, funds, most, later, exclude, paying)),
+        Some(other) => {
+            let exclude = exclude | spent_by_entry(s, t, top(s));
+            other.leaves_rest(s, t, funds, exclude, paying, cost, &|s, funds, spared| {
+                let exclude = exclude | spared;
+                cost.pays_with_substitutes(s, t, funds, most, later, exclude, paying)
+            })
+        }
+    };
     if !(s.has_stacks()
         && action == CostAction::Tap
         && zone == Zone::Battlefield
         && s.multiplicity(slot) > 1)
     {
         let rest = Bitboard::single(slot) | kept;
-        return Ok(cost.pays_with_substitutes(s, t, funds, most, later, rest, paying));
+        return pays(s, funds, later & !rest, rest);
     }
     let after = after_tapping_one(s, t, slot)?;
     let after_funds = Funds::of(&after, t, player)?;
-    Ok(cost.pays_with_substitutes(&after, t, &after_funds, most, later, kept, paying))
+    pays(&after, &after_funds, later & !kept, kept)
 }
 
 /// Simulates tapping one token for a mana symbol. The untapped tokens keep the original
@@ -360,14 +397,17 @@ fn substitute_mana_payable<L: Layout>(
     if let Some(activation) = activation {
         return activation.payable(s, t, cost);
     }
-    mana::payable(
-        s,
-        t,
-        entry.controller(),
-        cost,
+    let (kept, paying) = (
         super::kept::reserved_by(s, t, entry),
         mana::Paying::of_cast(s, t, entry, c),
-    )
+    );
+    match other_parts(s, t, c, entry)? {
+        Some(other) => {
+            let exclude = kept | spent_by_entry(s, t, entry);
+            other.payable(s, t, cost, exclude, paying)
+        }
+        None => mana::payable(s, t, entry.controller(), cost, kept, paying),
+    }
 }
 
 /// Whether the caster of the spell `entry` can still pay `cost`, waterbending up to `most` of its
@@ -389,9 +429,10 @@ fn waterbent_rest_pays<L: Layout>(
 }
 
 /// Whether `player` can pay `cost`, paying up to `most` of its generic mana with one of
-/// `objects` each rather than with mana (see CR 701.67a), and with none of `exclude`. An object
+/// `objects` each rather than with mana (see CR 701.67a), and with no mana from `exclude`. An object
 /// that makes no mana pays first. A source with an activation price may be worth more
-/// tapped for the cost directly if the player cannot pay its price.
+/// tapped for the cost directly if the player cannot pay its price. One of `objects` that is in
+/// `exclude` makes no mana, and pays.
 #[allow(clippy::too_many_arguments)]
 pub(in crate::casting) fn payable_with_substitutes<L: Layout>(
     s: &State<L>,
@@ -406,7 +447,7 @@ pub(in crate::casting) fn payable_with_substitutes<L: Layout>(
     let Ok(sources) = funds.sources_for(s, t, paying) else {
         return mana::assumed_payable();
     };
-    let free = objects & !exclude & !sources;
+    let free = objects & (!sources | exclude);
     let reduced = after_free_objects(s, cost, most, free);
     if funds.pays_without_outlets(s, t, reduced, exclude, paying)
         || (t.can(Capability::ManaOutlet)

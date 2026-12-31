@@ -19,6 +19,19 @@ was not found and fixed in the same session. Newest first.
   `cast_shared_types.rs` in `vellum_rules_tests` covers the printed and the
   granted ability.
 
+- **Delve and convoke could not help pay for a spell that also sacrifices or
+  beholds.** With Teval, Arbiter of Virtue ("Spells you cast have delve"), one
+  Forest, three cards in the graveyard and an Elf in hand, Champions of the
+  Perfect was not offered. `PermanentCost::payable_with_objects` tried delve,
+  convoke and improvise only beside a cost that taps permanents. It now tries
+  them beside every other cost, and asks whether that cost can still be paid
+  once the mana is: a creature tapped for convoke can be sacrificed, but a
+  Treasure that sacrificed itself for mana can't. Each question of the payment
+  asks the same (`PermanentCost::leaves_rest`), since an answer could otherwise
+  lead to a cost that nothing pays. Guard: `every_offered_cast_can_be_finished`
+  in `objects_beside_costs.rs`, which compares what is offered on seeded boards
+  with a count and plays random answers to the end.
+
 - **Vazi, Keen Negotiator gave away four Treasure tokens for two.** In a `Large`
   game, where identical tokens share one slot, "the number of Treasure tokens
   you created this turn" counted two new Treasures as four, and three as nine.
@@ -16050,7 +16063,6 @@ was not found and fixed in the same session. Newest first.
   one slot, in `vellum_rules` and `vellum_search`. The lint sees counts, not
   picks, so `a_counter_put_on_a_creature_goes_to_one_token_of_a_stack` in
   `stacked_counts.rs` covers the missing split.
-
 - **An Aura moved in response took "that creature" with it.** Curse Artifact's
   upkeep ability, with Aura Graft moving the Aura in response, asked for the
   artifact it was on as it resolved. It and 13 other Auras triggered on their

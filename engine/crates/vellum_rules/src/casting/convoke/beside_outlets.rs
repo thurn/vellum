@@ -142,7 +142,6 @@ fn pays_after_one<L: Layout>(
         player,
         cost,
         paying,
-        kept,
         exclude,
         able,
         other,
@@ -156,7 +155,6 @@ struct Trying<'a, L: Layout> {
     player: Seat,
     cost: ForObjects<L>,
     paying: mana::Paying<L>,
-    kept: Bitboard<L::Slot>,
     exclude: Bitboard<L::Slot>,
     able: Bitboard<L::Slot>,
     other: &'a PermanentCost<L>,
@@ -177,9 +175,12 @@ impl<L: Layout> Trying<'_, L> {
             let able = objects(after, self.player, super::CONVOKE_PART) & self.able;
             let of = |s: &State<L>, slot| kinds(s, super::CONVOKE_PART, slot);
             let (cost, paying) = (self.cost, self.paying);
-            if cost.pays_with_objects(after, self.t, &funds, self.kept, paying, able, &|slot| {
-                of(after, slot)
-            }) {
+            let pays = |s: &State<L>, funds: &Funds<L>, spared| {
+                let exclude = self.exclude | spared;
+                cost.pays_with_objects(s, self.t, funds, exclude, paying, able, &|slot| of(s, slot))
+            };
+            let (t, exclude) = (self.t, self.exclude);
+            if (self.other).leaves_rest(after, t, &funds, exclude, paying, cost, &pays)? {
                 return Ok(true);
             }
             let able = able & !self.exclude;

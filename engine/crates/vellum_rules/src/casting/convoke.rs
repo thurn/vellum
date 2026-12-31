@@ -37,10 +37,13 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::payable::ANY_COLOR;
 
 use super::for_objects::ForObjects;
+use super::mana_payment::PermanentCost;
 use super::payment_keywords;
 
 mod beside_outlets;
+mod one_tap;
 pub(super) use beside_outlets::{Rest, convokers, paid, possible as possible_beside_outlets};
+use one_tap::OneTap;
 
 /// What convoke has its spell's caster do rather than pay mana ([CR 702.51a]): "For each
 /// colored mana in this spell's total cost, you may tap an untapped creature of that color
@@ -218,12 +221,32 @@ pub(super) fn convoke_pays<L: Layout>(
     rest: Rest<'_, L>,
 ) -> bool {
     let kept = kept | super::reduced::tapped(s, t);
-    pays_alone(s, t, funds, player, index, cost, paying, kept)
-        || beside_outlets::pays(s, t, funds, player, index, cost, paying, kept, rest)
-            .unwrap_or_else(|_| mana::assumed_payable())
+    let held = rest.held;
+    let alone = |s: &State<L>, funds: &Funds<L>, spared| {
+        pays_alone(
+            s,
+            t,
+            funds,
+            player,
+            index,
+            cost,
+            paying,
+            kept,
+            held | spared,
+        )
+    };
+    let pays = match rest.other {
+        None => alone(s, funds, Bitboard::EMPTY),
+        Some(other) => other
+            .leaves_rest(s, t, funds, kept | held, paying, cost, &alone)
+            .unwrap_or_else(|_| mana::assumed_payable()),
+    };
+    pays || beside_outlets::pays(s, t, funds, player, index, cost, paying, kept, rest)
+        .unwrap_or_else(|_| mana::assumed_payable())
 }
 
-/// [`convoke_pays`] without the mana abilities that take objects.
+/// [`convoke_pays`] without the mana abilities that take objects. Those in `held` make no mana, but
+/// may be tapped.
 #[allow(clippy::too_many_arguments)]
 fn pays_alone<L: Layout>(
     s: &State<L>,
@@ -234,8 +257,10 @@ fn pays_alone<L: Layout>(
     cost: ForObjects<L>,
     paying: mana::Paying<L>,
     kept: Bitboard<L::Slot>,
+    held: Bitboard<L::Slot>,
 ) -> bool {
     let objects = objects(s, player, index) & !kept;
+    let kept = kept | held;
     let kinds = |o| kinds(s, index, o);
     if make_no_mana(s, t, funds, kept, paying)
         && !cost.differs()
@@ -303,29 +328,25 @@ pub(super) fn entry_pays<L: Layout>(
     };
     let slot = object.slot;
     let face_ref = t.def(card).face(face);
+    let paying = mana::Paying::of_cast(s, t, entry, c);
+    let taps = kept
+        | super::parts::escalate::reserved(s, t)
+        | super::parts::kept::reserved_by(s, t, entry);
+    let other = PermanentCost::contested(s, t, c, entry, taps | held, paying)?;
+    let rest = Rest {
+        held,
+        other: other.as_ref(),
+    };
     if super::delve::delves(s, t, c.player, slot, face_ref) || super::parts::forbids_mana(t, entry)
     {
-        return super::delve::entry_pays(s, t, c, entry, face_ref, cost);
+        return super::delve::entry_pays(s, t, c, entry, face_ref, cost, rest);
     }
     let Some(index) = part_of(s, t, c.player, slot, face_ref) else {
         return Ok(false);
     };
     let funds = Funds::of(s, t, c.player)?;
-    let paying = mana::Paying::of_cast(s, t, entry, c);
-    let kept = kept
-        | super::parts::escalate::reserved(s, t)
-        | super::parts::kept::reserved_by(s, t, entry);
-    let other = if possible_beside_outlets(t) {
-        beside_outlets::other_parts(s, t, c, entry)
-    } else {
-        None
-    };
-    let rest = Rest {
-        held,
-        other: other.as_ref(),
-    };
     Ok(convoke_pays(
-        s, t, &funds, c.player, index, cost, paying, kept, rest,
+        s, t, &funds, c.player, index, cost, paying, taps, rest,
     ))
 }
 
@@ -368,7 +389,7 @@ pub(super) fn improvise_mana<L: Layout>(
         // Any delving is over: the cards left in the graveyard pay for nothing more.
         let entry = super::steps::top(&after);
         let funds = Funds::of(&after, t, cast.player)?;
-        if super::delve::after_delve_pays(&after, t, entry, Some(&funds), remaining, cast.free()) {
+        if super::delve::after_delve_pays(&after, t, cast, entry, Some(&funds), remaining) {
             out.push(option)?;
         }
     }
@@ -441,7 +462,19 @@ pub(super) fn options<L: Layout>(
     };
     let paying = super::owed::paying(s, t, c);
     let kinds = |o: L::Slot| kinds(s, index, o);
+    // What a mana ability may take from the spell's other parts, which are checked with each answer.
+    let held = super::costs::spent_by_entry(s, t, entry);
+    let other = if index == CONVOKE_PART && !no_mana {
+        PermanentCost::contested(s, t, c, entry, spent | held, paying)?
+    } else {
+        None
+    };
+    let rest = Rest {
+        held,
+        other: other.as_ref(),
+    };
     let supply = match &funds {
+        Some(_) if other.is_some() => None,
         // Mana that pays more symbols than creatures do can't be counted with them.
         // Nor can mana of a permanent that another part of the cost taps.
         Some(funds) if left_to_pay.differs() || !make_no_mana(s, t, funds, spent, paying) => None,
@@ -455,30 +488,17 @@ pub(super) fn options<L: Layout>(
         if let Some(supply) = &supply {
             return Ok(supply.pays_after_tapping(fewer, kinds(slot)));
         }
-        // Convoke taps one creature (CR 702.51a). Excluding the whole slot would also
-        // exclude every other token in its stack, unlike the split in `pay_with`.
-        let after;
-        let remaining;
-        let (state, funds, exclude) = if s.has_stacks() && s.multiplicity(slot) > 1 {
-            after = super::parts::after_tapping_one(s, t, slot)?;
-            remaining = Funds::of(&after, t, c.player)?;
-            (&after, &remaining, spent)
-        } else {
-            (
-                s,
-                funds.as_ref().expect("mana is allowed"),
-                spent | Bitboard::single(slot),
-            )
-        };
-        Ok(left_to_pay.left(fewer).pays_with_objects(
-            state,
+        let one_tap = OneTap {
             t,
-            funds,
-            exclude,
+            player: c.player,
+            index,
+            funds: funds.as_ref().expect("mana is allowed"),
             paying,
             able,
-            &|o| self::kinds(state, index, o),
-        ))
+            spent,
+            rest,
+        };
+        one_tap.leaves_payable(s, slot, left_to_pay.left(fewer))
     };
     let rest_pays = |slot: L::Slot, fewer: PaymentCost<L>| -> Result<bool, Full> {
         Ok(rest_pays_alone(slot, fewer)?
@@ -524,7 +544,7 @@ pub(super) fn options<L: Layout>(
     if picks.is_empty() {
         return Ok(out);
     }
-    if !no_mana && mana_pays(s, t, c, left_to_pay, spent, paying, beside_outlets)? {
+    if !no_mana && mana_pays(s, t, c, left_to_pay, spent, paying, beside_outlets, rest)? {
         out.push(Opt::Done)?;
     }
     for &o in picks.iter() {
@@ -534,8 +554,9 @@ pub(super) fn options<L: Layout>(
 }
 
 /// Whether mana alone can pay what is `left_to_pay`, so that the player may stop tapping creatures.
-/// Where mana abilities may take a creature (`beside_outlets`), they must leave what the spell's
-/// other parts take.
+/// Where mana abilities may take a creature (`beside_outlets`) or use up their source, they must leave
+/// what the spell's other parts take (`rest`).
+#[allow(clippy::too_many_arguments)]
 fn mana_pays<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -544,10 +565,13 @@ fn mana_pays<L: Layout>(
     spent: Bitboard<L::Slot>,
     paying: mana::Paying<L>,
     beside_outlets: bool,
+    rest: Rest<'_, L>,
 ) -> Result<bool, Full> {
     let cost = left_to_pay.by_mana(s, t, c.player, || paying);
     if beside_outlets {
         super::outlets::rest_payable(s, t, c, cost)
+    } else if let Some(other) = rest.other {
+        other.payable(s, t, cost, spent | rest.held, paying)
     } else {
         mana::payable(s, t, c.player, cost, spent, paying)
     }

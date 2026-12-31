@@ -614,8 +614,8 @@ impl<L: Layout> Funds<L> {
         )))
     }
 
-    /// Whether the player can pay `cost` for what `paying` is for, with none of `exclude`,
-    /// tapping any of `objects` rather than paying one mana each (convoke, see CR 702.51a;
+    /// Whether the player can pay `cost` for what `paying` is for, with no mana from any of
+    /// `exclude`, tapping any of `objects`, those in `exclude` too, rather than paying one mana each (convoke, see CR 702.51a;
     /// improvise, see CR 702.126a). `kinds` gives the kinds of mana an object may pay that way, a
     /// bit per [`crate::card::ManaColor`]: a creature's colors for convoke, none (generic
     /// mana only) for a colorless creature or for improvise's artifacts. No object pays a {C}
@@ -669,17 +669,18 @@ impl<L: Layout> Funds<L> {
         let restricted = restricted.as_slice();
         let accepted = |slot: L::Slot| {
             reads
+                && !exclude.contains(slot)
                 && restricted
                     .iter()
                     .any(|r| r.slot == slot && paying.accepts_made_by(s, t, r))
         };
         let alternatives = t.can(Capability::SacrificeAlternative);
-        let objects = objects & !exclude;
+        let makes_mana = |slot: L::Slot| self.slots.contains(slot) && !exclude.contains(slot);
         // Objects that are one unit of their own kinds or of their mana's: a plain source of
         // one mana, which makes the same mana whether or not a sacrifice alternative is
         // counted (a consumed source has none).
         let merged = objects.filter(|slot| {
-            self.slots.contains(slot)
+            makes_mana(slot)
                 && !accepted(slot)
                 && matches!(
                     source(s, t, self.player, slot, s.derived(slot)),
@@ -689,7 +690,7 @@ impl<L: Layout> Funds<L> {
                                 .is_none()
                 )
         });
-        let free = objects.filter(|slot| !self.slots.contains(slot) && !accepted(slot));
+        let free = objects.filter(|slot| !makes_mana(slot) && !accepted(slot));
         let both = objects & !merged & !free;
         let (both, len) = both.one_per_stack().fold(
             ([(L::Slot::default(), 0u8); BOTH_WAYS], 0usize),

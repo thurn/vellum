@@ -53,6 +53,11 @@ impl<M: Copy> RichActivation<M> {
     pub(in crate::mana) fn takes(&self) -> Toll {
         self.toll.and_life(self.damage)
     }
+
+    /// Whether its cost sacrifices or exiles its source or removes counters from it.
+    pub(in crate::mana) fn uses_up(&self) -> bool {
+        self.consumed || self.removes.is_some() || self.number > 0
+    }
 }
 
 impl<L: Layout> Extra<L> {
