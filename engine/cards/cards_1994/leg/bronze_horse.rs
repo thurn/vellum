@@ -6,6 +6,7 @@
 //! As long as you control another creature, prevent all damage that would be dealt to this creature
 //! by spells that target it.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
