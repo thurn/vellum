@@ -347,6 +347,16 @@ impl Ctx {
         ])
     }
 
+    /// Whether the face is an Aura with "enchant creature you control".
+    fn enchants_your_creature(&self) -> bool {
+        let yours = crate::target::TargetSpec::permanent(crate::phrases::creature_you_control());
+        self.face.is_some_and(|face| {
+            face.abilities.iter().any(|ability| {
+                ability.kind() == crate::AbilityKind::Spell && ability.targets() == [yours]
+            })
+        })
+    }
+
     /// A lock on other permanents, which Oracle words with its duration after it: "That
     /// creature doesn't untap during its controller's untap step for as long as you control
     /// this creature", "They don't untap during their controllers' untap steps for as long as
@@ -375,7 +385,14 @@ impl Ctx {
             } else {
                 self.objects(objects)
             };
-            format!("{what} doesn't untap during its controller's untap step{suffix}")
+            // An Aura that can only enchant your creature leaves it when control changes, so
+            // its controller is you (CR 704.5m).
+            let whose = if objects == Objects::AttachedTo && self.enchants_your_creature() {
+                "your"
+            } else {
+                "its controller's"
+            };
+            format!("{what} doesn't untap during {whose} untap step{suffix}")
         };
         Some(text)
     }

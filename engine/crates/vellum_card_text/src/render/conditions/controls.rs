@@ -158,6 +158,12 @@ impl Ctx {
         {
             return clause;
         }
+        // "Remove a pupa counter from this Aura. If you can't, sacrifice it".
+        if condition == Condition::Not(&Condition::Did)
+            && matches!(previous, Some(Effect::RemoveCounters { .. }))
+        {
+            return "you can't".to_owned();
+        }
         // "Loses life equal to ... If no life is lost this way, convert this".
         if condition == Condition::Not(&Condition::Did)
             && matches!(previous, Some(Effect::LoseLife { .. }))

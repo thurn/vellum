@@ -43,4 +43,5 @@ pub static CARD: CardDef = Printed::Cocoon
             ),
         ])),
     ])
+    .wordings(&[Wording::of(1).joined(&[Join::And])])
     .card();

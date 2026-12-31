@@ -342,6 +342,18 @@ impl Ctx {
     /// "Return target creature to its owner's hand".
     pub(super) fn return_to_hand(&mut self, objects: Objects) -> Vec<String> {
         self.note_returned(objects);
+        // "Return all Auras attached to target permanent you own to their owners' hands".
+        if let Objects::All {
+            zone: crate::Zone::Battlefield,
+            filter: crate::Filter::All(&[moved, crate::Filter::AttachedTo(&Objects::Target(n))]),
+        } = objects
+            && let Some(host) = self.target(n)
+        {
+            let many = self.noun(moved, Kind::Permanent).plural(Kind::Permanent);
+            return vec![format!(
+                "return all {many} attached to {host} to their owners' hands"
+            )];
+        }
         // "If it's a creature card, put it into your hand": the card revealed from your library.
         if objects == Objects::Those && self.revealed_yours {
             return vec![self.acts(("put", "puts"), objects, " into your hand")];

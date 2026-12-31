@@ -352,7 +352,11 @@ impl Ctx {
                 }
                 None => named,
             }
-        } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
+        } else if spec.kind == TargetKind::GraveyardCard
+            && spec.same_owner
+            // "Cards from an opponent's graveyard" already names one graveyard.
+            && spec.filter != crate::Filter::Owned(&crate::Players::EachOpponent)
+        {
             format!("{named} from a single graveyard")
         } else {
             named
