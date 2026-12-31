@@ -67,8 +67,8 @@ pub use vellum_rules::zones::put_onto_battlefield;
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, StationsBy, Together,
     activation_costs_nothing, activation_mana, apply, apply_decided, apply_each,
-    assigned_combat_damage, attack_refusal, beheld_now, block_refusal, cant_gain_life,
-    cast_payable, castable_from_exile, castable_from_graveyard, changed_cost_with,
+    assigned_combat_damage, attack_limit, attack_refusal, beheld_now, block_refusal,
+    cant_gain_life, cast_payable, castable_from_exile, castable_from_graveyard, changed_cost_with,
     check_references, check_state_based_actions, choosing_emerge_sacrifice, choosing_materials,
     chosen_cost_being_paid, commander_life_cost, concede, converge_x, cost_alternative,
     cost_alternatives, cost_being_cast, cost_from_exile, cost_from_their_hand, cost_in_hand,

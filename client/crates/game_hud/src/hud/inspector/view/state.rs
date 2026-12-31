@@ -112,6 +112,7 @@ pub(super) fn lines(input: &CardInputs<'_>) -> Vec<String> {
         }
     }
     lines.extend((object.phased_out).then(|| words.format(&Msg::hud_inspector_phased_out())));
+    lines.extend((input.attack_limit.as_ref()).map(|line| words.format(line)));
     permission::add_lines(object, words, &mut lines);
     if object.zone == ZoneName::Battlefield {
         if object.owner != object.controller {

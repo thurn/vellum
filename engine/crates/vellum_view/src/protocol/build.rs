@@ -13,9 +13,10 @@ use vellum_engine::{
 };
 
 use super::{
-    CardType, DecisionId, DesignationView, DoorsView, Facing, Keyword, ObjectId, ObjectRecord,
-    ObjectView, PlayerView, Players, SharedPiles, Side, StackItem, Status, StopsSetting, TurnView,
-    ZoneName, decision_view, game_events, halt_view, outcome_view, own_number, stack_item,
+    AttackLimitView, CardType, DecisionId, DesignationView, DoorsView, Facing, Keyword, ObjectId,
+    ObjectRecord, ObjectView, PlayerView, Players, SharedPiles, Side, StackItem, Status,
+    StopsSetting, TurnView, ZoneName, decision_view, game_events, halt_view, outcome_view,
+    own_number, stack_item,
 };
 
 mod ability_changes;
@@ -581,6 +582,13 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         evidence: super::evidence::of(t, obs, slot),
         undergrowth: super::undergrowth::of(t, obs, slot),
         escape: super::escape::of(t, obs, slot),
+        attack_limit: on_battlefield
+            .then(|| vellum_engine::attack_limit(obs, t, slot))
+            .flatten()
+            .map(|limit| AttackLimitView {
+                by: limit.by.into_iter().map(ObjectId::of).collect(),
+                everyone: limit.everyone,
+            }),
         condition_progress: super::progress::of(t, obs, slot),
         cost: cost_to_cast(t, obs, slot),
         mana_ability: on_battlefield && has_mana_ability(t, obs, slot),

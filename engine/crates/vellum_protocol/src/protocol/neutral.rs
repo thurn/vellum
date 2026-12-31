@@ -147,6 +147,7 @@ impl ObjectView {
             evidence: None,
             undergrowth: None,
             escape: false,
+            attack_limit: None,
             condition_progress: Vec::new(),
             cost: None,
             mana_ability: false,

@@ -182,6 +182,9 @@ hud-inspector-refusal-cant-block = Can't block
 hud-inspector-refusal-cant-attack-by = Can't attack because of { $by }
 # Composed as for attacking. $by is the permanent that imposed the restriction.
 hud-inspector-refusal-cant-block-by = Can't block because of { $by }
+# Composed: a line on a creature that can't attack some opponents, such as under Mystic Barrier.
+# `$by` is the permanents that keep it from attacking them.
+hud-inspector-attack-limit = Can't attack others: { $by }
 # Composed: as `hud-inspector-refusal-timing-by`. `$subtype` is a creature type.
 hud-inspector-refusal-defender-needs = Defender needs { $subtype }
 

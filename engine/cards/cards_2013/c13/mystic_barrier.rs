@@ -32,24 +32,51 @@ pub mod scenarios {
 
     const BARRIER: &str = Card::MysticBarrier;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Mystic Barrier asks for a direction as it enters and in each of your upkeeps",
-    )
-    .battlefield(P0, &[Card::Plains; 5])
-    .hand(P0, &[BARRIER])
-    .library(P0, &[Card::Plains; 3])
-    .library(P1, &[Card::Plains; 3])
-    .actions(&[
-        ME.casts(BARRIER),
-        Resolve,
-        stack(1),
-        Resolve,
-        ME.chooses_named("Left"),
-        advance_to(2, TurnStep::End),
-        THEM.passes(),
-        stack(1),
-        Resolve,
-        ME.chooses_named("Right"),
-        stack(0),
-    ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Mystic Barrier asks for a direction as it enters and in each of your upkeeps",
+        )
+        .battlefield(P0, &[Card::Plains; 5])
+        .hand(P0, &[BARRIER])
+        .library(P0, &[Card::Plains; 3])
+        .library(P1, &[Card::Plains; 3])
+        .actions(&[
+            ME.casts(BARRIER),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.chooses_named("Left"),
+            advance_to(2, TurnStep::End),
+            THEM.passes(),
+            stack(1),
+            Resolve,
+            ME.chooses_named("Right"),
+            stack(0),
+        ]),
+        Scenario::new("Mystic Barrier leaves an attacker one of two opponents")
+            .seats(3)
+            .battlefield(
+                P0,
+                &[
+                    Card::GrizzlyBears,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::Plains,
+                ],
+            )
+            .hand(P0, &[BARRIER])
+            .library(P0, &[Card::Plains; 3])
+            .library(P1, &[Card::Plains; 3])
+            .library(P2, &[Card::Plains; 3])
+            .actions(&[
+                ME.casts(BARRIER),
+                Resolve,
+                stack(1),
+                Resolve,
+                ME.chooses_named("Left"),
+                stack(0),
+            ]),
+    ];
 }

@@ -594,7 +594,11 @@ pub(crate) fn attack_refusal<L: Layout>(
     }
     let barred = attackable::barred_by_permanents(s, t, slot);
     if !barred.is_empty() && cant_attack(s, t, slot) {
-        return Some(crate::decision::Refusal::CantAttack { by: None });
+        // Name a direction limit only when such limits alone leave no opponent to attack.
+        let by = crate::combat::direction::limit(s, t, slot)
+            .filter(|limit| limit.everyone)
+            .and_then(|limit| s.permanent(s.object_ref(limit.by[0])));
+        return Some(crate::decision::Refusal::CantAttack { by });
     }
     let of_kind = t.rules_of(RuleKind::CantAttack);
     if of_kind.is_empty() {

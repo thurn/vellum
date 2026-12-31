@@ -323,7 +323,8 @@ pub use casting::{
     targets_together, waterbends,
 };
 pub use combat::{
-    assigned as assigned_combat_damage, attack_refusal, block_refusal, preferred_damage,
+    assigned as assigned_combat_damage, attack_limit, attack_refusal, block_refusal,
+    preferred_damage,
 };
 pub use continuous::ability_cost::loyalty_added;
 pub use continuous::combat_rules::{
