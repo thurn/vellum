@@ -146,16 +146,21 @@ def test_the_pack_builder_counts_each_tip_once(
     module = clone / "tools/src/vellum_tools/count_publish.py"
     module.parent.mkdir(parents=True)
     module.touch()
-    codes: list[int] = [2, 1, 0]
+    # `ignite run` exits 2 both for a count that failed and for one over the bar. The
+    # gate writes its count file only for the second.
+    runs = [(2, False), (2, True), (0, True)]
     ran: list[int] = []
 
-    def run_waiting(*args: Any) -> int:
-        ran.append(codes.pop(0))
-        return ran[-1]
+    def run_waiting(command: list[str], *_: Any) -> int:
+        code, measured = runs.pop(0)
+        if measured:
+            Path(command[-1]).write_text("{}")
+        ran.append(code)
+        return code
 
     monkeypatch.setattr(cloud_pack, "CLONE", clone)
     monkeypatch.setattr(cloud_pack, "run_waiting", run_waiting)
     for tip in ("a", "a", "a", "b"):
         cloud_pack.publish_count(tip)
     # The failed count of `a` runs again; the one over the bar does not.
-    assert ran == [2, 1, 0]
+    assert ran == [2, 2, 0]
