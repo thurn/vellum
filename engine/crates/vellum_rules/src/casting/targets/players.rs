@@ -32,11 +32,9 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
         return carried.is_some_and(|that| controlling_more(s, that, types).contains(player));
     }
     if let Some(CarriedChoice::OpponentsWithMore(&amount)) = spec.chosen_by_carried {
-        return source
-            .zip(carried)
-            .is_some_and(|(source, that)| {
-                compares(s, t, source.slot, that, player, amount, Ordering::Greater)
-            });
+        return source.zip(carried).is_some_and(|(source, that)| {
+            compares(s, t, source.slot, that, player, amount, Ordering::Greater)
+        });
     }
     if let Some(CarriedChoice::OpponentsWithFewer(&amount)) = spec.chosen_by_carried {
         return source.zip(carried).is_some_and(|(source, that)| {
