@@ -529,10 +529,26 @@ pub(super) fn batch<L: Layout>(
         MatchedEvent::Damage {
             source: dmg_source,
             to,
+            combat,
             dealers,
             ..
         } => {
-            let tokens = damage::tokens_dealing(s, dmg_source, to, dealers);
+            let mut tokens = damage::tokens_dealing(s, dmg_source, to, dealers);
+            // "Whenever this creature deals damage to a creature": noncombat damage is dealt to each
+            // token of a stack.
+            if !combat
+                && let Recipient::Permanent(object) = to
+                && matches!(
+                    trigger.event,
+                    TriggerEvent::DealsDamage {
+                        to: DealtTo::Permanent(_) | DealtTo::SoleTarget(_),
+                        at_least: None,
+                        ..
+                    }
+                )
+            {
+                tokens = tokens.max(members(object));
+            }
             dealer_count(source, dmg_source, &trigger.subject, ms, tokens).saturating_mul(base)
         }
         // The object the trigger is about: the permanent dealt damage, or for a player dealt
@@ -576,6 +592,11 @@ pub(super) fn batch<L: Layout>(
                 Recipient::Player(_) => (dmg_source, 1),
             };
             pair_count(source, object, &trigger.subject, ms, me).saturating_mul(base)
+        }
+        // Noncombat damage deals each token of a stack as much excess damage. What of a step's combat
+        // damage was excess is known only for the whole stack.
+        MatchedEvent::ExcessDamage { object, combat, .. } if !combat && !trigger.batched => {
+            pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
         MatchedEvent::Block { blocker, .. } => {
             pair_count(source, blocker, &trigger.subject, ms, members(blocker)).saturating_mul(base)

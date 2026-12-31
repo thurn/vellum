@@ -106,11 +106,10 @@ impl<L: Layout> SourceTotal<L> {
         let (mut hit_player, mut permanents) = (false, Bitboard::EMPTY);
         for part in &self.parts {
             let amount = part.amount.to_u64();
-            let share = part.dealers.share(amount, place);
+            let mut share = part.dealers.share(amount, place);
             if share == 0 {
                 continue;
             }
-            total = total.saturating_add(share);
             // What some permanent or player was dealt. One token may deal combat damage to several
             // tokens of a stack.
             let mut dealt = share;
@@ -121,9 +120,16 @@ impl<L: Layout> SourceTotal<L> {
                     if combat && dealt_to > part.dealers.tokens() {
                         dealt = amount / dealt_to;
                     }
+                    // Noncombat damage to a stack is what each token was dealt, except where each
+                    // token dealt it to itself alone.
+                    let itself = object == self.source && part.dealers.tokens() == dealt_to;
+                    if !combat && !itself {
+                        share = share.saturating_mul(dealt_to);
+                    }
                 }
                 Recipient::Player(_) => hit_player = true,
             }
+            total = total.saturating_add(share);
             if (1..=u64::from(Trigger::MOST_EXACT_DAMAGE)).contains(&dealt) {
                 shares |= 1 << dealt;
             }

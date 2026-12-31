@@ -110,7 +110,8 @@ fn deal_each<L: Layout>(
             (dealt, to)
         };
         damage::note_player::<L>(&mut to_players, dealt, to);
-        total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        let all = damage::to_each_token(run.state(), to, dealt, false);
+        total = total.checked_add(all).ok_or_else(Full::here)?;
         if let Recipient::Permanent(permanent) = to
             && !dealt.is_zero()
         {

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. The combat damage module declares the rules of dealing damage.
 
-use vellum_kernel::{Number as _, UnsignedNumber as _};
+use vellum_kernel::Number as _;
 
 use super::{OneGain, excess, note_hit, note_player};
 use crate::PlayerSet;
@@ -61,7 +61,6 @@ pub(super) fn divided<L: Layout>(
         allocated
     };
     let mut damaged = Bitboard::EMPTY;
-    let mut dealt = 0_u32;
     let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
     let mut to_players = PlayerSet::NOBODY;
@@ -78,13 +77,11 @@ pub(super) fn divided<L: Layout>(
         note_player::<L>(&mut to_players, damage, to);
         excess.note(lethal, damage, to)?;
         note_hit::<L>(&mut damaged, damage, to);
-        dealt = dealt
-            .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
-            .ok_or(Full::here())?;
     }
     gain.note_parted(&mut damaged, &mut to_players);
+    let dealt = gain.dealt();
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
     run.dealt_to_players(to_players);
-    Outcome::of(damaged, dealt)
+    Ok(Outcome::of_count(damaged, dealt))
 }

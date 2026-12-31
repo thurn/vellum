@@ -16,7 +16,8 @@ use crate::replacement::event::{EventKind, Recipient};
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 
-/// The excess damage noted as an instruction deals damage, one entry per permanent. A game with
+/// The excess damage noted as an instruction deals damage, one entry per permanent, that of one token
+/// for a stack until [`Excess::keep`]. A game with
 /// no card that reads it notes nothing.
 pub(crate) struct Excess<L: Layout> {
     noted: Option<Vec<(L::Slot, L::Count)>>,
@@ -65,10 +66,15 @@ impl<L: Layout> Excess<L> {
         Ok(())
     }
 
-    /// Keeps what was noted for the instructions after this one.
+    /// Keeps what was noted for the instructions after this one: for a stack of tokens, the excess
+    /// damage of all of them, each of which was dealt as much.
     #[inline]
     pub(crate) fn keep(self, run: &mut Run<'_, '_, L>) {
-        if let Some(noted) = self.noted {
+        if let Some(mut noted) = self.noted {
+            for (slot, past) in &mut noted {
+                let to = Recipient::Permanent(run.state().object_ref(*slot));
+                *past = super::to_each_token(run.state(), to, *past, false);
+            }
             run.dealt_excess(noted);
         }
     }

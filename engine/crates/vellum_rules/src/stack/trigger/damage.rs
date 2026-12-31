@@ -14,7 +14,7 @@ use super::batches::fire_once;
 use super::subject::MatchSubject;
 use super::{fire_through, visit_kind};
 use crate::card::{Ability, Players, TriggerEvent, Types, Words};
-use crate::combat::damage::{excess, loyalty_lost};
+use crate::combat::damage::{excess, loyalty_lost, to_each_token};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
@@ -118,7 +118,7 @@ pub(super) fn source_side<L: Layout>(
     match (toward, to) {
         (Toward::Anything, _) => subject
             .matches_source(source, words)
-            .then(|| TriggerInfo::new(Some(source), you, amount)),
+            .then(|| TriggerInfo::new(Some(source), you, in_all(s, dealt))),
         (Toward::Each, to) => {
             (subject.matches_source(source, words)).then(|| about_the_recipient(s, to, amount))
         }
@@ -180,6 +180,16 @@ pub(super) fn source_side<L: Layout>(
         )
         | (Toward::Player, Recipient::Permanent(_)) => None,
     }
+}
+
+/// All of the damage `dealt`, for a trigger on its source that triggers once however many tokens of a
+/// stack were dealt it. Where each token of a stack dealt it to itself, each of them triggers for its
+/// own.
+fn in_all<L: Layout>(s: &State<L>, dealt: Dealt<L>) -> L::Count {
+    if dealt.to == Recipient::Permanent(dealt.source) {
+        return dealt.amount;
+    }
+    to_each_token(s, dealt.to, dealt.amount, dealt.combat)
 }
 
 /// What a trigger on damage to "a permanent or player" carries: the permanent with its controller,
