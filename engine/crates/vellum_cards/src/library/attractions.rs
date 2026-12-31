@@ -144,7 +144,7 @@ const BACKS: &[Scenario] = &[
                 available: false,
             }),
         ]),
-    Scenario::new("a creature merged with Information Booth dies as the Attraction is put aside")
+    Scenario::new("a creature merged with Information Booth is put aside with it and does not die")
         .interaction(&[ENSOUL, OCTOPUS, MURDER])
         .battlefield(
             P0,
@@ -168,8 +168,9 @@ const BACKS: &[Scenario] = &[
             Player(P0).controls(OCTOPUS, 1),
             Player(P0).casts(MURDER),
             Resolve,
-            Player(P0).has(Zone::Graveyard, OCTOPUS, 1),
-            Player(P0).has(Zone::Graveyard, BOOTH, 0),
+            // CR 731.3d: a replacement effect applies to every card of the permanent.
+            Player(P0).has(Zone::Graveyard, OCTOPUS, 0),
+            Player(P0).has(Zone::Command, OCTOPUS, 1),
             Player(P0).has(Zone::Command, BOOTH, 1),
         ]),
 ];

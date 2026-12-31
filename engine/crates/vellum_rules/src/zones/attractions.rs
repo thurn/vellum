@@ -17,8 +17,8 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
-use crate::layout::{Layout, Queue};
-use crate::replacement::event::{EventKind, MatchedEvent, Sink};
+use crate::layout::Layout;
+use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::stack::trigger;
 use crate::state::{ObjectRef, State, Zone};
 
@@ -118,55 +118,19 @@ fn turned_away(to: Zone) -> bool {
     )
 }
 
-/// Whether the move of the object in `slot` to `to` meets that replacement, for its own card or for
-/// one under it. False without a test in a layout that keeps no command zone.
-#[inline]
-pub(crate) fn may_replace<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> bool {
-    State::<L>::KEEPS_COMMAND_ZONE
-        && s.has_attraction_cards()
-        && (replaces(s, slot, to) || carries_one(s, slot, to))
-}
-
-/// Whether the replacement sends the object in `slot`, which is one card, to the command zone
-/// instead of `to`. It competes there with the other replacements of the move (see CR 616.1).
+/// Whether that replacement sends the object in `slot` to the command zone instead of `to`. It
+/// competes with the other replacements of the move (see CR 616.1). A merged permanent goes there
+/// whole if one of its cards has such a back (see [CR 731.3d]): "applying one of those replacement
+/// effects to the object applies it to all components of the object." False without a test in a
+/// layout that keeps no command zone.
+///
+/// [CR 731.3d]: https://yawgatog.com/resources/magic-rules/#R7313d
 #[inline]
 pub(crate) fn replaces<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> bool {
-    sends(s, slot, to) && !is_merged(s, slot)
-}
-
-/// Whether the card in `slot` goes to the command zone instead of `to`.
-pub(crate) fn sends<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> bool {
-    turned_away(to) && s.is_attraction_card(slot)
-}
-
-fn is_merged<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
-    s.has_piles() && s.pile(slot).next().is_some()
-}
-
-/// Whether the merged permanent in `slot`, which goes to `to`, has a card that goes to the command
-/// zone instead. The permanent itself still goes to `to`, with the replacements and the triggers of
-/// that move, since the rule is about the one card (see CR 718.6): a creature card that was merged
-/// with an Attraction dies.
-#[inline]
-pub(crate) fn carries_one<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> bool {
-    turned_away(to)
-        && is_merged(s, slot)
+    State::<L>::KEEPS_COMMAND_ZONE
+        && turned_away(to)
+        && s.has_attraction_cards()
         && std::iter::once(slot)
             .chain(s.pile(slot))
             .any(|card| s.is_attraction_card(card))
-}
-
-/// Notes that the cards of the merged permanent in `slot` go to `to` but for each with an
-/// Astrotorium back, which goes on to the command zone ([`super::command::parts`]), unless a
-/// commander's owner had them noted already.
-pub(crate) fn part<L: Layout>(
-    s: &State<L>,
-    sink: &mut Sink<L>,
-    slot: L::Slot,
-    to: Zone,
-) -> Result<(), Full> {
-    if carries_one(s, slot, to) && !sink.parted.iter().any(|&(leader, ..)| leader == slot) {
-        sink.parted.push((slot, to, false))?;
-    }
-    Ok(())
 }

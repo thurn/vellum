@@ -188,7 +188,7 @@ pub(crate) fn moving<L: Layout>(
             .next()
             .is_some()
         || crate::zones::command::replaces(s, proposal.slot, proposal.to)
-        || attractions::may_replace(s, proposal.slot, proposal.to)
+        || attractions::replaces(s, proposal.slot, proposal.to)
         || own_move::may_replace(s, t, proposal)
         || own_move::may_enter_unpaid(t, proposal.to)
         || finality::exiles(s, t, proposal.slot, proposal.from, proposal.to)
@@ -472,7 +472,6 @@ fn moving_with_replacements<L: Layout>(
             whose_exile::note(s, sink, slot, &found, instead);
         }
     }
-    attractions::part(s, sink, slot, proposal.to)?;
     if proposal.to == Zone::Battlefield {
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
     }
