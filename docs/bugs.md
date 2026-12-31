@@ -15180,3 +15180,9 @@ was not found and fixed in the same session. Newest first.
   creature had the same rank as a basic land, and the tie went to whichever card
   name came first. A source that is a creature now ranks after one that is not.
   Guard: `automatic_payment_taps_lands_before_mana_creatures_in_either_seat`.
+
+- A spell or ability that targets "an Aura attached to a creature" (Devout
+  Harpist, Piety Charm, Seedling Charm) was never offered. Target filtering
+  answered `Filter::AttachedTo` only for "attached to a permanent" and said no
+  to every other host filter. It now tests the host against that filter. Guard:
+  the Devout Harpist scenario in its card file.
