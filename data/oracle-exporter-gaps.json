@@ -18188,5 +18188,11 @@
     "card": "Jinxed Ring",
     "scenario": "Jinxed Ring given away by Legerdemain damages its new controller as Shatterstorm resolves",
     "gap": "Forge's harness has no answer for Legerdemain's second target, chosen apart from the first, so the game ends before step 3. XMage plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sigardian Paladin",
+    "scenario": "Sigardian Paladin has lifelink as your counters enter beside tribute's",
+    "gap": "XMage asks the Snake's controller in which order tribute and Master Biomancer apply, a choice Vellum does not ask since either order gives the same counters, so the exporter has no answer for it. Forge plays it."
   }
 ]
