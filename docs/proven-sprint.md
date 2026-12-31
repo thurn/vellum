@@ -2,8 +2,9 @@
 
 The Proven Sprint raises the quality of every card that landed provisionally. It
 runs for 31 days, from Sunday, January 3, 2027 at 10:00 PM to Wednesday,
-February 3, 2027 at 10:00 PM, and takes about 975 cards a day in groups that
-share mechanics. On the last day no card file has a `// Provisional` line.
+February 3, 2027 at 10:00 PM, and takes about 1,000 cards a day in groups that
+share mechanics, after two smaller days at the start. On the last day no card
+file has a `// Provisional` line.
 
 The work has three aims, in this order:
 
@@ -36,7 +37,7 @@ These were settled on December 31, 2026.
 | Where do sounds and effects come from?                 | Visuals are built in code. Sounds come from CC0 (public domain) packs                                                           |
 | In what order are the mechanics done?                  | Shared pieces first, then a mix of widespread and rare mechanics each day                                                       |
 | How does the owner follow the work?                    | A gallery every Sunday. Nothing waits for his answer                                                                            |
-| What is tried before the start?                        | Three small groups that differ from each other                                                                                  |
+| What is tried before the start?                        | Nothing. The tools and infrastructure are built this week, and the first days of the sprint take the place of a trial           |
 | What happens to the specific bugs the old epics found? | All 311 were kept, taken out of the epics, labelled `proven-bug` and released to the other accounts                             |
 
 ## Where things stand
@@ -86,7 +87,7 @@ card written at the high tier $2.85. The sprint can afford its aims only if the
 expensive work is done **once per mechanic** and the work per card is cheap and
 done in batches.
 
-A day's budget is planned like this. The trial replaces these estimates with
+A day's budget is planned like this. The first days replace these estimates with
 measured numbers.
 
 | Work                                           | Model  |  Tickets | Dollars |
@@ -95,7 +96,7 @@ measured numbers.
 | Build its prompts, effects and sounds          | Sonnet |     8–10 |     160 |
 | Judge the films                                | Opus   |      4–6 |      45 |
 | **Interface**                                  |        |          | **255** |
-| Read and settle cards, about 49 to a ticket    | Sonnet |       20 |     115 |
+| Read and settle cards, about 50 to a ticket    | Sonnet |       20 |     115 |
 | One way to write each idea (shared vocabulary) | Sonnet |      1–2 |      25 |
 | Prevent a class of bugs                        | Opus   |      0–1 |      40 |
 | Oracle gaps and scenario coverage              | Sonnet |      1–2 |      20 |
@@ -125,23 +126,31 @@ work forward from the next day. Unused quota is lost at the reset.
 Today both accounts take any work that no other provider can take. Two parts
 keep the sprint and everything else apart:
 
-- **The sprint stays on these accounts.** This works today. The sprint's epic
-  carries `machine:cloud` and a `no-provider:` label for each of `claude`,
+- **The sprint stays on these accounts.** Ignite can do this today. The sprint's
+  epic carries `machine:cloud` and a `no-provider:` label for each of `claude`,
   `claude-api`, `codex`, `agy-claude` and `agy-gemini`. Every ticket under it
-  inherits them. A `provider:` label can't do this, because only the first one
-  on a ticket counts.
-- **Everything else stays off them.** This needs a change to Ignite: a provider
-  setting that names a label, `sprint:proven`, and refuses any ticket that
+  inherits them. A `provider:` label can't name two accounts, because only the
+  first one on a ticket counts. This set of labels has not been used together
+  before, so one ordinary setup ticket carries it before Sunday, to confirm that
+  it runs in a cloud session on the right account.
+- **Everything else stays off them.** The setup adds a provider setting to
+  Ignite that names a label, `sprint:proven`, and refuses any ticket that
   neither has nor inherits it. A regression that Ignite traces to a landing of
-  the sprint must get the label too, so that the sprint pays for its own
-  repairs.
+  the sprint gets the label too, so that the sprint pays for its own repairs.
+
+If the setting is late, there is a way without new code. Both accounts go to
+share 0, which means that they take only tickets that name them, and
+`just sprint plan` gives each ticket a `provider:claude-b` or
+`provider:claude-c` label, about two to one. The cost is that a ticket can't
+move to the other account when its own reaches a limit, and that repairs need
+the label by hand.
 
 ## Calendar
 
 A card belongs to the day of its **rarest** mechanic. Haste occurs on 1,288
 provisional cards and says little about any of them, so a card with morph and
 haste goes with morph. Cards whose mechanics are all common, and the 5,258 with
-no catalog mechanic, fill each day up to about 975. They are chosen to fit the
+no catalog mechanic, fill each day up to its size. They are chosen to fit the
 day's theme: cards that destroy things go with targeting, and cards that make
 tokens go with token stacks.
 
@@ -150,55 +159,62 @@ Monday, January 4. This draft assigns all 30,588 cards. `just sprint plan` (see
 [Setup](#setup-before-sunday)) makes the exact lists, and the daily review may
 swap days.
 
-| Day | Ends   | Family                          | Mechanics that lead the day                                              | Cards that carry them |
-| --: | ------ | ------------------------------- | ------------------------------------------------------------------------ | --------------------: |
-|   1 | Jan 4  | Acting on the card              | morph, disguise, manifest, suspend, foretell, plot, level up, companion  |                   483 |
-|   2 | Jan 5  | "Why can't I?"                  | hexproof, protection, ward, shroud, split second, cards that say "can't" |                   753 |
-|   3 | Jan 6  | Targets and removal             | fight, strive, heroic, valiant, radiance, then "destroy"                 |                   147 |
-|   4 | Jan 7  | Optional choices                | extort, exploit, soulbond, imprint, champion, then "sacrifice"           |                   154 |
-|   5 | Jan 8  | Stacks of tokens                | populate, squad, embalm, encore, myriad, fabricate, Roles                |                   226 |
-|   6 | Jan 9  | Counters                        | proliferate, adapt, monstrosity, persist, undying, modular, graft        |                   455 |
-|   7 | Jan 10 | Attack rewards                  | exalted, battle cry, melee, annihilator, raid, boast, exert, mentor      |                   348 |
-|   8 | Jan 11 | Evasion                         | fear, shadow, landwalk, flanking, bushido, banding, then flying          |                   419 |
-|   9 | Jan 12 | Everyday combat                 | first strike, double strike, vigilance, menace, deathtouch, ascend       |                    25 |
-|  10 | Jan 13 | Poison and shrinking            | infect, toxic, wither, corrupted, blight, then lifelink and reach        |                   173 |
-|  11 | Jan 14 | Equipment and Auras             | equip, bestow, reconfigure, living weapon, umbra armor                   |                   421 |
-|  12 | Jan 15 | Vehicles, Mounts and Spacecraft | crew, saddle, station, exhaust, max speed, prototype                     |                   348 |
-|  13 | Jan 16 | Treasure, Food and Clues        | treasure, food, investigate, incubate, amass, bargain                    |                   667 |
-|  14 | Jan 17 | Casting from the graveyard      | flashback, escape, disturb, unearth, aftermath, dredge, scavenge         |                   468 |
-|  15 | Jan 18 | What the graveyard counts       | threshold, delirium, descend, morbid, mill, delve, revolt                |                   576 |
-|  16 | Jan 19 | Paying more                     | kicker, buyback, overload, spree, replicate, casualty, gift, splice      |                   504 |
-|  17 | Jan 20 | Paying differently              | convoke, improvise, affinity, evoke, dash, emerge, ninjutsu, converge    |                   574 |
-|  18 | Jan 21 | Free and repeated spells        | cascade, discover, storm, rebound, madness, miracle, prowess, magecraft  |                   438 |
-|  19 | Jan 22 | Library work                    | scry and surveil after the trial, clash, explore, learn, connive         |                   300 |
-|  20 | Jan 23 | Two faces and Sagas             | transform, day and night, meld, craft, prepared, mutate                  |                   353 |
-|  21 | Jan 24 | Cycling and the hand            | cycling and its variants, channel, transmute, forecast, bloodrush        |                   463 |
-|  22 | Jan 25 | Time on the battlefield         | cumulative upkeep, echo, fading, vanishing, phasing, regenerate          |                   409 |
-|  23 | Jan 26 | Lands                           | landfall, domain, awaken, earthbend                                      |                   278 |
-|  24 | Jan 27 | Dungeons, Rings and commanders  | venture, Backgrounds, partner, lieutenant, eminence, suspect             |                   247 |
-|  25 | Jan 28 | Votes and politics              | goad, votes, tempting offer, join forces, parley, detain                 |                   142 |
-|  26 | Jan 29 | Bending and guest worlds        | airbend, waterbend, firebending, warp, web-slinging, power-up            |                   234 |
-|  27 | Jan 30 | Counting the board              | metalcraft, constellation, coven, enrage, behold, changeling             |                   280 |
-|  28 | Jan 31 | Surprise                        | flash, and the timing of what you cast in another player's turn          |                   381 |
-|  29 | Feb 1  | Taking, copying and swapping    | control changes, exchange, fuse, soulshift, ingest                       |                   115 |
-|  30 | Feb 2  | Creatures at large              | defender and creatures with no leading mechanic                          |                   257 |
-|  31 | Feb 3  | What is left                    | doubling, planar cards, and whatever slipped                             |                    98 |
+| Day | Ends   | Family                               | Mechanics that lead the day                                              | Cards that carry them | Cards |
+| --: | ------ | ------------------------------------ | ------------------------------------------------------------------------ | --------------------: | ----: |
+|   1 | Jan 4  | Creatures at large                   | defender, and creatures with no leading mechanic                         |                   257 |   600 |
+|   2 | Jan 5  | Everyday combat                      | first strike, double strike, vigilance, menace, deathtouch, ascend       |                    25 |   800 |
+|   3 | Jan 6  | Acting on the card                   | morph, disguise, manifest, suspend, foretell, plot, level up, the Licids |                   495 | 1,007 |
+|   4 | Jan 7  | "Why can't I?"                       | hexproof, protection, ward, shroud, split second, cards that say "can't" |                   753 | 1,007 |
+|   5 | Jan 8  | Targets and removal                  | fight, strive, heroic, valiant, radiance, then "destroy"                 |                   147 | 1,007 |
+|   6 | Jan 9  | Optional choices                     | extort, exploit, soulbond, imprint, champion, then "sacrifice"           |                   154 | 1,007 |
+|   7 | Jan 10 | Stacks of tokens                     | populate, squad, embalm, encore, myriad, fabricate, Roles                |                   226 | 1,007 |
+|   8 | Jan 11 | Dungeons, Attractions and commanders | venture, Attractions, stickers, Backgrounds, partner, lieutenant         |                   319 | 1,007 |
+|   9 | Jan 12 | Counters                             | proliferate, adapt, monstrosity, persist, undying, modular, graft        |                   455 | 1,007 |
+|  10 | Jan 13 | Attack rewards                       | exalted, battle cry, melee, annihilator, raid, boast, exert, mentor      |                   348 | 1,007 |
+|  11 | Jan 14 | Evasion                              | fear, shadow, landwalk, flanking, bushido, banding, then flying          |                   419 | 1,007 |
+|  12 | Jan 15 | Poison and shrinking                 | infect, toxic, wither, corrupted, blight, then lifelink and reach        |                   173 | 1,007 |
+|  13 | Jan 16 | Equipment and Auras                  | equip, bestow, reconfigure, living weapon, umbra armor                   |                   421 | 1,007 |
+|  14 | Jan 17 | Vehicles, Mounts and Spacecraft      | crew, saddle, station, exhaust, max speed, prototype                     |                   348 | 1,007 |
+|  15 | Jan 18 | Treasure, Food and Clues             | treasure, food, investigate, incubate, amass, bargain                    |                   667 | 1,007 |
+|  16 | Jan 19 | Casting from the graveyard           | flashback, escape, disturb, unearth, aftermath, dredge, scavenge         |                   468 | 1,007 |
+|  17 | Jan 20 | What the graveyard counts            | threshold, delirium, descend, morbid, mill, delve, revolt                |                   576 | 1,006 |
+|  18 | Jan 21 | Paying more                          | kicker, buyback, overload, spree, replicate, casualty, gift, splice      |                   504 | 1,006 |
+|  19 | Jan 22 | Paying differently                   | convoke, improvise, affinity, evoke, dash, emerge, ninjutsu, converge    |                   574 | 1,006 |
+|  20 | Jan 23 | Free and repeated spells             | cascade, discover, storm, rebound, madness, miracle, prowess, magecraft  |                   438 | 1,006 |
+|  21 | Jan 24 | Library work                         | scry, surveil, clash, explore, learn, connive                            |                   600 | 1,006 |
+|  22 | Jan 25 | Two faces and Sagas                  | transform, day and night, meld, craft, prepared, mutate                  |                   353 | 1,006 |
+|  23 | Jan 26 | Cycling and the hand                 | cycling and its variants, channel, transmute, forecast, bloodrush        |                   463 | 1,006 |
+|  24 | Jan 27 | Time on the battlefield              | cumulative upkeep, echo, fading, vanishing, phasing, regenerate          |                   409 | 1,006 |
+|  25 | Jan 28 | Lands                                | landfall, domain, awaken, earthbend                                      |                   278 | 1,006 |
+|  26 | Jan 29 | Votes and politics                   | goad, votes, tempting offer, join forces, parley, detain                 |                   142 | 1,006 |
+|  27 | Jan 30 | Bending and guest worlds             | airbend, waterbend, firebending, warp, web-slinging, power-up            |                   234 | 1,006 |
+|  28 | Jan 31 | Counting the board                   | metalcraft, constellation, coven, enrage, behold, changeling             |                   280 | 1,006 |
+|  29 | Feb 1  | Surprise                             | flash, and the timing of what you cast in another player's turn          |                   381 | 1,006 |
+|  30 | Feb 2  | Taking, copying and swapping         | control changes, exchange, fuse, soulshift, ingest                       |                   115 | 1,006 |
+|  31 | Feb 3  | What is left                         | doubling, planar cards, and whatever slipped                             |                    98 | 1,006 |
 
-Days 1 to 5 build the pieces that every later day uses: acting by clicking the
-card, showing why something is refused, targeting, defaults, and stacks of
-tokens. Days 28 to 31 introduce few mechanics on purpose, so that interface work
-that slips has a place to land before the end.
+Days 1 and 2 are smaller, and their mechanics need little new design. That
+leaves room to learn how the routine works, and to design the families that
+follow. Days 3 to 7 build the pieces that every later day uses: acting by
+clicking the card, showing why something is refused, targeting, defaults, and
+stacks of tokens. Day 8 brings the first large showpieces, Attractions and
+stickers. Days 29 to 31 introduce few mechanics on purpose, so that interface
+work that slips has a place to land before the end.
 
 ### What a day looks like
 
 Three days are in work at once, so that nobody waits for a design:
 
-| Two days before                    | The day before                                                                                | The day itself                                  |
-| ---------------------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| An Opus session designs the family | Sonnet sessions build the vocabulary, prompts, effects and sounds, and the critic judges them | Sonnet sessions read and settle about 975 cards |
+| Two days before                    | The day before                                                                                | The day itself                                    |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| An Opus session designs the family | Sonnet sessions build the vocabulary, prompts, effects and sounds, and the critic judges them | Sonnet sessions read and settle about 1,000 cards |
 
-A card therefore meets finished vocabulary and a finished interface, and the
-session that reads it can judge the card instead of building around a gap.
+The first design is made on day 1, for day 3. The interface work of days 1 and 2
+is therefore designed on day 1 and lands by day 3, after their cards.
+
+From day 3 on, a card therefore meets finished vocabulary and a finished
+interface, and the session that reads it can judge the card instead of building
+around a gap.
 
 ### Depth by risk
 
@@ -319,7 +335,7 @@ inspector with "Sorcery speed: Teferi, Time Raveler" and puts a notice under
 Teferi. It should instead play a short, dull sound, give Teferi a red outline
 that pulses once, and let the clicked card rise and drop back into the hand. The
 sentence stays in the inspector for a player who looks for it. The engine
-already names the permanent for timing, "can't attack" and "can't block". Day 2
+already names the permanent for timing, "can't attack" and "can't block". Day 4
 extends `Refusal` (`engine/crates/vellum_kernel/src/decision.rs`) to abilities
 on the battlefield, casting from other zones, and every permanent that forbids
 or taxes an action.
@@ -422,7 +438,7 @@ Each is one Opus ticket, or a short chain, in the first two weeks:
 1. **The count can't be forgotten.** Code that walks over objects gets each with
    its number of tokens, and must say "each token" or "one of them". Clippy
    refuses the bare walk where stacks can occur. This is the most frequent
-   repeat, so it lands before day 5.
+   repeat, so it lands before day 7.
 2. **One way to read what has left.** A single accessor returns an object as it
    is, or as it last was, with its controller and owner. Clippy refuses the
    direct reads.
@@ -570,7 +586,7 @@ second week, and thousands of parked tickets are what this plan replaces.
 | **Vocabulary** of a family       | `tier:light`, or `tier:high` for a complex rule | nothing          | each clause has one spelling, and the cards that used others are rewritten                                            |
 | **Build** one to three mechanics | `tier:light`                                    | design           | the prompts, effects, sounds and refusals work from both seats, on desktop and phone, and have a story or spec moment |
 | **Judge** a family               | `tier:high`                                     | its builds       | each mechanic passed, or has a repair ticket after two rounds                                                         |
-| **Card batch**, about 49 cards   | `tier:light`                                    | vocabulary       | each card is read at its level, its line is gone, and each fault is fixed or filed                                    |
+| **Card batch**, about 50 cards   | `tier:light`                                    | vocabulary       | each card is read at its level, its line is gone, and each fault is fixed or filed                                    |
 | **Guard** for a class of bugs    | `tier:high`                                     | nothing          | the past bugs of the class would now fail the guard                                                                   |
 | **Repair**                       | as `docs/ticket-tiers.md` says                  | nothing          | the four questions are answered                                                                                       |
 | **Close the day**                | `tier:light`                                    | all of the above | the day's numbers are recorded, and what slipped has moved to a named day                                             |
@@ -627,10 +643,10 @@ before the day ends. It writes no code. It:
 Each Sunday at 6:00 PM, before `claude-b` resets, the owner gets one page: a
 short film of each new prompt and effect of the week on desktop and phone,
 beside its earlier state, then the week's numbers, the critic's failures, and
-any idea that would contradict Arena. The first, on January 3, shows the trial.
-The films are attached to the steward's ticket and are not committed to the
-repository. What he answers becomes tickets that go ahead of the next day's
-work. Without an answer the work goes on.
+any idea that would contradict Arena. The first is on January 10. The films are
+attached to the steward's ticket and are not committed to the repository. What
+he answers becomes tickets that go ahead of the next day's work. Without an
+answer the work goes on.
 
 A wrong direction could last a week between galleries. The critic is the guard
 against that. The steward also puts the week's first Signature mechanic at the
@@ -638,52 +654,65 @@ top of the page, since a style that spreads starts there.
 
 ## Setup before Sunday
 
-`claude-c` got a new week on Thursday, December 31 at 7:00 AM. By Sunday at
-10:00 PM an even pace would have used 52% of it. Setup and the trial may use up
-to 60%, about $720, so that the first days of the sprint still have both
-accounts.
+This week builds tools and infrastructure only. No card is changed, no mechanic
+is designed, and nothing of the sprint runs before Sunday, January 3 at 10:00
+PM.
 
-### To build
+The setup tickets are ordinary work. They carry none of the sprint's labels,
+except the one ticket that tests them, and any account may take them.
 
-| What                                                                                        | Where                                                                                                 | Needed by |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------- |
-| Reserve an account for a label, and pass the label to regressions the sprint caused         | `ignite/crates/ignite_hub/src/routes/dispatch_pins.rs` and the provider settings                      | Sunday    |
-| Pace an account along an even line                                                          | the usage holds in Ignite's hub                                                                       | Sunday    |
-| Record which account each cloud session's cost belongs to. The cost reports can't say today | Ignite's cloud usage and `efficiency/`                                                                | Sunday    |
-| `just sprint`: `plan` (families, levels and batches), `spellings`, `report` and `gallery`   | `tools/src/vellum_tools/sprint/`                                                                      | trial     |
-| Let `card-scenarios` and the corpus work without the provisional line                       | `tools/src/vellum_tools/ignite/card_scenarios.py`, `client/corpus.py`                                 | trial     |
-| Mechanic records, and the check that lists missing ones                                     | `data/client/mechanics/`, `ignite/checks/client.toml`                                                 | trial     |
-| Payments act on their object, and a check refuses a card's action beside Pass               | `engine/crates/vellum_view/src/prompt/pick/priority.rs`, `client/crates/kit_probe/src/agent/fault.rs` | trial     |
-| Count the words of each prompt                                                              | beside the frame checks                                                                               | day 1     |
-| The critic's instructions, and a `proven` skill with the steps for each kind of ticket      | `.agents/skills/`                                                                                     | trial     |
-| More CC0 sound packs, and the sound palette                                                 | `just audio`, `data/audio/`                                                                           | day 1     |
-| Tokens carry their count (the first of the five changes)                                    | `vellum_kernel`, `engine/clippy.toml`                                                                 | day 5     |
-| Designs for days 1 and 2                                                                    | their child epics                                                                                     | Sunday    |
+| What                                                                                   | Where                                                                                                 | Needed by  | If it is late                                                        |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------------- |
+| Reserve an account for a label, and pass the label to regressions the sprint caused    | `ignite/crates/ignite_hub/src/routes/dispatch_pins.rs` and the provider settings                      | Sunday     | share 0 and a `provider:` label on each ticket                       |
+| Pace an account along an even line                                                     | the usage holds in Ignite's hub                                                                       | Sunday     | the steward raises each account's stop percentage by 14 points a day |
+| `just sprint plan` and `report`                                                        | `tools/src/vellum_tools/sprint/`                                                                      | Sunday     | the sprint can't start                                               |
+| Let `card-scenarios` and the corpus work without the provisional line                  | `tools/src/vellum_tools/ignite/card_scenarios.py`, `client/corpus.py`                                 | Sunday     | batches read cards, and their lines go later                         |
+| A `proven` skill with the steps for each kind of ticket, and the critic's instructions | `.agents/skills/`                                                                                     | Sunday     | the sprint can't start                                               |
+| Record which account each cloud session's cost belongs to                              | Ignite's cloud usage and `efficiency/`                                                                | day 1      | only percentages by account                                          |
+| Mechanic records, and the check that lists missing ones                                | `data/client/mechanics/`, `ignite/checks/client.toml`                                                 | day 1      | the first designs wait                                               |
+| Payments act on their object, and a check refuses a card's action beside Pass          | `engine/crates/vellum_view/src/prompt/pick/priority.rs`, `client/crates/kit_probe/src/agent/fault.rs` | day 3      | the Licids move to a later day                                       |
+| Count the words of each prompt                                                         | beside the frame checks                                                                               | day 3      | no numbers for the first families                                    |
+| More CC0 sound packs, and the sound palette                                            | `just audio`, `data/audio/`                                                                           | day 3      | the present sounds                                                   |
+| `just sprint spellings`                                                                | `tools/src/vellum_tools/sprint/`                                                                      | day 3      | the vocabulary tickets search by hand                                |
+| Tokens carry their count (the first of the five changes)                               | `vellum_kernel`, `engine/clippy.toml`                                                                 | day 7      | the token family swaps with a later day                              |
+| `just sprint gallery`                                                                  | `tools/src/vellum_tools/sprint/`                                                                      | January 10 | the steward attaches the films by hand                               |
 
-A change to Ignite lands alone, so its three rows are three tickets.
+A change to Ignite lands alone, so its three rows are three tickets. Each tool
+is tested without touching a card: `just sprint plan` prints the lists of days 1
+to 3 and changes nothing, and the two checks are run on a tree whose provisional
+lines were removed and then thrown away.
 
-### The trial
+`claude-c` is shared with other work until Sunday, so its week may be partly or
+wholly used by then. Its next week starts on Thursday, January 7 at 7:00 AM.
+Days 1 to 3 are therefore planned to fit `claude-b` alone, about $340 a day, and
+whatever `claude-c` still has is extra.
 
-378 cards in three groups that are unlike each other:
+### Starting without a trial
 
-| Group                    | Cards | What it tests                                                                        |
-| ------------------------ | ----: | ------------------------------------------------------------------------------------ |
-| Licids                   |    12 | moving a standing button onto its card, and the shared rule behind it                |
-| Attractions and stickers |    66 | a Signature mechanic from design to critic, and the most the client's effects can do |
-| Scry and surveil         |   300 | a full-size mechanic: batches, depth by risk, defaults and an Arena reference        |
+The first days answer what a trial would have: what a card costs, whether the
+instructions are understood, and whether the critic is strict enough.
 
-The trial goes through every kind of ticket, with the critic and a gallery. It
-passes when these hold, and the steward's first run writes down the numbers:
+- **Sunday, 10:00 PM.** Three card batches start, one for each level of depth,
+  with about 150 cards together. The designs for day 3 start beside them.
+  Nothing else runs.
+- **Monday, 6:00 AM.** The steward makes an extra run. It compares the three
+  batches with the numbers below, corrects the instructions and the size of a
+  batch, and releases the other 450 cards of day 1.
+- **Day 2** takes 800 cards with the corrected routine.
+- **Day 3** is the first full day, and the first family that goes through
+  design, build, critic and cards. The steward checks the interface numbers that
+  evening.
 
-- A card costs at most $0.15 to read and settle, and a mechanic at most $25 from
-  design to critic. If not, the split and the batch size change before day 1.
-- No landing was refused for a reason that the instructions caused.
-- The critic failed at least one thing that the automated checks passed. If it
-  failed nothing, its instructions are too kind.
+| Expected                                                    | If not                                            |
+| ----------------------------------------------------------- | ------------------------------------------------- |
+| A card costs at most $0.15 to read and settle               | larger batches, and more cards at the Plain level |
+| No landing is refused because of what the instructions said | the skill is corrected before more batches start  |
+| A mechanic costs at most $25 from design to critic          | fewer Signature mechanics                         |
+| The critic fails something that the automated checks passed | its instructions are too kind, and are rewritten  |
 
-If a part of the setup is late, the sprint still starts on Sunday. The steward
-can hold the accounts by hand with `ignite fleet provider` stop percentages
-until the pace setting lands, and days 1 and 2 can swap with later ones.
+If the first batches go badly, days 1 and 2 are spent on repairing the routine.
+Their 1,400 cards are then spread over the other 29 days, about 50 more a day,
+which is one more batch.
 
 ## How we will know it worked
 
@@ -691,7 +720,7 @@ until the pace setting lands, and days 1 and 2 can swap with later ones.
 | ------------------------------------------------- | ----------: | ----------------------------- |
 | Cards with a `// Provisional` line                |      30,588 | 0                             |
 | Mechanics in the card data with a complete record |           0 | all, about 338                |
-| Card actions that stand beside Pass               |     3 kinds | 0, from day 2                 |
+| Card actions that stand beside Pass               |     3 kinds | 0, from day 3                 |
 | Refusals that point at the object responsible     |     3 kinds | every one that has an object  |
 | Words on each prompt                              | not counted | lower every week              |
 | Cards without full confirmation by an oracle      |       1,496 | under 500                     |
@@ -706,11 +735,14 @@ until the pace setting lands, and days 1 and 2 can swap with later ones.
 - **The budget is a guess for `claude-c`.** Its size is assumed to be half of
   `claude-b`'s, from two days of data. If it is much smaller, a day has about
   $400, and depth gives way as decided.
+- **Nothing was tried first.** A flaw in the routine reaches real cards. The
+  three batches of Sunday night limit it to about 150 cards, and the owner's
+  first gallery comes after about 6,400.
 - **Sonnet writes interfaces that work but aren't beautiful.** The design is
   therefore complete before Sonnet starts, with the feel, timing and sound
   decided, and the critic doesn't know who built it. If the critic fails more
-  than a third of the builds in the first three days, the steward moves money
-  from card batches to design.
+  than a third of the builds in the first week, the steward moves money from
+  card batches to design.
 - **Effects pile up.** 338 mechanics with effects can make a noisy game. The
   critic's sixth and seventh lines and the Quiet level hold this back. The
   Sunday gallery also shows one ordinary full game turn, where the noise would
@@ -735,4 +767,5 @@ The owner didn't decide these. Each is a default that he can change at any time:
   work and the critic.
 - The machinery behind the provisional line is removed at the end, and later
   sets land finished.
-- The trial and the setup may use up to 60% of `claude-c`'s week before Sunday.
+- Days 1 and 2 are smaller, and take the place of a trial.
+- Setup tickets may run on any account.
