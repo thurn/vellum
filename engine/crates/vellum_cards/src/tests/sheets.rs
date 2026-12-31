@@ -1,4 +1,4 @@
-//! The printed slots of sticker sheets 9 to 16: each sheet's ticket costs and powers and
+//! The printed slots of sticker sheets 1 to 16: each sheet's ticket costs and powers and
 //! toughnesses, as its insert prints them, and the rules text of both ability stickers.
 
 use vellum_card::{SheetId, StickerFace};
@@ -7,7 +7,15 @@ use vellum_card::{SheetId, StickerFace};
 /// stickers as cost, power and toughness.
 type Printed = (u8, [u8; 2], [(u8, i16, i16); 2]);
 
-const SHEETS: [Printed; 8] = [
+const SHEETS: [Printed; 16] = [
+    (1, [2, 5], [(2, 1, 4), (3, 5, 3)]),
+    (2, [2, 5], [(2, 5, 1), (3, 3, 6)]),
+    (3, [2, 3], [(2, 2, 3), (6, 10, 10)]),
+    (4, [2, 3], [(2, 1, 5), (4, 7, 4)]),
+    (5, [2, 3], [(2, 4, 2), (4, 6, 6)]),
+    (6, [2, 4], [(2, 3, 3), (3, 6, 2)]),
+    (7, [2, 3], [(2, 4, 1), (5, 8, 7)]),
+    (8, [2, 3], [(2, 3, 2), (4, 4, 7)]),
     (9, [2, 3], [(2, 2, 4), (4, 5, 6)]),
     (10, [2, 4], [(2, 1, 5), (3, 5, 4)]),
     (11, [2, 3], [(2, 1, 4), (5, 6, 8)]),
@@ -19,7 +27,7 @@ const SHEETS: [Printed; 8] = [
 ];
 
 #[test]
-fn sheets_9_to_16_have_their_printed_slots() {
+fn sheets_1_to_16_have_their_printed_slots() {
     for (number, abilities, sizes) in SHEETS {
         let id = SheetId::new(number);
         let entry = vellum_cards::sheet(id).expect("a file for the sheet");
