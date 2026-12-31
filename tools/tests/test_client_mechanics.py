@@ -14,8 +14,8 @@ from vellum_tools.client import mechanics
 from vellum_tools.sprint import calendar
 
 Record = dict[str, Any]
-MECHANICS = frozenset({"open an attraction", "visit", "reach"})
-FILE = "data/client/mechanics/open-an-attraction.json"
+MECHANICS: frozenset[str] = frozenset({"open an attraction", "visit", "reach"})
+FILE: str = "data/client/mechanics/open-an-attraction.json"
 
 GOOD: Record = {
     "name": "open an attraction",
