@@ -52,8 +52,8 @@ pub mod scenarios {
     use crate::prelude::*;
 
     const HELM: &str = Card::HelmOfObedience;
-    const BASE: Scenario = Scenario::setup()
-        .battlefield(P0, &[HELM, Card::Swamp, Card::Swamp, Card::Swamp]);
+    const BASE: Scenario =
+        Scenario::setup().battlefield(P0, &[HELM, Card::Swamp, Card::Swamp, Card::Swamp]);
 
     pub const SCENARIOS: &[Scenario] = &[
         BASE.titled("Helm of Obedience: mills up to the first creature card and takes it")

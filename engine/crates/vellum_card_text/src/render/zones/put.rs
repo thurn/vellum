@@ -4,7 +4,6 @@
 //! this way into your graveyard" and Cultivate's "put one onto the battlefield tapped and the
 //! other into your hand".
 
-use crate::Subtype;
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
@@ -14,6 +13,7 @@ use super::super::words::{
 };
 use super::super::zone_moves::put_there;
 use super::owners;
+use crate::Subtype;
 use crate::continuous::Modification;
 use crate::effect::{
     Amount, Attacking, Defenders, Found, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed,

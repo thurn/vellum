@@ -37,14 +37,15 @@ pub mod scenarios {
 
     const VALLEY: &str = Card::ShelteredValley;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Sheltered Valley: a second one sacrifices the first as it is played",
-    )
-    .battlefield(P0, &[VALLEY])
-    .hand(P0, &[VALLEY])
-    .actions(&[
-        ME.plays(VALLEY),
-        ME.has(Zone::Battlefield, VALLEY, 1),
-        ME.has(Zone::Graveyard, VALLEY, 1),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Sheltered Valley: a second one sacrifices the first as it is played")
+                .battlefield(P0, &[VALLEY])
+                .hand(P0, &[VALLEY])
+                .actions(&[
+                    ME.plays(VALLEY),
+                    ME.has(Zone::Battlefield, VALLEY, 1),
+                    ME.has(Zone::Graveyard, VALLEY, 1),
+                ]),
+        ];
 }

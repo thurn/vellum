@@ -1,13 +1,13 @@
 //! The keyword actions that Oracle text prints with reminder text: attached tokens, bolster, blight,
 //! connive, endure, learn and clash.
 
-use super::super::filters::Kind;
-use crate::filter::Filter;
 use super::super::Ctx;
+use super::super::filters::Kind;
 use super::super::words::{number, with_article};
 use crate::ability::AbilityKind;
 use crate::definition::FaceIx;
 use crate::effect::{Amount, Objects, Players};
+use crate::filter::Filter;
 use crate::{CardDef, Subtype};
 
 impl Ctx {
