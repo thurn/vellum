@@ -7,7 +7,7 @@ use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
 const LUCIUS_THE_ETERNAL: &[Scenario] =
     &[
         Scenario::new("Lucius the Eternal is exiled from the graveyard when it dies")
-            .interaction(&[names::GO_FOR_THE_THROAT, names::GRIZZLY_BEARS])
+            .interaction(&[names::GO_FOR_THE_THROAT])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(
@@ -105,12 +105,7 @@ const LUCIUS_THE_ETERNAL: &[Scenario] =
 
 const THE_HORUS_HERESY: &[Scenario] =
     &[Scenario::new("The Horus Heresy resolves its first chapter")
-        .interaction(&[
-            names::VOLCANIC_ISLAND,
-            names::MEMNITE,
-            names::ORNITHOPTER,
-            names::GOBLIN_PIKER,
-        ])
+        .interaction(&[names::VOLCANIC_ISLAND, names::MEMNITE, names::GOBLIN_PIKER])
         .seed(0)
         .at(1, P0, TurnStep::Upkeep)
         .battlefield(
@@ -127,6 +122,32 @@ const THE_HORUS_HERESY: &[Scenario] =
         )
         .hand(P0, &[names::THE_HORUS_HERESY])
         .battlefield(P1, &[names::ORNITHOPTER, names::GOBLIN_PIKER])
+        .library(
+            P0,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .library(
+            P1,
+            &[
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
         .actions(&[
             Action::cast(P0, names::THE_HORUS_HERESY),
             Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),

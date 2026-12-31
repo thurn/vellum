@@ -7,7 +7,7 @@ use vellum_scenario::{Action, Assertion, P0, P1, P2, Pick, Scenario};
 const NATURES_WILL: &[Scenario] =
     &[
         Scenario::new("Nature's Will taps the damaged player's lands and untaps yours")
-            .interaction(&[names::GRIZZLY_BEARS, names::SUNTAIL_HAWK])
+            .interaction(&[names::SUNTAIL_HAWK])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .seats(3)
@@ -219,7 +219,7 @@ const NECROMANCY: &[Scenario] = &[
 const OATH_OF_KAYA: &[Scenario] =
     &[
         Scenario::new("Oath of Kaya damages a player who attacks your planeswalker")
-            .interaction(&[names::GRIZZLY_BEARS, names::LILIANA_DREADHORDE_GENERAL])
+            .interaction(&[names::LILIANA_DREADHORDE_GENERAL])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::GRIZZLY_BEARS, names::GRIZZLY_BEARS])
@@ -277,6 +277,32 @@ const RIELLE_THE_EVERWISE: &[Scenario] =
                     names::BRAINWASH,
                 ],
             )
+            .library(
+                P0,
+                &[
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .library(
+                P1,
+                &[
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
             .actions(&[
                 Action::cast(P0, names::FAITHLESS_LOOTING),
                 Action::choose(P0, DecisionKind::ChooseObject, names::BRAINWASH),
@@ -314,6 +340,32 @@ const SAKASHIMA_THE_IMPOSTOR: &[Scenario] =
                     names::SAKASHIMA_THE_IMPOSTOR,
                     names::SAKASHIMA_THE_IMPOSTOR,
                     names::SAKASHIMA_THE_IMPOSTOR,
+                ],
+            )
+            .library(
+                P0,
+                &[
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .library(
+                P1,
+                &[
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
                 ],
             )
             .actions(&[
@@ -374,6 +426,32 @@ const SOUL_CONDUIT: &[Scenario] =
                 ],
             )
             .hand(P0, &[names::LIVE_FAST])
+            .library(
+                P0,
+                &[
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            .library(
+                P1,
+                &[
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
             .actions(&[
                 Action::pass(P0),
                 Action::pass(P0),

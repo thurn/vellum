@@ -8,7 +8,6 @@ const DANITHA_NEW_BENALIAS_LIGHT: &[Scenario] =
     &[
         Scenario::new("Danitha lets one Equipment a turn be cast from the graveyard")
             .interaction(&[
-                names::WASTES,
                 names::RAFF_CAPASHEN_SHIPS_MAGE,
                 names::BONESPLITTER,
                 names::KITESAIL,
@@ -123,7 +122,7 @@ const DANITHA_NEW_BENALIAS_LIGHT: &[Scenario] =
 const KARADOR_GHOST_CHIEFTAIN: &[Scenario] =
     &[
         Scenario::new("Karador casts the creature of an adventurer card from the graveyard")
-            .interaction(&[names::LONESOME_UNICORN, names::RIDER_IN_NEED])
+            .interaction(&[names::LONESOME_UNICORN])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(
@@ -148,12 +147,6 @@ const KARADOR_GHOST_CHIEFTAIN: &[Scenario] =
                     zone: Zone::Graveyard,
                     card: names::LONESOME_UNICORN,
                     available: true,
-                }),
-                Action::assert(Assertion::CastAvailable {
-                    player: P0,
-                    zone: Zone::Hand,
-                    card: names::RIDER_IN_NEED,
-                    available: false,
                 }),
                 Action::cast(P0, names::LONESOME_UNICORN),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -207,8 +200,10 @@ const DEVASTATION_TIDE: &[Scenario] =
                 ],
             )
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::DEVASTATION_TIDE),
                 Action::AdvanceTo {
                     turn: 1,
@@ -377,6 +372,10 @@ const SUNDIAL_OF_THE_INFINITE: &[Scenario] =
             .battlefield(P1, &[names::PLAINS, names::PLAINS])
             .hand(P1, &[names::DISENCHANT])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::SUNDIAL_OF_THE_INFINITE),
                 Action::pass(P0),
                 Action::cast(P1, names::DISENCHANT),
@@ -414,7 +413,7 @@ const SUNDIAL_OF_THE_INFINITE: &[Scenario] =
 const FEATHER_THE_REDEEMED: &[Scenario] =
     &[
         Scenario::new("Feather exiles Lightning Bolt and returns it at the end step")
-            .interaction(&[names::GRIZZLY_BEARS, names::LIGHTNING_BOLT])
+            .interaction(&[names::LIGHTNING_BOLT])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(

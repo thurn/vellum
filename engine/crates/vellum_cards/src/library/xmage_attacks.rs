@@ -53,7 +53,7 @@ const KIORA_THE_CRASHING_WAVE: &[Scenario] = &[
             }),
         ]),
     Scenario::new("an attacker deals no damage once its planeswalker is destroyed")
-        .interaction(&[names::GRIZZLY_BEARS, names::DESPARK])
+        .interaction(&[names::DESPARK])
         .seed(0)
         .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::KIORA_THE_CRASHING_WAVE, names::GRIZZLY_BEARS])
@@ -291,7 +291,7 @@ const MOGG_FLUNKIES: &[Scenario] = &[Scenario::new("Mogg Flunkies blocks beside 
 const ECHOING_ASSAULT: &[Scenario] =
     &[
         Scenario::new("Echoing Assault's copy attacks the player its original attacks")
-            .interaction(&[names::GRIZZLY_BEARS, names::JACE_BELEREN])
+            .interaction(&[names::JACE_BELEREN])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::ECHOING_ASSAULT, names::GRIZZLY_BEARS])
@@ -329,7 +329,6 @@ const CURSE_OF_HOSPITALITY: &[Scenario] =
     &[
         Scenario::new("one attacker destroys a planeswalker while another hits its controller")
             .interaction(&[
-                names::GRIZZLY_BEARS,
                 names::ADAPTIVE_SNAPJAW,
                 names::JACE_MEMORY_ADEPT,
                 names::ALPHA_MYR,

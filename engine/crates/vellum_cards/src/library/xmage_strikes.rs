@@ -190,7 +190,7 @@ const BLADEBRAND: &[Scenario] =
 const KINDLED_FURY: &[Scenario] =
     &[
         Scenario::new("first strike given before damage lets a creature strike first")
-            .interaction(&[names::WHITE_KNIGHT, names::GRIZZLY_BEARS])
+            .interaction(&[names::WHITE_KNIGHT])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::WHITE_KNIGHT])
@@ -243,8 +243,10 @@ const MARDU_RUNEMARK: &[Scenario] =
             )
             .hand(P0, &[names::MARDU_RUNEMARK])
             .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::MARDU_RUNEMARK),
                 Action::choose(P0, DecisionKind::Target, names::CENTAUR_COURSER),
                 Action::pass(P0),
