@@ -244,13 +244,13 @@ const ENTRY_LIFE: &[Scenario] = &[
 /// "That creature enters with X additional +1/+1 counters on it, where X is its mana value minus
 /// 4", and haste for three or more.
 const COUNTERS_FOR_ONE_SPELL: &[Scenario] = &[
+    // Six Forests are one short of Craw Giant, so Runadi is tapped for mana and cannot attack.
     Scenario::new("Runadi gives a spell of mana value 7 three counters, and it has haste")
         .interaction(&[CRAW_GIANT])
         .battlefield(
             P0,
             &[
                 RUNADI_BEHEMOTH_CALLER,
-                FOREST,
                 FOREST,
                 FOREST,
                 FOREST,
@@ -300,7 +300,6 @@ const COUNTERS_FOR_ONE_SPELL: &[Scenario] = &[
             &[
                 RUNADI_BEHEMOTH_CALLER,
                 GREEN,
-                FOREST,
                 FOREST,
                 FOREST,
                 FOREST,
