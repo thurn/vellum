@@ -844,7 +844,7 @@ fn play_recipe(layers: &[Layer], times: usize, effects: u8) -> Vec<Vec<f32>> {
             theirs: false,
         });
     }
-    audio.stop();
+    assert_eq!(audio.stop(), 0, "the output took every cue");
     let sources = std::mem::take(&mut *kept.0.lock().unwrap());
     sources.into_iter().map(Iterator::collect).collect()
 }
