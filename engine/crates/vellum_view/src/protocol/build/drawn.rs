@@ -5,6 +5,7 @@
 //! record with the view before ([`ObjectView`]), so what follows (the table a script starts
 //! from, the comparison of two tables) passes over it without reading it.
 
+use vellum_card::Governed;
 use vellum_engine::event::ReplacementKind;
 use vellum_engine::state::RuleKind;
 use vellum_engine::table::Capability;
@@ -119,6 +120,10 @@ impl<'a, L: Layout> Drawing<'a, L> {
                 // `condition_progress` counts cards in other zones too. Which conditions a
                 // permanent has is its own, so one that showed none still shows none.
                 !was.condition_progress.is_empty()
+                    // `attack_limit`: the direction its source chose last. Every creature shows
+                    // or lacks it according to permanents other than itself.
+                    || (t.rules_of(RuleKind::CantAttackYou).iter())
+                        .any(|id| matches!(t.rule(id).what, Governed::AttackNearest(_)))
                     // The pile label lasts only until the chooser answers.
                     || was.designations.iter().any(|mark| matches!(mark, super::DesignationView::PileChoice { .. }))
                     // `ability_changes`: the condition of a ban on attacking or blocking.

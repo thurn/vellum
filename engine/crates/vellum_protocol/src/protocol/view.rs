@@ -316,6 +316,17 @@ impl ConditionProgress {
     }
 }
 
+/// Limits on whom a creature may attack, such as Mystic Barrier's, which lets each player attack
+/// only the nearest opponent in one direction (see CR 508.1c).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AttackLimitView {
+    /// The permanents whose abilities set the limits.
+    pub by: Vec<ObjectId>,
+    /// Whether they leave the creature no opponent it may attack.
+    pub everyone: bool,
+}
+
 /// What a view says of one object ([`ObjectView`]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -437,6 +448,10 @@ pub struct ObjectRecord {
     /// The numbers lit up on an Attraction the viewer sees, and which printing has them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attraction: Option<AttractionView>,
+    /// On the battlefield: the permanents that keep this creature from attacking some players,
+    /// which the inspector names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack_limit: Option<AttackLimitView>,
     /// Live counts for conditional abilities, shown only when the player inspects the object.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub condition_progress: Vec<ConditionProgress>,

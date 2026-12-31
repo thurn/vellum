@@ -24,6 +24,7 @@ mod answers;
 mod ante;
 mod asks;
 mod assist;
+mod attack_limit;
 mod auto_pay;
 mod auto_settings;
 mod backup;

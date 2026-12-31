@@ -187,6 +187,8 @@ pub struct CardInputs<'a> {
     costs: Option<(Option<u64>, &'a [PaidCost])>,
     printed: Option<[i32; 2]>,
     refused_by: Option<&'a str>,
+    /// Why the creature can't attack some or all players ([`limited_by`]).
+    pub(super) attack_limit: Option<Msg>,
     /// The card's other face, shown beside this one.
     other: Option<super::other::OtherFace<'a>>,
     /// The printed ∞ abilities of a permanent ([`infinity_lines`]), a paragraph each.
@@ -319,6 +321,7 @@ impl<'a> CardInputs<'a> {
                 faces.printed_stats(object, name)
             },
             refused_by,
+            attack_limit: limited_by(inspected, object, view),
             other,
             infinity,
             rules,
@@ -412,6 +415,38 @@ impl<'a> CardInputs<'a> {
         self.place = next;
         true
     }
+}
+
+/// The line naming the permanents that keep the inspected creature from attacking players. None
+/// where the refusal of a click already names one and says that it can't attack at all.
+fn limited_by(inspected: &Inspected, object: &ObjectView, view: &PlayerView) -> Option<Msg> {
+    let limit = object.attack_limit.as_ref()?;
+    let refused = matches!(
+        inspected.refusal,
+        Some(RefusalView::CantAttack { by: Some(_) })
+    );
+    if limit.everyone && refused {
+        return None;
+    }
+    let mut names: Vec<&str> = Vec::new();
+    for by in &limit.by {
+        let name = (view.objects.iter())
+            .find(|object| object.slot == *by)
+            .and_then(|object| object.name.as_deref());
+        if let Some(name) = name
+            && !names.contains(&name)
+        {
+            names.push(name);
+        }
+    }
+    let by = names.join(", ");
+    (!by.is_empty()).then(|| {
+        if limit.everyone {
+            Msg::hud_inspector_refusal_cant_attack_by(by.as_str())
+        } else {
+            Msg::hud_inspector_attack_limit(by.as_str())
+        }
+    })
 }
 
 /// The name of the permanent whose restriction refused the click on the inspected card.

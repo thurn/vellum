@@ -163,6 +163,24 @@ pub fn can_declare_attackers<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     eligible_attackers::<L, false>(s, t).next().is_some()
 }
 
+/// The permanents that limit whom the creature in `slot` may attack to the nearest opponent in a
+/// direction, for a client to say on inspection why some players can't be attacked, though the
+/// creature may still attack another (see CR 508.1c). None for a permanent that is no creature.
+pub fn attack_limit<L: Layout>(
+    obs: crate::observation::Observation<'_, L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<direction::AttackLimit<L::Slot>> {
+    let s = obs.shown();
+    let (_, derived) = s
+        .permanents_with_derived()
+        .find(|&(perm, _)| perm == slot)?;
+    if !derived.types.contains(Types::CREATURE) {
+        return None;
+    }
+    direction::limit(s, t, slot)
+}
+
 /// The pile restriction that excludes this creature. Each restriction must be met
 /// (see CR 508.1c and CR 509.1b, "checks each creature they control to see whether
 /// it's affected by any restrictions"). A source that left still restricts the choice.
