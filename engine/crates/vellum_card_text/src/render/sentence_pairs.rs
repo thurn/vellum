@@ -130,7 +130,7 @@ impl Ctx {
             Effect::AddCounters {
                 objects: Objects::This,
                 kind: CounterKind::PlusOne,
-                count: Amount::Times(each, &Amount::ThatMany),
+                count: Amount::Times(each, Amount::ThatMany),
             },
         ] = effects
         else {
