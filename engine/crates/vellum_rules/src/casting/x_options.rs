@@ -12,9 +12,9 @@ use crate::continuous::spell_cost::{Raise, SpellCosts};
 use crate::continuous::{ability_cost, rule_change};
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
-use crate::ids::Seat;
 use crate::state::{Casting, StackItem, State};
 use crate::table::{Capability, GameTable};
 
