@@ -182,12 +182,12 @@ def check_source(root: Path) -> list[str]:
             )
 
     for path, kind, name, assertion in (
-        (STATE, "const", "_", "assert!(size_of::<State<Small>>() == 21_608);"),
+        (STATE, "const", "_", "assert!(size_of::<State<Small>>() == 21_736);"),
         (
             LAYOUT_TEST,
             "fn",
             "layout_contract",
-            "assert_eq!(size_of::<State<Small>>(), 21_608);",
+            "assert_eq!(size_of::<State<Small>>(), 21_736);",
         ),
     ):
         source = sources[path]
