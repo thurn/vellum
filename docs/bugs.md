@@ -68,6 +68,7 @@ was not found and fixed in the same session. Newest first.
   ability that moves such a carried permanent (`Malformed::Departed`), and
   scenarios play the delayed returns of Shirei, Daretti's emblem and
   Resurrection Orb.
+
 - A game stopped on a target with no candidates: with Chameleon Colossus chosen
   first for Secret Tunnel, the creatures whose only creature type was one no
   card names were not offered as the second target. `each_group` added them only
