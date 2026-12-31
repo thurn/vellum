@@ -40,7 +40,9 @@ pub(crate) use control::takers_may_ask;
 pub(crate) use controlled::{controls_at_least, few_other_lands};
 pub(crate) use copying::{copy_question, shown_with_face, values_copied};
 pub(crate) use modified::modified_as_entered;
-pub(crate) use named_copies::{enters_as_named_copy, tokens_enter_as_named_copy};
+pub(crate) use named_copies::{
+    enters_as_named_copy, foreseen as foreseen_named_copy, tokens_enter_as_named_copy,
+};
 pub(crate) use others::{enters_with_additional, gained_types};
 
 use vellum_card::{Amount, CastingKind, ChosenKind, Condition, Objects, PaidAmount, Types};

@@ -143,6 +143,9 @@ pub(super) fn prepare_move<L: Layout>(
         m = replacement::for_each(s, t, sink, paid, batch)?;
         m = replacement::adding_counter(s, t, sink, m)?;
         m = replacement::tribute(s, t, sink, m)?;
+    } else if m.to == Zone::Battlefield && t.can(Capability::ChoosesAsEnters) {
+        // A land being played was asked about these before it moved, and they apply to it now.
+        m = replacement::adding_counter(s, t, sink, m)?;
     }
     // After every choice that adds a counter, so each replacement of counters sees the sum.
     if m.to == Zone::Battlefield {

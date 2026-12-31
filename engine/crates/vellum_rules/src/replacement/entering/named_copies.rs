@@ -24,6 +24,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
+use crate::profile::Stops;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::state::{LastingReplacementAt, ObjectRef, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -174,9 +175,37 @@ pub(super) fn next<L: Layout>(
 ) -> Result<Option<Original<L>>, Full> {
     let slot = proposal.slot;
     let controller = entering_player(s, slot, proposal.entry.controller);
+    let found = effects(s, t, (slot, proposal.entry), copied, applied)?;
+    if applied.last.is_none() && order_matters(&found) {
+        applied.last = last(s, t, sink, slot, controller, &found)?;
+    }
+    let next = (found.iter().find(|each| applied.last != Some(each.which))).or(found.first());
+    let Some(next) = next else {
+        return Ok(None);
+    };
+    applied.done.push(next.which);
+    if let Which::Started(source, timestamp) = next.which {
+        sink.entered_once.push((slot, source, timestamp));
+    }
+    if let Some(ability) = next.ability {
+        crate::coverage::hit(ability);
+    }
+    Ok(Some(next.values))
+}
+
+/// The effects that have not `applied` and accept the object in `slot`, entering as `entry` says
+/// with the values of `copied` if it copies something, read as it would exist on the battlefield
+/// (see CR 614.12).
+fn effects<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    (slot, entry): (L::Slot, Entry<L>),
+    copied: Option<Copiable<L>>,
+    applied: &Applied<L>,
+) -> Result<Vec<Found<L>>, Full> {
     let as_it_enters = Entry {
-        controller: Some(controller),
-        ..proposal.entry
+        controller: Some(entering_player(s, slot, entry.controller)),
+        ..entry
     };
     let accepts = |objects: &Filter, you: Seat, words: &Words| {
         layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
@@ -223,35 +252,74 @@ pub(super) fn next<L: Layout>(
             });
         }
     }
-    let alike = |a: &Found<L>, b: &Found<L>| a.about == b.about || a.values == b.values;
-    if applied.last.is_none() && !(found.windows(2)).all(|two| alike(&two[0], &two[1])) {
-        applied.last = last(s, t, sink, slot, controller, &found)?;
-    }
-    let next = (found.iter().find(|each| applied.last != Some(each.which))).or(found.first());
-    let Some(next) = next else {
-        return Ok(None);
-    };
-    applied.done.push(next.which);
-    if let Which::Started(source, timestamp) = next.which {
-        sink.entered_once.push((slot, source, timestamp));
-    }
-    if let Some(ability) = next.ability {
-        crate::coverage::hit(ability);
-    }
-    Ok(Some(next.values))
+    Ok(found)
 }
 
-/// Which of the effects `found` applies last to the object in `slot`, as its `controller` chooses
-/// by the permanent it copies, or by what made the effect where that permanent has left for a hidden
-/// zone.
-fn last<L: Layout>(
+/// Whether the effects `found` give different values, so that their order matters.
+fn order_matters<L: Layout>(found: &[Found<L>]) -> bool {
+    let alike = |a: &Found<L>, b: &Found<L>| a.about == b.about || a.values == b.values;
+    !found.windows(2).all(|two| alike(&two[0], &two[1]))
+}
+
+/// What a land would copy by these effects, found before it moves.
+pub(crate) struct Foreseen<L: Layout> {
+    pub(crate) values: Copiable<L>,
+    /// Whether the move asks its controller to order the effects. A land being played is not
+    /// asked, so it takes the first answer.
+    pub(crate) asks_order: bool,
+}
+
+/// The values [`next`] ends up giving the land in `slot`, entering as `entry` says with the values
+/// of `copied` if it copies something, so that the questions of the copied card (see CR 707.5)
+/// can be asked before it moves. None where no effect accepts it.
+#[cold]
+#[inline(never)]
+pub(crate) fn foreseen<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    sink: &mut Sink<L>,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+) -> Result<Option<Foreseen<L>>, Full> {
+    if !enters_as_named_copy(s, t) {
+        return Ok(None);
+    }
+    let found = effects(s, t, (slot, entry), copied, &Applied::new())?;
+    let Some(first) = found.first() else {
+        return Ok(None);
+    };
+    let mut foreseen = Foreseen {
+        values: first.values.0,
+        asks_order: false,
+    };
+    if order_matters(&found) {
+        let controller = entering_player(s, slot, entry.controller);
+        if let Some((d, shown)) = order_question(s, t, slot, controller, &found)? {
+            foreseen.asks_order = d.len() > 1 || s.profile().stops == Stops::Forced;
+            // The effect whose card is offered first is the one applied last.
+            let last = shown.first().map(|&(_, which)| which);
+            if let Some(last) = found.iter().find(|each| Some(each.which) == last) {
+                foreseen.values = last.values.0;
+            }
+        }
+    }
+    Ok(Some(foreseen))
+}
+
+/// The question which of the effects `found` applies last to the object in `slot`, which its
+/// `controller` chooses by the permanent it copies, or by what made the effect where that permanent
+/// has left for a hidden zone, and the effect each card offered stands for.
+#[allow(
+    clippy::type_complexity,
+    reason = "a question and what its options mean"
+)]
+fn order_question<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
     slot: L::Slot,
     controller: Seat,
     found: &[Found<L>],
-) -> Result<Option<Which<L>>, Full> {
+) -> Result<Option<(Decision<L>, Vec<(Opt<L>, Which<L>)>)>, Full> {
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     let mut shown = Vec::new();
     for each in found {
@@ -285,6 +353,22 @@ fn last<L: Layout>(
         Prompt::new(Purpose::EnterAsCopy).most(1),
     )
     .about(Bitboard::single(slot));
+    Ok(Some((d, shown)))
+}
+
+/// Which of the effects `found` applies last to the object in `slot`, as its `controller` chooses
+/// ([`order_question`]).
+fn last<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    controller: Seat,
+    found: &[Found<L>],
+) -> Result<Option<Which<L>>, Full> {
+    let Some((d, shown)) = order_question(s, t, slot, controller, found)? else {
+        return Ok(None);
+    };
     let chosen = d.candidates.option(answer(s, sink, &d)?);
     Ok((shown.iter()).find_map(|&(card, effect)| (chosen == Some(card)).then_some(effect)))
 }

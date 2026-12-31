@@ -4,7 +4,7 @@
 //! Implements: none. The modules that ask each question declare their rules.
 
 use crate::casting::land::{
-    Asked, answer_paying, choosing_page, enter_answered, enter_as, enter_chosen, enter_or_choose,
+    Asked, answer_choosing, answer_paying, ask_counters_or_enter, enter_as, enter_or_choose,
 };
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
@@ -14,14 +14,13 @@ use crate::game::{
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
 use crate::scratch::Scratch;
-use crate::state::{Pending, State};
+use crate::state::{EntryAnswers, Pending, State};
 use crate::table::GameTable;
 use crate::turn::paused_step;
 use crate::{
     casting, combat, continuous::arrival_timestamps, mana, objects::face_down, sba, stack::resolve,
     turn, zones::piles,
 };
-use vellum_kernel::chosen::ANOTHER;
 use vellum_kernel::reference::Hand;
 
 use super::act;
@@ -269,7 +268,13 @@ pub(super) fn perform_machine<L: Layout>(
             };
             act(s, &mut x.events, d.player, None);
             let done = match chosen {
-                Some(chosen) => enter_answered(s, t, &mut x.events, slot, Some(chosen), asked),
+                Some(chosen) => {
+                    let answers = EntryAnswers {
+                        chosen: Some(chosen),
+                        ..EntryAnswers::default()
+                    };
+                    ask_counters_or_enter(s, t, &mut x.events, slot, asked, answers)
+                }
                 None => enter_or_choose(s, t, &mut x.events, slot, asked),
             };
             x.events.leave();
@@ -331,38 +336,17 @@ pub(super) fn perform_machine<L: Layout>(
             page,
             pay_life,
             copied,
+            counters,
         } => {
             let asked = Asked {
                 face,
                 pay_life,
                 copied,
             };
-            // "Another card" on a page with a later one opens that page.
-            let more = match choosing_page(s, t, slot, page, asked) {
-                Ok((_, more)) => more,
-                Err(full) => return Some(Err(full)),
-            };
-            let another = d.candidates.option(c) == Some(Opt::Number(L::Count::from(ANOTHER)));
             s.settle_question();
             act(s, &mut x.events, d.player, None);
-            if another && more {
-                s.ask(Pending::EnterChoosing {
-                    slot,
-                    face,
-                    page: page + 1,
-                    pay_life,
-                    copied,
-                });
-                x.events.leave();
-                return Some(Ok(()));
-            }
-            let done = match c {
-                Choice::Index(i) => match u8::try_from(i) {
-                    Ok(i) => enter_chosen(s, t, &mut x.events, slot, (page, i), asked),
-                    Err(_) => Err(Full::here()),
-                },
-                Choice::Number(_) => Err(Full::here()),
-            };
+            let chosen = (d.candidates.option(c), c);
+            let done = answer_choosing(s, t, &mut x.events, slot, (page, counters), asked, chosen);
             x.events.leave();
             done
         }

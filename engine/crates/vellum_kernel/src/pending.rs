@@ -250,6 +250,18 @@ impl Copy for DamageDivision<Small> {}
 
 mod color_for_life;
 pub use color_for_life::ColorForLife;
+
+/// What the controller of a land being played has answered by the time they are asked about
+/// its additional counters ([`Pending::EnterChoosing`]).
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash, Debug)]
+pub struct EntryAnswers {
+    /// The value chosen, as [`Pending::EnterPayingLife`] has it, if the land asks for one.
+    pub chosen: Option<(u8, u8)>,
+    /// How many counters have been answered about.
+    pub asked: u8,
+    /// Bit `n` is set where the answer about the `n`th counter was yes.
+    pub yes: u8,
+}
 mod hash;
 mod outlet;
 pub use outlet::{
@@ -371,12 +383,17 @@ pub enum Pending<L: Layout = Small> {
     /// card". `pay_life` is the answer to [`Pending::EnterPayingLife`] of a land that also has a
     /// cost to enter; any other land that asks both asks for the value first. `copied` is the
     /// answer to [`Pending::EnterCopying`]: the value is one the copied card asks for.
+    ///
+    /// Once the value is chosen, or if the land asks for none, the same question asks about each
+    /// additional counter it may enter with, as riot does: `counters` is then what it has
+    /// answered so far.
     EnterChoosing {
         slot: L::Slot,
         face: FaceIx,
         page: u8,
         pay_life: bool,
         copied: Option<L::Slot>,
+        counters: Option<EntryAnswers>,
     },
     /// The controller of the permanent in `slot` activates its mana ability `ability`, one
     /// activated only as an instant that makes one mana of any color, and chooses the color

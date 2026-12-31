@@ -194,13 +194,14 @@ fn decision_of<L: Layout>(
             page,
             pay_life,
             copied,
+            counters,
         } => {
             let asked = Asked {
                 face,
                 pay_life,
                 copied,
             };
-            Ok(choosing_page(s, t, slot, page, asked)?.0)
+            Ok(choosing_page(s, t, slot, (page, counters), asked)?.0)
         }
         Pending::DeclareAttackers { attacker, .. } => combat::attack_decision(s, t, attacker),
         Pending::AgreeToAttack => combat::attack_agreement::decision(s, t),

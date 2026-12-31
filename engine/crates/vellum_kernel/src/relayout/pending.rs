@@ -45,12 +45,14 @@ impl<L: Layout> Relayout for Pending<L> {
                 page,
                 pay_life,
                 copied,
+                counters,
             } => Pending::EnterChoosing {
                 slot: slot(s),
                 face,
                 page,
                 pay_life,
                 copied: copied.map(slot),
+                counters,
             },
             &Pending::EnterPaying {
                 slot: s,

@@ -409,7 +409,8 @@ fn copy_to_enter<L: Layout>(
 
 /// The question a land being played asks before it enters, whether to enter as a copy and of
 /// what ([`Pending::EnterCopying`](crate::state::Pending::EnterCopying)): the one its entering
-/// asks again ([`copy_to_enter`]). `None` when the land has no such replacement, or would not
+/// asks again ([`copy_to_enter`]), of the card it is `already` a copy of if an effect made it one.
+/// `None` when the land has no such replacement, or would not
 /// have it on the battlefield.
 #[cold]
 #[inline(never)]
@@ -422,13 +423,14 @@ pub(crate) fn copy_question<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     entry: Entry<L>,
+    already: Option<Copiable<L>>,
 ) -> Result<Option<Decision<L>>, Full> {
-    if let Some(offer) = Offer::of(s, t, slot, entry, None)?.filter(|offer| !offer.pair) {
+    if let Some(offer) = Offer::of(s, t, slot, entry, already)?.filter(|offer| !offer.pair) {
         return offer.decision(s, t, slot, entry).map(Some);
     }
     // A land that may be shown a card asks here too, and the card shown takes the place of
     // the card copied.
-    let face = entering_values(s, t, slot, entry, None).face(t);
+    let face = entering_values(s, t, slot, entry, already).face(t);
     let player = entering_player(s, slot, entry.controller);
     crate::replacement::reveal_question(s, t, slot, player, face)
 }
@@ -442,9 +444,9 @@ pub(crate) fn values_copied<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     entry: Entry<L>,
-    copied: L::Slot,
+    (already, copied): (Option<Copiable<L>>, L::Slot),
 ) -> Result<Option<Copiable<L>>, Full> {
-    let Some(offer) = Offer::of(s, t, slot, entry, None)? else {
+    let Some(offer) = Offer::of(s, t, slot, entry, already)? else {
         return Ok(None);
     };
     Ok(Some(offer.values_of(s, t, slot, entry, copied)?.0))

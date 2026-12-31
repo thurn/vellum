@@ -80,10 +80,14 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 page,
                 pay_life,
                 copied,
+                counters,
             } => {
                 (15_isize, slot, face, page, pay_life).hash(state);
                 if let Some(copied) = copied {
                     copied.hash(state);
+                }
+                if let Some(counters) = counters {
+                    counters.hash(state);
                 }
             }
             Self::ManaColor { slot, ability } => (16_isize, slot, ability).hash(state),
