@@ -368,6 +368,9 @@ pub enum Malformed {
     /// permanents had. [`Objects::Sacrificed`] keeps the numbers from before the sacrifice
     /// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
     ReadsSacrificed,
+    /// [`Objects::Sacrificed`] where no earlier instruction of the effect can sacrifice. It
+    /// names nothing there: what a cost sacrificed is [`Objects::Paid`].
+    NothingSacrificed,
     /// An effect on [`Objects::Everywhere`] cannot change a characteristic the kernel
     /// does not compute outside the battlefield. It can change types, colors or keywords,
     /// or grant escape or retrace in a graveyard.

@@ -199,6 +199,9 @@ impl Malformed {
             Malformed::LastKnown => {
                 "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target, whose numbers are kept, or of `Objects::Those`, whose controller is kept, or read a number of what was sacrificed of `Objects::Sacrificed`"
             }
+            Malformed::NothingSacrificed => {
+                "`Objects::Sacrificed` is what an earlier instruction of the same effect sacrificed, and none here can sacrifice: an amount of what a cost sacrificed reads `Objects::Paid(CostAction::Sacrifice)`"
+            }
             Malformed::ReadsSacrificed => {
                 "the power, toughness or counters of what the instruction before sacrificed are those of `Objects::Sacrificed`, not of `those()`, which are cards in a graveyard by now"
             }

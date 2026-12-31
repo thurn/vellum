@@ -2,14 +2,15 @@
 
 use super::super::{Checked, Malformed, Scope};
 use super::moved_by;
-use crate::effect::{Effect, Objects};
+use crate::cost::{Cost, CostAction, CostPart};
+use crate::effect::{ChoiceEffect, Effect, Objects};
 
 /// The objects named one at a time that the instructions before the one being read may have
 /// moved: a target by its place, the ability's source, what that is attached to, what the
 /// ability triggered on and what a delayed ability carries. A set named by what is in it ([`Objects::All`] and the like) is
 /// read anew each time, and [`Objects::Those`] follows what moved. This also records whether
-/// an earlier instruction may have filled the group that [`Objects::LookedAt`] reads and whether
-/// one rolled a die.
+/// an earlier instruction may have filled the group that [`Objects::LookedAt`] reads, whether
+/// one rolled a die and whether one may have sacrificed something.
 #[derive(Clone, Copy)]
 pub(in crate::check) struct Moved(u64);
 
@@ -17,6 +18,7 @@ impl Moved {
     pub(in crate::check) const NONE: Moved = Moved(0);
     const LOOKED: Moved = Moved(1 << 32);
     const ROLLED: Moved = Moved(1 << 33);
+    pub(in crate::check) const SACRIFICED: Moved = Moved(1 << 34);
     const THIS: u64 = 1 << 31;
     const ATTACHED_TO: u64 = 1 << 30;
     const TRIGGERED_ON: u64 = 1 << 29;
@@ -210,9 +212,87 @@ impl Moved {
     pub(in crate::check) const fn has_looked(self) -> bool {
         self.0 & Moved::LOOKED.0 != 0
     }
+
+    pub(in crate::check) const fn has_sacrificed(self) -> bool {
+        self.0 & Moved::SACRIFICED.0 != 0
+    }
+}
+
+/// Whether this instruction, apart from any inside it, may sacrifice something that
+/// [`Objects::Sacrificed`] then names. A cost paid to stop an [`Effect::Unless`] keeps nothing
+/// of what it sacrificed, except one of permanents with a total power.
+pub(in crate::check) const fn may_sacrifice(effect: &Effect) -> bool {
+    if let Effect::MayPay { cost, .. } | Effect::MayPayAnyTimes { cost, .. } = effect {
+        return sacrifices(cost);
+    }
+    if let Effect::Unless { cost, .. } = effect {
+        return cost.sacrifices_total_power().is_some();
+    }
+    matches!(
+        effect,
+        Effect::Sacrifice(_)
+            | Effect::SacrificeChosen { .. }
+            | Effect::Keep(_)
+            | Effect::Keyword(crate::KeywordEffect::Champion { .. })
+            | Effect::Choice(
+                ChoiceEffect::SeparatePermanentsRandom { .. }
+                    | ChoiceEffect::SacrificeByFilters { .. }
+                    | ChoiceEffect::SacrificeInChosenOrder { .. }
+                    | ChoiceEffect::ChooseByTypeSacrificeRest { .. }
+                    | ChoiceEffect::PayItsManaCostOrSacrifice { .. }
+                    | ChoiceEffect::PayItsReducedManaCostOrSacrifice { .. }
+                    | ChoiceEffect::DiscardOrSacrifice { .. }
+                    | ChoiceEffect::UnlessSacrifices { .. }
+                    | ChoiceEffect::SacrificeFromHitThenReveal
+                    | ChoiceEffect::KeepSharingWithChosen
+                    | ChoiceEffect::KeepAmountSacrificeRest { .. }
+                    | ChoiceEffect::ChooseParty(_)
+                    | ChoiceEffect::BalanceToFewest
+                    | ChoiceEffect::Joint(crate::JointChoice::BalanceDiscardingFirst)
+                    | ChoiceEffect::Counters(
+                        crate::effect::CounterChoice::PutCounterSacrificeRest { .. }
+                    )
+            )
+    )
+}
+
+/// Whether paying `cost` as an instruction resolves may sacrifice something.
+const fn sacrifices(cost: &Cost) -> bool {
+    let parts = cost.parts();
+    let mut i = 0;
+    while i < parts.len() {
+        match parts[i] {
+            CostPart::This(CostAction::Sacrifice) | CostPart::Chosen(CostAction::Sacrifice, _) => {
+                return true;
+            }
+            CostPart::OneOf(ways) => {
+                let mut way = 0;
+                while way < ways.len() {
+                    if sacrifices(&ways[way]) {
+                        return true;
+                    }
+                    way += 1;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    false
 }
 
 impl Scope<'_> {
+    /// Refuses [`Objects::Sacrificed`] where no instruction before can have sacrificed: it
+    /// would name nothing, and every number of it would read as 0. A delayed or reflexive
+    /// ability starts with nothing sacrificed: it is given [`Objects::Carried`].
+    pub(in crate::check) const fn anything_sacrificed(self) -> Checked {
+        if self.moved.has_sacrificed() {
+            Ok(())
+        } else {
+            Err(Malformed::NothingSacrificed)
+        }
+    }
+
     /// Whether no instruction before has moved `objects`: what it was is then asked where it is.
     pub(in crate::check) const fn unmoved(self, objects: &Objects) -> Checked {
         if self.moved.has(objects) {

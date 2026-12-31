@@ -8,6 +8,7 @@ mod permitted;
 
 pub(in crate::check) use filters::{BANDED_ELSEWHERE, FOUND_BY_A_RESOLUTION};
 
+use super::movement::may_sacrifice;
 use super::{
     Behavior, Branches, Checked, Condition, Cost, CostPart, Effect, Filter, LayerSpec, Malformed,
     Modification, Moved, Objects, Scope, SpecIx, TargetKind, Those, admits_everywhere, both,
@@ -423,11 +424,15 @@ impl Scope<'_> {
                 | Branches::Table(..)
                 | Branches::Flips(_) => false,
             };
-        Scope {
+        let held = Scope {
             nothing_ran,
             ..self
         }
-        .held(effect)
+        .held(effect);
+        match held {
+            Ok(moved) if may_sacrifice(effect) => Ok(moved.or(Moved::SACRIFICED)),
+            held => held,
+        }
     }
 
     const fn held(self, effect: &Effect) -> Result<Moved, Malformed> {
@@ -549,6 +554,12 @@ impl Scope<'_> {
                     ..self
                 };
                 match each.effect(accept) {
+                    // Of what accepting did, only a sacrifice is followed.
+                    Ok(accepted) if accepted.has_sacrificed() => Scope {
+                        moved: self.moved.or(Moved::SACRIFICED),
+                        ..self
+                    }
+                    .effect(decline),
                     Ok(_) => self.effect(decline),
                     Err(malformed) => Err(malformed),
                 }

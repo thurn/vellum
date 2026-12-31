@@ -13,7 +13,7 @@ pub(super) use arrivals::{
     enters_changed, grants_listed, keeps_mana_too_long, misplaced_destination, misrestricted,
     outlasts_no_exile,
 };
-pub(super) use moved::Moved;
+pub(super) use moved::{Moved, may_sacrifice};
 pub(super) use searches::unsayable_search;
 
 /// A private pick from a hidden zone: optional from a hand, library, or the caster's hand and
