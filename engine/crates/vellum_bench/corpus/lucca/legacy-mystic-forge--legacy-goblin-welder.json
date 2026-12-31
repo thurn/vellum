@@ -1,0 +1,198 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-mystic-forge",
+    "legacy-goblin-welder"
+  ],
+  "positions": [
+    {
+      "seed": 12628974,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Glaring Fleshraker",
+              "Kozilek's Command",
+              "Pithing Needle",
+              "Urza's Workshop",
+              "Urza's Workshop"
+            ],
+            "graveyard": [],
+            "library": 54,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Ancient Tomb",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 53,
+                "card": "Urza's Saga",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Bloodstained Mire",
+              "Emry, Lurker of the Loch",
+              "Goblin Engineer",
+              "Phyrexian Dragon Engine"
+            ],
+            "graveyard": [
+              "Lotus Petal",
+              "Emry, Lurker of the Loch",
+              "Chromatic Star",
+              "Volcanic Island",
+              "Urza's Saga",
+              "Lotus Petal"
+            ],
+            "library": 47
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Mountain",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Emry, Lurker of the Loch",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "cast": true
+          },
+          {
+            "card": "Planar Nexus",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Thundering Falls",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12628974,
+      "turn": 6,
+      "kind": "reply",
+      "board": {
+        "turn": 6,
+        "active": 0,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Glaring Fleshraker",
+              "Kozilek's Command",
+              "The One Ring",
+              "Urza's Workshop"
+            ],
+            "graveyard": [],
+            "library": 53,
+            "known": [
+              {
+                "depth": 51,
+                "card": "Ancient Tomb",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 52,
+                "card": "Urza's Saga",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Emry, Lurker of the Loch",
+              "Phyrexian Dragon Engine",
+              "Sewer-veillance Cam"
+            ],
+            "graveyard": [
+              "Seat of the Synod",
+              "Lotus Petal",
+              "Emry, Lurker of the Loch",
+              "Chromatic Star",
+              "Volcanic Island",
+              "Urza's Saga",
+              "Lotus Petal"
+            ],
+            "library": 45
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Mountain",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Emry, Lurker of the Loch",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "cast": true
+          },
+          {
+            "card": "Planar Nexus",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Thundering Falls",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Urza's Workshop",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Pithing Needle",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Goblin Engineer",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "cast": true
+          },
+          {
+            "card": "Bloodstained Mire",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

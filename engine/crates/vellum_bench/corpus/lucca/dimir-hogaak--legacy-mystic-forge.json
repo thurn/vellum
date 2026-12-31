@@ -1,0 +1,195 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "dimir-hogaak",
+    "legacy-mystic-forge"
+  ],
+  "positions": [
+    {
+      "seed": 12645870,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Daze",
+              "Daze",
+              "Thoughtseize",
+              "Verdant Catacombs"
+            ],
+            "graveyard": [
+              "Misty Rainforest",
+              "Force of Will"
+            ],
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 52
+          },
+          {
+            "life": 16,
+            "hand": [
+              "Glaring Fleshraker",
+              "Manifold Key",
+              "Urza's Saga",
+              "Urza's Tower"
+            ],
+            "graveyard": [
+              "Glaring Fleshraker"
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Pithing Needle",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Planar Nexus",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12645870,
+      "turn": 10,
+      "kind": "reply",
+      "board": {
+        "turn": 10,
+        "active": 0,
+        "players": [
+          {
+            "life": 9,
+            "hand": [
+              "Daze",
+              "Daze"
+            ],
+            "graveyard": [
+              "Wasteland",
+              "Verdant Catacombs",
+              "Thoughtseize",
+              "Verdant Catacombs",
+              "Misty Rainforest",
+              "Force of Will"
+            ],
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 47
+          },
+          {
+            "life": 16,
+            "hand": [],
+            "graveyard": [
+              "Urza's Saga",
+              "Manifold Key",
+              "Glaring Fleshraker"
+            ],
+            "library": 49
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Pithing Needle",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Planar Nexus",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Urza's Tower",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "cast": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Planar Nexus",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Brazen Borrower",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          }
+        ]
+      }
+    }
+  ]
+}

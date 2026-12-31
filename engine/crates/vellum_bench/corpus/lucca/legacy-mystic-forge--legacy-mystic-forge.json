@@ -1,0 +1,170 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-mystic-forge",
+    "legacy-mystic-forge"
+  ],
+  "positions": [
+    {
+      "seed": 12629230,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Expedition Map",
+              "Glaring Fleshraker",
+              "Pithing Needle",
+              "The One Ring",
+              "Urza's Saga",
+              "Urza's Saga"
+            ],
+            "graveyard": [
+              "Kozilek's Command"
+            ],
+            "library": 52
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Karn, the Great Creator",
+              "Kozilek's Command",
+              "Portable Hole",
+              "Urza's Saga"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Urza's Workshop",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Planar Nexus",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "cast": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12629231,
+      "turn": 6,
+      "kind": "reply",
+      "board": {
+        "turn": 6,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Ancient Tomb",
+              "Glaring Fleshraker",
+              "Glaring Fleshraker",
+              "Grim Monolith",
+              "Planar Nexus",
+              "The One Ring"
+            ],
+            "graveyard": [
+              "Kozilek's Command"
+            ],
+            "library": 51
+          },
+          {
+            "life": 20,
+            "hand": [
+              "The One Ring",
+              "Ugin, Eye of the Storms"
+            ],
+            "graveyard": [
+              "Kozilek's Command"
+            ],
+            "library": 51,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Karn, the Great Creator",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Urza's Workshop",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Urza's Tower",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Pithing Needle",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Urza's Workshop",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Urza's Tower",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Mystic Forge",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "cast": true
+          }
+        ]
+      }
+    }
+  ]
+}

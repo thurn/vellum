@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-jeskai-control",
     "legacy-deadguy-ale"
   ],
   "positions": [
     {
-      "seed": 12644334,
+      "seed": 12642286,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -14,80 +14,70 @@
         "active": 0,
         "players": [
           {
-            "life": 17,
+            "life": 18,
             "hand": [
-              "Flame of Anor",
-              "Force of Will",
-              "Force of Will",
-              "Prismatic Ending",
-              "Tamiyo, Inquisitive Student",
-              "Tundra"
+              "Force of Negation",
+              "Island",
+              "Karakas",
+              "Swords to Plowshares",
+              "Thundertrap Trainer"
             ],
             "graveyard": [
               "Scalding Tarn",
-              "Prismatic Vista"
+              "Brainstorm",
+              "Ponder"
             ],
             "library": 50
           },
           {
-            "life": 22,
+            "life": 21,
             "hand": [
               "Cabal Therapy",
-              "Orcish Bowmasters",
+              "Scrubland",
+              "Scrubland",
+              "Solitude",
               "Staff of the Storyteller",
-              "Thoughtseize"
+              "Staff of the Storyteller"
             ],
             "graveyard": [],
-            "library": 52,
+            "library": 51,
             "known": [
               {
-                "depth": 51,
-                "card": "Thoughtseize",
+                "depth": 0,
+                "card": "Ajani, Nacatl Pariah",
                 "by": [
                   1
                 ]
-              }
-            ],
-            "counters": [
-              {
-                "kind": "energy",
-                "count": 2
               }
             ]
           }
         ],
         "battlefield": [
           {
-            "card": "Scrubland",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
+            "card": "Volcanic Island",
+            "owner": 0,
+            "controller": 0
           },
           {
-            "card": "Guide of Souls",
+            "card": "Plains",
             "owner": 1,
-            "controller": 1,
-            "tapped": true
+            "controller": 1
           },
           {
             "card": "Ocelot Pride",
             "owner": 1,
             "controller": 1,
-            "sick": true
+            "tapped": true
           },
           {
-            "card": "Marsh Flats",
+            "card": "Shadowy Backstreet",
             "owner": 1,
             "controller": 1,
+            "tapped": true,
             "sick": true
           },
           {
-            "card": "Mountain",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Island",
+            "card": "Tundra",
             "owner": 0,
             "controller": 0
           },
@@ -102,7 +92,7 @@
       }
     },
     {
-      "seed": 12644334,
+      "seed": 12642286,
       "turn": 5,
       "kind": "reply",
       "board": {
@@ -110,80 +100,70 @@
         "active": 0,
         "players": [
           {
-            "life": 17,
+            "life": 18,
             "hand": [
-              "Flame of Anor",
-              "Force of Will",
-              "Force of Will",
-              "Prismatic Ending",
-              "Tamiyo, Inquisitive Student",
-              "Tundra"
+              "Force of Negation",
+              "Island",
+              "Karakas",
+              "Swords to Plowshares",
+              "Thundertrap Trainer"
             ],
             "graveyard": [
               "Scalding Tarn",
-              "Prismatic Vista"
+              "Brainstorm",
+              "Ponder"
             ],
             "library": 50
           },
           {
-            "life": 22,
+            "life": 21,
             "hand": [
               "Cabal Therapy",
-              "Orcish Bowmasters",
+              "Scrubland",
+              "Scrubland",
+              "Solitude",
               "Staff of the Storyteller",
-              "Thoughtseize"
+              "Staff of the Storyteller"
             ],
             "graveyard": [],
-            "library": 52,
+            "library": 51,
             "known": [
               {
-                "depth": 51,
-                "card": "Thoughtseize",
+                "depth": 0,
+                "card": "Ajani, Nacatl Pariah",
                 "by": [
                   1
                 ]
-              }
-            ],
-            "counters": [
-              {
-                "kind": "energy",
-                "count": 2
               }
             ]
           }
         ],
         "battlefield": [
           {
-            "card": "Scrubland",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
+            "card": "Volcanic Island",
+            "owner": 0,
+            "controller": 0
           },
           {
-            "card": "Guide of Souls",
+            "card": "Plains",
             "owner": 1,
-            "controller": 1,
-            "tapped": true
+            "controller": 1
           },
           {
             "card": "Ocelot Pride",
             "owner": 1,
             "controller": 1,
-            "sick": true
+            "tapped": true
           },
           {
-            "card": "Marsh Flats",
+            "card": "Shadowy Backstreet",
             "owner": 1,
             "controller": 1,
+            "tapped": true,
             "sick": true
           },
           {
-            "card": "Mountain",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Island",
+            "card": "Tundra",
             "owner": 0,
             "controller": 0
           },

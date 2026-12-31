@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-jeskai-control",
     "legacy-badgermole-elves"
   ],
   "positions": [
     {
-      "seed": 12643566,
+      "seed": 12641518,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -14,111 +14,161 @@
         "active": 1,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
               "Badgermole Cub",
-              "Boseiju, Who Endures",
-              "Elvish Mystic",
-              "Forest",
-              "Formidable Speaker",
-              "Fyndhorn Elves",
+              "Green Sun's Zenith",
               "Temur Sabertooth"
             ],
-            "graveyard": [
-              "Windswept Heath"
-            ],
-            "library": 50
+            "graveyard": [],
+            "library": 54,
+            "known": [
+              {
+                "depth": 51,
+                "card": "Natural Order",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 52,
+                "card": "Fyndhorn Elves",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 53,
+                "card": "Elvish Mystic",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
-            "life": 17,
+            "life": 20,
             "hand": [
+              "Flame of Anor",
               "Force of Negation",
-              "Island",
-              "Plains",
-              "Prismatic Ending",
-              "Tundra",
+              "Mountain",
+              "Swords to Plowshares",
               "Wrath of the Skies"
             ],
-            "graveyard": [
-              "Flooded Strand",
-              "Scalding Tarn"
-            ],
-            "library": 50
+            "graveyard": [],
+            "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Dryad Arbor",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
           },
           {
-            "card": "Misty Rainforest",
+            "card": "Tamiyo, Inquisitive Student",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Gaea's Cradle",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Forest",
             "owner": 0,
             "controller": 0,
+            "tapped": true,
             "sick": true
           },
           {
-            "card": "Mountain",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Plateau",
-            "owner": 1,
-            "controller": 1
+            "card": "Allosaurus Shepherd",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12643566,
-      "turn": 5,
+      "seed": 12641518,
+      "turn": 7,
       "kind": "reply",
       "board": {
-        "turn": 5,
+        "turn": 7,
         "active": 1,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
               "Badgermole Cub",
-              "Boseiju, Who Endures",
-              "Elvish Mystic",
-              "Forest",
-              "Formidable Speaker",
-              "Fyndhorn Elves",
               "Temur Sabertooth"
             ],
             "graveyard": [
-              "Windswept Heath"
+              "Allosaurus Shepherd"
             ],
-            "library": 50
+            "library": 53
           },
           {
-            "life": 17,
+            "life": 20,
             "hand": [
               "Force of Negation",
               "Island",
-              "Plains",
-              "Prismatic Ending",
+              "Swords to Plowshares",
+              "Tamiyo, Inquisitive Student",
               "Tundra",
               "Wrath of the Skies"
             ],
             "graveyard": [
-              "Flooded Strand",
-              "Scalding Tarn"
+              "Flame of Anor"
             ],
-            "library": 50
+            "library": 49
           }
         ],
         "battlefield": [
           {
-            "card": "Dryad Arbor",
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Gaea's Cradle",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Forest",
             "owner": 0,
             "controller": 0,
             "tapped": true
+          },
+          {
+            "card": "Mountain",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Tamiyo, Inquisitive Student",
+            "owner": 1,
+            "controller": 1,
+            "face": "back",
+            "counters": [
+              {
+                "kind": "loyalty",
+                "count": 2
+              }
+            ]
           },
           {
             "card": "Misty Rainforest",
@@ -127,14 +177,10 @@
             "sick": true
           },
           {
-            "card": "Mountain",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Plateau",
-            "owner": 1,
-            "controller": 1
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
           }
         ]
       }

@@ -1,0 +1,165 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-jeskai-control",
+    "legacy-cephalid-breakfast"
+  ],
+  "positions": [
+    {
+      "seed": 12640750,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Tamiyo, Inquisitive Student",
+              "Tamiyo, Inquisitive Student",
+              "Tundra",
+              "Volcanic Island"
+            ],
+            "graveyard": [],
+            "library": 55,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Teferi, Time Raveler",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 53,
+                "card": "Flame of Anor",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 54,
+                "card": "Ponder",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 19,
+            "hand": [
+              "Cephalid Illusionist",
+              "Loki, God of Mischief",
+              "Narcomoeba",
+              "Shuko",
+              "Tamiyo, Inquisitive Student"
+            ],
+            "graveyard": [
+              "Ponder",
+              "Marsh Flats"
+            ],
+            "library": 51
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Undercity Sewers",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Polluted Delta",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12640750,
+      "turn": 4,
+      "kind": "reply",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Tamiyo, Inquisitive Student",
+              "Tamiyo, Inquisitive Student",
+              "Tundra",
+              "Volcanic Island"
+            ],
+            "graveyard": [],
+            "library": 55,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Teferi, Time Raveler",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 53,
+                "card": "Flame of Anor",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 54,
+                "card": "Ponder",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 19,
+            "hand": [
+              "Cephalid Illusionist",
+              "Loki, God of Mischief",
+              "Narcomoeba",
+              "Shuko",
+              "Tamiyo, Inquisitive Student"
+            ],
+            "graveyard": [
+              "Ponder",
+              "Marsh Flats"
+            ],
+            "library": 51
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Undercity Sewers",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Polluted Delta",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

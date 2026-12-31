@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-deadguy-ale",
     "legacy-doomsday"
   ],
   "positions": [
     {
-      "seed": 12642030,
+      "seed": 12638958,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -14,75 +14,98 @@
         "active": 1,
         "players": [
           {
-            "life": 18,
+            "life": 17,
             "hand": [
               "Consider",
-              "Doomsday",
-              "Doomsday",
-              "Personal Tutor",
-              "Polluted Delta",
-              "Thassa's Oracle"
-            ],
-            "shown": [
-              "Consider",
-              "Doomsday",
-              "Personal Tutor",
-              "Polluted Delta",
-              "Thassa's Oracle"
+              "Dark Ritual",
+              "Dark Ritual",
+              "Daze",
+              "Edge of Autumn",
+              "Lotus Petal",
+              "Underground Sea"
             ],
             "graveyard": [
-              "Thoughtseize"
+              "Brainstorm",
+              "Street Wraith"
             ],
-            "library": 51
+            "library": 49,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Lion's Eye Diamond",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
-            "life": 19,
+            "life": 21,
             "hand": [
-              "Ocelot Pride",
+              "Ajani, Nacatl Pariah",
               "Orcish Bowmasters",
-              "Swords to Plowshares",
-              "Wasteland"
-            ],
-            "shown": [
-              "Ocelot Pride",
               "Orcish Bowmasters",
-              "Wasteland"
+              "Staff of the Storyteller"
             ],
-            "graveyard": [
-              "Arid Mesa",
-              "Cabal Therapy",
-              "Orcish Bowmasters"
-            ],
-            "library": 51
+            "graveyard": [],
+            "library": 52,
+            "counters": [
+              {
+                "kind": "energy",
+                "count": 1
+              }
+            ]
           }
         ],
         "battlefield": [
           {
-            "card": "Swamp",
+            "card": "Karakas",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Guide of Souls",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Scrubland",
+            "card": "Swamp",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Marsh Flats",
+            "card": "Staff of the Storyteller",
+            "owner": 1,
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "story",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "card": "Spirit Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true
+          },
+          {
+            "card": "Cavern of Souls",
             "owner": 0,
             "controller": 0,
             "sick": true
-          },
-          {
-            "card": "Plains",
-            "owner": 1,
-            "controller": 1
           }
         ]
       }
     },
     {
-      "seed": 12642030,
+      "seed": 12638958,
       "turn": 5,
       "kind": "reply",
       "board": {
@@ -90,69 +113,92 @@
         "active": 1,
         "players": [
           {
-            "life": 18,
+            "life": 17,
             "hand": [
               "Consider",
-              "Doomsday",
-              "Doomsday",
-              "Personal Tutor",
-              "Polluted Delta",
-              "Thassa's Oracle"
-            ],
-            "shown": [
-              "Consider",
-              "Doomsday",
-              "Personal Tutor",
-              "Polluted Delta",
-              "Thassa's Oracle"
+              "Dark Ritual",
+              "Dark Ritual",
+              "Daze",
+              "Edge of Autumn",
+              "Lotus Petal",
+              "Underground Sea"
             ],
             "graveyard": [
-              "Thoughtseize"
+              "Brainstorm",
+              "Street Wraith"
             ],
-            "library": 51
+            "library": 49,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Lion's Eye Diamond",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
-            "life": 19,
+            "life": 21,
             "hand": [
-              "Ocelot Pride",
+              "Ajani, Nacatl Pariah",
               "Orcish Bowmasters",
-              "Swords to Plowshares",
-              "Wasteland"
-            ],
-            "shown": [
-              "Ocelot Pride",
               "Orcish Bowmasters",
-              "Wasteland"
+              "Staff of the Storyteller"
             ],
-            "graveyard": [
-              "Arid Mesa",
-              "Cabal Therapy",
-              "Orcish Bowmasters"
-            ],
-            "library": 51
+            "graveyard": [],
+            "library": 52,
+            "counters": [
+              {
+                "kind": "energy",
+                "count": 1
+              }
+            ]
           }
         ],
         "battlefield": [
           {
-            "card": "Swamp",
+            "card": "Karakas",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Guide of Souls",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Scrubland",
+            "card": "Swamp",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Marsh Flats",
+            "card": "Staff of the Storyteller",
+            "owner": 1,
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "story",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "card": "Spirit Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true
+          },
+          {
+            "card": "Cavern of Souls",
             "owner": 0,
             "controller": 0,
             "sick": true
-          },
-          {
-            "card": "Plains",
-            "owner": 1,
-            "controller": 1
           }
         ]
       }

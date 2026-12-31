@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-eldrazi-aggro",
     "legacy-doomsday"
   ],
   "positions": [
     {
-      "seed": 12641006,
+      "seed": 12636910,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -14,79 +14,73 @@
         "active": 1,
         "players": [
           {
-            "life": 17,
+            "life": 14,
             "hand": [
+              "Dark Ritual",
+              "Daze",
               "Doomsday",
               "Force of Will",
               "Thassa's Oracle"
             ],
             "graveyard": [
-              "Ponder",
-              "Polluted Delta",
-              "Thoughtseize",
-              "Lotus Petal"
+              "Street Wraith",
+              "Street Wraith",
+              "Thoughtseize"
             ],
-            "library": 52,
+            "library": 50
+          },
+          {
+            "life": 18,
+            "hand": [
+              "Eldrazi Linebreaker",
+              "Eldrazi Temple",
+              "Reality Smasher",
+              "Reality Smasher"
+            ],
+            "shown": [
+              "Eldrazi Linebreaker",
+              "Eldrazi Temple",
+              "Reality Smasher",
+              "Reality Smasher"
+            ],
+            "graveyard": [
+              "Kozilek's Command",
+              "Glaring Fleshraker"
+            ],
+            "library": 53,
             "known": [
               {
-                "depth": 0,
-                "card": "Polluted Delta",
+                "depth": 52,
+                "card": "Wasteland",
                 "by": [
-                  0
-                ]
-              },
-              {
-                "depth": 1,
-                "card": "Ponder",
-                "by": [
-                  0
+                  1
                 ]
               }
             ]
-          },
-          {
-            "life": 20,
-            "hand": [
-              "Glaring Fleshraker",
-              "Glaring Fleshraker",
-              "It That Heralds the End",
-              "Lotus Petal",
-              "Wastescape Battlemage"
-            ],
-            "shown": [
-              "Glaring Fleshraker",
-              "Glaring Fleshraker",
-              "Lotus Petal",
-              "Wastescape Battlemage"
-            ],
-            "graveyard": [
-              "Reality Smasher"
-            ],
-            "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Eldrazi Temple",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Wastescape Battlemage",
-            "owner": 1,
-            "controller": 1
-          },
-          {
             "card": "Underground Sea",
             "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Misty Rainforest",
+            "owner": 0,
             "controller": 0,
-            "tapped": true
+            "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12641006,
+      "seed": 12636910,
       "turn": 4,
       "kind": "reply",
       "board": {
@@ -94,73 +88,67 @@
         "active": 1,
         "players": [
           {
-            "life": 17,
+            "life": 14,
             "hand": [
+              "Dark Ritual",
+              "Daze",
               "Doomsday",
               "Force of Will",
               "Thassa's Oracle"
             ],
             "graveyard": [
-              "Ponder",
-              "Polluted Delta",
-              "Thoughtseize",
-              "Lotus Petal"
+              "Street Wraith",
+              "Street Wraith",
+              "Thoughtseize"
             ],
-            "library": 52,
+            "library": 50
+          },
+          {
+            "life": 18,
+            "hand": [
+              "Eldrazi Linebreaker",
+              "Eldrazi Temple",
+              "Reality Smasher",
+              "Reality Smasher"
+            ],
+            "shown": [
+              "Eldrazi Linebreaker",
+              "Eldrazi Temple",
+              "Reality Smasher",
+              "Reality Smasher"
+            ],
+            "graveyard": [
+              "Kozilek's Command",
+              "Glaring Fleshraker"
+            ],
+            "library": 53,
             "known": [
               {
-                "depth": 0,
-                "card": "Polluted Delta",
+                "depth": 52,
+                "card": "Wasteland",
                 "by": [
-                  0
-                ]
-              },
-              {
-                "depth": 1,
-                "card": "Ponder",
-                "by": [
-                  0
+                  1
                 ]
               }
             ]
-          },
-          {
-            "life": 20,
-            "hand": [
-              "Glaring Fleshraker",
-              "Glaring Fleshraker",
-              "It That Heralds the End",
-              "Lotus Petal",
-              "Wastescape Battlemage"
-            ],
-            "shown": [
-              "Glaring Fleshraker",
-              "Glaring Fleshraker",
-              "Lotus Petal",
-              "Wastescape Battlemage"
-            ],
-            "graveyard": [
-              "Reality Smasher"
-            ],
-            "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Eldrazi Temple",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Wastescape Battlemage",
-            "owner": 1,
-            "controller": 1
-          },
-          {
             "card": "Underground Sea",
             "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Misty Rainforest",
+            "owner": 0,
             "controller": 0,
-            "tapped": true
+            "sick": true
           }
         ]
       }

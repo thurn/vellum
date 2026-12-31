@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-eldrazi-aggro",
     "legacy-eldrazi-aggro"
   ],
   "positions": [
     {
-      "seed": 12641774,
+      "seed": 12637678,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -14,14 +14,14 @@
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 8,
             "hand": [
-              "Abundant Countryside",
-              "Ancient Tomb",
-              "Ancient Tomb",
-              "Thought-Knot Seer",
-              "Thought-Knot Seer",
-              "Thought-Knot Seer"
+              "Cavern of Souls",
+              "Glaring Fleshraker",
+              "Glaring Fleshraker",
+              "Glaring Fleshraker",
+              "Lotus Petal",
+              "Wasteland"
             ],
             "graveyard": [],
             "library": 52
@@ -29,121 +29,28 @@
           {
             "life": 20,
             "hand": [
+              "Abundant Countryside",
               "Eldrazi Obligator",
-              "Glaring Fleshraker",
-              "Glaring Fleshraker",
-              "Thought-Knot Seer",
-              "Thought-Knot Seer"
+              "Wastescape Battlemage"
             ],
             "graveyard": [
-              "Kozilek's Command"
+              "Lotus Petal"
             ],
-            "library": 51
+            "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Abundant Countryside",
+            "card": "Eldrazi Temple",
             "owner": 1,
             "controller": 1,
             "tapped": true
           },
           {
-            "card": "Chalice of the Void",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Eldrazi Temple",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "It That Heralds the End",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Wasteland",
+            "card": "Eldrazi Linebreaker",
             "owner": 1,
             "controller": 1,
-            "tapped": true,
-            "sick": true
-          }
-        ]
-      }
-    },
-    {
-      "seed": 12641774,
-      "turn": 6,
-      "kind": "reply",
-      "board": {
-        "turn": 6,
-        "active": 0,
-        "players": [
-          {
-            "life": 18,
-            "hand": [
-              "Abundant Countryside",
-              "Ancient Tomb",
-              "Eldrazi Linebreaker",
-              "Thought-Knot Seer",
-              "Thought-Knot Seer"
-            ],
-            "graveyard": [],
-            "library": 51
-          },
-          {
-            "life": 18,
-            "hand": [
-              "Eldrazi Obligator",
-              "Eldrazi Obligator",
-              "Glaring Fleshraker",
-              "Thought-Knot Seer",
-              "Thought-Knot Seer"
-            ],
-            "shown": [
-              "Eldrazi Obligator",
-              "Glaring Fleshraker",
-              "Thought-Knot Seer",
-              "Thought-Knot Seer"
-            ],
-            "graveyard": [
-              "Kozilek's Command"
-            ],
-            "exile": [
-              {
-                "card": "Glaring Fleshraker"
-              }
-            ],
-            "library": 50
-          }
-        ],
-        "battlefield": [
-          {
-            "card": "Abundant Countryside",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Chalice of the Void",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Eldrazi Temple",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "It That Heralds the End",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Wasteland",
-            "owner": 1,
-            "controller": 1
+            "tapped": true
           },
           {
             "card": "Ancient Tomb",
@@ -151,9 +58,102 @@
             "controller": 0
           },
           {
-            "card": "Thought-Knot Seer",
+            "card": "It That Heralds the End",
             "owner": 0,
             "controller": 0
+          },
+          {
+            "card": "It That Heralds the End",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Cavern of Souls",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12637679,
+      "turn": 5,
+      "kind": "reply",
+      "board": {
+        "turn": 5,
+        "active": 0,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Eldrazi Linebreaker",
+              "It That Heralds the End",
+              "Thought-Knot Seer",
+              "Wastescape Battlemage"
+            ],
+            "graveyard": [],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Kozilek's Command",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Abundant Countryside",
+              "It That Heralds the End",
+              "Kozilek's Command",
+              "Kozilek's Command",
+              "Thought-Knot Seer"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 51
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Wasteland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Cavern of Souls",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Abundant Countryside",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
           }
         ]
       }

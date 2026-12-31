@@ -1,0 +1,209 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-doomsday",
+    "legacy-goblin-welder"
+  ],
+  "positions": [
+    {
+      "seed": 12631278,
+      "turn": 5,
+      "kind": "turn",
+      "board": {
+        "turn": 5,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Goblin Welder",
+              "Goblin Welder",
+              "Kappa Cannoneer",
+              "Melded Moxite",
+              "Sewer-veillance Cam"
+            ],
+            "graveyard": [
+              "Melded Moxite",
+              "Bloodstained Mire",
+              "Urza's Saga",
+              "Sewer-veillance Cam"
+            ],
+            "library": 47
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Brainstorm",
+              "Doomsday",
+              "Force of Will"
+            ],
+            "graveyard": [
+              "Thassa's Oracle"
+            ],
+            "library": 55,
+            "known": [
+              {
+                "depth": 51,
+                "card": "Underground Sea",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 52,
+                "card": "Ponder",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 53,
+                "card": "Street Wraith",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 54,
+                "card": "Doomsday",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Seat of the Synod",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Chromatic Star",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Undercity Sewers",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Emry, Lurker of the Loch",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Mishra's Bauble",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12631278,
+      "turn": 5,
+      "kind": "reply",
+      "board": {
+        "turn": 5,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Goblin Welder",
+              "Goblin Welder",
+              "Kappa Cannoneer",
+              "Melded Moxite",
+              "Sewer-veillance Cam"
+            ],
+            "graveyard": [
+              "Melded Moxite",
+              "Bloodstained Mire",
+              "Urza's Saga",
+              "Sewer-veillance Cam"
+            ],
+            "library": 47
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Brainstorm",
+              "Doomsday",
+              "Force of Will"
+            ],
+            "graveyard": [
+              "Thassa's Oracle"
+            ],
+            "library": 55,
+            "known": [
+              {
+                "depth": 51,
+                "card": "Underground Sea",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 52,
+                "card": "Ponder",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 53,
+                "card": "Street Wraith",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 54,
+                "card": "Doomsday",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Seat of the Synod",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Chromatic Star",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Undercity Sewers",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Emry, Lurker of the Loch",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Mishra's Bauble",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,227 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-doomsday",
+    "legacy-beseech-storm"
+  ],
+  "positions": [
+    {
+      "seed": 12632046,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Island",
+              "Undercity Sewers",
+              "Underground Sea"
+            ],
+            "graveyard": [
+              "Flow State",
+              "Lotus Petal"
+            ],
+            "library": 54,
+            "known": [
+              {
+                "depth": 49,
+                "card": "Thoughtseize",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 50,
+                "card": "Personal Tutor",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 51,
+                "card": "Thoughtseize",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 52,
+                "card": "Scalding Tarn",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 53,
+                "card": "Lion's Eye Diamond",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Echo of Eons",
+              "Hexing Squelcher"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Scalding Tarn",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Hexing Squelcher",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12632046,
+      "turn": 4,
+      "kind": "reply",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Island",
+              "Undercity Sewers",
+              "Underground Sea"
+            ],
+            "graveyard": [
+              "Flow State",
+              "Lotus Petal"
+            ],
+            "library": 54,
+            "known": [
+              {
+                "depth": 49,
+                "card": "Thoughtseize",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 50,
+                "card": "Personal Tutor",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 51,
+                "card": "Thoughtseize",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 52,
+                "card": "Scalding Tarn",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 53,
+                "card": "Lion's Eye Diamond",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Echo of Eons",
+              "Hexing Squelcher"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Scalding Tarn",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Hexing Squelcher",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

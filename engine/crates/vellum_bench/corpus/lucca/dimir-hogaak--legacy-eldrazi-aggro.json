@@ -1,5 +1,5 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "dimir-hogaak",
     "legacy-eldrazi-aggro"
@@ -16,19 +16,34 @@
           {
             "life": 19,
             "hand": [
-              "Brainstorm",
+              "Dark Matter Manipulator",
+              "Dark Matter Manipulator",
+              "Dark Matter Manipulator",
               "Mockingbird",
-              "Ponder",
               "Stitcher's Supplier",
               "Underground Sea"
             ],
             "graveyard": [
-              "Ponder",
-              "Dark Matter Manipulator",
-              "Dark Matter Manipulator",
+              "Brainstorm",
               "Verdant Catacombs"
             ],
-            "library": 49
+            "library": 51,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Ponder",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Ponder",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
             "life": 20,
@@ -45,7 +60,7 @@
         ],
         "battlefield": [
           {
-            "card": "Wasteland",
+            "card": "Abundant Countryside",
             "owner": 1,
             "controller": 1,
             "tapped": true
@@ -56,12 +71,7 @@
             "controller": 0
           },
           {
-            "card": "Dark Matter Manipulator",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Abundant Countryside",
+            "card": "Wasteland",
             "owner": 1,
             "controller": 1,
             "tapped": true,
@@ -87,25 +97,24 @@
           {
             "life": 19,
             "hand": [
-              "Brainstorm",
-              "Kaito, Bane of Nightmares",
-              "Ponder"
+              "Dark Matter Manipulator",
+              "Dark Matter Manipulator",
+              "Ponder",
+              "Stitcher's Supplier"
             ],
             "graveyard": [
-              "Mockingbird",
-              "Force of Will",
-              "Hogaak, Arisen Necropolis",
+              "Brainstorm",
               "Verdant Catacombs"
             ],
             "exile": [
               {
-                "card": "Dark Matter Manipulator"
-              },
-              {
-                "card": "Dark Matter Manipulator"
-              },
-              {
                 "card": "Force of Will"
+              },
+              {
+                "card": "Hogaak, Arisen Necropolis"
+              },
+              {
+                "card": "Kaito, Bane of Nightmares"
               },
               {
                 "card": "Orcish Bowmasters"
@@ -114,7 +123,7 @@
                 "card": "Ponder"
               }
             ],
-            "library": 42
+            "library": 44
           },
           {
             "life": 20,
@@ -130,7 +139,23 @@
         ],
         "battlefield": [
           {
+            "card": "Abundant Countryside",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          },
+          {
             "card": "Wasteland",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Wastescape Battlemage",
             "owner": 1,
             "controller": 1
           },
@@ -145,32 +170,6 @@
             "controller": 0
           },
           {
-            "card": "Abundant Countryside",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Wastescape Battlemage",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Stitcher's Supplier",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Hogaak, Arisen Necropolis",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Underground Sea",
-            "owner": 0,
-            "controller": 0
-          },
-          {
             "card": "Mockingbird",
             "owner": 0,
             "controller": 0,
@@ -181,6 +180,11 @@
               }
             ],
             "copyOf": "Dark Matter Manipulator"
+          },
+          {
+            "card": "Hogaak, Arisen Necropolis",
+            "owner": 0,
+            "controller": 0
           },
           {
             "card": "Eldrazi Temple",

@@ -1,5 +1,5 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "dimir-hogaak",
     "legacy-badgermole-elves"
@@ -14,33 +14,28 @@
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 19,
             "hand": [
-              "Dark Matter Manipulator",
-              "Dark Matter Manipulator",
               "Force of Will",
-              "Moonshadow",
-              "Orcish Bowmasters",
-              "Stitcher's Supplier"
+              "Force of Will",
+              "Kaito, Bane of Nightmares"
             ],
             "graveyard": [
               "Brainstorm",
-              "Moonshadow",
-              "Force of Will",
-              "Wasteland"
+              "Misty Rainforest"
             ],
-            "library": 48,
+            "library": 52,
             "known": [
               {
                 "depth": 0,
-                "card": "Stitcher's Supplier",
+                "card": "Dark Matter Manipulator",
                 "by": [
                   0
                 ]
               },
               {
                 "depth": 1,
-                "card": "Brainstorm",
+                "card": "Thoughtseize",
                 "by": [
                   0
                 ]
@@ -48,25 +43,22 @@
             ]
           },
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Atraxa, Grand Unifier",
               "Badgermole Cub",
-              "Badgermole Cub"
+              "Badgermole Cub",
+              "Bayou",
+              "Natural Order",
+              "Once Upon a Time"
             ],
-            "graveyard": [],
-            "library": 53,
+            "graveyard": [
+              "Once Upon a Time"
+            ],
+            "library": 51,
             "known": [
               {
-                "depth": 51,
-                "card": "Quirion Ranger",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 52,
-                "card": "Formidable Speaker",
+                "depth": 46,
+                "card": "Windswept Heath",
                 "by": [
                   1
                 ]
@@ -76,36 +68,38 @@
         ],
         "battlefield": [
           {
+            "card": "Boseiju, Who Endures",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Allosaurus Shepherd",
+            "owner": 1,
+            "controller": 1
+          },
+          {
             "card": "Underground Sea",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Dark Matter Manipulator",
+            "card": "Underground Sea",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Dryad Arbor",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Fyndhorn Elves",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
+            "card": "Moonshadow",
+            "owner": 0,
+            "controller": 0,
+            "counters": [
+              {
+                "kind": "-1/-1",
+                "count": 6
+              }
+            ]
           },
           {
             "card": "Gaea's Cradle",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true,
-            "sick": true
-          },
-          {
-            "card": "Allosaurus Shepherd",
             "owner": 1,
             "controller": 1,
             "sick": true
@@ -122,33 +116,28 @@
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 19,
             "hand": [
-              "Dark Matter Manipulator",
-              "Dark Matter Manipulator",
               "Force of Will",
-              "Moonshadow",
-              "Orcish Bowmasters",
-              "Stitcher's Supplier"
+              "Force of Will",
+              "Kaito, Bane of Nightmares"
             ],
             "graveyard": [
               "Brainstorm",
-              "Moonshadow",
-              "Force of Will",
-              "Wasteland"
+              "Misty Rainforest"
             ],
-            "library": 48,
+            "library": 52,
             "known": [
               {
                 "depth": 0,
-                "card": "Stitcher's Supplier",
+                "card": "Dark Matter Manipulator",
                 "by": [
                   0
                 ]
               },
               {
                 "depth": 1,
-                "card": "Brainstorm",
+                "card": "Thoughtseize",
                 "by": [
                   0
                 ]
@@ -156,25 +145,22 @@
             ]
           },
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Atraxa, Grand Unifier",
               "Badgermole Cub",
-              "Badgermole Cub"
+              "Badgermole Cub",
+              "Bayou",
+              "Natural Order",
+              "Once Upon a Time"
             ],
-            "graveyard": [],
-            "library": 53,
+            "graveyard": [
+              "Once Upon a Time"
+            ],
+            "library": 51,
             "known": [
               {
-                "depth": 51,
-                "card": "Quirion Ranger",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 52,
-                "card": "Formidable Speaker",
+                "depth": 46,
+                "card": "Windswept Heath",
                 "by": [
                   1
                 ]
@@ -184,36 +170,38 @@
         ],
         "battlefield": [
           {
+            "card": "Boseiju, Who Endures",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Allosaurus Shepherd",
+            "owner": 1,
+            "controller": 1
+          },
+          {
             "card": "Underground Sea",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Dark Matter Manipulator",
+            "card": "Underground Sea",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Dryad Arbor",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Fyndhorn Elves",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
+            "card": "Moonshadow",
+            "owner": 0,
+            "controller": 0,
+            "counters": [
+              {
+                "kind": "-1/-1",
+                "count": 6
+              }
+            ]
           },
           {
             "card": "Gaea's Cradle",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true,
-            "sick": true
-          },
-          {
-            "card": "Allosaurus Shepherd",
             "owner": 1,
             "controller": 1,
             "sick": true

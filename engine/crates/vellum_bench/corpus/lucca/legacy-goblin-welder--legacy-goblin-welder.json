@@ -1,0 +1,177 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-goblin-welder",
+    "legacy-goblin-welder"
+  ],
+  "positions": [
+    {
+      "seed": 12628718,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Arena of Glory",
+              "Goblin Welder",
+              "Haywire Mite",
+              "Lotus Petal",
+              "Mishra's Bauble",
+              "Volcanic Island"
+            ],
+            "graveyard": [
+              "Bloodstained Mire"
+            ],
+            "library": 51
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Goblin Engineer",
+              "Melded Moxite",
+              "Melded Moxite"
+            ],
+            "graveyard": [
+              "Mishra's Bauble",
+              "Lotus Petal",
+              "Arena of Glory",
+              "Urza's Saga",
+              "Goblin Welder"
+            ],
+            "library": 47
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Seat of the Synod",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Emry, Lurker of the Loch",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Haywire Mite",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Mishra's Bauble",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Volcanic Island",
+            "owner": 0,
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12628718,
+      "turn": 4,
+      "kind": "reply",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Arena of Glory",
+              "Goblin Welder",
+              "Haywire Mite",
+              "Lotus Petal",
+              "Mishra's Bauble",
+              "Volcanic Island"
+            ],
+            "graveyard": [
+              "Bloodstained Mire"
+            ],
+            "library": 51
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Goblin Engineer",
+              "Melded Moxite",
+              "Melded Moxite"
+            ],
+            "graveyard": [
+              "Mishra's Bauble",
+              "Lotus Petal",
+              "Arena of Glory",
+              "Urza's Saga",
+              "Goblin Welder"
+            ],
+            "library": 47
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Seat of the Synod",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Emry, Lurker of the Loch",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Haywire Mite",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Mishra's Bauble",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Volcanic Island",
+            "owner": 0,
+            "controller": 0
+          }
+        ]
+      }
+    }
+  ]
+}

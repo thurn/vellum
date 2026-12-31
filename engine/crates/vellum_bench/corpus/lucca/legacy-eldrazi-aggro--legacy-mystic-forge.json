@@ -1,0 +1,171 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-eldrazi-aggro",
+    "legacy-mystic-forge"
+  ],
+  "positions": [
+    {
+      "seed": 12636142,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Abundant Countryside",
+              "Eldrazi Linebreaker",
+              "Eye of Ugin",
+              "Wasteland",
+              "Wasteland"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 52
+          },
+          {
+            "life": 14,
+            "hand": [
+              "Glaring Fleshraker",
+              "Tezzeret, Cruel Captain"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Planar Nexus",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Mishra's Research Desk",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Manifold Key",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Eldrazi Linebreaker",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "cast": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12636142,
+      "turn": 4,
+      "kind": "reply",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Abundant Countryside",
+              "Eldrazi Linebreaker",
+              "Eye of Ugin",
+              "Wasteland",
+              "Wasteland"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 52
+          },
+          {
+            "life": 14,
+            "hand": [
+              "Glaring Fleshraker",
+              "Tezzeret, Cruel Captain"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Planar Nexus",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Mishra's Research Desk",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Manifold Key",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Eldrazi Linebreaker",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "cast": true
+          }
+        ]
+      }
+    }
+  ]
+}

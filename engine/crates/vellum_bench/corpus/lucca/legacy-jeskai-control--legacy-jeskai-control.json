@@ -1,59 +1,57 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-jeskai-control",
     "legacy-jeskai-control"
   ],
   "positions": [
     {
-      "seed": 12644590,
-      "turn": 5,
+      "seed": 12642542,
+      "turn": 4,
       "kind": "turn",
       "board": {
-        "turn": 5,
+        "turn": 4,
         "active": 0,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Island",
+              "Flow State",
+              "Force of Negation",
+              "Force of Will",
+              "Forth Eorlingas!",
+              "Ponder",
               "Prismatic Vista",
-              "Prismatic Vista",
-              "Thundertrap Trainer",
               "Thundertrap Trainer"
             ],
-            "graveyard": [
-              "Flooded Strand",
-              "Ponder"
-            ],
-            "library": 50
+            "graveyard": [],
+            "library": 52
           },
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Plateau",
-              "Prismatic Ending",
-              "Scalding Tarn",
+              "Flame of Anor",
+              "Force of Will",
+              "Forth Eorlingas!",
+              "Island",
               "Swords to Plowshares",
-              "Teferi, Time Raveler",
               "Thundertrap Trainer"
             ],
             "graveyard": [
-              "Brainstorm",
-              "Prismatic Vista"
+              "Ponder"
             ],
-            "library": 50,
+            "library": 51,
             "known": [
               {
                 "depth": 0,
-                "card": "Flooded Strand",
+                "card": "Plains",
                 "by": [
                   1
                 ]
               },
               {
                 "depth": 1,
-                "card": "Island",
+                "card": "Plains",
                 "by": [
                   1
                 ]
@@ -64,11 +62,12 @@
         "battlefield": [
           {
             "card": "Island",
-            "owner": 0,
-            "controller": 0
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
           },
           {
-            "card": "Tamiyo, Inquisitive Student",
+            "card": "Plains",
             "owner": 0,
             "controller": 0
           },
@@ -76,71 +75,58 @@
             "card": "Island",
             "owner": 1,
             "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Prismatic Vista",
-            "owner": 1,
-            "controller": 1,
             "sick": true
-          },
-          {
-            "card": "Volcanic Island",
-            "owner": 0,
-            "controller": 0
           }
         ]
       }
     },
     {
-      "seed": 12644590,
-      "turn": 5,
+      "seed": 12642542,
+      "turn": 4,
       "kind": "reply",
       "board": {
-        "turn": 5,
+        "turn": 4,
         "active": 0,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Island",
+              "Flow State",
+              "Force of Negation",
+              "Force of Will",
+              "Forth Eorlingas!",
+              "Ponder",
               "Prismatic Vista",
-              "Prismatic Vista",
-              "Thundertrap Trainer",
               "Thundertrap Trainer"
             ],
-            "graveyard": [
-              "Flooded Strand",
-              "Ponder"
-            ],
-            "library": 50
+            "graveyard": [],
+            "library": 52
           },
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Plateau",
-              "Prismatic Ending",
-              "Scalding Tarn",
+              "Flame of Anor",
+              "Force of Will",
+              "Forth Eorlingas!",
+              "Island",
               "Swords to Plowshares",
-              "Teferi, Time Raveler",
               "Thundertrap Trainer"
             ],
             "graveyard": [
-              "Brainstorm",
-              "Prismatic Vista"
+              "Ponder"
             ],
-            "library": 50,
+            "library": 51,
             "known": [
               {
                 "depth": 0,
-                "card": "Flooded Strand",
+                "card": "Plains",
                 "by": [
                   1
                 ]
               },
               {
                 "depth": 1,
-                "card": "Island",
+                "card": "Plains",
                 "by": [
                   1
                 ]
@@ -151,11 +137,12 @@
         "battlefield": [
           {
             "card": "Island",
-            "owner": 0,
-            "controller": 0
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
           },
           {
-            "card": "Tamiyo, Inquisitive Student",
+            "card": "Plains",
             "owner": 0,
             "controller": 0
           },
@@ -163,18 +150,7 @@
             "card": "Island",
             "owner": 1,
             "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Prismatic Vista",
-            "owner": 1,
-            "controller": 1,
             "sick": true
-          },
-          {
-            "card": "Volcanic Island",
-            "owner": 0,
-            "controller": 0
           }
         ]
       }

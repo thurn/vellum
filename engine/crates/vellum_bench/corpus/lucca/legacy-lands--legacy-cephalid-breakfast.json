@@ -1,0 +1,249 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-lands",
+    "legacy-cephalid-breakfast"
+  ],
+  "positions": [
+    {
+      "seed": 12634606,
+      "turn": 12,
+      "kind": "turn",
+      "board": {
+        "turn": 12,
+        "active": 0,
+        "players": [
+          {
+            "life": 12,
+            "hand": [
+              "Crop Rotation",
+              "Crop Rotation",
+              "Disruptor Flute",
+              "Exploration",
+              "Exploration",
+              "Malevolent Rumble"
+            ],
+            "graveyard": [
+              "Urza's Saga"
+            ],
+            "exile": [
+              {
+                "card": "Elvish Reclaimer"
+              }
+            ],
+            "library": 48
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Brainstorm",
+              "Daze",
+              "Loki, God of Mischief",
+              "Ponder"
+            ],
+            "graveyard": [
+              "Urza's Saga",
+              "Tamiyo, Inquisitive Student",
+              "Swords to Plowshares",
+              "Urza's Saga",
+              "Force of Will"
+            ],
+            "library": 45
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Meticulous Archive",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Talon Gates of Madara",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Tamiyo, Inquisitive Student",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Dark Depths",
+            "owner": 0,
+            "controller": 0,
+            "counters": [
+              {
+                "kind": "ice",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "card": "Plains",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Construct Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
+            "tapped": true
+          },
+          {
+            "card": "Shuko",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Boseiju, Who Endures",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Construct Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
+            "tapped": true
+          },
+          {
+            "card": "Expedition Map",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Elvish Reclaimer",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Shuko",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Loki, God of Mischief",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12634607,
+      "turn": 9,
+      "kind": "reply",
+      "board": {
+        "turn": 9,
+        "active": 0,
+        "players": [
+          {
+            "life": 21,
+            "hand": [
+              "Forest",
+              "Thespian's Stage",
+              "Yavimaya, Cradle of Growth"
+            ],
+            "graveyard": [
+              "Urza's Saga",
+              "Boseiju, Who Endures"
+            ],
+            "exile": [
+              {
+                "card": "Elvish Reclaimer"
+              }
+            ],
+            "library": 50
+          },
+          {
+            "life": 17,
+            "hand": [
+              "Cabal Therapy",
+              "Daze",
+              "Flooded Strand",
+              "Ponder",
+              "Urza's Saga"
+            ],
+            "graveyard": [
+              "Brainstorm",
+              "Ponder",
+              "Prismatic Ending",
+              "Swords to Plowshares",
+              "Orim's Chant",
+              "Marsh Flats",
+              "Force of Will",
+              "Flooded Strand"
+            ],
+            "library": 44,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Ponder",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Brainstorm",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Thespian's Stage",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Mox Diamond",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Yavimaya, Cradle of Growth",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Meticulous Archive",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Tundra",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Skateboard",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Wasteland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Flooded Strand",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

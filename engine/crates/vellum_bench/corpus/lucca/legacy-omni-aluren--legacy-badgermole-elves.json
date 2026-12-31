@@ -1,57 +1,60 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-omni-aluren",
     "legacy-badgermole-elves"
   ],
   "positions": [
     {
-      "seed": 12645102,
-      "turn": 5,
+      "seed": 12644078,
+      "turn": 4,
       "kind": "turn",
       "board": {
-        "turn": 5,
+        "turn": 4,
         "active": 1,
         "players": [
           {
-            "life": 13,
+            "life": 19,
             "hand": [
-              "Boseiju, Who Endures",
-              "Gaea's Cradle",
-              "Natural Order",
+              "Elvish Mystic",
+              "Windswept Heath",
               "Wirewood Symbiote"
             ],
-            "graveyard": [],
+            "shown": [
+              "Elvish Mystic"
+            ],
+            "graveyard": [
+              "Wooded Foothills",
+              "Once Upon a Time"
+            ],
             "library": 51
           },
           {
-            "life": 23,
+            "life": 20,
             "hand": [
-              "Acererak the Archlich",
-              "Aluren",
-              "Atraxa, Grand Unifier",
+              "Ancient Tomb",
+              "Bayou",
+              "Brainstorm",
               "Force of Will",
-              "Ponder",
+              "Show and Tell",
               "Stock Up",
-              "Tropical Island"
-            ],
-            "shown": [
-              "Acererak the Archlich",
-              "Aluren",
-              "Atraxa, Grand Unifier",
-              "Force of Will",
               "Stock Up"
             ],
             "graveyard": [
-              "Veil of Summer",
-              "Show and Tell",
-              "Lotus Petal"
+              "Brainstorm"
             ],
-            "library": 47,
+            "library": 51,
             "known": [
               {
                 "depth": 0,
-                "card": "Stock Up",
+                "card": "Ponder",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Lotus Petal",
                 "by": [
                   1
                 ]
@@ -61,44 +64,31 @@
         ],
         "battlefield": [
           {
-            "card": "Ancient Tomb",
+            "card": "Tropical Island",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Atraxa, Grand Unifier",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Quirion Ranger",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Gaea's Cradle",
+            "card": "Dryad Arbor",
             "owner": 0,
             "controller": 0,
             "tapped": true
           },
           {
-            "card": "Allosaurus Shepherd",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Bayou",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Llanowar Elves",
+            "card": "Fyndhorn Elves",
             "owner": 0,
             "controller": 0,
             "sick": true
           },
           {
-            "card": "Misty Rainforest",
+            "card": "Bayou",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Fyndhorn Elves",
             "owner": 0,
             "controller": 0,
             "sick": true
@@ -107,52 +97,57 @@
       }
     },
     {
-      "seed": 12645102,
-      "turn": 5,
+      "seed": 12644078,
+      "turn": 6,
       "kind": "reply",
       "board": {
-        "turn": 5,
+        "turn": 6,
         "active": 1,
         "players": [
           {
-            "life": 13,
-            "hand": [
-              "Boseiju, Who Endures",
-              "Gaea's Cradle",
-              "Natural Order",
-              "Wirewood Symbiote"
+            "life": 19,
+            "hand": [],
+            "graveyard": [
+              "Wooded Foothills",
+              "Once Upon a Time"
             ],
-            "graveyard": [],
-            "library": 51
+            "library": 50
           },
           {
-            "life": 23,
+            "life": 18,
             "hand": [
               "Acererak the Archlich",
-              "Aluren",
               "Atraxa, Grand Unifier",
+              "Bayou",
+              "Brainstorm",
               "Force of Will",
-              "Ponder",
-              "Stock Up",
-              "Tropical Island"
-            ],
-            "shown": [
-              "Acererak the Archlich",
-              "Aluren",
-              "Atraxa, Grand Unifier",
-              "Force of Will",
+              "Show and Tell",
               "Stock Up"
             ],
             "graveyard": [
-              "Veil of Summer",
-              "Show and Tell",
-              "Lotus Petal"
+              "Ponder",
+              "Stock Up",
+              "Brainstorm"
             ],
-            "library": 47,
+            "library": 48,
             "known": [
               {
-                "depth": 0,
-                "card": "Stock Up",
+                "depth": 45,
+                "card": "Lotus Petal",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 46,
+                "card": "Ponder",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 47,
+                "card": "Lotus Petal",
                 "by": [
                   1
                 ]
@@ -162,44 +157,58 @@
         ],
         "battlefield": [
           {
-            "card": "Ancient Tomb",
+            "card": "Tropical Island",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Atraxa, Grand Unifier",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Quirion Ranger",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Gaea's Cradle",
+            "card": "Dryad Arbor",
             "owner": 0,
             "controller": 0,
             "tapped": true
           },
           {
-            "card": "Allosaurus Shepherd",
+            "card": "Fyndhorn Elves",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Bayou",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Bayou",
+            "card": "Fyndhorn Elves",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Ancient Tomb",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Llanowar Elves",
+            "card": "Windswept Heath",
             "owner": 0,
             "controller": 0,
             "sick": true
           },
           {
-            "card": "Misty Rainforest",
+            "card": "Elvish Mystic",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Quirion Ranger",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Wirewood Symbiote",
             "owner": 0,
             "controller": 0,
             "sick": true

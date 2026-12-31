@@ -1,0 +1,235 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-beseech-storm",
+    "legacy-goblin-welder"
+  ],
+  "positions": [
+    {
+      "seed": 12630254,
+      "turn": 8,
+      "kind": "turn",
+      "board": {
+        "turn": 8,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Agatha's Soul Cauldron",
+              "Legion Extruder",
+              "Skateboard"
+            ],
+            "graveyard": [
+              "Goblin Welder",
+              "Mishra's Bauble",
+              "Urza's Saga"
+            ],
+            "library": 48
+          },
+          {
+            "life": 14,
+            "hand": [
+              "Burning Wish",
+              "Chrome Mox",
+              "Chrome Mox",
+              "Echo of Eons",
+              "Song of Creation"
+            ],
+            "graveyard": [
+              "Pyrite Spellbomb",
+              "Dark Ritual",
+              "Scalding Tarn",
+              "Urza's Saga",
+              "Veil of Summer",
+              "Verdant Catacombs"
+            ],
+            "library": 46
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Thundering Falls",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Taiga",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Haywire Mite",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Arena of Glory",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Goblin Welder",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Raucous Theater",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Goblin Welder",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12630254,
+      "turn": 12,
+      "kind": "reply",
+      "board": {
+        "turn": 12,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Skateboard"
+            ],
+            "graveyard": [
+              "Mox Opal",
+              "Lotus Petal",
+              "Mishra's Bauble",
+              "Urza's Saga"
+            ],
+            "exile": [
+              {
+                "card": "Goblin Welder",
+                "with": 10,
+                "byAbilitiesOf": [
+                  "Agatha's Soul Cauldron"
+                ]
+              }
+            ],
+            "library": 46
+          },
+          {
+            "life": 4,
+            "hand": [
+              "Burning Wish",
+              "Chrome Mox",
+              "Chrome Mox",
+              "Echo of Eons",
+              "Lotus Petal",
+              "Lotus Petal",
+              "Song of Creation"
+            ],
+            "graveyard": [
+              "Dark Ritual",
+              "Scalding Tarn",
+              "Urza's Saga",
+              "Veil of Summer",
+              "Verdant Catacombs"
+            ],
+            "exile": [
+              {
+                "card": "Pyrite Spellbomb",
+                "with": 10,
+                "byAbilitiesOf": [
+                  "Agatha's Soul Cauldron"
+                ]
+              }
+            ],
+            "library": 44
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Thundering Falls",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Taiga",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Haywire Mite",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Arena of Glory",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Goblin Welder",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "counters": [
+              {
+                "kind": "+1/+1",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "card": "Raucous Theater",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Goblin Welder",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Legion Extruder",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Agatha's Soul Cauldron",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          }
+        ]
+      }
+    }
+  ]
+}

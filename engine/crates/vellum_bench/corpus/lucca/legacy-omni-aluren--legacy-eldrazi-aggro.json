@@ -1,52 +1,70 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-omni-aluren",
     "legacy-eldrazi-aggro"
   ],
   "positions": [
     {
-      "seed": 12645614,
-      "turn": 4,
+      "seed": 12644590,
+      "turn": 5,
       "kind": "turn",
       "board": {
-        "turn": 4,
+        "turn": 5,
         "active": 1,
         "players": [
           {
-            "life": 18,
+            "life": 16,
             "hand": [
-              "Reality Smasher"
+              "Eldrazi Obligator"
             ],
             "graveyard": [
               "Lotus Petal"
             ],
-            "library": 52
+            "library": 53,
+            "known": [
+              {
+                "depth": 51,
+                "card": "Cavern of Souls",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 52,
+                "card": "Wastescape Battlemage",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
             "life": 6,
             "hand": [
-              "Ancient Tomb",
-              "Atraxa, Grand Unifier",
-              "Force of Will",
-              "Omniscience",
-              "Show and Tell"
-            ],
-            "graveyard": [
-              "Veil of Summer",
+              "Acererak the Archlich",
+              "Aluren",
               "Misty Rainforest"
             ],
-            "library": 52
+            "shown": [
+              "Acererak the Archlich",
+              "Aluren",
+              "Misty Rainforest"
+            ],
+            "graveyard": [
+              "Polluted Delta"
+            ],
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 53
           }
         ],
         "battlefield": [
           {
-            "card": "Eye of Ugin",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Tropical Island",
+            "card": "Ancient Tomb",
             "owner": 1,
             "controller": 1
           },
@@ -54,111 +72,120 @@
             "card": "Ancient Tomb",
             "owner": 0,
             "controller": 0,
-            "tapped": true,
-            "sick": true
-          },
-          {
-            "card": "It That Heralds the End",
-            "owner": 0,
-            "controller": 0,
-            "sick": true
-          },
-          {
-            "card": "Glaring Fleshraker",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true,
-            "sick": true
+            "tapped": true
           },
           {
             "card": "Eldrazi Linebreaker",
             "owner": 0,
             "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Eldrazi Temple",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
             "sick": true
           },
           {
-            "card": "Eldrazi Spawn Token",
+            "card": "Thought-Knot Seer",
             "owner": 0,
             "controller": 0,
-            "token": true,
+            "tapped": true,
             "sick": true
           },
           {
-            "card": "Wastescape Battlemage",
+            "card": "Lotus Petal",
             "owner": 0,
             "controller": 0,
             "sick": true
+          },
+          {
+            "card": "Bayou",
+            "owner": 1,
+            "controller": 1
           }
         ]
       }
     },
     {
-      "seed": 12645614,
-      "turn": 4,
+      "seed": 12644588,
+      "turn": 8,
       "kind": "reply",
       "board": {
-        "turn": 4,
+        "turn": 8,
         "active": 1,
         "players": [
           {
-            "life": 18,
+            "life": 20,
             "hand": [
+              "Eldrazi Obligator",
               "Reality Smasher"
             ],
             "graveyard": [
-              "Lotus Petal"
+              "Lotus Petal",
+              "Eldrazi Linebreaker",
+              "Wasteland"
             ],
-            "library": 52
+            "library": 50
           },
           {
-            "life": 6,
+            "life": 16,
             "hand": [
+              "Acererak the Archlich",
               "Ancient Tomb",
               "Atraxa, Grand Unifier",
-              "Force of Will",
-              "Omniscience",
               "Show and Tell"
             ],
             "graveyard": [
-              "Veil of Summer",
-              "Misty Rainforest"
+              "Misty Rainforest",
+              "Force of Will",
+              "Misty Rainforest",
+              "Tropical Island",
+              "Veil of Summer"
             ],
-            "library": 52
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 48,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Atraxa, Grand Unifier",
+                "by": [
+                  1
+                ]
+              }
+            ]
           }
         ],
         "battlefield": [
           {
-            "card": "Eye of Ugin",
+            "card": "Chalice of the Void",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Tropical Island",
+            "card": "Eldrazi Temple",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Bayou",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Ancient Tomb",
+            "card": "Abundant Countryside",
             "owner": 0,
             "controller": 0,
-            "tapped": true,
-            "sick": true
-          },
-          {
-            "card": "It That Heralds the End",
-            "owner": 0,
-            "controller": 0,
-            "sick": true
+            "tapped": true
           },
           {
             "card": "Glaring Fleshraker",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true,
-            "sick": true
-          },
-          {
-            "card": "Eldrazi Linebreaker",
             "owner": 0,
             "controller": 0,
             "sick": true
@@ -171,10 +198,15 @@
             "sick": true
           },
           {
-            "card": "Wastescape Battlemage",
+            "card": "Wasteland",
             "owner": 0,
             "controller": 0,
             "sick": true
+          },
+          {
+            "card": "Hedge Maze",
+            "owner": 1,
+            "controller": 1
           }
         ]
       }

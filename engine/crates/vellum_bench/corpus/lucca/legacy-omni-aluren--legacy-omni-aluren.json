@@ -1,54 +1,56 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-omni-aluren",
     "legacy-omni-aluren"
   ],
   "positions": [
     {
-      "seed": 12646382,
-      "turn": 5,
+      "seed": 12645358,
+      "turn": 4,
       "kind": "turn",
       "board": {
-        "turn": 5,
+        "turn": 4,
         "active": 0,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
               "Acererak the Archlich",
-              "Force of Will",
-              "Misty Rainforest",
-              "Omniscience",
-              "Polluted Delta"
-            ],
-            "graveyard": [
+              "Aluren",
+              "Atraxa, Grand Unifier",
               "Brainstorm",
-              "Polluted Delta",
-              "Ponder"
+              "Force of Will",
+              "Lotus Petal",
+              "Misty Rainforest"
             ],
-            "library": 50
+            "graveyard": [],
+            "library": 52
           },
           {
             "life": 20,
             "hand": [
               "Acererak the Archlich",
+              "Aluren",
               "Atraxa, Grand Unifier",
-              "Hedge Maze",
-              "Omniscience",
-              "Show and Tell",
-              "Stock Up"
+              "Bayou",
+              "Boseiju, Who Endures",
+              "Force of Will"
             ],
             "graveyard": [
-              "Veil of Summer",
               "Ponder"
             ],
-            "library": 50
+            "library": 51
           }
         ],
         "battlefield": [
           {
-            "card": "Island",
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Ancient Tomb",
             "owner": 0,
             "controller": 0
           },
@@ -56,66 +58,58 @@
             "card": "Tropical Island",
             "owner": 1,
             "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Polluted Delta",
-            "owner": 1,
-            "controller": 1,
+            "tapped": true,
             "sick": true
-          },
-          {
-            "card": "Hedge Maze",
-            "owner": 0,
-            "controller": 0
           }
         ]
       }
     },
     {
-      "seed": 12646382,
-      "turn": 5,
+      "seed": 12645358,
+      "turn": 4,
       "kind": "reply",
       "board": {
-        "turn": 5,
+        "turn": 4,
         "active": 0,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
               "Acererak the Archlich",
-              "Force of Will",
-              "Misty Rainforest",
-              "Omniscience",
-              "Polluted Delta"
-            ],
-            "graveyard": [
+              "Aluren",
+              "Atraxa, Grand Unifier",
               "Brainstorm",
-              "Polluted Delta",
-              "Ponder"
+              "Force of Will",
+              "Lotus Petal",
+              "Misty Rainforest"
             ],
-            "library": 50
+            "graveyard": [],
+            "library": 52
           },
           {
             "life": 20,
             "hand": [
               "Acererak the Archlich",
+              "Aluren",
               "Atraxa, Grand Unifier",
-              "Hedge Maze",
-              "Omniscience",
-              "Show and Tell",
-              "Stock Up"
+              "Bayou",
+              "Boseiju, Who Endures",
+              "Force of Will"
             ],
             "graveyard": [
-              "Veil of Summer",
               "Ponder"
             ],
-            "library": 50
+            "library": 51
           }
         ],
         "battlefield": [
           {
-            "card": "Island",
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Ancient Tomb",
             "owner": 0,
             "controller": 0
           },
@@ -123,18 +117,8 @@
             "card": "Tropical Island",
             "owner": 1,
             "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Polluted Delta",
-            "owner": 1,
-            "controller": 1,
+            "tapped": true,
             "sick": true
-          },
-          {
-            "card": "Hedge Maze",
-            "owner": 0,
-            "controller": 0
           }
         ]
       }

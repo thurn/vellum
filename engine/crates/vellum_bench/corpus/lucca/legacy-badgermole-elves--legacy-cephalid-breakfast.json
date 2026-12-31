@@ -1,0 +1,161 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-badgermole-elves",
+    "legacy-cephalid-breakfast"
+  ],
+  "positions": [
+    {
+      "seed": 12633070,
+      "turn": 5,
+      "kind": "turn",
+      "board": {
+        "turn": 5,
+        "active": 0,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Badgermole Cub",
+              "Gaea's Cradle",
+              "Llanowar Elves",
+              "Misty Rainforest",
+              "Natural Order"
+            ],
+            "graveyard": [
+              "Verdant Catacombs"
+            ],
+            "library": 51
+          },
+          {
+            "life": 19,
+            "hand": [
+              "Cephalid Illusionist",
+              "Nomads en-Kor",
+              "Polluted Delta",
+              "Prismatic Ending"
+            ],
+            "graveyard": [
+              "Brainstorm",
+              "Flooded Strand"
+            ],
+            "library": 52,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Orim's Chant",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Marsh Flats",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Forest",
+            "owner": 0,
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12633070,
+      "turn": 5,
+      "kind": "reply",
+      "board": {
+        "turn": 5,
+        "active": 0,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Badgermole Cub",
+              "Gaea's Cradle",
+              "Llanowar Elves",
+              "Misty Rainforest",
+              "Natural Order"
+            ],
+            "graveyard": [
+              "Verdant Catacombs"
+            ],
+            "library": 51
+          },
+          {
+            "life": 19,
+            "hand": [
+              "Cephalid Illusionist",
+              "Nomads en-Kor",
+              "Polluted Delta",
+              "Prismatic Ending"
+            ],
+            "graveyard": [
+              "Brainstorm",
+              "Flooded Strand"
+            ],
+            "library": 52,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Orim's Chant",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Marsh Flats",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Forest",
+            "owner": 0,
+            "controller": 0
+          }
+        ]
+      }
+    }
+  ]
+}

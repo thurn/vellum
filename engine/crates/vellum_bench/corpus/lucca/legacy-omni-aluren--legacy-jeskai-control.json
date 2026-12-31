@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-omni-aluren",
     "legacy-jeskai-control"
   ],
   "positions": [
     {
-      "seed": 12646126,
+      "seed": 12645102,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -14,75 +14,66 @@
         "active": 1,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Force of Will",
-              "Magus of the Moon",
-              "Mountain",
-              "Tamiyo, Inquisitive Student"
+              "Brainstorm",
+              "Flow State",
+              "Force of Negation",
+              "Island",
+              "Plains"
             ],
-            "graveyard": [
-              "Prismatic Vista"
-            ],
+            "graveyard": [],
             "library": 52
           },
           {
-            "life": 20,
+            "life": 18,
             "hand": [
               "Acererak the Archlich",
               "Aluren",
-              "Ancient Tomb",
               "Atraxa, Grand Unifier",
+              "Bayou",
+              "Force of Will",
               "Stock Up",
-              "Stock Up"
+              "Tropical Island"
+            ],
+            "shown": [
+              "Aluren",
+              "Atraxa, Grand Unifier",
+              "Bayou",
+              "Force of Will"
             ],
             "graveyard": [
-              "Ponder"
+              "Show and Tell",
+              "Veil of Summer",
+              "Show and Tell",
+              "Lotus Petal"
             ],
-            "library": 51,
-            "known": [
-              {
-                "depth": 0,
-                "card": "Tropical Island",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 1,
-                "card": "Island",
-                "by": [
-                  1
-                ]
-              }
-            ]
+            "library": 47
           }
         ],
         "battlefield": [
           {
-            "card": "Lotus Petal",
+            "card": "Plains",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Ancient Tomb",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Tropical Island",
+            "card": "Atraxa, Grand Unifier",
             "owner": 1,
             "controller": 1
-          },
-          {
-            "card": "Island",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true
-          },
-          {
-            "card": "Flooded Strand",
-            "owner": 0,
-            "controller": 0,
-            "sick": true
           },
           {
             "card": "Tamiyo, Inquisitive Student",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Flooded Strand",
             "owner": 0,
             "controller": 0,
             "sick": true
@@ -91,7 +82,7 @@
       }
     },
     {
-      "seed": 12646126,
+      "seed": 12645102,
       "turn": 4,
       "kind": "reply",
       "board": {
@@ -99,75 +90,66 @@
         "active": 1,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Force of Will",
-              "Magus of the Moon",
-              "Mountain",
-              "Tamiyo, Inquisitive Student"
+              "Brainstorm",
+              "Flow State",
+              "Force of Negation",
+              "Island",
+              "Plains"
             ],
-            "graveyard": [
-              "Prismatic Vista"
-            ],
+            "graveyard": [],
             "library": 52
           },
           {
-            "life": 20,
+            "life": 18,
             "hand": [
               "Acererak the Archlich",
               "Aluren",
-              "Ancient Tomb",
               "Atraxa, Grand Unifier",
+              "Bayou",
+              "Force of Will",
               "Stock Up",
-              "Stock Up"
+              "Tropical Island"
+            ],
+            "shown": [
+              "Aluren",
+              "Atraxa, Grand Unifier",
+              "Bayou",
+              "Force of Will"
             ],
             "graveyard": [
-              "Ponder"
+              "Show and Tell",
+              "Veil of Summer",
+              "Show and Tell",
+              "Lotus Petal"
             ],
-            "library": 51,
-            "known": [
-              {
-                "depth": 0,
-                "card": "Tropical Island",
-                "by": [
-                  1
-                ]
-              },
-              {
-                "depth": 1,
-                "card": "Island",
-                "by": [
-                  1
-                ]
-              }
-            ]
+            "library": 47
           }
         ],
         "battlefield": [
           {
-            "card": "Lotus Petal",
+            "card": "Plains",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Ancient Tomb",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Tropical Island",
+            "card": "Atraxa, Grand Unifier",
             "owner": 1,
             "controller": 1
-          },
-          {
-            "card": "Island",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true
-          },
-          {
-            "card": "Flooded Strand",
-            "owner": 0,
-            "controller": 0,
-            "sick": true
           },
           {
             "card": "Tamiyo, Inquisitive Student",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Flooded Strand",
             "owner": 0,
             "controller": 0,
             "sick": true

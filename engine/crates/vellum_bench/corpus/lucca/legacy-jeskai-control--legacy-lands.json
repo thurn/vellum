@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-jeskai-control",
     "legacy-lands"
   ],
   "positions": [
     {
-      "seed": 12643823,
+      "seed": 12641774,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -14,68 +14,90 @@
         "active": 0,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Flow State",
-              "Force of Negation",
-              "Island",
-              "Ponder",
-              "Ponder",
-              "Prismatic Vista"
+              "Force of Will",
+              "Mountain",
+              "Swords to Plowshares",
+              "Teferi, Time Raveler",
+              "Wrath of the Skies",
+              "Wrath of the Skies"
+            ],
+            "shown": [
+              "Swords to Plowshares"
             ],
             "graveyard": [
-              "Flooded Strand"
+              "Brainstorm"
             ],
-            "library": 51
+            "library": 50
           },
           {
             "life": 20,
             "hand": [
-              "Dark Depths",
-              "Elvish Reclaimer",
-              "Icetill Explorer",
-              "Icetill Explorer",
+              "Boseiju, Who Endures"
+            ],
+            "graveyard": [
               "Life from the Loam",
-              "Maze of Ith",
               "Urza's Saga"
             ],
-            "graveyard": [],
             "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Wasteland",
+            "card": "Tundra",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Taiga",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Exploration",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Mountain",
+            "card": "Thespian's Stage",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mox Diamond",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Volcanic Island",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Dark Depths",
+            "card": "Thundertrap Trainer",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Boseiju, Who Endures",
             "owner": 1,
             "controller": 1,
-            "sick": true,
-            "counters": [
-              {
-                "kind": "ice",
-                "count": 10
-              }
-            ]
+            "tapped": true,
+            "sick": true
           },
           {
-            "card": "Plains",
-            "owner": 0,
-            "controller": 0
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12643823,
+      "seed": 12641774,
       "turn": 5,
       "kind": "reply",
       "board": {
@@ -83,62 +105,84 @@
         "active": 0,
         "players": [
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Flow State",
-              "Force of Negation",
-              "Island",
-              "Ponder",
-              "Ponder",
-              "Prismatic Vista"
+              "Force of Will",
+              "Mountain",
+              "Swords to Plowshares",
+              "Teferi, Time Raveler",
+              "Wrath of the Skies",
+              "Wrath of the Skies"
+            ],
+            "shown": [
+              "Swords to Plowshares"
             ],
             "graveyard": [
-              "Flooded Strand"
+              "Brainstorm"
             ],
-            "library": 51
+            "library": 50
           },
           {
             "life": 20,
             "hand": [
-              "Dark Depths",
-              "Elvish Reclaimer",
-              "Icetill Explorer",
-              "Icetill Explorer",
+              "Boseiju, Who Endures"
+            ],
+            "graveyard": [
               "Life from the Loam",
-              "Maze of Ith",
               "Urza's Saga"
             ],
-            "graveyard": [],
             "library": 52
           }
         ],
         "battlefield": [
           {
-            "card": "Wasteland",
+            "card": "Tundra",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Taiga",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Exploration",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Mountain",
+            "card": "Thespian's Stage",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mox Diamond",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Volcanic Island",
             "owner": 0,
             "controller": 0
           },
           {
-            "card": "Dark Depths",
+            "card": "Thundertrap Trainer",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Boseiju, Who Endures",
             "owner": 1,
             "controller": 1,
-            "sick": true,
-            "counters": [
-              {
-                "kind": "ice",
-                "count": 10
-              }
-            ]
+            "tapped": true,
+            "sick": true
           },
           {
-            "card": "Plains",
-            "owner": 0,
-            "controller": 0
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
           }
         ]
       }

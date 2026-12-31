@@ -1,0 +1,297 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-deadguy-ale",
+    "legacy-mystic-forge"
+  ],
+  "positions": [
+    {
+      "seed": 12638190,
+      "turn": 9,
+      "kind": "turn",
+      "board": {
+        "turn": 9,
+        "active": 0,
+        "players": [
+          {
+            "life": 6,
+            "hand": [
+              "Phelia, Exuberant Shepherd",
+              "Scrubland",
+              "Swamp"
+            ],
+            "graveyard": [
+              "Phelia, Exuberant Shepherd",
+              "Guide of Souls"
+            ],
+            "exile": [
+              {
+                "card": "Guide of Souls"
+              }
+            ],
+            "library": 50,
+            "counters": [
+              {
+                "kind": "energy",
+                "count": 2
+              }
+            ]
+          },
+          {
+            "life": 13,
+            "hand": [
+              "Planar Nexus",
+              "Urza's Saga"
+            ],
+            "graveyard": [
+              "Glaring Fleshraker",
+              "Urza's Saga",
+              "Lotus Petal"
+            ],
+            "library": 47
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Scrubland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Shadowy Backstreet",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Urza's Tower",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "cast": true
+          },
+          {
+            "card": "Skateboard",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Construct Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true
+          },
+          {
+            "card": "Pithing Needle",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Wasteland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Guide of Souls",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Manifold Key",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Planar Nexus",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
+            "sick": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
+            "sick": true
+          },
+          {
+            "card": "Ugin, Eye of the Storms",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "counters": [
+              {
+                "kind": "loyalty",
+                "count": 9
+              }
+            ],
+            "cast": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12638191,
+      "turn": 9,
+      "kind": "reply",
+      "board": {
+        "turn": 9,
+        "active": 0,
+        "players": [
+          {
+            "life": 16,
+            "hand": [
+              "Staff of the Storyteller"
+            ],
+            "graveyard": [
+              "Swords to Plowshares",
+              "Thoughtseize",
+              "Solitude",
+              "Swords to Plowshares",
+              "Marsh Flats"
+            ],
+            "exile": [
+              {
+                "card": "Ajani, Nacatl Pariah"
+              },
+              {
+                "card": "Cabal Therapy"
+              },
+              {
+                "card": "Staff of the Storyteller"
+              }
+            ],
+            "library": 49
+          },
+          {
+            "life": 21,
+            "hand": [
+              "Portable Hole"
+            ],
+            "shown": [
+              "Portable Hole"
+            ],
+            "graveyard": [
+              "Karn, the Great Creator"
+            ],
+            "exile": [
+              {
+                "card": "Glaring Fleshraker"
+              },
+              {
+                "card": "Glaring Fleshraker"
+              }
+            ],
+            "library": 48
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Scrubland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Urza's Tower",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Urza's Workshop",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Grim Monolith",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "cast": true
+          },
+          {
+            "card": "Shadowy Backstreet",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Ugin, Eye of the Storms",
+            "owner": 1,
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "loyalty",
+                "count": 9
+              }
+            ],
+            "cast": true
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "cast": true
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
+            "sick": true
+          },
+          {
+            "card": "Grim Monolith",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "cast": true
+          }
+        ]
+      }
+    }
+  ]
+}
