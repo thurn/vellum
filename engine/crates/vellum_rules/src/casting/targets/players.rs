@@ -276,7 +276,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
     }
 }
 
-/// Whether `player` is an opponent of `that` for whom `amount` stands to theirs as `than` says:
+/// Whether `player` is an opponent of `that` for whom `amount` stands to theirs as `wanted` says:
 /// "target player who has more cards in hand than they do and is their opponent", or whose
 /// graveyard has fewer creature cards (see CR 115.1).
 #[cold]
@@ -288,10 +288,10 @@ fn compares<L: crate::layout::Layout>(
     that: Seat,
     player: Seat,
     amount: Amount,
-    than: Ordering,
+    wanted: Ordering,
 ) -> bool {
     // A table too small to count offers nobody.
     let count = |of| crate::interpret::amount_for(s, t, slot, of, amount).ok();
     s.opponents_of(that).contains(player)
-        && matches!((count(player), count(that)), (Some(theirs), Some(own)) if theirs.cmp(&own) == than)
+        && matches!((count(player), count(that)), (Some(theirs), Some(own)) if theirs.cmp(&own) == wanted)
 }
