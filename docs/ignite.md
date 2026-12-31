@@ -3963,58 +3963,63 @@ The steps, in order:
    at the hub and then in the daemon's local table. Without a verdict, try
    replaying the commits onto the current tip in Git's object database if the
    base is older than the tip. A conflict ends the attempt before any checks
-   run. Otherwise run the gate in the ticket tree (see [The gate](#the-gate))
-   and store the verdict when it passes. Compare a confirmed gate failure with
-   the base rather than the tip. The comparison runs in a landing tree. When
-   every one is busy, the landing waits for one as its recheck does in step 4,
-   for up to 30 minutes, and then refuses with the trees' holders. It holds
-   neither a tree nor the `staging` lease meanwhile. A cloud container, whose
-   one tree is its checkout, does not wait. The landing used to refuse at once,
-   even for a check that also fails on `staging`: on December 23, 2026 at about
-   6:05 PM Pacific that released one ticket from two workers. A check that fails
-   at the base too is filed as a regression and left out only when the base is
-   the tip. On an older base it may be fixed at the tip, so nothing is filed
-   against the old base. The gate runs again without that check, keeping
-   everything it built and passed, and step 4 runs the check on the replayed
-   commit. A gate that leaves a check to the replay stores no verdict at the
-   hub, because a daemon that predates the list of such checks would land the
-   change without running them. The machine notes the gate and the checks for
-   the ticket instead, and the ticket's next landing there reuses the gate and
-   runs those checks on its own replay. The base counts as older too when it was
-   the tip, a check fails there, and `staging` moves during the comparison and
-   touches an input of the check. The landing used to run the check again at
-   each new tip, up to 5 times, inside the same pass. On 2026-12-23 two cloud
-   landings did that with one test for up to 95 minutes, and no pass comment
-   showed it. When the hub records every such failure as a regression whose
-   first bad commit is in the base and whose fix landed after it and is on the
-   tip, the landing skips the comparison at the base, which would build the base
-   only to find the failures there. The landing used to rebase the ticket tree
-   onto the tip and run the whole gate there. In the two hours to 5:50 AM
-   Pacific on 2026-12-23 that ended the first pass of five cloud landings, and
-   each then compiled again whatever had landed since its base. A check that is
-   incomplete at an older base is left to the replay in the same way, up to 3
-   times in one pass, and one that is incomplete on the replay too refuses the
-   landing. The landing still rebases and runs its whole gate again when a
-   family could not be listed, a build failed or the source changed during the
-   gate, and the comment of that pass names what was incomplete. A gate on an
-   older base ends at the first listing or build that fails: the listings,
-   builds and checks still going are ended, which is no fault of theirs, and no
-   other begins. What had passed is reused as usual. The next gate is on the
-   tip, where a fault of the change's own fails again and is reported by a gate
-   that runs as usual, so no landing ends a pass early twice for it. On December
-   28, 2026 a pass of 941 seconds ended because one family could not be listed,
-   338 of them spent building one program. When a check's inputs change while it
-   runs and are back as they were at the gate's end, only that check is
-   incomplete. Until 2026-12-24 the gate then trusted none of its results: a
-   check that wrote drafts over card files and restored them cost cloud landings
-   most of the 17 passes, 194 minutes in all, that they lost to incomplete gates
-   in 6 hours that morning. A failing check whose own file the change edits is
-   left to the replay like any other, because the replayed commit holds the
-   edit. Until later that day the gate still ran every check it had left to the
-   replay when the check was in the always set or edited, so the landing threw
-   the pass away: the plan took a check listed under the landing's own ticket
-   for one the landing fixes. While the gate runs, the landing watches the
-   `staging` tip (see
+   run. Before any gate, in either mode, run `[land] recheck_on_overlap`, which
+   needs no build. If one fails there and passes on the base, refuse the landing
+   without building anything; a failure the base shares goes on to the gate.
+   Until December 30, 2026 the gate built products beside these checks, and
+   where a file length check was the only failure the worker was told after a
+   median of 9.3 minutes. Otherwise run the gate in the ticket tree (see
+   [The gate](#the-gate)) and store the verdict when it passes. Compare a
+   confirmed gate failure with the base rather than the tip. The comparison runs
+   in a landing tree. When every one is busy, the landing waits for one as its
+   recheck does in step 4, for up to 30 minutes, and then refuses with the
+   trees' holders. It holds neither a tree nor the `staging` lease meanwhile. A
+   cloud container, whose one tree is its checkout, does not wait. The landing
+   used to refuse at once, even for a check that also fails on `staging`: on
+   December 23, 2026 at about 6:05 PM Pacific that released one ticket from two
+   workers. A check that fails at the base too is filed as a regression and left
+   out only when the base is the tip. On an older base it may be fixed at the
+   tip, so nothing is filed against the old base. The gate runs again without
+   that check, keeping everything it built and passed, and step 4 runs the check
+   on the replayed commit. A gate that leaves a check to the replay stores no
+   verdict at the hub, because a daemon that predates the list of such checks
+   would land the change without running them. The machine notes the gate and
+   the checks for the ticket instead, and the ticket's next landing there reuses
+   the gate and runs those checks on its own replay. The base counts as older
+   too when it was the tip, a check fails there, and `staging` moves during the
+   comparison and touches an input of the check. The landing used to run the
+   check again at each new tip, up to 5 times, inside the same pass. On
+   2026-12-23 two cloud landings did that with one test for up to 95 minutes,
+   and no pass comment showed it. When the hub records every such failure as a
+   regression whose first bad commit is in the base and whose fix landed after
+   it and is on the tip, the landing skips the comparison at the base, which
+   would build the base only to find the failures there. The landing used to
+   rebase the ticket tree onto the tip and run the whole gate there. In the two
+   hours to 5:50 AM Pacific on 2026-12-23 that ended the first pass of five
+   cloud landings, and each then compiled again whatever had landed since its
+   base. A check that is incomplete at an older base is left to the replay in
+   the same way, up to 3 times in one pass, and one that is incomplete on the
+   replay too refuses the landing. The landing still rebases and runs its whole
+   gate again when a family could not be listed, a build failed or the source
+   changed during the gate, and the comment of that pass names what was
+   incomplete. A gate on an older base ends at the first listing or build that
+   fails: the listings, builds and checks still going are ended, which is no
+   fault of theirs, and no other begins. What had passed is reused as usual. The
+   next gate is on the tip, where a fault of the change's own fails again and is
+   reported by a gate that runs as usual, so no landing ends a pass early twice
+   for it. On December 28, 2026 a pass of 941 seconds ended because one family
+   could not be listed, 338 of them spent building one program. When a check's
+   inputs change while it runs and are back as they were at the gate's end, only
+   that check is incomplete. Until 2026-12-24 the gate then trusted none of its
+   results: a check that wrote drafts over card files and restored them cost
+   cloud landings most of the 17 passes, 194 minutes in all, that they lost to
+   incomplete gates in 6 hours that morning. A failing check whose own file the
+   change edits is left to the replay like any other, because the replayed
+   commit holds the edit. Until later that day the gate still ran every check it
+   had left to the replay when the check was in the always set or edited, so the
+   landing threw the pass away: the plan took a check listed under the landing's
+   own ticket for one the landing fixes. While the gate runs, the landing
+   watches the `staging` tip (see
    [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
    verdict matches the key, the landing looks for the last verdict that this
    machine stored for the ticket. It reuses that verdict, as earned on its own
@@ -4072,19 +4077,21 @@ The steps, in order:
    `source:file-length` because separate edits to one file can each pass that
    check and exceed its limit when combined. (Source files should be written
    under 800 lines; a landing is refused above 860, and a file someone else is
-   editing should not be split in passing.) This repository leaves
-   `[land] recheck_builds` off. A busy staging branch can advance several times
-   during a replay build. A clean replay keeps the ticket's gate verdict and the
-   release train checks the combined builds before promotion. Conflicts,
-   explicit replay checks and repairs still need resolution. It sets
-   `[land] recheck_shared_packages = ["clippy"]` instead: a replay runs the
-   Clippy check of each package in which both the change and the commits landed
-   since its gated base edit a file, if the gate judged Clippy. On December 30,
-   2026 two landings each added the same `match` arm to one package, and
-   `staging` did not compile for 56 minutes. A replay whose sides share no
-   package builds nothing and takes no landing tree. Two edits of different
-   packages that do not compile together are still left to the tip. The setting
-   takes families declared `builds = true` and has no effect when
+   editing should not be split in passing.) It also contains
+   `source:rule-ownership`, which separate edits can likewise break together,
+   and `commit:commit-subject`, whose repair changes only a commit message. This
+   repository leaves `[land] recheck_builds` off. A busy staging branch can
+   advance several times during a replay build. A clean replay keeps the
+   ticket's gate verdict and the release train checks the combined builds before
+   promotion. Conflicts, explicit replay checks and repairs still need
+   resolution. It sets `[land] recheck_shared_packages = ["clippy"]` instead: a
+   replay runs the Clippy check of each package in which both the change and the
+   commits landed since its gated base edit a file, if the gate judged Clippy.
+   On December 30, 2026 two landings each added the same `match` arm to one
+   package, and `staging` did not compile for 56 minutes. A replay whose sides
+   share no package builds nothing and takes no landing tree. Two edits of
+   different packages that do not compile together are still left to the tip.
+   The setting takes families declared `builds = true` and has no effect when
    `recheck_builds` is on. With `recheck_builds` on, a replay onto any commit
    but the gated base also runs, in the landing tree that built the most of
    their products, the checks of every family declared `builds = true` that the

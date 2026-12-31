@@ -108,6 +108,46 @@ fn a_recheck_that_passes_runs_the_full_gate_which_answers_it_from_the_cache_and_
     }
 }
 
+#[test]
+fn a_cheap_check_that_fails_refuses_the_first_landing_before_the_gate_builds() {
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        for broken in [true, false] {
+            let (mut world, _db) = world_with_db(mode);
+            world.ctx.config.land.recheck_on_overlap = vec!["unit:a".parse().unwrap()];
+            if !broken {
+                let path = std::path::Path::new("/ignite-test-trees/tree-01");
+                world.git.commit_on(path, &[("a.txt", "fixed")]);
+            }
+
+            let reply = world.land_as("tree-01", "local_a");
+
+            let gates = world.gate.passes.lock().unwrap().len();
+            if broken {
+                assert_eq!(reply.exit, Exit::CheckFailed, "{mode:?}: {}", reply.text);
+                assert!(reply.text.contains("unit:a passes at"), "{}", reply.text);
+                assert_eq!(gates, 0, "{mode:?}: no gate, so no build, starts");
+                assert!(world.git.pushes().is_empty());
+            } else {
+                assert_eq!(reply.exit, Exit::Success, "{mode:?}: {}", reply.text);
+                assert_eq!(gates, 1, "{mode:?}: the whole gate runs");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_cheap_check_that_staging_fails_too_is_left_to_the_gate() {
+    for mode in [LandMode::Strict, LandMode::Verdict] {
+        let (mut world, _db) = world_with_db(mode);
+        world.ctx.config.land.recheck_on_overlap = vec!["unit:a".parse().unwrap()];
+        world.git.land_other(&[("a.txt", "broken")]);
+
+        world.land_as("tree-01", "local_a");
+
+        assert!(!world.gate.passes.lock().unwrap().is_empty(), "{mode:?}");
+    }
+}
+
 fn assert_retry_breakdown(breakdown: &serde_json::Value, text: &str) {
     assert_eq!(breakdown["preceding"], "check-failed");
     // The repeated test ran wholly beside the build, so it adds a command and no time.

@@ -20,6 +20,9 @@
 //! Cloud workers can commit a fix and run the next landing directly, saving a separate test
 //! command. A refusal that offers this path requires a new fix before the worker retries.
 //!
+//! Every gate, the first one too, is preceded by the checks of `[land] recheck_on_overlap`,
+//! which need no build (see [`Landing::refuse_before_building`]).
+//!
 //! The express lane is left out: it runs a fixed list of commands, which cannot be named or
 //! run one check at a time.
 //!
@@ -33,9 +36,10 @@ use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::hub::IncompleteReason;
 use ignite_store::local::{land_broken_bases, land_refusals};
 
-use super::base::Pass;
+use super::base::{Pass, describe_unresolved};
 use super::build_errors::{Builds, LeftBuilds};
 use super::env::{CheckVerdict, GateTree};
+use super::evidence;
 use super::replies::{failed_gate, failure_is_yours};
 use super::{Landing, Rebased};
 use crate::checks::{CheckRun, Excused, Failure, GateRun, RunOptions};
@@ -161,8 +165,81 @@ impl Landing {
         }
     }
 
-    /// The refusal of [`Landing::recheck_first`] for the gate of `pass`. `staging` may not compile
-    /// either, so a refusal for failed builds alone stands only when the change is at fault for
+    /// Runs the checks of `[land] recheck_on_overlap`, which need no build, before the gate of
+    /// `pass` builds anything. Returns a refused gate when one fails here and passes, or did not
+    /// exist, on the commit the change was rebased onto. `None` otherwise: the gate judges a
+    /// failure that `staging` shares.
+    ///
+    /// Such a check's repair changes the files that everything else is built from, so the rest
+    /// of a gate run beside it is wasted. In the 24 hours to 8:35 PM Pacific on 2026-12-30, a
+    /// file length check refused 46 landing passes, and where it was the only failure the worker
+    /// was told after a median of 9.3 minutes.
+    fn refuse_before_building(
+        &self,
+        ctx: &Context,
+        pass: &Pass<'_>,
+        excused: &Excused,
+    ) -> Option<GateRun> {
+        let checks: Vec<CheckName> = (ctx.config.land.recheck_on_overlap.iter())
+            .filter(|check| !excused.contains_key(*check))
+            .cloned()
+            .collect();
+        if checks.is_empty() {
+            return None;
+        }
+        steps::step("running the checks that can refuse the landing before any build");
+        let started = ctx.clock.now();
+        let verdicts = self.gate.run_checks(ctx, pass.tree, &checks, pass.options);
+        let failed: Vec<CheckName> = (verdicts.iter())
+            .filter(|verdict| verdict.outcome == Outcome::Fail)
+            .map(|verdict| verdict.check.clone())
+            .collect();
+        if failed.is_empty() {
+            return None;
+        }
+        // A comparison that cannot be made is left to the gate, which says why.
+        let compared = self.compared_at_base(ctx, pass, &failed, &[]).ok()?;
+        let blamed: Vec<CheckName> = (failed.into_iter())
+            .filter(|check| !compared.known.contains_key(check))
+            .filter(|check| {
+                !compared.passed.is_empty()
+                    || compared.verdicts.iter().any(|at_base| {
+                        at_base.check == *check
+                            && (at_base.absent
+                                || matches!(at_base.outcome, Outcome::Pass | Outcome::Flaky))
+                    })
+            })
+            .collect();
+        if blamed.is_empty() {
+            return None;
+        }
+        let reported: Vec<CheckVerdict> = (verdicts.into_iter())
+            .filter(|verdict| verdict.outcome != Outcome::Fail || blamed.contains(&verdict.check))
+            .collect();
+        let mut refused = GateRun {
+            run: run_of(&reported),
+            seconds: ctx.clock.now().seconds_since(started).max(0.0),
+            ..GateRun::default()
+        };
+        if compared.passed.is_empty() {
+            let older = !pass.onto_tip;
+            let staging = &ctx.config.repository.staging;
+            describe_unresolved(
+                &mut refused,
+                &blamed,
+                &compared.verdicts,
+                pass,
+                older,
+                staging,
+            );
+        } else {
+            evidence::refuse(&mut refused, &blamed, &compared);
+        }
+        Some(refused)
+    }
+
+    /// The refusal of [`Landing::refuse_before_building`] or of [`Landing::recheck_first`] for
+    /// the gate of `pass`. `staging` may not compile either, so a refusal for failed builds alone stands only when the change is at fault for
     /// one of them (see [`Landing::judge_builds`]). Otherwise the full gate runs.
     pub(super) fn recheck_before_gate(
         &self,
@@ -170,6 +247,12 @@ impl Landing {
         pass: &Pass<'_>,
         excused: &Excused,
     ) -> Option<GateRun> {
+        if let Some(refused) = self.refuse_before_building(ctx, pass, excused) {
+            if let Some(turns) = pass.turns {
+                turns.end();
+            }
+            return Some(refused);
+        }
         let head = &pass.rebased.head;
         let mut refused = self.recheck_first(ctx, pass.tree, head, pass.options, excused)?;
         let failed = |failure: &Failure| failure.outcome == Outcome::Fail;
