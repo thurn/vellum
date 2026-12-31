@@ -13,13 +13,13 @@ pub static CARD: CardDef = Printed::ScentOfBrine
     .abilities(&[Ability::spell()
         .target(&TargetSpec::spell())
         .effect(&sequence(&[
-        Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
-            filter: Filter::Colors(Colors::BLUE),
-        }),
-        unless(
-            &counter(target()),
-            its_controller(),
-            Cost::part(&CostPart::GenericFor(&Amount::ThatMany)),
-        ),
-    ]))])
+            Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
+                filter: Filter::Colors(Colors::BLUE),
+            }),
+            unless(
+                &counter(target()),
+                its_controller(),
+                Cost::part(&CostPart::GenericFor(&Amount::ThatMany)),
+            ),
+        ]))])
     .card();

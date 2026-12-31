@@ -78,10 +78,10 @@ mod condition_last;
 mod conditions;
 mod constrained_returns;
 mod context;
-mod counted_this_way;
 mod copies;
 mod copies_of_targets;
 mod costs;
+mod counted_this_way;
 mod counter_triggers;
 pub use costs::prompts::render_tapped_sharing_a_type;
 pub use costs::{

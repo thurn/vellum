@@ -140,7 +140,9 @@ impl Ctx {
             let to = self.recipients(to);
             let this = self.this_word();
             let number = counted.number();
-            return vec![format!("{this} deals X damage to {to}, where X is {number}")];
+            return vec![format!(
+                "{this} deals X damage to {to}, where X is {number}"
+            )];
         }
         let clauses = self.deal_damage(to, amount);
         self.dealt_damage_this_way |= matches!(to, Recipients::Permanents(_));

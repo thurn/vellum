@@ -11,15 +11,17 @@ use crate::prelude::*;
 use vellum_card::SpecIx;
 
 pub static CARD: CardDef = Printed::CinderSeer
-    .abilities(&[Ability::activated(Cost::of(mana("{2}{R}"), &[CostPart::TAP]))
-        .target(&TargetSpec::any_target())
-        .effect(&sequence(&[
-        Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
-            filter: Filter::Colors(Colors::RED),
-        }),
-        Effect::DealDamage {
-            to: Recipients::target(SpecIx::new(0)),
-            amount: Amount::ThatMany,
-        },
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}{R}"), &[CostPart::TAP]))
+            .target(&TargetSpec::any_target())
+            .effect(&sequence(&[
+                Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
+                    filter: Filter::Colors(Colors::RED),
+                }),
+                Effect::DealDamage {
+                    to: Recipients::target(SpecIx::new(0)),
+                    amount: Amount::ThatMany,
+                },
+            ])),
+    ])
     .card();

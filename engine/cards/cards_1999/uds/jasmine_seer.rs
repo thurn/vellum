@@ -10,14 +10,15 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::JasmineSeer
-    .abilities(&[Ability::activated(Cost::of(mana("{2}{W}"), &[CostPart::TAP]))
-        .effect(&sequence(&[
-        Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
-            filter: Filter::Colors(Colors::WHITE),
-        }),
-        Effect::GainLife {
-            player: you(),
-            amount: Amount::Times(2, &Amount::ThatMany),
-        },
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}{W}"), &[CostPart::TAP])).effect(&sequence(&[
+            Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
+                filter: Filter::Colors(Colors::WHITE),
+            }),
+            Effect::GainLife {
+                player: you(),
+                amount: Amount::Times(2, &Amount::ThatMany),
+            },
+        ])),
+    ])
     .card();

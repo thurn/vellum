@@ -13,13 +13,16 @@ pub static CARD: CardDef = Printed::ScentOfNightshade
     .abilities(&[Ability::spell()
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
-        Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
-            filter: Filter::Colors(Colors::BLACK),
-        }),
-        modify(
-            target(),
-            &[Modification::minus_pt_by(&Amount::ThatMany, &Amount::ThatMany)],
-            Duration::EndOfTurn,
-        ),
-    ]))])
+            Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
+                filter: Filter::Colors(Colors::BLACK),
+            }),
+            modify(
+                target(),
+                &[Modification::minus_pt_by(
+                    &Amount::ThatMany,
+                    &Amount::ThatMany,
+                )],
+                Duration::EndOfTurn,
+            ),
+        ]))])
     .card();

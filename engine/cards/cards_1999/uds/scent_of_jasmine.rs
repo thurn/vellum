@@ -9,8 +9,7 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ScentOfJasmine
-    .abilities(&[Ability::spell()
-        .effect(&sequence(&[
+    .abilities(&[Ability::spell().effect(&sequence(&[
         Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
             filter: Filter::Colors(Colors::WHITE),
         }),

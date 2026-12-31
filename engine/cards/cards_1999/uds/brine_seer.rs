@@ -10,16 +10,18 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BrineSeer
-    .abilities(&[Ability::activated(Cost::of(mana("{2}{U}"), &[CostPart::TAP]))
-        .target(&TargetSpec::spell())
-        .effect(&sequence(&[
-        Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
-            filter: Filter::Colors(Colors::BLUE),
-        }),
-        unless(
-            &counter(target()),
-            its_controller(),
-            Cost::part(&CostPart::GenericFor(&Amount::ThatMany)),
-        ),
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}{U}"), &[CostPart::TAP]))
+            .target(&TargetSpec::spell())
+            .effect(&sequence(&[
+                Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
+                    filter: Filter::Colors(Colors::BLUE),
+                }),
+                unless(
+                    &counter(target()),
+                    its_controller(),
+                    Cost::part(&CostPart::GenericFor(&Amount::ThatMany)),
+                ),
+            ])),
+    ])
     .card();

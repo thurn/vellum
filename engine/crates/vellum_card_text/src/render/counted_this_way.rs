@@ -41,17 +41,18 @@ impl Ctx {
                 rest @ ..,
             ] if !matches!(
                 rest,
-                []
-                    | [
-                        Effect::If {
-                            condition: Condition::Did,
-                            ..
-                        },
+                [] | [
+                    Effect::If {
+                        condition: Condition::Did,
                         ..
-                    ]
+                    },
+                    ..
+                ]
             ) =>
             {
-                let cards = self.noun(*filter, Kind::Card(None)).plural(Kind::Card(None));
+                let cards = self
+                    .noun(*filter, Kind::Card(None))
+                    .plural(Kind::Card(None));
                 let mut clauses = vec![format!("reveal any number of {cards} in your hand")];
                 self.counted = Some(Counted::Revealed);
                 if let Some((returned, rest)) = self.return_for_each(rest, Counted::Revealed) {

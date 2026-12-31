@@ -10,16 +10,21 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::IvySeer
-    .abilities(&[Ability::activated(Cost::of(mana("{2}{G}"), &[CostPart::TAP]))
-        .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-        Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
-            filter: Filter::Colors(Colors::GREEN),
-        }),
-        modify(
-            target(),
-            &[Modification::plus_pt_by(&Amount::ThatMany, &Amount::ThatMany)],
-            Duration::EndOfTurn,
-        ),
-    ]))])
+    .abilities(&[
+        Ability::activated(Cost::of(mana("{2}{G}"), &[CostPart::TAP]))
+            .target(&TargetSpec::creature())
+            .effect(&sequence(&[
+                Effect::Choice(ChoiceEffect::MayRevealAnyNumberFromHand {
+                    filter: Filter::Colors(Colors::GREEN),
+                }),
+                modify(
+                    target(),
+                    &[Modification::plus_pt_by(
+                        &Amount::ThatMany,
+                        &Amount::ThatMany,
+                    )],
+                    Duration::EndOfTurn,
+                ),
+            ])),
+    ])
     .card();

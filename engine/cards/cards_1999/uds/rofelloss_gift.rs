@@ -16,7 +16,11 @@ pub static CARD: CardDef = Printed::RofellossGift
         }),
         Effect::ChooseCards {
             player: you(),
-            among: cards_in(Zone::Graveyard, &Players::You, Filter::Types(Types::ENCHANTMENT)),
+            among: cards_in(
+                Zone::Graveyard,
+                &Players::You,
+                Filter::Types(Types::ENCHANTMENT),
+            ),
             count: Amount::ThatMany,
             limit: PickLimit::Exactly,
             prompt: Prompt::new(Purpose::Choose),
