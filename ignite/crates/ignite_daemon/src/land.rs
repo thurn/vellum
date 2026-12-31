@@ -79,6 +79,7 @@ mod lint_names;
 mod message;
 mod moving;
 mod older_base;
+mod own_lines;
 pub(crate) mod passes;
 mod possibly_fixed;
 mod progress;
