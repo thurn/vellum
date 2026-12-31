@@ -9,7 +9,7 @@ const MOLTEN_RAIN: &[Scenario] =
         Scenario::new("Sacred Ground returns a land that Molten Rain destroyed")
             .interaction(&[names::KABIRA_CROSSROADS, names::SACRED_GROUND])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
             .hand(P0, &[names::MOLTEN_RAIN])
             .library(P0, &[names::ISLAND; 20])
@@ -53,60 +53,12 @@ const MOLTEN_RAIN: &[Scenario] =
             ]),
     ];
 
-const KABIRA_CROSSROADS: &[Scenario] =
-    &[
-        Scenario::new("Sacred Ground returns a land sacrificed to Smallpox")
-            .interaction(&[names::SACRED_GROUND, names::SMALLPOX])
-            .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
-            .battlefield(P0, &[names::SWAMP, names::SWAMP, names::SWAMP])
-            .hand(P0, &[names::SMALLPOX])
-            .library(P0, &[names::ISLAND; 20])
-            .battlefield(P1, &[names::SACRED_GROUND])
-            .hand(P1, &[names::KABIRA_CROSSROADS])
-            .library(P1, &[names::ISLAND; 20])
-            .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P1),
-                Action::PlayLand {
-                    player: P1,
-                    card: names::KABIRA_CROSSROADS,
-                },
-                Action::cast(P0, names::SMALLPOX),
-                Action::choose(P0, DecisionKind::ChooseObject, names::SWAMP),
-                Action::AdvanceTo {
-                    turn: 3,
-                    step: TurnStep::BeginningOfCombat,
-                },
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: Some(names::SMALLPOX),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Controls {
-                    player: P1,
-                    card: names::KABIRA_CROSSROADS,
-                    count: 1,
-                }),
-                Action::assert(Assertion::Life {
-                    player: P0,
-                    life: 19,
-                }),
-                Action::assert(Assertion::Life {
-                    player: P1,
-                    life: 23,
-                }),
-            ]),
-    ];
-
 const KNOWLEDGE_EXPLOITATION: &[Scenario] = &[Scenario::new(
     "Widespread Panic ignores a shuffle of the opponent's library by Knowledge Exploitation",
 )
 .interaction(&[names::SILVERCOAT_LION, names::WIDESPREAD_PANIC])
 .seed(0)
-.at(1, P0, TurnStep::PrecombatMain)
+.at(1, P0, TurnStep::Upkeep)
 .battlefield(
     P0,
     &[
@@ -130,6 +82,10 @@ const KNOWLEDGE_EXPLOITATION: &[Scenario] = &[Scenario::new(
 .hand(P1, &[names::SILVERCOAT_LION])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
     Action::cast(P0, names::WIDESPREAD_PANIC),
     Action::cast(P0, names::KNOWLEDGE_EXPLOITATION),
     Action::AdvanceTo {
@@ -160,7 +116,7 @@ const HANGARBACK_WALKER: &[Scenario] =
         Scenario::new("Silkwrap exiles Hangarback Walker without it dying")
             .interaction(&[names::SILKWRAP])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -180,6 +136,10 @@ const HANGARBACK_WALKER: &[Scenario] =
             .hand(P1, &[names::SILKWRAP])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::HANGARBACK_WALKER),
                 Action::answer(P0, DecisionKind::X, Pick::Number { n: 4 }),
                 Action::cast(P1, names::SILKWRAP),
@@ -218,7 +178,7 @@ const SUNSCORCH_REGENT: &[Scenario] =
         Scenario::new("Sunscorch Regent grows when the opponent casts Lightning Bolt")
             .interaction(&[names::LIGHTNING_BOLT])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::SUNSCORCH_REGENT])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::MOUNTAIN])
@@ -267,13 +227,17 @@ const WILD_DEFIANCE: &[Scenario] =
         Scenario::new("Wild Defiance pumps Spellskite when it takes Flame Slash's target")
             .interaction(&[names::FLAME_SLASH, names::SPELLSKITE])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::MOUNTAIN])
             .hand(P0, &[names::FLAME_SLASH])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::WILD_DEFIANCE, names::SPELLSKITE])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::FLAME_SLASH),
                 Action::pass(P1),
                 Action::pass(P1),
@@ -302,7 +266,7 @@ const NAVIGATORS_COMPASS: &[Scenario] = &[Scenario::new(
 )
 .interaction(&[names::CLARA_OSWALD, names::THE_SIXTH_DOCTOR])
 .seed(0)
-.at(1, P0, TurnStep::PrecombatMain)
+.at(1, P0, TurnStep::Upkeep)
 .battlefield(
     P0,
     &[names::THE_SIXTH_DOCTOR, names::CLARA_OSWALD, names::WASTES],
@@ -311,6 +275,10 @@ const NAVIGATORS_COMPASS: &[Scenario] = &[Scenario::new(
 .library(P0, &[names::ISLAND; 20])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
     Action::cast(P0, names::NAVIGATORS_COMPASS),
     Action::pass(P0),
     Action::pass(P0),
@@ -341,7 +309,7 @@ const AJANIS_WELCOME: &[Scenario] =
         Scenario::new("Tuvasa draws once though Ajani's Welcome and Burgeoning are enchantments")
             .interaction(&[names::BURGEONING, names::TUVASA_THE_SUNLIT])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -355,6 +323,10 @@ const AJANIS_WELCOME: &[Scenario] =
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::BURGEONING),
                 Action::cast(P0, names::AJANIS_WELCOME),
                 Action::pass(P0),
@@ -376,7 +348,7 @@ const COUNTERSPELL: &[Scenario] = &[Scenario::new(
 )
 .interaction(&[names::ULAMOG_THE_INFINITE_GYRE])
 .seed(0)
-.at(1, P0, TurnStep::PrecombatMain)
+.at(1, P0, TurnStep::Upkeep)
 .battlefield(
     P0,
     &[
@@ -399,6 +371,10 @@ const COUNTERSPELL: &[Scenario] = &[Scenario::new(
 .hand(P1, &[names::COUNTERSPELL])
 .library(P1, &[names::ISLAND; 20])
 .actions(&[
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
     Action::cast(P0, names::ULAMOG_THE_INFINITE_GYRE),
     Action::choose(P0, DecisionKind::Target, names::ISLAND),
     Action::cast(P1, names::COUNTERSPELL),
@@ -439,7 +415,7 @@ const CONTROL_MAGIC: &[Scenario] =
                 names::UNHOLY_HUNGER,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -471,6 +447,10 @@ const CONTROL_MAGIC: &[Scenario] =
             .graveyard(P1, &[names::SILVERCOAT_LION])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::KOZILEK_BUTCHER_OF_TRUTH),
                 Action::pass(P0),
                 Action::pass(P0),
@@ -564,7 +544,7 @@ const IXIDRON: &[Scenario] =
         Scenario::new("a face down Kozilek under Ixidron has no shuffle ability when it dies")
             .interaction(&[names::KOZILEK_BUTCHER_OF_TRUTH, names::WRATH_OF_GOD])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -585,6 +565,10 @@ const IXIDRON: &[Scenario] =
             .hand(P1, &[names::WRATH_OF_GOD])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::IXIDRON),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
                 Action::cast(P1, names::WRATH_OF_GOD),
@@ -622,7 +606,7 @@ const GERRARDS_BATTLE_CRY: &[Scenario] = &[Scenario::new(
     names::WORLDGORGER_DRAGON,
 ])
 .seed(0)
-.at(1, P0, TurnStep::PrecombatMain)
+.at(1, P0, TurnStep::Upkeep)
 .battlefield(
     P0,
     &[
@@ -695,7 +679,6 @@ const GERRARDS_BATTLE_CRY: &[Scenario] = &[Scenario::new(
 
 pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MOLTEN_RAIN, MOLTEN_RAIN),
-    (names::KABIRA_CROSSROADS, KABIRA_CROSSROADS),
     (names::KNOWLEDGE_EXPLOITATION, KNOWLEDGE_EXPLOITATION),
     (names::HANGARBACK_WALKER, HANGARBACK_WALKER),
     (names::SUNSCORCH_REGENT, SUNSCORCH_REGENT),

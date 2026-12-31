@@ -10,13 +10,17 @@ const ASHENMOOR_LIEGE: &[Scenario] =
         Scenario::new("Ashenmoor Liege makes the opponent who enchants it lose 4 life")
             .interaction(&[names::CLAUSTROPHOBIA])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])
             .hand(P0, &[names::CLAUSTROPHOBIA])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::ASHENMOOR_LIEGE])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::CLAUSTROPHOBIA),
                 Action::AdvanceTo {
                     turn: 1,
@@ -46,7 +50,7 @@ const CLOUD_COVER: &[Scenario] =
         Scenario::new("Cloud Cover returns Omega Myr when an opponent's ping targets it")
             .interaction(&[names::CUNNING_SPARKMAGE, names::OMEGA_MYR])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::CLOUD_COVER, names::OMEGA_MYR])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::CUNNING_SPARKMAGE])
@@ -79,7 +83,7 @@ const BATTLE_MAMMOTH: &[Scenario] = &[
     Scenario::new("Battle Mammoth draws once for each of two permanents an opponent targets")
         .interaction(&[names::COMMON_BOND, names::RUNECLAW_BEAR, names::SAVANNAH])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::BATTLE_MAMMOTH, names::RUNECLAW_BEAR])
         .library(P0, &[names::ISLAND; 20])
         .battlefield(P1, &[names::SAVANNAH, names::SAVANNAH, names::SAVANNAH])
@@ -120,7 +124,7 @@ const BATTLE_MAMMOTH: &[Scenario] = &[
     Scenario::new("Battle Mammoth draws again each time Shapers of Nature targets the creature")
         .interaction(&[names::RUNECLAW_BEAR, names::SHAPERS_OF_NATURE])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::BATTLE_MAMMOTH, names::RUNECLAW_BEAR])
         .library(P0, &[names::ISLAND; 20])
         .battlefield(
@@ -173,7 +177,7 @@ const ANGELIC_CUB: &[Scenario] =
         Scenario::new("Angelic Cub untaps into a flier only once though targeted twice")
             .interaction(&[names::COMMON_BOND, names::SAVANNAH])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -238,7 +242,7 @@ const NOBLE_STAND: &[Scenario] =
         Scenario::new("Noble Stand gains 2 life once for each creature Palace Guard blocks")
             .interaction(&[names::PALACE_GUARD, names::SILVERCOAT_LION])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::NOBLE_STAND, names::GRIZZLY_BEARS])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(
@@ -277,7 +281,7 @@ const BLOODBOND_MARCH: &[Scenario] = &[
     Scenario::new("Bloodbond March returns both players' copies of the creature spell cast")
             .interaction(&[names::ELVISH_MYSTIC, names::TAIGA])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::BLOODBOND_MARCH, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA])
         .hand(P0, &[names::ELVISH_MYSTIC])
         .graveyard(P0, &[names::ELVISH_MYSTIC, names::ELVISH_MYSTIC])
@@ -285,6 +289,7 @@ const BLOODBOND_MARCH: &[Scenario] = &[
         .graveyard(P1, &[names::ELVISH_MYSTIC, names::ELVISH_MYSTIC])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
+            Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
             Action::cast(P0, names::ELVISH_MYSTIC),
             Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
             Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(names::ELVISH_MYSTIC), count: 0 }),
@@ -295,7 +300,7 @@ const BLOODBOND_MARCH: &[Scenario] = &[
     Scenario::new("Bloodbond March returns the other copies but leaves Griselbrand's controller's other cards")
             .interaction(&[names::ELVISH_MYSTIC, names::GRISELBRAND, names::TAIGA])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::BLOODBOND_MARCH, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA])
         .hand(P0, &[names::ELVISH_MYSTIC])
         .graveyard(P0, &[names::ELVISH_MYSTIC, names::ELVISH_MYSTIC, names::SWAMP, names::SWAMP, names::SWAMP])
@@ -303,6 +308,7 @@ const BLOODBOND_MARCH: &[Scenario] = &[
         .graveyard(P1, &[names::ELVISH_MYSTIC, names::ELVISH_MYSTIC, names::GRISELBRAND, names::GRISELBRAND])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
+            Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
             Action::cast(P0, names::ELVISH_MYSTIC),
             Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
             Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(names::ELVISH_MYSTIC), count: 0 }),
@@ -319,7 +325,7 @@ const BOROS_RECKONER: &[Scenario] =
         Scenario::new("Boros Reckoner deals Phytotitan's combat damage back to its source")
             .interaction(&[names::PHYTOTITAN])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::PHYTOTITAN])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::BOROS_RECKONER])
@@ -367,7 +373,7 @@ const BLOOD_CRYPT: &[Scenario] =
                 names::SILVERCOAT_LION,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::BURNING_EARTH, names::SILVERCOAT_LION])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(
@@ -428,7 +434,7 @@ const WILLOW_GEIST: &[Scenario] = &[
     Scenario::new("Willow Geist gets one counter when Morbid Plunder returns two cards together")
         .interaction(&[names::MORBID_PLUNDER])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(
             P0,
             &[
@@ -443,6 +449,10 @@ const WILLOW_GEIST: &[Scenario] = &[
         .library(P0, &[names::ISLAND; 20])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::MORBID_PLUNDER),
             Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 2 }),
             Action::answer(P0, DecisionKind::Attacker, Pick::Done),
@@ -466,7 +476,7 @@ const WILLOW_GEIST: &[Scenario] = &[
     Scenario::new("Willow Geist ignores cards Bojuka Bog exiles from the opponent's graveyard")
         .interaction(&[names::BOJUKA_BOG])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::WILLOW_GEIST])
         .hand(P0, &[names::BOJUKA_BOG])
         .library(P0, &[names::ISLAND; 20])
@@ -503,7 +513,7 @@ const CLOUDSHIFT: &[Scenario] = &[Scenario::new(
 )
 .interaction(&[names::OTHERWORLDLY_JOURNEY, names::SILVERCOAT_LION])
 .seed(0)
-.at(1, P0, TurnStep::PrecombatMain)
+.at(1, P0, TurnStep::Upkeep)
 .battlefield(P0, &[names::PLAINS, names::PLAINS, names::SILVERCOAT_LION])
 .hand(P0, &[names::OTHERWORLDLY_JOURNEY, names::CLOUDSHIFT])
 .library(P0, &[names::ISLAND; 20])
@@ -553,7 +563,7 @@ const DOCTOR_DOOM_KING_OF_LATVERIA: &[Scenario] =
         Scenario::new("Doctor Doom drains when Raven's Crime discards a land")
             .interaction(&[names::RAVENS_CRIME])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::SWAMP])
             .hand(P0, &[names::RAVENS_CRIME])
             .library(P0, &[names::ISLAND; 20])
@@ -561,6 +571,10 @@ const DOCTOR_DOOM_KING_OF_LATVERIA: &[Scenario] =
             .hand(P1, &[names::FOREST])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::RAVENS_CRIME),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::AdvanceTo {
@@ -598,7 +612,7 @@ const FAITHLESS_LOOTING: &[Scenario] =
                 names::VOLCANIC_ISLAND,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::VOLCANIC_ISLAND, names::VOLCANIC_ISLAND])
             .hand(P0, &[names::REACH_THROUGH_MISTS, names::FAITHLESS_LOOTING])
             .graveyard(P0, &[names::SNEAKY_SNACKER])

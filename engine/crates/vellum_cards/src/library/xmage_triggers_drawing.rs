@@ -9,7 +9,7 @@ const SENGIR_VAMPIRE: &[Scenario] =
         Scenario::new("Seraph and Sengir Vampire die together and Sengir gets no counter in time")
             .interaction(&[names::SERAPH])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::SERAPH])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::SENGIR_VAMPIRE])
@@ -53,7 +53,7 @@ const GLIMPSE_OF_NATURE: &[Scenario] =
         Scenario::new("Glimpse of Nature draws for each creature spell its caster casts")
             .interaction(&[names::BENALISH_KNIGHT, names::SILVERCOAT_LION])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -130,12 +130,16 @@ const HONOR_GUARD: &[Scenario] =
         Scenario::new("Honor Guard stays while Undiscovered Paradise returns to hand")
             .interaction(&[names::UNDISCOVERED_PARADISE])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::UNDISCOVERED_PARADISE])
             .hand(P0, &[names::HONOR_GUARD])
             .library(P0, &[names::ISLAND; 20])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, names::HONOR_GUARD),
                 Action::pass(P1),
                 Action::pass(P1),
@@ -167,7 +171,7 @@ const ANGELIC_DESTINY: &[Scenario] =
         Scenario::new("Angelic Destiny returns when the enchanted Champion of the Parish dies")
             .interaction(&[names::CHAMPION_OF_THE_PARISH, names::TERMINATE])
             .seed(0)
-            .at(1, P0, TurnStep::PrecombatMain)
+            .at(1, P0, TurnStep::Upkeep)
             .battlefield(
                 P0,
                 &[
@@ -233,7 +237,7 @@ const BLOOD_ARTIST: &[Scenario] = &[
             names::SILVERCOAT_LION,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(
             P0,
             &[names::SWAMP, names::BLOOD_ARTIST, names::SILVERCOAT_LION],
@@ -243,6 +247,10 @@ const BLOOD_ARTIST: &[Scenario] = &[
         .battlefield(P1, &[names::PILLARFIELD_OX])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::BONE_SPLINTERS),
             Action::choose(P0, DecisionKind::Target, names::PILLARFIELD_OX),
             Action::choose(P0, DecisionKind::ChooseObject, names::SILVERCOAT_LION),
@@ -287,7 +295,7 @@ const BLOOD_ARTIST: &[Scenario] = &[
             names::TERROR,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(
             P0,
             &[
@@ -358,13 +366,14 @@ const BLOOD_CULTIST: &[Scenario] = &[
     Scenario::new("Blood Cultist gets counters when Indulgent Aristocrat's trade kills the creature it damaged")
             .interaction(&[names::DEVILTHORN_FOX, names::INDULGENT_ARISTOCRAT])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN, names::SWAMP])
         .hand(P0, &[names::BLOOD_CULTIST])
         .library(P0, &[names::ISLAND; 20])
         .battlefield(P1, &[names::DEVILTHORN_FOX, names::INDULGENT_ARISTOCRAT])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
+            Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
             Action::cast(P0, names::BLOOD_CULTIST),
             Action::pass(P1),
             Action::answer(P1, DecisionKind::Attacker, Pick::Done),
@@ -392,7 +401,7 @@ const BLOOD_CULTIST: &[Scenario] = &[
     Scenario::new("Blood Cultist gets a counter when its damage and Lightning Bolt kill a creature")
             .interaction(&[names::LIGHTNING_BOLT, names::SHAMBLING_GHOUL])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN, names::SWAMP])
         .hand(P0, &[names::BLOOD_CULTIST, names::LIGHTNING_BOLT])
         .library(P0, &[names::ISLAND; 20])
@@ -443,13 +452,17 @@ const BLOODFLOW_CONNOISSEUR: &[Scenario] = &[
     Scenario::new("Brain Maggot exiles a card from the opponent's hand")
         .interaction(&[names::BRAIN_MAGGOT])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::SWAMP, names::SWAMP])
         .hand(P0, &[names::BRAIN_MAGGOT, names::BRAIN_MAGGOT])
         .library(P0, &[names::ISLAND; 20])
         .hand(P1, &[names::BLOODFLOW_CONNOISSEUR])
         .library(P1, &[names::ISLAND; 20])
         .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, names::BRAIN_MAGGOT),
             Action::AdvanceTo {
                 turn: 1,
@@ -476,7 +489,7 @@ const BLOODFLOW_CONNOISSEUR: &[Scenario] = &[
     Scenario::new("Brain Maggot's card comes back when Lightning Bolt kills it")
         .interaction(&[names::BRAIN_MAGGOT, names::LIGHTNING_BOLT])
         .seed(0)
-        .at(1, P0, TurnStep::PrecombatMain)
+        .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::SWAMP, names::SWAMP])
         .hand(P0, &[names::BRAIN_MAGGOT, names::BRAIN_MAGGOT])
         .library(P0, &[names::ISLAND; 20])
