@@ -143,6 +143,7 @@ impl Client {
     pub(super) fn apply_all_settings(&mut self, settings: crate::settings::Settings) {
         let monitor_changed = self.settings.fps_monitor != settings.fps_monitor;
         self.settings = settings;
+        self.features.bug_hint.settings_loaded = true;
         self.apply_colourblind_setting();
         self.apply_motion();
         self.apply_font_scale();
