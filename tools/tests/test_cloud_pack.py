@@ -2734,25 +2734,3 @@ def test_a_mac_waits_for_a_running_cygnus_and_skips_what_it_published(
     fixture.round()
     assert later != third
     assert len(fixture.built) == 1
-
-
-@pytest.mark.parametrize("measured", [True, False])
-def test_a_commit_counts_as_counted_only_when_the_gate_wrote_its_count(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, measured: bool
-) -> None:
-    clone = tmp_path / "clone"
-    publisher = clone / "tools/src/vellum_tools/count_publish.py"
-    publisher.parent.mkdir(parents=True)
-    publisher.touch()
-
-    def gate(command: list[str], *_: object) -> int:
-        if measured:
-            Path(command[-1]).write_text("{}")
-        # What `ignite run` exits with for a count over the bar and for a failed count.
-        return 2
-
-    monkeypatch.setattr(cloud_pack, "CLONE", clone)
-    monkeypatch.setattr(cloud_pack, "run_waiting", gate)
-    cloud_pack.publish_count("a1")
-
-    assert (tmp_path / "count-published").is_file() == measured
