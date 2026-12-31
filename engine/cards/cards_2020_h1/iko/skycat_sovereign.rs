@@ -6,7 +6,7 @@
 //! This creature gets +1/+1 for each other creature you control with flying.
 //! {2}{W}{U}: Create a 1/1 white Cat Bird creature token with flying.
 // End of the generated card header.
-// Provisional (unread 342b61cb0655, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Skycat Sovereign

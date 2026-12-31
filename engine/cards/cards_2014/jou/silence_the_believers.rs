@@ -5,7 +5,7 @@
 //! Strive — This spell costs {2}{B} more to cast for each target beyond the first.
 //! Exile any number of target creatures and all Auras attached to them.
 // End of the generated card header.
-// Provisional (unread 951f564aa0df, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Counter target spell unless its controller pays {X}, where X is the greatest power among
 //! creatures you control.
 // End of the generated card header.
-// Provisional (unread 5706585ac9d2, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

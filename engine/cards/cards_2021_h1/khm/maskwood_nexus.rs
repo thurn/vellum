@@ -7,7 +7,7 @@
 //! {3}, {T}: Create a 2/2 blue Shapeshifter creature token with changeling. (It is every creature
 //! type.)
 // End of the generated card header.
-// Provisional (unread 933b764de05a, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Maskwood Nexus
