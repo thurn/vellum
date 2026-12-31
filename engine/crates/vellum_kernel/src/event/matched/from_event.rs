@@ -179,6 +179,7 @@ impl<L: Layout> Event<L> {
             | Event::Surveil { .. }
             | Event::TopOrBottom { .. }
             | Event::ValueChosen { .. }
+            | Event::WordsChosen { .. }
             | Event::PileChosen { .. }
             | Event::DiceAssigned { .. }
             | Event::Voted { .. }
@@ -290,6 +291,7 @@ impl<L: Layout> Event<L> {
             | Event::Surveil { .. }
             | Event::TopOrBottom { .. }
             | Event::ValueChosen { .. }
+            | Event::WordsChosen { .. }
             | Event::PileChosen { .. }
             | Event::DiceAssigned { .. }
             | Event::Voted { .. }

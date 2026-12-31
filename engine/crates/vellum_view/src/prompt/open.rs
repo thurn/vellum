@@ -244,6 +244,8 @@ fn show_answers<L: Layout>(
         | Purpose::GuessManaValue
         | Purpose::Vote
         | Purpose::ChooseSticker
+        | Purpose::NamePosition
+        | Purpose::ChooseLetter
         | Purpose::Sector => show_choices(view, t, obs, d),
         // Their `count` words the options (a result, or the kind of a counter): it is no number
         // of picks, so a chooser must not lay out room for that many.

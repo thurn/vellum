@@ -125,8 +125,16 @@ pub(super) fn copy_name<L: Layout>(
     slot: L::Slot,
 ) -> Option<String> {
     let object = obs.object(slot);
-    if !matches!(object.zone(), Zone::Battlefield | Zone::Stack) {
+    // A name sticker changes the name of a card in any public zone, which a card exiled face down
+    // does not show.
+    let shown = obs.shown();
+    let stickered =
+        shown.is_stickered(slot, Some(vellum_card::StickerKind::Name)) && obs.card(slot).is_some();
+    if !stickered && !matches!(object.zone(), Zone::Battlefield | Zone::Stack) {
         return None;
+    }
+    if stickered {
+        return shown.stickered_name(t, slot).map(str::to_owned);
     }
     (obs.shown().name_set(t, slot))
         .or_else(|| obs.copiable(slot)?.excepted_name(t))

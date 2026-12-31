@@ -293,6 +293,7 @@ pub(super) fn read_as_the_layer_applies(
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::NotedTypes(_)
+        | Amount::NameStickers { .. }
         | Amount::TypeWordCount(_)
         | Amount::GenericInCost(_)
         | Amount::Counters(..)

@@ -161,8 +161,9 @@ fn option_label(option: &ModeOption, input: &HudIn<'_>) -> String {
         .format(&Msg::prompt_candidate_named(label, player))
 }
 
-/// The choices that a purpose lists as buttons of words in a way of its own: sectors, and stickers
-/// on desktop. The phone, `compact`, lists stickers with the other choosers that show no card.
+/// The choices that a purpose lists as buttons of words in a way of its own: sectors, letters, the
+/// names a name sticker can make, and stickers on desktop. The phone, `compact`, lists stickers with
+/// the other choosers that show no card.
 fn word_choices(
     prompt: &PromptView,
     selection: &ModeSelection,
@@ -173,7 +174,19 @@ fn word_choices(
     if prompt.is(Purpose::Sector) {
         Some(sector_choices(selection, labels, panel))
     } else if prompt.is(Purpose::ChooseSticker) && !compact {
-        Some(sticker_choices(selection, labels, panel))
+        Some(word_rows(
+            prompt.purpose,
+            selection,
+            labels,
+            panel,
+            STICKERS_IN_ROW,
+        ))
+    } else if prompt.is(Purpose::ChooseLetter) {
+        let in_row = ((panel.area.width / size::LETTER_PITCH) as usize).clamp(1, LETTERS_IN_ROW);
+        Some(word_rows(prompt.purpose, selection, labels, panel, in_row))
+    } else if prompt.is(Purpose::NamePosition) {
+        let in_row = if compact { 1 } else { NAMES_IN_ROW };
+        Some(word_rows(prompt.purpose, selection, labels, panel, in_row))
     } else {
         None
     }
@@ -181,21 +194,41 @@ fn word_choices(
 
 /// The most stickers in a row on desktop, so that three sheets fit above the hand.
 const STICKERS_IN_ROW: usize = 4;
+/// The most letters in a row: all 26 in three rows, where the panel is wide enough.
+const LETTERS_IN_ROW: usize = 9;
+/// The names in a row on desktop. A phone gives each a row, so that a long name stays readable.
+const NAMES_IN_ROW: usize = 2;
 
-/// Each sticker has a button of words, in rows that share the panel's width: the names, pictures
-/// and costs of up to three sheets are too many for one column. Composed: Arena has no stickers.
-fn sticker_choices(selection: &ModeSelection, labels: &[String], panel: Panel) -> Element {
+/// Each option has a button of words, at most `in_row` in rows that share the panel's width: the
+/// names, pictures and costs of up to three sticker sheets, and the letters, are too many for one
+/// column. Composed: Arena has no stickers.
+fn word_rows(
+    purpose: Purpose,
+    selection: &ModeSelection,
+    labels: &[String],
+    panel: Panel,
+    in_row: usize,
+) -> Element {
     let options: Vec<_> = selection.options.iter().zip(labels).collect();
-    let columns = STICKERS_IN_ROW as f32;
+    let columns = in_row as f32;
     let width = (panel.area.width - (columns - 1.0) * size::ENTRY_GAP) / columns;
-    let rows = options.chunks(STICKERS_IN_ROW).map(|options| {
+    let widest = if purpose == Purpose::NamePosition {
+        size::NAME_ENTRY_WIDTH
+    } else {
+        size::BUTTON_WIDTH
+    };
+    let rows = options.chunks(in_row).map(|options| {
         let entries = options.iter().map(|(option, label)| {
-            let entry = catalog::entry(Purpose::ChooseSticker, label, false)
+            let mut entry = catalog::entry(purpose, label, false)
                 .min_width(0.0)
-                .width(size::BUTTON_WIDTH.min(width))
+                .width(widest.min(width))
                 .min_height(panel.button_height)
                 .fit(true)
                 .shrink(0.0);
+            if purpose == Purpose::ChooseLetter {
+                // The padding of a word would leave a narrow button no room, and shrink some letters.
+                entry.style.padding = [0.0; 4];
+            }
             match option.candidate {
                 Some(index) => entry.on_press(Message::Button(ButtonId::Option { index })),
                 None => entry.enabled(false),

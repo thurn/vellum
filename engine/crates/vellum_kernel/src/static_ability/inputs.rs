@@ -428,6 +428,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::NotedTypes(_)
+            | Amount::NameStickers { .. }
             | Amount::TypeWordCount(_)
             | Amount::GenericInCost(_)
             | Amount::Counters(..)
@@ -643,6 +644,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::ChosenColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::NotedTypes(_)
+        | Amount::NameStickers { .. }
         | Amount::TypeWordCount(_)
         | Amount::GenericInCost(_)
         | Amount::Counters(..)

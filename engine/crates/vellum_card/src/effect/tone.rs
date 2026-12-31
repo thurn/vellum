@@ -426,6 +426,7 @@ impl Effect {
                 crate::ChoiceEffect::OneOfBy { effects, .. }
                 | crate::ChoiceEffect::CollectOptions { effects, .. }
                 | crate::ChoiceEffect::PlaceSticker { then: effects, .. }
+                | crate::ChoiceEffect::ChooseLetter(effects)
                 | crate::ChoiceEffect::Joint(crate::JointChoice::DistinctPlayers(effects)),
             ) => (effects.iter()).fold(ToneAcc::None, |acc, effect| {
                 acc.merge(effect.tone_acc(target, kind))

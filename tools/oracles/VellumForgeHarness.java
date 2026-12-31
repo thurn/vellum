@@ -6632,6 +6632,11 @@ public final class VellumForgeHarness {
                     return land == guess.get("pick").getAsString().equals("Yes") ? "Land" : "Nonland";
                 }
             }
+            // "Choose a letter": Vellum numbers the letters from 0 for A.
+            JsonObject letter = run.takeFollowingFor(player, "choose-letter");
+            if (letter != null) {
+                return String.valueOf((char) ('A' + letter.get("n").getAsInt()));
+            }
             if (Run.beholdsAType(sa) && run.announcedType != null) {
                 return run.announcedType;
             }

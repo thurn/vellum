@@ -35,6 +35,7 @@ mod keywords_elsewhere;
 mod names;
 mod party;
 mod proposed;
+mod sticker_names;
 mod totals;
 pub use party::{party_among, party_roles};
 pub mod zone_characteristics;
@@ -191,8 +192,9 @@ impl<L: Layout> State<L> {
         if self.has_among_all_names(t, slot, name) {
             return true;
         }
-        if let Some(set) = self.name_set(t, slot) {
-            return set == name;
+        let changed = self.names_changed(t, slot);
+        if changed != [None, None] {
+            return changed.contains(&Some(name));
         }
         let o = self.object(slot);
         if o.on_battlefield() && !o.flags.has(Flag::Copy) {

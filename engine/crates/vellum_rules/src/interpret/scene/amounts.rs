@@ -22,6 +22,7 @@ mod divided;
 mod piles;
 mod players;
 mod stationed;
+mod stickers;
 mod symbols;
 mod tally;
 
@@ -573,6 +574,7 @@ impl<L: Layout> Scene<'_, L> {
                     i64::try_from(words).unwrap_or(i64::MAX)
                 }),
             Amount::GenericInCost(_) => self.generic_in_triggering_cost(),
+            Amount::NameStickers { on, metric } => self.on_name_stickers(on, metric),
             // See CR 205.1: every supertype, card type and subtype. The card table admits it
             // only of the source and of targets, which are rechecked before the effect applies.
             Amount::TypeWordCount(objects) => self.total(

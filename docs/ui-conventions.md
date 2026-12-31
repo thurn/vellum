@@ -3894,8 +3894,12 @@ recordings do not show them.
   and "Choose a letter.". Choosing sheets and declining a sticker end with
   "Done". A sole object that can take a sticker is not asked about. Each sticker
   offered is a button: a name in quotation marks, a picture by its place on its
-  sheet, or a power and toughness with its ticket cost. An object with a sticker
-  wears the label "Stickered", and inspecting it lists its stickers.
+  sheet, or a power and toughness with its ticket cost. The places for a name
+  sticker are buttons with the whole name that each would make, two in a row on
+  desktop and one on a phone, for the object's controller, and the letters are
+  buttons in rows of nine, or of as many as fit a phone. Both choices are then
+  told as any chosen value is. An object with a sticker wears the label
+  "Stickered", and inspecting it lists its stickers.
 - **Strive.** A strive spell’s payment prompt shows the total cost including
   each target beyond the first. The target prompt offers only as many targets as
   the player can pay for.

@@ -133,7 +133,7 @@ pub fn different_names(names: impl Iterator<Item = Names>) -> usize {
 
 impl<L: Layout> State<L> {
     /// The names of the object in `slot`: the one an effect sets, which is then its only one (see
-    /// CR 612.8), or else those among its copiable values, and those of all cards of a kind that an
+    /// CR 612.8), or those that its name stickers change, or else those among its copiable values, and those of all cards of a kind that an
     /// effect adds.
     pub fn names_of(&self, t: &GameTable, slot: L::Slot) -> Names {
         (self.names_by_effects(t, slot)).or_own(|| self.copiable(slot).names(t))
@@ -144,7 +144,7 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn names_by_effects(&self, t: &GameTable, slot: L::Slot) -> Names {
         Names {
-            own: [self.name_set(t, slot), None],
+            own: self.names_changed(t, slot),
             all: self.all_names(t, slot),
         }
     }

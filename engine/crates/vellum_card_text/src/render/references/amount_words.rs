@@ -499,6 +499,7 @@ impl Ctx {
                 "the number of creature types noted for {}",
                 self.objects(objects)
             ),
+            Amount::NameStickers { on, metric } => self.number_on_stickers(on, metric),
             Amount::TypeWordCount(objects) => format!(
                 "the number of supertypes, card types, and subtypes {} has",
                 self.objects(objects)

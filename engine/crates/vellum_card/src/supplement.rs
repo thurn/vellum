@@ -197,6 +197,51 @@ pub struct StickerId {
     pub slot: u8,
 }
 
+/// What an effect counts on name stickers ([`crate::Amount::NameStickers`]). A letter is the same in
+/// either case (see CR 123.6d), and spaces and punctuation are no letters.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum NameMetric {
+    /// "Each unique vowel" ([CR 123.6e]): "These count the number of different vowels that appear on
+    /// that sticker, even if one or more of them appear more than once. The vowels are A, E, I,
+    /// O, U, and Y."
+    ///
+    /// [CR 123.6e]: https://yawgatog.com/resources/magic-rules/#R1236e
+    UniqueVowels,
+    /// "The number of u's": every place where this capital letter is printed.
+    Letter(u8),
+    /// The stickers that begin with the letter chosen before
+    /// ([`crate::ChoiceEffect::ChooseLetter`]).
+    BeginsChosen,
+    /// The stickers with at least so many letters.
+    AtLeast(u8),
+    /// The stickers with at most so many letters.
+    AtMost(u8),
+    /// The stickers.
+    Count,
+}
+
+impl NameMetric {
+    /// What one sticker that says `words` adds to the count, where `chosen` is the capital letter
+    /// chosen before, if any.
+    pub fn of(self, words: &str, chosen: Option<u8>) -> usize {
+        let letters = || {
+            (words.bytes())
+                .filter(u8::is_ascii_alphabetic)
+                .map(|letter| letter.to_ascii_uppercase())
+        };
+        match self {
+            NameMetric::UniqueVowels => (b"AEIOUY".iter())
+                .filter(|&&vowel| letters().any(|letter| letter == vowel))
+                .count(),
+            NameMetric::Letter(counted) => letters().filter(|&letter| letter == counted).count(),
+            NameMetric::BeginsChosen => usize::from(chosen.is_some() && letters().next() == chosen),
+            NameMetric::AtLeast(least) => usize::from(letters().count() >= usize::from(least)),
+            NameMetric::AtMost(most) => usize::from(letters().count() <= usize::from(most)),
+            NameMetric::Count => 1,
+        }
+    }
+}
+
 /// Which stickers an instruction to place some allows ([`crate::ChoiceEffect::PlaceSticker`]).
 #[derive(Clone, Copy, Debug)]
 pub struct StickerSpec {
@@ -239,4 +284,24 @@ pub struct StickerDef {
 #[derive(Clone, Copy, Debug)]
 pub struct SheetEntry {
     pub abilities: [&'static [Ability]; 2],
+}
+
+#[cfg(test)]
+mod tests {
+    use super::NameMetric;
+
+    #[test]
+    fn letters_count_in_either_case_and_punctuation_does_not() {
+        let of = |metric: NameMetric, words| metric.of(words, Some(b'P'));
+        assert_eq!(of(NameMetric::UniqueVowels, "Yawgmoth Yay"), 3);
+        assert_eq!(of(NameMetric::UniqueVowels, "Hmm"), 0);
+        assert_eq!(of(NameMetric::Letter(b'U'), "Unassuming"), 2);
+        assert_eq!(of(NameMetric::BeginsChosen, "'Pea-Brained"), 1);
+        assert_eq!(of(NameMetric::BeginsChosen, "Dinosaur"), 0);
+        assert_eq!(NameMetric::BeginsChosen.of("Pea-Brained", None), 0);
+        assert_eq!(of(NameMetric::AtLeast(10), "Pea-Brained"), 1);
+        assert_eq!(of(NameMetric::AtLeast(11), "Pea-Brained"), 0);
+        assert_eq!(of(NameMetric::AtMost(6), "Hot Dog"), 1);
+        assert_eq!(of(NameMetric::Count, "Hot Dog"), 1);
+    }
 }

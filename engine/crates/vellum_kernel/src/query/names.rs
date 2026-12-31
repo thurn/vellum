@@ -14,7 +14,8 @@ use crate::state::State;
 use crate::table::{Capability, GameTable};
 
 impl<L: Layout> State<L> {
-    /// The name an effect sets for the permanent in `slot`
+    /// The name that effects give the object in `slot`: its name with the words of its name stickers
+    /// ([`State::names_changed`]), or the one an effect sets for a permanent
     /// ([`vellum_card::Modification::SetName`]), or none where its own name stands ([CR 612.8]):
     /// "Some cards create a continuous effect that sets the name of an object. This changes the
     /// text that represents the object’s name. That object loses any names it had and has only
@@ -27,11 +28,27 @@ impl<L: Layout> State<L> {
     /// [CR 612.8]: https://yawgatog.com/resources/magic-rules/#R6128
     #[inline]
     pub fn name_set(&self, t: &GameTable, slot: L::Slot) -> Option<&'static str> {
-        if t.can(Capability::SetsNames) && self.object(slot).on_battlefield() {
-            self.name_set_now(t, slot).map(|(_, name)| name)
+        self.names_changed(t, slot)[0]
+    }
+
+    /// [`State::name_set`] with the second name too, which only a split card or a Room that has a
+    /// name sticker has.
+    #[inline]
+    pub fn names_changed(&self, t: &GameTable, slot: L::Slot) -> [Option<&'static str>; 2] {
+        if t.can(Capability::SetsNames) {
+            self.names_changed_now(t, slot)
         } else {
-            None
+            [None, None]
         }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn names_changed_now(&self, t: &GameTable, slot: L::Slot) -> [Option<&'static str>; 2] {
+        let set = (self.object(slot).on_battlefield())
+            .then(|| self.name_set_now(t, slot))
+            .flatten();
+        self.stickered_names(t, slot, set)
     }
 
     /// The name set by the static ability or the resolved effect with the latest timestamp among
@@ -46,7 +63,7 @@ impl<L: Layout> State<L> {
     /// [CR 613.7]: https://yawgatog.com/resources/magic-rules/#R6137
     #[cold]
     #[inline(never)]
-    fn name_set_now(&self, t: &GameTable, slot: L::Slot) -> Option<(u16, &'static str)> {
+    pub(super) fn name_set_now(&self, t: &GameTable, slot: L::Slot) -> Option<(u16, &'static str)> {
         let of = |from: L::Slot, spec: &LayerSpec| {
             // The card table admits a name only of these two.
             let affects = spec.affected == Objects::This && from == slot

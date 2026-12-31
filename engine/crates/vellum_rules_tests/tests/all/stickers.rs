@@ -190,6 +190,7 @@ fn game(sheets: u8, tickets: u8) -> (Game, Slot) {
     let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
     g.t.enable_starting_player_counters();
     let me = g.me;
+    g.t.register_sheets(me, &vec![SHEET; usize::from(sheets)]);
     for _ in 0..sheets {
         g.s.give_sheet(me, SHEET).unwrap();
     }
@@ -235,6 +236,9 @@ fn offered(g: &mut Game) -> Vec<StickerId> {
 
 fn choose(g: &mut Game, sticker: StickerId) {
     g.pick(Opt::Number(Purpose::sticker_option(sticker)));
+    if g.current().prompt.purpose == Purpose::NamePosition {
+        g.pick(Opt::Number(1));
+    }
 }
 
 /// Puts `sticker` on `on` with the device's first ability.

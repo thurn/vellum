@@ -195,6 +195,13 @@ impl Ctx {
             Amount::AllCounters(on) => {
                 format!("{} for each counter on {}", symbol(kind), c.objects(*on))
             }
+            Amount::NameStickers { on, metric } => {
+                format!(
+                    "{} for each {}",
+                    symbol(kind),
+                    c.each_on_stickers(on, metric, false)
+                )
+            }
             other @ (Amount::X
             | Amount::ThatMany
             | Amount::Paid(
@@ -436,6 +443,7 @@ impl Ctx {
             | Amount::ChosenColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::NotedTypes(_)
+            | Amount::NameStickers { .. }
             | Amount::TypeWordCount(_)
             | Amount::GenericInCost(_)
             | Amount::AtMost(..)
@@ -620,6 +628,7 @@ impl Ctx {
                         | Amount::ChosenColorsOf(_)
                         | Amount::CreatureTypesOf(_)
                         | Amount::NotedTypes(_)
+                        | Amount::NameStickers { .. }
                         | Amount::TypeWordCount(_)
                         | Amount::GenericInCost(_)
                         | Amount::AtMost(..)

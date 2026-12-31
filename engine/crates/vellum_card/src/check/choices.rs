@@ -192,6 +192,7 @@ pub(super) const fn choice(choice: &ChoiceEffect) -> Checked {
         | ChoiceEffect::TemptWithTokens { .. }
         | ChoiceEffect::OfferTokensTogether { .. }
         | ChoiceEffect::WithOpponent { .. }
+        | ChoiceEffect::ChooseLetter(_)
         | ChoiceEffect::Joint(_)
         | ChoiceEffect::BalanceToFewest
         | ChoiceEffect::KeepAmountSacrificeRest { .. }

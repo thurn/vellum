@@ -614,6 +614,8 @@ fn uses_modes(purpose: Purpose) -> bool {
                 | Purpose::DieDirection
                 | Purpose::ChooseSticker
                 | Purpose::RerollStoredDice
+                | Purpose::NamePosition
+                | Purpose::ChooseLetter
                 | Purpose::Sector
         )
 }

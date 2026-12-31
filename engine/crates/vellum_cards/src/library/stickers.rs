@@ -3,17 +3,25 @@
 //!
 //! [CR 123.1]: https://yawgatog.com/resources/magic-rules/#R1231
 
-use vellum_card::{CounterKind, SheetId};
-use vellum_engine::Zone;
-use vellum_scenario::{P0, Scenario};
-use vellum_scenario_types::{Counters, ME, Resolve};
+use vellum_card::{CounterKind, ManaColor, SheetId};
+use vellum_engine::{TurnStep, Zone};
+use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario_types::{Counters, ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
 const ROBOT: &str = names::TICKETOMATON;
 const DANCER: &str = names::PROFICIENT_PYRODANCER;
 const BEARS: &str = props::GREEN_CREATURE.card;
+/// A creature that costs {0}: with it in hand, the game does not pass for its player.
+const THOPTER: &str = props::COLORLESS_CREATURE.card;
 const MOUNTAIN: &str = names::MOUNTAIN;
+const ISLAND: &str = names::ISLAND;
+const GOBLIN: &str = names::GOBLIN;
+const SPLASH: &str = names::MAKE_A_SPLASH;
+const SHIP: &str = names::ROCKETSHIP;
+/// The Rocketship's crew ability, after its two triggers.
+const CREW: u8 = 2;
 
 /// "Eldrazi Guacamole Tightrope": its powers and toughnesses are 1/4 for two tickets and 5/3 for
 /// three.
@@ -31,7 +39,13 @@ const fn tickets(count: u8) -> Counters {
 }
 
 /// The cards these scenarios are about.
-pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[(DANCER, ART_STICKERS), (ROBOT, TICKETS)];
+pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
+    (DANCER, ART_STICKERS),
+    (ROBOT, TICKETS),
+    (GOBLIN, VOWELS),
+    (SPLASH, LETTERS),
+    (SHIP, INITIALS),
+];
 
 pub const ART_STICKERS: &[Scenario] =
     &[
@@ -80,5 +94,144 @@ pub const TICKETS: &[Scenario] = &[
             Resolve,
             ME.player_counters(CounterKind::Ticket, 1),
             ME.has(Zone::Battlefield, ROBOT, 1),
+        ]),
+];
+
+/// "Wrinkly", "Monkey" and "Shenanigans", which has three vowels in four places, then "Unassuming",
+/// "Gelatinous" and "Serpent", then "Sassy", "Gremlin" and "Blood".
+const WORDS: &[SheetId] = &[SheetId::new(31), SheetId::new(36), SheetId::new(34)];
+
+pub const VOWELS: &[Scenario] = &[
+    Scenario::new("a vowel that is on the sticker twice makes one mana, and Y is a vowel")
+        .hand(P0, &[GOBLIN, THOPTER])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .sticker_sheets(P0, WORDS)
+        .actions(&[
+            ME.casts(GOBLIN),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(0, 2),
+            ME.puts_words_after(0),
+            ME.mana(ManaColor::Red, 3),
+        ]),
+    Scenario::new("Monkey has the three vowels O, E and Y")
+        .hand(P0, &[GOBLIN, THOPTER])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .sticker_sheets(P0, WORDS)
+        .actions(&[
+            ME.casts(GOBLIN),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(0, 1),
+            ME.puts_words_after(1),
+            ME.mana(ManaColor::Red, 3),
+        ]),
+    Scenario::new("a declined name sticker makes no mana")
+        .hand(P0, &[GOBLIN, THOPTER])
+        .battlefield(P0, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .sticker_sheets(P0, WORDS)
+        .actions(&[
+            ME.casts(GOBLIN),
+            Resolve,
+            Resolve,
+            ME.puts_no_sticker(),
+            ME.mana(ManaColor::Red, 0),
+        ]),
+];
+
+pub const LETTERS: &[Scenario] = &[
+    Scenario::new("a sticker with two U's lets Make a _____ Splash tap two creatures")
+        .hand(P0, &[SPLASH])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+        .battlefield(P1, &[BEARS, BEARS, BEARS])
+        .sticker_sheets(P0, WORDS)
+        .actions(&[
+            ME.casts(SPLASH),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(1, 0),
+            ME.puts_words_after(2),
+            // Which of three alike creatures is no question.
+            ME.target_count(2),
+            Resolve,
+            THEM.tapped(BEARS, 2),
+        ]),
+    Scenario::new("a sticker on another permanent does not trigger Make a _____ Splash")
+        .interaction(&[ROBOT])
+        .hand(P0, &[ROBOT, ROBOT, THOPTER])
+        .battlefield(
+            P0,
+            &[
+                SPLASH, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .sticker_sheets(P0, WORDS)
+        .actions(&[
+            ME.casts(ROBOT),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(SPLASH),
+            ME.puts_sticker(1, 0),
+            ME.puts_words_after(0),
+            ME.target_count(0),
+            Resolve,
+            // The enchantment could tap a creature now, if it triggered.
+            ME.casts(ROBOT),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(ROBOT),
+            ME.puts_sticker(1, 1),
+            ME.puts_words_after(1),
+            stack(0),
+        ]),
+];
+
+pub const INITIALS: &[Scenario] = &[
+    Scenario::new("the Rocketship takes two name stickers as it enters")
+        .hand(P0, &[SHIP])
+        .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND, BEARS])
+        .sticker_sheets(P0, WORDS)
+        .actions(&[
+            ME.casts(SHIP),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(1, 1),
+            ME.puts_words_after(0),
+            ME.puts_sticker(2, 1),
+            ME.puts_words_after(1),
+            ME.has(Zone::Battlefield, SHIP, 1),
+        ]),
+    Scenario::new("a name sticker with another initial does not count")
+        .interaction(&[ROBOT])
+        .hand(P0, &[ROBOT, ROBOT])
+        .battlefield(
+            P0,
+            &[
+                SHIP, BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN,
+            ],
+        )
+        .sticker_sheets(P0, WORDS)
+        .actions(&[
+            ME.casts(ROBOT),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(SHIP),
+            ME.puts_sticker(1, 1),
+            ME.puts_words_after(0),
+            ME.casts(ROBOT),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(SHIP),
+            ME.puts_sticker(1, 2),
+            ME.puts_words_after(1),
+            ME.activates(SHIP, CREW),
+            ME.picks(BEARS),
+            Resolve,
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SHIP),
+            Resolve,
+            ME.chooses_letter(b'G'),
+            ME.pt(SHIP, 3, 4),
         ]),
 ];

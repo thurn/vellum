@@ -109,6 +109,8 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) land_type: Option<ChosenValue<L>>,
     /// The number this resolution chose last, kept though a name was chosen too.
     pub(crate) number: Option<u8>,
+    /// The capital letter this resolution chose last ([`vellum_card::ChoiceEffect::ChooseLetter`]).
+    pub(crate) letter: Option<u8>,
     /// The total power and toughness of the permanents that the last choice of one for each player
     /// chose, as they were then ([`vellum_card::CopyChange::GroupPowerToughness`]).
     pub(crate) group_pt: Option<(i64, i64)>,
@@ -317,6 +319,7 @@ impl<L: Layout> Default for Registers<L> {
             chosen: None,
             land_type: None,
             number: None,
+            letter: None,
             group_pt: None,
             damage_source: None,
             revealed: Vec::new(),

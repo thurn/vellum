@@ -833,3 +833,5 @@ prompt-sticker-option =
 prompt-name-position = Choose a name.
 prompt-keep-stickers = Choose which card keeps the stickers.
 prompt-choose-letter = Choose a letter.
+# One letter of the alphabet, A to Z.
+prompt-letter-option = { $letter }

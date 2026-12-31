@@ -153,6 +153,19 @@ pub(crate) fn choice_label<L: Layout>(
             let option = vellum_engine::UnsignedNumber::to_u8_saturating(option);
             crate::prompt::wording::sticker_option(option, obs.shown().sheets(d.player))
         }
+        // The full name the object would have, in the order of the places for the new words.
+        Opt::Number(place) if d.prompt.purpose == Purpose::NamePosition => {
+            let s = obs.shown();
+            let object = s.object_ref(d.about.sole()?);
+            let names = s.names_with_new_sticker(t, object);
+            names
+                .get(place.to_usize())
+                .map(|name| card_label(Some(name)))
+        }
+        Opt::Number(place) if d.prompt.purpose == Purpose::ChooseLetter => {
+            let place = vellum_engine::UnsignedNumber::to_u8_saturating(place);
+            Some(Msg::prompt_letter_option(Purpose::letter(place)))
+        }
         // Declining an optional instruction or an additional vote.
         Opt::Number(place) if names_a_die(d.prompt.purpose) => {
             stored_die(obs, d, place).or_else(|| super::worded_option(d, o))

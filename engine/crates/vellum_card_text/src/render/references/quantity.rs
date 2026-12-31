@@ -226,6 +226,7 @@ impl Ctx {
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::NotedTypes(_)
+            | Amount::NameStickers { .. }
             | Amount::TypeWordCount(_)
             | Amount::GenericInCost(_)
             | Amount::AtMost(..)

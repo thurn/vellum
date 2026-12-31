@@ -309,3 +309,316 @@
 //!
 //! [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 //! [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+//!
+//! # `ChooseSecretly`
+//!
+//! "Then secretly choose Human, Merfolk, or Goblin": the ability's controller chooses one of
+//! `among`, and the source remembers the value and who chose it. No other player learns it
+//! until it is revealed as a cost ([`crate::CostAction::RevealChoice`]), and only the player
+//! who chose it can reveal it. A later secret choice of the same object replaces it. The two
+//! abilities are linked ([CR 607.2d]): "The second ability refers only to a choice made as a
+//! result of the first ability."
+//!
+//! [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+//!
+//! # `ChooseOwnedFrom`
+//!
+//! "For each opponent, choose a [card `filter` accepts] that player owns exiled this way": the
+//! ability's controller chooses, for each of `owners` in turn order from the active player,
+//! one of the objects `from` that player owns and `filter` accepts, as the instruction is
+//! reached ([CR 608.2d]). A player who owns none is passed over. These are no targets. The
+//! next instruction acts on every card chosen as [`Objects::Those`](super::Objects::Those).
+//! Ensign Pavel Chekov.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `CreateOneOf`
+//!
+//! "Create your choice of a [token], a [token], or a [token]": the ability's controller
+//! chooses one of `tokens` as the instruction is reached ([CR 608.2d]), and creates one.
+//! The card's text has no "choose one", so the ability is not modal ([CR 700.2]) and
+//! nothing is chosen as it is activated. Transmutation Font.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//! [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
+//!
+//! # `ModifyOneOf`
+//!
+//! "[Objects] becomes your choice of a [one] or a [other]": the ability's controller
+//! chooses one of `options` as the instruction is reached ([CR 608.2d]), and it modifies
+//! `objects` for `duration`. The card's text has no "choose one", so the ability is not
+//! modal ([CR 700.2]) and nothing is chosen as it is cast. Each option holds all of the
+//! modifications, those they share too. Mercurial Transformation.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//! [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
+//!
+//! # `ReturnEitherFace`
+//!
+//! "Return [cards] to the battlefield face up or face down", under their owners' control: the
+//! ability's controller chooses which way up as the instruction is reached ([CR 608.2d]), and
+//! the cards return that way at once, as [`super::Effect::ReturnToBattlefield`] or as
+//! [`super::FaceDownEffect::ReturnFaceDown`]. With no card left to return nothing is asked. The
+//! outcome is the permanents returned. Deathmist Raptor.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `ReturnOneOf`
+//!
+//! "[Player] returns one of [cards] they own to the battlefield": `player` chooses one card of
+//! `among` that they own, as the instruction is reached ([CR 608.2d]), and it returns under
+//! their control. A card that can't be put there is not offered: an instant or sorcery card (see
+//! CR 400.4a), or an Aura with nothing it could enchant (see CR 303.4g). With no card to offer
+//! nothing happens. The outcome is the permanent. Dimensional Breach.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `ReturnByPermanentType`
+//!
+//! "For each permanent type, return up to one card of that type from your graveyard to the
+//! battlefield": `player` chooses for one type after another, as the instruction is followed
+//! ([CR 608.2d]), and every chosen card enters at once. A card of two types fills the first
+//! it is chosen for and enters once. The outcome is every permanent put there, so the next
+//! instruction counts the cards returned. Revival Experiment.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `SeparatePermanentsRandom`
+//!
+//! "Starting with you, each player separates all [permanents `among` accepts] they control
+//! into `piles` piles. Then each player chooses one of their piles at random and sacrifices
+//! those permanents": each player, in turn order from the ability's controller, puts each of
+//! their permanents into one of their piles, any of which may be empty (see CR 700.3a and CR
+//! 700.3d), and one who controls none is asked nothing. Then one pile of each player, every
+//! one as likely, is chosen, and all of those permanents are sacrificed at once. The outcome is
+//! the permanents that left the battlefield. Whims of the Fates.
+//!
+//! # `ChooseWithMostLife`
+//!
+//! "Choose an opponent with the most life among your opponents": the ability's controller
+//! chooses one of these players, as the instruction is reached ([CR 608.2d]), among those of
+//! them whose life total is the greatest of theirs. No other player's total matters, unlike
+//! with [`Players::MostLife`](super::Players::MostLife). The one chosen is [`Players::Chosen`](super::Players::Chosen) afterwards, and one alone
+//! is chosen without asking. [`super::Objects::Those`] is still what the instruction before
+//! acted on. The Master, Gallifrey's End.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `SeparateObjects`
+//!
+//! "An opponent separates those cards into two piles. Put all cards from the pile of your
+//! choice [somewhere] and the rest [elsewhere]": `separator` puts each of `objects`, cards in
+//! a zone every player sees, into one of the piles, either of which may be empty (see CR
+//! 700.3a and CR 700.3d). `chooser` picks one pile to move to `chosen_zone`, under their
+//! control if `chosen_under_chooser`, and the rest move to `other_zone` under their owners'
+//! control. With no card nothing is asked. The outcome is the cards of the pile chosen.
+//! Boneyard Parley.
+//!
+//! # `ChooseLandOrNonlandRevealUntil`
+//!
+//! "Choose land or nonland. Reveal cards from the top of your library until you reveal a card
+//! of the chosen kind. Put that card into your hand and the rest on the bottom of your library
+//! in a random order." The ability's controller chooses the kind as the instruction is reached
+//! ([CR 608.2d]). With no card of that kind the whole library is revealed and goes back.
+//! Abundant Harvest.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `ChooseColors`
+//!
+//! "The color or colors of your choice": the ability's controller chooses one or more of the
+//! five colors ([CR 105.1]) as the instruction is reached ([CR 608.2d]), and a
+//! [`Modification::Chosen`](crate::Modification::Chosen) of a color after it in the same resolution reads them all.
+//! Scuttlemutt.
+//!
+//! [CR 105.1]: https://yawgatog.com/resources/magic-rules/#R1051
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `KeepInGraveyardExileRest`
+//!
+//! "Each opponent chooses two cards in their graveyard and exiles the rest": each of
+//! `players`, in turn order from the active player ([CR 101.4]), chooses `keep` cards in
+//! their own graveyard, and then every other card in those graveyards is exiled at once. A
+//! player with `keep` cards or fewer keeps them all and is asked nothing. These are no
+//! targets. Watchers of the Dead.
+//!
+//! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+//!
+//! # `SacrificeByFilters`
+//!
+//! "Each opponent sacrifices an artifact creature and a nonartifact creature of their
+//! choice": each of `players`, in turn order ([CR 101.4]), chooses one distinct permanent
+//! they control for each of `filters` that one is left for, and then every chosen permanent
+//! is sacrificed in one event ([CR 701.21a]). A player with nothing for one filter still
+//! sacrifices for the others. Perilous Predicament.
+//!
+//! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+//! [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+//!
+//! # `PayItsManaCostOrSacrifice`
+//!
+//! "Each player sacrifices the one of these they control unless they pay its mana cost": in turn
+//! order, each of `players` who controls a permanent `among` accepts chooses one of them if
+//! there are several, then pays its mana cost or doesn't, and once everybody has decided, the
+//! permanents not paid for are sacrificed at once ([CR 101.4]). The cost has its colors, and an
+//! {X} in it is 0. One with no mana cost can't be paid for ([CR 118.6]), and {0} can. Tariff.
+//!
+//! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+//! [CR 118.6]: https://yawgatog.com/resources/magic-rules/#R1186
+//!
+//! # `DealDividedDamage`
+//!
+//! "That creature deals damage equal to its power divided as its controller chooses among
+//! any number of those Wolves": `from` deals `amount` damage, divided among the permanents
+//! of `among`, as `chooser` says when the instruction is followed (see [CR 608.2d]). Nothing
+//! is targeted, so this is no division made as the ability is put on the stack. Each of
+//! `among` may be given none, and all of the damage is dealt at once. With one permanent
+//! there, or no damage, nobody is asked. Master of the Wild Hunt.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `DealDamageToCreatureOrPlayer`
+//!
+//! "This deals [amount] damage to a creature or player" without targeting: as the instruction
+//! resolves, its controller chooses any creature on the battlefield or any player
+//! (see [CR 608.2d]), and the resolving source deals that much damage to them
+//! (see [CR 120.3]). Comet, Stellar Pup.
+//!
+//! [CR 120.3]: https://yawgatog.com/resources/magic-rules/#R1203
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `EachPlayerChoosesOneOfEach`
+//!
+//! "Each player chooses one object they have in that zone for each of these filters": each
+//! of `players`, in turn order from the active player, chooses for each filter of `among`
+//! one of their own objects in `zone` that passes it, the permanents they control or the
+//! cards in their hand (see CR 101.4 and CR 608.2d). One object may be chosen for several
+//! filters (see CR 305.6 and CR 105.3's colors). Nothing moves until all have chosen: the
+//! outcome is everything chosen, for the next instruction to act on at once. Global Ruin,
+//! Planar Overlay and Noxious Vapors.
+//!
+//! # `SeparateEachChosenByOpponent`
+//!
+//! "Each player separates the matching permanents they control into two piles. For each
+//! player, one of their piles is chosen by one of their opponents of their choice", then
+//! "destroy all of them in the chosen piles. Tap all of them in the other piles". Every
+//! player makes their piles first, in turn order from the active player, and either pile may
+//! be empty (see CR 700.3a and CR 700.3d). Then each in turn picks an opponent, who chooses
+//! one of the two. The chosen permanents are destroyed at once and then the others tapped, so
+//! a chosen permanent that can't be destroyed is not tapped either. The outcome is the
+//! permanents destroyed. Bend or Break.
+//!
+//! # `FlipUntilLossOrStop`
+//!
+//! "Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, this has
+//! no effect. If you win one or more flips, [do this]. If you win two or more, [this]. If you
+//! win three or more, [this]." The controller chooses after each flip won whether to go on
+//! ([CR 705.2]). After a lost flip nothing is done. Otherwise each of `rewards` is done whose
+//! place, counted from one, is at most the flips won. Fiery Gambit.
+//!
+//! [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
+//!
+//! # `BidLifeBetween`
+//!
+//! "You and target spell's controller bid life. You start the bidding with a bid of 1. In
+//! turn order, each player may top the high bid. The bidding ends if the high bid stands":
+//! the ability's controller bids `opening`, which is no choice, and then the players of
+//! `bidders` answer in turn order, each topping the high bid or passing, until the turn comes
+//! back to the high bidder. With no other bidder, as where the targeted spell is the
+//! controller's own, the controller's bid stands. The high bidder and the high bid are read
+//! as after [`ChoiceEffect::BidLife`](super::ChoiceEffect::BidLife). Mages' Contest, Illicit Auction.
+//!
+//! # `RedistributeLifeTotals`
+//!
+//! "Redistribute any number of players' life totals": as the instruction is reached
+//! ([CR 608.2d]), the ability's controller chooses for each player whose life total that
+//! player gets, each total going to one player, and then every total changes at once. A
+//! player who keeps their own is not one of the players redistributed among. Reverse the
+//! Sands.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `ExchangeChosenControl`
+//!
+//! "Choose any number of creatures target player controls. Choose the same number of
+//! creatures another target player controls. Those players exchange control of those
+//! creatures" ([`build::exchange_chosen_control`](crate::build::exchange_chosen_control)). `between` names the two players, and
+//! the ability's controller makes both choices as it resolves (see CR 608.2d). With fewer
+//! than two players left to it, nothing happens. Cultural Exchange.
+//!
+//! [`build::exchange_chosen_control`]: crate::build::exchange_chosen_control
+//!
+//! # `EachMayChoosePermanent`
+//!
+//! "Starting with you, each player may choose a [matching] permanent" for the following
+//! effect ([CR 101.4], [CR 608.2d]). Players choose in turn order against the same game, may
+//! decline, and may choose a permanent already chosen by another player. The outcome is the
+//! union of all chosen permanents. Druid of Purification.
+//!
+//! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `PlaceSticker`
+//!
+//! "You may put a sticker on a nonland permanent you own" ([CR 123.3]): "that player chooses a
+//! sticker that is not currently on any objects they own from among the stickers they have
+//! access to and puts it on that object." `player` may choose one of the objects `on` names that
+//! they own (see CR 123.3b), then a sticker that `spec` allows and whose ticket cost they can
+//! pay, and pays it, as many times as `spec` says. Nothing is targeted. A player with no sheets
+//! or nothing legal to place is asked nothing.
+//!
+//! Then `then` runs, with the stickered objects as the ones acted on and the number of stickers
+//! placed as "that many": none and zero if nothing was placed.
+//!
+//! [CR 123.3]: https://yawgatog.com/resources/magic-rules/#R1233
+//!
+//! # `WithOpponent`
+//!
+//! "Choose an opponent. [`then`](crate::then)", for this sequence only: the ability's controller chooses
+//! one of `eligible` as the instruction is reached ([CR 608.2d]), and `then` names that
+//! player as [`Players::Chosen`](super::Players::Chosen). A later instruction of this kind asks again, and the
+//! choice made before it is forgotten when `then` ends. With nobody eligible, `then` is not
+//! carried out. Boreas Charger, Infernal Offering.
+//!
+//! [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+//!
+//! # `EachTakesFromRight`
+//!
+//! "Each player gains control of a [filter] permanent of your choice controlled by the player
+//! to their right" ([`build::each_takes_from_right`](crate::build::each_takes_from_right)). The ability's controller makes every
+//! choice as it resolves, then all the permanents change control at once and indefinitely.
+//! "Right" is about the seats, not the turn order. A player whose neighbour has no such
+//! permanent gains nothing. The outcome is the permanents that changed control. Inniaz, the
+//! Gale Force.
+//!
+//! [`build::each_takes_from_right`]: crate::build::each_takes_from_right
+//!
+//! # `SecretNumbersKept`
+//!
+//! "Each player hides at least one item, then all players reveal them simultaneously. Each
+//! player loses life equal to the number of items they revealed. The player who revealed the
+//! fewest items then loses half their life, rounded up." Each of `players` chooses a number
+//! of at least `least` in secret, in turn order from the active player ([CR 101.4]), and no
+//! one learns a number until all are chosen. The numbers are then revealed together, each of
+//! them loses that much life at once, and then each of them tied for the fewest loses half
+//! their life, rounded up. `players` is each player. Goblin Game.
+//!
+//! [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+//!
+//! # `ClaimFromNext`
+//!
+//! "Each player chooses one of these controlled by the next player in that direction, then
+//! each gains control of the one they chose" ([`build::claim_from_next`](crate::build::claim_from_next)): to the left if
+//! `left`, else to the right, with the choices made in that direction from you. The outcome
+//! is the permanents that changed control. Order of Succession.
+//!
+//! [`build::claim_from_next`]: crate::build::claim_from_next
+//!
+//! # `ChooseAcrossPlayers`
+//!
+//! "Each player may tap any number of untapped white creatures they control. For each
+//! creature tapped this way, that player chooses up to two Plains." Each of `players` in turn
+//! order taps any number of their untapped permanents that `tap` accepts, and then chooses
+//! up to `each` permanents for each one tapped, among every player's permanents that `among`
+//! accepts. Each choice is known to those after. The outcome is every permanent chosen by
+//! anyone, as [`Objects::Those`](super::Objects::Those) to the next instruction. Raiding Party.
