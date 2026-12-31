@@ -682,6 +682,7 @@ arcane-proxy/s-free-copy-of-damn-cant-be-overloaded
 arcane-proxy/s-free-copy-of-into-the-roil-may-be-kicked
 arcane-proxy/s-free-copy-of-village-rites-still-needs-a-sacrifice
 arcane-proxy/s-free-copy-of-village-rites-still-needs-a-sacrifice-ask-2
+arcane-signet/a-commander-that-would-go-to-its-owners-hand-goes-to-the-command-zone
 arcbound-ravager/killed-by-1-1-counters-moves-its-11-counters
 arcbound-ravager/killed-by-1-1-counters-moves-its-11-counters-ask-2
 arcbound-ravager/killed-by-1-1-counters-moves-its-11-counters-no-2
@@ -1710,6 +1711,7 @@ capsize/with-buyback-that-is-countered-goes-to-the-graveyard
 capsize/without-buyback-goes-to-the-graveyard
 capture-of-jingzhou/s-extra-turn-draws-from-the-shared-library
 capture-of-jingzhou/the-caster-takes-the-next-turn-then-the-opponent
+carpet-of-flowers/may-target-a-different-opponent-each-turn
 carpet-of-flowers/triggers-in-the-second-main-phase-after-being-declined
 carpet-of-flowers/triggers-in-the-second-main-phase-after-being-declined-ask-3
 carpet-of-flowers/uses-the-stack-and-adds-one-color-only-once-per-turn
@@ -6500,6 +6502,8 @@ mindslaver/ability-0
 mindslaver/an-extra-turn-of-the-controlled-players-is-the-controlled-one
 mindslaver/an-extra-turn-of-the-controlled-players-is-the-controlled-one-next-turn
 mindslaver/an-extra-turn-of-the-controlled-players-is-the-controlled-one-pass
+mindslaver/lands-tapped
+mindslaver/later-mindslaver-overwrites-earlier-mindslaver-on-the-same-player
 mindslaver/stops-main
 mindslaver/stops-their-end
 mindslaver/the-control-ends-with-the-turn
@@ -8246,6 +8250,7 @@ skewer-the-critics/cast-for-its-spectacle-cost-after-the-opponent-lost-life-it-d
 skewer-the-critics/cast-for-its-spectacle-cost-after-the-opponent-lost-life-it-deals-3-2
 skewer-the-critics/cast-for-its-spectacle-cost-after-the-opponent-lost-life-it-deals-3-ways-2
 skewer-the-critics/spectacle-is-offered-after-the-opponent-lost-life-and-gained-it-back
+skewer-the-critics/spectacle-is-offered-for-an-opponent-who-lost-life-and-then-left
 skewer-the-critics/with-no-life-lost-only-its-mana-cost-is-offered
 skullclamp/does-not-trigger-when-its-creature-is-exiled
 skullclamp/does-not-trigger-when-its-creature-is-exiled-bounced-0
@@ -9475,6 +9480,8 @@ thunder-brute/s-tribute-declined-a-55-that-attacks-that-turn-yes-1
 thunder-brute/s-tribute-paid-an-88-without-haste
 thunder-brute/s-tribute-paid-an-88-without-haste-0
 thunder-brute/s-trigger-resolves-after-it-left-the-battlefield
+thunder-brute/the-tribute-opponent-is-chosen-only-as-thunder-brute-resolves
+thunder-brute/the-tribute-opponent-is-chosen-only-as-thunder-brute-resolves-0
 thunder-magic/generated-1-cast-from-hand
 thunder-magic/generated-1-cast-from-hand-0
 thunder-magic/generated-10-cast-from-hand-with-a-creature-of-toughness-10
