@@ -9,7 +9,7 @@ const JOURNEY_TO_NOWHERE: &[Scenario] =
         Scenario::new("Disenchant on Journey to Nowhere returns the exiled creature")
             .interaction(&[names::DISENCHANT, names::SILVERCOAT_LION])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::PLAINS, names::PLAINS])
             .hand(P0, &[names::JOURNEY_TO_NOWHERE])
             .library(P0, &[names::ISLAND; 20])
@@ -59,7 +59,7 @@ const KARDUR_DOOMSCOURGE: &[Scenario] = &[
         names::TERROR,
     ])
     .seed(0)
-    .at(1, P0, TurnStep::Upkeep)
+    .at(1, P0, TurnStep::PrecombatMain)
     .battlefield(
         P0,
         &[
@@ -118,7 +118,7 @@ const KARDUR_DOOMSCOURGE: &[Scenario] = &[
     Scenario::new("Kardur drains when an attacking Elvish Archers dies")
         .interaction(&[names::ELVISH_ARCHERS, names::SERRA_ANGEL])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[names::KARDUR_DOOMSCOURGE, names::ELVISH_ARCHERS])
         .library(P0, &[names::ISLAND; 20])
         .battlefield(P1, &[names::SERRA_ANGEL])
@@ -158,7 +158,7 @@ const KITHKIN_MOURNCALLER: &[Scenario] =
                 names::SERRA_ANGEL,
             ])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -235,7 +235,7 @@ const KARMIC_JUSTICE: &[Scenario] =
         Scenario::new("Karmic Justice destroys a permanent after Naturalize destroys it")
             .interaction(&[names::NATURALIZE])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::KARMIC_JUSTICE])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(P1, &[names::FOREST, names::FOREST])
@@ -270,93 +270,12 @@ const KARMIC_JUSTICE: &[Scenario] =
             ]),
     ];
 
-const FIRST_RESPONSE: &[Scenario] = &[Scenario::new(
-    "Karmic Justice triggers for each permanent Planar Cleansing destroys with it",
-)
-.interaction(&[names::KARMIC_JUSTICE, names::PLANAR_CLEANSING])
-.seed(0)
-.at(1, P0, TurnStep::Upkeep)
-.battlefield(
-    P0,
-    &[
-        names::FIRST_RESPONSE,
-        names::FIRST_RESPONSE,
-        names::KARMIC_JUSTICE,
-    ],
-)
-.library(P0, &[names::ISLAND; 20])
-.battlefield(
-    P1,
-    &[
-        names::PLAINS,
-        names::PLAINS,
-        names::PLAINS,
-        names::PLAINS,
-        names::MOUNTAIN,
-        names::SWAMP,
-    ],
-)
-.hand(P1, &[names::PLANAR_CLEANSING])
-.library(P1, &[names::ISLAND; 20])
-.actions(&[
-    Action::cast(P1, names::PLANAR_CLEANSING),
-    Action::choose(P0, DecisionKind::TriggerOrder, names::KARMIC_JUSTICE),
-    Action::choose(P0, DecisionKind::Target, names::PLAINS),
-    Action::choose(P0, DecisionKind::TriggerOrder, names::KARMIC_JUSTICE),
-    Action::choose(P0, DecisionKind::Target, names::SWAMP),
-    Action::choose(P0, DecisionKind::Target, names::MOUNTAIN),
-    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
-    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
-    Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
-    Action::pass(P1),
-    Action::AdvanceTo {
-        turn: 2,
-        step: TurnStep::BeginningOfCombat,
-    },
-    Action::assert(Assertion::Count {
-        player: P1,
-        zone: Zone::Graveyard,
-        card: Some(names::PLANAR_CLEANSING),
-        count: 1,
-    }),
-    Action::assert(Assertion::Count {
-        player: P0,
-        zone: Zone::Graveyard,
-        card: Some(names::KARMIC_JUSTICE),
-        count: 1,
-    }),
-    Action::assert(Assertion::Count {
-        player: P0,
-        zone: Zone::Graveyard,
-        card: Some(names::FIRST_RESPONSE),
-        count: 2,
-    }),
-    Action::assert(Assertion::Count {
-        player: P1,
-        zone: Zone::Graveyard,
-        card: Some(names::MOUNTAIN),
-        count: 1,
-    }),
-    Action::assert(Assertion::Count {
-        player: P1,
-        zone: Zone::Graveyard,
-        card: Some(names::SWAMP),
-        count: 1,
-    }),
-    Action::assert(Assertion::Count {
-        player: P1,
-        zone: Zone::Graveyard,
-        card: Some(names::PLAINS),
-        count: 1,
-    }),
-])];
-
 const ALESHA_WHO_SMILES_AT_DEATH: &[Scenario] = &[Scenario::new(
     "Alesha returning Master of Cruelties attacking does not set the player's life to 1",
 )
 .interaction(&[names::MASTER_OF_CRUELTIES, names::SILVERCOAT_LION])
 .seed(0)
-.at(1, P0, TurnStep::Upkeep)
+.at(1, P0, TurnStep::PrecombatMain)
 .battlefield(P0, &[names::SILVERCOAT_LION])
 .library(P0, &[names::ISLAND; 20])
 .battlefield(
@@ -420,7 +339,7 @@ const NATURALIZE: &[Scenario] =
         Scenario::new("Naturalize on Oblivion Ring returns the exiled Craw Wurm")
             .interaction(&[names::CRAW_WURM, names::OBLIVION_RING])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::PLAINS, names::PLAINS, names::PLAINS])
             .hand(P0, &[names::OBLIVION_RING])
             .library(P0, &[names::ISLAND; 20])
@@ -471,7 +390,7 @@ const OBLIVION_RING: &[Scenario] =
         Scenario::new("Revoke Existence exiling Oblivion Ring returns the exiled Craw Wurm")
             .interaction(&[names::CRAW_WURM, names::REVOKE_EXISTENCE])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::PLAINS, names::PLAINS, names::PLAINS])
             .hand(P0, &[names::OBLIVION_RING])
             .library(P0, &[names::ISLAND; 20])
@@ -521,7 +440,7 @@ const HANGARBACK_WALKER: &[Scenario] =
         Scenario::new("Oblivion Ring destroyed returns Hangarback Walker without its counters")
             .interaction(&[names::NATURALIZE, names::OBLIVION_RING])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[names::FOREST, names::FOREST, names::FOREST, names::FOREST],
@@ -575,7 +494,7 @@ const OBSTINATE_BALOTH: &[Scenario] =
         Scenario::new("Obstinate Baloth enters and gains life when Raven's Crime discards it")
             .interaction(&[names::RAVENS_CRIME])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(P0, &[names::SWAMP])
             .hand(P0, &[names::RAVENS_CRIME])
             .library(P0, &[names::ISLAND; 20])
@@ -614,7 +533,7 @@ const CARRION_FEEDER: &[Scenario] = &[
     Scenario::new("Resurrection Orb returns the creature it equipped when Carrion Feeder eats it")
         .interaction(&[names::LONE_MISSIONARY, names::RESURRECTION_ORB])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
@@ -676,7 +595,7 @@ const CARRION_FEEDER: &[Scenario] = &[
             names::RESURRECTION_ORB,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
@@ -754,7 +673,6 @@ pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::KARDUR_DOOMSCOURGE, KARDUR_DOOMSCOURGE),
     (names::KITHKIN_MOURNCALLER, KITHKIN_MOURNCALLER),
     (names::KARMIC_JUSTICE, KARMIC_JUSTICE),
-    (names::FIRST_RESPONSE, FIRST_RESPONSE),
     (
         names::ALESHA_WHO_SMILES_AT_DEATH,
         ALESHA_WHO_SMILES_AT_DEATH,

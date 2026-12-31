@@ -8,7 +8,7 @@ const SU_CHI: &[Scenario] = &[
     Scenario::new("Sage of Lat-Nam sacrificing Su-Chi adds mana that casts Anvilwrought Raptor")
         .interaction(&[names::ANVILWROUGHT_RAPTOR, names::SAGE_OF_LAT_NAM])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[names::SU_CHI, names::SAGE_OF_LAT_NAM])
         .hand(P0, &[names::ANVILWROUGHT_RAPTOR])
         .library(P0, &[names::ISLAND; 20])
@@ -59,7 +59,7 @@ const SU_CHI: &[Scenario] = &[
             names::SAGE_OF_LAT_NAM,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(P0, &[names::SU_CHI, names::SAGE_OF_LAT_NAM, names::PLAINS])
         .hand(P0, &[names::EPHEMERATE, names::ANVILWROUGHT_RAPTOR])
         .library(P0, &[names::ISLAND; 20])
@@ -113,7 +113,7 @@ const SU_CHI: &[Scenario] = &[
             names::SAGE_OF_LAT_NAM,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
@@ -184,7 +184,7 @@ const PHYREXIAN_VAULT: &[Scenario] =
         )
         .interaction(&[names::SAVRA_QUEEN_OF_THE_GOLGARI])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
@@ -221,7 +221,7 @@ const LIGHTNING_BOLT: &[Scenario] = &[
     Scenario::new("Showstopper's granted death trigger deals damage when the creature dies")
         .interaction(&[names::SHOWSTOPPER, names::SILVERCOAT_LION])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
@@ -286,7 +286,7 @@ const LIGHTNING_BOLT: &[Scenario] = &[
             names::SWIFTFOOT_BOOTS,
         ])
         .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
+        .at(1, P0, TurnStep::PrecombatMain)
         .battlefield(
             P0,
             &[
@@ -344,7 +344,7 @@ const STONE_HAVEN_OUTFITTER: &[Scenario] =
         Scenario::new("Stone Haven Outfitter pumps an equipped creature")
             .interaction(&[names::SILVERCOAT_LION, names::SWIFTFOOT_BOOTS])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -378,7 +378,7 @@ const SHOCK: &[Scenario] =
         Scenario::new("Supernatural Stamina returns Channeler Initiate with its enters counters")
             .interaction(&[names::CHANNELER_INITIATE, names::SUPERNATURAL_STAMINA])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -447,7 +447,7 @@ const TIDEHOLLOW_SCULLER: &[Scenario] =
         Scenario::new("Tidehollow Sculler's exiled card returns when Lightning Bolt kills it")
             .interaction(&[names::BLOODFLOW_CONNOISSEUR, names::LIGHTNING_BOLT])
             .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
+            .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
                 P0,
                 &[
@@ -544,7 +544,7 @@ const VENGEFUL_TOWNSFOLK: &[Scenario] = &[Scenario::new(
     names::BABA_LYSAGA_NIGHT_WITCH,
 ])
 .seed(0)
-.at(1, P0, TurnStep::Upkeep)
+.at(1, P0, TurnStep::PrecombatMain)
 .battlefield(
     P0,
     &[
@@ -596,7 +596,7 @@ const SYNOD_CENTURION: &[Scenario] = &[Scenario::new(
 )
 .interaction(&[names::DEMONS_HORN, names::SHATTER])
 .seed(0)
-.at(1, P0, TurnStep::Upkeep)
+.at(1, P0, TurnStep::PrecombatMain)
 .battlefield(
     P0,
     &[

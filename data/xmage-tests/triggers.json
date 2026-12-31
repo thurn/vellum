@@ -561,9 +561,7 @@
   },
   "cards/triggers/KarmicJusticeTest.java::testMultiplePermanentsDestroyedTriggeredAbility": {
     "hash": "2d13b7857c37",
-    "scenario": [
-      "Karmic Justice triggers for each permanent Planar Cleansing destroys with it"
-    ]
+    "harness": "agrees, but the order it must answer Karmic Justice's triggers in depends on the slots the permanents take, so no scenario is kept"
   },
   "cards/triggers/MasterOfCrueltiesTest.java::testMasterWasAleshaAnimated": {
     "hash": "3a8b612cbf74",
