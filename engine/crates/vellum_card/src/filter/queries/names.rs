@@ -5,6 +5,15 @@ use crate::ChosenKind;
 use crate::effect::Players;
 
 impl Filter {
+    /// Whether this is "other" than what the ability triggered on, as in "whenever a creature
+    /// attacks, ... each other attacking creature".
+    pub const fn is_other_than_triggered_on(&self) -> bool {
+        matches!(
+            self,
+            Filter::Not(Filter::OneOf(crate::Objects::TriggeredOn))
+        )
+    }
+
     /// Whether this names other objects of the resolution ([`Filter::SameNameAs`],
     /// [`Filter::OneOf`], [`Filter::AttachedTo`]) or a player that the resolution finds
     /// ([`Filter::AttackingPlayer`] of "that player"), or compares names with a

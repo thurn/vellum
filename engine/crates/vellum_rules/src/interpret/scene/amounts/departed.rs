@@ -6,9 +6,11 @@ use vellum_card::{Amount, Colors, Filter, Objects, Players, Stat};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::last_known::asks_of_attackers;
+use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::state::{LastKnown, Zone};
 
 use super::{Layout, Scene, color_count};
+use crate::bitboard::Bitboard;
 use crate::departed::departed_matches_x;
 use crate::layout::Queue as _;
 use crate::query::Copiable;
@@ -101,6 +103,44 @@ impl<L: Layout> Scene<'_, L> {
         )
     }
 
+    /// How many tokens of the stack that the ability triggered on `objects` names as "others": all
+    /// but one, where each token triggered the ability for itself and the rest of the filter
+    /// accepts them. [`Scene::objects`] leaves out the whole stack. An intervening "if" counts
+    /// them before the ability resolves (see CR 603.4), while the stack is still whole.
+    fn rest_of_triggering_stack(&self, objects: &Objects) -> i64 {
+        if !L::Multiplicity::SUPPORTED || !self.s.has_stacks() {
+            return 0;
+        }
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::All(parts),
+        } = objects
+        else {
+            return 0;
+        };
+        if !parts.iter().any(Filter::is_other_than_triggered_on) {
+            return 0;
+        }
+        let Some(one) = self.triggered_on().filter(|&one| {
+            self.s.permanent(one).is_some()
+                && crate::stack::batch::each_token_triggers(crate::stack::trigger::ability(
+                    self.t,
+                    &self.subject.of,
+                ))
+        }) else {
+            return 0;
+        };
+        let accepted = (parts.iter())
+            .filter(|part| !part.is_other_than_triggered_on())
+            .fold(Bitboard::single(one.slot), |left, &part| {
+                self.passing(left, part)
+            });
+        if accepted.is_empty() {
+            return 0;
+        }
+        self.s.count_objects(accepted).to_i64() - 1
+    }
+
     /// While the source remains, count at resolution. Once it leaves, even an Aura
     /// already in the graveyard counts (see CR 608.2h): "the effect uses the object's
     /// last known information."
@@ -117,6 +157,7 @@ impl<L: Layout> Scene<'_, L> {
         } else {
             self.s.count_objects(slots).to_i64()
         };
+        let current = current.saturating_add(self.rest_of_triggering_stack(objects));
         if self.t.can(Capability::CarriesEntrants)
             && let Objects::Matching(Objects::Carried, filter) = objects
         {

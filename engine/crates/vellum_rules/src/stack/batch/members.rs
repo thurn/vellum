@@ -4,7 +4,7 @@
 //! Implements: none. Resolves the batches its parent module declares.
 
 use vellum_card::{Ability, Effect, TriggerEvent};
-use vellum_kernel::stacks::TriggerBatch as _;
+use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 use super::{BatchOutcome, finish_batch};
 use crate::fixed::Full;
@@ -116,6 +116,30 @@ pub(crate) fn each_token_triggers(ability: &Ability) -> bool {
                     | TriggerEvent::ControlChanges { .. }
             )
     })
+}
+
+/// Takes the token that `entry` triggered on off its stack where `ability` says "another" or "each
+/// other" of it, so that the rest of the stack is those others: they can be chosen, counted and
+/// acted on while the token itself is left out.
+pub(super) fn part_from_others<L: Layout>(
+    s: &mut State<L>,
+    sink: &mut Sink<L>,
+    entry: &mut StackEntry<L>,
+    ability: &Ability,
+) -> Result<(), Full> {
+    if L::Multiplicity::SUPPORTED
+        && s.has_stacks()
+        && let StackItem::Triggered { info, .. } = &mut entry.item
+        && let Some(one) = info.object
+        && s.permanent(one).is_some()
+        && s.multiplicity(one.slot) > 1
+        && each_token_triggers(ability)
+        && ability.names_others_than_triggered_on()
+    {
+        let split = s.split_token_stack(sink, one.slot, 1)?;
+        info.object = Some(s.object_ref(split));
+    }
+    Ok(())
 }
 
 /// Whether `ability` only puts counters on the permanent it triggered on, as in "whenever a

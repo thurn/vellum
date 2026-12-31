@@ -32,6 +32,7 @@ mod million_tokens;
 mod moved_counters;
 mod one_combat;
 mod one_of_several_events;
+mod others_in_stack;
 mod outlet_while_resolving;
 mod paid_targets;
 mod powers_of_two;

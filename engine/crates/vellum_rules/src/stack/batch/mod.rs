@@ -119,6 +119,10 @@ pub(super) fn try_resolve<L: Layout>(
     let Behavior::Data(effect) = ability.body() else {
         return Ok(BatchOutcome::PeelOne);
     };
+    // Each token of a stack has others of its own, so its copy resolves by itself.
+    if each_token_triggers(ability) && ability.names_others_than_triggered_on() {
+        return Ok(BatchOutcome::PeelOne);
+    }
 
     // 1. Per-member self-mutating triggers (e.g., Prowess on stacked Monk tokens).
     // A random result can distinguish the tokens, so resolve those triggers one at a time.
@@ -713,7 +717,8 @@ pub(super) fn finish_batch<L: Layout>(
 /// allocates a fresh pool slot via [`crate::objects::copy::peel_spell_copy`] and pops the peeled
 /// copy so `finish_spell` and `enter_battlefield` operate on its own slot without disturbing the
 /// remaining batch. For a `per_member` self-mutating trigger peeled to 1 copy, splits 1 token off
-/// its stacked source so only that member is mutated.
+/// its stacked source so only that member is mutated. The token that an ability saying "another"
+/// is about is taken off its stack too ([`members::part_from_others`]).
 pub(super) fn pop_or_peel<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -751,6 +756,9 @@ pub(super) fn pop_or_peel<L: Layout>(
         if let StackItem::Triggered { ref mut of, .. } = entry.item {
             of.source = Some(split_ref);
         }
+    }
+    if let Some(ability) = ability {
+        members::part_from_others(s, sink, &mut entry, ability)?;
     }
     Ok((entry, shares, popped))
 }

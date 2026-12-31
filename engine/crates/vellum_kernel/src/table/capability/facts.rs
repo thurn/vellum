@@ -583,9 +583,10 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 | Capability::ReadsDepartedTriggeringSpell.bit()
                 | Capability::ReadsTriggeringController.bit()
         }
-        // The types of a permanent that left before the ability resolved (see CR 608.2h).
+        // The types or colors of a permanent that left before the ability resolved (see CR 608.2h).
         Node::Filter(
             Filter::SharesOneOf(_, Objects::TriggeredOn)
+            | Filter::SharesColorWithObjects(Objects::TriggeredOn)
             | Filter::SharesCreatureTypeWithObjects(Objects::TriggeredOn),
         ) => Capability::SameName.bit() | Capability::ReadsTriggeringController.bit(),
         // What a source that left before its ability resolved was (see CR 608.2h).

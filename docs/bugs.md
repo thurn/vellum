@@ -40,6 +40,24 @@ was not found and fixed in the same session. Newest first.
   Guard: the tests in `vellum_cards/tests/stacked_recipients.rs`. No type yet
   tells the damage of one token from that of the whole stack.
 
+- **"Another" left out every token of a stack.** In a game in the `Large` layout,
+  which keeps identical tokens in one place, three Zombies that entered together
+  beside Cloudstone Curio could not return one another, attackers beside Shared
+  Animosity did not count the rest of their stack, and Portcullis did not
+  trigger. The filter "other than what the ability triggered on" left out the
+  whole place. As such an ability resolves, its token is now taken off the
+  stack, and an "if" that is checked while the stack is whole counts the rest of
+  it. Guard: the tests in `others_in_stack.rs` in `vellum_cards`, three of which
+  play a card with stacks and without; no type tells one token from its stack.
+
+- **Spreading Plague forgot the color of a creature that had left.** When two
+  black creatures entered together and the first trigger destroyed one, the
+  destroyed creature's own trigger destroyed nothing. The lists of what an
+  ability reads of a departed creature had its card types and creature types but
+  not its colors. They now have the colors too. Guard:
+  `spreading_plague_destroys_the_other_tokens_of_the_stack` in the same file; no
+  check compares the lists with the filters that read a departed object.
+
 - **A suspendable card named by Pithing Needle was also reported as refused.** A
   player whose opponent named Rift Bolt was offered suspending it, and at the
   same time told why the card could not be played. The check for whether a

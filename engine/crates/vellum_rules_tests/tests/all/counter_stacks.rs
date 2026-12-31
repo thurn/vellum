@@ -7,7 +7,7 @@ use vellum_card::effect::build::{
 };
 use vellum_card::{
     Ability, Amount, CardDef, Cost, CostPart, CounterKind, Duration, Effect, Face, Filter,
-    Keywords, ManaCost, Modification, Players, Recipients, Subject, TargetSpec, Trigger,
+    Keywords, ManaCost, Modification, Objects, Players, Recipients, Subject, TargetSpec, Trigger,
     TriggerEvent, Types,
 };
 
@@ -178,6 +178,30 @@ static WARDEN: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Whenever another creature you control enters, put a +1/+1 counter on each other creature you
+/// control": other than the one that entered.
+static HERALD: CardDef = CardDef {
+    name: "Test Herald",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        abilities: &[Ability::triggered(&ANOTHER_ENTERS).effect(&add_counters(
+            permanents(Filter::All(&[
+                Filter::Types(Types::CREATURE),
+                Filter::Whose(&Players::You),
+                Filter::Not(&Filter::OneOf(&Objects::TriggeredOn)),
+            ])),
+            CounterKind::PlusOne,
+            1,
+        ))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 /// "A creature you control".
 const YOUR_CREATURE: Subject = Subject::A(Filter::All(&[
     Filter::Types(Types::CREATURE),
@@ -316,6 +340,7 @@ static MUSTER_CARDS: CardTable = CardTable::new(&[
     &GREETER,
     &DRUMMER,
     &WARDEN,
+    &HERALD,
     &MUSTER,
 ]);
 
@@ -324,6 +349,7 @@ const MUSTER_DECK: &Decklist = &[
     (4, "Test Greeter"),
     (4, "Test Drummer"),
     (4, "Test Warden"),
+    (4, "Test Herald"),
     (4, "Test Muster"),
 ];
 
@@ -363,6 +389,13 @@ fn the_token_that_got_the_counter_is_the_one_that_gains_haste() {
 #[test]
 fn a_conditional_counter_on_that_creature_reaches_one_token() {
     assert_eq!(muster_beside(&WARDEN), [(1, false); 3]);
+}
+
+/// Each of the three triggers spares its own token, so each token gets a counter from the two
+/// others' triggers.
+#[test]
+fn a_counter_on_each_other_creature_spares_one_token_of_the_stack() {
+    assert_eq!(muster_beside(&HERALD), [(2, false); 3]);
 }
 
 /// "A creature".
