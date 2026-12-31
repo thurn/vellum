@@ -112,16 +112,21 @@ pub(in crate::derive) fn timed_openings(def: &'static CardDef) -> Vec<Opening> {
                 if types.contains(Types::CREATURE)
         )
     }) {
-        let mut out = Opening::new(def, Place::Hand, "cast after the opponent's creature spell");
-        out.own_turn(P1);
-        out.permanent(P1, names::FOREST);
-        out.permanent(P1, names::FOREST);
-        out.cast(def, P1, names::GRIZZLY_BEARS);
-        out.stimuli.push(Stimulus::PassPriorityTo(P0));
-        out.cast(def, P0, def.name);
-        openings.push(out);
+        openings.push(after_creature_spell(def));
     }
     openings
+}
+
+/// The cast in response to the opponent's creature spell.
+fn after_creature_spell(def: &'static CardDef) -> Opening {
+    let mut out = Opening::new(def, Place::Hand, "cast after the opponent's creature spell");
+    out.own_turn(P1);
+    out.permanent(P1, names::FOREST);
+    out.permanent(P1, names::FOREST);
+    out.cast(def, P1, names::GRIZZLY_BEARS);
+    out.stimuli.push(Stimulus::PassPriorityTo(P0));
+    out.cast(def, P0, def.name);
+    out
 }
 
 /// The cast with a card to discard, for a spell whose additional cost discards a card that no
