@@ -218,6 +218,7 @@ pub(super) fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         Effect::Choice(ChoiceEffect::ResultTable(results)) => {
             results.iter().flat_map(|row| row.effect).collect()
         }
+        Effect::Choice(ChoiceEffect::ClaimPrize(prize)) => vec![prize],
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => flips.outcomes().to_vec(),
         Effect::Choice(ChoiceEffect::FlipPair {
             both_heads,

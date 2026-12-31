@@ -481,6 +481,10 @@ impl Ctx {
                 let rolled = has_done(you, span, "rolled", "rolled");
                 format!("{who}{rolled} {many} dice {when}")
             }
+            Tally::AttractionsVisited => {
+                let visited = has_done(you, span, "visited", "visited");
+                format!("{who}{visited} {many} Attractions {when}")
+            }
             Tally::RolledValue(n) => {
                 let rolled = has_done(you, span, "rolled", "rolled");
                 format!("{who}{rolled} {} {many} times {when}", a_result(n))

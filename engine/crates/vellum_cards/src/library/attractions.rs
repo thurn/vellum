@@ -1,10 +1,10 @@
 //! Attraction decks (see CR 718): opening Attractions in the deck's order, the junkyard that takes one
 //! instead of a graveyard or a hand, and the visit of each with the rolled number lit up.
 
-use vellum_card::{AttractionPrint, Castings, FaceIx};
-use vellum_engine::Zone;
+use vellum_card::{AttractionPrint, Castings, CounterKind, FaceIx};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{Action, Player, Resolve};
+use vellum_scenario_types::{Action, Permanent, Player, Resolve, advance_to, stack};
 
 use crate::names;
 
@@ -18,6 +18,10 @@ const SWAMP: &str = names::SWAMP;
 const ENSOUL: &str = names::ENSOUL_ARTIFACT;
 const OCTOPUS: &str = names::SEA_DASHER_OCTOPUS;
 const MURDER: &str = names::MURDER;
+const CUTTER: &str = names::LINE_CUTTER;
+const GAMER: &str = names::THE_MOST_DANGEROUS_GAMER;
+const BEEBLE: &str = names::PICK_A_BEEBLE;
+const TREASURE: &str = "Treasure Token";
 
 /// Two printings of Information Booth in `data/supplements.json`, 218a and 218b, by the number lit up
 /// beside 6.
@@ -159,9 +163,197 @@ const BACKS: &[Scenario] = &[Scenario::new(
     Player(P0).has(Zone::Command, BOOTH, 1),
 ])];
 
+/// Two printings of Information Booth, lit on 2 and 6 and on 3 and 6, of which one roll visits those
+/// with its number.
+const TWO_BOOTHS: Scenario = Scenario::setup()
+    .interaction(&[STEP, BOOTH])
+    .attractions(P0, &[BOOTH_TWO, BOOTH_THREE])
+    .library(P0, &[ISLAND, ISLAND, ISLAND, ISLAND])
+    .battlefield(P0, &[SWAMP; 8])
+    .hand(P0, &[STEP, CUTTER]);
+
+const CUTS: &[Scenario] = &[
+    TWO_BOOTHS
+        .titled("Line Cutter's roll of 2 visits only the printing of Information Booth lit on 2")
+        .rolls(&[2])
+        .actions(&[
+            Player(P0).casts(STEP),
+            Resolve,
+            Player(P0).controls(BOOTH, 2),
+            Player(P0).casts(CUTTER),
+            Resolve,
+            Resolve,
+            stack(1),
+            Resolve,
+            Player(P0).has_cards(Zone::Hand, 1),
+        ]),
+    TWO_BOOTHS
+        .titled("Line Cutter's roll of 6 visits both printings of Information Booth")
+        .rolls(&[6])
+        .actions(&[
+            Player(P0).casts(STEP),
+            Resolve,
+            Player(P0).casts(CUTTER),
+            Resolve,
+            Resolve,
+            Player(P0).chooses(DecisionKind::TriggerOrder, BOOTH),
+            stack(2),
+            Resolve,
+            Resolve,
+            Player(P0).has_cards(Zone::Hand, 2),
+        ]),
+    TWO_BOOTHS
+        .titled("Line Cutter's roll of 1 visits neither printing of Information Booth")
+        .rolls(&[1])
+        .actions(&[
+            Player(P0).casts(STEP),
+            Resolve,
+            Player(P0).casts(CUTTER),
+            Resolve,
+            Resolve,
+            stack(0),
+            Player(P0).controls(BOOTH, 2),
+            Player(P0).has_cards(Zone::Hand, 0),
+        ]),
+    Scenario::new("Line Cutter rolls for a player with no Attraction and visits nothing")
+        .rolls(&[6])
+        .battlefield(P0, SWAMPS)
+        .hand(P0, &[CUTTER])
+        .actions(&[
+            Player(P0).casts(CUTTER),
+            Resolve,
+            Resolve,
+            stack(0),
+            Player(P0).controls(CUTTER, 1),
+        ]),
+];
+
+/// The roll that the rules make in each precombat main phase (see CR 703.4g).
+const MAIN_PHASE: &[Scenario] = &[Scenario::new(
+    "the next precombat main phase of the player with Information Booth rolls once",
+)
+.battlefield(P0, &[BOOTH])
+.library(P0, &[ISLAND, ISLAND, ISLAND])
+.rolls(&[6])
+.actions(&[
+    advance_to(3, TurnStep::PrecombatMain),
+    stack(1),
+    Resolve,
+    // One for the draw step and one for the visit.
+    Player(P0).has_cards(Zone::Hand, 2),
+    advance_to(3, TurnStep::PostcombatMain),
+    stack(0),
+])];
+
+/// Pick-a-Beeble with no luck counters, with five and with six.
+const UNLUCKY: &[Permanent] = &[Permanent::new(BEEBLE)];
+const LUCKY_5: &[Permanent] = &[Permanent::new(BEEBLE).counters(CounterKind::Luck, 5)];
+const LUCKY_6: &[Permanent] = &[Permanent::new(BEEBLE).counters(CounterKind::Luck, 6)];
+
+const PRIZES: &[Scenario] = &[
+    Scenario::new("five luck counters claim no prize of Pick-a-Beeble")
+        .interaction(&[BOOTH])
+        .permanents(P0, UNLUCKY)
+        .attractions(P0, &[BOOTH_TWO])
+        .visits(P0, 6)
+        .rolls(&[5])
+        .actions(&[
+            Resolve,
+            Player(P0).counters(BEEBLE, CounterKind::Luck, 5),
+            Player(P0).controls(TREASURE, 1),
+            Player(P0).controls(BOOTH, 0),
+        ]),
+    Scenario::new("a sixth luck counter claims the prize of Pick-a-Beeble")
+        .interaction(&[BOOTH])
+        .permanents(P0, LUCKY_5)
+        .attractions(P0, &[BOOTH_TWO])
+        .visits(P0, 6)
+        .rolls(&[1])
+        .actions(&[
+            Resolve,
+            Player(P0).controls(TREASURE, 3),
+            Player(P0).controls(BEEBLE, 0),
+            Player(P0).has(Zone::Command, BEEBLE, 1),
+            Player(P0).controls(BOOTH, 1),
+        ]),
+];
+
+const GAMES: &[Scenario] = &[
+    Scenario::new("The Most Dangerous Gamer opens an Attraction as it enters and grows")
+        .interaction(&[BOOTH])
+        .attractions(P0, &[BOOTH_TWO])
+        .battlefield(P0, &[SWAMP, SWAMP, names::FOREST, names::FOREST])
+        .hand(P0, &[GAMER])
+        .actions(&[
+            Player(P0).casts(GAMER),
+            Resolve,
+            Resolve,
+            Player(P0).controls(BOOTH, 1),
+            Resolve,
+            Player(P0).pt(GAMER, 3, 3),
+        ]),
+    Scenario::new("The Most Dangerous Gamer opens an Attraction as it attacks")
+        .interaction(&[BOOTH])
+        .attractions(P0, &[BOOTH_TWO])
+        .battlefield(P0, &[GAMER])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            Player(P0).passes(),
+            Player(P0).attacks_with(GAMER),
+            Resolve,
+            Player(P0).controls(BOOTH, 1),
+            Resolve,
+            Player(P0).pt(GAMER, 3, 3),
+        ]),
+    Scenario::new("The Most Dangerous Gamer destroys one permanent for a prize claimed")
+        .interaction(&[BOOTH, BEEBLE])
+        .battlefield(P0, &[GAMER])
+        .battlefield(P1, &[ISLAND])
+        .permanents(P0, LUCKY_5)
+        .attractions(P0, &[BOOTH_TWO])
+        .visits(P0, 6)
+        .rolls(&[1])
+        .actions(&[
+            Resolve,
+            Player(P0).controls(BOOTH, 1),
+            Player(P0).chooses(DecisionKind::TriggerOrder, GAMER),
+            Player(P0).targets(ISLAND),
+            stack(2),
+            Resolve,
+            Resolve,
+            Player(P1).controls(ISLAND, 0),
+            Player(P0).pt(GAMER, 3, 3),
+        ]),
+    Scenario::new("a prize is claimed once though Pick-a-Beeble was destroyed in response")
+        .interaction(&[BOOTH, BEEBLE, SHATTER])
+        .battlefield(P0, &[GAMER, names::MOUNTAIN, names::MOUNTAIN])
+        .battlefield(P1, &[ISLAND])
+        .permanents(P0, LUCKY_6)
+        .attractions(P0, &[BOOTH_TWO])
+        .hand(P0, &[SHATTER])
+        .visits(P0, 6)
+        .rolls(&[1])
+        .actions(&[
+            Player(P0).casts(SHATTER),
+            Resolve,
+            Player(P0).has(Zone::Command, BEEBLE, 1),
+            Resolve,
+            Player(P0).controls(TREASURE, 3),
+            Player(P0).controls(BOOTH, 1),
+            Player(P0).chooses(DecisionKind::TriggerOrder, GAMER),
+            Player(P0).targets(ISLAND),
+            Player(P1).controls(ISLAND, 0),
+            Player(P0).pt(GAMER, 3, 3),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ATTENDANT, OPENS),
     (STEP, OPENS_TWO),
     (BOOTH, VISITS),
     (BOOTH, BACKS),
+    (BOOTH, MAIN_PHASE),
+    (CUTTER, CUTS),
+    (GAMER, GAMES),
+    (BEEBLE, PRIZES),
 ];

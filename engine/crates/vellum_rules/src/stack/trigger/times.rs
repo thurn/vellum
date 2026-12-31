@@ -106,6 +106,8 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::VotingFinished { .. }
         | MatchedEvent::OpenedAttraction { .. }
         | MatchedEvent::Visited { .. }
+        | MatchedEvent::VisitRoll { .. }
+        | MatchedEvent::ClaimedPrize { .. }
         | MatchedEvent::TappedForMana { .. }
         | MatchedEvent::ManaAbilityResolved { .. }
         | MatchedEvent::ControlChanged { .. }
@@ -651,6 +653,8 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::VotingFinished { .. }
         | MatchedEvent::OpenedAttraction { .. }
         | MatchedEvent::Visited { .. }
+        | MatchedEvent::VisitRoll { .. }
+        | MatchedEvent::ClaimedPrize { .. }
         | MatchedEvent::TappedForMana { .. }
         | MatchedEvent::ManaAbilityResolved { .. } => ms.saturating_mul(base),
         // Counted in full, which `times` would cut at 255: one trigger for each event, in one

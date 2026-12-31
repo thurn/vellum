@@ -187,6 +187,7 @@ pub(super) fn watched(
         // The Attraction, and the player who opened it or rolled to visit it.
         | ClassifiedTrigger::OpenedAttraction
         | ClassifiedTrigger::Visited
+        | ClassifiedTrigger::ClaimedPrize
         // The permanent, and the player who put it onto the battlefield.
         | ClassifiedTrigger::Enters(EntersTrigger::PutOntoBattlefieldBy) => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
@@ -220,6 +221,7 @@ pub(super) fn watched(
         // The player who rolled the dice.
         | ClassifiedTrigger::RolledDice
         | ClassifiedTrigger::DiceKept
+        | ClassifiedTrigger::VisitRoll
         | ClassifiedTrigger::NaturalMaximum
         | ClassifiedTrigger::RolledNatural(_)
         | ClassifiedTrigger::RolledValue(_)

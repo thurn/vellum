@@ -232,11 +232,14 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // A roll of dice, or any spell the player casts.
         | Event::RolledDice
         | Event::DiceKept
+        | Event::VisitRoll
         | Event::RollsDie
         // The vote, or the spell the player casts to hold one.
         | Event::VotingFinished
         // An Attraction opened, or the spell the player casts to open one.
         | Event::OpenedAttraction
+        // Or its prize claimed.
+        | Event::ClaimedPrize
         // A flip won, or any spell the player casts.
         | Event::WinsCoinFlip
         | Event::LosesCoinFlip

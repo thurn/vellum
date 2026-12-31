@@ -642,6 +642,7 @@ const COUNTS: &[Count] = &[
     Count::WouldDrawInStep,
     Count::CardsForetold,
     Count::DiceRolled,
+    Count::AttractionsVisited,
 ];
 
 /// The bits of the turn flags, and the places of the turn counts.

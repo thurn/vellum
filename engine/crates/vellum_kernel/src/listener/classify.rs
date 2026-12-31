@@ -181,6 +181,8 @@ impl ClassifiedTrigger {
             TriggerEvent::VotingFinished => Self::VotingFinished,
             TriggerEvent::OpenedAttraction => Self::OpenedAttraction,
             TriggerEvent::Visited => Self::Visited,
+            TriggerEvent::VisitRoll => Self::VisitRoll,
+            TriggerEvent::ClaimedPrize => Self::ClaimedPrize,
             TriggerEvent::BecomesTarget => Self::Targeted(TargetedTrigger::BecomesTarget),
             TriggerEvent::BecomesTargetOfSpell => {
                 Self::Targeted(TargetedTrigger::BecomesTargetOfSpell)
@@ -444,7 +446,9 @@ impl ClassifiedTrigger {
             | Self::MillsBatch
             | Self::VotingFinished
             | Self::OpenedAttraction
-            | Self::Visited => EventKind::Acted,
+            | Self::Visited
+            | Self::VisitRoll
+            | Self::ClaimedPrize => EventKind::Acted,
             Self::TappedForMana => EventKind::TappedForMana,
             Self::ManaAbilityResolved => EventKind::ManaAbilityResolved,
             Self::ControlChanged { .. } => EventKind::ControlChanged,

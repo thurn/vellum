@@ -317,6 +317,10 @@ pub(super) fn instruction<L: Layout>(
             then,
         }) => crate::actions::dice::group(run, players, (count, sides, highest_only), bonus, then),
         ChoiceEffect::ResultTable(results) => crate::actions::dice::table(run, results),
+        ChoiceEffect::RollToVisit(players) => {
+            crate::zones::attractions::visit_instruction(run, players)
+        }
+        ChoiceEffect::ClaimPrize(prize) => crate::zones::attractions::claim_prize(run, prize),
         ChoiceEffect::AssignPair { first, other } => {
             crate::actions::dice::assign_pair(run, first, other)
         }

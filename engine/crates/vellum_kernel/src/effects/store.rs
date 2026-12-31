@@ -204,6 +204,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                     | super::damage_sources::TurnFact::Blocked(..)
                     | super::damage_sources::TurnFact::CouldAttack(_)
                     | super::damage_sources::TurnFact::TurnedUp(_)
+                    | super::damage_sources::TurnFact::Visited(_)
                     | super::damage_sources::TurnFact::WasBlocked(_)
                     | super::damage_sources::TurnFact::Damaged(_)
                     | super::damage_sources::TurnFact::SpellDamage(..),
@@ -622,6 +623,7 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
                     | super::damage_sources::TurnFact::HadToAttack(_)
                     | super::damage_sources::TurnFact::CouldAttack(_)
                     | super::damage_sources::TurnFact::TurnedUp(_)
+                    | super::damage_sources::TurnFact::Visited(_)
                     | super::damage_sources::TurnFact::Attacked(..)
                     | super::damage_sources::TurnFact::Regenerated(..)
                     | super::damage_sources::TurnFact::WasBlocked(_)

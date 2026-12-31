@@ -265,6 +265,8 @@ pub(super) fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::VotingFinished
         | TriggerEvent::OpenedAttraction
         | TriggerEvent::Visited
+        | TriggerEvent::VisitRoll
+        | TriggerEvent::ClaimedPrize
         | TriggerEvent::PutIntoCommandZone
         | TriggerEvent::PutIntoLibrary | TriggerEvent::MillsBatch | TriggerEvent::DrawsChosenName
         | TriggerEvent::TurnedFaceUp

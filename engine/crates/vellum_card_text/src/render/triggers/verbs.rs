@@ -343,6 +343,8 @@ impl Ctx {
             | TriggerEvent::VotingFinished
             | TriggerEvent::OpenedAttraction
             | TriggerEvent::Visited
+            | TriggerEvent::VisitRoll
+            | TriggerEvent::ClaimedPrize
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::PermanentState { .. }
             | TriggerEvent::State(_) => String::new(),

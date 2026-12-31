@@ -278,6 +278,21 @@ impl Ctx {
         text
     }
 
+    /// "Roll to visit your Attractions."
+    pub(super) fn roll_to_visit(&mut self, players: Players) -> String {
+        let whose = self.possessive(players);
+        self.clause(players, ("roll", "rolls"), |_| {
+            format!("to visit {whose} Attractions")
+        })
+    }
+
+    /// "Claim the prize!", and the prize in a paragraph of its own (see CR 702.159b).
+    pub(super) fn claim_prize(&mut self, prize: &Effect) -> String {
+        let prize = super::abilities::sentences(&self.effect(prize));
+        // Whatever holds the instruction ends its last sentence.
+        format!("claim the prize!\nPrize — {}", prize.trim_end_matches('.'))
+    }
+
     /// A results table, each row on a line of its own: "\n1—9 | Draw a card.".
     pub(super) fn result_rows(&mut self, results: &[DieResult]) -> String {
         let mut text = String::new();

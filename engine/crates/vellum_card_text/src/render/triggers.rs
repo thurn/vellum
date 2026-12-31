@@ -530,6 +530,17 @@ impl Ctx {
             // The ability of an Attraction itself is written "Visit — " and its effect.
             TriggerEvent::Visited if trigger.is_this(TriggerEvent::Visited) => "visit".to_owned(),
             TriggerEvent::Visited => format!("whenever {} an Attraction", player_verb("visit")),
+            TriggerEvent::VisitRoll => {
+                let whose = if trigger.whose == Players::You {
+                    "your"
+                } else {
+                    "their"
+                };
+                format!("whenever {} to visit {whose} Attractions", player_verb("roll"))
+            }
+            TriggerEvent::ClaimedPrize => {
+                format!("whenever {} the prize of an Attraction", player_verb("claim"))
+            }
             TriggerEvent::MillsBatch => {
                 let cards = trigger
                     .is_of_some_cards_milled()

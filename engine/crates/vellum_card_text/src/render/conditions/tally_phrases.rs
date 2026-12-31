@@ -85,6 +85,10 @@ pub(super) fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) ->
             "{who}{} a die {when}",
             has_done(you, span, "rolled", "rolled")
         ),
+        Tally::AttractionsVisited => format!(
+            "{who}{} an Attraction {when}",
+            has_done(you, span, "visited", "visited")
+        ),
         Tally::RolledValue(n) => format!(
             "{who}{} {} {when}",
             has_done(you, span, "rolled", "rolled"),
@@ -273,6 +277,7 @@ pub(super) const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::DilemmasFaced => "face a dilemma",
         Tally::CardsCycled => "cycle a card",
         Tally::DiceRolled => "roll a die",
+        Tally::AttractionsVisited => "visit an Attraction",
         Tally::LandsTappedForMana => "tap a land for mana",
         Tally::GuessesAndPiles => "cause a guess or a pile",
         Tally::TokensCreated => "create a token",

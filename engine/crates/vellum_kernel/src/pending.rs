@@ -750,24 +750,26 @@ impl<L: Layout> State<L> {
     /// Pauses `run`, a run outside a resolution, at `question`, a replacement effect's
     /// choice, with the answers given so far. What each player
     /// knew as the run began is kept from its first pause, as
-    /// [`State::pause_resolution`] keeps it.
+    /// [`State::pause_resolution`] keeps it. `random` and `random_slots` mark the random outcomes
+    /// among the record as they do there, so that the next run rolls the same dice.
     #[inline]
     pub fn pause_run(
         &mut self,
         record: L::Queue<L::Index, 32>,
+        (random, random_slots): (u32, u32),
         question: Decision<L>,
         run: PausedRun,
     ) {
-        let knowledge = match self.pending.paused() {
-            Some(r) => r.knowledge.clone(),
-            None => self.knowledge.clone(),
+        let (knowledge, hidden) = match self.pending.paused() {
+            Some(r) => (r.knowledge.clone(), r.hidden),
+            None => (self.knowledge.clone(), 0),
         };
         let paused = Resolving {
             record,
             question,
             knowledge,
-            hidden: 0,
-            random: 0,
+            hidden: hidden | random_slots,
+            random,
             asks_hidden: false,
             asks_payment: crate::player_set::PlayerSet::NOBODY,
             secrets: 0,

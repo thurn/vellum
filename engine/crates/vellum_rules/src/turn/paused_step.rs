@@ -74,7 +74,7 @@ fn causes_events(step: TurnStep, t: &GameTable) -> bool {
         | TurnStep::FirstStrikeDamage
         | TurnStep::CombatDamage
         | TurnStep::Cleanup => true,
-        TurnStep::PrecombatMain => t.can(Capability::Saga),
+        TurnStep::PrecombatMain => t.can(Capability::Saga) || t.has_attractions(),
         TurnStep::Upkeep
         | TurnStep::BeginningOfCombat
         | TurnStep::DeclareAttackers
@@ -191,7 +191,8 @@ fn run_pausing<L: Layout>(
     a: &mut dyn Answers<L>,
     which: PausedRun,
 ) -> Result<bool, Full> {
-    let mut record = (s.pending().paused()).map_or_else(Default::default, |r| r.record.clone());
+    let (mut record, mut random) =
+        (s.pending().paused()).map_or_else(Default::default, |r| (r.record.clone(), r.random));
     let inline = a.inline();
     // It runs on the state itself, with the scratch copy kept to go back to, as a
     // paused resolution's body does ([`resolve`]): a run that finishes stays as it is, and
@@ -200,7 +201,11 @@ fn run_pausing<L: Layout>(
     loop {
         // Events of a run that ends paused are discarded with it.
         let mark = sink.len();
-        let question = match run(s, t, sink, record.as_slice(), which) {
+        let progress = run(s, t, sink, (record.as_slice(), random), which);
+        // The record goes on with the random outcomes the run met before its question, so that the
+        // next run has the same ones: a die rolled is not rolled again once its player answers.
+        (record, random) = sink.asking.take_record();
+        let question = match progress {
             Ok(Progress {
                 acted,
                 question: None,
@@ -232,7 +237,8 @@ fn run_pausing<L: Layout>(
         // The state goes back to the copy with what the run showed, as a paused resolution's does.
         resolve::keep_what_was_seen(spare, s, chance::replaying(sink));
         s.clone_from(spare);
-        s.pause_run(record, question, which);
+        let randoms = (random, sink.asking.random_slots());
+        s.pause_run(record, randoms, question, which);
         s.keep_secret_answers(sink.asking.secret_answers());
         return Ok(true);
     }
@@ -251,7 +257,13 @@ pub fn replay_to_question<'a, L: Layout>(
     let which = which_paused(s);
     let (spare, sink) = x.copy_to_spare(s);
     let mark = sink.len();
-    let ran = run(spare, t, sink, paused.record.as_slice(), which);
+    let ran = run(
+        spare,
+        t,
+        sink,
+        (paused.record.as_slice(), paused.random),
+        which,
+    );
     let _ = sink.asking.take_hidden();
     let _ = sink.asking.take_enter_as_copy();
     ran?;
@@ -272,7 +284,8 @@ struct Progress<L: Layout> {
     question: Option<Decision<L>>,
 }
 
-/// Runs `which` on `s`, a copy, answering from `record`. Returns the
+/// Runs `which` on `s`, a copy, answering from `record`, whose entries that `random` marks are random
+/// outcomes of earlier runs. Returns the
 /// question they stopped at, if they did ([`crate::asking`]).
 ///
 /// They start from what each player knew as they began, as a paused resolution's runs do
@@ -281,11 +294,11 @@ fn run<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    record: &[L::Index],
+    (record, random): (&[L::Index], u32),
     which: PausedRun,
 ) -> Result<Progress<L>, Full> {
     sink.revealed = s.resume_resolution();
-    sink.asking.begin(record, true)?;
+    sink.asking.begin_replaying(record, random, true)?;
     let scopes = sink.save_scopes();
     let mut acted = true;
     let done = match which {

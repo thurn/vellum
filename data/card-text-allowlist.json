@@ -25703,5 +25703,12 @@
       "+x/+0",
       "amount"
     ]
+  },
+  "Pick-a-Beeble": {
+    "reason": "wording",
+    "note": "The renderer writes \"d6\" for \"six-sided die\" and \"that many\" for the roll's result, which is the same number.",
+    "diff": [
+      "Pick-a-Beeble: visit — roll a [-six-sided die-] {+d6+} . put [-a number of-] {+that many+} luck counters on ~ [-equal to the result-] and create a Treasure token . then if ~ has six or more luck counters on it , claim the prize !"
+    ]
   }
 }

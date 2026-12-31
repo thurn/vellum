@@ -70,6 +70,7 @@ impl Count {
             Tally::DilemmasFaced => Some(Count::DilemmasFaced),
             Tally::CardsCycled => Some(Count::CardsCycled),
             Tally::DiceRolled => Some(Count::DiceRolled),
+            Tally::AttractionsVisited => Some(Count::AttractionsVisited),
             Tally::LandsTappedForMana => Some(Count::LandsTappedForMana),
             Tally::GuessesAndPiles => Some(Count::GuessesAndPiles),
             Tally::SpellsCastManaValue => Some(Count::SpellsCastManaValue),
@@ -187,6 +188,7 @@ impl TurnFlag {
             | Tally::DilemmasFaced
             | Tally::CardsCycled
             | Tally::DiceRolled
+            | Tally::AttractionsVisited
             | Tally::LandsTappedForMana
             | Tally::GuessesAndPiles
             | Tally::SpellsCastManaValue

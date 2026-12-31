@@ -78,6 +78,8 @@ impl Ctx {
             | TriggerEvent::VotingFinished
             | TriggerEvent::OpenedAttraction
             | TriggerEvent::Visited
+            | TriggerEvent::VisitRoll
+            | TriggerEvent::ClaimedPrize
             | TriggerEvent::DrawsChosenName
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysExiledWithThis

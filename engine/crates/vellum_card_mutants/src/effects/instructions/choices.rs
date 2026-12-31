@@ -15,7 +15,7 @@ pub(super) use more::{asks_again, choose};
 use vellum_card::{ChoiceEffect, Effect, Filter, Players, Prompt, Purpose};
 
 use super::super::super::leak_slice;
-use super::super::super::operands::objects;
+use super::super::super::operands::{objects, recipients};
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
 use super::{Kind, objects_in};
@@ -90,6 +90,15 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             for (name, rows) in super::flow::moved_rows(results) {
                 add(Kind::EffectCondition, name, Effect::result_table(rows));
             }
+        }
+        ChoiceEffect::RollToVisit(players) => {
+            for (name, others) in recipients(players) {
+                add(Kind::EffectPlayers, name, Effect::roll_to_visit(others));
+            }
+        }
+        // The same actions with no prize claimed.
+        ChoiceEffect::ClaimPrize(prize) => {
+            add(Kind::EffectCondition, "claiming no prize".to_owned(), *prize);
         }
         // For the votes for another option. The first two are there in every vote.
         ChoiceEffect::ForEachVote { option, then } => add(

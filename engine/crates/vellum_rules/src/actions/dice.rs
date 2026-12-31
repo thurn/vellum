@@ -127,6 +127,31 @@ pub(crate) fn instruction<L: Layout>(
     }
 }
 
+/// `player` rolls one six-sided die that no results table or modifier of an instruction belongs to, as
+/// one rolled to visit Attractions is (see CR 701.52a), and its final result is returned. Whatever
+/// hears a roll of dice hears this one. `source` is the object whose ability rolled it, if one did.
+#[cold]
+#[inline(never)]
+pub(crate) fn roll_six_sided<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    source: Option<ObjectRef<L>>,
+) -> Result<i64, Full> {
+    let (natural, result) = roll_one(game, player, 6, 0)?;
+    let rolled = Event::DieRolled {
+        player,
+        sides: 6,
+        result,
+        natural,
+        result_row: None,
+        source,
+        leads: true,
+    };
+    settle_die(game, player, result, rolled)?;
+    crate::stack::trigger::rolled(game.state, game.table, player, result)?;
+    Ok(result)
+}
+
 /// Settles `rolled`, the event of one die `player` kept with the final `result`, after counting it for what asks
 /// about the dice of the turn ([`vellum_card::Tally::DiceRolled`],
 /// [`vellum_card::Tally::RolledValue`]), so that whatever triggers on the die finds it counted. A

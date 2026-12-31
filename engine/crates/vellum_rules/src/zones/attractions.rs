@@ -2,25 +2,30 @@
 //! roll makes (see [CR 718]).
 //!
 //! The kernel keeps which cards have an Astrotorium back and where each is
-//! ([`vellum_kernel::attractions`]). Every function here is reached only in a game with an
-//! Attraction deck, which is never dealt in [`crate::layout::Small`].
+//! ([`vellum_kernel::attractions`]). A game with an Attraction deck is never dealt in
+//! [`crate::layout::Small`]. In a game without one, only a card that says to roll to visit
+//! Attractions reaches a function here, and its roll visits nothing.
 //!
-//! Implements: CR 701.51, CR 701.52a, CR 718.6
+//! Implements: CR 505.5, CR 701.51, CR 701.52, CR 702.159, CR 718.6
 //!
 //! [CR 718]: https://yawgatog.com/resources/magic-rules/#R718
 
-use vellum_card::{FaceIx, Players, Subtype};
+use vellum_card::{Effect, FaceIx, Players, Span, Subtype};
+use vellum_kernel::Number as _;
 
+use crate::actions::dice;
 use crate::bitboard::Bitboard;
+use crate::card::Stop;
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
-use crate::replacement::event::{EventKind, MatchedEvent};
+use crate::replacement::event::{EventKind, MatchedEvent, Sink};
 use crate::stack::trigger;
-use crate::state::{ObjectRef, State, Zone};
+use crate::state::{Count, ObjectRef, State, Zone};
+use crate::table::GameTable;
 
 /// Each of `players`, in turn order, opens `count` Attractions, one after another ([CR 701.51b]):
 /// "To open an Attraction, move the top card of your Attraction deck off the Attraction deck, turn
@@ -71,10 +76,87 @@ fn open<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Bitboard<L::S
     Ok(Bitboard::single(top))
 }
 
+/// The Attractions `player` controls, in the order they entered the battlefield.
+fn controlled<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    player: Seat,
+) -> impl Iterator<Item = L::Slot> + 'a {
+    (s.battlefield().iter().copied())
+        .filter(move |&slot| s.controller(slot) == player)
+        .filter(move |&slot| s.has_subtype(t, slot, Subtype::Attraction))
+}
+
+/// The roll of the active `player` as their precombat main phase begins, once their Sagas have their
+/// lore counters ([CR 505.5]): "if the active player controls one or more Attractions and it’s the
+/// active player’s precombat main phase, the active player rolls to visit their Attractions. ... This
+/// turn-based action doesn’t use the stack." Out of line: only a game with an Attraction deck comes
+/// here.
+///
+/// [CR 505.5]: https://yawgatog.com/resources/magic-rules/#R5055
+#[cold]
+#[inline(never)]
+pub(crate) fn visit_as_main_phase_begins<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+) -> Result<(), Full> {
+    layers::refresh(s, t, sink)?;
+    if controlled(s, t, player).next().is_some() {
+        // A lore counter put on just before is an event of its own.
+        s.end_event();
+        roll_to_visit(&mut Game::new(s, t, sink), player, None)?;
+        s.end_event();
+    }
+    Ok(())
+}
+
+/// [`vellum_card::ChoiceEffect::RollToVisit`]: each of `players`, in turn order, rolls to visit their
+/// Attractions, also one who controls none. The outcome is the last result.
+#[cold]
+#[inline(never)]
+pub(crate) fn visit_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Stop> {
+    let source = run.resolution().source();
+    let mut outcome = Outcome::NOTHING;
+    for player in run.in_turn_order(players) {
+        let result = roll_to_visit(run.game(), player, source)?;
+        run.keep_die_result(result);
+        let result = u32::try_from(result.max(0)).unwrap_or(u32::MAX);
+        outcome = Outcome::of(Bitboard::EMPTY, result)?;
+    }
+    Ok(outcome)
+}
+
+/// `player` rolls to visit their Attractions ([CR 701.52a]): "To roll to visit your Attractions, roll
+/// a six-sided die." What replaces, rerolls or modifies a roll has been applied to the result
+/// before any Attraction is compared with it, and it is returned. `source` is the object whose
+/// ability says to roll, if one does.
+///
+/// [CR 701.52a]: https://yawgatog.com/resources/magic-rules/#R70152a
+fn roll_to_visit<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    source: Option<ObjectRef<L>>,
+) -> Result<i64, Full> {
+    let result = dice::roll_six_sided(game, player, source)?;
+    let (s, t) = (&mut *game.state, game.table);
+    if t.listens_anywhere().hears(EventKind::Acted) {
+        let result = L::Count::try_from_i64(result.max(0)).ok_or_else(Full::here)?;
+        trigger::match_built(s, t, &MatchedEvent::VisitRoll { player, result })?;
+    }
+    // No number past the faces of the die is ever lit up.
+    visit(game, player, u8::try_from(result).unwrap_or(0))?;
+    Ok(result)
+}
+
 /// The visits of `player`, who rolled `result` to visit their Attractions ([CR 701.52a]): "if you
 /// control one or more Attractions with a number lit up that is equal to that result, each of those
-/// Attractions has been “visited” and its visit ability triggers." The Attractions are all found
-/// before any ability triggers. Returns them.
+/// Attractions has been “visited” and its visit ability triggers." The Attractions are all found,
+/// and counted among those the player visited this turn, before any ability triggers. Returns them.
 ///
 /// The caller makes the roll.
 ///
@@ -86,12 +168,21 @@ pub fn visit<L: Layout>(
 ) -> Result<Vec<ObjectRef<L>>, Full> {
     let (s, t) = (&mut *game.state, game.table);
     layers::refresh(s, t, game.sink)?;
-    let visited: Vec<ObjectRef<L>> = (s.battlefield().iter().copied())
-        .filter(|&slot| s.controller(slot) == player)
-        .filter(|&slot| s.has_subtype(t, slot, Subtype::Attraction))
+    let visited: Vec<ObjectRef<L>> = controlled(s, t, player)
         .filter(|&slot| s.attraction_lights(t, slot).has(result))
         .map(|slot| s.object_ref(slot))
         .collect();
+    if t.tally_place(Count::AttractionsVisited, Span::ThisTurn)
+        .is_some()
+    {
+        for &object in &visited {
+            if s.note_visited(player, object)? {
+                s.count(t, Count::AttractionsVisited, player)?;
+            }
+        }
+        // A static ability may read the count.
+        layers::rederive(s, t)?;
+    }
     if t.listens_anywhere().hears(EventKind::Acted) {
         for &object in &visited {
             let event = MatchedEvent::Visited {
@@ -103,6 +194,31 @@ pub fn visit<L: Layout>(
         }
     }
     Ok(visited)
+}
+
+/// [`vellum_card::ChoiceEffect::ClaimPrize`] ([CR 702.159b]): "This text is part of its visit ability.
+/// To claim the prize of an Attraction, perform the actions listed after the long dash." So `prize` is
+/// carried out in this resolution, and the prize has been claimed once all of it was followed, whatever
+/// it came to. The Attraction is the ability's source, which its prize may have sacrificed.
+///
+/// [CR 702.159b]: https://yawgatog.com/resources/magic-rules/#R702159b
+#[cold]
+#[inline(never)]
+pub(crate) fn claim_prize<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    prize: &'static Effect,
+) -> Result<Outcome<L>, Stop> {
+    let object = run.resolution().source();
+    let player = run.resolution().entry.controller();
+    let outcome = run.carry_out_sequence_after(Outcome::NOTHING, std::slice::from_ref(prize))?;
+    let game = run.game();
+    let (s, t) = (&mut *game.state, game.table);
+    if let Some(object) = object
+        && t.listens_anywhere().hears(EventKind::Acted)
+    {
+        trigger::match_built(s, t, &MatchedEvent::ClaimedPrize { object, player })?;
+    }
+    Ok(outcome)
 }
 
 /// Whether a card with an Astrotorium back may not go to `to` ([CR 718.6]): "If a card with an

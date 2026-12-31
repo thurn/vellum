@@ -52,6 +52,8 @@ pub(crate) fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
                 walk(&Effect::Sequence(row.effect), shape, out);
             }
         }
+        Effect::Choice(ChoiceEffect::RollToVisit(_)) => out.push(instruction("RollDie", shape)),
+        Effect::Choice(ChoiceEffect::ClaimPrize(prize)) => walk(prize, shape, out),
         // "Flip that many coins", then what is done about them.
         Effect::Choice(ChoiceEffect::FlipCoinsRange(flips)) => {
             out.push(instruction("FlipCoins", shape));

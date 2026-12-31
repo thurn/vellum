@@ -93,6 +93,26 @@ impl Trigger {
         Trigger::of(TriggerEvent::Visited, Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [whose] roll to visit your Attractions" ([CR 701.52a]): "To roll to visit your
+    /// Attractions, roll a six-sided die." Once for each such roll, also one that visits nothing. The
+    /// final result is [`crate::Amount::Carried`], as in "if you roll a 6", and any other roll of a
+    /// die is none of these.
+    ///
+    /// [CR 701.52a]: https://yawgatog.com/resources/magic-rules/#R70152a
+    pub const fn rolls_to_visit(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::VisitRoll, Subject::A(Filter::Any)).whose(whose)
+    }
+
+    /// "Whenever [whose] claim the prize of an Attraction" ([CR 702.159b]): "To claim the prize of an
+    /// Attraction, perform the actions listed after the long dash." Once for each
+    /// [`crate::Effect::claim_prize`] carried out, also where some of its actions did nothing. Its
+    /// object is the Attraction, its player the one who claimed. The Most Dangerous Gamer.
+    ///
+    /// [CR 702.159b]: https://yawgatog.com/resources/magic-rules/#R702159b
+    pub const fn claims_prize(whose: Players) -> Trigger {
+        Trigger::of(TriggerEvent::ClaimedPrize, Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// Watches each card that `filter` accepts of those that `whose` mill, or with `batch` all of
     /// them together ([`Act::Milled`]).
     ///

@@ -100,6 +100,10 @@ pub enum ClassifiedTrigger {
     OpenedAttraction,
     /// "Visit — ", or "whenever [a player] visit an Attraction" ([`TriggerEvent::Visited`]).
     Visited,
+    /// "Whenever [a player] roll to visit your Attractions" ([`TriggerEvent::VisitRoll`]).
+    VisitRoll,
+    /// "Whenever [a player] claim the prize of an Attraction" ([`TriggerEvent::ClaimedPrize`]).
+    ClaimedPrize,
     DesignationTaken(PlayerDesignation),
     /// [`TriggerEvent::CombatDamageBatch`], or with `battles`
     /// [`TriggerEvent::CombatDamageBatchOrBattle`].
