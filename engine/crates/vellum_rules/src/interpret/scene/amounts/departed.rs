@@ -249,7 +249,7 @@ impl<L: Layout> Scene<'_, L> {
         {
             return None;
         }
-        self.s.last_known_before(self.s.object(slot).reference())
+        self.s.last_known_before(self.s.object_ref(slot))
     }
 
     /// Reads the source as it last existed on the battlefield, or zero without a snapshot.
