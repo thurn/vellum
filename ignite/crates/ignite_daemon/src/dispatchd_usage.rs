@@ -87,9 +87,7 @@ pub fn post_usage(
 pub fn usage_holds(pool: &Pool, now: Timestamp) -> BTreeMap<String, Vec<Hold>> {
     let mut holds = crate::fleet_notice::current(pool).unwrap_or_default().holds;
     holds.retain(|_, windows| {
-        windows.retain(|hold| {
-            hold.ends_at().is_none_or(|at| at > now)
-        });
+        windows.retain(|hold| hold.ends_at().is_none_or(|at| at > now));
         !windows.is_empty()
     });
     holds

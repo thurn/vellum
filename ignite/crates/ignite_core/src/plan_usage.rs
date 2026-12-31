@@ -301,7 +301,16 @@ mod tests {
     #[test]
     fn a_paced_week_holds_ahead_of_the_line_until_it_opens() {
         let reset = now().plus_seconds(7.0 * 86_400.0).to_string();
-        let week = |used, at| hold("Weekly · all models", Some(used), Some(&reset), 97, true, at);
+        let week = |used, at| {
+            hold(
+                "Weekly · all models",
+                Some(used),
+                Some(&reset),
+                97,
+                true,
+                at,
+            )
+        };
         // The first hour after a reset allows the slack and little more.
         let hour = now().plus_seconds(3600.0);
         assert!(week(3.5, hour).is_none());

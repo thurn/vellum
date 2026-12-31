@@ -1,8 +1,8 @@
 //! Provider settings, plan windows and CLI probe reports on the Fleet page.
 #![allow(clippy::format_collect)]
 
-use std::fmt::Write as _;
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 
 use rusqlite::Connection;
 
@@ -10,8 +10,8 @@ use ignite_core::capacity::ProviderCapacity;
 use ignite_core::config::PoolConfig;
 use ignite_core::fleet::{FleetMachine, FleetView, ProviderSample, ProviderSetting};
 use ignite_core::plan_usage::{Hold, is_monthly, pace_line, paced_reset, parse_resets_at};
-use ignite_core::time::Timestamp;
 use ignite_core::protocol::cloud::CloudProvider;
+use ignite_core::time::Timestamp;
 use ignite_store::hub::rows::Machine;
 
 use super::components::{self as c, esc};
