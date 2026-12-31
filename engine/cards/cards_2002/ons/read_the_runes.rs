@@ -59,5 +59,28 @@ pub mod scenarios {
                 ME.controls(Card::Island, 2),
                 ME.has_cards(Zone::Hand, 1),
             ]),
+        // Riddler makes the draw of two a draw of three, and all three are owed for.
+        Scenario::new("Read the Runes counts the card Quantum Riddler adds to its draw")
+            .interaction(&[Card::QuantumRiddler])
+            .battlefield(
+                P0,
+                &[
+                    Card::QuantumRiddler,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
+            .hand(P0, &[RUNES])
+            .library(P0, &[Prop::Vanilla, Prop::Vanilla, Prop::Vanilla])
+            .actions(&[
+                ME.casts(RUNES),
+                ME.x(2),
+                Resolve,
+                ME.picks_up_to(Card::Island),
+                ME.done_picking(),
+                ME.controls(Card::Island, 2),
+                ME.has_cards(Zone::Hand, 1),
+            ]),
     ];
 }
