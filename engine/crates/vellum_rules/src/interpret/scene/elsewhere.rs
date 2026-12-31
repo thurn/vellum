@@ -120,7 +120,9 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The permanent `objects` named, once it has left the battlefield, as a source of damage reads
     /// it ([CR 608.2h]): "the effect uses the object's last known information." Only what the
-    /// ability triggered on, what granted it and what its source was attached to are kept.
+    /// ability triggered on, what granted it and what its source was attached to are kept,
+    /// with a target that an instruction of this resolution moved, as "destroy target artifact.
+    /// That artifact deals damage" reads (see CR 608.2h).
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
@@ -128,6 +130,13 @@ impl<L: Layout> Scene<'_, L> {
     pub(crate) fn departed(&self, objects: Objects) -> Option<ObjectRef<L>> {
         if objects == Objects::AttachedTo {
             return self.departed_host().map(LastKnown::object);
+        }
+        if let Objects::Target(spec) = objects {
+            return self.targets(spec).find_map(|(place, target)| {
+                (target.as_object()).filter(|&object| {
+                    self.registers.noted.contains(place) && !self.s.is_current(object)
+                })
+            });
         }
         self.subject.info.object.filter(|&object| {
             matches!(

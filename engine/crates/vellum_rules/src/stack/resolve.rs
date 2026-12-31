@@ -571,7 +571,10 @@ fn body<L: Layout>(
         // controller."
         paradigm::note_resolved(s, t, entry.controller(), paradigm_copiable)?;
         enter_battlefield(s, t, sink, &entry)?;
-    } else if ability.is_some() && !entry.targets.is_empty() && legal.is_empty() {
+    } else if !entry.targets.is_empty()
+        && legal.is_empty()
+        && ability.is_some_and(|b| !b.says_it_resolves_without_targets())
+    {
         if spell.is_some() && face.is_bestowed() {
             paradigm::note_resolved(s, t, entry.controller(), paradigm_copiable)?;
             bestow::resolve_as_creature(s, t, sink, &entry)?;

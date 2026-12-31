@@ -135,6 +135,8 @@ pub(crate) fn counter_by<L: Layout>(
     } else {
         None
     };
+    let listens = game.table.listens_anywhere().hears(EventKind::Acted);
+    let cast_by = (listens.then(|| spell_caster(game.state, spell))).flatten();
     let countered = if to == Zone::Battlefield {
         counter_onto_battlefield(game, spell, you, by)?
     } else {
@@ -144,8 +146,12 @@ pub(crate) fn counter_by<L: Layout>(
         let count = Count::CreatureSpellsCounteredByOpponents;
         game.state.count(game.table, count, caster)?;
     }
-    if countered && game.table.listens_anywhere().hears(EventKind::Acted) {
+    if countered && listens {
         crate::stack::trigger::player_acted(game.state, game.table, you, Act::CountersSpell)?;
+        if let Some(caster) = cast_by {
+            let act = Act::HasCastSpellCountered;
+            crate::stack::trigger::player_acted(game.state, game.table, caster, act)?;
+        }
     }
     Ok(countered)
 }
@@ -197,10 +203,21 @@ fn exiled_instead<L: Layout>(
     Ok(true)
 }
 
+/// The player who cast `spell`. None for a copy of a spell, which was not cast (see CR 707.10),
+/// though a copy of a card that was cast remembers that it was (see CR 707.12). A spell that
+/// another player has taken was still cast by the player it was taken from.
+#[cold]
+#[inline(never)]
+fn spell_caster<L: Layout>(s: &State<L>, spell: Spell<L>) -> Option<Seat> {
+    s.current(spell)?;
+    let slot = spell.slot();
+    let cast = !s.object(slot).is_token() || s.was_cast(slot);
+    let caster = (s.spell_taken_from(slot)).unwrap_or_else(|| s.controller(slot));
+    cast.then_some(caster)
+}
+
 /// The player who cast `spell`, if it is a creature spell and `by`, who controls what is about to
-/// counter it, is an opponent of theirs. None for a copy of a spell, which was not cast (see
-/// CR 707.10), though a copy of a card that was cast remembers that it was (see CR 707.12). A
-/// spell that another player has taken was still cast by the player it was taken from.
+/// counter it, is an opponent of theirs.
 #[cold]
 #[inline(never)]
 fn creature_spell_caster<L: Layout>(
@@ -209,14 +226,10 @@ fn creature_spell_caster<L: Layout>(
     spell: Spell<L>,
     by: Seat,
 ) -> Option<Seat> {
-    s.current(spell)?;
-    let slot = spell.slot();
-    let cast = !s.object(slot).is_token() || s.was_cast(slot);
-    let caster = (s.spell_taken_from(slot)).unwrap_or_else(|| s.controller(slot));
-    (cast
-        && s.opponents_of(caster).contains(by)
-        && Filter::Types(Types::CREATURE).matches(s, t, slot, caster, &Words::NONE))
-    .then_some(caster)
+    spell_caster(s, spell).filter(|&caster| {
+        s.opponents_of(caster).contains(by)
+            && Filter::Types(Types::CREATURE).matches(s, t, spell.slot(), caster, &Words::NONE)
+    })
 }
 
 /// Counters the activated or triggered ability at `place` on the stack (CR 701.6a). Its

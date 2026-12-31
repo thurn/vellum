@@ -199,13 +199,33 @@ impl Ctx {
                 self.limit_reminder(ability, &mut text);
                 return text;
             }
-            AbilityKind::Triggered => self.triggered(ability),
+            AbilityKind::Triggered => self.triggered_and_resolving(ability),
             AbilityKind::Static if ability.lingers() => self.lingering(ability),
             AbilityKind::Static => self.static_clauses(ability),
             AbilityKind::Replacement => self.replacement(ability),
             AbilityKind::ManaChange => self.mana_change_ability(ability),
         };
         super::keyword_effects::cipher_apart(sentences(&clauses))
+    }
+    /// [`Self::triggered`], with what the ability says of targets that have become illegal.
+    fn triggered_and_resolving(&mut self, ability: &Ability) -> Vec<String> {
+        let mut clauses = self.triggered(ability);
+        if !ability.says_it_resolves_without_targets() {
+            return clauses;
+        }
+        // "If you don't or can't make an exchange, sacrifice ~", which the exchange that didn't
+        // happen is (see CR 701.12a).
+        if matches!(
+            ability.body(),
+            Behavior::Data(Effect::Sequence([Effect::ExchangeControl(..), ..]))
+        ) {
+            for clause in &mut clauses {
+                *clause =
+                    clause.replace("if you don't,", "if you don't or can't make an exchange,");
+            }
+        }
+        clauses.push("this ability still resolves if its target becomes illegal".into());
+        clauses
     }
 }
 

@@ -597,6 +597,10 @@ impl<L: Layout> Scene<'_, L> {
                 0 if objects == Objects::TriggeredOn => {
                     self.departed_triggered_on(|row| row.counters.get(kind).to_i64())
                 }
+                // "The number of arrow counters on Archery Training", once that Aura has left.
+                0 if objects == Objects::Granter => (self.departed(objects))
+                    .and_then(|granter| self.s.last_known(granter))
+                    .map_or(0, |row| row.counters.get(kind).to_i64()),
                 n => n,
             },
         })

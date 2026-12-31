@@ -127,9 +127,12 @@ impl Governed {
     }
 
     /// The target that a ban on blocking or attacking leaves out, "other creatures that player
-    /// controls can't block this turn" and "other creatures can't attack this turn": the group's filter says `Filter::Not(&Filter::OneOf(&target()))`
-    /// ([`Filter::spares_a_target`]) among what else it says. A resolving effect alone names a
-    /// target, and it keeps which object that was as it began. Mark for Death, Intimidation Bolt.
+    /// controls can't block this turn" and "other creatures can't attack this turn": the group's
+    /// filter says `Filter::Not(&Filter::OneOf(&target()))` ([`Filter::spares_a_target`]) among
+    /// what else it says. A ban on blocking may leave out what the instruction before chose
+    /// instead, `those()`: "Target opponent chooses a creature they control. Other creatures they
+    /// control can't block this turn." A resolving effect alone names either, and it keeps which
+    /// object that was as it began. Mark for Death, Eunuchs' Intrigues.
     pub const fn spared_target(&self) -> Option<Objects> {
         let (Governed::Block(Objects::All {
             zone: Zone::Battlefield,
@@ -146,6 +149,11 @@ impl Governed {
         while i < filters.len() {
             if let Filter::Not(Filter::OneOf(target @ Objects::Target(_))) = &filters[i] {
                 return Some(**target);
+            }
+            if let Filter::Not(Filter::OneOf(Objects::Those)) = &filters[i]
+                && matches!(self, Governed::Block(_))
+            {
+                return Some(Objects::Those);
             }
             i += 1;
         }

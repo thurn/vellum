@@ -4,8 +4,8 @@
 use super::{
     AIMED_REDUCTION, ANY_PLAYER, Ability, AbilityKind, Behavior, CANT_BE_COPIED,
     CONDITION_AT_TRIGGER_ONLY, Condition, Cost, Effect, Interface, ManaSet, Modal, ONLY_GRANTER,
-    OPPONENTS_ONLY, OWNER_ONLY, Players, RECIPIENT_FIRST, RuleChange, SHARES_PARAGRAPH, TargetSpec,
-    Term, Timing, WHERE_X, X_FROM_COST, X_NOT_ZERO,
+    OPPONENTS_ONLY, OWNER_ONLY, Players, RECIPIENT_FIRST, RESOLVES_WITHOUT_TARGETS, RuleChange,
+    SHARES_PARAGRAPH, TargetSpec, Term, Timing, WHERE_X, X_FROM_COST, X_NOT_ZERO,
 };
 
 /// What an ability is and says, for whoever reads a definition.
@@ -266,6 +266,25 @@ impl Ability {
         self.flags & CANT_BE_COPIED != 0
     }
 
+    /// "This ability still resolves if its target becomes illegal." An ability whose targets are
+    /// all illegal is removed from the stack without this
+    /// ([CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)); with it, it resolves,
+    /// and its instructions still do nothing to an illegal target. Gilded Drake.
+    #[must_use]
+    pub const fn resolves_without_targets(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Triggered),
+            "only a triggered ability says that it still resolves"
+        );
+        self.flagged(RESOLVES_WITHOUT_TARGETS, true)
+    }
+
+    /// Whether it has [`Ability::resolves_without_targets`].
+    #[must_use]
+    pub const fn says_it_resolves_without_targets(&self) -> bool {
+        matches!(self.kind, AbilityKind::Triggered) && self.flags & RESOLVES_WITHOUT_TARGETS != 0
+    }
+
     /// Whether only the opponents of its object's controller may activate it
     /// ([`Ability::opponents_only`]).
     #[inline]
@@ -276,7 +295,7 @@ impl Ability {
     /// Whether only the owner of its object may activate it ([`Ability::owner_only`]).
     #[inline]
     pub const fn is_for_owner(&self) -> bool {
-        self.flags & OWNER_ONLY != 0
+        matches!(self.kind, AbilityKind::Activated) && self.flags & OWNER_ONLY != 0
     }
 
     /// Whether any player may activate it ([`Ability::any_player`]).
@@ -288,7 +307,7 @@ impl Ability {
     /// Whether a player other than the controller of its object may activate it.
     #[inline]
     pub const fn is_for_others(&self) -> bool {
-        self.flags & (OPPONENTS_ONLY | ANY_PLAYER | ONLY_GRANTER | OWNER_ONLY) != 0
+        self.flags & (OPPONENTS_ONLY | ANY_PLAYER | ONLY_GRANTER) != 0 || self.is_for_owner()
     }
 
     /// Whether its effect links the cards it exiles to the tokens it creates for them

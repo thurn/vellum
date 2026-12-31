@@ -303,6 +303,10 @@ const ONLY_GRANTER: u16 = 1 << 13;
 const LINGERS: u16 = 1 << 14;
 /// Only the owner of its object activates it ([`Ability::owner_only`]).
 const OWNER_ONLY: u16 = 1 << 15;
+/// Of a triggered ability, it resolves even with all its targets illegal
+/// ([`Ability::resolves_without_targets`]). The bit is [`OWNER_ONLY`]'s, which only an activated
+/// ability has: the flags are full.
+const RESOLVES_WITHOUT_TARGETS: u16 = OWNER_ONLY;
 
 /// The builders: one for each kind of ability.
 impl Ability {

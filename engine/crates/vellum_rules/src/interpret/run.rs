@@ -763,6 +763,17 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
             let entry = &self.resolving.entry;
             crate::stack::trigger::keep_resolving_host(game.state, game.table, entry, leaving)?;
         }
+        // Nor for a target that goes on to deal damage once it is gone (see CR 608.2h).
+        if kept::deals_from_a_target(self.resolving.ability) {
+            for target in self.resolving.entry.targets.as_slice() {
+                if let Some(object) = target.as_object()
+                    && leaving.contains(object.slot)
+                    && let Some(permanent) = game.state.permanent(object)
+                {
+                    game.state.record_last_known(permanent)?;
+                }
+            }
+        }
         let s = &*self.game.state;
         let taker = self.taker();
         self.registers.controlled = Table::from_fn(|player| {

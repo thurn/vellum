@@ -11,6 +11,19 @@ was not found and fixed in the same session. Newest first.
   that landed close together each took keyword bit 58, and the merge of the two
   added lines was clean. Guard: `bitset!` refuses two members with one bit at
   compile time.
+- A creature granted an ability by an Aura that counts the Aura's counters, as
+  Archery Training's does, counted 0 if the Aura had left by the time the
+  ability resolved. `Amount::Counters` read the last-known counters of the
+  source and of what the ability triggered on, but not of what granted it. It
+  now does. Guard: the Archery Training scenario that destroys the Aura in
+  response.
+
+- Gilded Drake, while it was being added, made its game behave as if some
+  permanent let another player activate it. A new ability flag shared the bit of
+  `owner_only`, and `is_for_others` still read the raw bit. It now asks
+  `is_for_owner`, which checks the ability's kind. Guard: none beyond review,
+  since no outcome changes. A flag that shares a bit must be read through the
+  accessor that checks the kind.
 
 - Red Elemental Blast could not counter a green spell that Thoughtlace had
   turned blue, and Blue Elemental Blast could not counter Fork's red copy of a

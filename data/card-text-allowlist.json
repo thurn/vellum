@@ -25367,5 +25367,13 @@
     "diff": [
       "Festering Wound: at the beginning of the upkeep of enchanted creature's controller , ~ deals [-X-] damage {+equal+} to [-that player , where X is-] the number of infection counters on [-~-] {+it to that player+} ."
     ]
+  },
+  "Eunuchs' Intrigues": {
+    "reason": "wording",
+    "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\".",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }

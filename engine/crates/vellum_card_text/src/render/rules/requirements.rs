@@ -578,13 +578,16 @@ impl Ctx {
     }
 
     /// "Other creatures that player controls", of a ban on the creatures of a target's controller
-    /// that leaves the target out ([`Governed::spared_target`]).
+    /// that leaves the target out ([`Governed::spared_target`]), or "other creatures they
+    /// control", of one on a target player's that leaves out the one chosen.
     fn others_that_player_controls(&mut self, rule: &RuleChange) -> Option<String> {
-        let Players::ControllerOf(Objects::Target(_)) = rule.players else {
-            return None;
+        let whose = match (rule.players, rule.what.spared_target()?) {
+            (Players::ControllerOf(Objects::Target(_)), _) => "that player controls",
+            (Players::Target(_), Objects::Those) => "they control",
+            _ => return None,
         };
         let others = self.all_but_the_target(rule)?;
-        Some(format!("other {others} that player controls"))
+        Some(format!("other {others} {whose}"))
     }
 
     /// The plural of what a ban that leaves a target out ([`Governed::spared_target`]) says of the
