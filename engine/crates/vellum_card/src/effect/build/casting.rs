@@ -363,7 +363,7 @@ pub const fn may_cast_copy_free(player: Players, card: Objects) -> Effect {
     Effect::MayCast {
         player,
         card,
-        terms: &CastTerms::FREE,
+        terms: free_terms(card),
         free_below: None,
         copy: true,
         face: CastFace::Up,

@@ -37,6 +37,12 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("Windbrisk Heights under Elesh Norn plays both cards its two hideaways exiled")
+            .interaction(&[
+                Card::AuriokChampion,
+                Card::AuriokGlaivemaster,
+                Card::EleshNornMotherOfMachines,
+                Card::LlanowarElves,
+            ])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &["Plains", "Auriok Glaivemaster", "Auriok Glaivemaster", "Elesh Norn, Mother of Machines"])
