@@ -7,7 +7,7 @@
 //! [CR 602.5b]: https://yawgatog.com/resources/magic-rules/#R6025b
 
 use vellum_engine::card::{Castings, FaceIx};
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
@@ -60,7 +60,18 @@ const COSTS_SWAMPS: &[Scenario] = &[
         .interaction(&[SHADE])
         .battlefield(P0, &[SWAMP, SWAMP, SWAMP, DROUGHT])
         .hand(P0, &[SHADE])
-        .actions(&[ME.casts(SHADE), ME.controls(SWAMP, 1), Resolve]),
+        .actions(&[ME.casts(SHADE), ME.deciding(DecisionKind::ChooseObject, 2)]),
+    Scenario::new("Drought takes a Swamp for an opponent's black ability")
+        .interaction(&[SHADE])
+        .battlefield(P0, &[DROUGHT])
+        .battlefield(P1, &[SHADE, SWAMP, SWAMP])
+        .actions(&[
+            THEM.activates(SHADE, 0),
+            THEM.chooses(DecisionKind::ChooseObject, SWAMP),
+            THEM.controls(SWAMP, 1),
+            Resolve,
+            THEM.pt(SHADE, 3, 2),
+        ]),
 ];
 
 const DEFINES_X: &[Scenario] = &[

@@ -322,18 +322,20 @@ pub(super) fn pay_then_announce<L: Layout>(
     super::attack_cost::paid(s, t, sink, done)
 }
 
-/// Whether what `player` owes for `attackers` can be paid, and their mana too where creatures are
-/// tapped before it.
+/// Whether what `player` owes for `attackers` can be paid, and their mana too with `mana_unpaid`,
+/// as where creatures are tapped before it. Once the mana is paid it isn't asked for again.
 fn payable_now<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     attackers: Bitboard<L::Slot>,
+    mana_unpaid: bool,
 ) -> Result<bool, Full> {
     Ok(payable(s, &owed(s, t, player, attackers), None)
-        && leaves_mana(s, t, player, attackers, &|tapped| {
-            super::attack_cost::pays_without(s, t, player, attackers, tapped)
-        })?)
+        && (!mana_unpaid
+            || leaves_mana(s, t, player, attackers, &|tapped| {
+                super::attack_cost::pays_without(s, t, player, attackers, tapped)
+            })?))
 }
 
 /// Opens the question of what pays for the attackers of the player who pays after those of `done`, if
@@ -348,13 +350,15 @@ fn ask<L: Layout>(
     done: PlayerSet,
 ) -> Result<bool, Full> {
     let player = after(s, done);
+    // Creatures to tap are asked for before any mana is paid, and everything else after all of it.
+    let mana_unpaid = taps(&owed(s, t, player, attackers_of(s, player)));
     loop {
         let attackers = attackers_of(s, player);
         let owed = owed(s, t, player, attackers);
         let Some(last) = owed.last() else {
             return Ok(false);
         };
-        if payable_now(s, t, player, attackers)? {
+        if payable_now(s, t, player, attackers, mana_unpaid)? {
             s.ask(Pending::PayingPartsToAttack {
                 picked: Bitboard::EMPTY,
                 done,
@@ -363,7 +367,8 @@ fn ask<L: Layout>(
         }
         let mut out = last.attacker;
         for one in owed.iter().rev() {
-            if payable_now(s, t, player, attackers.filter(|slot| slot != one.attacker))? {
+            let rest = attackers.filter(|slot| slot != one.attacker);
+            if payable_now(s, t, player, rest, mana_unpaid)? {
                 out = one.attacker;
                 break;
             }

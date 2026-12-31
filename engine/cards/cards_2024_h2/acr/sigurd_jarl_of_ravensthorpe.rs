@@ -41,3 +41,29 @@ pub static CARD: CardDef = Printed::SigurdJarlOfRavensthorpe
         .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SIGURD: &str = Card::SigurdJarlOfRavensthorpe;
+    const IXION: &str = Card::SummonIxion;
+    const GROWTH: &str = Card::Battlegrowth;
+    const FOREST: &str = Card::Forest;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A +1/+1 counter on a Saga doesn't trigger Sigurd")
+                .interaction(&[IXION, GROWTH])
+                .battlefield(P0, &[SIGURD, FOREST])
+                .permanents(P0, &[Permanent::new(IXION).counters(CounterKind::Lore, 1)])
+                .hand(P0, &[GROWTH])
+                .actions(&[
+                    ME.casts(GROWTH),
+                    ME.targets(IXION),
+                    Resolve,
+                    ME.counters(IXION, CounterKind::PlusOne, 1),
+                    ME.counters(SIGURD, CounterKind::PlusOne, 0),
+                ]),
+        ];
+}

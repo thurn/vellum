@@ -27,3 +27,28 @@ pub static CARD: CardDef = Printed::DreadshipReef
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const LAND: &str = Card::DreadshipReef;
+    const SPELL: &str = Card::NantukoShade;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Nantuko Shade is paid with one mana for each storage counter removed")
+                .interaction(&[SPELL])
+                .permanents(
+                    P0,
+                    &[Permanent::new(LAND).counters(CounterKind::Storage, 3)],
+                )
+                .hand(P0, &[SPELL])
+                .actions(&[
+                    ME.casts(SPELL),
+                    ME.counters(LAND, CounterKind::Storage, 1),
+                    Resolve,
+                    ME.controls(SPELL, 1),
+                ]),
+        ];
+}

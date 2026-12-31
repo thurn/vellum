@@ -252,7 +252,6 @@ const IGNORED: &[Scenario] = &[TWO_BOOTHS
         Resolve,
         Player(P0).controls(BOOTH, 2),
         Player(P0).casts(CUTTER),
-        Player(P0).passes(),
         Player(P1).activates(BAMBOOZLING, 1),
         Player(P1).targets_player(Player(P0)),
         Resolve,

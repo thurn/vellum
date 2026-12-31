@@ -29,7 +29,7 @@ pub(crate) use together::enter_as_its_kind;
 use together::{Kinds, add_kind, create_each_count, create_for, make_kind};
 pub(crate) use together::{
     create_by_each, create_copies_for_controllers, create_copy_of_each, create_group,
-    create_of_each, create_on_each, split_hosts,
+    create_of_each, create_on_each, split_each_host, split_hosts,
 };
 
 use vellum_card::{Amount, Arrival, Objects, Players};

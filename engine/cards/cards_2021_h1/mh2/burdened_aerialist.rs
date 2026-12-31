@@ -25,3 +25,33 @@ pub static CARD: CardDef = Printed::BurdenedAerialist
     ])
     .card()
     .creating(&[&TREASURE]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const AERIALIST: &str = Card::BurdenedAerialist;
+    const DISPUTE: &str = Card::DeadlyDispute;
+    const SWAMP: &str = Card::Swamp;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Sacrificing a token counts even when it isn't tapped for mana.
+        Scenario::new("Sacrificing a token to Deadly Dispute gives Burdened Aerialist flying")
+            .interaction(&[DISPUTE])
+            .battlefield(P0, &[AERIALIST, SWAMP, SWAMP])
+            .permanents(P0, &[Permanent::token("Treasure Token")])
+            .hand(P0, &[DISPUTE])
+            .library(P0, &[SWAMP, SWAMP])
+            .battlefield(P1, &[Prop::GreenCreature])
+            .actions(&[
+                ME.casts(DISPUTE),
+                ME.chooses(DecisionKind::ChooseObject, "Treasure Token"),
+                Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(AERIALIST),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(17),
+            ]),
+    ];
+}

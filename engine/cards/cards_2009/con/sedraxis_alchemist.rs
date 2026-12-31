@@ -30,3 +30,24 @@ pub static CARD: CardDef = Printed::SedraxisAlchemist
         ))
         .effect(&return_to_hand(target()))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ALCHEMIST: &str = Card::SedraxisAlchemist;
+    const SWAMP: &str = Card::Swamp;
+    const BEAR: &str = Prop::GreenCreature;
+    const WHITE: &str = Prop::GreenWhiteCreature;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("Without a blue permanent nothing returns")
+        .battlefield(P0, &[WHITE, SWAMP, SWAMP, SWAMP])
+        .hand(P0, &[ALCHEMIST])
+        .battlefield(P1, &[BEAR])
+        .actions(&[
+            ME.casts(ALCHEMIST),
+            Resolve,
+            ME.controls(ALCHEMIST, 1),
+            THEM.controls(BEAR, 1),
+        ])];
+}

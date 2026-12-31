@@ -37,3 +37,28 @@ pub static CARD: CardDef = Printed::RotisserieElemental
         .joined(&[Join::StopThen])
         .refers(&[(1, Reference::Name), (2, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ELEMENTAL: &str = Card::RotisserieElemental;
+    const ISLAND: &str = Card::Island;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The sacrificed Elemental's skewer counters say how many cards to exile")
+                .battlefield(P0, &[ELEMENTAL])
+                .library(P0, &[ISLAND, ISLAND])
+                .actions(&[
+                    advance_to(1, TurnStep::BeginningOfCombat),
+                    ME.passes(),
+                    ME.attacks_with(ELEMENTAL),
+                    advance_to(1, TurnStep::CombatDamage),
+                    Resolve,
+                    ME.yes(),
+                    ME.has_cards(Zone::Exile, 1),
+                    ME.has_cards(Zone::Library, 1),
+                ]),
+        ];
+}

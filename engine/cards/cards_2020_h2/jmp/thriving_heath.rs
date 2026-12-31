@@ -25,5 +25,16 @@ pub static CARD: CardDef = Printed::ThrivingHeath
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const LAND: &str = Card::ThrivingHeath;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The land enters tapped after its controller chooses blue")
+                .hand(P0, &[LAND])
+                .actions(&[
+                    ME.plays(LAND),
+                    ME.chooses_color(Colors::BLUE),
+                    ME.tapped(LAND, 1),
+                ]),
+        ];
 }

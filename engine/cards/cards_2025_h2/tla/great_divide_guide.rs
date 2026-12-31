@@ -19,3 +19,26 @@ pub static CARD: CardDef = Printed::GreatDivideGuide
     })])
     .grants(&[Ability::tap_for_mana(ManaSet::any_color(1))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const GUIDE: &str = Card::GreatDivideGuide;
+    const MOUNTAIN: &str = Card::Mountain;
+    const ELVES: &str = Card::LlanowarElves;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A Mountain makes green mana under Great Divide Guide")
+                .interaction(&[ELVES])
+                .battlefield(P0, &[GUIDE, MOUNTAIN])
+                .hand(P0, &[ELVES])
+                .actions(&[
+                    ME.casts(ELVES),
+                    ME.tapped(MOUNTAIN, 1),
+                    Resolve,
+                    ME.controls(ELVES, 1),
+                ]),
+        ];
+}

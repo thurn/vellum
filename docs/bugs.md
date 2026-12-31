@@ -110,6 +110,27 @@ was not found and fixed in the same session. Newest first.
   scenario in `slobad_iron_goblin.rs`, and the invariant, which the Commander
   fuzz games reach.
 
+- **Liberated Livestock offered an Aura for only one of its three tokens.** Its
+  controller chose for the Cat, and the Bird and the Ox were never asked about.
+  "Attached to the token just created" takes one token where a replacement effect
+  made several, and "for each of those tokens" went through the same function. It
+  now takes every token. Guard: the card's scenarios, and `split_each_host` is a
+  function of its own, so an instruction for each token can't get the rule for
+  one.
+
+- **Floodtide Serpent attacked into Propaganda without returning an
+  enchantment.** After Propaganda's mana was paid, the check of what else the
+  attack owed asked for that mana again, found the lands tapped and took the
+  Serpent out of combat. The mana is now asked for only while it is unpaid.
+  Guard: the card's scenario that pays both costs. No type separates the two
+  moments, which the function takes as an argument.
+
+- **Magmasaur that left the battlefield with its trigger waiting dealt no
+  damage.** Its definition counted the counters on the permanent sacrificed, and
+  nothing is sacrificed then. "It" deals damage equal to the counters it last had
+  (CR 608.2h). Guard: a scenario that returns it in response. No type tells "it"
+  from "the permanent sacrificed" in a card definition.
+
 - **Dark Impostor that exiled itself kept a +1/+1 counter in exile.** Its
   controller activated its ability with Dark Impostor as the target. The card
   went to exile and then got the counter that the ability puts on "this

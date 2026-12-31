@@ -23,3 +23,28 @@ pub static CARD: CardDef = Printed::TidalWave
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .card()
     .creating(&[&WALL]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const WAVE: &str = Card::TidalWave;
+    const WALL: &str = "Wall Token";
+    const ISLAND: &str = Card::Island;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The Wall token is sacrificed at the next end step")
+                .battlefield(P0, &[ISLAND, ISLAND, ISLAND])
+                .hand(P0, &[WAVE])
+                .actions(&[
+                    ME.casts(WAVE),
+                    Resolve,
+                    ME.controls(WALL, 1),
+                    ME.token_pt(WALL, 5, 5),
+                    advance_to(1, TurnStep::End),
+                    Resolve,
+                    ME.controls(WALL, 0),
+                ]),
+        ];
+}

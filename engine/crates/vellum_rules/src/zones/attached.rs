@@ -137,7 +137,7 @@ pub(crate) fn attach_to_each<L: Layout>(
     filter: Filter,
 ) -> Result<Outcome<L>, Stop> {
     // Each token of a stack is a recipient of its own.
-    let hosts = super::tokens::split_hosts(run, recipients)?;
+    let hosts = super::tokens::split_each_host(run, recipients)?;
     let you = run.you();
     let (mut entering, mut taken) = (Bitboard::EMPTY, Bitboard::EMPTY);
     let mut own = Vec::new();

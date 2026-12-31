@@ -118,18 +118,38 @@ pub(crate) fn split_hosts<L: Layout>(
     run: &mut Run<'_, '_, L>,
     to: Objects,
 ) -> Result<Vec<L::Slot>, Full> {
+    // "Attached to [the token just created]" is one token too, where a replacement effect had more
+    // than one created: each copy is made once, and not once for each of them.
+    let created = matches!(to, Objects::Those | Objects::Matching(&Objects::Those, _));
+    let most = if created { 1 } else { usize::MAX };
+    split_slots(run, to, most, created || to == Objects::TriggeredOn)
+}
+
+/// Every permanent that `to` names, for an instruction that does something "for each of" them, such
+/// as "for each of those tokens": each token of a stack is split off, however `to` names them.
+pub(crate) fn split_each_host<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+) -> Result<Vec<L::Slot>, Full> {
+    split_slots(run, to, usize::MAX, false)
+}
+
+/// Splits one token off each of the first `most` slots that `to` names, and the rest of each
+/// stack too unless `one` says that a slot names a single object.
+fn split_slots<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    to: Objects,
+    most: usize,
+    one: bool,
+) -> Result<Vec<L::Slot>, Full> {
     let named = run
         .permanents(to)
         .slots()
         .one_per_stack()
         .sorted(|slot| slot);
-    // "Attached to [the token just created]" is one token too, where a replacement effect had more
-    // than one created: each copy is made once, and not once for each of them.
-    let created = matches!(to, Objects::Those | Objects::Matching(&Objects::Those, _));
-    let one = to == Objects::TriggeredOn || created;
     let game = run.game();
     let mut hosts = Vec::new();
-    for slot in named.into_iter().take(if created { 1 } else { usize::MAX }) {
+    for slot in named.into_iter().take(most) {
         while !one && game.state.multiplicity(slot) > 1 {
             hosts.push(stack::split_one(game.state, game.sink, slot)?);
         }

@@ -27,3 +27,28 @@ pub static CARD: CardDef = Printed::FungalReaches
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const LAND: &str = Card::FungalReaches;
+    const SPELL: &str = Card::BallLightning;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Ball Lightning is paid with one mana for each storage counter removed")
+                .interaction(&[SPELL])
+                .permanents(
+                    P0,
+                    &[Permanent::new(LAND).counters(CounterKind::Storage, 4)],
+                )
+                .hand(P0, &[SPELL])
+                .actions(&[
+                    ME.casts(SPELL),
+                    ME.counters(LAND, CounterKind::Storage, 1),
+                    Resolve,
+                    ME.controls(SPELL, 1),
+                ]),
+        ];
+}

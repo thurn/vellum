@@ -5,6 +5,42 @@
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Web of Inertia",
+        "ability 0, step 1, then",
+        "rule players Players::You",
+        "a rule against attacking you bars the creatures it names, and reads no `players`",
+    ),
+    (
+        "Rotisserie Elemental",
+        "ability 0, step 2, then, step 0",
+        "Objects::This",
+        "the cards are exiled only if it was sacrificed, and \"this\" is then read as the permanent sacrificed (see CR 608.2h)",
+    ),
+    (
+        "Feint",
+        "ability 0, step 2",
+        "drop filter part 0",
+        "only a creature can be blocking, since a permanent that stops being a creature is removed from combat (see CR 506.4)",
+    ),
+    (
+        "Aloy, Savior of Meridian",
+        "ability 0, trigger subject filter",
+        "filter part 1 filter types Types(1)",
+        "only a creature can attack, so an artifact that attacks is an artifact creature (see CR 508.1a)",
+    ),
+    (
+        "Yes Man, Personal Securitron",
+        "ability 2",
+        "owner of Objects::This",
+        "the object that left is Yes Man itself, and a card keeps its owner in every zone",
+    ),
+    (
+        "Lieutenant Nyota Uhura",
+        "ability 0, step 1",
+        "Objects::Those",
+        "the step before is the exile, so \"those\" cards are the cards exiled this way",
+    ),
+    (
         "Avenge",
         "ability 0, condition",
         "Players::EachOpponent",

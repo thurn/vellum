@@ -59,5 +59,16 @@ pub mod scenarios {
                 THEM.life(20),
                 THEM.has_loyalty(Prop::Planeswalker, 1),
             ]),
+        Scenario::new("Declining Web of Inertia keeps creatures from attacking its controller")
+            .battlefield(P0, &[Prop::Vanilla])
+            .graveyard(P0, &[Card::Island])
+            .battlefield(P1, &[WEB])
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                Resolve,
+                ME.no(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(20),
+            ]),
     ];
 }

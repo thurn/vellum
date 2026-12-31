@@ -27,3 +27,28 @@ pub static CARD: CardDef = Printed::CalciformPools
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const LAND: &str = Card::CalciformPools;
+    const SPELL: &str = Card::WhiteKnight;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("White Knight is paid with one mana for each storage counter removed")
+                .interaction(&[SPELL])
+                .permanents(
+                    P0,
+                    &[Permanent::new(LAND).counters(CounterKind::Storage, 3)],
+                )
+                .hand(P0, &[SPELL])
+                .actions(&[
+                    ME.casts(SPELL),
+                    ME.counters(LAND, CounterKind::Storage, 1),
+                    Resolve,
+                    ME.controls(SPELL, 1),
+                ]),
+        ];
+}

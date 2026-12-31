@@ -22,6 +22,7 @@ const MAGUS: &str = names::MAGUS_OF_THE_BALANCE;
 const ORDER: &str = names::ORDER_OF_SUCCESSION;
 const SUNBURST: &str = names::SCULPTED_SUNBURST;
 const SIVRISS: &str = names::SIVRISS_NIGHTMARE_SPEAKER;
+const SOL_RING: &str = vellum_card_shared::props::Prop::Artifact;
 
 const BEARS: &str = names::GRIZZLY_BEARS;
 const GIANT: &str = names::HILL_GIANT;
@@ -322,7 +323,7 @@ const REBUTTED: &[Scenario] = &[
             P1,
             &[
                 THOPTER,
-                THOPTER,
+                SOL_RING,
                 SAMBAR,
                 BEARS,
                 names::ISLAND,
