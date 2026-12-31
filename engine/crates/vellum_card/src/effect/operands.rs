@@ -93,6 +93,7 @@ impl Effect {
             | Effect::GrantTrigger { player: None, .. }
             | Effect::AdditionalStep(_)
             | Effect::Subgame
+            | Effect::DrawGame
             | Effect::AdditionalPhases { .. }
             | Effect::PhasesAfterSecondMain(_)
             | Effect::CumulativeUpkeep

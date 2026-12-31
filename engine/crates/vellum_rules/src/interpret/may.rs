@@ -729,6 +729,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Reflexive { .. }
         | Effect::GetEmblem { .. }
         | Effect::WinGame(_)
+        | Effect::DrawGame
         | Effect::TakeDesignation { .. }
         | Effect::VentureIntoUndercity { .. }
         | Effect::Venture { .. }

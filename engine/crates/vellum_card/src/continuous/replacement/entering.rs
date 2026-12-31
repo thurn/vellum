@@ -19,6 +19,14 @@ impl Replacement {
         }
     }
 
+    /// "[Permanents] played by [players] enter tapped" ([`Replaced::EntersPlayed`]).
+    pub const fn enter_tapped_if_played(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::EntersPlayed(objects),
+            rewrite: Rewrite::EntersTapped,
+        }
+    }
+
     /// "If [an object] would enter, instead it enters tapped and attacking", from a permanent already
     /// on the battlefield ([`Rewrite::EntersTappedAndAttacking`]). [`crate::Ability::only_if`] says
     /// "while you control an attacking creature". The player it enters under chooses what it attacks

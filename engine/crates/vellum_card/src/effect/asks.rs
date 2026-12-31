@@ -440,6 +440,7 @@ impl Effect {
             | Effect::Reflexive { .. }
             | Effect::GetEmblem { .. }
             | Effect::WinGame(_)
+            | Effect::DrawGame
             | Effect::TakeDesignation { .. }
             | Effect::LoseGame(_)
             | Effect::ControlPlayer(..)
@@ -759,6 +760,7 @@ impl Effect {
             | Effect::Reflexive { .. }
             | Effect::GetEmblem { .. }
             | Effect::WinGame(_)
+            | Effect::DrawGame
             | Effect::TakeDesignation { .. }
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }

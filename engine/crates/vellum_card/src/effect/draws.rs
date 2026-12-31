@@ -280,6 +280,7 @@ impl Effect {
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
             | Effect::WinGame(_)
+            | Effect::DrawGame
             | Effect::Wish { .. }
             | Effect::Bring(_) => false,
         }

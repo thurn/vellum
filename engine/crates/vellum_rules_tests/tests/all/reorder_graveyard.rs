@@ -5,7 +5,8 @@
 
 use crate::SHARED_ZONES_FORMAT;
 use vellum_card::prelude::{
-    Ability, CardDef, Effect, Face, ManaCost, Types, card, reorder_graveyard, you,
+    Ability, CardDef, Effect, Face, ManaCost, Replacement, Types, card, reorder_graveyard,
+    reorder_graveyard_at_random, you,
 };
 
 use super::cast::{Game, cast};
@@ -22,6 +23,23 @@ static REORDER: CardDef = card(
         .types(Types::SORCERY)
         .abilities(&[Ability::spell().effect(&Effect::Keyword(&reorder_graveyard(you())))])],
 );
+static SCRAMBLE: CardDef = card(
+    "Test Scramble",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::SORCERY)
+        .abilities(&[
+            Ability::spell().effect(&Effect::Keyword(&reorder_graveyard_at_random(you())))
+        ])],
+);
+/// A replacement of damage anywhere in the game has a resolution keep a record, to stop at a
+/// question and run again.
+static FURNACE: CardDef = card(
+    "Test Furnace",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::replacing(&Replacement::multiplies_damage(2))])],
+);
 static FIRST: CardDef = plain("Test First");
 static SECOND: CardDef = plain("Test Second");
 static THIRD: CardDef = plain("Test Third");
@@ -30,13 +48,17 @@ const fn plain(name: &'static str) -> CardDef {
     card(name, &[const { Face::EMPTY.types(Types::ARTIFACT) }])
 }
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &REORDER, &FIRST, &SECOND, &THIRD]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &REORDER, &FIRST, &SECOND, &THIRD, &SCRAMBLE, &FURNACE,
+]);
 const DECK: &Decklist = &[
     (40, LAND.name),
     (4, REORDER.name),
     (4, FIRST.name),
     (4, SECOND.name),
     (4, THIRD.name),
+    (1, SCRAMBLE.name),
+    (1, FURNACE.name),
 ];
 
 /// A game whose active player has `cards` in their graveyard, the first lowest, and has the spell
@@ -125,4 +147,22 @@ fn a_shared_graveyard_is_ordered_by_the_spells_controller() {
     assert_eq!(g.current().player, me);
     g.pick(Opt::Object(second));
     assert_eq!(g.s.graveyard(me), [second, first, spell]);
+}
+
+/// A record of a resolution holds 32 random outcomes, and a graveyard holds more cards than that,
+/// so the order is drawn without one.
+#[test]
+fn a_large_graveyard_is_reordered_at_random_without_filling_the_record() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let me = g.me;
+    let cards: Vec<Slot> = (0..36)
+        .map(|_| g.give(me, LAND.name, Zone::Graveyard))
+        .collect();
+    let spell = g.give(me, SCRAMBLE.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    let graveyard = g.s.graveyard(me);
+    assert_eq!(graveyard.len(), cards.len() + 1);
+    assert_ne!(graveyard[..cards.len()], cards[..], "the order changed");
 }

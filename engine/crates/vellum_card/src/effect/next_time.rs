@@ -23,6 +23,11 @@ pub enum NextTime {
     ///
     /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
     SkipPhase(Players, TurnPhase),
+    /// "That player skips their next phase of this kind this turn" (see [CR 614.10a]). As
+    /// [`NextTime::SkipPhase`], but the skip ends with the turn. Moment of Silence.
+    ///
+    /// [CR 614.10a]: https://yawgatog.com/resources/magic-rules/#R61410a
+    SkipPhaseThisTurn(Players, TurnPhase),
     /// "[Player] skips their next turn" (see [CR 614.10a]). It waits however many turns it takes,
     /// and two such effects skip the next two turns. A turn already in progress cannot be skipped.
     /// Magosi, the Waterveil.

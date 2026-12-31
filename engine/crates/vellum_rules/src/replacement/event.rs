@@ -379,6 +379,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         }
         if to == Zone::Battlefield {
             entry.face = crate::objects::room::entering(s, t, slot, entry.face);
+            // A card that leaves the stack any other way, countered or exiled and returned,
+            // was not played as this permanent.
+            if reasons.ordinary == Reason::Resolve && from == Zone::Stack {
+                entry.played_by = origin::caster(s, t, slot);
+            }
         }
         let exile = reasons
             .special

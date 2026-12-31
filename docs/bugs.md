@@ -99,6 +99,18 @@ was not found and fixed in the same session. Newest first.
   (`CountersOnChosen`). Guard: the three-player scenario of Eye of Doom. No type
   stops another card from writing the same steps.
 
+- A creature spell countered and put onto the battlefield by another player
+  (`Desertion`) entered tapped under `Uphill Battle`, as if its caster had
+  played it, because any permanent entering from the stack counted as cast. Who
+  played a permanent is now recorded only where its spell resolves. Guard: a
+  scenario of Uphill Battle that counters a creature with Desertion.
+
+- Reordering a graveyard at random, as `Search for Survivors` does, recorded one
+  random outcome per card, and a resolution that can pause holds only 32, so a
+  large graveyard in such a game could not be reordered. The order is now drawn
+  without a record. Guard: a test in `vellum_rules_tests` that reorders 36 cards
+  in a resolution that can pause.
+
 - The game stopped with a panic when Traveler's Cloak left the battlefield in a
   game that keeps what departed permanents were. That record lists each kind of
   value that a permanent can choose, and the list lacked a land type. Guard:

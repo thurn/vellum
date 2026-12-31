@@ -275,6 +275,7 @@ pub(super) fn prevention_filter<T>(effect: &'static Effect, read: FilterOf<T>) -
         | Effect::Reflexive { .. }
         | Effect::GetEmblem { .. }
         | Effect::WinGame(_)
+        | Effect::DrawGame
         | Effect::TakeDesignation { .. }
         | Effect::VentureIntoUndercity { .. }
         | Effect::Venture { .. }

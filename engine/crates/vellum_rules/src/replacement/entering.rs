@@ -160,7 +160,7 @@ pub(super) fn entering<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    slot: L::Slot,
+    (slot, batch): (L::Slot, &[L::Slot]),
     mut entry: Entry<L>,
     taken: Option<copying::Taken<L>>,
 ) -> Result<Entry<L>, Full> {
@@ -496,7 +496,7 @@ pub(super) fn entering<L: Layout>(
             }
             Rewrite::Also => {
                 let kicks = crate::casting::entering_kicks(s, slot, entry.paid);
-                as_enters::also(s, t, sink, slot, controller, (ability, kicks))?;
+                as_enters::also(s, t, sink, (slot, batch), controller, (ability, kicks))?;
             }
             // `EntersUnderChosenOpponent`, `EntersAsForm` and `EntersAsFlippedForm` are applied before these ([`copying::entering_copy`]), after `EnterAsCopy`.
             // `EnterAsCopy` is applied first ([`copy_to_enter`]), a copied one of another

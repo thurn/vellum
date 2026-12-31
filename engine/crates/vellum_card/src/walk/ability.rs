@@ -226,6 +226,7 @@ impl Ability {
                     objects: filter, ..
                 }
                 | Replaced::EntersNotCastFromHand(filter)
+                | Replaced::EntersPlayed(filter)
                 | Replaced::EntersFromExile(filter),
             ) => {
                 filter.walk(visit);

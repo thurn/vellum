@@ -86,6 +86,11 @@ pub const fn win_game(player: Players) -> Effect {
     Effect::WinGame(player)
 }
 
+/// [`Effect::DrawGame`]: "The game is a draw."
+pub const fn draw_game() -> Effect {
+    Effect::DrawGame
+}
+
 /// [`Effect::LoseGame`]: "[player] loses the game".
 pub const fn lose_game(player: Players) -> Effect {
     Effect::LoseGame(player)

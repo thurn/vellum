@@ -1,4 +1,5 @@
-//! "Reorder your graveyard as you choose" ([`vellum_card::PlayersEffect::ReorderGraveyard`]).
+//! "Reorder your graveyard as you choose" ([`vellum_card::PlayersEffect::ReorderGraveyard`]) and
+//! "at random" ([`vellum_card::PlayersEffect::ReorderGraveyardAtRandom`]).
 //!
 //! Implements: none. An effect that lifts the rule on the order of a graveyard (see CR 404.2).
 
@@ -27,6 +28,30 @@ pub(super) fn instruction<L: Layout>(
             let Some(card) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
                 break;
             };
+            let lowest = game.state.arrange_lowest(card, left, player)?;
+            left.remove(lowest);
+        }
+    }
+    Ok(run.outcome())
+}
+
+/// Each of `players` has their graveyard put in a random order, drawn from the game's own
+/// generator one card at a time, the lowest first. No card changes zones, and the outcome of the
+/// instruction before is kept.
+///
+/// The draws are not recorded for a body that pauses: a graveyard holds more cards than a record
+/// holds outcomes, and a body run again draws from the generator as it stood.
+#[cold]
+#[inline(never)]
+pub(super) fn at_random<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+) -> Result<Outcome<L>, Stop> {
+    for player in run.in_turn_order(players) {
+        let mut left = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
+        while left.count() > 1 {
+            let game = run.game();
+            let card = crate::chance::draw_in_game_order(game.state, game.table, left)?;
             let lowest = game.state.arrange_lowest(card, left, player)?;
             left.remove(lowest);
         }

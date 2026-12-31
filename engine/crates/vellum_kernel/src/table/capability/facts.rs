@@ -85,6 +85,15 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             })
         );
     found |= Capabilities::when(origin, Capability::RemembersCastZone);
+    // A copy of a card that was cast remembers it, so it was played.
+    let played = matches!(
+        ability.replacement(),
+        Some(vellum_card::Replacement {
+            replaces: vellum_card::Replaced::EntersPlayed(_),
+            ..
+        })
+    );
+    found |= Capabilities::when(played, Capability::RemembersCast);
     if (ability.trigger()).is_some_and(counts_a_zone_change_once) {
         found |= Capability::BatchedZoneTriggers.bit();
         found |= Capabilities::when(

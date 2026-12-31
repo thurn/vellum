@@ -403,9 +403,8 @@ pub enum Effect {
     NoteLifeTotal(Players),
     /// Record the chosen player on the source for later linked-player abilities (CR 607.2).
     LinkPlayer(Players),
-    /// Record the value this resolution chose on the source, for the source's linked abilities
-    /// that read the chosen value (CR 607.2). Of a source that has left only a card name is kept, for
-    /// its abilities still on the stack.
+    /// Record the value this resolution chose on the source, for its linked abilities that read it
+    /// (CR 607.2). A source that has left keeps only a card name, for its abilities on the stack.
     LinkChosen,
     /// Run the inner effect with `Players::ThatPlayer` bound to the source's linked player.
     ForLinkedPlayer(&'static Effect),
@@ -540,9 +539,8 @@ pub enum Effect {
         objects: Objects,
         kind: Option<CounterKind>,
     },
-    /// "Double the number of [kind] counters [player] has" (see CR 701.10e): give each player as
-    /// many as they have. With no kind, "double the number of each kind of counter [player] has",
-    /// snapshotting each kind before adding.
+    /// "Double the number of [kind] counters [player] has" (see CR 701.10e). With no kind, "double
+    /// the number of each kind of counter [player] has", counting each kind before adding.
     DoublePlayerCounters {
         player: Players,
         kind: Option<CounterKind>,
@@ -723,6 +721,8 @@ pub enum Effect {
     Venture { player: Players },
     /// "[Player] wins the game" (see CR 104.2b).
     WinGame(Players),
+    /// "The game is a draw" (see CR 104.4c), whoever can't win or lose. Celestial Convergence.
+    DrawGame,
     /// "[Player] loses the game" (see CR 104.3e).
     LoseGame(Players),
     /// "You control [player] during [span]" (see CR 724.1).

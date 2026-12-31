@@ -62,6 +62,13 @@ pub enum Replaced {
     /// An object the filter accepts entering the battlefield from any zone, other than the
     /// permanent with the ability, that wasn't cast from its controller's hand (CR 614.12).
     EntersNotCastFromHand(&'static Filter),
+    /// "A matching permanent that was played enters": cast as a spell, or played as a land (see
+    /// [CR 614.12]). A token created by an effect, a card an effect puts onto the battlefield and
+    /// the token a copy of a spell becomes were not played. The filter reads the player who played
+    /// it as its controller. Only [`Rewrite::EntersTapped`] applies. Uphill Battle.
+    ///
+    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+    EntersPlayed(&'static Filter),
     /// An object the filter accepts entering from exile or after being cast from exile
     /// ([`Replacement::shuffled_entering_from_exile`]), read as [`Replaced::Enters`] says.
     EntersFromExile(&'static Filter),

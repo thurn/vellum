@@ -665,6 +665,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 unpaid,
             } => super::first_to_pay::instruction(self, players, cost, paid, unpaid)?,
             Effect::WinGame(players) => ending::win_instruction(self, players)?,
+            Effect::DrawGame => ending::draw_instruction(self),
             Effect::LoseGame(players) => ending::lose_instruction(self, players)?,
             Effect::TakeDesignation {
                 player,

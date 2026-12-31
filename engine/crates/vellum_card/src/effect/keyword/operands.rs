@@ -20,6 +20,7 @@ impl KeywordEffect {
                 NextTime::SkipUntapStep(player)
                 | NextTime::SkipDrawStep(player)
                 | NextTime::SkipPhase(player, _)
+| NextTime::SkipPhaseThisTurn(player, _)
                 | NextTime::SkipTurn(player)
                 | NextTime::KeepTapped(player, _)
                 | NextTime::KeepAllTapped(player, _),

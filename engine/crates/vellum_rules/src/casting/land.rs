@@ -427,6 +427,7 @@ fn played<L: Layout>(s: &State<L>, slot: L::Slot, face: FaceIx) -> Entry<L> {
     Entry {
         face,
         controller: Some(s.turn().active()),
+        played_by: Some(s.turn().active()),
         tapped: enters_tapped_as_played(s, slot),
         ..Entry::default()
     }

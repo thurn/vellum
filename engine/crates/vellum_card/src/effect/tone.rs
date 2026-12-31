@@ -590,7 +590,8 @@ impl Effect {
             | Effect::SwapTapped(_)
             | Effect::ReverseTurnOrder
             | Effect::AdditionalPhases { .. }
-            | Effect::PhasesAfterSecondMain(_) => ToneAcc::None,
+            | Effect::PhasesAfterSecondMain(_)
+            | Effect::DrawGame => ToneAcc::None,
         }
     }
 }

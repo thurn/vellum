@@ -6,6 +6,7 @@
 use vellum_card::{AbilityKind, Condition, Node};
 
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Memo, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -25,6 +26,20 @@ pub(super) fn cast_from<L: Layout>(
     } else {
         None
     }
+}
+
+/// The player who played the permanent that the resolving spell in `slot` becomes (see
+/// [CR 608.3a](https://yawgatog.com/resources/magic-rules/#R6083a)): whoever cast it, in a game
+/// whose permanents remember it. None for a copy of a spell, which was not cast.
+#[inline]
+pub(super) fn caster<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<Seat> {
+    who_cast(s, t, slot).map(|memo| {
+        if let Memo::SpellTakenFrom(player) = memo {
+            player
+        } else {
+            s.controller(slot)
+        }
+    })
 }
 
 /// What the permanent that the spell in `slot` becomes remembers of who cast it, in a game whose

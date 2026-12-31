@@ -23,10 +23,12 @@ pub(super) fn other_event(replaces: Replaced) -> Option<Replaced> {
             objects,
             not_cast: !not_cast,
         }),
-        Replaced::EntersNotCastFromHand(objects) => Some(Replaced::Enters {
-            objects,
-            not_cast: false,
-        }),
+        Replaced::EntersNotCastFromHand(objects) | Replaced::EntersPlayed(objects) => {
+            Some(Replaced::Enters {
+                objects,
+                not_cast: false,
+            })
+        }
         // Cycling a card is replaced too.
         Replaced::PutIntoNotCycled(objects, zone) => Some(Replaced::PutInto(objects, zone)),
         _ => None,

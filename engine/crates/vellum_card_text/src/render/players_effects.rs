@@ -36,6 +36,11 @@ impl Ctx {
                     format!("{} graveyard {as_chosen}", c.possessive(players))
                 })]
             }
+            PlayersEffect::ReorderGraveyardAtRandom(players) => {
+                vec![self.clause(players, ("reorder", "reorders"), |c| {
+                    format!("{} graveyard at random", c.possessive(players))
+                })]
+            }
             PlayersEffect::PayLifeInTurns(players) => {
                 let who = self.player(players);
                 vec![

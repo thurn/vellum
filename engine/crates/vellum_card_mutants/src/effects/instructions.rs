@@ -46,7 +46,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
     super::operands::instruction_players(*effect, &mut add);
     match *effect {
         Effect::Keyword(effect) => keyword::keyword(effect, &mut add),
-        Effect::Subgame | Effect::ReverseTurnOrder => {
+        Effect::Subgame | Effect::DrawGame | Effect::ReverseTurnOrder => {
             add(Kind::SequenceStep, "skip".to_owned(), Effect::NOTHING);
         }
         Effect::Sequence(effects) => {

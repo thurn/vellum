@@ -251,6 +251,7 @@ pub(super) fn with_objects(
             | Replaced::OtherDies(_)
             | Replaced::Enters { .. }
             | Replaced::EntersNotCastFromHand(_)
+            | Replaced::EntersPlayed(_)
             | Replaced::EntersFromExile(_)
             | Replaced::Discarded
             | Replaced::DiscardedByOpponent

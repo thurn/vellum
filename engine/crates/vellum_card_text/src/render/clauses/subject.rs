@@ -124,6 +124,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Proliferate
         | Effect::ItBecomes(_)
         | Effect::Subgame
+        | Effect::DrawGame
         | Effect::CumulativeUpkeep
         | Effect::LoseLifeUnlessEach { .. }
         | Effect::EachMayPay { .. }

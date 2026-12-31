@@ -80,12 +80,47 @@ static WITNESS: CardDef = card(
         ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &SPINNER, &MORE, &WITNESS]);
+/// "That player skips their next combat phase this turn", of the player whose upkeep it is.
+static SKIP_THEIRS: KeywordEffect = KeywordEffect::NextTime(NextTime::SkipPhaseThisTurn(
+    Players::ThatPlayer,
+    TurnPhase::Combat,
+));
+/// "Each opponent skips their next combat phase this turn."
+static SKIP_OPPONENTS: KeywordEffect = KeywordEffect::NextTime(NextTime::SkipPhaseThisTurn(
+    Players::EachOpponent,
+    TurnPhase::Combat,
+));
+/// Silences the player whose turn it is, from the other side of the table.
+static SILENCE: CardDef = card(
+    "Test Silence",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachOpponent))
+                .effect(&Effect::Keyword(&SKIP_THEIRS)),
+        ])],
+);
+/// Silences a player in its controller's turn, so never that player's own turn.
+static EARLY: CardDef = card(
+    "Test Early Silence",
+    &[Face::EMPTY
+        .cost(ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+                .effect(&Effect::Keyword(&SKIP_OPPONENTS)),
+        ])],
+);
+
+static CARDS: CardTable = CardTable::new(&[&LAND, &SPINNER, &MORE, &WITNESS, &SILENCE, &EARLY]);
 const DECK: &[(u8, &str)] = &[
     (20, LAND.name),
     (3, SPINNER.name),
     (2, MORE.name),
     (2, WITNESS.name),
+    (2, SILENCE.name),
+    (1, EARLY.name),
 ];
 
 /// Plays the turn of the opponent of so many Spinners, who makes `choice` for each of them. The
@@ -139,4 +174,40 @@ fn the_chosen_step_or_every_phase_of_the_chosen_kind_is_skipped() {
             "no combat, the added one neither"
         );
     }
+}
+
+/// Plays the turn that follows the end step of the opponent of `silences`, and returns the life
+/// that player's Witness gained them.
+fn silenced_turn(silences: &[&str]) -> i64 {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.give(g.me, MORE.name, Zone::Battlefield);
+    g.give(g.me, WITNESS.name, Zone::Battlefield);
+    for name in silences {
+        g.give(g.them, name, Zone::Battlefield);
+    }
+    // Their turn, so that an upkeep of theirs comes before the turn counted.
+    g.at(g.them, TurnStep::End);
+    let before = i64::from(g.s.player(g.me).life());
+    let turn = g.s.turn().number() + 1;
+    loop {
+        g.decide();
+        if g.s.turn().number() > turn {
+            return i64::from(g.s.player(g.me).life()) - before;
+        }
+        g.choose(Choice(0));
+    }
+}
+
+#[test]
+fn a_skip_of_this_turn_takes_only_the_next_phase_of_its_kind() {
+    // The first combat is skipped. The main phase that follows it adds a combat, which is played
+    // and adds a main phase.
+    assert_eq!(silenced_turn(&[SILENCE.name]), 100 + 3 * 10 + 1);
+    // Two of them skip two combats, the added one too.
+    assert_eq!(silenced_turn(&[SILENCE.name, SILENCE.name]), 2 * 10 + 1);
+}
+
+#[test]
+fn a_skip_of_this_turn_ends_with_the_turn_it_began_in() {
+    assert_eq!(silenced_turn(&[EARLY.name]), 2 * 100 + 3 * 10 + 1);
 }

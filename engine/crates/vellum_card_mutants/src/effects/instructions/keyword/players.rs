@@ -11,6 +11,9 @@ pub(super) fn neighbours(effect: PlayersEffect, add: &mut impl FnMut(Kind, Strin
     let changed = |effect| Effect::Keyword(leak(KeywordEffect::Players(effect)));
     let of = |players: Players| match effect {
         PlayersEffect::ReorderGraveyard(_) => PlayersEffect::ReorderGraveyard(players),
+        PlayersEffect::ReorderGraveyardAtRandom(_) => {
+            PlayersEffect::ReorderGraveyardAtRandom(players)
+        }
         PlayersEffect::PayLifeInTurns(_) => PlayersEffect::PayLifeInTurns(players),
         PlayersEffect::KeepInHandShuffleRest { most, .. } => {
             PlayersEffect::KeepInHandShuffleRest { players, most }

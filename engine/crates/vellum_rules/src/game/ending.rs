@@ -1,7 +1,7 @@
 //! Ending the game (see [CR 104](https://yawgatog.com/resources/magic-rules/#R104)) as an
 //! effect says.
 //!
-//! Implements: CR 104.2b, CR 104.3e
+//! Implements: CR 104.2b, CR 104.3e, CR 104.4c
 
 use crate::continuous::{layers, rule_change::player_rule_any};
 use crate::fixed::Full;
@@ -123,6 +123,21 @@ pub(crate) fn lose_instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     lose_for(game, losers, by(resolution))?;
     Ok(ended(run))
+}
+
+/// [`Effect::DrawGame`](vellum_card::Effect::DrawGame), "The game is a draw"
+/// ([CR 104.4c](https://yawgatog.com/resources/magic-rules/#R1044c)): "An effect may state
+/// that the game is a draw." Nobody wins or loses, so what says a player can't does not stop
+/// it. Nothing in a game that has ended.
+#[cold]
+#[inline(never)]
+pub(crate) fn draw_instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Outcome<L> {
+    let (game, _) = run.resolving();
+    if game.state.outcome().is_none() {
+        sba::reveal_face_down(game.state, game.sink);
+        game.state.end_game(crate::decision::Outcome::Draw);
+    }
+    ended(run)
 }
 
 /// The outcome of an instruction that may have ended the game.

@@ -195,7 +195,7 @@ pub(crate) fn moving<L: Layout>(
         *proposal = moving_with_replacements(s, t, sink, *proposal, (statics, batch))?;
     } else if proposal.to == Zone::Battlefield {
         let copied = entering_as(s, t, sink, proposal, batch)?;
-        proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
+        proposal.entry = entering(s, t, sink, (proposal.slot, batch), proposal.entry, copied)?;
     }
     Ok(())
 }
@@ -462,7 +462,7 @@ fn moving_with_replacements<L: Layout>(
         }
     }
     if proposal.to == Zone::Battlefield {
-        proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
+        proposal.entry = entering(s, t, sink, (proposal.slot, batch), proposal.entry, copied)?;
     }
     Ok(proposal)
 }

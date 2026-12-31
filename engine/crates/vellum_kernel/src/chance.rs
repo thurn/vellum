@@ -729,6 +729,21 @@ pub fn track_discard_candidates<L: Layout>(
     }
 }
 
+/// One object drawn uniformly at random from `candidates` (which must be non-empty), by the
+/// game's randomness, and kept in no record: for an order of many cards, which would fill the
+/// record of a body that pauses. Run again, the body draws from the generator as it stood.
+pub fn draw_in_game_order<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    candidates: Bitboard<L::Slot>,
+) -> Result<L::Slot, Full> {
+    debug_assert!(!candidates.is_empty());
+    let drawn = s.rng.other.below(u64::from(candidates.count()));
+    let drawn = usize::try_from(drawn).expect("a draw below the number of cards");
+    // In the order of the game, never of the slots, which the deal fills at random.
+    Ok(s.in_game_order(t, candidates)?.as_slice()[drawn])
+}
+
 /// Picks one object uniformly at random from `candidates` (which must be non-empty): one draw
 /// from the game's randomness, or while replaying, a candidate matching the recorded owner
 /// and card: the one drawn, if it does. Each token of a stack is an object of its own, so a

@@ -14,6 +14,12 @@ pub enum PlayersEffect {
     ///
     /// [CR 404.2]: https://yawgatog.com/resources/magic-rules/#R4042
     ReorderGraveyard(Players),
+    /// "That player reorders their graveyard at random." The order is drawn from the game's own
+    /// generator (see [CR 404.2]), so nobody is asked. No card changes zones. Search for
+    /// Survivors.
+    ///
+    /// [CR 404.2]: https://yawgatog.com/resources/magic-rules/#R4042
+    ReorderGraveyardAtRandom(Players),
     /// "Starting with you, each player may pay any amount of life. Repeat this process until no
     /// one pays life." What each player paid in all is [`crate::Amount::LifePaidThisWayBy`].
     /// Plague of Vermin.
@@ -56,6 +62,7 @@ impl PlayersEffect {
     pub const fn players(&self) -> &Players {
         match self {
             PlayersEffect::ReorderGraveyard(players)
+            | PlayersEffect::ReorderGraveyardAtRandom(players)
             | PlayersEffect::PayLifeInTurns(players)
             | PlayersEffect::KeepInHandShuffleRest { players, .. }
             | PlayersEffect::LoseUnspentMana(players)
@@ -73,7 +80,9 @@ impl PlayersEffect {
             | PlayersEffect::KeepInHandShuffleRest { .. }
             | PlayersEffect::ExileOpponentTopFaceDown(_)
             | PlayersEffect::ActivateManaAbilityOfEach { .. } => true,
-            PlayersEffect::LoseUnspentMana(_) | PlayersEffect::TakeUnspentMana(_) => false,
+            PlayersEffect::ReorderGraveyardAtRandom(_)
+            | PlayersEffect::LoseUnspentMana(_)
+            | PlayersEffect::TakeUnspentMana(_) => false,
         }
     }
 

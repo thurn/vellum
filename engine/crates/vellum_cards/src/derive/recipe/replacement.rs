@@ -91,7 +91,7 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         Replaced::ThisDies | Replaced::ThisLeaves => vec![Recipe::Destroy(P1), Recipe::RemoveSource],
         Replaced::ThisPutInto(_) => vec![Recipe::RemoveSource],
         Replaced::Enters { not_cast: true, .. }
-        | Replaced::EntersNotCastFromHand(_)
+        | Replaced::EntersNotCastFromHand(_) | Replaced::EntersPlayed(_)
         | Replaced::EntersFromExile(_) => {
             vec![Recipe::ReturnCreature]
         }

@@ -27,14 +27,15 @@ impl Ctx {
                 })]
             }
             NextTime::SkipPhase(player, phase) => {
-                let phase = match phase {
-                    vellum_card::TurnPhase::Beginning => "beginning phase",
-                    vellum_card::TurnPhase::Main => "main phase",
-                    vellum_card::TurnPhase::Combat => "combat phase",
-                    vellum_card::TurnPhase::Ending => "ending phase",
-                };
+                let phase = phase_name(phase);
                 vec![self.clause(player, ("skip", "skips"), |c| {
                     format!("{} next {phase}", c.possessive(player))
+                })]
+            }
+            NextTime::SkipPhaseThisTurn(player, phase) => {
+                let phase = phase_name(phase);
+                vec![self.clause(player, ("skip", "skips"), |c| {
+                    format!("{} next {phase} this turn", c.possessive(player))
                 })]
             }
             NextTime::SkipTurn(player) => {
@@ -94,5 +95,15 @@ impl Ctx {
                 )]
             }
         }
+    }
+}
+
+/// The words for a phase that a player skips.
+fn phase_name(phase: vellum_card::TurnPhase) -> &'static str {
+    match phase {
+        vellum_card::TurnPhase::Beginning => "beginning phase",
+        vellum_card::TurnPhase::Main => "main phase",
+        vellum_card::TurnPhase::Combat => "combat phase",
+        vellum_card::TurnPhase::Ending => "ending phase",
     }
 }

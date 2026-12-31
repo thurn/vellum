@@ -24,10 +24,22 @@ pub(super) fn instruction<L: Layout>(
     next: NextTime,
 ) -> Result<Outcome<L>, Full> {
     match next {
-        NextTime::SkipUntapStep(players) => skip(run, players, Skip::Step(TurnStep::Untap)),
-        NextTime::SkipDrawStep(players) => skip(run, players, Skip::Step(TurnStep::Draw)),
-        NextTime::SkipPhase(players, phase) => skip(run, players, Skip::Phase(phase)),
-        NextTime::SkipTurn(players) => skip(run, players, Skip::Turn),
+        NextTime::SkipUntapStep(players) => {
+            let step = Skip::Step(TurnStep::Untap);
+            skip(run, players, step, Duration::Indefinite)
+        }
+        NextTime::SkipDrawStep(players) => {
+            let step = Skip::Step(TurnStep::Draw);
+            skip(run, players, step, Duration::Indefinite)
+        }
+        NextTime::SkipPhase(players, phase) => {
+            skip(run, players, Skip::Phase(phase), Duration::Indefinite)
+        }
+        // See CR 614.10a: with no such phase left in the turn, the skip ends unused.
+        NextTime::SkipPhaseThisTurn(players, phase) => {
+            skip(run, players, Skip::Phase(phase), Duration::EndOfTurn)
+        }
+        NextTime::SkipTurn(players) => skip(run, players, Skip::Turn, Duration::Indefinite),
         NextTime::KeepTapped(players, types) | NextTime::KeepAllTapped(players, types) => {
             let named = run.scene().players(players);
             let (game, resolution) = run.resolving();
@@ -103,13 +115,14 @@ fn skip<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     next: Skip,
+    duration: Duration,
 ) -> Result<Outcome<L>, Full> {
     let named = run.scene().players(players);
     let (game, resolution) = run.resolving();
     let mut count = 0;
     for player in game.state.players_in_turn_order(named) {
         let skip = Continuous::SkipNext(player, next);
-        start(game, resolution, skip, Duration::Indefinite)?;
+        start(game, resolution, skip, duration)?;
         count += 1;
     }
     Outcome::of(Bitboard::EMPTY, count)

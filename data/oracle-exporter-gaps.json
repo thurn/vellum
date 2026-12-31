@@ -535,6 +535,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Heightened Awareness",
+    "scenario": "generated 2: wait for a step twice on the battlefield",
+    "gap": "Heightened Awareness starts on the battlefield, where XMage still carries out its as-enters discard, so XMage's controller starts with fewer cards in hand than Vellum's."
+  },
+  {
+    "oracle": "xmage",
     "card": "Highcliff Felidar",
     "scenario": "generated 2: cast from hand with regeneration shields",
     "gap": "XMage pays for the spells with other lands than Vellum does, so Dryad Arbor, a land creature, is left untapped there."

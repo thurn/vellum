@@ -13,6 +13,11 @@ pub const fn reorder_graveyard(player: Players) -> KeywordEffect {
     KeywordEffect::Players(PlayersEffect::ReorderGraveyard(player))
 }
 
+/// [`PlayersEffect::ReorderGraveyardAtRandom`]: "Reorder your graveyard at random."
+pub const fn reorder_graveyard_at_random(player: Players) -> KeywordEffect {
+    KeywordEffect::Players(PlayersEffect::ReorderGraveyardAtRandom(player))
+}
+
 /// [`PlayersEffect::PayLifeInTurns`]: "Starting with you, each player may pay any amount of life.
 /// Repeat this process until no one pays life." A later instruction reads what a player paid as
 /// [`crate::Amount::LifePaidThisWayBy`].

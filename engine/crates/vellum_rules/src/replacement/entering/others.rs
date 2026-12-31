@@ -100,6 +100,8 @@ enum Given {
     Tapped {
         attacking: bool,
     },
+    /// Tapped, if a player the filter names played it ([`Replaced::EntersPlayed`]).
+    TappedIfPlayed,
 }
 
 /// `entry` with the tapped status and counters that permanents on the battlefield give
@@ -131,6 +133,7 @@ fn others_entering<L: Layout>(
     // One that says its card is in a graveyard does nothing here (see CR 113.6b).
     let permanent_has =
         |a: &Ability| a.kind() == AbilityKind::Replacement && a.zones().contains(Zone::Battlefield);
+    let played_by = entry.played_by;
     let cast_from_hand = t.can(crate::table::Capability::RemembersCastZone)
         && s.object(slot).zone() == Zone::Stack
         && s.cast_from_own(slot) == Some(Zone::Hand);
@@ -214,6 +217,10 @@ fn others_entering<L: Layout>(
                 attacking: rewrite == Rewrite::EntersTappedAndAttacking,
             },
         )),
+        Replacement {
+            replaces: Replaced::EntersPlayed(objects),
+            rewrite: Rewrite::EntersTapped,
+        } if permanent_has(a) && played_by.is_some() => Some((objects, Given::TappedIfPlayed)),
         _ => None,
     };
     let as_it_enters = Entry {
@@ -228,14 +235,25 @@ fn others_entering<L: Layout>(
         }
         let (you, words) = (s.controller(p), s.words_of(p));
         let x = names_as_x(s, t, p, objects);
-        let passes = layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
+        // "Played by your opponents" reads the player who played it as its controller.
+        let read = if let Given::TappedIfPlayed = given {
+            Entry {
+                controller: played_by,
+                ..as_it_enters
+            }
+        } else {
+            as_it_enters
+        };
+        let passes = layers::entered(s, t, slot, read, copied, |as_it_would_exist| {
             objects.matches_x(as_it_would_exist, t, slot, you, &words, x)
         })?;
         if !passes {
             continue;
         }
         crate::coverage::hit(a);
-        if let Given::Counters(kind, amount) = given {
+        if let Given::TappedIfPlayed = given {
+            entry.tapped = true;
+        } else if let Given::Counters(kind, amount) = given {
             let n = if let Amount::Fixed(n) = *amount {
                 L::Count::from(n)
             } else if let Some((_, mark)) = ManaMark::asked(Node::Amount(amount)) {

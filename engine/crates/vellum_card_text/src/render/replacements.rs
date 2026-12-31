@@ -47,6 +47,15 @@ impl Ctx {
                 Replaced::Enters { objects, .. },
                 Rewrite::EntersTapped | Rewrite::EnterAsCopyOf(_),
             ) => vec![self.all_enter(*objects, rewrite)],
+            (Replaced::EntersPlayed(objects), Rewrite::EntersTapped) => {
+                // The filter's controller is the player who played it.
+                let entering = self.all_enter(*objects, rewrite);
+                vec![
+                    entering
+                        .replace("your opponents control", "played by your opponents")
+                        .replace("you control", "played by you"),
+                ]
+            }
             (Replaced::Enters { objects, .. }, Rewrite::EntersTappedAndAttacking) => {
                 vec![self.enters_attacking(*objects)]
             }
@@ -646,6 +655,7 @@ impl Ctx {
                 | Replaced::Dies(_)
                 | Replaced::OtherDies(_)
                 | Replaced::Enters { .. }
+                | Replaced::EntersPlayed(_)
                 | Replaced::EntersNotCastFromHand(_)
                 | Replaced::EntersFromExile(_)
                 | Replaced::Discarded

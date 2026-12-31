@@ -462,6 +462,7 @@ impl Scope<'_> {
             | Effect::GainGraveyardCast { .. }
             | Effect::UntapUpTo { .. }
             | Effect::WinGame(_)
+            | Effect::DrawGame
             | Effect::TakeDesignation { .. }
             | Effect::VentureIntoUndercity { .. }
             | Effect::Venture { .. }

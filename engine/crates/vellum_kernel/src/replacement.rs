@@ -135,6 +135,25 @@ fn kinds(
                         ..
                     })
                 ) => {}
+            // "As this enters, discard your hand" and "sacrifice all lands you control". The card
+            // checks hold the first to the whole hand.
+            (Replaced::ThisEnters, Rewrite::Also)
+                if matches!(
+                    ability.body(),
+                    Behavior::Data(
+                        Effect::Discard {
+                            player: Players::You,
+                            count: vellum_card::Amount::Count(Objects::InZoneOf {
+                                zone: Zone::Hand,
+                                players: Players::You,
+                                filter: vellum_card::Filter::Any,
+                            }),
+                        } | Effect::Sacrifice(Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        })
+                    )
+                ) => {}
             // "As this creature enters, turn all other nontoken creatures face down", on
             // permanents already there.
             (Replaced::ThisEnters, Rewrite::Also)
@@ -441,7 +460,7 @@ fn kinds(
                 Replaced::Enters {
                     not_cast: false, ..
                 }
-                | Replaced::EntersNotCastFromHand(_),
+                | Replaced::EntersNotCastFromHand(_) | Replaced::EntersPlayed(_),
                 Rewrite::EntersWithCounters(
                     _,
                     &vellum_card::Amount::Fixed(1..)

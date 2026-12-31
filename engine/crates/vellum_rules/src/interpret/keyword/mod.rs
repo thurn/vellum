@@ -238,6 +238,9 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::NextTime(next) => Ok(next_time::instruction(run, next)?),
         KeywordEffect::Ante(ante) => Ok(ante::instruction(run, ante)?),
+        KeywordEffect::Players(PlayersEffect::ReorderGraveyardAtRandom(players)) => {
+            reorder_graveyard::at_random(run, players)
+        }
         KeywordEffect::Players(PlayersEffect::ReorderGraveyard(players)) => {
             reorder_graveyard::instruction(run, players)
         }

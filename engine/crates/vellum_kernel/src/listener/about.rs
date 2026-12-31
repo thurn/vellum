@@ -251,6 +251,12 @@ pub(super) fn watched(
         },
         ClassifiedTrigger::Chapter { .. } if zones == ZoneSet::BATTLEFIELD => (About::This, false),
         ClassifiedTrigger::Chapter { .. } => return Err(Unmatched::Zone),
+        // "Causes you to discard a card": any card the filter accepts, heard by a permanent.
+        ClassifiedTrigger::DiscardedByOpponent
+            if !trigger.delayed && !matches!(trigger.subject, Subject::This) =>
+        {
+            (About::Filtered, true)
+        }
         // The card with the ability, where its discard put it, and the player who discarded it.
         ClassifiedTrigger::DiscardedByOpponent
         | ClassifiedTrigger::Attack(

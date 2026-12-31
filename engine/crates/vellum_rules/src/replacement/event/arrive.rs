@@ -23,6 +23,11 @@ pub struct Entry<L: Layout = Small> {
     pub attacking: Option<AttackTarget<L>>,
     /// Under this player's control rather than its owner's.
     pub controller: Option<Seat>,
+    /// The player who played it (see [CR 305.1]), as a land or as the spell that resolves into
+    /// it, for "creatures played by your opponents".
+    ///
+    /// [CR 305.1]: https://yawgatog.com/resources/magic-rules/#R3051
+    pub played_by: Option<Seat>,
     /// The face up.
     pub face: FaceIx,
     /// Counters it enters with ("enters with N time counters").

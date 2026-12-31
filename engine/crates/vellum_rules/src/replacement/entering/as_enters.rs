@@ -1,5 +1,5 @@
 //! The instructions carried out as a permanent enters ([`vellum_card::Rewrite::Also`]): turning
-//! other permanents face down, milling, and giving an emblem.
+//! other permanents face down, milling, discarding a hand, sacrificing and giving an emblem.
 //!
 //! Implements: none. Carries out what its parent module finds.
 //!
@@ -10,15 +10,18 @@
 
 use vellum_card::{Amount, Behavior, Effect, PaidAmount, ReplacementRoll};
 
+use crate::actions::discard::caused_by;
+use crate::actions::sacrifice::sacrifice_all;
 use crate::card::Ability;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::objects::turn_down;
-use crate::replacement::event::Sink;
-use crate::state::State;
+use crate::replacement::event::{EventKind, Reason, Sink};
+use crate::state::{State, Zone, ZoneKey};
 use crate::table::GameTable;
+use crate::zones::move_all_by;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// The value of `amount`, a number, a multiple of it or a fixed number less it, where `counted` is that number for the
@@ -70,7 +73,7 @@ pub(super) fn also<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    slot: L::Slot,
+    (slot, batch): (L::Slot, &[L::Slot]),
     controller: Seat,
     (ability, kicks): (&Ability, L::Count),
 ) -> Result<(), Full> {
@@ -93,12 +96,52 @@ pub(super) fn also<L: Layout>(
             super::others::count::<L>(n)?
         };
         crate::actions::mill::mill(&mut Game::new(s, t, sink), controller, n)?;
+    } else if let Effect::Discard { .. } = *effect {
+        crate::coverage::hit(effect);
+        discard_hand(s, t, sink, (slot, batch), controller)?;
+    } else if let Effect::Sacrifice(objects) = *effect {
+        crate::coverage::hit(effect);
+        // What is entering is not on the battlefield yet, so it stays.
+        let named = crate::interpret::objects_for(s, t, slot, controller, objects);
+        let permanents = s.permanents_in(named);
+        let game = &mut Game::new(s, t, sink);
+        caused_by(game, controller, |game| sacrifice_all(game, permanents))?;
     } else if let Effect::GetEmblem { emblem, .. } = *effect {
         crate::coverage::hit(effect);
         let card = t.index_of(emblem);
         let card = card.expect("an emblem missing from its card's tokens");
         // The emblem may speak of the permanent, which is a new object once it has entered.
         sink.emblems.push((slot, controller, card));
+    }
+    Ok(())
+}
+
+/// "As this enters, discard your hand": `player` discards every card in it at once, but for the
+/// permanent entering in `slot` and whatever enters with it (`batch`), which are on their way to
+/// the battlefield. An empty hand discards nothing. See [CR 701.9a].
+///
+/// [CR 701.9a]: https://yawgatog.com/resources/magic-rules/#R7019a
+fn discard_hand<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    (slot, batch): (L::Slot, &[L::Slot]),
+    player: Seat,
+) -> Result<(), Full> {
+    let mut cards = s.zone(ZoneKey::Of(player, Zone::Hand));
+    cards.remove(slot);
+    for &other in batch {
+        cards.remove(other);
+    }
+    if cards.is_empty() {
+        return Ok(());
+    }
+    let game = &mut Game::new(s, t, sink);
+    caused_by(game, player, |game| {
+        move_all_by(game, player, cards, Zone::Graveyard, Reason::Discard)
+    })?;
+    if t.listens_anywhere().hears(EventKind::DiscardBatch) {
+        crate::stack::trigger::discard_batch(s, t, player, Some(player), cards)?;
     }
     Ok(())
 }

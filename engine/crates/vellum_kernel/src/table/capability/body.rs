@@ -429,6 +429,7 @@ fn changes_turn_structure(instruction: &Effect) -> bool {
                 vellum_card::effect::NextTime::SkipUntapStep(_)
                     | vellum_card::effect::NextTime::SkipDrawStep(_)
                     | vellum_card::effect::NextTime::SkipPhase(..)
+| vellum_card::effect::NextTime::SkipPhaseThisTurn(..)
                     | vellum_card::effect::NextTime::SkipTurn(_)
             ))
         )
