@@ -260,7 +260,8 @@ pub fn usage(conn: &Connection, after: &str, limit: i64) -> Result<Vec<CloudRequ
     let mut statement = conn.prepare(
         "SELECT session, request, ticket, model, at, input_tokens, output_tokens,
                 cache_creation_input_tokens, cache_read_input_tokens, stored_at, provider
-           FROM cloud_usage LEFT JOIN transcript_sessions USING (session)
+           FROM cloud_usage
+           LEFT JOIN (SELECT session, provider FROM transcript_sessions) USING (session)
           WHERE stored_at >= coalesce(strftime('%Y-%m-%dT%H:%M:%fZ', ?1, '-10 minutes'), '')
             AND stored_at <= coalesce(
                 (SELECT stored_at FROM cloud_usage WHERE stored_at > ?1
