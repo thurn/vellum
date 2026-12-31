@@ -598,6 +598,44 @@ fn pay_parts<L: Layout>(
     Ok(())
 }
 
+/// [`keep_waiting_sources`] for the outlet in `slot` whose cost takes `taken`. Returns the
+/// permanents it asked about, whose rows go if the cost left them in place.
+fn keep_taken_sources<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    printed: &Ability,
+    slot: L::Slot,
+    taken: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let mut moving = taken;
+    if printed.cost().does(CostAction::Sacrifice) {
+        moving.insert(slot);
+    }
+    keep_waiting_sources(s, t, moving)?;
+    Ok(moving)
+}
+
+/// Keeps what each permanent in `moving` is, where it is the source of an ability on the stack
+/// and a mana ability's cost is about to move it: the ability goes on without it (see [CR
+/// 113.7a]), and reads what it was (see [CR 608.2h]): "the effect uses the object's last known
+/// information."
+///
+/// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+pub(super) fn keep_waiting_sources<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    moving: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let mut permanents = s.permanents_in(moving);
+    while let Some(permanent) = s.next_permanent(&mut permanents) {
+        if (s.stack().iter()).any(|entry| entry.source() == Some(permanent.into())) {
+            s.record_last_known(t, permanent)?;
+        }
+    }
+    Ok(())
+}
+
 #[allow(clippy::too_many_arguments)]
 fn activate_outlet_whole<L: Layout>(
     s: &mut State<L>,
@@ -652,7 +690,10 @@ fn activate_outlet_whole<L: Layout>(
         event::tap_together(s, t, sink, permanent)?;
     }
     super::production::pay_life_added(s, t, sink, controller, permanent)?;
+    let moving = keep_taken_sources(s, t, printed, slot, taken)?;
     pay_parts(s, t, sink, slot, printed, controller, taken, way)?;
+    // So do the rows of the permanents that were only tapped.
+    s.forget_current_sources(moving);
     // The row kept above goes if the source stayed, only tapped or with another permanent
     // sacrificed.
     if s.permanent(source).is_some() {

@@ -32,5 +32,28 @@ pub static CARD: CardDef = Printed::SlobadIronGoblin
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Slobad hasted by Skateboard sacrifices it to pay its own equip")
+                .interaction(&[Card::Skateboard])
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Skateboard,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::SlobadIronGoblin])
+                .actions(&[
+                    ME.casts(Card::SlobadIronGoblin),
+                    Resolve,
+                    ME.activates(Card::Skateboard, 2),
+                    Resolve,
+                    ME.activates(Card::Skateboard, 2),
+                    Resolve,
+                ]),
+        ];
 }

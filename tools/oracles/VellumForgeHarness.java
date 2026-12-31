@@ -5636,6 +5636,12 @@ public final class VellumForgeHarness {
                     for (Map.Entry<SpellAbility, String> option : options) {
                         SpellAbility ability = option.getKey();
                         forge.game.spellability.AbilityManaPart part = ability.getManaPart();
+                        // "Equal to the sacrificed artifact's mana value" is nothing until the
+                        // cost is paid, so no amount can be compared.
+                        if (ability.getSVar(ability.getParamOrDefault("Amount", "1")).startsWith("Sacrificed$")
+                                && Run.remembers(part) == restricted && option.getValue().equals(color)) {
+                            return Map.entry(ability, color);
+                        }
                         boolean sacrifice = ability.getPayCosts().getCostParts().stream()
                                 .anyMatch(cost -> cost instanceof CostSacrifice && cost.payCostFromSource());
                         if (sacrifice != sacrificing) {
