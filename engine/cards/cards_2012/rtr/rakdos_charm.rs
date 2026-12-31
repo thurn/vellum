@@ -55,8 +55,6 @@ pub mod scenarios {
     .actions(&[
         Action::cast(P0, Card::RakdosCharm),
         Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 2 }),
-        Action::pass(P0),
-        Action::pass(P1),
         Action::assert(Assertion::Life {
             player: P0,
             life: 18,
