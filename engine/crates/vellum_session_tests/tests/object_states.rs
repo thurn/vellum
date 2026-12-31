@@ -207,6 +207,34 @@ fn both_seats_see_the_abilities_a_creature_gained_and_lost() {
     }
 }
 
+/// A creature that prints phasing still wears its mark, so that either player can tell on any
+/// turn that it will be gone after its controller's next untap step.
+#[test]
+fn both_seats_see_that_a_creature_has_printed_phasing() {
+    use vellum_session::protocol::{AbilityChange, MarkedAbility};
+
+    const PRINTED: Scenario =
+        Scenario::new("printed phasing").battlefield(P0, &[names::BREEZEKEEPER]);
+    let (table, mut state) = vellum_scenario::position(&vellum_cards::CARDS, &PRINTED).unwrap();
+    vellum_engine::rederive(&mut state, &table).unwrap();
+    for viewer in [P0, P1] {
+        let view = vellum_session::protocol::player_view(
+            &table,
+            vellum_engine::Observation::new(&state, viewer),
+            vellum_session::protocol::Moment::Playing,
+            vellum_session::StopsSetting::SMART,
+            &[],
+        );
+        assert_eq!(
+            named(&view, names::BREEZEKEEPER)[0].ability_changes,
+            [AbilityChange {
+                ability: MarkedAbility::Phasing,
+                lost: false,
+            }]
+        );
+    }
+}
+
 #[test]
 fn both_seats_see_the_controllers_delirium_progress() {
     const CARD: &str = names::DRAGONS_RAGE_CHANNELER;

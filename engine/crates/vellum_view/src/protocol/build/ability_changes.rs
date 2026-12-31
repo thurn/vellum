@@ -9,7 +9,7 @@ use vellum_engine::{GameTable, Layout, Observation, Zone};
 use crate::protocol::{AbilityChange, MarkedAbility};
 
 /// The keywords each mark stands for.
-const MARKS: [(MarkedAbility, Keywords); 17] = [
+const MARKS: [(MarkedAbility, Keywords); 18] = [
     (MarkedAbility::Flying, Keywords::FLYING),
     (MarkedAbility::Reach, Keywords::REACH),
     (MarkedAbility::FirstStrike, Keywords::FIRST_STRIKE),
@@ -43,6 +43,7 @@ const MARKS: [(MarkedAbility, Keywords); 17] = [
     (MarkedAbility::Shroud, Keywords::SHROUD),
     (MarkedAbility::Indestructible, Keywords::INDESTRUCTIBLE),
     (MarkedAbility::Defender, Keywords::DEFENDER),
+    (MarkedAbility::Phasing, Keywords::PHASING),
     (
         MarkedAbility::CantBlock,
         Keywords::CANT_BLOCK.union(Keywords::DECAYED),
@@ -64,7 +65,6 @@ const MARKS: [(MarkedAbility, Keywords); 17] = [
         MarkedAbility::Other,
         Keywords::BANDING
             .union(Keywords::FLANKING)
-            .union(Keywords::PHASING)
             .union(Keywords::INFECT)
             .union(Keywords::WITHER)
             .union(Keywords::UNTARGETABLE_BY_NONGREEN),
@@ -129,6 +129,11 @@ pub(super) fn of<L: Layout>(
     // [CR 702.147a]: https://yawgatog.com/resources/magic-rules/#R702147a
     if restricted.block || has.intersects(Keywords::DECAYED) {
         gain(MarkedAbility::CantBlock);
+    }
+    // A player must see on any turn that the permanent will be gone after its controller's next
+    // untap step, so phasing wears its mark even when the face prints it.
+    if has.intersects(Keywords::PHASING) {
+        gain(MarkedAbility::Phasing);
     }
     // The layer results hold what a permanent has protection from, its own printed protection
     // included, and the table of grants what they have no bit for. Only a permanent that prints

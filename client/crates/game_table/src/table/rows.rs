@@ -248,17 +248,13 @@ fn card_width(object: &ObjectView, card: Card) -> f32 {
 }
 
 /// `pose` with what `object`'s own record decides of a permanent's pose in its row and nothing
-/// else does: whether it shows its face, and how faded it is (`card`'s phased-out opacity). A
+/// else does: whether it shows its face, and how faded it is (`card`'s impending opacity). A
 /// step that changes only those (`RowChange::Pose`) gives the card its new pose with this, and
 /// lays out nothing else.
 pub fn reposed(object: &ObjectView, pose: Pose, card: Card) -> Pose {
     Pose {
         turn: if face_up(object) { 0.0 } else { 1.0 },
-        // A phased-out permanent stays where it lay, faded: it is treated as though it does
-        // not exist ([CR 702.26b](https://yawgatog.com/resources/magic-rules/#R70226b)).
-        opacity: if object.phased_out {
-            card.phased_out_opacity
-        } else if object.impending {
+        opacity: if object.impending {
             card.impending_opacity
         } else {
             1.0

@@ -7,6 +7,7 @@
 //!   battlefield, as in MTG Arena (`g_Oit-lEcs4` at 2:38). Arena's smoke is dark on a light
 //!   table; Vellum's is pale, since dark smoke barely shows on Vellum's dark table. The Baseline
 //!   tier draws a pale halo round the card that breathes in and out.
+//! - A phased-out permanent: two pale breathing outlines round it, in both tiers.
 //! - A token: a coin at the bottom left, where the web's `.card-counters` row puts its label.
 //! - A permanent its owner does not control gets no mark. MTG Arena draws none: a Coveted Jewel
 //!   the player has taken shows nothing when tapped and only the pale "playable" outline the
@@ -307,7 +308,7 @@ fn mythic_stack(
 }
 
 /// Writes the Baseline tier's aura round a mythic rare spell or a waterbend cost
-/// (`super::water`) on the stack: two `OUTLINE` glows
+/// (`super::water`) on the stack, and the rim of a phased-out permanent in both tiers: two `OUTLINE` glows
 /// hugging the card's edge, the outer in the spell's `tint` and the inner paler, breathing in
 /// brightness out of step with each other. The `HALO` sprite this aura once used spreads its
 /// light about 0.4 card widths past the edge, which round the large card the stack shows was a
@@ -385,6 +386,18 @@ fn write(
         return;
     }
     let card = builder.card();
+    // It stays readable, so a rim round it says that it is phased out: MTG Arena turns two
+    // rings round it (`GMOLhMTuijg` at 21:16.5).
+    if record.phased_out {
+        let glows = band.records(Band::Glows);
+        let opacity = look.pose.opacity.min(1.0);
+        stack_rim(
+            color::PHASED_OUT,
+            (look, own),
+            (now, glows, opacity),
+            builder,
+        );
+    }
     let mut marks = Marks::on(look, own, band, builder);
     // The effect begins when a resolving creature reaches its battlefield slot.
     if show_sickness {

@@ -125,7 +125,6 @@ fn unset_card() -> Card {
         width: f32::NAN,
         height: f32::NAN,
         layer: f32::NAN,
-        phased_out_opacity: f32::NAN,
         impending_opacity: f32::NAN,
     }
 }
