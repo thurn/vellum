@@ -262,7 +262,7 @@ const WILD_DEFIANCE: &[Scenario] =
     ];
 
 const NAVIGATORS_COMPASS: &[Scenario] = &[Scenario::new(
-    "The Sixth Doctor's once-each-turn copy triggers once for two Navigator's Compasses",
+    "the Sixth Doctor copies Navigator's Compass once, and the copy is not copied again",
 )
 .interaction(&[names::CLARA_OSWALD, names::THE_SIXTH_DOCTOR])
 .seed(0)
@@ -344,7 +344,7 @@ const AJANIS_WELCOME: &[Scenario] =
     ];
 
 const COUNTERSPELL: &[Scenario] = &[Scenario::new(
-    "countering Ulamog still shuffles nothing back since it never reached the battlefield",
+    "countering Ulamog after its cast trigger destroyed a land keeps it off the battlefield",
 )
 .interaction(&[names::ULAMOG_THE_INFINITE_GYRE])
 .seed(0)
@@ -539,63 +539,62 @@ const CONTROL_MAGIC: &[Scenario] =
             ]),
     ];
 
-const IXIDRON: &[Scenario] =
+const IXIDRON: &[Scenario] = &[Scenario::new(
+    "a face down Kozilek turned up by dying to Wrath of God shuffles its owner's graveyard",
+)
+.interaction(&[names::KOZILEK_BUTCHER_OF_TRUTH, names::WRATH_OF_GOD])
+.seed(0)
+.at(1, P0, TurnStep::Upkeep)
+.battlefield(
+    P0,
     &[
-        Scenario::new("a face down Kozilek under Ixidron has no shuffle ability when it dies")
-            .interaction(&[names::KOZILEK_BUTCHER_OF_TRUTH, names::WRATH_OF_GOD])
-            .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(
-                P0,
-                &[
-                    names::ISLAND,
-                    names::ISLAND,
-                    names::ISLAND,
-                    names::ISLAND,
-                    names::ISLAND,
-                    names::KOZILEK_BUTCHER_OF_TRUTH,
-                ],
-            )
-            .hand(P0, &[names::IXIDRON])
-            .library(P0, &[names::ISLAND; 20])
-            .battlefield(
-                P1,
-                &[names::PLAINS, names::PLAINS, names::PLAINS, names::PLAINS],
-            )
-            .hand(P1, &[names::WRATH_OF_GOD])
-            .library(P1, &[names::ISLAND; 20])
-            .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
-                Action::cast(P0, names::IXIDRON),
-                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::cast(P1, names::WRATH_OF_GOD),
-                Action::pass(P1),
-                Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::BeginningOfCombat,
-                },
-                Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: names::IXIDRON,
-                    count: 0,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P1,
-                    zone: Zone::Graveyard,
-                    card: Some(names::WRATH_OF_GOD),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: None,
-                    count: 0,
-                }),
-            ]),
-    ];
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::ISLAND,
+        names::KOZILEK_BUTCHER_OF_TRUTH,
+    ],
+)
+.hand(P0, &[names::IXIDRON])
+.library(P0, &[names::ISLAND; 20])
+.battlefield(
+    P1,
+    &[names::PLAINS, names::PLAINS, names::PLAINS, names::PLAINS],
+)
+.hand(P1, &[names::WRATH_OF_GOD])
+.library(P1, &[names::ISLAND; 20])
+.actions(&[
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
+    Action::cast(P0, names::IXIDRON),
+    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+    Action::cast(P1, names::WRATH_OF_GOD),
+    Action::pass(P1),
+    Action::AdvanceTo {
+        turn: 2,
+        step: TurnStep::BeginningOfCombat,
+    },
+    Action::assert(Assertion::Controls {
+        player: P0,
+        card: names::IXIDRON,
+        count: 0,
+    }),
+    Action::assert(Assertion::Count {
+        player: P1,
+        zone: Zone::Graveyard,
+        card: Some(names::WRATH_OF_GOD),
+        count: 1,
+    }),
+    Action::assert(Assertion::Count {
+        player: P0,
+        zone: Zone::Graveyard,
+        card: None,
+        count: 0,
+    }),
+])];
 
 const GERRARDS_BATTLE_CRY: &[Scenario] = &[Scenario::new(
     "Worldgorger Dragon destroyed by Terror returns what it exiled with Gerrard's Battle Cry",

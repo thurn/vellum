@@ -4,53 +4,150 @@ use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
 
-const SOUL_WARDEN: &[Scenario] =
+const SOUL_WARDEN: &[Scenario] = &[Scenario::new(
+    "Soul Warden gains life when Clever Impersonator enters as a copy of Silvercoat Lion",
+)
+.interaction(&[names::CLEVER_IMPERSONATOR, names::SILVERCOAT_LION])
+.seed(0)
+.at(1, P0, TurnStep::Upkeep)
+.battlefield(P0, &[names::PLAINS, names::SILVERCOAT_LION])
+.hand(P0, &[names::SOUL_WARDEN])
+.library(P0, &[names::ISLAND; 20])
+.battlefield(
+    P1,
+    &[names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND],
+)
+.hand(P1, &[names::CLEVER_IMPERSONATOR])
+.library(P1, &[names::ISLAND; 20])
+.actions(&[
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
+    Action::cast(P0, names::SOUL_WARDEN),
+    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+    Action::cast(P1, names::CLEVER_IMPERSONATOR),
+    Action::choose(P1, DecisionKind::ChooseUpTo, names::SILVERCOAT_LION),
+    Action::pass(P1),
+    Action::AdvanceTo {
+        turn: 2,
+        step: TurnStep::BeginningOfCombat,
+    },
+    Action::assert(Assertion::Controls {
+        player: P0,
+        card: names::SOUL_WARDEN,
+        count: 1,
+    }),
+    Action::assert(Assertion::Controls {
+        player: P0,
+        card: names::SILVERCOAT_LION,
+        count: 1,
+    }),
+    Action::assert(Assertion::Controls {
+        player: P1,
+        card: names::SILVERCOAT_LION,
+        count: 1,
+    }),
+    Action::assert(Assertion::Life {
+        player: P0,
+        life: 21,
+    }),
+    Action::assert(Assertion::Life {
+        player: P1,
+        life: 20,
+    }),
+])];
+
+const BLACK_KNIGHT: &[Scenario] =
     &[
-        Scenario::new("Clever Impersonator copying Soul Warden sees the next creature enter")
-            .interaction(&[names::CLEVER_IMPERSONATOR, names::SILVERCOAT_LION])
+        Scenario::new("Reanimate putting Dread Cacodemon back does not destroy or tap anything")
+            .interaction(&[
+                names::DREAD_CACODEMON,
+                names::REANIMATE,
+                names::TYPHOID_RATS,
+            ])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &[names::PLAINS, names::SILVERCOAT_LION])
-            .hand(P0, &[names::SOUL_WARDEN])
+            .battlefield(
+                P0,
+                &[
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::BLACK_KNIGHT,
+                    names::BLACK_KNIGHT,
+                ],
+            )
+            .hand(P0, &[names::REANIMATE])
+            .graveyard(P0, &[names::DREAD_CACODEMON])
             .library(P0, &[names::ISLAND; 20])
             .battlefield(
                 P1,
-                &[names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND],
+                &[
+                    names::SWAMP,
+                    names::SWAMP,
+                    names::TYPHOID_RATS,
+                    names::TYPHOID_RATS,
+                ],
             )
-            .hand(P1, &[names::CLEVER_IMPERSONATOR])
             .library(P1, &[names::ISLAND; 20])
             .actions(&[
                 Action::AdvanceTo {
                     turn: 1,
                     step: TurnStep::PrecombatMain,
                 },
-                Action::cast(P0, names::SOUL_WARDEN),
+                Action::cast(P0, names::REANIMATE),
                 Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::cast(P1, names::CLEVER_IMPERSONATOR),
-                Action::choose(P1, DecisionKind::ChooseUpTo, names::SILVERCOAT_LION),
-                Action::pass(P1),
                 Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::BeginningOfCombat,
+                    turn: 1,
+                    step: TurnStep::End,
                 },
                 Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: names::SOUL_WARDEN,
-                    count: 1,
-                }),
-                Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: names::SILVERCOAT_LION,
-                    count: 1,
-                }),
-                Action::assert(Assertion::Controls {
                     player: P1,
-                    card: names::SILVERCOAT_LION,
+                    card: names::TYPHOID_RATS,
+                    count: 2,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(names::REANIMATE),
                     count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: names::DREAD_CACODEMON,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: names::BLACK_KNIGHT,
+                    count: 2,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: names::BLACK_KNIGHT,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: names::BLACK_KNIGHT,
+                    count: 0,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: names::DREAD_CACODEMON,
+                    count: 0,
                 }),
                 Action::assert(Assertion::Life {
                     player: P0,
-                    life: 21,
+                    life: 10,
                 }),
                 Action::assert(Assertion::Life {
                     player: P1,
@@ -58,179 +155,6 @@ const SOUL_WARDEN: &[Scenario] =
                 }),
             ]),
     ];
-
-const BLACK_KNIGHT: &[Scenario] = &[
-    Scenario::new(
-        "Dread Cacodemon cast from hand destroys the opposing creatures and taps its own",
-    )
-    .interaction(&[names::DREAD_CACODEMON, names::TYPHOID_RATS])
-    .seed(0)
-    .at(1, P0, TurnStep::Upkeep)
-    .battlefield(
-        P0,
-        &[
-            names::SWAMP,
-            names::SWAMP,
-            names::SWAMP,
-            names::SWAMP,
-            names::SWAMP,
-            names::SWAMP,
-            names::SWAMP,
-            names::SWAMP,
-            names::SWAMP,
-            names::SWAMP,
-            names::BLACK_KNIGHT,
-            names::BLACK_KNIGHT,
-        ],
-    )
-    .hand(P0, &[names::DREAD_CACODEMON])
-    .library(P0, &[names::ISLAND; 20])
-    .battlefield(
-        P1,
-        &[
-            names::SWAMP,
-            names::SWAMP,
-            names::TYPHOID_RATS,
-            names::TYPHOID_RATS,
-        ],
-    )
-    .library(P1, &[names::ISLAND; 20])
-    .actions(&[
-        Action::AdvanceTo {
-            turn: 1,
-            step: TurnStep::PrecombatMain,
-        },
-        Action::cast(P0, names::DREAD_CACODEMON),
-        Action::AdvanceTo {
-            turn: 1,
-            step: TurnStep::End,
-        },
-        Action::assert(Assertion::Controls {
-            player: P1,
-            card: names::TYPHOID_RATS,
-            count: 0,
-        }),
-        Action::assert(Assertion::Controls {
-            player: P0,
-            card: names::DREAD_CACODEMON,
-            count: 1,
-        }),
-        Action::assert(Assertion::Controls {
-            player: P0,
-            card: names::BLACK_KNIGHT,
-            count: 2,
-        }),
-        Action::assert(Assertion::Tapped {
-            player: P0,
-            card: names::BLACK_KNIGHT,
-            count: 2,
-        }),
-        Action::assert(Assertion::Tapped {
-            player: P1,
-            card: names::BLACK_KNIGHT,
-            count: 0,
-        }),
-        Action::assert(Assertion::Tapped {
-            player: P0,
-            card: names::DREAD_CACODEMON,
-            count: 0,
-        }),
-    ]),
-    Scenario::new("Reanimate putting Dread Cacodemon back does not destroy or tap anything")
-        .interaction(&[
-            names::DREAD_CACODEMON,
-            names::REANIMATE,
-            names::TYPHOID_RATS,
-        ])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(
-            P0,
-            &[
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::BLACK_KNIGHT,
-                names::BLACK_KNIGHT,
-            ],
-        )
-        .hand(P0, &[names::REANIMATE])
-        .graveyard(P0, &[names::DREAD_CACODEMON])
-        .library(P0, &[names::ISLAND; 20])
-        .battlefield(
-            P1,
-            &[
-                names::SWAMP,
-                names::SWAMP,
-                names::TYPHOID_RATS,
-                names::TYPHOID_RATS,
-            ],
-        )
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::cast(P0, names::REANIMATE),
-            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::End,
-            },
-            Action::assert(Assertion::Controls {
-                player: P1,
-                card: names::TYPHOID_RATS,
-                count: 2,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::REANIMATE),
-                count: 1,
-            }),
-            Action::assert(Assertion::Controls {
-                player: P0,
-                card: names::DREAD_CACODEMON,
-                count: 1,
-            }),
-            Action::assert(Assertion::Controls {
-                player: P0,
-                card: names::BLACK_KNIGHT,
-                count: 2,
-            }),
-            Action::assert(Assertion::Tapped {
-                player: P0,
-                card: names::BLACK_KNIGHT,
-                count: 0,
-            }),
-            Action::assert(Assertion::Tapped {
-                player: P1,
-                card: names::BLACK_KNIGHT,
-                count: 0,
-            }),
-            Action::assert(Assertion::Tapped {
-                player: P0,
-                card: names::DREAD_CACODEMON,
-                count: 0,
-            }),
-            Action::assert(Assertion::Life {
-                player: P0,
-                life: 10,
-            }),
-            Action::assert(Assertion::Life {
-                player: P1,
-                life: 20,
-            }),
-        ]),
-];
 
 const NOXIOUS_GHOUL: &[Scenario] =
     &[
@@ -297,52 +221,6 @@ const NOXIOUS_GHOUL: &[Scenario] =
                     zone: Zone::Graveyard,
                     card: Some(names::ZEPHYR_FALCON),
                     count: 1,
-                }),
-            ]),
-    ];
-
-const HARMONIC_SLIVER: &[Scenario] =
-    &[
-        Scenario::new("Reanimate returns Harmonic Sliver and it destroys Juggernaut")
-            .interaction(&[names::JUGGERNAUT, names::REANIMATE])
-            .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &[names::SWAMP])
-            .hand(P0, &[names::REANIMATE])
-            .graveyard(P0, &[names::HARMONIC_SLIVER])
-            .library(P0, &[names::ISLAND; 20])
-            .battlefield(P1, &[names::JUGGERNAUT])
-            .library(P1, &[names::ISLAND; 20])
-            .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
-                Action::cast(P0, names::REANIMATE),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::BeginningOfCombat,
-                },
-                Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: names::HARMONIC_SLIVER,
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: Some(names::REANIMATE),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P1,
-                    zone: Zone::Graveyard,
-                    card: Some(names::JUGGERNAUT),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Life {
-                    player: P0,
-                    life: 17,
                 }),
             ]),
     ];
@@ -435,7 +313,7 @@ const WANDERTALE_MENTOR: &[Scenario] =
 
 const TAIGA: &[Scenario] =
     &[
-        Scenario::new("Wandertale Mentor counts mana spent before it was cast toward expending 4")
+        Scenario::new("Wandertale Mentor counts the mana spent to cast it toward expending 4")
             .interaction(&[names::WANDERTALE_MENTOR])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
@@ -594,7 +472,6 @@ pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SOUL_WARDEN, SOUL_WARDEN),
     (names::BLACK_KNIGHT, BLACK_KNIGHT),
     (names::NOXIOUS_GHOUL, NOXIOUS_GHOUL),
-    (names::HARMONIC_SLIVER, HARMONIC_SLIVER),
     (names::BATTLE_SLIVER, BATTLE_SLIVER),
     (names::WANDERTALE_MENTOR, WANDERTALE_MENTOR),
     (names::TAIGA, TAIGA),

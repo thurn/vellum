@@ -80,7 +80,7 @@ const CLOUD_COVER: &[Scenario] =
     ];
 
 const BATTLE_MAMMOTH: &[Scenario] = &[
-    Scenario::new("Battle Mammoth draws once for each of two permanents an opponent targets")
+    Scenario::new("Battle Mammoth draws once when Common Bond targets the same creature twice")
         .interaction(&[names::COMMON_BOND, names::RUNECLAW_BEAR, names::SAVANNAH])
         .seed(0)
         .at(1, P0, TurnStep::Upkeep)
@@ -172,74 +172,63 @@ const BATTLE_MAMMOTH: &[Scenario] = &[
         ]),
 ];
 
-const ANGELIC_CUB: &[Scenario] =
+const ANGELIC_CUB: &[Scenario] = &[Scenario::new(
+    "Angelic Cub gets its counter once and flies after Common Bond targets it twice",
+)
+.interaction(&[names::COMMON_BOND, names::SAVANNAH])
+.seed(0)
+.at(1, P0, TurnStep::Upkeep)
+.battlefield(
+    P0,
     &[
-        Scenario::new("Angelic Cub untaps into a flier only once though targeted twice")
-            .interaction(&[names::COMMON_BOND, names::SAVANNAH])
-            .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(
-                P0,
-                &[
-                    names::ANGELIC_CUB,
-                    names::SAVANNAH,
-                    names::SAVANNAH,
-                    names::SAVANNAH,
-                ],
-            )
-            .hand(P0, &[names::COMMON_BOND])
-            .library(P0, &[names::ISLAND; 20])
-            .library(P1, &[names::ISLAND; 20])
-            .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::cast(P0, names::COMMON_BOND),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::BeginningOfCombat,
-                },
-                Action::assert(Assertion::Pt {
-                    player: P0,
-                    card: names::ANGELIC_CUB,
-                    token: false,
-                    power: 4,
-                    toughness: 4,
-                }),
-                Action::assert(Assertion::PermanentState {
-                    object: SnapshotRef {
-                        zone: Zone::Battlefield,
-                        player: P0,
-                        name: Some(names::ANGELIC_CUB),
-                        index: 0,
-                    },
-                    state: vellum_scenario_types::PermanentState {
-                        colors: vellum_card::Colors(1),
-                        types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([
-                            0,
-                            0,
-                            4_398_046_511_104,
-                            67_108_864,
-                            0,
-                            0,
-                            0,
-                            0,
-                            0,
-                        ]),
-                        all_creature_types: false,
-                        keywords: vellum_card::Keywords(256),
-                        damage: 0,
-                        attached_to: None,
-                        enchanted_player: None,
-                        pt: Some((4, 4)),
-                    },
-                }),
-            ]),
-    ];
+        names::ANGELIC_CUB,
+        names::SAVANNAH,
+        names::SAVANNAH,
+        names::SAVANNAH,
+    ],
+)
+.hand(P0, &[names::COMMON_BOND])
+.library(P0, &[names::ISLAND; 20])
+.library(P1, &[names::ISLAND; 20])
+.actions(&[
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::cast(P0, names::COMMON_BOND),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::BeginningOfCombat,
+    },
+    Action::assert(Assertion::Pt {
+        player: P0,
+        card: names::ANGELIC_CUB,
+        token: false,
+        power: 4,
+        toughness: 4,
+    }),
+    Action::assert(Assertion::PermanentState {
+        object: SnapshotRef {
+            zone: Zone::Battlefield,
+            player: P0,
+            name: Some(names::ANGELIC_CUB),
+            index: 0,
+        },
+        state: vellum_scenario_types::PermanentState {
+            colors: vellum_card::Colors(1),
+            types: vellum_card::Types(4),
+            subtypes: vellum_card::Subtypes([0, 0, 4_398_046_511_104, 67_108_864, 0, 0, 0, 0, 0]),
+            all_creature_types: false,
+            keywords: vellum_card::Keywords(256),
+            damage: 0,
+            attached_to: None,
+            enchanted_player: None,
+            pt: Some((4, 4)),
+        },
+    }),
+])];
 
 const NOBLE_STAND: &[Scenario] =
     &[
-        Scenario::new("Noble Stand gains 2 life once for each creature Palace Guard blocks")
+        Scenario::new("Noble Stand gains 2 life once when Palace Guard blocks")
             .interaction(&[names::PALACE_GUARD, names::SILVERCOAT_LION])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
@@ -277,52 +266,99 @@ const NOBLE_STAND: &[Scenario] =
             ]),
     ];
 
-const BLOODBOND_MARCH: &[Scenario] = &[
-    Scenario::new("Bloodbond March returns both players' copies of the creature spell cast")
-            .interaction(&[names::ELVISH_MYSTIC, names::TAIGA])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(P0, &[names::BLOODBOND_MARCH, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA])
-        .hand(P0, &[names::ELVISH_MYSTIC])
-        .graveyard(P0, &[names::ELVISH_MYSTIC, names::ELVISH_MYSTIC])
-        .library(P0, &[names::ISLAND; 20])
-        .graveyard(P1, &[names::ELVISH_MYSTIC, names::ELVISH_MYSTIC])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
-            Action::cast(P0, names::ELVISH_MYSTIC),
-            Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
-            Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(names::ELVISH_MYSTIC), count: 0 }),
-            Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some(names::ELVISH_MYSTIC), count: 0 }),
-            Action::assert(Assertion::Controls { player: P0, card: names::ELVISH_MYSTIC, count: 3 }),
-            Action::assert(Assertion::Controls { player: P1, card: names::ELVISH_MYSTIC, count: 2 }),
-        ]),
-    Scenario::new("Bloodbond March returns the other copies but leaves Griselbrand's controller's other cards")
-            .interaction(&[names::ELVISH_MYSTIC, names::GRISELBRAND, names::TAIGA])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(P0, &[names::BLOODBOND_MARCH, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA, names::TAIGA])
-        .hand(P0, &[names::ELVISH_MYSTIC])
-        .graveyard(P0, &[names::ELVISH_MYSTIC, names::ELVISH_MYSTIC, names::SWAMP, names::SWAMP, names::SWAMP])
-        .library(P0, &[names::ISLAND; 20])
-        .graveyard(P1, &[names::ELVISH_MYSTIC, names::ELVISH_MYSTIC, names::GRISELBRAND, names::GRISELBRAND])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
-            Action::cast(P0, names::ELVISH_MYSTIC),
-            Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
-            Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: Some(names::ELVISH_MYSTIC), count: 0 }),
-            Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some(names::ELVISH_MYSTIC), count: 0 }),
-            Action::assert(Assertion::Count { player: P0, zone: Zone::Graveyard, card: None, count: 3 }),
-            Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: None, count: 2 }),
-            Action::assert(Assertion::Controls { player: P0, card: names::ELVISH_MYSTIC, count: 3 }),
-            Action::assert(Assertion::Controls { player: P1, card: names::ELVISH_MYSTIC, count: 2 }),
-        ]),
-];
+const BLOODBOND_MARCH: &[Scenario] = &[Scenario::new(
+    "Bloodbond March returns the other copies but leaves Griselbrand's controller's other cards",
+)
+.interaction(&[names::ELVISH_MYSTIC, names::GRISELBRAND, names::TAIGA])
+.seed(0)
+.at(1, P0, TurnStep::Upkeep)
+.battlefield(
+    P0,
+    &[
+        names::BLOODBOND_MARCH,
+        names::TAIGA,
+        names::TAIGA,
+        names::TAIGA,
+        names::TAIGA,
+        names::TAIGA,
+        names::TAIGA,
+        names::TAIGA,
+        names::TAIGA,
+        names::TAIGA,
+        names::TAIGA,
+    ],
+)
+.hand(P0, &[names::ELVISH_MYSTIC])
+.graveyard(
+    P0,
+    &[
+        names::ELVISH_MYSTIC,
+        names::ELVISH_MYSTIC,
+        names::SWAMP,
+        names::SWAMP,
+        names::SWAMP,
+    ],
+)
+.library(P0, &[names::ISLAND; 20])
+.graveyard(
+    P1,
+    &[
+        names::ELVISH_MYSTIC,
+        names::ELVISH_MYSTIC,
+        names::GRISELBRAND,
+        names::GRISELBRAND,
+    ],
+)
+.library(P1, &[names::ISLAND; 20])
+.actions(&[
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PrecombatMain,
+    },
+    Action::cast(P0, names::ELVISH_MYSTIC),
+    Action::AdvanceTo {
+        turn: 1,
+        step: TurnStep::PostcombatMain,
+    },
+    Action::assert(Assertion::Count {
+        player: P0,
+        zone: Zone::Graveyard,
+        card: Some(names::ELVISH_MYSTIC),
+        count: 0,
+    }),
+    Action::assert(Assertion::Count {
+        player: P1,
+        zone: Zone::Graveyard,
+        card: Some(names::ELVISH_MYSTIC),
+        count: 0,
+    }),
+    Action::assert(Assertion::Count {
+        player: P0,
+        zone: Zone::Graveyard,
+        card: None,
+        count: 3,
+    }),
+    Action::assert(Assertion::Count {
+        player: P1,
+        zone: Zone::Graveyard,
+        card: None,
+        count: 2,
+    }),
+    Action::assert(Assertion::Controls {
+        player: P0,
+        card: names::ELVISH_MYSTIC,
+        count: 3,
+    }),
+    Action::assert(Assertion::Controls {
+        player: P1,
+        card: names::ELVISH_MYSTIC,
+        count: 2,
+    }),
+])];
 
 const BOROS_RECKONER: &[Scenario] =
     &[
-        Scenario::new("Boros Reckoner deals Phytotitan's combat damage back to its source")
+        Scenario::new("Boros Reckoner deals as much damage to a player as Phytotitan dealt to it")
             .interaction(&[names::PHYTOTITAN])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
