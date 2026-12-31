@@ -331,7 +331,7 @@ pub(crate) fn division_decision<L: Layout>(
     let deathtouch = has(s, source, Keywords::DEATHTOUCH);
     let (killed, unpicked, left) = division(s, t, source, lethal_picks, deathtouch);
     let cost = |slot| lethal_damage(s, t, slot, deathtouch).to_u64();
-    let absorbable: u64 = unpicked.sum(|slot| cost(slot) - 1);
+    let absorbable: u64 = unpicked.sum(|slot| cost(slot).saturating_sub(1));
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     if !killed.is_empty() || left <= absorbable {
         list.push(Opt::Done)?;

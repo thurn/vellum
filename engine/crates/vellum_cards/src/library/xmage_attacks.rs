@@ -6,7 +6,7 @@ use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
 use vellum_scenario_types::SnapshotRef;
 
 const KIORA_THE_CRASHING_WAVE: &[Scenario] = &[
-    Scenario::new("Kiora's prevention stops the damage of a creature attacking her")
+    Scenario::new("a creature attacking Kiora takes loyalty from her, not life from you")
         .interaction(&[names::GIANT_TORTOISE])
         .seed(0)
         .at(1, P0, TurnStep::Upkeep)
@@ -290,7 +290,7 @@ const MOGG_FLUNKIES: &[Scenario] = &[Scenario::new("Mogg Flunkies blocks beside 
 
 const ECHOING_ASSAULT: &[Scenario] =
     &[
-        Scenario::new("Echoing Assault's copy enters attacking the same planeswalker")
+        Scenario::new("Echoing Assault's copy attacks the player its original attacks")
             .interaction(&[names::GRIZZLY_BEARS, names::JACE_BELEREN])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
@@ -327,7 +327,7 @@ const ECHOING_ASSAULT: &[Scenario] =
 
 const CURSE_OF_HOSPITALITY: &[Scenario] =
     &[
-        Scenario::new("an attacker keeps going when its planeswalker leaves combat")
+        Scenario::new("one attacker destroys a planeswalker while another hits its controller")
             .interaction(&[
                 names::GRIZZLY_BEARS,
                 names::ADAPTIVE_SNAPJAW,

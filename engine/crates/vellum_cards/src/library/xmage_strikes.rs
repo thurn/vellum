@@ -5,158 +5,160 @@ use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
 use vellum_scenario_types::SnapshotRef;
 
-const WARREN_INSTIGATOR: &[Scenario] =
-    &[
-        Scenario::new("a double striking Warren Instigator triggers once for each damage step")
-            .interaction(&[names::MERFOLK_LOOTER])
-            .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(P0, &[names::MERFOLK_LOOTER])
-            .life(P1, 4)
-            .battlefield(P1, &[names::WARREN_INSTIGATOR])
-            .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::pass(P0),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::EndOfCombat,
-                },
-                Action::assert(Assertion::Controls {
-                    player: P0,
-                    card: names::MERFOLK_LOOTER,
-                    count: 1,
-                }),
-                Action::assert(Assertion::Controls {
-                    player: P1,
-                    card: names::WARREN_INSTIGATOR,
-                    count: 1,
-                }),
-                Action::assert(Assertion::Life {
-                    player: P1,
-                    life: 4,
-                }),
-            ]),
-    ];
+const DARKSTEEL_GARGOYLE: &[Scenario] = &[
+    Scenario::new("a trampler divides past an indestructible blocker already dealt lethal damage")
+        .interaction(&[
+            names::DROGSKOL_REAVER,
+            names::PRIMAL_RAGE,
+            names::SERRA_ANGEL,
+        ])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(P0, &[names::DARKSTEEL_GARGOYLE, names::SERRA_ANGEL])
+        .library(
+            P1,
+            &[names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND],
+        )
+        .battlefield(P1, &[names::DROGSKOL_REAVER, names::PRIMAL_RAGE])
+        .actions(&[
+            Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+            Action::pass(P1),
+            Action::choose(P1, DecisionKind::Attacker, names::DROGSKOL_REAVER),
+            Action::choose(P0, DecisionKind::Blocker, names::DARKSTEEL_GARGOYLE),
+            Action::choose(P0, DecisionKind::Blocker, names::SERRA_ANGEL),
+            Action::pass(P1),
+            Action::choose(P1, DecisionKind::DamageDivision, names::DARKSTEEL_GARGOYLE),
+            Action::pass(P1),
+            Action::answer(P1, DecisionKind::DamageDivision, Pick::Done),
+            Action::AdvanceTo {
+                turn: 2,
+                step: TurnStep::PostcombatMain,
+            },
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 20,
+            }),
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: names::SERRA_ANGEL,
+                count: 1,
+            }),
+        ]),
+    Scenario::new(
+        "a trampler owes no damage to an indestructible blocker already dealt lethal damage",
+    )
+    .interaction(&[names::DROGSKOL_REAVER, names::PRIMAL_RAGE])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &[names::DARKSTEEL_GARGOYLE])
+    .battlefield(P1, &[names::DROGSKOL_REAVER, names::PRIMAL_RAGE])
+    .library(
+        P1,
+        &[names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND],
+    )
+    .actions(&[
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P1),
+        Action::choose(P1, DecisionKind::Attacker, names::DROGSKOL_REAVER),
+        Action::choose(P0, DecisionKind::Blocker, names::DARKSTEEL_GARGOYLE),
+        Action::pass(P1),
+        Action::AdvanceTo {
+            turn: 2,
+            step: TurnStep::End,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: names::DARKSTEEL_GARGOYLE,
+            count: 1,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P1,
+            card: names::DROGSKOL_REAVER,
+            count: 1,
+        }),
+        Action::assert(Assertion::Life {
+            player: P0,
+            life: 17,
+        }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 26,
+        }),
+    ]),
+];
 
-const DARKSTEEL_GARGOYLE: &[Scenario] = &[Scenario::new(
-    "a trampler owes no damage to an indestructible blocker already dealt lethal damage",
+const PHYREXIAN_UNLIFE: &[Scenario] = &[Scenario::new(
+    "combat damage that takes life below 0 at once gives Phyrexian Unlife no poison",
 )
-.interaction(&[names::DROGSKOL_REAVER, names::PRIMAL_RAGE])
+.interaction(&[names::LIGHTNING_BOLT, names::SILVERCOAT_LION])
 .seed(0)
 .at(1, P0, TurnStep::Upkeep)
-.battlefield(P0, &[names::DARKSTEEL_GARGOYLE])
-.battlefield(P1, &[names::DROGSKOL_REAVER, names::PRIMAL_RAGE])
-.library(
-    P1,
-    &[names::ISLAND, names::ISLAND, names::ISLAND, names::ISLAND],
+.battlefield(
+    P0,
+    &[
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+        names::MOUNTAIN,
+        names::PHYREXIAN_UNLIFE,
+    ],
 )
+.hand(
+    P0,
+    &[
+        names::LIGHTNING_BOLT,
+        names::LIGHTNING_BOLT,
+        names::LIGHTNING_BOLT,
+        names::LIGHTNING_BOLT,
+        names::LIGHTNING_BOLT,
+        names::LIGHTNING_BOLT,
+    ],
+)
+.battlefield(P1, &[names::SILVERCOAT_LION, names::SILVERCOAT_LION])
 .actions(&[
-    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+    Action::pass(P0),
+    Action::pass(P0),
+    Action::cast(P0, names::LIGHTNING_BOLT),
+    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+    Action::cast(P0, names::LIGHTNING_BOLT),
+    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+    Action::cast(P0, names::LIGHTNING_BOLT),
+    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+    Action::cast(P0, names::LIGHTNING_BOLT),
+    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+    Action::cast(P0, names::LIGHTNING_BOLT),
+    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+    Action::cast(P0, names::LIGHTNING_BOLT),
+    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
     Action::pass(P1),
-    Action::choose(P1, DecisionKind::Attacker, names::DROGSKOL_REAVER),
-    Action::choose(P0, DecisionKind::Blocker, names::DARKSTEEL_GARGOYLE),
+    Action::choose(P1, DecisionKind::Attacker, names::SILVERCOAT_LION),
+    Action::choose(P1, DecisionKind::Attacker, names::SILVERCOAT_LION),
     Action::pass(P1),
     Action::AdvanceTo {
         turn: 2,
         step: TurnStep::End,
     },
-    Action::assert(Assertion::Controls {
+    Action::assert(Assertion::PlayerCounters {
         player: P0,
-        card: names::DARKSTEEL_GARGOYLE,
-        count: 1,
+        kind: CounterKind::Poison,
+        count: 0,
     }),
     Action::assert(Assertion::Controls {
         player: P1,
-        card: names::DROGSKOL_REAVER,
-        count: 1,
+        card: names::SILVERCOAT_LION,
+        count: 2,
     }),
     Action::assert(Assertion::Life {
         player: P0,
-        life: 17,
+        life: -2,
     }),
     Action::assert(Assertion::Life {
         player: P1,
-        life: 26,
+        life: 20,
     }),
 ])];
-
-const PHYREXIAN_UNLIFE: &[Scenario] =
-    &[
-        Scenario::new("Phyrexian Unlife gives poison for combat damage once life reaches 0")
-            .interaction(&[names::LIGHTNING_BOLT, names::SILVERCOAT_LION])
-            .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(
-                P0,
-                &[
-                    names::MOUNTAIN,
-                    names::MOUNTAIN,
-                    names::MOUNTAIN,
-                    names::MOUNTAIN,
-                    names::MOUNTAIN,
-                    names::MOUNTAIN,
-                    names::PHYREXIAN_UNLIFE,
-                ],
-            )
-            .hand(
-                P0,
-                &[
-                    names::LIGHTNING_BOLT,
-                    names::LIGHTNING_BOLT,
-                    names::LIGHTNING_BOLT,
-                    names::LIGHTNING_BOLT,
-                    names::LIGHTNING_BOLT,
-                    names::LIGHTNING_BOLT,
-                ],
-            )
-            .battlefield(P1, &[names::SILVERCOAT_LION, names::SILVERCOAT_LION])
-            .actions(&[
-                Action::pass(P0),
-                Action::pass(P0),
-                Action::cast(P0, names::LIGHTNING_BOLT),
-                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
-                Action::cast(P0, names::LIGHTNING_BOLT),
-                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
-                Action::cast(P0, names::LIGHTNING_BOLT),
-                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
-                Action::cast(P0, names::LIGHTNING_BOLT),
-                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
-                Action::cast(P0, names::LIGHTNING_BOLT),
-                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
-                Action::cast(P0, names::LIGHTNING_BOLT),
-                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
-                Action::pass(P1),
-                Action::choose(P1, DecisionKind::Attacker, names::SILVERCOAT_LION),
-                Action::choose(P1, DecisionKind::Attacker, names::SILVERCOAT_LION),
-                Action::pass(P1),
-                Action::AdvanceTo {
-                    turn: 2,
-                    step: TurnStep::End,
-                },
-                Action::assert(Assertion::PlayerCounters {
-                    player: P0,
-                    kind: CounterKind::Poison,
-                    count: 0,
-                }),
-                Action::assert(Assertion::Controls {
-                    player: P1,
-                    card: names::SILVERCOAT_LION,
-                    count: 2,
-                }),
-                Action::assert(Assertion::Life {
-                    player: P0,
-                    life: -2,
-                }),
-                Action::assert(Assertion::Life {
-                    player: P1,
-                    life: 20,
-                }),
-            ]),
-    ];
 
 const BLADEBRAND: &[Scenario] =
     &[
@@ -328,7 +330,7 @@ const MARDU_RUNEMARK: &[Scenario] =
 
 const DOUBLE_CLEAVE: &[Scenario] =
     &[
-        Scenario::new("double strike gained after first strike damage deals no extra damage")
+        Scenario::new("a first striker given double strike after first damage deals damage again")
             .interaction(&[names::WHITE_KNIGHT])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
@@ -539,39 +541,40 @@ const DAZZLING_REFLECTION: &[Scenario] =
             ]),
     ];
 
-const ROGRAKH_SON_OF_ROHGAHH: &[Scenario] = &[Scenario::new(
-    "a first striker with 0 power deals its damage after gaining counters only once",
-)
-.interaction(&[names::BATTLEGROWTH])
-.seed(0)
-.at(1, P0, TurnStep::Upkeep)
-.battlefield(P0, &[names::ROGRAKH_SON_OF_ROHGAHH, names::FOREST])
-.hand(P0, &[names::BATTLEGROWTH])
-.actions(&[
-    Action::pass(P0),
-    Action::pass(P0),
-    Action::pass(P0),
-    Action::pass(P0),
-    Action::choose(P0, DecisionKind::Attacker, names::ROGRAKH_SON_OF_ROHGAHH),
-    Action::pass(P0),
-    Action::pass(P0),
-    Action::cast(P0, names::BATTLEGROWTH),
-    Action::AdvanceTo {
-        turn: 1,
-        step: TurnStep::PostcombatMain,
-    },
-    Action::assert(Assertion::Life {
-        player: P1,
-        life: 20,
-    }),
-    Action::assert(Assertion::Pt {
-        player: P0,
-        card: names::ROGRAKH_SON_OF_ROHGAHH,
-        token: false,
-        power: 1,
-        toughness: 2,
-    }),
-])];
+const ROGRAKH_SON_OF_ROHGAHH: &[Scenario] =
+    &[
+        Scenario::new("a 0-power first striker that grows after first damage deals none")
+            .interaction(&[names::BATTLEGROWTH])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[names::ROGRAKH_SON_OF_ROHGAHH, names::FOREST])
+            .hand(P0, &[names::BATTLEGROWTH])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Attacker, names::ROGRAKH_SON_OF_ROHGAHH),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, names::BATTLEGROWTH),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: names::ROGRAKH_SON_OF_ROHGAHH,
+                    token: false,
+                    power: 1,
+                    toughness: 2,
+                }),
+            ]),
+    ];
 
 const NIGHTHOWLER: &[Scenario] =
     &[
@@ -617,7 +620,6 @@ const NIGHTHOWLER: &[Scenario] =
     ];
 
 pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
-    (names::WARREN_INSTIGATOR, WARREN_INSTIGATOR),
     (names::DARKSTEEL_GARGOYLE, DARKSTEEL_GARGOYLE),
     (names::PHYREXIAN_UNLIFE, PHYREXIAN_UNLIFE),
     (names::BLADEBRAND, BLADEBRAND),

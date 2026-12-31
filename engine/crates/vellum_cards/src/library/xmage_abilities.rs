@@ -579,7 +579,7 @@ const DRAGON_WHELP: &[Scenario] =
 
 const MACHINATE: &[Scenario] =
     &[
-        Scenario::new("Machinate looks at one card for each artifact you control")
+        Scenario::new("Machinate puts a card it looked at into your hand")
             .interaction(&[names::SEAT_OF_THE_SYNOD])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)

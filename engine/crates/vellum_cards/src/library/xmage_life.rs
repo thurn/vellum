@@ -298,7 +298,7 @@ const RIELLE_THE_EVERWISE: &[Scenario] =
 
 const SAKASHIMA_THE_IMPOSTOR: &[Scenario] =
     &[
-        Scenario::new("a Sakashima copying Spellstutter Sprite counters a spell")
+        Scenario::new("Sakashima enters as a copy of Spellstutter Sprite")
             .interaction(&[names::SPELLSTUTTER_SPRITE])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)

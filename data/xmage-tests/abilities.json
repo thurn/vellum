@@ -4784,7 +4784,7 @@
   "cards/abilities/other/MachinateTest.java::checkDrawCount": {
     "hash": "ccc44d0d3a2f",
     "scenario": [
-      "Machinate looks at one card for each artifact you control"
+      "Machinate puts a card it looked at into your hand"
     ]
   },
   "cards/abilities/other/MachinateTest.java::checkNoDraw": {
@@ -4901,7 +4901,7 @@
   "cards/abilities/other/SakashimaTheImpostorTest.java::copySpellStutterTest": {
     "hash": "ad1c45cc5952",
     "scenario": [
-      "a Sakashima copying Spellstutter Sprite counters a spell"
+      "Sakashima enters as a copy of Spellstutter Sprite"
     ]
   },
   "cards/abilities/other/SoulConduitTest.java::basicTwoPlayerGame_SoulConduitEffect": {
