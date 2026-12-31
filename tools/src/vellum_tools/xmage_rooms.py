@@ -161,15 +161,21 @@ def door_change(
     return change, "left" if door == left else "right"
 
 
-def room_card(who: str, name: str, permanent: Json, step: str) -> list[str]:
-    """The commands for a Room of the player `who`, with its `name` as a Java string, in a
-    scenario that starts in `step`. XMage puts one onto the battlefield with both doors locked,
+def room_card(
+    who: str, card: str, permanent: Json, step: str, alias: str | None = None
+) -> list[str]:
+    """The commands for the Room `card` of the player `who`, under `alias` where the scenario
+    refers to it as a source, in a scenario that starts in `step`. XMage puts one onto the battlefield with both doors locked,
     and the test player unlocks those the scenario starts with, without events.
     """
     if permanent["tapped"] or permanent["counters"] is not None:
         raise Unsupported(f"{permanent['card']} starting tapped or with counters")
     left, right = UNLOCKED_DOORS[setup_face(permanent)]
-    lines = [f"addCard(Zone.BATTLEFIELD, {who}, {name}, 1, false);"]
+    from .xmage_java import java_string  # It reads this module's names.
+
+    name = java_string(card)
+    placed = java_string(f"{card}@{alias}") if alias else name
+    lines = [f"addCard(Zone.BATTLEFIELD, {who}, {placed}, 1, false);"]
     if left or right:
         doors = f"{str(left).lower()}, {str(right).lower()}"
         lines.append(

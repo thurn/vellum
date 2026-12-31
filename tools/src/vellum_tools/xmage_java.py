@@ -465,7 +465,7 @@ def battlefield_card(
         source_alias = source_alias or f"vellum_link_{who}_{index}"
         lines.extend(xmage_start.linked_exile(who, source_alias, linked, cards, card))
     if cards.shapes.get(card) == "Room":
-        return room_card(who, java_string(card), permanent, STEPS[start])
+        return room_card(who, card, permanent, STEPS[start], source_alias)
     if permanent.get("token") and (made := xmage_token(card, cards.faces)):
         if permanent.get("sick"):
             raise Unsupported("a token that starts summoning sick")

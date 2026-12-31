@@ -388,7 +388,40 @@ class Exporter:
 
     def forced(self, answer: Json, p: Position) -> None:
         """A question with one answer that Vellum answered silently."""
-        xmage_forced.forced(self, answer, p)
+        if not self.answered_past_stop(answer):
+            xmage_forced.forced(self, answer, p)
+
+    def answered_past_stop(self, answer: Json) -> bool:
+        """Whether Vellum gave `answer` in a step that XMage never plays. Vellum plays on to its
+        next decision, where the last assertions of a script can stand, and XMage stops before.
+        """
+        rest = list(zip(self.actions[self.index :], self.trace[self.index :]))
+        if not rest or any(
+            a["action"] != "Assert" or p.kind in ("Priority", None) for a, p in rest
+        ):
+            return False
+        at = (
+            self.turn(cast(int, answer["turn"])),
+            ORDER.index(cast(str, answer["step"])),
+        )
+        return at > self.last and self.stops_at_last_step()
+
+    def stops_at_last_step(self) -> bool:
+        """Whether XMage stops in the last scripted step rather than in the one after it."""
+        step = self.last[1]
+        later = [s for s in EVERY_TURN if ORDER.index(s) > step]
+        # A game still declaring blocks has dealt no combat damage. A stop after combat
+        # would deal it, changing life totals and asking what its triggers ask.
+        return ORDER[step] in ("DeclareBlockers", "EndOfCombat") or bool(
+            ORDER[step] != "Untap"
+            and later
+            and (
+                xmage_guards.targeted_trigger_at(
+                    self, later[0], include_snapshot=True, include_copy_triggers=True
+                )
+                or xmage_guards.triggers_to_order(self, later[0])
+            )
+        )
 
     def arrange(self) -> None:
         for name in self.names:
@@ -681,18 +714,7 @@ class Exporter:
         xmage_assert.leave_stack_unscripted(self)
         turn, step = self.last
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
-        # A game still declaring blocks has dealt no combat damage. A stop after combat
-        # would deal it, changing life totals and asking what its triggers ask.
-        if ORDER[step] in ("DeclareBlockers", "EndOfCombat") or (
-            ORDER[step] != "Untap"
-            and later
-            and (
-                xmage_guards.targeted_trigger_at(
-                    self, later[0], include_snapshot=True, include_copy_triggers=True
-                )
-                or xmage_guards.triggers_to_order(self, later[0])
-            )
-        ):
+        if self.stops_at_last_step():
             # XMage pauses after playing the stop step. Advancing past main or into
             # combat triggers can add choices that the final position never reached.
             self.emit(f"setStopAt({turn}, PhaseStep.{STEPS[ORDER[step]]});")

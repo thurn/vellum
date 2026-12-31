@@ -26019,5 +26019,26 @@
       "object currently has; otherwise, they are also removed for the entire ",
       "time the object’s card type is removed.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Circling Vultures",
+    "scenario": "the upkeep prompt offers the nearer of two creature cards",
+    "reason": [
+      "XMage keeps a graveyard bottom first and exiles the first creature ",
+      "card it finds there, which is the one nearest the bottom, so the ",
+      "creature card nearer the top stays in the graveyard."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/costs/common/",
+      "ExileTopCreatureCardOfGraveyardCost.java#pay"
+    ],
+    "cr": [
+      "CR 404.2 (https://yawgatog.com/resources/magic-rules/#R4042): \"Each ",
+      "graveyard is kept in a single face-up pile. A player can examine the ",
+      "cards in any graveyard at any time but normally can't change their ",
+      "order. Additional rules applying to sanctioned tournaments may allow a ",
+      "player to change the order of cards in their graveyard.\""
+    ]
   }
 ]
