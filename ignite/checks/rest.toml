@@ -86,9 +86,7 @@ list = "uv run --quiet --project tools python -m vellum_tools.ignite.rest list c
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rest run counts {checks}"
 inputs = [
   "crate:vellum_bench",
-  ".gitattributes",
-  "client/.gitattributes",
-  "docs/.gitattributes",
+  "**/.gitattributes",
   "engine/crates/vellum_bench/count-gate.toml",
   "Cargo.toml",
   "Cargo.lock",

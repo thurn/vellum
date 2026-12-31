@@ -317,7 +317,6 @@ inputs = [
   "tools/src/vellum_tools/card_images.py",
   "tools/src/vellum_tools/card_ingest/__init__.py",
   "tools/src/vellum_tools/card_ingest/steps/__init__.py",
-  "tools/src/vellum_tools/card_ingest/steps/split.py",
   "tools/src/vellum_tools/card_files.py",
   "tools/src/vellum_tools/card_store.py",
   "tools/src/vellum_tools/cards.py",
