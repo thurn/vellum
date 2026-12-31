@@ -454,6 +454,8 @@ fn a_battery_pays_the_price_of_coffers_among_tapped_swamps() {
         assert!(payable(&mut g, generic(4)), "{counters} counters");
         let spell = g.give(g.me, FOUR.name, Zone::Hand);
         g.pick(cast(spell));
+        let d = g.current();
+        eprintln!("DBG {counters}: {:?} left {}", d, g.s.counters_of(battery, CounterKind::Charge));
         assert_eq!(g.s.object(spell).zone(), Zone::Stack, "{counters} counters");
         assert!(g.s.object(battery).is_tapped(), "{counters} counters");
     }
