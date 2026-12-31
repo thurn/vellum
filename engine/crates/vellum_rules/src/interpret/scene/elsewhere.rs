@@ -17,7 +17,7 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     pub(super) fn departed_attached_to(&self) -> Option<L::Slot> {
         let host = self.s.last_known(self.subject.of.source?)?.attached_to()?;
-        self.s.current(host).map(|host| host.reference().slot)
+        self.s.is_present(host).then_some(host.slot)
     }
 
     /// What each of `objects` is attached to now (see CR 301.5). One that is phased out is
@@ -124,8 +124,8 @@ impl<L: Layout> Scene<'_, L> {
         })
     }
 
-    /// The permanent `objects` named, once it has left the battlefield, as a source of damage reads
-    /// it ([CR 608.2h]): "the effect uses the object's last known information." Only what the
+    /// The permanent `objects` named, once it has left the battlefield or phased out (see CR
+    /// 702.26b), as a source of damage reads it ([CR 608.2h]): "the effect uses the object's last known information." Only what the
     /// ability triggered on, what granted it and what its source was attached to are kept,
     /// with a target that an instruction of this resolution moved, as "destroy target artifact.
     /// That artifact deals damage" reads (see CR 608.2h).
@@ -151,12 +151,11 @@ impl<L: Layout> Scene<'_, L> {
                     | Objects::TriggeringSpellTarget
                     | Objects::Granter
                     | Objects::Carried
-            ) && (!self.s.is_current(object)
-                || (objects == Objects::Carried && self.s.object(object.slot).is_phased_out()))
+            ) && !self.s.is_present(object)
         })
     }
 
-    /// The departed source or triggering permanent, for a condition or an instruction
+    /// The departed or phased-out source or triggering permanent, for a condition or an instruction
     /// to explore (see CR 608.2h and see [CR 701.44c]).
     ///
     /// [CR 701.44c]: https://yawgatog.com/resources/magic-rules/#R70144c
@@ -164,7 +163,7 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     pub(crate) fn departed_permanent(&self, objects: Objects) -> Option<ObjectRef<L>> {
         if objects == Objects::This {
-            return (self.subject.of.source).filter(|&source| !self.s.is_current(source));
+            return (self.subject.of.source).filter(|&source| !self.s.is_present(source));
         }
         self.departed(objects)
     }

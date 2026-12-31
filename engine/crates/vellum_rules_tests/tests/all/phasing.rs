@@ -9,7 +9,9 @@ use crate::facade::bitboard::Bitboard;
 use crate::facade::ids::{CardId, CardIx};
 use crate::facade::profile::Profile;
 use crate::facade::replacement::event::Sink;
-use crate::facade::state::{Continuous, Duration, LayerChange, State, TurnStep, Zone, ZoneKey};
+use crate::facade::state::{
+    Continuous, CounterKind, Duration, LayerChange, State, TurnStep, Zone, ZoneKey,
+};
 use crate::facade::table::GameTable;
 use crate::facade::turn;
 
@@ -251,4 +253,39 @@ fn a_board_with_a_phased_out_or_merged_permanent_is_not_rebuilt() {
         .unwrap();
     settled(&mut g);
     assert_eq!(g.s.off_board(&g.t).as_deref(), Some("Test Bear phased out"));
+}
+
+/// What is kept of a permanent as it phases out is read only while it is phased out. Once it phases
+/// in, "the game once again treats it as though it exists" (see [CR 702.26c]), so its current
+/// characteristics are read, and phasing out again keeps what it is then.
+///
+/// [CR 702.26c]: https://yawgatog.com/resources/magic-rules/#R70226c
+#[test]
+fn what_is_kept_of_a_phased_out_permanent_goes_as_it_phases_in() {
+    let mut g = Game::new(Profile::EXACT);
+    let bear = g.give(g.me, "Test Bear", Zone::Battlefield);
+    settled(&mut g);
+    let object = g.s.object_ref(bear);
+    let base = g.s.derived(bear).power;
+    for grown in [0, 1] {
+        assert!(g.s.is_present(object));
+        g.s.record_last_known(&g.t, g.s.permanent_at(bear).unwrap())
+            .unwrap();
+        g.s.phase_out(&g.t, g.s.permanents_in(Bitboard::single(bear)))
+            .unwrap();
+        settled(&mut g);
+        assert!(g.s.is_current(object) && !g.s.is_present(object));
+        let row = g.s.last_known(object).unwrap();
+        assert_eq!(row.derived.power, base + grown);
+
+        g.s.phase_in(g.s.phasing_in_for(g.me)).unwrap();
+        settled(&mut g);
+        assert!(g.s.is_present(object));
+        assert!(g.s.last_known(object).is_none());
+        let current = g.s.current(object).unwrap();
+        let _ =
+            g.s.add_counters(current, CounterKind::PlusOne, 1, true)
+                .unwrap();
+        settled(&mut g);
+    }
 }

@@ -39,8 +39,27 @@ pub(super) const MARKED_SOURCES: Capabilities = Capabilities::any_of([
     Capability::ReadsControlTurn,
 ]);
 
+/// Keeps the rows of `phasing`, the permanents about to phase out, that an ability of this game
+/// may read while they are phased out (see [CR 702.26b]): "a phased-out permanent is treated as
+/// though it does not exist." The rows are dropped as the permanents phase in
+/// ([`State::phase_in`]), after which their current characteristics are read again.
+///
+/// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
+pub(crate) fn keep_phasing<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    phasing: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    // See CR 702.26d: phasing out moves nothing to another zone.
+    let phasing = s.in_game_order(t, phasing)?;
+    let staying = phasing.iter().map(|&slot| (slot, Zone::Battlefield));
+    keep(s, t, staying)
+}
+
 /// Keeps the row of each of `leaving`, a permanent with the zone it goes to, that an ability of
-/// this game may read once it has left.
+/// this game may read once it has left. One that is phasing out goes to no other zone, and its
+/// zone is given as [`Zone::Battlefield`]: what is attached to it stays attached (see CR 702.26g),
+/// so nothing needs to remember it as a former host.
 pub(super) fn keep<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -119,7 +138,7 @@ fn keep_activated_source<L: Layout>(
     let Some(source) = activated else {
         return Ok(());
     };
-    for (slot, _) in leaving {
+    for (slot, to) in leaving {
         let Some(permanent) = s.permanent_at(slot) else {
             continue;
         };
@@ -127,7 +146,7 @@ fn keep_activated_source<L: Layout>(
             continue;
         }
         s.record_last_known(t, permanent)?;
-        if t.can(Capability::ReadsDepartedHost) {
+        if t.can(Capability::ReadsDepartedHost) && to != Zone::Battlefield {
             for i in 0..s.battlefield().len() {
                 let attached = s.battlefield()[i];
                 if s.object(attached).attached_to() == Some(slot) {
@@ -480,7 +499,7 @@ fn keep_hosts<L: Layout>(
     t: &GameTable,
     leaving: impl Iterator<Item = (L::Slot, Zone)>,
 ) -> Result<(), Full> {
-    for (slot, _) in leaving {
+    for (slot, to) in leaving {
         let Some(permanent) = s.permanent_at(slot) else {
             continue;
         };
@@ -501,7 +520,7 @@ fn keep_hosts<L: Layout>(
         for (source, ability) in waiting.chain(stacked) {
             if on_host(&source) && ability.is_some_and(Ability::names_attached) {
                 named = true;
-                if s.is_current(source) {
+                if s.is_current(source) && to != Zone::Battlefield {
                     attached.insert(source.slot);
                 }
             }

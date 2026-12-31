@@ -106,7 +106,7 @@ fn create<L: Layout>(
 }
 
 /// Who last controlled the ability's source or the object it triggered on, if `objects` names
-/// that and it has left the battlefield. The row was kept as it left
+/// that and it has left the battlefield or phased out. The row was kept as it left
 /// (`stack::trigger::look_back`); one that left before the ability triggered has none, and is
 /// taken to have been the ability's controller's. A target the effect moved is none of these:
 /// `Scene::moved` holds its controller.
@@ -119,7 +119,7 @@ fn last_controller<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) -> Option<
     } else {
         run.scene().departed(objects)?
     };
-    if run.state().is_current(left) {
+    if run.state().is_present(left) {
         return None;
     }
     let row = run.state().last_known(left);

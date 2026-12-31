@@ -311,10 +311,10 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// The last known information of the object the ability triggered on, once it has left its
-    /// zone and is a new object (see CR 400.7).
+    /// zone and is a new object (see CR 400.7), or while it is phased out (see CR 702.26b).
     pub(crate) fn departed_triggered_on_row(&self) -> Option<&vellum_kernel::state::LastKnown<L>> {
         let object = self.subject.info.object?;
-        (!self.s.is_current(object))
+        (!self.s.is_present(object))
             .then(|| self.s.last_known(object))
             .flatten()
     }

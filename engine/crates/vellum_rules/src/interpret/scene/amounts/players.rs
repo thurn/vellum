@@ -190,10 +190,11 @@ impl<L: Layout> Scene<'_, L> {
         Ok(who)
     }
 
-    /// Whether the ability's cost took an object that has since left its zone (see CR 400.7).
+    /// Whether the ability's cost took an object that has since left its zone (see CR 400.7) or
+    /// phased out (see CR 702.26b).
     pub(crate) fn paid_gone(&self) -> bool {
         self.paid_object()
-            .is_some_and(|paid| !self.s.is_current(paid))
+            .is_some_and(|paid| !self.s.is_present(paid))
     }
 
     /// What `read` says of the object the ability's cost took as it last existed, from the row

@@ -406,6 +406,9 @@ impl<L: Layout> State<L> {
     /// host in its own row. In a game with [`Capability::ReadsDepartedHost`] the host has a row
     /// whenever an ability of `source` that names it was waiting or on the stack as it left.
     ///
+    /// A host that phased out took `source` with it (see CR 702.26g), and both are still attached,
+    /// so the host is found through the attachment.
+    ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
     #[inline(never)]
@@ -414,8 +417,9 @@ impl<L: Layout> State<L> {
             let host = self.last_known(source)?.attached_to()?;
             return self.last_known(host).filter(|_| !self.is_current(host));
         }
-        if self.object(source.slot).attached_to.is_some() {
-            return None;
+        if let Some(host) = self.object(source.slot).attached_to {
+            return (self.last_known(self.object_ref(host)))
+                .filter(|_| self.phased_out.contains(host));
         }
         let link = self.former_host(source.slot)?;
         (self.last_known.iter()).find(|row| link.is(row.object()) && !self.is_current(row.object()))

@@ -218,6 +218,138 @@ const UNTIL_IT_LEAVES: &[Scenario] = &[
         ]),
 ];
 
+const ELDER: &str = names::SPIKESHOT_ELDER;
+const HUNTER: &str = names::ABYSSAL_HUNTER;
+const GOLIATH: &str = names::HAMLETBACK_GOLIATH;
+const BRANCHWALKER: &str = names::MERFOLK_BRANCHWALKER;
+const WALKER: &str = names::WILDGROWTH_WALKER;
+/// "Equipped creature gets +2/+0."
+const BONESPLITTER: &str = names::BONESPLITTER;
+/// "Creatures you control get +1/+1."
+const ANTHEM: &str = names::GLORIOUS_ANTHEM;
+const GIANT: &str = names::HILL_GIANT;
+const SWAMP: &str = names::SWAMP;
+const FOREST: &str = names::FOREST;
+
+/// An ability whose source phased out in response reads the power the source last had, with the
+/// Equipment that phased out with it (see [CR 113.7a]): "its last known information is used".
+///
+/// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
+const POWER_OF_A_PHASED_OUT_SOURCE: &[Scenario] =
+    &[
+        Scenario::new(
+            "Spikeshot Elder phased out in response deals damage equal to its last power",
+        )
+        .interaction(&[RIPPLE, BONESPLITTER])
+        .battlefield(
+            P0,
+            &[
+                ELDER,
+                BONESPLITTER,
+                MOUNTAIN,
+                MOUNTAIN,
+                MOUNTAIN,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+            ],
+        )
+        .hand(P0, &[RIPPLE])
+        .actions(&[
+            ME.activates(BONESPLITTER, 1),
+            Resolve,
+            ME.activates(ELDER, 0),
+            ME.targets_player(THEM),
+            ME.casts(RIPPLE),
+            ME.targets(ELDER),
+            Resolve,
+            ME.controls(ELDER, 0),
+            Resolve,
+            THEM.life(17),
+        ]),
+    ];
+
+/// The same of the source that a tapped creature is dealt damage by.
+const DAMAGE_FROM_A_PHASED_OUT_SOURCE: &[Scenario] = &[Scenario::new(
+    "Abyssal Hunter phased out in response destroys a creature with its last power",
+)
+.interaction(&[RIPPLE, BONESPLITTER])
+.battlefield(P0, &[HUNTER, BONESPLITTER, SWAMP, ISLAND, ISLAND, ISLAND])
+.battlefield(P1, &[GIANT])
+.hand(P0, &[RIPPLE])
+.actions(&[
+    ME.activates(BONESPLITTER, 1),
+    Resolve,
+    ME.activates(HUNTER, 0),
+    ME.targets(GIANT),
+    ME.casts(RIPPLE),
+    ME.targets(HUNTER),
+    Resolve,
+    ME.controls(HUNTER, 0),
+    Resolve,
+    THEM.has(Zone::Graveyard, GIANT, 1),
+])];
+
+/// "Equal to that creature's power" of a creature that phased out reads the power it last had
+/// (see [CR 608.2h]): "the effect uses the object's last known information."
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+const POWER_OF_A_PHASED_OUT_ENTRANT: &[Scenario] =
+    &[
+        Scenario::new("Hamletback Goliath counts the last power of a creature that phased out")
+            .interaction(&[RIPPLE, ANTHEM])
+            .battlefield(P0, &[GOLIATH, ANTHEM, FOREST, FOREST, ISLAND, ISLAND])
+            .hand(P0, &[BEARS, RIPPLE])
+            .actions(&[
+                ME.casts(BEARS),
+                Resolve,
+                ME.casts(RIPPLE),
+                ME.targets(BEARS),
+                Resolve,
+                ME.controls(BEARS, 0),
+                Resolve,
+                ME.yes(),
+                ME.counters(GOLIATH, CounterKind::PlusOne, 3),
+                ME.pt(GOLIATH, 10, 10),
+            ]),
+    ];
+
+/// A phased-out permanent still explores, though it gets no counter (see [CR 701.44b]): "A
+/// permanent “explores” after the process described in rule 701.44a is complete, even if some or
+/// all of those actions were impossible."
+///
+/// [CR 701.44b]: https://yawgatog.com/resources/magic-rules/#R70144b
+const EXPLORES_PHASED_OUT: &[Scenario] =
+    &[
+        Scenario::new("Merfolk Branchwalker phased out before its trigger resolves still explores")
+            .interaction(&[RIPPLE, WALKER])
+            .battlefield(P0, &[WALKER, FOREST, FOREST, ISLAND, ISLAND])
+            .hand(P0, &[BRANCHWALKER, RIPPLE])
+            .library(P0, &[BEARS, ISLAND, ISLAND, ISLAND])
+            .library(P1, &[ISLAND; 4])
+            .actions(&[
+                ME.casts(BRANCHWALKER),
+                Resolve,
+                ME.casts(RIPPLE),
+                ME.targets(BRANCHWALKER),
+                Resolve,
+                ME.controls(BRANCHWALKER, 0),
+                Resolve,
+                ME.yes(),
+                ME.has(Zone::Graveyard, BEARS, 1),
+                Resolve,
+                ME.counters(WALKER, CounterKind::PlusOne, 1),
+                ME.life(23),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.done_attacking(),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.controls(BRANCHWALKER, 1),
+                ME.counters(BRANCHWALKER, CounterKind::PlusOne, 0),
+                ME.pt(BRANCHWALKER, 2, 1),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -225,4 +357,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DOCTOR, ATTACKS),
     (PANDORICA, HELD),
     (MOMENT, UNTIL_IT_LEAVES),
+    (ELDER, POWER_OF_A_PHASED_OUT_SOURCE),
+    (HUNTER, DAMAGE_FROM_A_PHASED_OUT_SOURCE),
+    (GOLIATH, POWER_OF_A_PHASED_OUT_ENTRANT),
+    (BRANCHWALKER, EXPLORES_PHASED_OUT),
 ];

@@ -253,6 +253,17 @@ impl<L: Layout> State<L> {
             .then_some(Current(reference))
     }
 
+    /// Whether the reference still names the same object and the game treats that object as
+    /// existing. A phased-out permanent keeps its incarnation but doesn't (see [CR 702.26b]): "a
+    /// phased-out permanent is treated as though it does not exist." An ability that asks about
+    /// one reads the row kept as it phased out ([`State::last_known`]).
+    ///
+    /// [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
+    #[inline]
+    pub fn is_present(&self, reference: ObjectRef<L>) -> bool {
+        self.is_current(reference) && !self.phased_out.contains(reference.slot)
+    }
+
     /// Yields slots only for references that still name the same object. Keep the
     /// incarnation until this check, since a new token can reuse a freed slot.
     pub(crate) fn current_slots(

@@ -48,7 +48,7 @@ mod firing;
 mod graveyard;
 mod grown;
 mod kept;
-pub(crate) use kept::{keep_resolving_host, keep_resolving_object};
+pub(crate) use kept::{keep_phasing, keep_resolving_host, keep_resolving_object};
 mod limits;
 mod look_back;
 mod mana;

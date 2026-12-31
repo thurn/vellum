@@ -53,6 +53,22 @@ was not found and fixed in the same session. Newest first.
   named it. Guard: the card's scenario "the card it exiles as it attacks can be
   cast after its damage".
 
+- **An ability read nothing useful from a permanent that phased out in
+  response.** Spikeshot Elder with Bonesplitter dealt 1 damage instead of 3 when
+  Reality Ripple phased it out with its ability on the stack, Abyssal Hunter
+  dealt no damage, Hamletback Goliath counted a phased-out creature without
+  Glorious Anthem, and Merfolk Branchwalker did not explore. A phased-out
+  permanent keeps its incarnation, so the interpreter took it to be still there,
+  and nothing kept its last known information. The rules now keep it as a
+  permanent phases out, with the same code as when one leaves the battlefield,
+  and drop it as the permanent phases in. The interpreter asks
+  `State::is_present`, which is false for a phased-out permanent, before it
+  reads an ability's source or what it triggered on. Guard: four scenarios in
+  `library/phasing_out.rs`, and the test
+  `what_is_kept_of_a_phased_out_permanent_goes_as_it_phases_in`. No check stops
+  code from asking `State::is_current` instead, because that is right for some
+  effects, such as those that phase a permanent in.
+
 - **Mind Extraction discarded nothing.** Its discard names the cards that share
   a color with the sacrificed creature, and `Filter::compares_with_paid` did not
   list `SharesColorWithObjects`, so the engine never recorded what the cost took

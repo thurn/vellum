@@ -120,7 +120,7 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     pub(crate) fn departed_triggered_on_types(&self) -> Option<vellum_card::Types> {
         let object = self.subject.info.object?;
-        if self.s.is_current(object) {
+        if self.s.is_present(object) {
             return None;
         }
         (self.s.departed_spell(object).map(|spell| spell.types))

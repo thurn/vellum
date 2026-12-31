@@ -180,7 +180,7 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     fn departed_triggering(&self) -> Option<&LastKnown<L>> {
         let object = self.subject.info.object?;
-        if self.s.is_current(object) || self.subject.info.carries_group() {
+        if self.s.is_present(object) || self.subject.info.carries_group() {
             return None;
         }
         self.s.last_known(object)
@@ -218,11 +218,12 @@ impl<L: Layout> Scene<'_, L> {
         let mut who = PlayerSet::NOBODY;
         let spell = self.subject.info.object?;
         for object in crate::stack::trigger::spell_targets::of(self.s, spell) {
-            // A phased-out permanent is still the same object (see CR 702.26d).
-            if self.s.is_current(object) {
-                who.insert(self.controller_now(object.slot));
-            } else if let Some(row) = self.s.last_known(object) {
+            // A phased-out permanent is still the same object (see CR 702.26d), and is read from
+            // the row kept as it phased out, or as it is if none was.
+            if let Some(row) = (self.s.last_known(object)).filter(|_| !self.s.is_present(object)) {
                 who.insert(row.derived.controller);
+            } else if self.s.is_current(object) {
+                who.insert(self.controller_now(object.slot));
             }
         }
         Some(who)

@@ -42,7 +42,6 @@ use vellum_card::{
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Names;
 use vellum_kernel::memos::{LinkKind, ObjectMarks};
-use vellum_kernel::reference::Current;
 
 use crate::bitboard::Bitboard;
 use crate::card::Castings;
@@ -144,10 +143,10 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// The ability's source if it is still the object it was (see CR 400.7): a source that
-    /// has changed zones since is a new object, which "this" no longer names.
+    /// has changed zones since is a new object, which "this" no longer names. One that is phased
+    /// out is treated as though it doesn't exist (see CR 702.26b), and is read as it last was.
     pub(crate) fn source(&self) -> Option<ObjectRef<L>> {
-        let source = self.subject.of.source?;
-        self.s.current(source).map(Current::reference)
+        (self.subject.of.source).filter(|&source| self.s.is_present(source))
     }
 
     /// The card of a craft ability's source, which the ability's cost exiled (see
@@ -188,10 +187,9 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// What the ability triggered on, or the object a delayed ability carries, if it is still
-    /// the object it was (see CR 400.7).
+    /// the object it was (see CR 400.7) and is not phased out (see CR 702.26b).
     fn triggered_on(&self) -> Option<ObjectRef<L>> {
-        let object = self.subject.info.object?;
-        self.s.current(object).map(Current::reference)
+        (self.subject.info.object).filter(|&object| self.s.is_present(object))
     }
 
     /// "That card" of "when enchanted creature dies", or of a delayed "when target creature dies
@@ -495,10 +493,8 @@ impl<L: Layout> Scene<'_, L> {
             }
             Objects::Paid(_) | Objects::Granter => self
                 .paid_object()
-                .and_then(|paid| s.current(paid))
-                .map_or(Bitboard::EMPTY, |paid| {
-                    Bitboard::single(paid.reference().slot)
-                }),
+                .filter(|&paid| s.is_present(paid))
+                .map_or(Bitboard::EMPTY, |paid| Bitboard::single(paid.slot)),
             // Of a token, what created it, while that is on the battlefield (see CR 201.5a).
             Objects::Creator => (self.source().and_then(|token| s.created_by(token.slot)))
                 .map_or(Bitboard::EMPTY, Bitboard::single),

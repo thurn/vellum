@@ -227,7 +227,7 @@ fn collect_departed_source<L: Layout>(
     // An Aura that left later for being unattached has no such host.
     if of == Objects::AttachedTo
         && let Some(source) = run.scene().subject.of.source
-        && !run.state().is_current(source)
+        && !run.state().is_present(source)
         && let Some(host) = run.state().departed_host(source)
     {
         copy(host.copiable, count, host.inherited, Some(row_pt(host)))?;
@@ -249,7 +249,7 @@ fn collect_non_battlefield_and_moved<L: Layout>(
         of,
         Objects::Paid(CostAction::Exile | CostAction::Sacrifice | CostAction::Choose)
     ) && let Some(paid) = run.scene().paid_object()
-        && !run.state().is_current(paid)
+        && !run.state().is_present(paid)
         && let Some(row) = run.state().last_known(paid)
     {
         copy(row.copiable, count, row.inherited, None)?;

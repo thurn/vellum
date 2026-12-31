@@ -79,8 +79,10 @@ pub(crate) fn phase_out<L: Layout>(
     if permanents.is_empty() {
         return Ok(Outcome::NOTHING);
     }
+    // The instructions after this one may ask about the resolving ability's own source, or what it
+    // triggered on, as it last was (see CR 608.2h). This also brings the layers up to date.
+    run.remember(run.state().phasing_out_with(permanents))?;
     let game = run.game();
-    layers::refresh(game.state, game.table, game.sink)?;
     send_out(game.state, game.table, permanents)?;
     // The next instruction may read the permanents that are left ("Those permanents phase
     // out. ... deals 5 damage to each creature").
@@ -90,7 +92,8 @@ pub(crate) fn phase_out<L: Layout>(
 }
 
 /// Triggers the abilities that hear `permanents` phase out, and phases them out with what is
-/// attached to them. The layer results must be current.
+/// attached to them. The layer results must be current. An ability that is waiting or on the stack
+/// may still ask about one of them, so what it asks is kept as it phases out (see CR 608.2h).
 fn send_out<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -100,6 +103,7 @@ fn send_out<L: Layout>(
         let permanents = s.phasing_out_with(permanents);
         trigger::match_built(s, t, &MatchedEvent::PhasesOut { permanents })?;
     }
+    trigger::keep_phasing(s, t, s.phasing_out_with(permanents))?;
     s.phase_out(t, permanents)
 }
 
