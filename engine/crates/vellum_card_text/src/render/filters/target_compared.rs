@@ -29,14 +29,67 @@ impl Ctx {
             }
             [first, ..] => {
                 let condition = first.only_as_chosen?;
-                let who = self.fewer_cards(condition)?;
+                let who = match self.fewer_cards(condition) {
+                    Some(fewer) => format!("has {fewer}"),
+                    None => self.more_than_you(condition)?,
+                };
                 let player = self.target_phrase(first);
                 self.mentioned[0] = true;
                 Some(format!(
-                    "choose {player} who has {who} than you do as you activate this ability"
+                    "choose {player} who {who} than you do as you activate this ability"
                 ))
             }
             [] => None,
+        }
+    }
+
+    /// "Whose graveyard has fewer creature cards in it than their graveyard does"
+    /// ([`CarriedChoice::OpponentsWithFewer`]).
+    fn fewer_in_graveyard(&mut self, targets: &[TargetSpec]) -> Option<String> {
+        let filter = targets.iter().find_map(|spec| match spec.chosen_by_carried {
+            Some(CarriedChoice::OpponentsWithFewer(&Amount::Count(&Objects::InZoneOf {
+                zone: Zone::Graveyard,
+                filter,
+                ..
+            }))) => Some(filter),
+            _ => None,
+        })?;
+        let card = Kind::Card(None);
+        let cards = self.noun(filter, card).plural(card);
+        Some(format!(
+            "whose graveyard has fewer {cards} in it than their graveyard does"
+        ))
+    }
+
+    /// "Controls more creatures", "has more life" or "has at least two more cards in hand".
+    fn more_than_you(&mut self, condition: &Condition) -> Option<String> {
+        let &Condition::Compare(theirs, comparison, yours) = condition else {
+            return None;
+        };
+        match (theirs, comparison, yours) {
+            (Amount::Life(_), Comparison::MoreThan, Amount::Life(_)) => {
+                Some("has more life".to_owned())
+            }
+            (
+                Amount::Count(&Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    filter,
+                    ..
+                }),
+                Comparison::MoreThan,
+                Amount::Count(_),
+            ) => Some(self.controls_more(filter)),
+            (
+                Amount::Count(&Objects::InZoneOf {
+                    zone: Zone::Hand, ..
+                }),
+                Comparison::AtLeast,
+                Amount::Plus(n, _),
+            ) => Some(format!(
+                "has at least {} more cards in hand",
+                super::super::words::number(n)
+            )),
+            _ => None,
         }
     }
 
@@ -87,10 +140,17 @@ impl Ctx {
                         Zone::Hand => Some("has more cards in hand".to_owned()),
                         _ => None,
                     },
+                    Some(CarriedChoice::OpponentsWithMore(&Amount::Life(_))) => {
+                        Some("has more life".to_owned())
+                    }
                     _ => None,
-                })?;
+                });
+        let who = match has {
+            Some(has) => format!("who {has} than they do"),
+            None => self.fewer_in_graveyard(targets)?,
+        };
         Some(format!(
-            "that player chooses target player who {has} than they do and is their opponent"
+            "that player chooses target player {who} and is their opponent"
         ))
     }
 

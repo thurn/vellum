@@ -17278,5 +17278,35 @@
     "card": "Veldrane of Sengir",
     "scenario": "generated 4: activate ability 0 and on to the next upkeep on the battlefield",
     "gap": "The exporter names the activation by its rules text with the legend's short name, \"Veldrane gets -3/-0\", and XMage's test player finds no ability by that command. Forge plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Betrothed of Fire",
+    "scenario": "generated 16: attach and pay exactly for ability 1 from hand",
+    "gap": "Forge words the first ability \"Enchanted creature get +2/+0\", so the script, which finds an ability by its printed words, cannot activate it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Goblin War Cry",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks the targeted opponent for the creature with chooseTarget, and our script answers it as a plain choice, so the test player finds no target."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oath of Ghouls",
+    "scenario": "generated 5: to Upkeep of turn 4 on the battlefield with filter partners",
+    "gap": "XMage asks the upkeep player for the creature card with chooseTarget although it is not a target, and our script answers it as a plain choice, so the test player finds no target."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bone Dancer",
+    "scenario": "generated 4: attack with your creatures on the battlefield",
+    "gap": "The defending player's graveyard has no creature card, so Vellum asks nothing and the script has no answer for the optional trigger. Forge's AI accepts it, and the oracle then stops Bone Dancer's combat damage although nothing moved (CR 608.2d)."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bone Dancer",
+    "scenario": "generated 4: attack with your creatures on the battlefield",
+    "gap": "The defending player's graveyard has no creature card, so Vellum asks nothing and the script has no answer for the optional trigger. XMage's test player accepts it, and the oracle then stops Bone Dancer's combat damage although nothing moved (CR 608.2d)."
   }
 ]

@@ -258,7 +258,10 @@ impl Ctx {
             let compares = |spec: &crate::TargetSpec| {
                 matches!(
                     spec.chosen_by_carried,
-                    Some(crate::CarriedChoice::OpponentsWithMore(_))
+                    Some(
+                        crate::CarriedChoice::OpponentsWithMore(_)
+                            | crate::CarriedChoice::OpponentsWithFewer(_)
+                    )
                 )
             };
             if ability.targets().iter().any(compares) {

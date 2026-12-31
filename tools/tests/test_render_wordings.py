@@ -345,3 +345,10 @@ def test_blight_one_as_a_counter_on_your_creature() -> None:
     assert card_words.spoken("{B}, Blight 1: draw a card.") == card_words.spoken(
         "{B}, Put a -1/-1 counter on a creature you control: draw a card."
     )
+
+
+def test_the_targeted_opponent_who_chooses_is_they() -> None:
+    assert words(
+        "Target opponent chooses a creature they control.",
+        "Target opponent chooses a creature that player controls.",
+    ).same

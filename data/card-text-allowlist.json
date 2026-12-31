@@ -24935,14 +24935,6 @@
       "owner"
     ]
   },
-  "Imperial Edict": {
-    "reason": "wording",
-    "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\".",
-    "missing": [],
-    "extra": [
-      "player"
-    ]
-  },
   "Robber Fly": {
     "reason": "wording",
     "note": "The hand that defending player discards is every card in it, and each of those cards is theirs, so \"the owners of the hand discard them\" means defending player discards all of it.",
@@ -25294,14 +25286,6 @@
       "Festering Wound: at the beginning of the upkeep of enchanted creature's controller , ~ deals [-X-] damage {+equal+} to [-that player , where X is-] the number of infection counters on [-~-] {+it to that player+} ."
     ]
   },
-  "Eunuchs' Intrigues": {
-    "reason": "wording",
-    "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\".",
-    "missing": [],
-    "extra": [
-      "player"
-    ]
-  },
   "Monstrous Hound": {
     "reason": "wording",
     "note": "The definition forbids attacking or blocking unless your lands outnumber the other player's, and the attacking player is the active player.",
@@ -25555,5 +25539,31 @@
       "during",
       "was"
     ]
+  },
+  "Oath of Ghouls": {
+    "reason": "wording",
+    "note": "The player returns a creature card they choose from their own graveyard to their hand, which the renderer says as choosing it among those cards and returning it to its owner's hand.",
+    "missing": [],
+    "extra": [
+      "among",
+      "owner"
+    ]
+  },
+  "Oath of Mages": {
+    "reason": "wording",
+    "note": "\"Target player\" is the player the upkeep player chose as the target, whom Oracle calls \"the second player\".",
+    "missing": [
+      "second"
+    ],
+    "extra": []
+  },
+  "Shaman en-Kor": {
+    "reason": "wording",
+    "note": "The same source deals the redirected damage to this creature, which Oracle says as \"that damage is dealt to\" it.",
+    "missing": [
+      "dealt"
+    ],
+    "extra": [],
+    "order": "deal -> deal, deal"
   }
 }
