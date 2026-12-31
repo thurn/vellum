@@ -56,6 +56,11 @@ const COSTS_SWAMPS: &[Scenario] = &[
             Resolve,
             ME.pt(SHADE, 3, 2),
         ]),
+    Scenario::new("Drought asks which two of three Swamps a black creature takes")
+        .interaction(&[SHADE])
+        .battlefield(P0, &[SWAMP, SWAMP, SWAMP, DROUGHT])
+        .hand(P0, &[SHADE])
+        .actions(&[ME.casts(SHADE), ME.controls(SWAMP, 1), Resolve]),
 ];
 
 const DEFINES_X: &[Scenario] = &[
