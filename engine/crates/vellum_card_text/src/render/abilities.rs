@@ -88,7 +88,10 @@ impl Ctx {
             text = saying_x(&text, &x);
         }
         let text = self.apply_designation(ability, text);
-        let text = self.as_the_sentence_names(self.reworded(text));
+        let mut text = self.as_the_sentence_names(self.reworded(text));
+        if self.wording.is_some_and(|w| w.names_this_aura()) {
+            text = super::auras::naming_the_aura(&text, &self.this);
+        }
         self.named_objects.replace(named);
         (self.wording, self.joins_written) = (wording, written);
         if let Some(full) = full {

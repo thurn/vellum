@@ -100,6 +100,7 @@ pub struct Wording {
     not_yours: bool,
     duration_first: bool,
     short_name: bool,
+    this_aura: bool,
     if_you_pay: bool,
     if_destroyed: bool,
     offer_first: bool,
@@ -156,6 +157,7 @@ impl Wording {
             not_yours: false,
             duration_first: false,
             short_name: false,
+            this_aura: false,
             if_you_pay: false,
             if_destroyed: false,
             offer_first: false,
@@ -333,6 +335,20 @@ impl Wording {
 
     pub const fn uses_short_name(self) -> bool {
         self.short_name
+    }
+
+    /// "This Aura", of a permanent that an ability of its own makes an Aura, where another card
+    /// still says "this enchantment". The ability that does it says so only from there on.
+    #[must_use]
+    pub const fn says_this_aura(self) -> Wording {
+        Wording {
+            this_aura: true,
+            ..self
+        }
+    }
+
+    pub const fn names_this_aura(self) -> bool {
+        self.this_aura
     }
 
     /// The text asks "if you pay" after offering a payment, where it usually asks "if you do".

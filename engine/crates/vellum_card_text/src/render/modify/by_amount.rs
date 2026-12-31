@@ -32,6 +32,13 @@ impl Ctx {
             let (power, toughness) = if raised_power { (n, 0) } else { (0, n) };
             return format!("+{power}/+{toughness} for each {each}");
         }
+        if !self.where_x
+            && !signs.lowers_power()
+            && !signs.lowers_toughness()
+            && let Some(said) = self.raised_for_each_on_stickers(power, toughness)
+        {
+            return said;
+        }
         // "+1/+0 for each other Assassin you control and each Assassin card in your graveyard".
         if !self.where_x
             && !signs.lowers_power()

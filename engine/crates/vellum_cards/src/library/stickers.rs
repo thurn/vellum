@@ -3,7 +3,7 @@
 //!
 //! [CR 123.1]: https://yawgatog.com/resources/magic-rules/#R1231
 
-use vellum_card::{CounterKind, ManaColor, SheetId};
+use vellum_card::{CounterKind, ManaColor, SheetId, Subtype};
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{Counters, ME, Resolve, THEM, advance_to, stack};
@@ -20,6 +20,8 @@ const ISLAND: &str = names::ISLAND;
 const GOBLIN: &str = names::GOBLIN;
 const SPLASH: &str = names::MAKE_A_SPLASH;
 const SHIP: &str = names::ROCKETSHIP;
+const FIGHT: &str = names::FIGHT_THE_FIGHT;
+const VOYAGE: &str = names::LAST_VOYAGE_OF_THE;
 /// The Rocketship's crew ability, after its two triggers.
 const CREW: u8 = 2;
 
@@ -45,6 +47,8 @@ pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (GOBLIN, VOWELS),
     (SPLASH, LETTERS),
     (SHIP, INITIALS),
+    (FIGHT, FIGHTS),
+    (VOYAGE, VOYAGES),
 ];
 
 pub const ART_STICKERS: &[Scenario] =
@@ -233,5 +237,190 @@ pub const INITIALS: &[Scenario] = &[
             Resolve,
             ME.chooses_letter(b'G'),
             ME.pt(SHIP, 3, 4),
+        ]),
+];
+
+/// "Yawgmoth", which has eight letters, then "Merfolk", which has seven, and "Soul".
+const LENGTHS: &[SheetId] = &[SheetId::new(35)];
+const EIGHT: u8 = 0;
+const SEVEN: u8 = 1;
+
+const FIGHT_SETUP: Scenario = Scenario::setup()
+    .hand(P0, &[FIGHT])
+    .battlefield(P0, &[BEARS, names::FOREST, names::FOREST])
+    .battlefield(P1, &[BEARS])
+    .sticker_sheets(P0, LENGTHS);
+
+pub const FIGHTS: &[Scenario] = &[
+    FIGHT_SETUP
+        .titled(
+            "a name sticker with eight letters gives +0/+2 before the enchanted creature fights",
+        )
+        .actions(&[
+            ME.casts(FIGHT),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(0, EIGHT),
+            ME.puts_words_after(2),
+            ME.target_count(1),
+            ME.pt(BEARS, 2, 4),
+            Resolve,
+            ME.has(Zone::Battlefield, BEARS, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    FIGHT_SETUP
+        .titled(
+            "a name sticker with seven letters gives nothing, and the enchanted creature fights",
+        )
+        .actions(&[
+            ME.casts(FIGHT),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(0, SEVEN),
+            ME.puts_words_after(2),
+            ME.target_count(1),
+            ME.pt(BEARS, 2, 2),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.has(Zone::Graveyard, FIGHT, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    FIGHT_SETUP
+        .titled("no creature fights when no name sticker is put on the Aura")
+        .actions(&[
+            ME.casts(FIGHT),
+            Resolve,
+            Resolve,
+            ME.puts_no_sticker(),
+            stack(0),
+            ME.pt(BEARS, 2, 2),
+            THEM.has(Zone::Battlefield, BEARS, 1),
+        ]),
+];
+
+const SWAMP: &str = names::SWAMP;
+const PLAINS: &str = names::PLAINS;
+
+const VOYAGE_SETUP: Scenario = Scenario::setup()
+    .hand(P0, &[VOYAGE])
+    .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP])
+    .graveyard(P0, &[BEARS])
+    .sticker_sheets(P0, LENGTHS);
+
+/// [`VOYAGE_SETUP`] with Disenchant and the lands for it.
+const DISENCHANT_SETUP: Scenario = VOYAGE_SETUP
+    .interaction(&[names::DISENCHANT])
+    .hand(P0, &[VOYAGE, names::DISENCHANT])
+    .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP, PLAINS, PLAINS]);
+
+pub const VOYAGES: &[Scenario] = &[
+    VOYAGE_SETUP
+        .titled("a name sticker with seven letters gives the returned creature +2/+0")
+        .actions(&[
+            ME.casts(VOYAGE),
+            Resolve,
+            ME.has_subtype(VOYAGE, Subtype::Aura, false),
+            Resolve,
+            ME.puts_sticker(0, SEVEN),
+            ME.puts_words_after(4),
+            ME.has_subtype(VOYAGE, Subtype::Aura, true),
+            ME.pt(BEARS, 4, 2),
+        ]),
+    VOYAGE_SETUP
+        .titled("a name sticker with eight letters gives the returned creature nothing")
+        .actions(&[
+            ME.casts(VOYAGE),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(0, EIGHT),
+            ME.puts_words_after(4),
+            ME.has_subtype(VOYAGE, Subtype::Aura, true),
+            ME.pt(BEARS, 2, 2),
+        ]),
+    DISENCHANT_SETUP
+        .titled("Last Voyage is an Aura without a sticker, and its creature is sacrificed as it leaves")
+        .actions(&[
+            ME.casts(VOYAGE),
+            Resolve,
+            Resolve,
+            ME.puts_no_sticker(),
+            ME.has_subtype(VOYAGE, Subtype::Aura, true),
+            ME.pt(BEARS, 2, 2),
+            ME.casts(names::DISENCHANT),
+            Resolve,
+            ME.has(Zone::Battlefield, BEARS, 1),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    // It is another object in the graveyard, so it gets no sticker, and its last ability triggered
+    // when it enchanted nothing.
+    DISENCHANT_SETUP
+        .titled("Last Voyage still returns a creature after it has left the battlefield")
+        .actions(&[
+            ME.casts(VOYAGE),
+            Resolve,
+            ME.casts(names::DISENCHANT),
+            Resolve,
+            ME.has(Zone::Graveyard, VOYAGE, 1),
+            Resolve,
+            Resolve,
+            stack(0),
+            ME.has(Zone::Battlefield, BEARS, 1),
+            ME.pt(BEARS, 2, 2),
+            ME.has(Zone::Graveyard, VOYAGE, 1),
+        ]),
+    // CR 702.16c: a creature with protection from black can't be enchanted by a black Aura.
+    VOYAGE_SETUP
+        .titled("a returned creature that Last Voyage can't enchant stays on the battlefield")
+        .interaction(&[names::WHITE_KNIGHT])
+        .graveyard(P0, &[names::WHITE_KNIGHT])
+        .actions(&[
+            ME.casts(VOYAGE),
+            Resolve,
+            Resolve,
+            ME.puts_sticker(0, SEVEN),
+            ME.puts_words_after(4),
+            ME.has(Zone::Graveyard, VOYAGE, 1),
+            Resolve,
+            stack(0),
+            ME.has(Zone::Battlefield, names::WHITE_KNIGHT, 1),
+            ME.pt(names::WHITE_KNIGHT, 2, 2),
+        ]),
+    VOYAGE_SETUP
+        .titled("Last Voyage goes to the graveyard when there is no creature card to return")
+        .graveyard(P0, &[])
+        .actions(&[
+            ME.casts(VOYAGE),
+            Resolve,
+            Resolve,
+            ME.puts_no_sticker(),
+            ME.has(Zone::Graveyard, VOYAGE, 1),
+            Resolve,
+            stack(0),
+        ]),
+    // CR 701.21a: a player can't sacrifice a permanent they don't control.
+    DISENCHANT_SETUP
+        .titled("Last Voyage's controller can't sacrifice the creature while another player controls it")
+        .interaction(&[names::DISENCHANT, names::ACT_OF_TREASON])
+        .hand(P1, &[names::ACT_OF_TREASON])
+        .battlefield(P1, &[MOUNTAIN, MOUNTAIN, MOUNTAIN])
+        .library(P0, &[ISLAND, ISLAND])
+        .library(P1, &[ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(VOYAGE),
+            Resolve,
+            Resolve,
+            ME.puts_no_sticker(),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.casts(names::ACT_OF_TREASON),
+            Resolve,
+            THEM.controls(BEARS, 1),
+            THEM.passes(),
+            ME.casts(names::DISENCHANT),
+            // Nobody can act, so the game does not stop before the trigger resolves too.
+            Resolve,
+            ME.has(Zone::Graveyard, VOYAGE, 1),
+            stack(0),
+            THEM.controls(BEARS, 1),
         ]),
 ];

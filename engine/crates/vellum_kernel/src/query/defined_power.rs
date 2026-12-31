@@ -512,6 +512,11 @@ impl<L: Layout> State<L> {
             Amount::Distinct(vellum_card::Quality::Color, Objects::ExiledWithThis) => {
                 self.exiled_colors_count(t, self.object_ref(slot))
             }
+            // A card keeps its stickers in every public zone (see CR 123.5).
+            Amount::NameStickers {
+                on: Some(Objects::This),
+                metric,
+            } => self.counted_on_stickers(slot, metric),
             // An X/X token's X lasts as long as the permanent (`Ability::sized_by_x`): off the
             // battlefield, until it ceases to exist, it has none.
             // Nor does it remember what created it, nor has it devoured or noted anything, nor was

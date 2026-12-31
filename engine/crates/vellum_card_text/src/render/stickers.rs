@@ -5,7 +5,7 @@ use crate::render::Ctx;
 use crate::render::filters::Kind;
 use crate::render::words::{number, with_article};
 use vellum_card::{
-    Effect, Filter, NameMetric, Objects, StickerKind, StickerSpec, Subject, Trigger,
+    Amount, Effect, Filter, NameMetric, Objects, StickerKind, StickerSpec, Subject, Trigger,
 };
 
 /// "Name sticker", "art sticker", or "sticker" for one of any kind.
@@ -105,10 +105,38 @@ impl Ctx {
             NameMetric::BeginsChosen => {
                 format!("{} that begins with the chosen letter", on("name sticker"))
             }
-            NameMetric::AtLeast(n) => format!("{} with {n} or more letters", on("name sticker")),
-            NameMetric::AtMost(n) => format!("{} with {n} or fewer letters", on("name sticker")),
+            NameMetric::AtLeast(n) => {
+                format!("{} with {} or more letters", on("name sticker"), number(n))
+            }
+            NameMetric::AtMost(n) => {
+                format!("{} with {} or fewer letters", on("name sticker"), number(n))
+            }
             NameMetric::Count => on("name sticker"),
         }
+    }
+
+    /// "+2/+0 for each name sticker on this Aura with seven or fewer letters": one side raised by a
+    /// number for each. `None` for any other amounts.
+    pub(super) fn raised_for_each_on_stickers(
+        &mut self,
+        power: Amount,
+        toughness: Amount,
+    ) -> Option<String> {
+        let (counted, raises_power) = match (power, toughness) {
+            (counted, Amount::Fixed(0)) => (counted, true),
+            (Amount::Fixed(0), counted) => (counted, false),
+            _ => return None,
+        };
+        let (n, one) = match counted {
+            Amount::Times(n, of) => (n, *of),
+            one => (1, one),
+        };
+        let Amount::NameStickers { on, metric } = one else {
+            return None;
+        };
+        let (power, toughness) = if raises_power { (n, 0) } else { (0, n) };
+        let each = self.each_on_stickers(on, metric, false);
+        Some(format!("+{power}/+{toughness} for each {each}"))
     }
 
     /// "The number of u's in name stickers on this enchantment".

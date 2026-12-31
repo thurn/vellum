@@ -13,7 +13,7 @@ use super::namesakes::{
 use super::{LifeThreshold, Settled, Unapplied, host_attacking};
 use crate::filter::foretold_you_own;
 use crate::query::ExiledCards;
-use vellum_card::{Amount, Objects, PaidAmount, Stat, Zone};
+use vellum_card::{Amount, NameMetric, Objects, PaidAmount, Stat, Zone};
 
 /// Refuses an amount the layers cannot read as they apply: they have each permanent's
 /// characteristics and controller as the layers before left them, and the card types of the
@@ -121,6 +121,17 @@ pub(super) fn read_as_the_layer_applies(
         // Each note marks the results stale (`State::note_exiled_mana_value`).
         | Amount::GreatestExiledThisTurn(Objects::This)
         | Amount::LargestStoredResultGroup(Objects::This)
+        // No layer changes what is on a sticker, and putting one on an object marks the results stale
+        // (`State::put_sticker`). Only a resolving ability has a letter chosen before.
+        | Amount::NameStickers {
+            on: Some(Objects::This),
+            metric:
+                NameMetric::UniqueVowels
+                | NameMetric::Letter(_)
+                | NameMetric::AtLeast(_)
+                | NameMetric::AtMost(_)
+                | NameMetric::Count,
+        }
         // The counters on what created the token (see CR 201.5a), stale as a counter changes
         // ([`Inputs::ANY_COUNTERS`]) or that permanent leaves.
         | Amount::Counters(Objects::This | Objects::Those | Objects::Creator, _)

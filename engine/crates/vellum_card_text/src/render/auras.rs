@@ -10,6 +10,14 @@ use crate::effect::{Amount, Condition, Departure, Effect, Objects, PickLimit, Pl
 use crate::filter::Filter;
 use crate::{CardDef, FaceIx, Subtype, Types, Zone};
 
+/// `text`, a whole paragraph, with "this Aura" for `this`, "this enchantment". Where the paragraph
+/// makes it an Aura, the words before that stay.
+pub(super) fn naming_the_aura(text: &str, this: &str) -> String {
+    let from = text.find("becomes an Aura").unwrap_or(0);
+    let (before, after) = text.split_at(from);
+    format!("{before}{}", after.replace(this, "this Aura"))
+}
+
 impl Ctx {
     /// "Return it to the battlefield. It's an Aura enchantment with enchant creature you control
     /// and "...," and it loses all other abilities": a card that died and enters as an Aura
