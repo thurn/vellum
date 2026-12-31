@@ -25565,5 +25565,37 @@
     ],
     "extra": [],
     "order": "deal -> deal, deal"
+  },
+  "Rime Dryad": {
+    "reason": "wording",
+    "note": "Snow forestwalk is written as what it means: the creature can't be blocked while the defending player controls a snow Forest.",
+    "missing": [
+      "forestwalk"
+    ],
+    "extra": [
+      "blocked",
+      "can't",
+      "control",
+      "defending",
+      "forest",
+      "long",
+      "player"
+    ]
+  },
+  "Thelonite Druid": {
+    "reason": "wording",
+    "note": "Adding the creature type and setting base power and toughness to 2/3 leaves the Forests lands.",
+    "missing": [
+      "land",
+      "still"
+    ],
+    "extra": [
+      "addition",
+      "base",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }
