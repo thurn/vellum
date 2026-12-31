@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::config::PoolConfig;
 use ignite_core::fleet::{FleetSettings, ProviderSample};
-use ignite_core::plan_usage::{is_five_hour, is_monthly, parse_resets_at};
+use ignite_core::plan_usage::{is_five_hour, parse_resets_at};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::provider_usage;
 
@@ -115,7 +115,7 @@ pub(super) fn strip(
             let template = format!("quota-{}", esc(name));
             templates.push_str(&c::template(
                 &template,
-                &card(name, setting.enabled, held, &samples, settings),
+                &card(name, held, &samples, settings, now),
             ));
             let label = fullest.map_or_else(|| "–".to_owned(), |used| format!("{used:.0}%"));
             let off = if setting.enabled { "" } else { " c-quota-off" };
@@ -163,13 +163,13 @@ fn current_percent(sample: &ProviderSample, now: Timestamp) -> Option<f64> {
 /// The hovercard: the provider's name, whether it is held, and a meter for each window.
 fn card(
     name: &str,
-    enabled: bool,
     held: bool,
     samples: &[&ProviderSample],
     settings: &FleetSettings,
+    now: Timestamp,
 ) -> String {
     let setting = settings.provider(name);
-    let state = if !enabled {
+    let state = if !setting.enabled {
         "Off"
     } else if held {
         "Held at its usage limit"
@@ -178,12 +178,7 @@ fn card(
     };
     let rows: Vec<String> = samples
         .iter()
-        .filter_map(|sample| {
-            let label = sample.label.as_deref()?;
-            let stop = (!setting.ignore_usage_threshold || is_monthly(label))
-                .then(|| setting.stop_percent_for(label));
-            usage_row(sample, stop)
-        })
+        .filter_map(|sample| usage_row(sample, setting, now))
         .collect();
     let body = if rows.is_empty() {
         c::muted("No usage reported")

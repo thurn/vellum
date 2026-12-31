@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use ignite_core::ids::MachineId;
 use std::collections::BTreeMap;
 
-use ignite_core::plan_usage::{Hold, parse_resets_at};
+use ignite_core::plan_usage::Hold;
 use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::MetricsImport;
 use ignite_core::time::Timestamp;
@@ -82,16 +82,13 @@ pub fn post_usage(
         .map_err(store_error)
 }
 
-/// The hub's most recently reported holds. A cached hold expires at its reset even if
+/// The hub's most recently reported holds. A cached hold expires at its end even if
 /// the daemon has lost contact with the hub.
 pub fn usage_holds(pool: &Pool, now: Timestamp) -> BTreeMap<String, Vec<Hold>> {
     let mut holds = crate::fleet_notice::current(pool).unwrap_or_default().holds;
     holds.retain(|_, windows| {
         windows.retain(|hold| {
-            hold.resets_at
-                .as_deref()
-                .and_then(parse_resets_at)
-                .is_none_or(|at| at > now)
+            hold.ends_at().is_none_or(|at| at > now)
         });
         !windows.is_empty()
     });

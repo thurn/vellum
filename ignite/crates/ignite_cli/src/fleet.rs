@@ -94,6 +94,9 @@ pub enum FleetCommand {
         /// Continue past the usage threshold and let the provider enforce its limits.
         #[arg(long, action = clap::ArgAction::Set)]
         ignore_usage_threshold: Option<bool>,
+        /// Spread each weekly plan window evenly over its week, `on` or `off`.
+        #[arg(long, value_name = "on|off", value_parser = clap::builder::BoolishValueParser::new())]
+        pace: Option<bool>,
         /// Take work only when no other provider can take the ticket, such as when every plan
         /// provider is on a usage hold. Use it for a provider billed per token.
         #[arg(long, action = clap::ArgAction::Set)]
@@ -270,6 +273,7 @@ impl FleetCommand {
                 stop_percent,
                 five_hour_stop_percent,
                 ignore_usage_threshold,
+                pace,
                 fallback,
                 monthly_dollars,
                 cloud_sessions,
@@ -281,6 +285,7 @@ impl FleetCommand {
                     stop_percent: *stop_percent,
                     five_hour_stop_percent: *five_hour_stop_percent,
                     ignore_usage_threshold: *ignore_usage_threshold,
+                    pace: *pace,
                     fallback: *fallback,
                     monthly_dollars: *monthly_dollars,
                     cloud_sessions: *cloud_sessions,
@@ -494,6 +499,7 @@ struct ProviderEdit {
     stop_percent: Option<u32>,
     five_hour_stop_percent: Option<u32>,
     ignore_usage_threshold: Option<bool>,
+    pace: Option<bool>,
     fallback: Option<bool>,
     monthly_dollars: Option<u32>,
     cloud_sessions: Option<u32>,
@@ -507,6 +513,7 @@ impl ProviderEdit {
             && self.stop_percent.is_none()
             && self.five_hour_stop_percent.is_none()
             && self.ignore_usage_threshold.is_none()
+            && self.pace.is_none()
             && self.fallback.is_none()
             && self.monthly_dollars.is_none()
             && self.cloud_sessions.is_none()
@@ -525,6 +532,7 @@ impl ProviderEdit {
         provider.ignore_usage_threshold = self
             .ignore_usage_threshold
             .unwrap_or(provider.ignore_usage_threshold);
+        provider.pace = self.pace.unwrap_or(provider.pace);
         provider.fallback = self.fallback.unwrap_or(provider.fallback);
         provider.monthly_dollars = self.monthly_dollars.unwrap_or(provider.monthly_dollars);
         provider.cloud_sessions = self.cloud_sessions.or(provider.cloud_sessions);

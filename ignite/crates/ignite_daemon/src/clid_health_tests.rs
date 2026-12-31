@@ -339,6 +339,7 @@ fn a_confirmed_hold_is_not_reported_while_a_usage_hold_covers_its_app() {
             percent_used: 100.0,
             resets_at: Some(rig.now().plus_seconds(2.0 * PROBE_EVERY_S).to_string()),
             family: None,
+            pace: None,
         }],
     );
     crate::fleet_notice::store(&rig.pool, &notice).unwrap();
@@ -1144,6 +1145,7 @@ fn apps_that_take_work_are_probed_first() {
             percent_used: 100.0,
             resets_at: Some(rig.now().plus_seconds(3600.0).to_string()),
             family: None,
+            pace: None,
         }],
     );
     crate::fleet_notice::store(&rig.pool, &notice).unwrap();

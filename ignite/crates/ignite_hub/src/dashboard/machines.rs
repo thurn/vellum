@@ -386,7 +386,7 @@ pub(crate) fn options(
     if machines.is_empty() {
         body = c::empty("No machine has registered.");
     }
-    body = fleet_providers::section(&snapshot, &view, &machines, pool, editable)?
+    body = fleet_providers::section(&snapshot, &view, &machines, pool, editable, now)?
         + &fleet_cloud::section(root, &view, editable, now)
         + &body;
     if let Some((actions, offset)) = scheduled {

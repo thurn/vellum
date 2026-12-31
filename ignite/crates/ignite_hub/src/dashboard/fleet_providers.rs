@@ -1,6 +1,7 @@
 //! Provider settings, plan windows and CLI probe reports on the Fleet page.
 #![allow(clippy::format_collect)]
 
+use std::fmt::Write as _;
 use std::collections::{BTreeMap, BTreeSet};
 
 use rusqlite::Connection;
@@ -8,7 +9,8 @@ use rusqlite::Connection;
 use ignite_core::capacity::ProviderCapacity;
 use ignite_core::config::PoolConfig;
 use ignite_core::fleet::{FleetMachine, FleetView, ProviderSample, ProviderSetting};
-use ignite_core::plan_usage::{Hold, is_monthly, parse_resets_at};
+use ignite_core::plan_usage::{Hold, is_monthly, pace_line, paced_reset, parse_resets_at};
+use ignite_core::time::Timestamp;
 use ignite_core::protocol::cloud::CloudProvider;
 use ignite_store::hub::rows::Machine;
 
@@ -23,6 +25,7 @@ pub(super) fn section(
     machines: &[Machine],
     pool: Option<&PoolConfig>,
     editable: bool,
+    now: Timestamp,
 ) -> Result<String, ReadError> {
     let mut names = view
         .settings
@@ -71,7 +74,7 @@ pub(super) fn section(
             let cap = fleet_cloud::session_cap(name, view, editable);
             let controls = settings_fields(name, setting, &share, workers, cap, editable);
             let holds = hold_rows(name, setting, view, &providers);
-            let usage = usage_rows(name, setting, &view.usage);
+            let usage = usage_rows(name, setting, &view.usage, now);
             let probes = probe_rows(name, &view.machines);
             format!(
                 r#"<div class="c-fleet-provider" data-fleet-provider="{name}"><h3 class="c-fleet-provider-title">{name}</h3>{controls}{holds}{usage}{probes}</div>"#,
@@ -133,16 +136,18 @@ fn settings_fields(
         stop_percent,
         five_hour_stop_percent: _,
         ignore_usage_threshold,
+        pace,
         fallback,
         monthly_dollars,
         cloud_sessions: _,
     } = setting;
     let five_hour_stop = setting.five_hour_stop();
     let state = if enabled { "On" } else { "Off" };
-    let (state, share, fallback, five_hour, weekly, usage_policy, monthly) = if editable {
+    let (state, share, fallback, five_hour, weekly, usage_policy, pacing, monthly) = if editable {
         let name = esc(name);
         let checked = if enabled { " checked" } else { "" };
         let fallback_checked = if fallback { " checked" } else { "" };
+        let pace_checked = if pace { " checked" } else { "" };
         let (ignore_checked, threshold_readonly) = if ignore_usage_threshold {
             (" checked", " readonly")
         } else {
@@ -168,6 +173,9 @@ fn settings_fields(
                 r#"<label class="c-fleet-switch"><input type="checkbox" autocomplete="off" data-fleet-field="ignore_usage_threshold" aria-label="{name} continue past usage threshold"{ignore_checked}>Continue past threshold</label>"#
             ),
             format!(
+                r#"<label class="c-fleet-switch"><input type="checkbox" autocomplete="off" data-fleet-field="pace" aria-label="{name} pace over the week"{pace_checked}>Pace over the week</label>"#
+            ),
+            format!(
                 r#"<div class="c-edit-form"><input type="number" autocomplete="off" data-fleet-field="monthly_dollars" aria-label="{name} monthly budget in dollars, 0 for none" min="0" max="1000000" step="1" required value="{monthly_dollars}"></div>"#
             ),
         )
@@ -184,6 +192,7 @@ fn settings_fields(
                 "Stop at threshold"
             }
             .to_owned(),
+            if pace { "Paced over the week" } else { "Off" }.to_owned(),
             monthly_budget(monthly_dollars),
         )
     };
@@ -194,6 +203,7 @@ fn settings_fields(
         ("5-hour stop".to_owned(), five_hour),
         ("Weekly stop".to_owned(), weekly),
         ("Usage policy".to_owned(), usage_policy),
+        ("Weekly pacing".to_owned(), pacing),
         (
             "Monthly budget".to_owned(),
             if editable {
@@ -232,9 +242,14 @@ fn hold_rows(
         .iter()
         .map(|hold| {
             let window = format!("{} at {}", esc(&hold.label), percent(hold.percent_used));
-            let message = match &hold.resets_at {
-                Some(at) => format!("Held until {}: {window}", reset_time(at)),
-                None => format!("Held: {window} (reset unknown)"),
+            let message = match (hold.pace, &hold.resets_at) {
+                (Some(pace), _) => format!(
+                    "Held until {}: {window}, {} allowed by now",
+                    c::time(Some(&pace.opens_at.to_string()), "Unknown"),
+                    percent(pace.allowed_percent)
+                ),
+                (None, Some(at)) => format!("Held until {}: {window}", reset_time(at)),
+                (None, None) => format!("Held: {window} (reset unknown)"),
             };
             format!(r#"<p><span class="c-dot c-tone-amber"><span>{message}</span></span></p>"#)
         })
@@ -289,17 +304,16 @@ fn reset_time(at: &str) -> String {
     c::time(Some(&at), "Unknown")
 }
 
-fn usage_rows(name: &str, setting: ProviderSetting, samples: &[ProviderSample]) -> String {
+fn usage_rows(
+    name: &str,
+    setting: ProviderSetting,
+    samples: &[ProviderSample],
+    now: Timestamp,
+) -> String {
     let windows: Vec<_> = samples
         .iter()
         .filter(|sample| sample.provider == name)
-        .filter_map(|sample| {
-            let label = sample.label.as_deref().unwrap_or_default();
-            // A dollar budget holds whatever the usage policy says (see `provider_usage::held`).
-            let stop = (!setting.ignore_usage_threshold || is_monthly(label))
-                .then(|| setting.stop_percent_for(label));
-            usage_row(sample, stop)
-        })
+        .filter_map(|sample| usage_row(sample, setting, now))
         .collect();
     let body = if windows.is_empty() {
         c::muted("No usage reported")
@@ -309,23 +323,41 @@ fn usage_rows(name: &str, setting: ProviderSetting, samples: &[ProviderSample]) 
     c::subsection("Plan usage", &body, None, 4)
 }
 
-pub(super) fn usage_row(sample: &ProviderSample, stop: Option<u32>) -> Option<String> {
-    let label = esc(sample.label.as_deref()?);
+pub(super) fn usage_row(
+    sample: &ProviderSample,
+    setting: ProviderSetting,
+    now: Timestamp,
+) -> Option<String> {
+    let name = sample.label.as_deref()?;
+    let label = esc(name);
+    // A dollar budget holds whatever the usage policy says (see `provider_usage::Usage::read`).
+    let stop = (!setting.ignore_usage_threshold || is_monthly(name))
+        .then(|| setting.stop_percent_for(name));
+    // The line a paced week may not run far ahead of, drawn beside the stop percentage.
+    let allowed = stop
+        .filter(|_| setting.pace && !setting.ignore_usage_threshold)
+        .and_then(|stop| {
+            let reset = paced_reset(name, sample.resets_at.as_deref(), now)?;
+            Some(pace_line(stop, reset, now))
+        });
     let usage = sample.percent_used.filter(|used| used.is_finite()).map_or_else(
         || c::muted("Usage unavailable"),
         |used| {
             let fill = used.clamp(0.0, 100.0);
-            let (description, marker) = stop.map_or_else(
-                || (String::new(), String::new()),
-                |stop| {
-                    (
-                        format!(", stop at {stop}%"),
-                        format!(r#" style="--fleet-stop:{stop}%""#),
-                    )
-                },
-            );
+            let (mut description, mut markers) = (String::new(), String::new());
+            if let Some(stop) = stop {
+                description = format!(", stop at {stop}%");
+                markers = format!("--fleet-stop:{stop}%");
+            }
+            if let Some(allowed) = allowed {
+                let _ = write!(description, ", {allowed:.0}% allowed by now");
+                let _ = write!(markers, ";--fleet-pace:{allowed:.1}%");
+            }
+            if !markers.is_empty() {
+                markers = format!(r#" style="{markers}""#);
+            }
             format!(
-                r#"<span class="c-progress" role="meter" aria-label="{label} usage{description}" aria-valuenow="{fill}" aria-valuemin="0" aria-valuemax="100"><span class="c-progress-track c-fleet-meter"{marker}><span class="c-progress-fill" style="width:{fill}%"></span></span>{}</span>"#,
+                r#"<span class="c-progress" role="meter" aria-label="{label} usage{description}" aria-valuenow="{fill}" aria-valuemin="0" aria-valuemax="100"><span class="c-progress-track c-fleet-meter"{markers}><span class="c-progress-fill" style="width:{fill}%"></span></span>{}</span>"#,
                 percent(used),
             )
         },

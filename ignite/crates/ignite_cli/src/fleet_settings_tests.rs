@@ -146,6 +146,7 @@ fn a_conflict_reapplies_only_the_requested_fields_to_the_current_version() {
         stop_percent: None,
         five_hour_stop_percent: None,
         ignore_usage_threshold: None,
+        pace: None,
         fallback: None,
         monthly_dollars: None,
         cloud_sessions: None,

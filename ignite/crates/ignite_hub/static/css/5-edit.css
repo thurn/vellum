@@ -706,6 +706,17 @@ details[open] > summary > .c-tool-chevron {
   height: 0.5rem;
 }
 
+.c-fleet-meter[style*="--fleet-pace"]::before {
+  position: absolute;
+  z-index: 1;
+  inset-block: -0.125rem;
+  left: clamp(0px, var(--fleet-pace), calc(100% - 2px));
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.45;
+  content: "";
+}
+
 .c-fleet-meter[style]::after {
   position: absolute;
   inset-block: 0;
