@@ -31,6 +31,7 @@ pub mod scenarios {
     .battlefield(P1, &[Prop::Flier])
     .actions(&[
         ME.activates(CYLIX, 0),
+        ME.targets(Prop::Vanilla),
         ME.has(Zone::Graveyard, Card::Island, 1),
         Resolve,
         ME.passes(),
