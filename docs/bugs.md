@@ -15890,14 +15890,12 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
-
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
-
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.
@@ -15912,7 +15910,6 @@ was not found and fixed in the same session. Newest first.
   no single toughness. The single-permanent effects now ask
   `State::each_token(..).sole()`. Guard:
   `an_exchange_with_two_stacked_tokens_does_nothing` in `counter_total_stacks`.
-
 - **One spell's damage to a target and to you was two events.** Pilgrim of
   Justice, naming Char, prevented the 4 damage to the target and let the 2
   damage to Char's controller through (CR 120.2b, CR 608.2h). Char and 42 other
@@ -15921,7 +15918,6 @@ was not found and fixed in the same session. Newest first.
   the rendered text of both forms is the same "and" sentence once the definition
   asks for `Join::And`. Guard for the next-damage effects: the test in
   `next_damage_event/by_source.rs`.
-
 - **A cost paid from a token stack took the whole stack, or could not be paid.**
   In the `Large` layout, "unless you sacrifice a creature" or ward's "blight"
   with a second creature beside a stack sacrificed every token of the stack, or
@@ -15935,7 +15931,6 @@ was not found and fixed in the same session. Newest first.
   and every pick takes one token. Guard: the tests in
   `combat/stacks/given_up.rs` of `vellum_rules_tests`; Clippy refuses the bare
   methods once every directory is converted.
-
 - **Containment Priest made thousands of Scute Swarm triggers resolve one at a
   time.** Seeded four-seat Commander fuzz games ended
   `Stalled(DecisionsPerTurn)`: a land had put hundreds of landfall triggers on
