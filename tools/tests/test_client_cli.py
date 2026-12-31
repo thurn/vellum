@@ -388,19 +388,22 @@ def test_a_named_fixture_builds_only_its_tool_and_records_a_current_pack(
         line: list[str], env: dict[str, str] | None = None, **_kwargs: object
     ) -> subprocess.CompletedProcess[str]:
         ran.append(line)
-        if line[0] == str(Path("/built/record")):
-            assert not current.exists()
-            current.write_text("current messages")
-            return subprocess.CompletedProcess(line, 0, f"{current}\n")
         assert env is not None
         assert Path(env[cli.PACK_ENV]).read_text() == "current messages"
         return subprocess.CompletedProcess(line, 0)
+
+    def record(binary: Path, *selection: str) -> Path:
+        ran.append([str(binary), *selection])
+        assert not current.exists()
+        current.write_text("current messages")
+        return current
 
     monkeypatch.delenv(cli.PACK_ENV, raising=False)
     monkeypatch.setattr(
         cli.cargo, "run", lambda arguments, env=None: ran.append(arguments) or 0
     )
     monkeypatch.setattr(cli, "program", lambda name: Path("/built") / name)
+    monkeypatch.setattr(cli.pack, "record", record)
     monkeypatch.setattr(cli.subprocess, "run", run)
 
     assert cli.main(args) == 0
