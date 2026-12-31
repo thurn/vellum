@@ -51,13 +51,9 @@ fn marked() -> (Game, Slot, Slot, Slot) {
         &[(30, "Test Bear"), (4, "Test Mount"), (4, "Test Axe")],
         Profile::EXACT,
     );
-    eprintln!(
-        "DBGA {:?} {:?} {} {:?}",
-        g.s.pending(),
-        g.s.turn().step(),
-        g.s.turn().number(),
-        g.current()
-    );
+    eprintln!("DBGA {:?} {}", g.s.pending(), g.s.turn().number());
+    let first = g.current();
+    eprintln!("DBGC {first:?}");
     let mount = g.give(g.me, "Test Mount", Zone::Battlefield);
     let bear = g.give(g.me, "Test Bear", Zone::Battlefield);
     let axe = g.give(g.me, "Test Axe", Zone::Battlefield);
