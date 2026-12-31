@@ -53,8 +53,8 @@ was not found and fixed in the same session. Newest first.
   helpers that the earlier fix for plain "put onto the battlefield" searches did
   not reach (7928c11d37). Guard: the `a_searcher_controls_...` scenarios in
   `search_zones.rs`, for a plain, a divided and an attached search, and the
-  Boonweaver Giant scenario from a shared library. No type yet
-  requires a move onto the battlefield to name its controller.
+  Boonweaver Giant scenario from a shared library. No type yet requires a move
+  onto the battlefield to name its controller.
 
 - **Damage to a stack of tokens counted one token in the total.** In a game
   large enough to keep identical tokens as one object, Brightflame with X equal
