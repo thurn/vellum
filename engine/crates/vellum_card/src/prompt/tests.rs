@@ -238,6 +238,15 @@ const NUMBERED: &[&str] = &[
     "assist-pay",
     "repeated-cost",
     "choose-attachment",
+    "land-type",
+    "choose-sheets",
+    "reroll-dice",
+    "sticker-object",
+    "choose-sticker",
+    "name-position",
+    "keep-stickers",
+    "choose-letter",
+    "direction",
 ];
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

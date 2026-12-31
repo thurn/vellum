@@ -15072,3 +15072,14 @@ was not found and fixed in the same session. Newest first.
   creature had the same rank as a basic land, and the tie went to whichever card
   name came first. A source that is a creature now ranks after one that is not.
   Guard: `automatic_payment_taps_lands_before_mana_creatures_in_either_seat`.
+
+- The prompt that asks for left or right (Mystic Barrier) was added in the
+  middle of the list of prompt purposes, so every later purpose had a new number
+  and each game state with such a question pending had a new hash. It is now
+  last. Guard: `purposes_keep_their_numbers` in `vellum_card`, which already
+  existed and found it on the release train.
+
+- A creature with phasing also had hexproof from artifacts, and a permanent with
+  hexproof from artifacts phased out in its controller's untap step, because two
+  keywords shared one bit. Each now has its own. Guard: a bitset with two
+  members on one bit no longer compiles.

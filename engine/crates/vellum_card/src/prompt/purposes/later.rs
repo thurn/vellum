@@ -247,6 +247,9 @@ macro_rules! with_later_purposes {
             KeepStickers = "keep-stickers" => Pick,
             /// A letter of the alphabet, A to Z.
             ChooseLetter = "choose-letter" => Mode,
+            /// Left or right, chosen as an ability resolves ([`crate::ChosenKind::Direction`]): Mystic
+            /// Barrier's "choose left or right".
+            Direction = "direction" => Catalog,
         }
     };
 }
