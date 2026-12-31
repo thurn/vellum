@@ -42,6 +42,7 @@ pub mod scenarios {
     .library(P0, &[POOL, Card::Island, Card::Island, Card::Island])
     .actions(&[
         ME.casts(Card::Twiddle),
+        ME.targets(Card::Mindreaver),
         ME.targets_player(ME),
         Resolve,
         Resolve,
