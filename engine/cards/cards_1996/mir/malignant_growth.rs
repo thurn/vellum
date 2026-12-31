@@ -13,25 +13,26 @@
 
 use crate::prelude::*;
 
-pub static CARD: CardDef = Printed::MalignantGrowth
-    .abilities(&[
-        Ability::cumulative_upkeep(Cost::mana(mana("{1}"))),
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
-            .effect(&add_counters(this(), CounterKind::Growth, 1)),
-        Ability::triggered(&Trigger::step(TurnStep::Draw, Players::EachOpponent)).effect(&sequence(
-            &[
-                Effect::Draw {
-                    player: that_player(),
-                    count: Amount::Counters(Objects::This, CounterKind::Growth),
-                },
-                Effect::DealDamage {
-                    to: Recipients::Players(that_player()),
-                    amount: Amount::ThatMany,
-                },
-            ],
-        )),
-    ])
-    .card();
+pub static CARD: CardDef =
+    Printed::MalignantGrowth
+        .abilities(&[
+            Ability::cumulative_upkeep(Cost::mana(mana("{1}"))),
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+                .effect(&add_counters(this(), CounterKind::Growth, 1)),
+            Ability::triggered(&Trigger::step(TurnStep::Draw, Players::EachOpponent)).effect(
+                &sequence(&[
+                    Effect::Draw {
+                        player: that_player(),
+                        count: Amount::Counters(Objects::This, CounterKind::Growth),
+                    },
+                    Effect::DealDamage {
+                        to: Recipients::Players(that_player()),
+                        amount: Amount::ThatMany,
+                    },
+                ]),
+            ),
+        ])
+        .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
@@ -39,21 +40,22 @@ pub mod scenarios {
 
     const GROWTH: &str = Card::MalignantGrowth;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "an opponent draws a card for the growth counter and takes 1 damage",
-    )
-    .at(2, P1, TurnStep::End)
-    .battlefield(P0, &[GROWTH, Card::Island])
-    .library(P0, &[Card::Island; 4])
-    .library(P1, &[Card::Island; 4])
-    .actions(&[
-        ME.chooses(DecisionKind::TriggerOrder, GROWTH),
-        Resolve,
-        Resolve,
-        ME.yes(),
-        advance_to(4, TurnStep::Draw),
-        Resolve,
-        THEM.life(19),
-        THEM.has(Zone::Hand, Card::Island, 2),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("an opponent draws a card for the growth counter and takes 1 damage")
+                .at(2, P1, TurnStep::End)
+                .battlefield(P0, &[GROWTH, Card::Island])
+                .library(P0, &[Card::Island; 4])
+                .library(P1, &[Card::Island; 4])
+                .actions(&[
+                    ME.chooses(DecisionKind::TriggerOrder, GROWTH),
+                    Resolve,
+                    Resolve,
+                    ME.yes(),
+                    advance_to(4, TurnStep::Draw),
+                    Resolve,
+                    THEM.life(19),
+                    THEM.has(Zone::Hand, Card::Island, 2),
+                ]),
+        ];
 }

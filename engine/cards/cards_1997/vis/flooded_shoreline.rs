@@ -21,9 +21,11 @@ static TWO_ISLANDS: CostPart = CostPart::Chosen(
 );
 
 pub static CARD: CardDef = Printed::FloodedShoreline
-    .abilities(&[Ability::activated(Cost::of(mana("{U}{U}"), &[TWO_ISLANDS]))
-        .target(&TargetSpec::creature())
-        .effect(&return_to_hand(target()))])
+    .abilities(
+        &[Ability::activated(Cost::of(mana("{U}{U}"), &[TWO_ISLANDS]))
+            .target(&TargetSpec::creature())
+            .effect(&return_to_hand(target()))],
+    )
     .card();
 
 #[cfg(feature = "scenarios")]

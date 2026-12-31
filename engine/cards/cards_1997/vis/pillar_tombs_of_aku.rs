@@ -11,8 +11,8 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::PillarTombsOfAku
     .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer)).effect(&sequence(
-            &[
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer)).effect(
+            &sequence(&[
                 may_pay_cost(
                     that_player(),
                     Cost::part(&CostPart::sacrifice(Filter::Types(Types::CREATURE))),
@@ -21,8 +21,8 @@ pub static CARD: CardDef = Printed::PillarTombsOfAku
                     Condition::Not(&Condition::Did),
                     &sequence(&[lose_life(that_player(), 5), sacrifice(this())]),
                 ),
-            ],
-        )),
+            ]),
+        ),
     ])
     .card();
 

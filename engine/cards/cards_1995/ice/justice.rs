@@ -11,32 +11,24 @@
 use crate::prelude::*;
 use vellum_card::{Dealing, Subject};
 
-pub static CARD: CardDef = Printed::Justice
-    .abilities(&[
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&unless_pays(
-            &sacrifice(this()),
-            you(),
-            mana("{W}{W}"),
-        )),
-        Ability::triggered(&Trigger::deals_in_all(
-            Subject::A(Filter::AnyOf(&[
-                Filter::All(&[
-                    Filter::Types(Types::CREATURE),
-                    Filter::Colors(Colors::RED),
-                ]),
-                Filter::All(&[
-                    Filter::Colors(Colors::RED),
-                    Filter::InZone(Zone::Stack),
-                ]),
-            ])),
-            Dealing::Any,
-        ))
-        .effect(&Effect::DealDamage {
-            to: Recipients::Players(controller_of(that_card())),
-            amount: Amount::Carried,
-        }),
-    ])
-    .card();
+pub static CARD: CardDef =
+    Printed::Justice
+        .abilities(&[
+            Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You))
+                .effect(&unless_pays(&sacrifice(this()), you(), mana("{W}{W}"))),
+            Ability::triggered(&Trigger::deals_in_all(
+                Subject::A(Filter::AnyOf(&[
+                    Filter::All(&[Filter::Types(Types::CREATURE), Filter::Colors(Colors::RED)]),
+                    Filter::All(&[Filter::Colors(Colors::RED), Filter::InZone(Zone::Stack)]),
+                ])),
+                Dealing::Any,
+            ))
+            .effect(&Effect::DealDamage {
+                to: Recipients::Players(controller_of(that_card())),
+                amount: Amount::Carried,
+            }),
+        ])
+        .card();
 
 #[cfg(feature = "scenarios")]
 pub mod scenarios {
