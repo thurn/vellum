@@ -1901,8 +1901,8 @@ leave open:
   101.2). An effect that replaces a loss, such as Exquisite Archangel's, also
   keeps them in it when the leader loses, but not when the leader concedes,
   since a concession is made outside of any resolution or check.
-- Where totals are shared, a team has one loss. If several members have an effect
-  that would replace it, the first of them in turn order does so.
+- Where totals are shared, a team has one loss. If several members have an
+  effect that would replace it, the first of them in turn order does so.
 - The player `Outcome::Win` names is the first in seat order of those still in
   the game, and takes the ante.
 
