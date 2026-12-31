@@ -96,9 +96,9 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   ticket holds, `disputed` why the test contradicts the rule number in `cr`, and
   `harness` how the translation misread a test that Vellum and XMage both have
   right. `bug: true` beside `scenario` or `failing` marks a Vellum bug the test
-  found. No Java text is committed. The `rulings` check holds this form. On a machine
-  with the XMage checkout at the pin it also fails on a stale entry (no such
-  test, or another `hash`) and, for the folders in `COMPLETE` of
+  found. No Java text is committed. The `rulings` check holds this form. On a
+  machine with the XMage checkout at the pin it also fails on a stale entry (no
+  such test, or another `hash`) and, for the folders in `COMPLETE` of
   `xmage_pin.py`, on a test with no entry.
 - `rules-examples.json`: examined example paragraphs, grouped by rule number in
   the release pinned by `rules-version.json`. Each entry has the example's

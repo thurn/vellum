@@ -9,7 +9,14 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card, card_store, oracles, rulings, set_groups, xmage_test_parse
+from vellum_tools import (
+    card,
+    card_store,
+    oracles,
+    rulings,
+    set_groups,
+    xmage_test_parse,
+)
 
 CARD = "Tundra"
 FIRST: card_store.Json = {

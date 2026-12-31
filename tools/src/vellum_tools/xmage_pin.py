@@ -44,7 +44,9 @@ def pin_problems(ledgers: dict[str, dict[str, object]]) -> list[str]:
         for key, entry in ledger.items():
             if key not in hashes:
                 found.append(f"{name} {key}: no such test at XMage {commit[:12]}")
-            elif isinstance(entry, dict) and cast(Json, entry).get("hash") != hashes[key]:
+            elif (
+                isinstance(entry, dict) and cast(Json, entry).get("hash") != hashes[key]
+            ):
                 found.append(f"{name} {key}: stale, the test's hash is {hashes[key]}")
     for name, files in complete.items():
         entries = ledgers.get(name, {})
