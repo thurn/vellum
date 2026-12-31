@@ -19,7 +19,7 @@ from . import (
     xmage_waterbend,
 )
 from .card_facts import Json, Unsupported
-from .xmage_cast_choices import cast_choices
+from .xmage_cast_choices import cast_choices, pay_repeatedly
 from .xmage_exile import asked_costs
 from .xmage_java import (
     REPEATED,
@@ -142,7 +142,12 @@ def cast_spell(exporter: Exporter, action: Json, p: Position) -> None:
         2 if conspire is not None and chosen.costs >> conspire & 1 else 0
     )
     xmage_division.queue_cast(exporter, who, p, card, cost_face, chosen.costs)
-    following = exporter.trace[exporter.index + 1 : exporter.index + 2]
+    following = exporter.trace[exporter.index + 1 : exporter.index + 3]
+    # Vellum asks for X before how often a repeated cost is paid, and XMage the other way
+    # around (it announces additional costs first), so those answers are queued here.
+    paid_after_x = [t.purpose for t in following[:1]] == ["x"] and any(
+        t.purpose in REPEATED for t in following[1:]
+    )
     exporter.lines.extend(
         cast_choices(
             exporter.cards,
@@ -151,9 +156,14 @@ def cast_spell(exporter: Exporter, action: Json, p: Position) -> None:
             asked_costs(exporter.cards, chosen.costs),
             cost_face,
             at=exporter.at(p),
-            asks_replicate=bool(following and following[0].purpose in REPEATED),
+            asks_replicate=paid_after_x
+            or bool(following and following[0].purpose in REPEATED),
         )
     )
+    if paid_after_x:
+        answer = exporter.actions[exporter.index + 2]
+        pay_repeatedly(exporter, who, cast(int, cast(Json, answer["pick"])["n"]), card)
+        exporter.taken.add(id(answer))
     xmage_gift.promise(exporter, who, card, chosen.costs, cost_face)
     xmage_counters.starts_paying(
         exporter,

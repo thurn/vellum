@@ -3650,9 +3650,9 @@ public final class VellumForgeHarness {
                 pendingReplicate = replicate.get("n").getAsInt();
             }
             announcePayments(player, sa);
-            // Forge counts nothing in the opponent's graveyard before the spell is on the stack, so its
-            // targets are chosen there.
-            if (!scriptedModes(player, sa) && !announcesOpponent(sa)) {
+            // Forge counts nothing in the opponent's graveyard, and no payment of a multikicker
+            // cost, before the spell is on the stack, so those targets are chosen there.
+            if (!scriptedModes(player, sa) && !announcesOpponent(sa) && !countsKicks(sa)) {
                 chooseTargets(player, sa, divided);
             }
         }
@@ -3673,6 +3673,12 @@ public final class VellumForgeHarness {
         }
 
         /** Whether an opponent is chosen as the spell `sa` is cast, as "X is the number of cards in an opponent's graveyard" has. */
+        /** Whether how many targets `sa` takes may depend on how often it was kicked. */
+        static boolean countsKicks(SpellAbility sa) {
+            return sa.isSpell() && sa.usesTargeting()
+                    && sa.getHostCard().hasKeyword(forge.game.keyword.Keyword.MULTIKICKER);
+        }
+
         static boolean announcesOpponent(SpellAbility sa) {
             return sa.isSpell() && "Opponent".equals(sa.getParam("AnnounceType"));
         }
@@ -4929,7 +4935,7 @@ public final class VellumForgeHarness {
                         // Forge attaches as it casts.
                         // Where an opponent chooses the mode, the script has that player's answer,
                         // and the caster still chooses the targets.
-                        run.scriptedModes(player, sa) || sa.isEntwine()
+                        run.scriptedModes(player, sa) || sa.isEntwine() || Run.countsKicks(sa)
                                 || sa.getApi() == ApiType.Charm && sa.hasParam("Chooser")
                                 ? spell -> run.chooseTargets(player, spell)
                                 : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell)

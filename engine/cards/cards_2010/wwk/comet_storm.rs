@@ -27,18 +27,31 @@ pub static CARD: CardDef = Printed::CometStorm
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("an unkicked storm deals X damage to its one target")
-                .battlefield(P0, &[Card::Mountain; 5])
-                .hand(P0, &[Card::CometStorm])
-                .actions(&[
-                    ME.casts(Card::CometStorm),
-                    ME.x(3),
-                    ME.targets_player(THEM),
-                    Resolve,
-                    THEM.life(17),
-                    ME.life(20),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("an unkicked storm deals X damage to its one target")
+            .battlefield(P0, &[Card::Mountain; 5])
+            .hand(P0, &[Card::CometStorm])
+            .actions(&[
+                ME.casts(Card::CometStorm),
+                ME.x(3),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+                ME.life(20),
+            ]),
+        Scenario::new("a twice-kicked storm deals X damage to each of three targets")
+            .battlefield(P0, &[Card::Mountain; 7])
+            .battlefield(P1, &[Card::GrizzlyBears])
+            .hand(P0, &[Card::CometStorm])
+            .actions(&[
+                ME.casts(Card::CometStorm),
+                ME.x(3),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                ME.targets(Card::GrizzlyBears),
+                ME.targets_player(THEM),
+                Resolve,
+                THEM.life(17),
+                ME.life(17),
+            ]),
+    ];
 }
