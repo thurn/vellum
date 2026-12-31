@@ -121,6 +121,18 @@
   },
   {
     "oracle": "xmage",
+    "card": "Balduvian Hydra",
+    "scenario": "generated 20: activate ability 1 on the battlefield then deal 2 damage to each creature",
+    "gap": "XMage writes the counter's name as \"plusonepluszero\" in the ability's text, so the test player finds no ability by the exporter's name for it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Balduvian Hydra",
+    "scenario": "generated 21: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage writes the counter's name as \"plusonepluszero\" in the ability's text, so the test player finds no ability by the exporter's name for it. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
     "card": "Battle at the Helvault",
     "scenario": "generated 11: cast from hand with filter partners",
     "gap": "XMage asks the caster one 0..1 target for each player. The player chooses a creature of their own and none of the opponent's, and the exporter does not say to skip the opponent's, so the test player finds no answer. Forge plays the scenario."
@@ -1117,6 +1129,18 @@
     "gap": "XMage asks each player for a land of each basic land type, also where one land alone qualifies, which Vellum answers without asking. The exporter has no answer for those picks of this choice. Forge plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Polar Kraken",
+    "scenario": "generated 55: reach P0's upkeep before drawing on the battlefield",
+    "gap": "The exporter does not pass the chosen land to the sacrifice that pays cumulative upkeep, so the oracle sacrifices another land than the Mountain Vellum's answer names."
+  },
+  {
+    "oracle": "forge",
+    "card": "Polar Kraken",
+    "scenario": "generated 55: reach P0's upkeep before drawing on the battlefield",
+    "gap": "The exporter does not pass the chosen land to the sacrifice that pays cumulative upkeep, so the oracle sacrifices another land than the Mountain Vellum's answer names."
+  },
+  {
     "oracle": "forge",
     "card": "Pramikon, Sky Rampart",
     "scenario": "generated 1: cast from hand",
@@ -1643,6 +1667,12 @@
     "card": "Selective Adaptation",
     "scenario": "generated 1: cast from hand",
     "gap": "XMage asks for an optional card once for each keyword that a revealed card has, in its own keyword order. Vellum asks for the set of cards without naming a keyword for each pick, so the exporter writes no answer and XMage fails with \"Missing CHOICE def\"."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Shyft",
+    "scenario": "generated 59: reach P0's upkeep before drawing on the battlefield",
+    "gap": "XMage asks for one color at a time with \"Choose another color?\" between them, and the exporter does not answer those questions, so the colors differ. Forge plays the scenario."
   },
   {
     "oracle": "forge",
