@@ -1,6 +1,6 @@
 //! The closed lists a script draws on: the verbs, the marks and the arrows. Each name here is
 //! also an entry of `data/ui-conventions.json`, which holds its look and values, and
-//! a test fails when the two disagree (`tests/script.rs`).
+//! a test fails when the two disagree (`vellum_session_cardless_tests`'s `tests/script.rs`).
 //!
 //! Arena evidence is given as `<recording id> <time>`, for `just video film`.
 

@@ -577,6 +577,9 @@ codegen-units = 1
 [profile.test.package.vellum_session_tests]
 opt-level = 0
 debug = "line-tables-only"
+[profile.test.package.vellum_session_cardless_tests]
+opt-level = 0
+debug = "line-tables-only"
 [profile.test.package.vellum_shell]
 debug = "line-tables-only"
 [profile.test.package.vellum_test_files]

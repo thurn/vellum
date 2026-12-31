@@ -513,7 +513,7 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
             reached.insert(purpose);
         }
     }
-    // These shapes have card scenarios. The worked prompts in tests/prompt.rs
+    // These shapes have card scenarios. The worked prompts in `vellum_session_cardless_tests`'s tests/prompt.rs
     // cover shapes that the card scenarios may not reach, such as Throw.
     for shape in [
         Shape::Pick,
