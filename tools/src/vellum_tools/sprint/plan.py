@@ -28,7 +28,7 @@ Json = card_store.Json
 TEMPLATES: Path = Path(__file__).parent / "templates"
 PLAN: Path = paths.REPO / "docs" / "proven-sprint.md"
 EPIC = "Proven Sprint"
-DAY_TITLE = re.compile(rf"{EPIC}, day (\d+): ")
+DAY_TITLE: re.Pattern[str] = re.compile(rf"{EPIC}, day (\d+): ")
 # The labels that keep the sprint in the cloud and on its two accounts. Tickets inherit them.
 ROUTING: tuple[str, ...] = (
     "sprint:proven",
@@ -56,7 +56,7 @@ SHARED: tuple[tuple[str, str], ...] = (
     ("bug-questions", "The question after each bug"),
 )
 # The extra run of the steward after the first night.
-MONDAY = timedelta(hours=8)
+MONDAY: timedelta = timedelta(hours=8)
 
 
 @dataclass(frozen=True)

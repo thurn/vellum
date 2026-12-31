@@ -30,10 +30,10 @@ RARE = 10
 # This many entries of the bug history make a vocabulary entry suspect.
 OFTEN = 3
 
-ENTRY = re.compile(r"\b([A-Z]\w*)::([A-Za-z_]\w*)")
+ENTRY: re.Pattern[str] = re.compile(r"\b([A-Z]\w*)::([A-Za-z_]\w*)")
 # Comments and string literals, which may name an entry that the definition doesn't use.
-PROSE = re.compile(r'//[^\n]*|"(?:[^"\\]|\\.)*"')
-SPAN = re.compile(r"`([^`]+)`")
+PROSE: re.Pattern[str] = re.compile(r'//[^\n]*|"(?:[^"\\]|\\.)*"')
+SPAN: re.Pattern[str] = re.compile(r"`([^`]+)`")
 
 
 @dataclass(frozen=True)
