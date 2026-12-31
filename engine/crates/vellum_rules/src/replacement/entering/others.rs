@@ -19,7 +19,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
-use crate::layout::{Layout, Number, Queue as _};
+use crate::layout::{Layout, Number, Queue as _, UnsignedNumber as _};
 use crate::replacement::Move;
 use crate::replacement::entry_choice::Tribute;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
