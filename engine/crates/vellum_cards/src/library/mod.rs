@@ -533,6 +533,7 @@ mod sticker_abilities;
 mod sticker_sheets;
 mod sticker_sheets_17_24;
 mod sticker_sheets_25;
+mod sticker_sheets_33_40;
 mod stickers;
 mod stored_dice;
 mod successive_types;

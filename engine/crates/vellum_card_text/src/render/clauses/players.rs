@@ -298,6 +298,8 @@ impl Ctx {
             // "Draw a card for each creature that died this turn."
             if count == Amount::Tally(Players::EachPlayer, Tally::CreaturesDied, Span::ThisTurn) {
                 "a card for each creature that died this turn".to_owned()
+            } else if count == Amount::Times(2, &Amount::Carried) {
+                "twice that many cards".to_owned()
             } else {
                 c.count_of(count, "card", "cards")
             }
