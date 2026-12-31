@@ -106,7 +106,7 @@ fn collect_permanents<L: Layout>(
     let mut counters: Vec<u8> = Vec::new();
     let mut counter_owners: Vec<(usize, Uses)> = Vec::new();
     for &slot in s.battlefield() {
-        if s.controller(slot) != player || super::payment::mana_locked(s, t, player, slot) {
+        if s.controller(slot) != player {
             continue;
         }
         // The search taps and sacrifices permanents one slot at a time, so a stack of
@@ -115,6 +115,18 @@ fn collect_permanents<L: Layout>(
             || crate::continuous::rule_change::cant_be_sacrificed(s, t, slot)
         {
             return None;
+        }
+        // One whose mana abilities can't be activated still pays another's cost: Urza may
+        // tap an artifact under "Activated abilities of artifacts can't be activated."
+        if super::payment::mana_locked(s, t, player, slot) {
+            permanents.push(Permanent {
+                slot,
+                can_tap: false,
+                own_mana: Vec::new(),
+                outlets: Vec::new(),
+                spared: paying.spared(s, player).contains(slot),
+            });
+            continue;
         }
         let owner = permanents.len();
         permanents.push(permanent(
