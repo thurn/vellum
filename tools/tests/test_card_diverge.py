@@ -156,7 +156,12 @@ def test_code_turns_an_unconfirmed_entry_into_a_rules_bug() -> None:
         card_diverge.judge(found, *why, {"kind": "harmless"}, unconfirmed=True)
 
 
-def test_oracle_run_fails_unbacked_and_stale_entries() -> None:
+def test_oracle_run_fails_unbacked_and_stale_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "divergences.json"
+    path.write_text("[]\n")
+    monkeypatch.setattr(card_diverge, "DIVERGENCES", path)
     assert card_diverge.faults(report("allowlisted", "pass")) == []
     assert card_diverge.faults(report("allowlisted", "fail"))
     assert card_diverge.faults(report("allowlisted", None))
