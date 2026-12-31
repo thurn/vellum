@@ -33,8 +33,8 @@ fn level_one_of_three(
     name: &'static str,
     land: &'static str,
     levels: u64,
-    unleveled: (i32, i32),
-    leveled: (i32, i32),
+    unleveled: (i64, i64),
+    leveled: (i64, i64),
 ) {
     let (t, mut s) = large_game(&[(1, name), (30, land)], &[(30, names::PLAINS)]);
     for _ in 0..8 {
