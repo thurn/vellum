@@ -141,7 +141,11 @@ impl YesNoQuestion {
         // order the cards after those answers establish which cards are going there.
         let orders_replaced_moves =
             self.purpose == Purpose::Move && d.prompt.purpose == Purpose::PileOrder;
+        // Ordering triggered abilities is not a choice of the ability that asked: the game
+        // puts them on the stack after it resolves (CR 603.3b), as with the enters abilities
+        // of the token copies that myriad's "may" created.
         if !asks_for_targets
+            && d.prompt.purpose != Purpose::TriggerOrder
             && !pays_offered_mana
             && d.prompt.purpose != Purpose::Mulligan
             && d.prompt.purpose != Purpose::EncodeCreature

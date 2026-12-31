@@ -25,3 +25,73 @@ pub static CARD: CardDef = Printed::PatronOfTheOrochi
             ]),
         ]))))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Patron of the Orochi is cast from the command zone by offering a Snake")
+                .interaction(&[Card::CoiledTinviper])
+                .at(1, P0, TurnStep::PrecombatMain)
+                .format(GameFormat::Commander)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::CoiledTinviper,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                        Card::Forest,
+                    ],
+                )
+                .command_zone(P0, &[Card::PatronOfTheOrochi])
+                .command_zone(P1, &[Prop::Vanilla])
+                .actions(&[
+                    Action::Cast {
+                        player: P0,
+                        card: Card::PatronOfTheOrochi,
+                        face: FaceIx::FRONT,
+                        costs: Castings::only(0),
+                    },
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 40,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 40,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::PatronOfTheOrochi,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::CoiledTinviper),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P0,
+                        card: Card::Forest,
+                        count: 5,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P1,
+                        card: Card::Forest,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

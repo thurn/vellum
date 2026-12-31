@@ -4771,5 +4771,25 @@
       "chooses to do something will go on the stack normally; the 'unless' ",
       "part of the ability is dealt with when the ability resolves.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Anafenza, the Foremost",
+    "scenario": [
+      "Anafenza exiles an opponent's animated Chimeric Idol instead of ",
+      "letting it die"
+    ],
+    "kind": "unproven",
+    "reason": [
+      "Forge puts the animated Chimeric Idol into its owner's graveyard ",
+      "instead of exiling it, although it was a nontoken creature on the ",
+      "battlefield when it died. Vellum and XMage both exile it."
+    ],
+    "cr": [
+      "CR 614.1a (https://yawgatog.com/resources/magic-rules/#R6141a): ",
+      "\"Effects that use the word 'instead' are replacement effects. Most ",
+      "replacement effects use the word 'instead' to indicate what events ",
+      "will be replaced with other events.\""
+    ]
   }
 ]

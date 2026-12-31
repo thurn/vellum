@@ -26,3 +26,31 @@ pub static CARD: CardDef = Printed::StinkdrinkerBandit
     .wordings(&[Wording::of(0).refers(&[(0, Reference::It)])])
     .casting(&[CastingOption::keyed(CostKeyword::Prowl, mana("{1}{B}"))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new("Stinkdrinker Bandit pumps each unblocked Rogue when the attack is split between two players")
+    .interaction(&[Card::Pestermite])
+    .at(1, P0, TurnStep::Upkeep)
+    .seats(4)
+    .life(P0, 40)
+    .battlefield(P0, &[Card::StinkdrinkerBandit, Card::Pestermite])
+    .life(P1, 40)
+    .life(P2, 40)
+    .life(P3, 40)
+    .actions(&[
+        Action::pass(P0),
+        Action::choose(P0, DecisionKind::Attacker, Card::Pestermite),
+        Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P3 }),
+        Action::choose(P0, DecisionKind::Attacker, Card::StinkdrinkerBandit),
+        Action::answer(P0, DecisionKind::AttackTarget, Pick::Player { player: P2 }),
+        Action::choose(P0, DecisionKind::TriggerOrder, Card::StinkdrinkerBandit),
+        Action::AdvanceTo { turn: 1, step: TurnStep::PostcombatMain },
+        Action::assert(Assertion::Pt { player: P0, card: Card::StinkdrinkerBandit, token: false, power: 4, toughness: 2 }),
+        Action::assert(Assertion::Pt { player: P0, card: Card::Pestermite, token: false, power: 4, toughness: 2 }),
+    ]),
+    ];
+}

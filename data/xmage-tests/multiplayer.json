@@ -35,9 +35,43 @@
     "hash": "8770d54ddecd",
     "unsupported": "unsupported: call Assert.assertEquals"
   },
+  "multiplayer/CreepingDreadTest.java::basicTest": {
+    "hash": "74b9142d646f",
+    "scenario": [
+      "Creeping Dread drains each opponent who discards a creature card like its controller's"
+    ]
+  },
+  "multiplayer/CreepingDreadTest.java::noDiscardNoMatches": {
+    "hash": "4f42e23d6b03",
+    "passes": true
+  },
+  "multiplayer/CreepingDreadTest.java::noMatchesTest": {
+    "hash": "4a5c1b2ca379",
+    "scenario": [
+      "Creeping Dread takes no life when no opponent's discard is an enchantment like its controller's"
+    ]
+  },
+  "multiplayer/CreepingDreadTest.java::twoTypesTest": {
+    "hash": "031976067a13",
+    "scenario": [
+      "Creeping Dread takes life only from opponents whose discard shares a type with its controller's"
+    ]
+  },
   "multiplayer/DeepGnomeTerramancerMultiplayerTest.java::test_FieldOfRuin_LandsOfAllOpponentsEnter_OneTrigger": {
     "hash": "ccdb744aae9c",
     "unsupported": "unanswered: ChooseUpTo"
+  },
+  "multiplayer/MultiplayerTriggerTest.java::testMultiplayerAttackStinkdrinkerBanditTrigger": {
+    "hash": "bb0b502151b3",
+    "scenario": [
+      "Stinkdrinker Bandit pumps each unblocked Rogue when the attack is split between two players"
+    ]
+  },
+  "multiplayer/MyriadTest.java::BladeOfSelves": {
+    "hash": "d0bf94f608a6",
+    "scenario": [
+      "Blade of Selves on Man-o'-War returns a creature for each token copy that enters"
+    ]
   },
   "multiplayer/MyriadTest.java::CallerOfThePackTest": {
     "hash": "fb4410eb4c23",
@@ -50,6 +84,10 @@
   "multiplayer/MyriadTest.java::CallerOfThePackTestExilePlaneswalker": {
     "hash": "6812195fc9de",
     "unsupported": "unanswered: YesNo"
+  },
+  "multiplayer/MyriadTest.java::test_MyriadAttackingThatPlayerOrPlaneswalkerNotBattle_CallerOfThePack": {
+    "hash": "5b9d6fa37a58",
+    "harness": "The test answers the Siege's choice of protector as it is put onto the battlefield. A scenario places a battle with a protector already, so the answer goes unused; every check holds."
   },
   "multiplayer/PlayerDiedStackTargetHandlingTest.java::TestDeadPlayerIsNoLongerValidTarget": {
     "hash": "0aa3c0c21bd0",
@@ -202,6 +240,12 @@
   "multiplayer/SimpleGameTest.java::testSimple": {
     "hash": "3842a7cb3c56",
     "unsupported": "unsupported: local variable, call filterPermanent.add, call Assert.assertEquals"
+  },
+  "multiplayer/VindictiveLichTest.java::CallerOfThePackTest": {
+    "hash": "7bbc88ffaf47",
+    "scenario": [
+      "Vindictive Lich's three death modes each take a different opponent"
+    ]
   },
   "multiplayer/VotingTest.java::test_BallotBroker": {
     "hash": "ad70bad0f3d8",

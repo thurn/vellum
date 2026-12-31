@@ -49,5 +49,70 @@ pub static CARD: CardDef = Printed::YorvoLordOfGarenbrig
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Yorvo takes two counters for a larger commander cast from the command zone",
+    )
+    .interaction(&[Card::AggressiveMammoth])
+    .at(1, P0, TurnStep::PrecombatMain)
+    .format(GameFormat::Commander)
+    .battlefield(
+        P0,
+        &[
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+            Card::Forest,
+        ],
+    )
+    .hand(P0, &[Card::YorvoLordOfGarenbrig])
+    .command_zone(P0, &[Card::AggressiveMammoth])
+    .command_zone(P1, &[Prop::Vanilla])
+    .actions(&[
+        Action::cast(P0, Card::YorvoLordOfGarenbrig),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::cast(P0, Card::AggressiveMammoth),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::PrecombatMain,
+        },
+        Action::assert(Assertion::Counters {
+            player: P0,
+            card: Card::YorvoLordOfGarenbrig,
+            kind: CounterKind::PlusOne,
+            count: 6,
+        }),
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::AggressiveMammoth,
+            count: 1,
+        }),
+        Action::pass(P0),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::End,
+        },
+    ])];
 }

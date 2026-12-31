@@ -577,7 +577,9 @@ impl Scenario {
         self
     }
 
-    /// Starts at `step` of turn `turn`, with `active` the active player.
+    /// Starts at `step` of turn `turn`, with `active` the active player. The step's turn-based
+    /// actions and beginning-of-step triggers are already past, except at [`TurnStep::Untap`],
+    /// which starts before the turn begins, so that the turn's upkeep triggers happen.
     #[must_use]
     pub const fn at(mut self, turn: u16, active: Seat, step: TurnStep) -> Scenario {
         self.seat(active);

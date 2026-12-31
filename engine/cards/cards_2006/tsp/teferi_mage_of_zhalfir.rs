@@ -34,5 +34,34 @@ pub static CARD: CardDef = Printed::TeferiMageOfZhalfir
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Teferi lets a commander creature be cast from the command zone in combat",
+    )
+    .interaction(&[Card::DaxosOfMeletis])
+    .at(1, P0, TurnStep::BeginningOfCombat)
+    .format(GameFormat::Commander)
+    .battlefield(
+        P0,
+        &[
+            Card::Plains,
+            Card::Plains,
+            Card::Island,
+            Card::TeferiMageOfZhalfir,
+        ],
+    )
+    .command_zone(P0, &[Card::DaxosOfMeletis])
+    .command_zone(P1, &[Prop::Vanilla])
+    .actions(&[
+        Action::cast(P0, Card::DaxosOfMeletis),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::EndOfCombat,
+        },
+        Action::assert(Assertion::Controls {
+            player: P0,
+            card: Card::DaxosOfMeletis,
+            count: 1,
+        }),
+    ])];
 }

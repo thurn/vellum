@@ -15,6 +15,18 @@
     "hash": "dfd3f2b5e1f4",
     "unsupported": "unanswered: CastOffer"
   },
+  "commander/FFA3/SerraAscendantTest.java::TestChangePTTo11": {
+    "hash": "02926f113eb6",
+    "scenario": [
+      "Serra Ascendant shrinks when opponents' burn takes its controller below 30 life"
+    ]
+  },
+  "commander/duel/AnafenzaTest.java::testAnafenzaExileAnimatedPermanents": {
+    "hash": "e8bdf7f57cbc",
+    "scenario": [
+      "Anafenza exiles an opponent's animated Chimeric Idol instead of letting it die"
+    ]
+  },
   "commander/duel/AnafenzaTest.java::testAnafenzaExileInCombat": {
     "hash": "a3ee42734bb7",
     "unsupported": "unsupported: alias, call assertCommandZoneCount"
@@ -34,6 +46,12 @@
   "commander/duel/CastBRGCommanderTest.java::castCommanderAfterKarnUltimate": {
     "hash": "1a1cfe7f9f22",
     "unsupported": "unsupported: call assertCommandZoneCount"
+  },
+  "commander/duel/CastBRGCommanderTest.java::castCommanderWithFlash": {
+    "hash": "1b2fc973dc0a",
+    "scenario": [
+      "Savage Summoning gives a commander cast from the command zone a +1/+1 counter"
+    ]
   },
   "commander/duel/CastBRGCommanderTest.java::castMoggInfestation": {
     "hash": "f94dbe8419e0",
@@ -55,6 +73,16 @@
     "hash": "8c3b1899e017",
     "unsupported": "unsupported: local variable, call Assert.assertNotEquals, call Assert.assertEquals"
   },
+  "commander/duel/CastCommanderTest.java::testCastPatronOfTheOrochiCommander": {
+    "hash": "178a327d47f9",
+    "scenario": [
+      "Patron of the Orochi is cast from the command zone by offering a Snake"
+    ]
+  },
+  "commander/duel/CastCommanderTest.java::testCastWithDemonOfFatesDesign": {
+    "hash": "acdb8b58f71f",
+    "harness": "Paying life is the only payable way to cast the commander with no mana available, so Vellum asks nothing and the test's choice of that cost goes unused; every check holds (CR 118.9)."
+  },
   "commander/duel/CommanderAffinityTest.java::test_AffinityCommanderAdditionalReduction": {
     "hash": "0414b2f8c691",
     "unsupported": "unsupported: call checkCommandCardCount"
@@ -62,6 +90,12 @@
   "commander/duel/CommanderAffinityTest.java::test_AffinityCommanderNormalReduction": {
     "hash": "ce5fb229c689",
     "unsupported": "unsupported: call checkCommandCardCount"
+  },
+  "commander/duel/CommanderAffinityTest.java::test_AffinityNormal": {
+    "hash": "119222b56df9",
+    "scenario": [
+      "Affinity for artifacts lets twelve Banners pay the generic cost of Blinkmoth Infusion"
+    ]
   },
   "commander/duel/CommanderAffinityTest.java::test_Gained_Affinity": {
     "hash": "55cc19ef5943",
@@ -78,6 +112,12 @@
   "commander/duel/CommanderColorChangeTest.java::castCommanderWithoutAddedBlueColor": {
     "hash": "02ca559ffd4a",
     "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "commander/duel/CommanderManaReplacementTest.java::castCommanderWithFlash": {
+    "hash": "ecf28343507e",
+    "scenario": [
+      "An opponent's Mana Flare lets one Island pay for Vedalken Mastermind"
+    ]
   },
   "commander/duel/CommanderMutateTest.java::testMutateCommanderCardKilledBeforeResolve": {
     "hash": "65838c42f58a",
@@ -223,6 +263,12 @@
     "hash": "f88403e444cc",
     "unsupported": "unsupported: call assertCommandZoneCount"
   },
+  "commander/duel/MythUnboundTest.java::castCommanderTwice": {
+    "hash": "659828b24931",
+    "scenario": [
+      "Myth Unbound takes {1} off the tax of a commander cast a second time"
+    ]
+  },
   "commander/duel/NorinTheWaryTest.java::castNorinTheWary": {
     "hash": "456edd2d11e9",
     "passes": true
@@ -231,13 +277,41 @@
     "hash": "c2c7bbca6224",
     "unsupported": "unsupported: call assertCommandZoneCount"
   },
+  "commander/duel/NorinTheWaryTest.java::castNorinTheWaryToExile": {
+    "hash": "d467f9066bd7",
+    "passes": true
+  },
+  "commander/duel/NorinTheWaryTest.java::castNorinTheWaryToExileAndReturn": {
+    "hash": "f77a7ed766ab",
+    "scenario": [
+      "A commander Norin left in exile returns at the next end step"
+    ]
+  },
   "commander/duel/OpalPalaceTest.java::testFirstAbility": {
     "hash": "2022e4c80416",
     "unsupported": "the printed scenario does not replay: commander/duel/OpalPalaceTest.java::testFirstAbility: action 3: unscripted decision: player 1 Priority (priority) in turn 2 PrecombatMain, among [Pass, PlayLand(Slot(256)) (Island)], where the scenario has player 0 answer Priority"
   },
+  "commander/duel/TeferiMageOfZhalfirTest.java::castCommanderWithFlash": {
+    "hash": "d1f9a8c5a0a5",
+    "scenario": [
+      "Teferi lets a commander creature be cast from the command zone in combat"
+    ]
+  },
   "commander/duel/TeferiMageOfZhalfirTest.java::testCommanderDamage": {
     "hash": "c753e08ebc01",
     "unsupported": "unsupported: call assertWonTheGame, call assertLostTheGame"
+  },
+  "commander/duel/TestPartnerCommanders.java::testSkyfirePhoenix": {
+    "hash": "ea8e9be25fe5",
+    "scenario": [
+      "Casting a partner commander returns Skyfire Phoenix from the graveyard"
+    ]
+  },
+  "commander/duel/YorvoLordOfGarenbrigOnCommandersTest.java::test_TriggerOnSimpleCommander": {
+    "hash": "972b115f7753",
+    "scenario": [
+      "Yorvo takes two counters for a larger commander cast from the command zone"
+    ]
   },
   "commander/duel/YorvoLordOfGarenbrigOnCommandersTest.java::test_TriggerOnUroTitanOfNaturesWrath": {
     "hash": "88eb4dff8892",
