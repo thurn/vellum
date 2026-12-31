@@ -5,6 +5,7 @@
 //! Target player chooses three cards from their hand and puts them on top of their library in any
 //! order.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

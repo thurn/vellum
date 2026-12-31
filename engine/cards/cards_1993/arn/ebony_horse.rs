@@ -5,6 +5,7 @@
 //! {2}, {T}: Untap target attacking creature you control. Prevent all combat damage that would be
 //! dealt to and dealt by that creature this turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -16,3 +16,28 @@ pub static CARD: CardDef = Printed::DraconianCylix
     .target(&TargetSpec::creature())
     .effect(&regenerate(target()))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const CYLIX: &str = Card::DraconianCylix;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Draconian Cylix discards as a cost and saves a creature from lethal damage",
+    )
+    .hand(P0, &[Card::Island])
+    .battlefield(P0, &[CYLIX, Card::Swamp, Card::Swamp, Prop::Vanilla])
+    .battlefield(P1, &[Prop::Flier])
+    .actions(&[
+        ME.activates(CYLIX, 0),
+        ME.has(Zone::Graveyard, Card::Island, 1),
+        Resolve,
+        ME.passes(),
+        ME.attacks_with(Prop::Vanilla),
+        THEM.chooses(DecisionKind::Blocker, Prop::Flier),
+        advance_to(1, TurnStep::PostcombatMain),
+        ME.controls(Prop::Vanilla, 1),
+        THEM.has(Zone::Graveyard, Prop::Flier, 1),
+    ])];
+}

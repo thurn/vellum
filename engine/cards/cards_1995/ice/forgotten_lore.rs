@@ -6,6 +6,7 @@
 //! process except that opponent can't choose a card already chosen for Forgotten Lore. Then put the
 //! last chosen card into your hand.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
