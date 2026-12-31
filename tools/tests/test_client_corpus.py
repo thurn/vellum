@@ -1107,9 +1107,13 @@ def test_a_recorder_that_dies_fails_every_crate_with_its_message(
             "import sys; sys.exit('record: the board `exile-cast-three` broke')",
         )
 
+    failure: subprocess.CalledProcessError = raised.value
+
     def coverage(*_args: object) -> Iterator[tuple[str, corpus.Sweep]]:
         yield "cards_a", corpus.Sweep([], [], 0)
-        raise raised.value
+        raise failure
+
+    monkeypatch.setattr(corpus, "unrecorded_among", lambda _: [])
 
     monkeypatch.setattr(corpus, "coverage", coverage)
     checks = ["client-corpus-coverage:cards_a", "client-corpus-coverage:cards_b"]

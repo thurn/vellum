@@ -1489,8 +1489,11 @@ def test_only_rust_packages_reading_the_pack_keep_one_for_the_run(
             assert pinned.read_bytes() == b"recordings"
         return subprocess.CompletedProcess[str](args, 0, "", "")
 
+    def record(binary: Path, *selection: str) -> Path:
+        return Path(run([str(binary), *selection]).stdout)
+
     monkeypatch.setattr(subprocess, "run", run)
-    monkeypatch.setattr(cache_prune, "prune_hourly", lambda: None)
+    monkeypatch.setattr(pack, "record", record)
     assert adapter.main(["tests", *command]) == 0
     if packages == ["-p", "kit_ui"]:
         assert seen == [command]
