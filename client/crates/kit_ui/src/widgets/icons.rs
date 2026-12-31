@@ -181,6 +181,8 @@ pub enum AbilityIcon {
     CantBlock,
     /// An arrow passing over a block.
     Evasion,
+    /// A broken ring.
+    Phasing,
     /// A four-pointed star.
     Other,
     /// A stroke drawn across a lost ability's icon.
@@ -191,7 +193,7 @@ pub enum AbilityIcon {
 const ABILITY_FIRST: u16 = PAD_FIRST + PadButton::ALL.len() as u16;
 
 impl AbilityIcon {
-    pub const ALL: [AbilityIcon; 21] = [
+    pub const ALL: [AbilityIcon; 22] = [
         AbilityIcon::Flying,
         AbilityIcon::Reach,
         AbilityIcon::FirstStrike,
@@ -211,6 +213,7 @@ impl AbilityIcon {
         AbilityIcon::CantAttack,
         AbilityIcon::CantBlock,
         AbilityIcon::Evasion,
+        AbilityIcon::Phasing,
         AbilityIcon::Other,
         AbilityIcon::Lost,
     ];

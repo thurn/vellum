@@ -12,7 +12,7 @@ pub enum RowChange {
     Layout,
     /// Only whether the card can share a pile with its twins changed.
     Piling,
-    /// Whether the card shows its face, or whether it is phased out, changed, and nothing that
+    /// Whether the card shows its face, or whether it is impending, changed, and nothing that
     /// decides where it or any other card of the row stands. Unless it could share a pile with
     /// another card of its name, only its own pose changes (`rows::reposed`).
     Pose,
@@ -28,14 +28,13 @@ impl RowChange {
             || now.attached_to.is_some()
             || was.types != now.types
             || was.tapped != now.tapped
+            // A phased-out permanent stands at the end of its row.
+            || was.phased_out != now.phased_out
             || was.name != now.name
             || stance(was) != stance(now)
         {
             Self::Layout
-        } else if was.facing != now.facing
-            || was.phased_out != now.phased_out
-            || was.impending != now.impending
-        {
+        } else if was.facing != now.facing || was.impending != now.impending {
             Self::Pose
         } else {
             match (plain(was), plain(now)) {

@@ -2,7 +2,7 @@
 //! MTG Arena puts a light blue tile there for each ability an effect gives (`VXnx3DA7NkQ`
 //! 36:31.0, `SKdweFR8E9s` 1:09:33.0). A Vellum card prints its own keywords in full, so only the
 //! abilities that differ from the print wear a tile, and one that was lost is grey and struck
-//! through.
+//! through. Phasing wears one even when printed.
 
 use glam::{Affine3A, Vec2};
 use vellum_protocol::protocol::{MarkedAbility, ObjectView};
@@ -35,6 +35,7 @@ const fn icon(ability: MarkedAbility) -> AbilityIcon {
         MarkedAbility::CantAttack => AbilityIcon::CantAttack,
         MarkedAbility::CantBlock => AbilityIcon::CantBlock,
         MarkedAbility::Evasion => AbilityIcon::Evasion,
+        MarkedAbility::Phasing => AbilityIcon::Phasing,
         MarkedAbility::Other => AbilityIcon::Other,
     }
 }

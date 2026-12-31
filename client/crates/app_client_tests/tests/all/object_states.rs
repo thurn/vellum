@@ -22,6 +22,7 @@ struct Slots {
     host: ObjectId,
     under: ObjectId,
     phased: ObjectId,
+    there: ObjectId,
     copy: ObjectId,
     mine_picked: ObjectId,
     theirs_picked: ObjectId,
@@ -44,6 +45,7 @@ fn board() -> (Input, Slots) {
         card.slot
     };
     let phased = creature(&mut builder, Side::OPPONENT, "Wetland Sambar");
+    let there = creature(&mut builder, Side::OPPONENT, "Grizzly Bears");
     let copy = creature(&mut builder, Side::YOU, "Mother of Runes");
     let mine_picked = builder.card(ZoneName::Hand, Side::YOU, "Griselbrand").slot;
     let theirs_picked = builder.card(ZoneName::Hand, Side::OPPONENT, "Emrakul").slot;
@@ -71,6 +73,7 @@ fn board() -> (Input, Slots) {
         host,
         under,
         phased,
+        there,
         copy,
         mine_picked,
         theirs_picked,
@@ -276,11 +279,14 @@ fn a_card_exiled_under_a_permanent_is_interactive_and_not_the_exile_pile() {
 }
 
 #[test]
-fn a_phased_out_permanent_is_faded_and_a_copy_names_its_card() {
+fn a_phased_out_permanent_ends_its_row_unfaded_and_a_copy_names_its_card() {
     let (frame, slots) = frame();
     let phased = card(&frame, slots.phased);
     assert!(phased.state.has(PHASED_OUT));
-    assert!((phased.opacity - 0.4).abs() < 1e-6, "{}", phased.opacity);
+    assert!((phased.opacity - 1.0).abs() < 1e-6, "{}", phased.opacity);
+    // It came first in the view and stands after the creature that is there.
+    let there = card(&frame, slots.there);
+    assert!(middle(phased).x > middle(there).x);
     let copy = card(&frame, slots.copy);
     assert_eq!(frame.name(copy.name), "Mother of Runes");
     assert_eq!(frame.name(copy.annotations[COPY_NOTE]), "Phantasmal Image");

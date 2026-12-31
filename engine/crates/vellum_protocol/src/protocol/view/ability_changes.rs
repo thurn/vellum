@@ -33,6 +33,9 @@ pub enum MarkedAbility {
     CantBlock,
     /// A keyword that limits which creatures can block it, such as shadow, fear or a landwalk.
     Evasion,
+    /// Phasing, printed or given: the permanent will be gone after its controller's next untap
+    /// step.
+    Phasing,
     /// A keyword of combat with no icon of its own, such as infect.
     Other,
 }

@@ -78,7 +78,7 @@ const MARK_ICONS: [(&str, IconId); 25] = [
 ];
 
 /// The names of the ability tiles' icons, in the order of `AbilityIcon::ALL`.
-const ABILITY_NAMES: [&str; 20] = [
+const ABILITY_NAMES: [&str; 22] = [
     "Flying",
     "Reach",
     "First St.",
@@ -90,6 +90,7 @@ const ABILITY_NAMES: [&str; 20] = [
     "Lifelink",
     "Death.",
     "Hexproof",
+    "Ward",
     "Shroud",
     "Indestr.",
     "Protect.",
@@ -97,6 +98,7 @@ const ABILITY_NAMES: [&str; 20] = [
     "No Attack",
     "No Block",
     "Evasion",
+    "Phasing",
     "Other",
     "Lost",
 ];

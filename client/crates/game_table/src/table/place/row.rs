@@ -212,6 +212,12 @@ pub fn prepared<'a, 'b>(
     } else {
         (Cow::Borrowed(cards), Vec::new())
     };
+    // Phased-out permanents stand at the end of their row, as MTG Arena slides one there
+    // (`GMOLhMTuijg` at 21:16.5). Each returns to its place, which the view's order keeps.
+    let mut permanents = permanents;
+    if permanents.iter().any(|object| object.phased_out) {
+        permanents.to_mut().sort_by_key(|object| object.phased_out);
+    }
     if row == RowName::Lands {
         let (sorted, names) = lands_in_order(&permanents, ids);
         return (Cow::Owned(sorted), under, Some(names));
@@ -722,6 +728,10 @@ fn blockers<'z>(zones: &'z Zones<'_>) -> impl Iterator<Item = (&'z ObjectView, O
         .flatten()
 }
 
+/// The passes of `lands_in_order`, as whether each takes the phased-out cards and whether it
+/// takes the lands: those that are there come first.
+const ENDS: [(bool, bool); 4] = [(false, true), (false, false), (true, true), (true, false)];
+
 /// Lands stand before mana artifacts, each name in order of first appearance. Only copies of
 /// the same name stand untapped first. Otherwise paying with one land can send it across the
 /// row past the lands that already tapped. Link each card to its previous namesake in row order.
@@ -733,8 +743,9 @@ fn lands_in_order<'a>(
     let land = |object: &ObjectView| object.types.contains(&CardType::Land);
     if !names.repeats() {
         let mut order = Vec::with_capacity(cards.len());
-        for lands in [true, false] {
-            order.extend(cards.iter().copied().filter(|card| land(card) == lands));
+        for (out, lands) in ENDS {
+            let here = |card: &&ObjectView| card.phased_out == out && land(card) == lands;
+            order.extend(cards.iter().copied().filter(here));
         }
         return (order, names);
     }
@@ -753,7 +764,7 @@ fn lands_in_order<'a>(
     let mut order = Vec::with_capacity(cards.len());
     let mut previous = Vec::with_capacity(cards.len());
     let mut latest: Vec<Option<usize>> = vec![None; cards.len()];
-    for lands in [true, false] {
+    for (out, lands) in ENDS {
         for (index, &first) in first.iter().enumerate() {
             if first != index {
                 continue;
@@ -761,7 +772,8 @@ fn lands_in_order<'a>(
             for tapped in [false, true] {
                 let mut next = Some(index);
                 while let Some(card) = next {
-                    if cards[card].tapped == tapped && land(cards[card]) == lands {
+                    let object = cards[card];
+                    if (object.tapped, object.phased_out, land(object)) == (tapped, out, lands) {
                         previous.push(latest[index]);
                         latest[index] = Some(order.len());
                         order.push(cards[card]);

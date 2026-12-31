@@ -165,6 +165,13 @@ pub const ALL: [Artwork; AbilityIcon::ALL.len()] = [
         )],
     ),
     glyph(
+        AbilityIcon::Phasing,
+        &[stroked(
+            "M9.6 2 A6.2 6.2 0 0 1 14 6.4 M14 9.6 A6.2 6.2 0 0 1 9.6 14 M6.4 14 A6.2 6.2 0 0 1 2 9.6 M2 6.4 A6.2 6.2 0 0 1 6.4 2",
+            2.2,
+        )],
+    ),
+    glyph(
         AbilityIcon::Other,
         &[filled(
             "M8 0.8 L10 6 L15.2 8 L10 10 L8 15.2 L6 10 L0.8 8 L6 6 Z",
