@@ -2,11 +2,14 @@
 //! `VELLUM_FUZZ_SUPPLEMENTS=unf` asks for them (see `super::batch`), and games that show seeded
 //! players opening, visiting and spending tickets.
 
-use crate::common::{agents, dealt, play};
+use crate::common::widening::{Watch, Widened, compares_layouts, play_large, play_watched};
+use crate::common::winding::Winding;
+use crate::common::{agents, dealt, greedy_pair, play};
+use std::collections::HashMap;
 use vellum_card::{AttractionPrint, CounterKind, SheetId, Supplement};
 use vellum_cards::{CARDS, names};
 use vellum_engine::state::StackItem;
-use vellum_engine::{Format, GameTable, Scratch, Seat};
+use vellum_engine::{Format, GameTable, Large, Outcome, Profile, Scratch, Seat, State};
 
 /// Set to `unf` to have both seats bring the supplements of `data/supplement-manifest.json`.
 const SUPPLEMENTS_ENV: &str = "VELLUM_FUZZ_SUPPLEMENTS";
@@ -78,6 +81,50 @@ pub(crate) fn table(seed: u64, decks: [&[(u8, &'static str)]; 2], supplied: bool
     t
 }
 
+/// The game `seed` deals from `t` in `Large`, under the profile [`dealt`] gives that seed.
+fn dealt_large(t: &GameTable, seed: u64) -> State<Large> {
+    let profile = if seed.is_multiple_of(2) {
+        Profile::EXACT
+    } else {
+        Profile::SMART
+    };
+    State::new(t, seed, profile).expect("a game")
+}
+
+/// Plays game `seed` of `t` with greedy agents or random ones, with `decisions_per_turn`
+/// decisions in each turn. Only `Large` keeps the command zone of an Attraction deck, so such a
+/// game is dealt in it and compares no layouts.
+pub(crate) fn play_dealt(
+    t: GameTable,
+    seed: u64,
+    greedy: bool,
+    decisions_per_turn: u16,
+    kinds: &mut HashMap<String, u64>,
+    watch: Option<Watch<'_>>,
+) -> Widened {
+    if t.has_attractions() {
+        let mut s = dealt_large(&t, seed);
+        let mut profile = s.profile();
+        profile.limits.decisions_per_turn = decisions_per_turn;
+        s.set_profile(profile);
+        return if greedy {
+            play_large(&t, s, seed, kinds, &mut greedy_pair(&t), watch)
+        } else {
+            play_large(&t, s, seed, kinds, &mut Winding::pair(seed), watch)
+        };
+    }
+    let (t, mut s) = dealt(t, seed);
+    let mut profile = s.profile();
+    profile.limits.decisions_per_turn = decisions_per_turn;
+    s.set_profile(profile);
+    let compare = compares_layouts(seed);
+    if greedy {
+        play_watched(&t, s, seed, kinds, compare, &mut greedy_pair(&t), watch)
+    } else {
+        play_watched(&t, s, seed, kinds, compare, &mut Winding::pair(seed), watch)
+    }
+}
+
 #[test]
 fn seeded_supplements_cycle_and_stay_out_of_libraries() {
     let all: std::collections::BTreeSet<u8> = (0..48)
@@ -96,6 +143,24 @@ fn seeded_supplements_cycle_and_stay_out_of_libraries() {
     }
 }
 
+#[test]
+fn a_supplied_batch_game_finishes() {
+    let deck: &[(u8, &str)] = &[
+        (8, names::DEADBEAT_ATTENDANT),
+        (10, names::TICKETOMATON),
+        (22, names::SWAMP),
+    ];
+    for (seed, greedy) in [(0, false), (1, true)] {
+        let t = table(seed, [deck, deck], true);
+        let played = play_dealt(t, seed, greedy, 500, &mut HashMap::new(), None);
+        assert!(
+            !matches!(played.outcome, Outcome::Stalled(_)),
+            "seed {seed}: {:?}",
+            played.outcome
+        );
+    }
+}
+
 /// Random players with cards that open Attractions and place stickers finish their games, and
 /// between them open an Attraction, visit one and pay tickets for a sticker.
 #[test]
@@ -109,7 +174,7 @@ fn seeded_games_with_supplements_open_visit_and_spend_tickets() {
     let (mut opened, mut visited, mut spent) = (false, false, false);
     for seed in 0..12 {
         let t = table(seed, [deck, deck], true);
-        let (t, mut s) = dealt(t, seed);
+        let mut s = dealt_large(&t, seed);
         let start = [Seat::P0, Seat::P1].map(|p| (p, s.attraction_deck(p).len()));
         let mut tickets = [0; 2].map(|_: u8| Default::default());
         play(

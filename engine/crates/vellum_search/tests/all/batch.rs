@@ -45,10 +45,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Mutex;
 use std::time::Instant;
 
-use crate::common::dealt;
-use crate::common::greedy_pair;
-use crate::common::widening::{Watch, Widened, compares_layouts, play_watched};
-use crate::common::winding::Winding;
+use crate::common::widening::{Watch, Widened};
 use crate::supplements;
 use vellum_cards::CARDS;
 use vellum_cards::decks::{FUZZ_NONBASICS, fuzz_deck_from, rank};
@@ -451,10 +448,6 @@ fn play_with_budget(
 ) -> Line {
     let played = catch_unwind(AssertUnwindSafe(|| -> Widened {
         let t = supplements::table(seed, decks, supplements::opted_in());
-        let (t, mut s) = dealt(t, seed);
-        let mut profile = s.profile();
-        profile.limits.decisions_per_turn = decisions_per_turn;
-        s.set_profile(profile);
         let mut kinds = HashMap::new();
         let compare = compares_layouts(seed);
         let mut decisions = 0;
@@ -469,20 +462,7 @@ fn play_with_budget(
             }
         };
         let watch: Option<Watch<'_>> = Some(&mut count);
-        if greedy {
-            let mut greedy = greedy_pair(&t);
-            play_watched(&t, s, seed, &mut kinds, compare, &mut greedy, watch)
-        } else {
-            play_watched(
-                &t,
-                s,
-                seed,
-                &mut kinds,
-                compare,
-                &mut Winding::pair(seed),
-                watch,
-            )
-        }
+        supplements::play_dealt(t, seed, greedy, decisions_per_turn, &mut kinds, watch)
     }));
     let mut line = Line {
         seed,
