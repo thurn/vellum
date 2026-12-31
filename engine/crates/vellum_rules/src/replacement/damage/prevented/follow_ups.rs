@@ -236,11 +236,11 @@ pub(super) fn exile_from_graveyard<L: Layout>(
     let held = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
     let count = u32::try_from(amount.to_u64()).unwrap_or(u32::MAX);
     let mut picked = Bitboard::EMPTY;
-    if held.count() <= count {
+    if s.unstacked(held).count() <= count {
         picked = held;
     }
-    while picked.count() < count.min(held.count()) {
-        let left = u16::try_from(count - picked.count()).unwrap_or(u16::MAX);
+    while game.state.unstacked(picked).count() < count.min(game.state.unstacked(held).count()) {
+        let left = u16::try_from(count - game.state.unstacked(picked).count()).unwrap_or(u16::MAX);
         let mut choice = Decision::objects(
             player,
             DecisionKind::ChooseObject,
@@ -286,7 +286,7 @@ pub(super) fn sacrifices<L: Layout>(
         }
     }
     let (s, t) = (&*game.state, game.table);
-    let gone: Vec<_> = (picked.sorted(|slot| slot).into_iter())
+    let gone: Vec<_> = (picked.one_per_stack().sorted(|slot| slot).into_iter())
         .map(|slot| s.object_ref(slot))
         .collect();
     game.state.discard_triggers_since(waiting, &|trigger| {
@@ -359,7 +359,7 @@ fn exile_from_graveyard_or_lose<L: Layout>(
 ) -> Result<(), Full> {
     let s = &*game.state;
     let held = s.only_cards(s.zone(ZoneKey::Of(player, Zone::Graveyard)));
-    let short = u64::from(held.count()) < amount.to_u64();
+    let short = u64::from(s.unstacked(held).count()) < amount.to_u64();
     exile_from_graveyard(game, by, player, amount)?;
     if short {
         let cause = LossCause::Effect {

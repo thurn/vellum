@@ -29,7 +29,8 @@ pub(super) fn instruction<L: Layout>(
     let Some(Recipients::Permanents(of @ Objects::Target(_))) = matching.to else {
         return Ok(Outcome::NOTHING);
     };
-    let Some(slot) = run.scene().objects(of).sole() else {
+    let named = run.scene().objects(of);
+    let Some(slot) = run.state().each_token(named).sole() else {
         return Ok(Outcome::NOTHING);
     };
     if !run.state().object(slot).on_battlefield() {

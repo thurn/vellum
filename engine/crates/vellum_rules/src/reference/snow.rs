@@ -140,7 +140,7 @@ pub(super) fn check_payments<L: Layout>(
     let exiled = crate::casting::snow_as_any_color_from_exile(s, t, player);
     let hand = s.zone(ZoneKey::Of(player, Zone::Hand));
     for (slots, any_color) in [(hand, false), (exiled, true)] {
-        let slots = slots.fold(Vec::new(), |mut all, slot| {
+        let slots = s.unstacked(slots).fold(Vec::new(), |mut all, slot| {
             all.push(slot);
             all
         });

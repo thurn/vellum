@@ -38,7 +38,7 @@ pub(crate) fn lent_by<L: Layout>(
     }
     let bits = RefCell::new(Protections::NONE);
     let others = RefCell::new(Vec::new());
-    for slot in lenders.sorted(|slot| slot) {
+    for slot in lenders.one_per_stack().sorted(|slot| slot) {
         let Some(permanent) = s.permanent_at(slot) else {
             continue;
         };
@@ -74,7 +74,7 @@ pub(crate) fn colors_lent_by<L: Layout>(
     lenders: Bitboard<L::Slot>,
 ) -> Colors {
     let colors = Cell::new(Colors::NONE);
-    for slot in lenders.sorted(|slot| slot) {
+    for slot in lenders.one_per_stack().sorted(|slot| slot) {
         let Some(permanent) = s.permanent_at(slot) else {
             continue;
         };

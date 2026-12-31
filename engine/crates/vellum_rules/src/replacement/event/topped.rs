@@ -127,12 +127,12 @@ fn reveal<L: Layout>(
                 cards.insert(slot);
             }
         }
-        if cards.count() < 2 {
+        if s.unstacked(cards).count() < 2 {
             continue;
         }
         let mut left = cards;
         let mut lowest_first = Vec::new();
-        while left.count() > 1 {
+        while s.unstacked(left).count() > 1 {
             let question = Decision::objects(
                 owner,
                 DecisionKind::ChooseObject,

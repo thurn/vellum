@@ -260,7 +260,7 @@ fn move_batch_with_reasons<L: Layout, const SHARED: bool>(
     // A `Large` game's queues have no fixed room to save, so it goes that way too.
     if !SHARED
         && !L::Multiplicity::SUPPORTED
-        && let Some(slot) = objects.sole()
+        && let Some(slot) = objects.one_per_stack().sole()
     {
         return move_ordered::<L, 1, SHARED>(s, t, sink, &[slot], to, place, reasons, entry);
     }

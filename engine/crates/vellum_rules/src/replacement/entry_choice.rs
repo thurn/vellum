@@ -327,7 +327,7 @@ pub(crate) fn for_each<L: Layout>(
     if sizes {
         return size::sacrificed(s, t, sink, m, picked);
     }
-    let mut chosen = picked.count();
+    let mut chosen = u32::try_from(s.each_token(picked).count()).map_err(|_| Full::here())?;
     match action {
         // "If you do": only a permanent that left the battlefield was returned.
         EntryAction::ReturnToHand => {
@@ -370,13 +370,13 @@ pub(crate) fn for_each<L: Layout>(
         | EntryAction::ExileAnyFromYourGraveyard => {
             exile(s, t, sink, m.slot, player, picked)?;
             let exiled = picked & s.in_zone(Zone::Exile);
-            chosen = exiled.count();
+            chosen = s.unstacked(exiled).count();
             if exiled.is_empty() {
                 return Ok(m);
             }
             let by = m.slot;
             (sink.exiled).extend(
-                exiled
+                s.unstacked(exiled)
                     .sorted(|card| card)
                     .into_iter()
                     .map(|card| (by, card)),

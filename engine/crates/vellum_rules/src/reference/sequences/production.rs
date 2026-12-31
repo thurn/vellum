@@ -19,7 +19,7 @@ pub(super) fn reference_exiled_colors<L: Layout>(s: &State<L>, t: &GameTable, sl
         .in_zone(Zone::Exile)
         .filter(|card| s.memos(card).exiled_with() == Some(slot));
     let (card, _) = s.definition(slot).record(t);
-    s.referred_to(t, card, linked)
+    s.unstacked(s.referred_to(t, card, linked))
         .fold(0, |mask, card| mask | s.colors(t, card).0)
 }
 

@@ -65,7 +65,7 @@ fn keywords<'a, L: Layout>(
 ) -> Keywords {
     let mut found = Keywords::NONE;
     let public = cards & !(s.in_zone(Zone::Library) | s.in_zone(Zone::Hand));
-    for card in public.sorted(|card| card) {
+    for card in s.unstacked(public).sorted(|card| card) {
         found = found.union(s.keywords(t, card));
     }
     for (_, card) in revealed {

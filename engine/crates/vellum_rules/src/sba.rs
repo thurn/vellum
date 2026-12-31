@@ -745,6 +745,7 @@ pub(crate) fn reveal_face_down<L: Layout>(s: &mut State<L>, sink: &mut Sink<L>) 
     }
     for (_, slot) in s
         .phased_out()
+        .one_per_stack()
         .sorted(|slot| (s.object(slot).timestamp(), slot))
     {
         reveal(s, sink, slot);

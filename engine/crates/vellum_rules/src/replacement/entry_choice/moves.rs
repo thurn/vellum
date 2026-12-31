@@ -116,5 +116,6 @@ pub(super) fn return_to_hand<L: Layout>(
     apart(s, t, sink, slot, |game| {
         zones::move_all(game, permanents, Zone::Hand, Reason::Effect)
     })?;
-    Ok((permanents & !s.in_zone(Zone::Battlefield)).count())
+    let left = permanents & !s.in_zone(Zone::Battlefield);
+    u32::try_from(s.each_token(left).count()).map_err(|_| Full::here())
 }

@@ -88,7 +88,7 @@ pub(crate) fn enters_with_noted<L: Layout>(
     cards: Bitboard<L::Slot>,
     entry: &mut Entry<L>,
 ) -> Result<(), Full> {
-    let found = (cards.sorted(|slot| slot).into_iter())
+    let found = (s.unstacked(cards).sorted(|slot| slot).into_iter())
         .map(|slot| (slot, s.noted_counters(slot)))
         .find(|(_, noted)| !noted.is_empty());
     let Some((keeper, mut noted)) = found else {
@@ -103,7 +103,7 @@ pub(crate) fn enters_with_noted<L: Layout>(
         .filter(|&&(by, ..)| by == keeper)
         .copied()
         .collect();
-    for slot in cards.sorted(|slot| slot) {
+    for slot in s.unstacked(cards).sorted(|slot| slot) {
         if slot != keeper {
             (sink.copied_counters)
                 .extend(waiting.iter().map(|&(_, kind, n, of)| (slot, kind, n, of)));
