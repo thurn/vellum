@@ -2115,6 +2115,13 @@
     "hash": "06dba46c66b9",
     "unsupported": "unsupported: local variable, call Assert.assertFalse"
   },
+  "cards/abilities/keywords/HideawayTest.java::testMultipleHideawayTriggers": {
+    "hash": "a3a83676ac86",
+    "scenario": [
+      "Windbrisk Heights under Elesh Norn plays both cards its two hideaways exiled"
+    ],
+    "bug": true
+  },
   "cards/abilities/keywords/HideawayTest.java::testMultipleHideawayTriggersPlayMultipleLands": {
     "hash": "3ebffbbd3924",
     "unsupported": "unsupported: call Assert.assertEquals"
