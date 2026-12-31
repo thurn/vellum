@@ -8,6 +8,7 @@ use crate::ability::Behavior;
 use crate::continuous::Governed;
 use crate::effect::{Amount, Condition, Effect, Objects, Recipients};
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
     /// "It deals 10 damage to that permanent or player and the damage can't be prevented."
@@ -86,6 +87,20 @@ impl Ctx {
     pub(super) fn damage_sources(&mut self, source: Filter) -> String {
         if let Filter::OneOf(objects) = source {
             return self.objects(*objects);
+        }
+        // "Dealt to this creature by spells that target it": "it" is the permanent with the
+        // ability, which the sentence has just named.
+        if let Filter::All(
+            [
+                Filter::InZone(Zone::Stack),
+                Filter::Targets {
+                    what: &Recipients::Permanents(Objects::This),
+                    only: false,
+                },
+            ],
+        ) = source
+        {
+            return "spells that target it".to_owned();
         }
         let kind = if asks_for_creatures(source) {
             Kind::Permanent

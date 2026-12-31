@@ -65,6 +65,10 @@ impl Ctx {
                 ) && matches!(condition, Condition::Is(Objects::This, Filter::Attacking))
                 || matches!(replaces, Replaced::Damage(_))
                     && ability.designation() == crate::ability::Designation::Revolt
+                // "As long as you control another creature, prevent all damage that would be
+                // dealt to this creature by spells that target it."
+                || matches!(replaces, Replaced::Damage(matching)
+                    if matching.source.reads_spell_targets())
             {
                 let condition = self.condition(condition);
                 if let Some(first) = clauses.first_mut() {
