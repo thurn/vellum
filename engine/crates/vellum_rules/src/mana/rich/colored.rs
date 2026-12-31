@@ -7,7 +7,7 @@
 use super::super::colored::{Colored, each_covered, made_colored};
 use super::super::sources::Sources;
 use super::payability::exact_concrete_spend;
-use super::walk::{Chosen, after_restricted};
+use super::walk::{Chosen, after_restricted_for};
 use super::{KINDS, Step};
 use crate::card::ManaCost;
 use crate::fixed::Full;
@@ -48,7 +48,7 @@ impl Spent {
         if let Some(colored) = sources.colored() {
             return spend(sources, colored, ch, pool, extra_restricted, steps, cost);
         }
-        let (rest, restricted) = after_restricted(cost, sources, ch, extra_restricted);
+        let (rest, restricted) = after_restricted_for(cost, sources, ch, extra_restricted, pool);
         Ok(Some(Spent {
             restricted,
             ..Spent::none(rest)
@@ -79,7 +79,7 @@ fn spend<L: Layout>(
         rest,
         spent,
     )| {
-        let (rest, restricted) = after_restricted(rest, sources, ch, &others);
+        let (rest, restricted) = after_restricted_for(rest, sources, ch, &others, pool);
         found = exact_concrete_spend::<L::Mana>(pool, rest).map(|_| Spent {
             rest,
             restricted,
