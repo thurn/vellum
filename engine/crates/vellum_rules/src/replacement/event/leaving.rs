@@ -52,13 +52,13 @@ pub(super) fn look_back<L: Layout>(
             .filter(|&&(_, from, _, _, _)| from == Zone::Battlefield)
             .map(move |&(slot, _, dest, _, _)| (slot, dest, reasons.for_slot(slot))),
     );
-    // The cards of the batch leaving a graveyard, each with where it goes and why, which only a
-    // game with an ability that triggers on one reads.
+    // The cards of the batch leaving a graveyard, each with where it goes, why and how it would
+    // enter, which only a game with an ability that triggers on one reads.
     let leaving_graveyards = OneAtATime(
         moves
             .iter()
             .filter(|&&(_, from, _, _, _)| from == Zone::Graveyard)
-            .map(|&(slot, _, dest, _, _)| (slot, dest, reasons.for_slot(slot))),
+            .map(|&(slot, _, dest, entry, _)| (slot, dest, reasons.for_slot(slot), entry)),
     );
     // The objects of the batch going to exile, each with the zone it leaves, which only a game
     // with an ability that triggers on cards put into exile reads.

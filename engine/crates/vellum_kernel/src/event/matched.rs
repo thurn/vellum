@@ -92,6 +92,10 @@ pub enum MatchedEvent<L: Layout> {
         object: ObjectRef<L>,
         to: Zone,
         multiplicity: L::Multiplicity,
+        /// The face it shows if it goes to the battlefield, and the player other than its owner
+        /// who then controls it.
+        face: vellum_card::FaceIx,
+        under: Option<Seat>,
     },
     Draw {
         player: Seat,
