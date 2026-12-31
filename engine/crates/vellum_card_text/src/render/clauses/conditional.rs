@@ -272,6 +272,7 @@ impl Ctx {
             None => of_changed
                 .or(within_colors)
                 .or(total)
+                .or_else(|| cant_sacrifice(condition, previous))
                 .or_else(|| self.spent_or_more(condition))
                 .unwrap_or_else(|| self.condition_after(condition, previous)),
         };
@@ -324,4 +325,25 @@ impl Ctx {
         self.state_you = false;
         clauses
     }
+}
+
+/// "Sacrifice two Swamps. If you can't, ...": fewer were sacrificed than the instruction before
+/// asked you for.
+fn cant_sacrifice(condition: Condition, previous: Option<&Effect>) -> Option<String> {
+    let (
+        Condition::Compare(
+            crate::Amount::Count(&Objects::Sacrificed),
+            crate::Comparison::LessThan,
+            asked,
+        ),
+        Some(&Effect::SacrificeChosen {
+            player: Players::You,
+            count,
+            ..
+        }),
+    ) = (condition, previous)
+    else {
+        return None;
+    };
+    (asked == count).then(|| "you can't".to_owned())
 }

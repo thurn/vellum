@@ -24718,5 +24718,26 @@
       "specified subtype (as in 'snow swampwalk'). (See rule 509, 'Declare ",
       "Blockers Step.')\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Infernal Denizen",
+    "scenario": "generated 63: sacrifice 2 of several on the battlefield",
+    "reason": [
+      "XMage sacrifices only one Swamp: its cost is built without the number ",
+      "two."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/i/InfernalDenizen.java#InfernalDenizenEffect",
+      ".apply"
+    ],
+    "cr": [
+      "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To ",
+      "sacrifice a permanent, its controller moves it from the battlefield ",
+      "directly to its owner's graveyard. A player can't sacrifice something ",
+      "that isn't a permanent, or something that's a permanent they don't ",
+      "control. Sacrificing a permanent doesn't destroy it, so regeneration ",
+      "or other effects that replace destruction can't affect this action.\""
+    ]
   }
 ]

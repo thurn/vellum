@@ -703,6 +703,30 @@
   },
   {
     "oracle": "xmage",
+    "card": "Infernal Denizen",
+    "scenario": "generated 3: activate ability 1 on the battlefield",
+    "gap": "XMage asks Infernal Denizen's controller to choose an opponent even when there is only one, and the script has no answer for that question, which Vellum does not ask. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Infernal Denizen",
+    "scenario": "generated 43: wait for a step twice on the battlefield",
+    "gap": "XMage asks Infernal Denizen's controller to choose an opponent even when there is only one, and the script has no answer for that question, which Vellum does not ask. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Infernal Denizen",
+    "scenario": "generated 47: wait for a step twice on the battlefield",
+    "gap": "XMage asks Infernal Denizen's controller to choose an opponent even when there is only one, and the script has no answer for that question, which Vellum does not ask. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Infernal Denizen",
+    "scenario": "generated 59: activate 1 then remove source after while-source modify on the battlefield",
+    "gap": "XMage asks Infernal Denizen's controller to choose an opponent even when there is only one, and the script has no answer for that question, which Vellum does not ask. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
     "card": "Initiates of the Ebon Hand",
     "scenario": "A payment uses the Initiates that has not been activated three times",
     "gap": "XMage's test player chooses which of two Initiates the automatic payment activates and takes the one already activated three times, where the scenario relies on the other one being activated."

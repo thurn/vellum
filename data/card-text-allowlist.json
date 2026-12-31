@@ -25433,15 +25433,6 @@
       "other"
     ]
   },
-  "Infinite Hourglass": {
-    "reason": "wording",
-    "note": "The renderer puts the permission and the timing restriction in two sentences, and both still hold.",
-    "missing": [
-      "but"
-    ],
-    "extra": [],
-    "order": "activate -> activate, activate"
-  },
   "Obelisk of Undoing": {
     "reason": "wording",
     "note": "A permanent you own goes to your hand, and \"you own and control\" asks for both.",
@@ -25553,5 +25544,30 @@
     ],
     "extra": [],
     "order": "deal -> deal, deal"
+  },
+  "Grizzled Wolverine": {
+    "reason": "wording",
+    "note": "\"At least one creature is blocking this creature\" and \"there is a creature blocking it\" are the same test, joined to the same step and once-a-turn limits.",
+    "missing": [
+      "1",
+      "least"
+    ],
+    "extra": []
+  },
+  "Mind Whip": {
+    "reason": "wording",
+    "note": "\"You tap that creature\" and the instruction \"tap enchanted creature\" both have the ability's controller tap it.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
+  },
+  "Seizures": {
+    "reason": "wording",
+    "note": "\"Its controller\" is the controller of the enchanted creature that became tapped, who takes the damage and may pay.",
+    "missing": [
+      "player"
+    ],
+    "extra": []
   }
 }

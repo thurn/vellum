@@ -203,12 +203,16 @@ impl Ctx {
         } else if n == 0 && matches!(comparison, Comparison::Equal | Comparison::AtMost) {
             format!("there are no {} counters {on}", kind.name())
         } else {
+            // "There is exactly one tide counter on this enchantment."
+            let exactly_one = n == 1 && comparison == Comparison::Equal;
             let counters = if n == 1 && comparison == Comparison::AtLeast {
                 format!("a {} counter", kind.name())
+            } else if exactly_one {
+                format!("{many} {} counter", kind.name())
             } else {
                 format!("{many} {} counters", kind.name())
             };
-            let be = if n == 1 && comparison == Comparison::AtLeast {
+            let be = if exactly_one || n == 1 && comparison == Comparison::AtLeast {
                 "is"
             } else {
                 "are"

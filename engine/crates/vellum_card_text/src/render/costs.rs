@@ -99,12 +99,18 @@ impl Ctx {
             && when.is_none()
             && ability.limit() == Limit::None;
         // "Any player may activate this ability but only during their draw step", where the step
-        // is that of the player who activates.
+        // is that of the player who activates, or "but only during any upkeep step".
         let their_step = match ability.condition() {
-            Some(Condition::During {
-                turn: Some(Players::You),
-                ..
-            }) if ability.is_for_any_player()
+            Some(
+                Condition::During {
+                    turn: Some(Players::You),
+                    ..
+                }
+                | Condition::During {
+                    turn: None,
+                    point: TurnPoint::Step(_),
+                },
+            ) if ability.is_for_any_player()
                 && ability.zones() != ZoneSet::STACK
                 && ability.limit() == Limit::None =>
             {
@@ -121,8 +127,23 @@ impl Ctx {
         } else {
             text.push_str(&super::paid::who_may_activate(ability, &self.this));
         }
+        // "Activate only during your upkeep and only once each turn."
+        let once_in_turn = matches!(ability.timing(), Timing::YourTurn | Timing::YourUpkeep)
+            && ability.zones() != ZoneSet::EXILE
+            && ability.condition().is_none()
+            && !ability.is_for_opponents()
+            && !super::paid::and_only_once(ability.limit()).is_empty();
         match ability.timing() {
             _ if ability.is_for_opponents() => {}
+            Timing::YourTurn | Timing::YourUpkeep if once_in_turn => {
+                let when = if ability.timing() == Timing::YourTurn {
+                    "turn"
+                } else {
+                    "upkeep"
+                };
+                let once = super::paid::and_only_once(ability.limit());
+                let _ = write!(text, " Activate only during your {when}{once}.");
+            }
             Timing::Sorcery if one_sentence => {}
             Timing::Sorcery if once_too => {
                 text.push_str(" Activate only as a sorcery and only once each turn.");
@@ -142,8 +163,10 @@ impl Ctx {
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
         match (ability.condition(), ability.limit()) {
-            // `who_may_activate` has said it.
-            _ if their_step.is_some() || super::paid::is_for_hosts_controller(ability) => {}
+            // Said already.
+            _ if their_step.is_some()
+                || once_in_turn
+                || super::paid::is_for_hosts_controller(ability) => {}
             // "Activate only during your turn and only if there are at least three Zombie
             // creature cards in your graveyard."
             (Some(&Condition::All([Condition::TurnOf(Players::You), rest])), Limit::None) => {

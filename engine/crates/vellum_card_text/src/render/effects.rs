@@ -69,7 +69,8 @@ impl Ctx {
             Effect::ChangeSpeed { player, by } => vec![self.speed_change(player, by)],
             // Instructions that hold others.
             Effect::Sequence(effects) => self
-                .printed_sequence(effects)
+                .opponent_takes_one(effects)
+                .or_else(|| self.printed_sequence(effects))
                 .unwrap_or_else(|| self.sequence_bounding_x(effects)),
             Effect::If {
                 condition,

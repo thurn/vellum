@@ -4,8 +4,8 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::choose::{own_cards, typed};
-use crate::Cost;
 use crate::effect::{Amount, Effect, Objects, Players, Recipients};
+use crate::{ChosenKind, Cost, Duration, Filter, Modification, Zone};
 
 impl Ctx {
     /// "Exile a creature card from your graveyard. Create a token that's a copy of it": the
@@ -116,6 +116,44 @@ impl Ctx {
             clauses.push(format!("otherwise, {unpaid}"));
         }
         clauses
+    }
+
+    /// "An opponent may gain control of a creature you control of their choice for as long as
+    /// this creature remains on the battlefield": you choose the opponent, and that player may
+    /// choose the creature.
+    pub(super) fn opponent_takes_one(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let &[
+            Effect::ChooseValue {
+                player: Players::You,
+                kind: ChosenKind::Player,
+                among: Some(&Filter::Whose(&Players::EachOpponent)),
+            },
+            Effect::Choose {
+                player: Players::Chosen,
+                among:
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter,
+                    },
+                optional: true,
+                ..
+            },
+            Effect::Modify {
+                objects: Objects::Those,
+                modifications: &[Modification::ControlBy(&Players::Chosen)],
+                duration: Duration::WhileSource(bound),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let one = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let lasting = super::super::words::source_bound(bound, &self.this);
+        Some(vec![format!(
+            "an opponent may gain control of {one} of their choice {lasting}"
+        )])
     }
 
     /// An [`Effect::FirstWilling`]: "any opponent may [accept]. If a player does, [rest]. Otherwise, [decline]".
