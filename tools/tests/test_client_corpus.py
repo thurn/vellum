@@ -1129,7 +1129,7 @@ def test_a_recorder_that_dies_fails_every_crate_with_its_message(
 def test_validation_reports_a_fixture_that_cannot_be_recorded(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    made = tmp_path / "pack.bin"
+    made: Path = tmp_path / "pack.bin"
     made.write_bytes(
         encode([("board", 0, None), ("other", 0, None), ("sound", 0, "[]")])
     )
