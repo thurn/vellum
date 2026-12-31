@@ -59,6 +59,10 @@ impl Ctx {
                 self.paid_noun(crate::CostAction::Unattach)
             ),
             DividedTotal::Fixed(n) => format!("{n} damage"),
+            // The spell's own X plus a number is said outright, as Meteor Shower does.
+            DividedTotal::Of(&crate::Amount::Plus(n, &crate::Amount::X)) => {
+                format!("X plus {n} damage")
+            }
             DividedTotal::X | DividedTotal::Carried => "X damage".to_owned(),
             DividedTotal::Of(amount) | DividedTotal::UpTo(amount) => {
                 self.announce_x(*amount);
