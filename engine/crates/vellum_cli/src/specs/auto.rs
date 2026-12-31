@@ -274,18 +274,25 @@ impl Recorded {
 
 /// Whether the open question is this card's though another's spell or ability asks it. Cipher
 /// grants the trigger to the creature, and the offer names the encoded card. Replacements of a
-/// draw that one permanent made are chosen between as the spell that draws resolves.
+/// draw that one permanent made are chosen between as the spell that draws resolves. A die is
+/// ignored or changed while whatever rolled it resolves.
 fn is_about_card(view: &PlayerView, def: &'static CardDef) -> bool {
     let Status::Deciding { decision } = &view.status else {
         return false;
     };
-    (decision.prompt.is(Purpose::CastEncodedCopy) || decision.prompt.is(Purpose::Replace))
-        && view.objects.iter().any(|o| {
-            decision.prompt.about.contains(&o.slot)
-                && o.name
-                    .as_deref()
-                    .is_some_and(|name| face_names(def).any(|face| face == name))
-        })
+    matches!(
+        decision.prompt.purpose,
+        Purpose::CastEncodedCopy
+            | Purpose::Replace
+            | Purpose::IgnoreDie
+            | Purpose::AdjustDie
+            | Purpose::DieDirection
+    ) && view.objects.iter().any(|o| {
+        decision.prompt.about.contains(&o.slot)
+            && o.name
+                .as_deref()
+                .is_some_and(|name| face_names(def).any(|face| face == name))
+    })
 }
 
 fn in_sector(object: &ObjectView) -> bool {
