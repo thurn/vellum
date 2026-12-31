@@ -440,6 +440,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Drought",
+    "scenario": "Drought asks which two of three Swamps a black creature takes",
+    "gap": "The Forge harness does not stop between the two sacrifices paying for Nantuko Shade and the spell resolving, so the spell Vellum's scenario leaves on the stack is not there to compare. XMage plays it."
+  },
+  {
+    "oracle": "forge",
     "card": "Druid of the Emerald Grove",
     "scenario": "generated 24: cast from hand rolling 20",
     "gap": "Vellum finds one Plains and declines a second in the search that leaves the cards in the library. In Forge's replay of the same answers no card leaves the library, so the script does not drive this search. XMage plays the scenario."

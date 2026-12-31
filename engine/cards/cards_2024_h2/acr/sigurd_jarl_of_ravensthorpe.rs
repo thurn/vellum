@@ -50,15 +50,20 @@ pub mod scenarios {
     const IXION: &str = Card::SummonIxion;
     const GROWTH: &str = Card::Battlegrowth;
     const FOREST: &str = Card::Forest;
+    const PLAINS: &str = Card::Plains;
 
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("A +1/+1 counter on a Saga doesn't trigger Sigurd")
                 .interaction(&[IXION, GROWTH])
-                .battlefield(P0, &[SIGURD, FOREST])
-                .permanents(P0, &[Permanent::new(IXION).counters(CounterKind::Lore, 1)])
-                .hand(P0, &[GROWTH])
+                .battlefield(P0, &[SIGURD, FOREST, PLAINS, PLAINS, PLAINS])
+                .hand(P0, &[IXION, GROWTH])
                 .actions(&[
+                    ME.casts(IXION),
+                    Resolve,
+                    Action::order_trigger(P0, IXION, 0),
+                    ME.target_count(0),
+                    Resolve,
                     ME.casts(GROWTH),
                     ME.targets(IXION),
                     Resolve,

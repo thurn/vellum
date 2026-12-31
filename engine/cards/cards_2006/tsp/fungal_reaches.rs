@@ -45,6 +45,12 @@ pub mod scenarios {
                 )
                 .hand(P0, &[SPELL])
                 .actions(&[
+                    ME.activates(LAND, 0),
+                    ME.activates(LAND, 2),
+                    ME.x(3),
+                    ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 3 }),
+                    ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 3 }),
+                    ME.answers(DecisionKind::ChooseObject, Pick::Number { n: 3 }),
                     ME.casts(SPELL),
                     ME.counters(LAND, CounterKind::Storage, 1),
                     Resolve,

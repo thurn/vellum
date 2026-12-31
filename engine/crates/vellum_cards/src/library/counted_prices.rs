@@ -60,7 +60,13 @@ const COSTS_SWAMPS: &[Scenario] = &[
         .interaction(&[SHADE])
         .battlefield(P0, &[SWAMP, SWAMP, SWAMP, DROUGHT])
         .hand(P0, &[SHADE])
-        .actions(&[ME.casts(SHADE), ME.deciding(DecisionKind::ChooseObject, 2)]),
+        .actions(&[
+            ME.casts(SHADE),
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.chooses(DecisionKind::ChooseObject, SWAMP),
+            ME.chooses(DecisionKind::ChooseObject, SWAMP),
+            ME.controls(SWAMP, 1),
+        ]),
     Scenario::new("Drought takes a Swamp for an opponent's black ability")
         .interaction(&[SHADE])
         .battlefield(P0, &[DROUGHT])
