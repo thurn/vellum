@@ -60,7 +60,8 @@ def play(binary: Path, records: Sequence[Record]) -> list[Json]:
         if ran.returncode == 0:
             if len(answered) != len(rest):
                 raise ValueError("vellum_scenario timed skipped a test")
-        elif ran.returncode > 0 and not answered:
+        elif ran.returncode == 1 and not answered:
+            # The player's own refusal of a record. A panic or a crash ends another way.
             raise ValueError(f"vellum_scenario timed: {ran.stderr.strip()[-2000:]}")
         else:
             reports.append(

@@ -29,7 +29,12 @@ RULES_EXAMPLES = "data/rules-examples.json"
 XMAGE_TESTS = "data/xmage-tests"
 # The dispositions of an XMage test that only the command writes, and those of a person or agent.
 XMAGE_WRITTEN = {"passes", "unsupported"}
-XMAGE_DISPOSITIONS: set[str] = XMAGE_WRITTEN | {"scenario", "failing", "disputed", "harness"}
+XMAGE_DISPOSITIONS: set[str] = XMAGE_WRITTEN | {
+    "scenario",
+    "failing",
+    "disputed",
+    "harness",
+}
 DISPOSITIONS = {
     "scenario",
     "covered",

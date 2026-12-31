@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -135,3 +137,26 @@ def test_stale_entries_are_reported_until_they_are_redone(folder: Folder) -> Non
     folder.reports = {"judged": {"outcome": "agrees"}}
     assert folder.run(add=True) == 0
     assert folder.entries()["judged"]["passes"] is True
+
+
+def test_a_test_that_kills_the_player_does_not_stop_the_others(tmp_path: Path) -> None:
+    if sys.platform == "win32":
+        pytest.skip("Windows cannot run a script as the player")
+    binary = tmp_path / "player"
+    binary.write_text(
+        f"""#!{sys.executable}
+import json, sys
+for line in sys.stdin:
+    record = json.loads(line)
+    if record["id"].startswith("crash"):
+        sys.exit(101)
+    print(json.dumps({{"id": record["id"], "outcome": "agrees"}}), flush=True)
+""",
+        encoding="utf-8",
+    )
+    binary.chmod(0o755)
+    records = [cast(Record, {"id": i}) for i in ("crash1", "crash2", "fine")]
+
+    reports = xmage_tests.play(binary, records)
+
+    assert [r["outcome"] for r in reports] == ["panicked", "panicked", "agrees"]
