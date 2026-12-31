@@ -231,9 +231,11 @@ fn facts_read_by_the_layers(spec: &vellum_card::LayerSpec) -> Capabilities {
     let mana = reads_mana_abilities(spec);
     let keywords = reads_keywords_in_layer_6(spec);
     let counters = reads_player_counters(spec);
+    let toughness = crate::static_ability::reads_own_toughness(spec);
     Capabilities::when(keywords, Capability::ReadsKeywordsInLayer6)
         | Capabilities::when(counters, Capability::LayersReadPlayerCounters)
         | Capabilities::when(mana, Capability::LayersReadManaAbilities)
+        | Capabilities::when(toughness, Capability::LayersReadToughness)
 }
 
 pub(super) fn facts_read_by_condition(condition: &Condition) -> Capabilities {
@@ -774,8 +776,13 @@ pub(super) fn is_counter_payment(part: &CostPart) -> bool {
 /// Capabilities needed by the mana part of `ability`'s cost.
 fn mana_facts(ability: &Ability) -> Capabilities {
     let cost = ability.cost();
-    let dynamic = cost.generic_amounts().next().is_some() || cost.is_paid_card_mana_cost();
+    let dynamic = cost.generic_amounts().next().is_some()
+        || cost.is_paid_card_mana_cost()
+        || cost.mana_cost_of().is_some();
+    // The stack entry names the creature whose mana cost is paid, which may leave meanwhile.
+    let named = cost.mana_cost_of().is_some();
     let snow = cost.mana.snow() > 0 || spends_snow_as_any_color(ability);
     Capabilities::when(dynamic, Capability::GivesCardAbilities)
+        | Capabilities::when(named, Capability::ReadsPaid)
         | Capabilities::when(snow, Capability::MarksMana)
 }

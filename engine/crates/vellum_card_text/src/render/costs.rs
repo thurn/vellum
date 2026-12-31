@@ -142,7 +142,8 @@ impl Ctx {
             Timing::Instant | Timing::AsInstant | Timing::AsCastable => {}
         }
         match (ability.condition(), ability.limit()) {
-            _ if their_step.is_some() => {}
+            // `who_may_activate` has said it.
+            _ if their_step.is_some() || super::paid::is_for_hosts_controller(ability) => {}
             // "Activate only during your turn and only if there are at least three Zombie
             // creature cards in your graveyard."
             (Some(&Condition::All([Condition::TurnOf(Players::You), rest])), Limit::None) => {
@@ -579,6 +580,8 @@ impl Ctx {
             }
             CostPart::GenericMana(_) => "{X}".to_owned(),
             CostPart::ItsManaCost | CostPart::PaidCardManaCost => "pay its mana cost".to_owned(),
+            // "Pay enchanted creature's mana cost".
+            CostPart::ManaCostOf(&of) => format!("pay {}'s mana cost", self.objects(of)),
             CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::BeholdAndExile(&q) => format!("behold {} and exile it", self.beheld(q)),
             CostPart::BeholdMany { .. } => self.beholds_many(part.beheld()?),

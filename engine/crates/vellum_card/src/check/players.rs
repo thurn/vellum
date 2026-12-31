@@ -331,6 +331,26 @@ impl Scope<'_> {
         Self { part, ..self }.modification(modification)
     }
 
+    /// The check of an amount that a size has while `condition` holds. "If that creature is
+    /// attacking, X is the number of snow lands defending player controls", of a static ability that
+    /// changes the size of the creature its permanent is attached to, reads the player which that
+    /// creature attacks (see CR 508.5).
+    pub(super) const fn while_host_attacks(self, condition: &crate::Condition) -> Self {
+        if let Some(crate::LayerSpec {
+            affected: Objects::AttachedTo,
+            ..
+        }) = self.ability.layer()
+            && let crate::Condition::Is(Objects::AttachedTo, crate::Filter::Attacking) = condition
+        {
+            Self {
+                part: super::Part::AttackingSize,
+                ..self
+            }
+        } else {
+            self
+        }
+    }
+
     /// "Enters with a counter on it for each time it was kicked" counts the payments of the
     /// face's kicker or multikicker costs, so it needs one.
     pub(super) const fn kicked_counters(self) -> Checked {

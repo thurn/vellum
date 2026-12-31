@@ -272,6 +272,7 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
         | CostPart::SpendOnlyOnXColors(_)
         | CostPart::SpendOnlyOnX(_)
         | CostPart::ItsManaCost
+        | CostPart::ManaCostOf(_)
         | CostPart::PaidCardManaCost
         | CostPart::GenericMana(_)
         // "Sacrifice Deconstruction Hammer", "Remove all aim counters from Hankyu": the granter.

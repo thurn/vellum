@@ -52,6 +52,7 @@ pub(super) fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::SetBasePt(_, _)
             | Modification::SwitchPt
             | Modification::GrantEscape
+            | Modification::SnowLandwalkOfChosenType
             | Modification::HexproofFromChosenColor
             | Modification::ColorOfManaProduced
             | Modification::HexproofFromOwnColors

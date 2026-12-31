@@ -24480,5 +24480,65 @@
       "or started to pay a mandatory cost, regardless of what events actually ",
       "occurred.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Merseine",
+    "scenario": "an embalmed creature has no mana cost to pay",
+    "reason": [
+      "XMage lets the player pay an empty mana cost, so the token that embalm ",
+      "makes, which has no mana cost, can be paid for with nothing."
+    ],
+    "code": "Mage.Sets/src/mage/cards/m/Merseine.java#canPay",
+    "cr": [
+      "CR 118.6 (https://yawgatog.com/resources/magic-rules/#R1186): \"Some ",
+      "objects have no mana cost. This represents an unpayable cost. An ",
+      "ability can also have an unpayable cost if its cost is based on the ",
+      "mana cost of an object with no mana cost. Attempting to cast a spell ",
+      "or activate an ability that has an unpayable cost is a legal action. ",
+      "However, attempting to pay an unpayable cost is an illegal action.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Snowblind",
+    "scenario": "a +1/+1 counter counts toward the toughness that Y reads",
+    "reason": [
+      "XMage applies Snowblind in timestamp order among the effects of layer ",
+      "7c, before the counters and before a later Giant Growth, though what ",
+      "it does depends on the toughness that they change."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/Snowblind.java#calculate",
+    "cr": [
+      "CR 613.8a (https://yawgatog.com/resources/magic-rules/#R6138a): \"An ",
+      "effect is said to 'depend on' another if (a) it's applied in the same ",
+      "layer (and, if applicable, sublayer) as the other effect; (b) applying ",
+      "the other would change the text or the existence of the first effect, ",
+      "what it applies to, or what it does to any of the things it applies ",
+      "to; and (c) neither effect is from a characteristic-defining ability ",
+      "or both effects are from characteristic-defining abilities. Otherwise, ",
+      "the effect is considered to be independent of the other effect.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Snowblind",
+    "scenario": "a later Giant Growth applies before Snowblind",
+    "reason": [
+      "XMage applies Snowblind in timestamp order among the effects of layer ",
+      "7c, before the counters and before a later Giant Growth, though what ",
+      "it does depends on the toughness that they change."
+    ],
+    "code": "Mage.Sets/src/mage/cards/s/Snowblind.java#calculate",
+    "cr": [
+      "CR 613.8a (https://yawgatog.com/resources/magic-rules/#R6138a): \"An ",
+      "effect is said to 'depend on' another if (a) it's applied in the same ",
+      "layer (and, if applicable, sublayer) as the other effect; (b) applying ",
+      "the other would change the text or the existence of the first effect, ",
+      "what it applies to, or what it does to any of the things it applies ",
+      "to; and (c) neither effect is from a characteristic-defining ability ",
+      "or both effects are from characteristic-defining abilities. Otherwise, ",
+      "the effect is considered to be independent of the other effect.\""
+    ]
   }
 ]

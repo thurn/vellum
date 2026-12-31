@@ -39,6 +39,7 @@ impl CostPart {
             | Self::OpponentGainsLife(_)
             | Self::EachOtherPlayerGainsLife(_)
             | Self::TargetOpponentDraws(_)
+            | Self::ManaCostOf(_)
             | Self::PaidCardManaCost
             | Self::GenericMana(_)
             | Self::Granter(_)

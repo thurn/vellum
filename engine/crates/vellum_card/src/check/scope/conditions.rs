@@ -70,6 +70,7 @@ impl Scope<'_> {
                 Malformed::NotYet("Condition::MostCommonColor of anything but one color"),
             ),
             Condition::Did
+            | Condition::ChosenColorMostCommon
             | Condition::MostCommonColor(_)
             | Condition::DidEach
             | Condition::SharesProducedColor(_)

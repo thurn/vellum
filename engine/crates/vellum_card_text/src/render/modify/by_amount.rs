@@ -3,11 +3,12 @@
 
 use super::super::Ctx;
 use super::super::block_keywords::{beyond, for_each};
-use super::super::filters::zone_name;
+use super::super::filters::{Kind, zone_name};
 use super::super::references::mentions_owner;
 use super::super::words::{number, plural};
 use crate::continuous::PtSigns;
-use crate::effect::{Amount, Objects, PaidAmount, Players, Quality, Span, Tally};
+use crate::effect::{Amount, Condition, Objects, PaidAmount, Players, Quality, Span, Tally};
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
@@ -69,6 +70,9 @@ impl Ctx {
         {
             return format!("+{power}/+{toughness} for each opponent you have");
         }
+        if let Some(said) = self.lowered_within_toughness(power, toughness, signs) {
+            return said;
+        }
         let mut said = match self.per_basic_land_type(power, toughness) {
             Some(said) => said,
             None => self.raised_pt_by(power, toughness),
@@ -83,6 +87,59 @@ impl Ctx {
             said.replace_range(slash + 1..slash + 2, "-");
         }
         said
+    }
+
+    /// "-X/-Y. If that creature is attacking, X is the number of snow lands defending player
+    /// controls. Otherwise, X is the number of snow lands its controller controls. Y is equal to X
+    /// or to enchanted creature's toughness minus 1, whichever is smaller", of a toughness lowered
+    /// by the lesser of the two, said as X less what X is over the other.
+    fn lowered_within_toughness(
+        &mut self,
+        power: Amount,
+        toughness: Amount,
+        signs: PtSigns,
+    ) -> Option<String> {
+        let Amount::If {
+            condition: Condition::Is(Objects::AttachedTo, Filter::Attacking),
+            then:
+                Amount::Count(Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    players: Players::DefendingPlayer,
+                    filter: theirs,
+                }),
+            otherwise:
+                Amount::Count(Objects::InZoneOf {
+                    zone: Zone::Battlefield,
+                    players: Players::ControllerOf(Objects::AttachedTo),
+                    filter: controlled,
+                }),
+        } = power
+        else {
+            return None;
+        };
+        let Amount::Difference(
+            x,
+            Amount::Difference(
+                also_x,
+                Amount::Difference(Amount::Toughness(Objects::Those), Amount::Fixed(less)),
+            ),
+        ) = toughness
+        else {
+            return None;
+        };
+        if signs != PtSigns::Minus || *x != power || **also_x != power {
+            return None;
+        }
+        let theirs = self.noun(*theirs, Kind::Permanent).plural(Kind::Permanent);
+        let controlled = self
+            .noun(*controlled, Kind::Permanent)
+            .plural(Kind::Permanent);
+        let host = self.objects(Objects::AttachedTo);
+        Some(format!(
+            "-X/-Y. If that creature is attacking, X is the number of {theirs} defending player \
+             controls. Otherwise, X is the number of {controlled} its controller controls. Y is \
+             equal to X or to {host}'s toughness minus {less}, whichever is smaller"
+        ))
     }
 
     /// Domain's "+1/+1 for each basic land type among lands you control", or "+1/+0".

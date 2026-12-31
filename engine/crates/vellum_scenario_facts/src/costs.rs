@@ -326,6 +326,10 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             action: "ItsManaCost".to_owned(),
             ..PartFacts::default()
         },
+        CostPart::ManaCostOf(_) => PartFacts {
+            action: "ManaCostOf".to_owned(),
+            ..PartFacts::default()
+        },
         CostPart::PaidCardManaCost => PartFacts {
             action: "PaidCardManaCost".to_owned(),
             ..PartFacts::default()

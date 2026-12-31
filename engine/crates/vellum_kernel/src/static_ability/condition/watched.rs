@@ -119,6 +119,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::ChosenColorMostCommon
         | Condition::MostCommonColor(_)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)

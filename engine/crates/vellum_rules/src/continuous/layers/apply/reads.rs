@@ -118,7 +118,13 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } | Amount::Fraction { of: amount, .. } => of(amount),
-            Amount::Sum(a, b) => of(a).union(of(b)),
+            Amount::Sum(a, b) | Amount::Difference(a, b) => of(a).union(of(b)),
+            Amount::Toughness(Objects::Those) => Characteristics::PT,
+            // Either count is of what one player controls.
+            _ if let Some((theirs, controlled)) = static_ability::host_attacking(amount) => {
+                (filter_reads(theirs).union(filter_reads(controlled)))
+                    .union(Characteristics::CONTROLLER)
+            }
             // Either count, and who controls the planeswalker that it may be attacking.
             _ if let Some((attacking, otherwise)) = static_ability::while_attacking(amount) => {
                 of(attacking).union(of(otherwise)).union(Characteristics::CONTROLLER)
@@ -338,7 +344,6 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::GreatestExiledThisTurn(_)
             | Amount::DamageDealtByThisToPlayerThisTurn(_)
             | Amount::AsCast(_)
-            | Amount::Difference(..)
             | Amount::AbsoluteDifference(..)
             | Amount::DieResult
             | Amount::WereAttached(_)

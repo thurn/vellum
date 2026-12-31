@@ -54,6 +54,14 @@ pub trait LayerResults {
         unreachable!("opponents' permanents are counted as the layer applies")
     }
 
+    /// Whether the color that the permanent with the ability chose is more common than any other
+    /// among the nontoken permanents of the player it chose
+    /// ([`vellum_card::Condition::ChosenColorMostCommon`]). Only the layers' own results, which have
+    /// every permanent's colors and controller so far, read it.
+    fn chosen_color_most_common(&self) -> bool {
+        unreachable!("the permanents' colors are counted as the layer applies")
+    }
+
     /// The colors that no other color is more common than among all permanents
     /// ([`vellum_card::Condition::MostCommonColor`]). Only the layers' own results, which have
     /// every permanent's colors so far, read it.

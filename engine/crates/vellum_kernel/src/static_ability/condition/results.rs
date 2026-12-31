@@ -27,6 +27,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         // Whose library "the top card of your library" is in.
         | Condition::CardIs(..)
         // The permanents' colors, which layer 5 settles.
+        | Condition::ChosenColorMostCommon
         | Condition::MostCommonColor(_)
         | Condition::TurnOf(_)
         | Condition::CastSpellThisTurn(..)

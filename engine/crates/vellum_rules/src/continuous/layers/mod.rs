@@ -21,6 +21,7 @@ mod key;
 mod lingering;
 mod merged;
 mod other_zones;
+mod own_toughness;
 mod player_rules;
 mod stored;
 mod text;
@@ -488,18 +489,31 @@ fn apply_layers<L: Layout>(
         } else {
             (Ok(()), to_7c)
         };
-        let first = if t.can(Capability::ReadsBasePower) {
+        let own_toughness = t.can(Capability::LayersReadToughness);
+        let first = if own_toughness {
+            own_toughness::before_counters(s, t, to_7c, &mut begun, trials, trace)
+        } else if t.can(Capability::ReadsBasePower) {
             apply_keeping_base_powers(s, t, to_7c, &mut begun, trials, trace)
         } else {
             apply_in_order(s, t, to_7c, &mut begun, trials, trace)
         };
         let counters_res = apply::counters(s, t);
         trace.record(s, Stage::Counters);
+        let waited = if own_toughness {
+            own_toughness::after_counters(s, t, to_7c, &mut begun, trace)
+        } else {
+            Ok(())
+        };
         let second = apply_in_order(s, t, after, &mut begun, trials, trace);
         if t.can(Capability::LayersReadManaAbilities) {
             s.resume();
         }
-        listed = listed.and(settled).and(first).and(counters_res).and(second);
+        listed = listed
+            .and(settled)
+            .and(first)
+            .and(counters_res)
+            .and(waited)
+            .and(second);
         for a in list.iter() {
             let removes_abilities = a.change.removes_abilities();
             applied.removed |= removes_abilities;

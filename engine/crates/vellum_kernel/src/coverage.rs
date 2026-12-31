@@ -146,12 +146,9 @@ pub fn parts_of(def: &'static CardDef) -> Vec<(String, usize)> {
             }
             parts.push((format!("{name}: ability {i} ({:?})", a.kind()), address(a)));
         }
-        // The nonbasic landwalks are the vocabulary's list, one for each land type a player may
-        // choose, not the card's own words: no card's scenarios try them all.
-        let grants = if std::ptr::eq(
-            face.grants.as_ptr(),
-            vellum_card::phrases::NONBASIC_LANDWALKS.as_ptr(),
-        ) {
+        // The landwalks of a chosen type are the vocabulary's list, one for each land type a player
+        // may choose, not the card's own words: no card's scenarios try them all.
+        let grants = if vellum_card::phrases::lists_chosen_landwalks(face.grants) {
             &[]
         } else {
             face.grants

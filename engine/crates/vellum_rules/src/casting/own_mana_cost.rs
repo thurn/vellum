@@ -57,6 +57,12 @@ pub(crate) fn of_entry<L: Layout>(
     {
         return of_card(s, t, card.slot);
     }
+    if t.can(Capability::GivesCardAbilities)
+        && ability.cost().mana_cost_of().is_some()
+        && let Some(host) = entry.paid()
+    {
+        return of_named(s, t, host);
+    }
     // The number for the opponent chosen, once one is.
     if chosen_opponent::is_named_by(t, ability) {
         let more = u8::try_from(entry.x.to_u64()).unwrap_or(u8::MAX);
@@ -116,6 +122,9 @@ fn found<L: Layout>(
     if cost.is_its_mana_cost() {
         return of_card(s, t, source.slot);
     }
+    if cost.mana_cost_of().is_some() {
+        return host(s, source.slot).map_or(cost.mana, |host| of_card(s, t, host));
+    }
     if cost.names_chosen_opponent() {
         let least = chosen_opponent::least(s, t, player, source.slot, ability);
         let more = least.unwrap_or(u8::MAX);
@@ -128,8 +137,46 @@ fn found<L: Layout>(
     cost.mana.map_generic(|n| n.saturating_add(more))
 }
 
+/// The creature that the permanent in `slot` is attached to, whose mana cost a
+/// [`vellum_card::CostPart::ManaCostOf`] asks for. The card table admits no other object there.
+fn host<L: Layout>(s: &State<L>, slot: L::Slot) -> Option<L::Slot> {
+    s.object(slot).attached_to()
+}
+
+/// The object whose mana cost `ability`, of the object in `slot`, asks for, which its stack entry
+/// keeps. A mana ability may move that creature while the cost is being paid, and the total cost was
+/// settled before that ([CR 601.2f]): "Then the resulting total cost becomes “locked in.”"
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[inline]
+pub(super) fn named<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: &Ability,
+) -> Option<ObjectRef<L>> {
+    if !t.can(Capability::GivesCardAbilities) || ability.cost().mana_cost_of().is_none() {
+        return None;
+    }
+    host(s, slot).map(|host| s.object_ref(host))
+}
+
+/// The mana cost of `object` ([`of_card`]), or the one it last had if it has left (see
+/// CR 608.2h).
+#[cold]
+#[inline(never)]
+fn of_named<L: Layout>(s: &State<L>, t: &GameTable, object: ObjectRef<L>) -> ManaCost {
+    if !s.is_current(object)
+        && let Some(row) = s.last_known(object)
+    {
+        return row.copiable.mana_cost(t).with_x(0);
+    }
+    of_card(s, t, object.slot)
+}
+
 /// Whether the object in `slot` has no mana cost (see [CR 118.6]): "Some objects have
-/// no mana cost. This represents an unpayable cost."
+/// no mana cost. This represents an unpayable cost." A copy made without one, as embalm's token
+/// is, has none either.
 ///
 /// [CR 118.6]: https://yawgatog.com/resources/magic-rules/#R1186
 #[inline]
@@ -138,11 +185,11 @@ fn found<L: Layout>(
     reason = "whether the card has a mana cost at all is its face up's"
 )]
 pub(super) fn has_none<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    !s.definition(slot).face(t).has_mana_cost
+    !s.definition(slot).face(t).has_mana_cost || s.copiable(slot).lacks_mana_cost(t)
 }
 
 /// Whether the cost can't be paid whatever mana there is: it is the mana cost of the object with the
-/// ability, and it has none ([`has_none`]), or its generic mana is the mana value of the card exiled
+/// ability or of the creature that is attached to, and that has none ([`has_none`]), or its generic mana is the mana value of the card exiled
 /// with that object, and none is, or a number of an opponent, and `player` has none. That X is undefined, not 0. A card in exile
 /// whose mana value is 0 makes a cost of {0}, which can be paid.
 #[inline]
@@ -155,6 +202,8 @@ pub(super) fn unpayable<L: Layout>(
 ) -> bool {
     t.can(Capability::GivesCardAbilities)
         && (ability.cost().is_its_mana_cost() && has_none(s, t, slot)
+            || ability.cost().mana_cost_of().is_some()
+                && host(s, slot).is_none_or(|host| has_none(s, t, host))
             || s.opponents_of(player).is_empty() && ability.cost().names_chosen_opponent()
             || costs_missing_card(s, t, slot, ability))
 }

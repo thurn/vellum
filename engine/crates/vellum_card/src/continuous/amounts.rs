@@ -65,6 +65,7 @@ impl Modification {
             | Modification::SwitchPt
             | Modification::AddProtection(_)
             | Modification::GrantEscape
+            | Modification::SnowLandwalkOfChosenType
             | Modification::HexproofFromChosenColor
             | Modification::ColorOfManaProduced
             | Modification::HexproofFromOwnColors

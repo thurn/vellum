@@ -20,6 +20,21 @@ impl Cost {
         self.kinds & kinds::OTHER != 0 && self.parts.contains(&CostPart::PaidCardManaCost)
     }
 
+    /// The object whose mana cost it asks for ([`CostPart::ManaCostOf`]).
+    #[inline]
+    pub fn mana_cost_of(&self) -> Option<&'static crate::Objects> {
+        if self.kinds & kinds::OTHER == 0 {
+            return None;
+        }
+        self.parts.iter().find_map(|part| {
+            if let CostPart::ManaCostOf(objects) = part {
+                Some(*objects)
+            } else {
+                None
+            }
+        })
+    }
+
     /// The amounts of generic mana that it asks for beside [`Cost::mana`]
     /// ([`CostPart::GenericMana`]).
     #[inline]

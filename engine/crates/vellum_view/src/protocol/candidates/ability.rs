@@ -51,7 +51,8 @@ pub(super) fn ability_text<L: Layout>(
             // A reduction of its own, one another permanent's static ability makes, or the mana
             // cost of the card an effect gave the ability.
             if (t.can(vellum_engine::table::Capability::AbilityCostReduction)
-                || activated.cost().is_its_mana_cost())
+                || activated.cost().is_its_mana_cost()
+                || activated.cost().mana_cost_of().is_some())
                 && let Some(mana) = activation_mana(t, obs, slot, activated)
                 && mana != activated.cost().mana
             {

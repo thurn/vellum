@@ -283,7 +283,9 @@ impl Ctx {
                 vec![format!("during turns other than yours, {text}")]
             }
             // "This creature gets -2/-2 as long as black is the most common color ...".
-            Some(condition @ Condition::MostCommonColor(_)) if ability.layer().is_some() => {
+            Some(
+                condition @ (Condition::MostCommonColor(_) | Condition::ChosenColorMostCommon),
+            ) if ability.layer().is_some() => {
                 vec![format!("{text} as long as {}", self.condition(condition))]
             }
             // "Enchanted creature gets +3/+3 unless it shares a color with the most common ...".
@@ -471,6 +473,12 @@ impl Ctx {
         // "can't be blocked if an artifact entered the battlefield under your control this
         // turn".
         let asked_if = text.ends_with("doesn't untap during your untap step")
+            // "... if this Aura has a net counter on it".
+            || text.ends_with("doesn't untap during its controller's untap step")
+                && matches!(
+                    ability.condition(),
+                    Some(Condition::Is(Objects::This, Filter::WithCounter(_)))
+                )
             || text.ends_with("attacks each combat if able")
             || text.ends_with("can't be blocked") && condition.starts_with("an artifact entered ");
         if asked_if {

@@ -79,6 +79,7 @@ mod opponent;
 pub(crate) use opponent::payable as life_given_payable;
 mod paid;
 pub(in crate::casting) mod paid_card;
+mod pay_objects;
 mod payable;
 pub use payable::mana_before_parts;
 use payable::other_parts_payable;
@@ -124,10 +125,10 @@ use source::{pay_with_granter, pay_with_source, removes, reveal_choice};
 
 pub(in crate::casting) use crew::has_crew;
 pub use crew::may_tap_more;
-pub(crate) use moving::pay_with_all;
 use paid::keyword_purpose;
 pub(super) use paid::{casualty_x, keeps_paid, record_paid};
 pub(crate) use paid::{pays_offered_sacrifice, printed_alternative_paid};
+pub(crate) use pay_objects::pay_with_all;
 
 /// The part at `index` of the cost of the spell or ability `entry`, counting its parts that
 /// are not mana from 0 in the order printed; at [`DELVE_PART`], delve's, and convoke's or
@@ -536,6 +537,7 @@ pub(super) fn pay<L: Layout>(
             | CostPart::DiscardAtRandomX
             | CostPart::RollDie(_)
             | CostPart::ItsManaCost
+            | CostPart::ManaCostOf(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::ManaForOthersInGraveyard(_)

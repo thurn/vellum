@@ -6,7 +6,7 @@ use vellum_card::{Colors, Span};
 
 use crate::layout::{Layout, UnsignedNumber as _};
 use crate::seating::Seating as _;
-use crate::state::{Count, State};
+use crate::state::{Count, ObjectRef, State};
 use crate::table::GameTable;
 
 /// The colors that no other color is more common than among `permanents`, each entry a permanent's
@@ -32,7 +32,37 @@ pub fn most_common_among(permanents: &mut dyn Iterator<Item = (Colors, u64)>) ->
         .fold(Colors::NONE, |common, (_, color)| common.union(color))
 }
 
+/// Whether `color` alone is the most common color among `permanents`: more of them have it than have
+/// any other color ([`vellum_card::Condition::ChosenColorMostCommon`]). False with no color.
+#[cold]
+#[inline(never)]
+pub fn is_most_common_alone(
+    color: Colors,
+    permanents: &mut dyn Iterator<Item = (Colors, u64)>,
+) -> bool {
+    color != Colors::NONE && most_common_among(permanents) == color
+}
+
 impl<L: Layout> State<L> {
+    /// Whether the color that the permanent `source` chose as it entered is more common than any
+    /// other among the nontoken permanents that the player it chose controls now
+    /// ([`vellum_card::Condition::ChosenColorMostCommon`]). A permanent that has left keeps its
+    /// choices ([`State::chosen_by`]).
+    #[cold]
+    pub fn chosen_color_most_common(&self, t: &GameTable, source: ObjectRef<L>) -> bool {
+        let color = match self.chosen_by(source, vellum_card::ChosenKind::Color) {
+            Some(crate::chosen::ChosenValue::Color(color)) => color,
+            _ => Colors::NONE,
+        };
+        let player = self.still_playing(self.chosen_by(source, vellum_card::ChosenKind::Player));
+        let Some(player) = player else {
+            return false;
+        };
+        let theirs = (self.battlefield().iter())
+            .filter(|&&slot| self.controller(slot) == player && !self.object(slot).is_token());
+        is_most_common_alone(color, &mut theirs.map(|&slot| (self.colors(t, slot), 1)))
+    }
+
     /// The most common color among all permanents now, tokens included, with every color tied for
     /// it ([`most_common_among`]).
     pub fn most_common_colors(&self, t: &GameTable) -> Colors {

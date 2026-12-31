@@ -113,7 +113,7 @@ pub(crate) fn begin_activate<L: Layout>(
                 controller: controller(s, t, slot, a, player),
             },
             modes: vellum_card::ModePicks::default(),
-            paid: granter(s, t, slot, ability, a),
+            paid: granter(s, t, slot, ability, a).or_else(|| own_mana_cost::named(s, t, slot, a)),
         }),
         Some(captured),
     )?;

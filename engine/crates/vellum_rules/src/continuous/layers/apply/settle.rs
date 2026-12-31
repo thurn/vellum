@@ -239,6 +239,7 @@ pub(super) fn read<L: Layout>(
         | Modification::SwitchPt
         | Modification::AddProtection(_)
         | Modification::GrantEscape
+        | Modification::SnowLandwalkOfChosenType
         | Modification::HexproofFromChosenColor
         | Modification::ColorOfManaProduced
         | Modification::GrantRetrace

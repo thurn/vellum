@@ -4,6 +4,13 @@
 //!
 //! Implements: none. The rules are the parent module's and those it names.
 
+use crate::bitboard::Bitboard;
+use crate::card::Measure;
+use crate::state::Zone;
+
+use super::eligibility::candidates_casting;
+use super::graveyard::Share;
+use super::moving::costs_fit;
 use super::{
     Capability, Castings, Cost, CostPart, Face, Full, GameTable, Layout, Seat, State,
     activation_payment, behold, choose, counter_parts_fit, escalate, graveyard, graveyard_top,
@@ -181,6 +188,7 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::ExileTop(_)
             | CostPart::Materials(_)
             | CostPart::ItsManaCost
+            | CostPart::ManaCostOf(_)
             | CostPart::PaidCardManaCost
             | CostPart::GenericMana(_)
             | CostPart::Granter(_)
@@ -193,7 +201,7 @@ fn spell_parts_payable<L: Layout>(
         }
     }
     // An object can pay for only one part. A single part has already found enough objects.
-    Ok(!shares_objects || moving::parts_share_enough(s, t, player, slot, face, costs, None))
+    Ok(!shares_objects || parts_share_enough(s, t, player, slot, face, costs, None))
 }
 
 /// Whether `player` has what it takes to pay the parts of `cost`, an alternative of the choice
@@ -208,7 +216,7 @@ pub(in crate::casting) fn alternative_payable<L: Layout>(
     cost: &'static Cost,
 ) -> bool {
     crate::casting::cost_choice::parts_payable(s, t, player, slot, cost, s.words_as_spell(slot))
-        && moving::parts_share_enough(s, t, player, slot, face, costs, Some(cost))
+        && parts_share_enough(s, t, player, slot, face, costs, Some(cost))
 }
 
 /// Whether the ability being activated pays its mana before its other costs. An ability that
@@ -260,4 +268,64 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
             activation_payment::takes_objects(t, cost)
                 || (activation_payment::has_rule(t) && activation_payment::mana_before_parts(cost))
         })
+}
+
+/// Whether the parts of the cost of casting `face` with the options `costs` that each take a
+/// number of objects from one zone can all be paid together, each object paying for one part
+/// ([CR 601.2h]): "The player pays the total cost. ... Partial payments are not allowed."
+/// Abhorrent Oculus cast with escape takes six cards from its caster's graveyard and three
+/// others, so it needs nine.
+/// [`payable`] answers for each part alone. Here every set of the parts that share a zone
+/// must have, among the objects any of them accepts, as many as the set's parts take
+/// together. By Hall's theorem that is exactly when the objects can be shared out. A spell
+/// has at most a few parts, so the sets are few. `alternative` is the one paid of a choice of
+/// costs, whose parts count too: a spell that forages and has escape exiles six cards.
+///
+/// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
+fn parts_share_enough<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+    alternative: Option<&'static Cost>,
+) -> bool {
+    const MOST: usize = 8;
+    let mut counted: [(Zone, u32, Bitboard<L::Slot>); MOST] =
+        [(Zone::Graveyard, 0, Bitboard::EMPTY); MOST];
+    let mut len = 0;
+    let mut evidence = false;
+    let parts = splice::cost_parts(s, t, slot, face, costs);
+    for part in parts.chain(alternative.iter().flat_map(|cost| cost.parts())) {
+        evidence |= super::graveyard::collects(part);
+        if let CostPart::Chosen(action, chosen) = part
+            && let Measure::Count(n) = chosen.measure
+            && len < MOST
+        {
+            let cards = candidates_casting(s, t, player, slot, face, *action, chosen);
+            counted[len] = (chosen.zone, u32::from(n), cards);
+            len += 1;
+        }
+        // Its own cards are settled, so another part must find others.
+        if matches!(part, CostPart::ExileTopOfGraveyard { .. })
+            && len < MOST
+            && let words = s.words_as_spell(slot)
+            && let Some(cards) = super::graveyard_top::cards(s, t, player, Some(slot), part, &words)
+        {
+            counted[len] = (Zone::Graveyard, cards.count(), cards);
+            len += 1;
+        }
+    }
+    if len > 1 && !costs_fit(s, &counted[..len]) {
+        return false;
+    }
+    if !evidence {
+        return true;
+    }
+    let parts = splice::cost_parts(s, t, slot, face, costs);
+    let parts = parts.chain(alternative.iter().flat_map(|cost| cost.parts()));
+    let x = super::graveyard::targets_evidence(s, slot);
+    let share = Share::of(s, t, player, slot, parts, x);
+    share.is_single() || share.fits(s, t, super::graveyard::cards(s, player, slot))
 }
