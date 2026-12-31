@@ -8,8 +8,8 @@
 //! spell is announced its caster still may ([`note`]), so every check of what they can pay counts it.
 //! The question comes once the total cost is known and before any of it is paid ([`asks`]), only where
 //! the effect changes which mana pays. It is not asked where the cost can be paid no other way. The
-//! effect pays neither an alternative cost nor an additional one (see [CR 118.8] and [CR 118.9]), and
-//! each of two activations serves a spell of its own ([`State::use_up_rule`]).
+//! effect pays neither an alternative cost (see [CR 118.9]) nor an additional one (see [CR 118.8]),
+//! and each of two activations serves a spell of its own ([`State::use_up_rule`]).
 //!
 //! [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
 //! [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189

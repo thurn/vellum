@@ -5,6 +5,7 @@
 //! {4}, {T}: For one spell this turn, you may spend mana as though it were mana of any type to pay
 //! that spell's mana cost. (Additional costs are still paid normally.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

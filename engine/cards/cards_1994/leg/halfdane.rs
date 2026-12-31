@@ -5,6 +5,7 @@
 //! At the beginning of your upkeep, Halfdane's base power and toughness become equal to the power
 //! and toughness of target creature other than Halfdane until the end of your next upkeep.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! If this creature would die, return it to its owner's hand instead. Until that player's next
 //! turn, that player plays with that card revealed in their hand and can't play it.
 // End of the generated card header.
-// Provisional (sampled): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

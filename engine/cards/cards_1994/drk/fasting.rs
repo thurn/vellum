@@ -7,7 +7,7 @@
 //! If you would begin your draw step, you may skip that step instead. If you do, you gain 2 life.
 //! When you draw a card, destroy this enchantment.
 // End of the generated card header.
-// Provisional (sampled): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

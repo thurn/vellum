@@ -10,6 +10,7 @@
 //! it.
 //! Rasputin can't have more than seven dream counters on it.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

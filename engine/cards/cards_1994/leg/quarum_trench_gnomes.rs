@@ -5,6 +5,7 @@
 //! {T}: If target Plains is tapped for mana, it produces colorless mana instead of white mana.
 //! (This effect lasts indefinitely.)
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

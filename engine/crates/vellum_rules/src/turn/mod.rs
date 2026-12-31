@@ -441,7 +441,8 @@ fn upkeep_ends<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -
         let active = s.turn().active();
         s.clear_attacked_or_blocked_since_upkeep(active);
     }
-    // See CR 611.2a: "until the end of your next upkeep".
+    // An effect that lasts until the end of a player's next upkeep ends with this step (see
+    // CR 611.2a).
     if t.can(Capability::UntilYourNextUpkeep) {
         s.expire(Duration::EndOfThisUpkeep);
         layers::refresh(s, t, sink)?;
