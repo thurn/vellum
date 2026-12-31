@@ -703,13 +703,15 @@ inputs = ["game"]
 "#
     );
     for (word, listed) in [
-        ("oust", &["cards"][..]),
-        ("completion/oust", &["cards", "prompts"][..]),
+        ("oust", &[["lister", "cards"]][..]),
+        (
+            "completion/oust",
+            &[["lister", "cards"], ["lister", "prompts"]][..],
+        ),
     ] {
         let (world, checks) = workspace_world_in(&manifest, |_| {});
         init_git(&world);
-        *world.launcher.listing.lock().unwrap() =
-            format!("{{\"check\": \"cards:{word}\"}}\n");
+        *world.launcher.listing.lock().unwrap() = format!("{{\"check\": \"cards:{word}\"}}\n");
         let verb = TestVerb {
             checks,
             express: None,
@@ -717,10 +719,7 @@ inputs = ["game"]
 
         let reply = verb.run(&world.ctx, &test_request(&world, &[word]));
 
-        let mut commands: Vec<String> = list_commands(&world)
-            .into_iter()
-            .map(|command| command[1].clone())
-            .collect();
+        let mut commands = list_commands(&world);
         commands.sort();
         assert_eq!(commands, listed, "{word}: {}", reply.text);
     }
