@@ -655,11 +655,12 @@ fn a_family_with_a_check_whose_own_file_a_commit_edits_is_named_from_its_kept_li
     let _ = std::fs::remove_dir_all(&repo);
 }
 
-/// On a two-landing-tree machine with train mode enabled, a deferred sweep's listing or batch
-/// lease never takes the last free landing tree or registers as a priority waiter, leaving the
-/// second landing tree free for concurrent landings.
+/// A deferred sweep's listing and batch on a machine with two landing trees, one of which a
+/// landing holds. On December 30, 2026 six sweeps waited out their time beside such a
+/// landing and ran nothing. Now the sweep takes the last tree after [`RESERVE_WAIT_S`]. It never
+/// registers a wait, so no landing gives up a tree for it, and while a replay waits it takes none.
 #[test]
-fn a_deferred_listing_and_batch_never_take_the_last_landing_tree_on_a_two_tree_machine() {
+fn a_deferred_sweep_takes_the_last_landing_tree_after_a_wait_unless_a_replay_waits() {
     let (mut ctx, work) = tip_work(2);
     let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
     ctx.clock = clock.clone();
@@ -667,78 +668,47 @@ fn a_deferred_listing_and_batch_never_take_the_last_landing_tree_on_a_two_tree_m
     ctx.config.candidate.enabled = true;
     ctx.config.train.enabled = true;
     let tip = ctx.git.tip("staging").unwrap();
-
-    // First landing holds landing-1; landing-2 stays free for a second concurrent landing.
-    let landing_1 = work.trees.lease_landing("land-1", &tip).unwrap().unwrap();
     let witnesses = std::collections::BTreeSet::new();
     let off = std::collections::BTreeSet::new();
-
-    // A non-urgent (deferred sweep) listing waits without stealing landing-2 or registering a
-    // priority waiter, even past RESERVE_WAIT_S, until TREE_WAIT_S expires.
-    let listing = std::thread::scope(|scope| {
-        let handle = scope.spawn(|| {
-            work.candidate_checks(
-                &ctx,
-                &tip,
-                ListingPhase::All,
-                &witnesses,
-                &off,
-                super::super::FamilyFilter::All,
-                false,
-            )
-        });
-        while !handle.is_finished() {
-            clock.advance(10.0);
-            std::thread::yield_now();
-        }
-        handle.join().unwrap()
-    });
-    assert!(listing.is_err(), "deferred listing must not take last tree");
-    assert!(!work.trees.replay_waits());
-
-    // A non-urgent (deferred sweep) batch lease also leaves landing-2 free for a second landing.
-    let batch = std::thread::scope(|scope| {
-        let handle = scope.spawn(|| work.lease_batch_tree(&ctx, &tip, &["unit".to_owned()], false));
-        while !handle.is_finished() {
-            clock.advance(10.0);
-            std::thread::yield_now();
-        }
-        handle.join().unwrap()
-    });
-    assert!(batch.is_err(), "deferred batch must not take last tree");
-    assert!(!work.trees.replay_waits());
-
-    // A second concurrent landing gets landing-2 immediately without waiting.
-    let landing_2 = work
-        .trees
-        .lease_landing_for_replay("local:T2:replay", &tip, &[])
-        .unwrap()
-        .expect("second concurrent landing gets the spare tree immediately");
-    assert_ne!(landing_2.tree, landing_1.tree);
-
-    // Once both landings finish, the deferred listing and batch lease both acquire a tree.
-    work.trees
-        .release_landing(&landing_1.tree, Some(&tip))
-        .unwrap();
-    work.trees
-        .release_landing(&landing_2.tree, Some(&tip))
-        .unwrap();
-    let res = work.candidate_checks(
-        &ctx,
-        &tip,
-        ListingPhase::All,
-        &witnesses,
-        &off,
-        super::super::FamilyFilter::All,
-        false,
-    );
-    assert!(
-        !matches!(res, Err(Error::Conflict(_))),
-        "deferred listing must lease a tree once both landings finish: {res:?}"
-    );
-    assert!(
+    let list = || {
+        let filter = super::super::FamilyFilter::All;
+        work.candidate_checks(&ctx, &tip, ListingPhase::All, &witnesses, &off, filter, false)
+            .map(|_| ())
+    };
+    let batch = || {
         work.lease_batch_tree(&ctx, &tip, &["unit".to_owned()], false)
-            .unwrap()
-            .is_some()
-    );
+            .map(|tree| assert!(tree.is_some()))
+    };
+    // The seconds a lease waited, or `None` when it got no tree.
+    let waited = |lease: &(dyn Fn() -> Result<()> + Sync)| {
+        let start = clock.now();
+        let result = std::thread::scope(|scope| {
+            let handle = scope.spawn(lease);
+            while !handle.is_finished() {
+                clock.advance(1.0);
+                std::thread::yield_now();
+            }
+            handle.join().unwrap()
+        });
+        // The fake hub fails the listing for another reason once it has its tree.
+        (!matches!(result, Err(Error::Conflict(_)))).then(|| clock.now().seconds_since(start))
+    };
+
+    work.trees.lease_landing("land-1", &tip).unwrap().unwrap();
+    for lease in [&list as &(dyn Fn() -> Result<()> + Sync), &batch] {
+        let seconds = waited(lease).expect("the sweep takes the last tree");
+        assert!(seconds >= RESERVE_WAIT_S, "took it after {seconds} s");
+        assert!(!work.trees.replay_waits());
+    }
+
+    let second = work.trees.lease_landing("land-2", &tip).unwrap().unwrap();
+    let replay = work
+        .trees
+        .lease_landing_for_replay("local:T3:replay", &tip, &[]);
+    assert!(replay.unwrap().is_none());
+    work.trees
+        .release_landing(&second.tree, Some(&tip))
+        .unwrap();
+    assert_eq!(waited(&list), None, "the freed tree is the replay's");
+    assert_eq!(waited(&batch), None, "the freed tree is the replay's");
 }

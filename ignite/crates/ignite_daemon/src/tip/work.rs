@@ -34,9 +34,25 @@ const TREE_WAIT_S: f64 = 900.0;
 /// keeps `master` where it is.
 const RESERVE_WAIT_S: f64 = 300.0;
 
-/// The seconds already waited of work that never takes the last free tree: however long it waits,
-/// its wait never counts as [`RESERVE_WAIT_S`].
-const NEVER_THE_LAST: f64 = f64::NEG_INFINITY;
+/// When work of a tip round may take the last free landing tree.
+#[derive(Clone, Copy)]
+enum LastTree {
+    /// After [`RESERVE_WAIT_S`], of which the work counts as having waited this many seconds. From
+    /// then on it waits as a landing's replay does (see [`CheckTipWork::lease_after`]).
+    Waited(f64),
+    /// After [`RESERVE_WAIT_S`], while no replay waits, and without registering a wait. This is
+    /// for work that nothing waits for and that frees its tree as soon as a replay waits: a sweep
+    /// of deferred checks, or a whole listing after a train.
+    ///
+    /// Such work used to leave the last tree alone however long it waited. On December 30, 2026,
+    /// one landing used one of multivac's two landing trees for most of 75 minutes, and idle
+    /// audits, which may take the last tree, held the other in turn. Between 2:31 and 4:12 PM
+    /// Pacific six sweeps each waited 15 minutes for a tree and ran nothing, while five families
+    /// went over 24 hours without a verdict at `master`.
+    WhileNoReplayWaits,
+    /// Never, however long it waits.
+    Never,
+}
 
 /// How often a tip round that waits for a landing tree asks for one again.
 const TREE_POLL: Duration = if cfg!(test) {
@@ -137,23 +153,23 @@ impl CheckTipWork {
         products: &[String],
         f: impl FnOnce(&TreeId) -> T,
     ) -> Result<T> {
-        self.at_after(ctx, holder, commit, products, 0.0, f)
+        self.at_after(ctx, holder, commit, products, LastTree::Waited(0.0), f)
     }
 
-    /// [`Self::at_for`] for work that counts as having waited `already` seconds for a tree.
+    /// [`Self::at_for`] for work that may take the last free tree as `last` says.
     fn at_after<T>(
         &self,
         ctx: &Context,
         holder: &str,
         commit: &Commit,
         products: &[String],
-        already: f64,
+        last: LastTree,
         f: impl FnOnce(&TreeId) -> T,
     ) -> Result<T> {
         let tree = match self.round_tree.take(commit) {
             Some(tree) => tree,
             None => {
-                self.wait_for_lease_after(ctx, holder, commit, products, already)?
+                self.wait_for_lease_after(ctx, holder, commit, products, last)?
                     .tree
             }
         };
@@ -163,8 +179,7 @@ impl CheckTipWork {
         Ok(value)
     }
 
-    /// Runs `checks` in a tree leased for `holder`, after counting as having waited `already`
-    /// seconds for it.
+    /// Runs `checks` in a tree leased for `holder`, which may be the last free one as `last` says.
     fn run_after(
         &self,
         ctx: &Context,
@@ -172,11 +187,11 @@ impl CheckTipWork {
         commit: &Commit,
         checks: &[CheckName],
         options: &RunOptions,
-        already: f64,
+        last: LastTree,
     ) -> Vec<TipRun> {
         let products =
             self.products_for(|family| checks.iter().any(|check| check.family() == family));
-        match self.at_after(ctx, holder, commit, &products, already, |tree| {
+        match self.at_after(ctx, holder, commit, &products, last, |tree| {
             self.checks.run(ctx, tree, checks, options)
         }) {
             Ok(run) => tip_runs(&run, &self.family_needs(), &self.build_families()),
@@ -184,7 +199,7 @@ impl CheckTipWork {
         }
     }
 
-    /// Leases a landing tree for `holder`, counting as having waited `already` seconds. A wait
+    /// Leases a landing tree for `holder`, which may be the last free one as `last` says. A wait
     /// that [`Self::lease_after`] registered is withdrawn when this ends without a tree.
     fn wait_for_lease_after(
         &self,
@@ -192,7 +207,7 @@ impl CheckTipWork {
         holder: &str,
         commit: &Commit,
         products: &[String],
-        already: f64,
+        last: LastTree,
     ) -> Result<GateTree> {
         self.round_tree.yield_for(self.trees.as_ref(), commit);
         let mut guard = WaitGuard {
@@ -203,6 +218,17 @@ impl CheckTipWork {
         wait_for_tree(
             ctx.clock.as_ref(),
             |waited| {
+                let already = match last {
+                    LastTree::Waited(already) => already,
+                    LastTree::WhileNoReplayWaits | LastTree::Never => {
+                        // Keeping none free stops an idle audit for its tree, but still leaves
+                        // one for each replay that waits.
+                        let takes_last =
+                            matches!(last, LastTree::WhileNoReplayWaits) && waited >= RESERVE_WAIT_S;
+                        let keep_free = if takes_last { 0 } else { self.keep_free() };
+                        return self.try_lease_keeping(holder, commit, products, keep_free);
+                    }
+                };
                 let waited = already + waited;
                 guard.active = waited >= RESERVE_WAIT_S;
                 let leased = self.lease_after(holder, commit, products, waited)?;
@@ -371,17 +397,17 @@ impl TipWork for CheckTipWork {
             train || phase.includes(is_build) && filter.includes(family, is_build)
         });
         // Nothing of a train round runs before its listing, so an urgent train listing may take
-        // the last free tree at once, as `run` does. A deferred sweep or post-train whole listing
-        // has nothing waiting on it, so it leaves a landing tree free for landings.
-        let already = if !urgent {
-            NEVER_THE_LAST
+        // the last free tree at once, as `run` does. Nothing waits for a deferred sweep or a whole
+        // listing after a train.
+        let last = if !urgent {
+            LastTree::WhileNoReplayWaits
         } else if train {
-            RESERVE_WAIT_S
+            LastTree::Waited(RESERVE_WAIT_S)
         } else {
-            0.0
+            LastTree::Waited(0.0)
         };
         let holder = format!("tip {commit}");
-        self.at_after(ctx, &holder, commit, &products, already, |tree| {
+        self.at_after(ctx, &holder, commit, &products, last, |tree| {
             let target = BatchTarget {
                 commit,
                 tree: Some(tree),
@@ -465,7 +491,7 @@ impl TipWork for CheckTipWork {
         // the join of a shipped train waited 5 minutes beside a free tree, and lost its race.
         let holder = format!("tip {commit}");
         let tree = self
-            .wait_for_lease_after(ctx, &holder, commit, &[], RESERVE_WAIT_S)?
+            .wait_for_lease_after(ctx, &holder, commit, &[], LastTree::Waited(RESERVE_WAIT_S))?
             .tree;
         leased();
         let gated = self.checks.gate(ctx, &tree, &options);
@@ -503,10 +529,10 @@ impl TipWork for CheckTipWork {
         // The tip loop waits for these runs, so they may take the last free tree, or one that
         // idle work holds, at once. The four probes of release train 34's culprit search
         // (December 23) took 8 to 12 minutes each, and 5 of them passed before it was allowed to.
-        let already = if pre_move { RESERVE_WAIT_S } else { 0.0 };
+        let last = LastTree::Waited(if pre_move { RESERVE_WAIT_S } else { 0.0 });
         let holder = format!("tip {commit}");
         let options = options(rerun, pre_move);
-        self.run_after(ctx, &holder, commit, checks, &options, already)
+        self.run_after(ctx, &holder, commit, checks, &options, last)
     }
 
     fn run_beside(
@@ -520,7 +546,7 @@ impl TipWork for CheckTipWork {
         // holder, so this one needs a holder of its own.
         let holder = format!("tip beside {commit}");
         let options = options(rerun, true);
-        self.run_after(ctx, &holder, commit, checks, &options, NEVER_THE_LAST)
+        self.run_after(ctx, &holder, commit, checks, &options, LastTree::Never)
     }
 
     fn run_at(
@@ -551,8 +577,12 @@ impl TipWork for CheckTipWork {
         } else {
             let products = self.products_for(|name| families.iter().any(|family| family == name));
             let holder = format!("tip batches {commit}");
-            let already = if urgent { 0.0 } else { NEVER_THE_LAST };
-            self.wait_for_lease_after(ctx, &holder, commit, &products, already)?
+            let last = if urgent {
+                LastTree::Waited(0.0)
+            } else {
+                LastTree::WhileNoReplayWaits
+            };
+            self.wait_for_lease_after(ctx, &holder, commit, &products, last)?
                 .tree
         };
         Ok(Some(BatchTree {

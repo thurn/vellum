@@ -6965,6 +6965,15 @@ generation it has passed.
   finished the batches under way first, and landings on one machine waited 261
   minutes for a tree in a day. A round that verifies a train keeps its tree,
   because the train waits for it.
+- A sweep first looks for a landing tree that leaves another one free. After 5
+  minutes it takes the last free tree, or stops an idle audit that holds one,
+  unless a replay waits for a tree. It takes no tree from a landing, and it
+  gives its own up as above. Until December 30, 2026 a sweep never took the last
+  tree, though an idle audit could. On multivac, which has two, one landing used
+  a tree for most of 75 minutes that day while idle audits held the other in
+  turn. Between 2:31 and 4:12 PM Pacific six sweeps each waited 15 minutes for a
+  tree and ran nothing, and `client-test` and four other families went over 24 hours
+  without a verdict.
 - A tip round lists before `master` moves and runs its checks with the commands
   that listing resolved, though a run after the move is recorded in the
   `tipafter` stage. A family whose `list` or `run` names `{stage}` keys its
