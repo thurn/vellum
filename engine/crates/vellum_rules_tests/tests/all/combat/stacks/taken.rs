@@ -46,6 +46,17 @@ static YOURS: DamageMatch = DamageMatch {
     )),
     ..DamageMatch::ANY
 };
+/// "All damage that would be dealt to you and permanents you control".
+static TO_YOU_AND_YOURS: DamageMatch = DamageMatch {
+    to: Some(Recipients::Both(
+        Players::You,
+        Objects::All {
+            zone: vellum_card::Zone::Battlefield,
+            filter: vellum_card::Filter::Whose(&Players::You),
+        },
+    )),
+    ..DamageMatch::ANY
+};
 /// "All damage that would be dealt this turn to you and permanents you control is dealt to the
 /// chosen permanent instead."
 static SACRIFICE: CardDef = vellum_card::definition::card(
@@ -53,7 +64,7 @@ static SACRIFICE: CardDef = vellum_card::definition::card(
     &[Face::EMPTY
         .types(Types::INSTANT)
         .abilities(&[Ability::spell().effect(&Effect::ReplaceDamage {
-            matching: &YOURS,
+            matching: &TO_YOU_AND_YOURS,
             rewrite: Rewrite::DealtTo(Objects::Those),
             duration: vellum_card::Duration::EndOfTurn,
         })])],
