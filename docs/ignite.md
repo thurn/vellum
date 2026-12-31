@@ -7065,6 +7065,19 @@ generation it has passed.
   turn. Between 2:31 and 4:12 PM Pacific six sweeps each waited 15 minutes for a
   tree and ran nothing, and `client-test` and four other families went over 24
   hours without a verdict.
+- A machine that lacks a family's listing copies it from the hub before it makes
+  one. The hub sends the reply as a zstd frame to a reader that asks for one
+  (`zstd` in `POST /listings/lookup`). A listing request may take 5 minutes, its
+  retries included, while the connection and the start of the reply keep the
+  ordinary 30 seconds. A listing that cannot be read leaves the others of the
+  same lookup in place, and the round's log names it and says why. Until
+  December 30, 2026 each try had 30 seconds in all, and one failure discarded
+  every listing of the lookup. That evening one part of the `oracle` listing,
+  27 MB of uncompressed JSON, took 42 to 76 seconds to reach multivac. Its sweep
+  could not copy the listing that jarvis had made, nor the 8 KB one of
+  `client-completion`, and spent 33 and 22 minutes making the two again. It then
+  gave its landing tree to a waiting replay after 65 minutes with no check run,
+  and `oracle` was over 24 hours without a verdict.
 - Before it builds a product to list a family again, a sweep looks at the
   family's newest listing, which may already hold every check it names. It
   compares the two as sets. Until December 30, 2026 it searched the listing once

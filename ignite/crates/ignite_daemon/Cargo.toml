@@ -20,6 +20,8 @@ rusqlite.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 ureq.workspace = true
+# Unpacks the check listings the hub sends compressed.
+zstd.workspace = true
 
 [dev-dependencies]
 # A stand-in hub for the HTTP client's tests.
@@ -28,8 +30,6 @@ tiny_http.workspace = true
 rustls.workspace = true
 # Reads the express nextest profile in the release selection test.
 toml.workspace = true
-# Reads back the versions a ticket mirror stored.
-zstd.workspace = true
 
 [lints]
 workspace = true

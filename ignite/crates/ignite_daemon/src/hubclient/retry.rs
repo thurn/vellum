@@ -9,18 +9,28 @@ use super::{
     Answer, HubClient, MAX_BODY_BYTES, MAX_RETRY_PAUSE, REQUEST_TIMEOUT, TOO_LARGE, decode,
 };
 
+/// How long one listing request may take, its retries included.
+const LISTING_DEADLINE: Duration = Duration::from_secs(300);
+
 /// A pre-upgrade hub can take almost two minutes to join a large waiting list
 /// to its repairs. Share one deadline between retries so a landing still
 /// stops before the staging lease's initial three minutes have elapsed.
+///
+/// Check listings share a longer deadline, because their size and the link between two machines
+/// decide how long they take. With 30 seconds a try, a machine that needed 42 to 76 seconds for
+/// one part of a listing failed four times, then spent up to 33 minutes making the listing
+/// itself. The connection and the start of the reply keep the ordinary limit (see
+/// [`HubClient::post_raw`]), so a hub that is down is still noticed as soon as before.
 fn timeout(path: &str, elapsed: Duration) -> std::result::Result<Duration, ureq::Error> {
-    if matches!(path, "/tips/shared" | "/fleet") {
-        Duration::from_secs(150)
-            .checked_sub(elapsed)
-            .filter(|d| !d.is_zero())
-            .ok_or(ureq::Error::Timeout(ureq::Timeout::Global))
-    } else {
-        Ok(REQUEST_TIMEOUT)
-    }
+    let shared = match path {
+        "/tips/shared" | "/fleet" => Duration::from_secs(150),
+        "/listings/lookup" | "/listings/store" => LISTING_DEADLINE,
+        _ => return Ok(REQUEST_TIMEOUT),
+    };
+    shared
+        .checked_sub(elapsed)
+        .filter(|d| !d.is_zero())
+        .ok_or(ureq::Error::Timeout(ureq::Timeout::Global))
 }
 
 /// Adds the time from its creation to its drop to Ignite's own-work tally (see
@@ -84,12 +94,18 @@ impl HubClient {
         let started = Instant::now();
         let _tally = Tallied::new(format!("POST {path}"));
         self.with_retries(path, success_body_limit, || {
-            self.authorized(self.agent.post(&url))
+            let limit = timeout(path, started.elapsed())?;
+            let mut config = self
+                .authorized(self.agent.post(&url))
                 .header("Content-Type", "application/json")
                 .config()
-                .timeout_global(Some(timeout(path, started.elapsed())?))
-                .build()
-                .send(&bytes[..])
+                .timeout_global(Some(limit));
+            if path.starts_with("/listings/") {
+                config = config
+                    .timeout_connect(Some(REQUEST_TIMEOUT))
+                    .timeout_recv_response(Some(REQUEST_TIMEOUT));
+            }
+            config.build().send(&bytes[..])
         })
     }
 
@@ -218,6 +234,13 @@ fn recovery_and_fleet_share_a_single_rollout_deadline_between_attempts() {
             Duration::from_secs(40)
         );
         assert!(timeout(path, Duration::from_secs(150)).is_err());
+    }
+    for path in ["/listings/lookup", "/listings/store"] {
+        assert_eq!(
+            timeout(path, Duration::from_secs(110)).unwrap(),
+            Duration::from_secs(190)
+        );
+        assert!(timeout(path, LISTING_DEADLINE).is_err());
     }
     assert_eq!(
         timeout("/tickets", Duration::from_secs(110)).unwrap(),

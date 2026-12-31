@@ -601,6 +601,10 @@ pub struct ListingLookup {
     /// With `presence_only`, return each stored text's digest when available.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub digests: bool,
+    /// The reader accepts the reply as a zstd frame. A hub from before this field ignores it and
+    /// sends plain JSON, so a reader tells the two apart by the frame's first bytes.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub zstd: bool,
 }
 
 /// The stored listing of each key asked for, or `None` where the hub has none. A listing is

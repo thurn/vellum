@@ -284,8 +284,15 @@ impl ResultCache {
             return found;
         }
         let asked: Vec<ListingKey> = missing.iter().map(|&i| keys[i].clone()).collect();
-        let Ok(answers) = self.hub.listings(&asked) else {
-            return found;
+        let answers = match self.hub.listings(&asked) {
+            Ok(answers) => answers,
+            Err(error) => {
+                eprintln!(
+                    "ignite: cannot read {} kept listings from the hub: {error}",
+                    asked.len()
+                );
+                return found;
+            }
         };
         let at = self.clock.now().to_string();
         let conn = self.conn();

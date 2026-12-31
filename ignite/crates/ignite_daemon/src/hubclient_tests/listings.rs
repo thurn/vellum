@@ -356,6 +356,72 @@ fn rechecking_the_same_multipart_listing_sends_fewer_listing_requests() {
     );
 }
 
+/// One family's large listing used to take the small ones of every other family with it.
+#[test]
+fn a_part_that_cannot_be_read_leaves_the_other_listings() {
+    let hub = FakeHttpHub::start(|_, _, body| {
+        let lookup: ListingLookup = serde_json::from_str(body).unwrap();
+        if lookup.keys[0].family == "large#part1" {
+            return (500, "{}".to_owned());
+        }
+        let listings = lookup
+            .keys
+            .iter()
+            .map(|key| match key.family.as_str() {
+                "large" => Some("ignite-listing-parts 2".to_owned()),
+                "absent" => None,
+                family => Some(format!("[{family}]")),
+            })
+            .collect();
+        (
+            200,
+            serde_json::to_string(&ListingReply { listings }).unwrap(),
+        )
+    });
+    let key = |family: &str| ListingKey {
+        family: family.to_owned(),
+        hash: ignite_core::ids::InputHash::new("b".repeat(64)).unwrap(),
+    };
+    let client = hub.client();
+    assert_eq!(
+        client
+            .listings(&[key("large"), key("small"), key("absent")])
+            .unwrap(),
+        [None, Some("[small]".to_owned()), None]
+    );
+    assert!(
+        client.listings(&[key("large"), key("absent")]).is_err(),
+        "a lookup from which no listing arrived reports why"
+    );
+}
+
+#[test]
+fn a_compressed_reply_is_read() {
+    let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
+    let port = server.server_addr().to_ip().unwrap().port();
+    let answering = std::thread::spawn(move || {
+        let mut request = server.recv().unwrap();
+        let lookup: ListingLookup = serde_json::from_reader(request.as_reader()).unwrap();
+        let frame = zstd::encode_all(&br#"{"listings": ["[1]", null]}"#[..], 1).unwrap();
+        request
+            .respond(tiny_http::Response::from_data(frame))
+            .unwrap();
+        lookup
+    });
+    let client = quick(HubClient::with_base(
+        format!("http://127.0.0.1:{port}/test/api"),
+        "secret",
+        "m-1",
+    ));
+    let key = |family: &str| ListingKey {
+        family: family.to_owned(),
+        hash: ignite_core::ids::InputHash::new("b".repeat(64)).unwrap(),
+    };
+    let found = client.listings(&[key("unit"), key("other")]).unwrap();
+    assert_eq!(found, [Some("[1]".to_owned()), None]);
+    assert!(answering.join().unwrap().zstd, "the client asks for a frame");
+}
+
 #[test]
 fn cloud_gate_history_batches_cost_rows_and_follows_changed_cursors() {
     use std::sync::atomic::{AtomicBool, Ordering};

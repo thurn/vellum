@@ -17,10 +17,10 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use ignite_core::protocol::hub::{ListingKey, ListingLookup, ListingReply, StoredListing};
-use ignite_core::traits::Result;
+use ignite_core::traits::{Error, Result};
 use ignite_store::hub::listings::digest;
 
-use super::HubClient;
+use super::{HubClient, MAX_BODY_BYTES, decode};
 
 /// The largest text of one part: a quarter of the original 100 MiB body limit, to leave room for
 /// JSON escaping of quotes and newlines, which can double a part's size on the wire. It stays
@@ -122,7 +122,36 @@ fn split(text: &str, size: usize) -> Vec<&str> {
     parts
 }
 
+/// The first bytes of every zstd frame. JSON never begins with them.
+const ZSTD_MAGIC: [u8; 4] = [0x28, 0xb5, 0x2f, 0xfd];
+
 impl HubClient {
+    /// The listings the hub holds for `keys`, with a listing stored in parts still a head.
+    ///
+    /// The reply comes compressed from a hub that can do so. On December 30, 2026 one part of the
+    /// `oracle` listing was 27 MB of JSON, and it took 42 to 76 seconds to reach another machine
+    /// of the fleet. The hub stores the same text in 7 MB.
+    pub(crate) fn listings_raw(&self, keys: &[ListingKey]) -> Result<Vec<Option<String>>> {
+        let request = ListingLookup {
+            keys: keys.to_vec(),
+            presence_only: false,
+            digests: false,
+            zstd: true,
+        };
+        // The hub sends several separately stored listings in one reply. Give that reply as
+        // much room as the hub allows for an upload so the HTTP client's default cap doesn't
+        // make all of the requested listings appear missing during tip verification.
+        let path = "/listings/lookup";
+        let answer = self.post_raw(path, &request, Some(MAX_BODY_BYTES))?;
+        let mut body = self.ok(path, answer)?.body;
+        if body.starts_with(&ZSTD_MAGIC) {
+            body = zstd::decode_all(body.as_slice())
+                .map_err(|e| Error::Unreachable(format!("{path}: {e}")))?;
+        }
+        let reply: ListingReply = decode(path, &body)?;
+        Ok(reply.listings)
+    }
+
     /// Stores `stored`, in parts of at most `size` bytes if it is larger than that.
     pub(crate) fn store_listing_in_parts(&self, stored: &StoredListing, size: usize) -> Result<()> {
         self.complete_listings.forget(&stored.key);
@@ -147,21 +176,35 @@ impl HubClient {
     }
 
     /// Replaces each head in `found` by the text of its parts, or by `None` if a part is
-    /// missing.
+    /// missing or cannot be read. The other listings are returned all the same, and the error
+    /// is returned only when no listing arrived: until December 30, 2026 a part of `oracle`
+    /// that timed out also discarded the 8 KB listing of `client-completion`, which then took
+    /// 22 minutes to make again.
     pub(super) fn join_listing_parts(
         &self,
         keys: &[ListingKey],
         found: Vec<Option<String>>,
     ) -> Result<Vec<Option<String>>> {
         let mut joined = Vec::with_capacity(found.len());
+        let mut failed = None;
         for (key, text) in keys.iter().zip(found) {
             let Some(count) = text.as_deref().and_then(parts_in) else {
                 joined.push(text);
                 continue;
             };
-            joined.push(self.join_parts(key, count)?);
+            joined.push(self.join_parts(key, count).unwrap_or_else(|error| {
+                eprintln!(
+                    "ignite: cannot read the kept listing of {} from the hub: {error}",
+                    key.family
+                );
+                failed.get_or_insert(error);
+                None
+            }));
         }
-        Ok(joined)
+        match failed {
+            Some(error) if joined.iter().all(Option::is_none) => Err(error),
+            _ => Ok(joined),
+        }
     }
 
     /// The `count` parts of `key`'s listing as one text, or `None` if the hub lacks one. One
@@ -183,6 +226,7 @@ impl HubClient {
                 // not match a digest, so the reader goes back to fetching the part texts.
                 presence_only: true,
                 digests: true,
+                zstd: false,
             };
             let reply: ListingReply = self.post("/listings/lookup", &request)?;
             if reply.listings.len() == count {

@@ -62,11 +62,27 @@ pub fn handle(conn: &mut Connection, request: &Request, now: Timestamp) -> Optio
                 })
                 .collect();
             found
-                .map(|listings| Response::json(200, &json!(ListingReply { listings })))
+                .map(|listings| {
+                    let reply = Response::json(200, &json!(ListingReply { listings }));
+                    if lookup.zstd { compressed(reply) } else { reply }
+                })
                 .map_err(|e| failure(500, &e.to_string()))
         })
     };
     Some(answer.unwrap_or_else(|response| response))
+}
+
+/// The zstd level of a compressed reply. Listings repeat the same paths, so the fastest level
+/// already cuts them to about a quarter.
+const REPLY_LEVEL: i32 = 1;
+
+/// `reply` as one zstd frame, or as it is if it cannot be compressed.
+fn compressed(mut reply: Response) -> Response {
+    if let Ok(frame) = zstd::encode_all(reply.body.as_slice(), REPLY_LEVEL) {
+        reply.body = frame;
+        reply.content_type = "application/zstd";
+    }
+    reply
 }
 
 fn failure(status: u16, message: &str) -> Response {
@@ -124,12 +140,23 @@ mod tests {
             keys: vec![key("unit"), key("other")],
             presence_only: false,
             digests: false,
+            zstd: false,
         };
         let found = handle(&mut conn, &request("/listings/lookup", &lookup, false), now).unwrap();
         assert_eq!(found.status, 200);
         let reply: ListingReply = serde_json::from_slice(&found.body).unwrap();
         assert_eq!(reply.listings, [Some(stored.listing.clone()), None]);
         assert!(handle(&mut conn, &request("/results/lookup", &lookup, false), now).is_none());
+
+        let packed = ListingLookup {
+            zstd: true,
+            ..lookup.clone()
+        };
+        let found = handle(&mut conn, &request("/listings/lookup", &packed, false), now).unwrap();
+        assert_eq!(found.content_type, "application/zstd");
+        let json = zstd::decode_all(found.body.as_slice()).unwrap();
+        let reply: ListingReply = serde_json::from_slice(&json).unwrap();
+        assert_eq!(reply.listings, [Some(stored.listing.clone()), None]);
 
         let presence = ListingLookup {
             presence_only: true,

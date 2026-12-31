@@ -194,22 +194,6 @@ impl HubClient {
         decode(path, &self.ok(path, answer)?.body)
     }
 
-    /// The listings the hub holds for `keys`, with a listing stored in parts still a head.
-    pub(crate) fn listings_raw(&self, keys: &[ListingKey]) -> Result<Vec<Option<String>>> {
-        let request = ListingLookup {
-            keys: keys.to_vec(),
-            presence_only: false,
-            digests: false,
-        };
-        // The hub sends several separately stored listings in one reply. Give that reply as
-        // much room as the hub allows for an upload so the HTTP client's default cap doesn't
-        // make all of the requested listings appear missing during tip verification.
-        let path = "/listings/lookup";
-        let answer = self.post_raw(path, &request, Some(MAX_BODY_BYTES))?;
-        let reply: ListingReply = decode(path, &self.ok(path, answer)?.body)?;
-        Ok(reply.listings)
-    }
-
     fn authorized<B>(&self, request: ureq::RequestBuilder<B>) -> ureq::RequestBuilder<B> {
         request
             .header("Authorization", &format!("Bearer {}", self.token()))
@@ -739,6 +723,7 @@ impl Hub for HubClient {
             keys: keys.to_vec(),
             presence_only: true,
             digests: false,
+            zstd: false,
         };
         let reply: ListingReply = self.post("/listings/lookup", &request)?;
         Ok(reply.listings.iter().map(Option::is_some).collect())
