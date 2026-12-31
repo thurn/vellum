@@ -343,13 +343,15 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
                 return Err(Unapplied::Amount);
             }
             if !(its_x || defining && crate::query::defined_power::reads_signed(amount)) {
-                // Layer 7 reads the amount, so it can count creatures with flying: layer 6 has
-                // given and taken every keyword by then (see CR 613.1f). A
-                // characteristic-defining amount is also read outside the battlefield, where
-                // there are no layer results.
-                let settled = if defining {
-                    Settled::Some
-                } else if matches!(modification, Modification::ModifyPtBy { .. }) {
+                // Layer 7 reads the amount, so it can count creatures with flying or shadow:
+                // layer 6 has given and taken every keyword by then (see [CR 613.1f]: "Layer 6:
+                // Ability-adding effects, keyword counters, ability-removing effects, and
+                // effects that say an object can't have an ability are applied."). A
+                // characteristic-defining amount read off the battlefield counts the
+                // permanents by the same layer results.
+                //
+                // [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+                let settled = if matches!(modification, Modification::ModifyPtBy { .. }) {
                     Settled::BasePt
                 } else {
                     Settled::Keywords
