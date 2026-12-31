@@ -581,6 +581,23 @@ skill stops filing a separate Proven epic.
 Later days are not filed early. A list of 31 days made now would be wrong by the
 second week, and thousands of parked tickets are what this plan replaces.
 
+`just sprint plan` writes these tickets as a file for `ignite ticket batch`:
+
+- `--start --batch <file>` writes the sprint's epic, the shared work, the
+  steward, its extra run on Monday and days 1 to 3. It parks all but what
+  [the first night](#starting-without-a-trial) runs, and the steward opens the
+  rest. Day 1's three open batches wait for no vocabulary. The steward's copies
+  fall due at the time of day the file is filed, so file it on Sunday at 8:00 PM.
+- `<day> --batch <file>` writes a later day. A day that has an epic takes no more
+  cards, and a card that an open day lists stays there.
+- A day's design holds its own copy of the shared sections, because a `design:`
+  label names a section of a ticket's immediate parent. It holds each batch's
+  card list too.
+- The close waits for the design, the vocabulary and the batches. The designer
+  adds the judge, which is filed later.
+- Oracle gaps and coverage have no kind of their own, so the command files no
+  ticket for them.
+
 ### Kinds of ticket
 
 | Kind                             | Tier                                            | Waits for        | Done when                                                                                                             |

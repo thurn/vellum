@@ -40,7 +40,7 @@ have "work out the design" left in it.
 
    ```sh
    ignite ticket create "Build <mechanics>" --parent <day epic> --release \
-     --labels sprint:build,tier:light --deps <your ticket> \
+     --labels sprint:build,tier:light,design:principles --deps <your ticket> \
      --estimate-minutes 90 --body-file <file> --acceptance "<moments that work>"
    ```
 
@@ -50,8 +50,15 @@ have "work out the design" left in it.
 
    ```sh
    ignite ticket create "Judge <family>" --parent <day epic> --release \
-     --labels sprint:judge,tier:high,operator-tier --deps <build,build> \
+     --labels sprint:judge,tier:high,operator-tier,design:critic --deps <build,build> \
      --estimate-minutes 60 --body-file <file> --acceptance "<a score line each>"
+   ```
+
+   The day's close waits for the judge. `ignite ticket children <day epic>`
+   names the close.
+
+   ```sh
+   ignite ticket dep add <close> <judge>
    ```
 
 8. `ignite land`, or `ignite close` when you changed no file.

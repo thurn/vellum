@@ -46,6 +46,10 @@ just sprint plan <n+2> --batch /tmp/day.json
 ignite ticket batch /tmp/day.json
 ```
 
+Then open what is parked and due, with
+`ignite ticket update <id> --allocation none`: tomorrow's vocabulary, and any
+design whose day is two days away or nearer.
+
 ## 5. Rewrite the notes
 
 Replace the whole page, never append, so that no two rules disagree:
@@ -59,7 +63,8 @@ Then `ignite land` if you changed a file, else `ignite close -m "<summary>"`.
 ## Monday, January 4, 6:00 AM
 
 The extra run. Compare the three batches of Sunday night with these, correct the
-instructions and `batch`, then open the parked batches of day 1 (450 cards):
+instructions and `batch`, then open every parked ticket of day 1 (450 cards
+wait in its batches), and the design and vocabulary of day 2:
 
 | Expected | If not |
 | --- | --- |
