@@ -6,6 +6,22 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A game stopped on "last-known information of a current object that is phased
+  in" after a mana ability whose cost tapped or sacrificed permanents while its
+  source stayed on the battlefield, such as a creature tapping itself, in a game
+  where something listens for mana taps or marks mana. The ability kept a row of
+  its source before the cost was paid and never dropped it. It now does once the
+  cost is paid. Guard: the engine's check of last-known rows, which found it,
+  and `an_outlet_that_stays_keeps_no_last_known_row` in `vellum_rules_tests`.
+
+- The payment reference check reported that a cost could not be paid where an
+  effect stopped artifacts' activated abilities and Urza could tap one of those
+  artifacts. The reference left a permanent whose mana abilities were stopped
+  off its board, so nothing else could tap or sacrifice it either. It now stays
+  on the board with no abilities of its own. Guard:
+  `an_outlet_taps_an_artifact_whose_own_mana_ability_is_stopped` in
+  `vellum_rules_tests`.
+
 - A creature given banding did not act as a bander in a game where no card
   printed it: the attacking player still divided the damage of an attacker it
   blocked. The capability that turns banding on was set from printed keywords
