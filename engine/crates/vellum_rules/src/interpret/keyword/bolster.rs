@@ -42,14 +42,12 @@ pub(super) fn instruction<L: Layout>(
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let least = least_toughness(game, player);
-        let slot = match least.sole() {
-            Some(slot) => slot,
-            None if least.is_empty() => continue,
-            None => {
-                let prompt = Prompt::new(Purpose::Choose).most(1);
-                choices::pick(game, resolution, player, least, prompt)?
-            }
-        };
+        if least.is_empty() {
+            continue;
+        }
+        // One token of a stack of identical ones is chosen, and parted from the rest.
+        let prompt = Prompt::new(Purpose::Choose).most(1);
+        let slot = choices::pick(game, resolution, player, least, prompt)?;
         let creature = game
             .state
             .permanent_at(slot)

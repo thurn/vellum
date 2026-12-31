@@ -42,15 +42,13 @@ pub(super) fn instruction<L: Layout>(
                 // An impossible option can't be chosen (see CR 608.2d).
                 && !permanent_cant_get_counters(s, t, slot, CounterKind::MinusOne)
         });
-        let slot = match creatures.sole() {
-            Some(slot) => slot,
-            None if creatures.is_empty() => continue,
-            None => {
-                let counters = u16::try_from(count.to_u64()).unwrap_or(u16::MAX);
-                let prompt = Prompt::new(Purpose::Blight).count(counters).most(1);
-                choices::pick(game, resolution, player, creatures, prompt)?
-            }
-        };
+        if creatures.is_empty() {
+            continue;
+        }
+        // One token of a stack of identical ones is chosen, and parted from the rest.
+        let counters = u16::try_from(count.to_u64()).unwrap_or(u16::MAX);
+        let prompt = Prompt::new(Purpose::Blight).count(counters).most(1);
+        let slot = choices::pick(game, resolution, player, creatures, prompt)?;
         let creature = game
             .state
             .permanent_at(slot)
