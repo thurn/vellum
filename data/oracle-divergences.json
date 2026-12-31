@@ -24240,5 +24240,52 @@
       "effect attempts to do something impossible, it does only as much as ",
       "possible.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tolarian Entrancer",
+    "scenario": [
+      "generated 12: attack into two 0-power blockers on the battlefield"
+    ],
+    "reason": [
+      "XMage's delayed ability triggers on END_COMBAT_STEP_POST, after the ",
+      "end of combat step, so control does not change as that step begins."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/t/TolarianEntrancer.java",
+      "#TolarianEntrancerDelayedTriggeredAbility.checkEventType"
+    ],
+    "cr": [
+      "CR 511.2 (https://yawgatog.com/resources/magic-rules/#R5112): ",
+      "\"Abilities that trigger 'at end of combat' trigger as the end of ",
+      "combat step begins. Effects that last 'until end of combat' expire at ",
+      "the end of the combat phase.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urborg Stalker",
+    "scenario": "generated 65: wait for a step twice on the battlefield",
+    "reason": [
+      "XMage builds the intervening if with ",
+      "PermanentsOnTheBattlefieldCondition's default of counting only its ",
+      "controller's permanents, so the ability never triggers in an ",
+      "opponent's upkeep."
+    ],
+    "code": "Mage.Sets/src/mage/cards/u/UrborgStalker.java#UrborgStalker",
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
   }
 ]
