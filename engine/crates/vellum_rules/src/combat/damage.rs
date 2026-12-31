@@ -450,14 +450,7 @@ fn apply<L: Layout, const GAIN: bool>(
     if let Some(player) = source_of {
         dealer::record(game, source, player)?;
     }
-    if game.table.can(Capability::DamageBySource) {
-        let total = records::to_each_token(game.state, to, amount, combat);
-        records::note_dealt(game.state, source, total)?;
-    }
-    if game.table.can(Capability::DamageByControlledSource) {
-        let total = records::to_each_token(game.state, to, amount, combat);
-        records::note_dealt_for_controller(game.state, source, total)?;
-    }
+    records::note_by_source(game.state, game.table, source, (to, amount, combat))?;
     if game.table.can(Capability::GreatestDamage) {
         records::note_greatest(game, amount, dealers, on_stack)?;
     }

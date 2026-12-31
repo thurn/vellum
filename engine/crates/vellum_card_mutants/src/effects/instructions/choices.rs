@@ -367,18 +367,7 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
             "any source".to_owned(),
             Effect::Choice(ChoiceEffect::ChooseSource(&Filter::Any)),
         ),
-        ChoiceEffect::DealHalfOfSpellsDamage { spells } => {
-            for (name, spells) in filters_matching(*spells, Scope::Stack, &|_| true) {
-                add(
-                    Kind::SearchFilter,
-                    name,
-                    Effect::Choice(ChoiceEffect::DealHalfOfSpellsDamage {
-                        spells: crate::leak(spells),
-                    }),
-                );
-            }
-            add(Kind::Keyword, "no damage".to_owned(), Effect::NOTHING);
-        }
+        ChoiceEffect::DealHalfOfSpellsDamage { spells } => half_of_damage(spells, add),
         ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
             for (label, next) in super::amounts(amount) {
                 add(
@@ -515,4 +504,14 @@ pub(super) fn neighbours(choice: ChoiceEffect, add: &mut impl FnMut(Kind, String
         | ChoiceEffect::ModifyOneOf { .. }
         | ChoiceEffect::CreateOneOf { .. }) => more::later_neighbours(other, add),
     }
+}
+
+/// Other spells whose damage may be halved, and no damage at all.
+fn half_of_damage(spells: &'static Filter, add: &mut impl FnMut(Kind, String, Effect)) {
+    for (name, spells) in filters_matching(*spells, Scope::Stack, &|_| true) {
+        let spells = crate::leak(spells);
+        let changed = Effect::Choice(ChoiceEffect::DealHalfOfSpellsDamage { spells });
+        add(Kind::SearchFilter, name, changed);
+    }
+    add(Kind::Keyword, "no damage".to_owned(), Effect::NOTHING);
 }

@@ -8,7 +8,7 @@ mod helpers;
 mod next_spell;
 mod players;
 
-use vellum_card::{Effect, KeywordEffect, NextTime, Players, Zone};
+use vellum_card::{Effect, KeywordEffect, NextTime, Objects, Players, Zone};
 
 use super::super::super::operands::{amounts, objects_in, player_count, players};
 use super::super::super::{Kind, leak};
@@ -363,16 +363,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             let adapts = |objects| KeywordEffect::NextTime(NextTime::AdaptAsBare(objects));
             status(objects, adapts, add);
         }
-        KeywordEffect::NextTime(NextTime::SurviveDestruction(objects)) => {
-            let survives = |objects| KeywordEffect::NextTime(NextTime::SurviveDestruction(objects));
-            status(objects, survives, add);
-            // Regeneration taps it too, and can be forbidden.
-            add(
-                Kind::Keyword,
-                "regenerated".to_owned(),
-                Effect::Regenerate(objects),
-            );
-        }
+        KeywordEffect::NextTime(NextTime::SurviveDestruction(objects)) => survival(objects, add),
         KeywordEffect::NextTime(NextTime::ReturnAsYouUntap(objects)) => {
             let returns = |objects| KeywordEffect::NextTime(NextTime::ReturnAsYouUntap(objects));
             status(objects, returns, add);
@@ -574,4 +565,16 @@ fn other_players(
         let changed = Effect::Keyword(leak(instruction(player)));
         add(Kind::EffectPlayers, name, changed);
     }
+}
+
+/// Other permanents that survive being destroyed, and regeneration in place of survival.
+fn survival(objects: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
+    let survives = |objects| KeywordEffect::NextTime(NextTime::SurviveDestruction(objects));
+    status(objects, survives, add);
+    // Regeneration taps it too, and can be forbidden.
+    add(
+        Kind::Keyword,
+        "regenerated".to_owned(),
+        Effect::Regenerate(objects),
+    );
 }

@@ -6,6 +6,7 @@ use super::super::super::targets::{Scope, filters_in};
 use super::super::super::{Neighbours, costs, leak};
 use super::super::chooser;
 use super::{amounts, zone_moves};
+use vellum_card::Filter;
 
 pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
     Some(match amount {
@@ -157,30 +158,7 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
                 Tally::NoncombatDamage(_) => Some(Tally::NoncombatDamage(ManaColor::Red)),
                 _ => None,
             };
-            if let Tally::EnteredMatching(filter) = tally {
-                out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
-                    |(name, filter)| {
-                        let tally = Tally::EnteredMatching(leak(filter));
-                        (name, Amount::Tally(who, tally, span))
-                    },
-                ));
-            }
-            if let Tally::CreatedMatching(filter) = tally {
-                out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
-                    |(name, filter)| {
-                        let tally = Tally::CreatedMatching(leak(filter));
-                        (name, Amount::Tally(who, tally, span))
-                    },
-                ));
-            }
-            if let Tally::DamageTakenFrom(filter) = tally {
-                out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
-                    |(name, filter)| {
-                        let tally = Tally::DamageTakenFrom(leak(filter));
-                        (name, Amount::Tally(who, tally, span))
-                    },
-                ));
-            }
+            out.extend(other_filters(who, tally, span));
             if let Tally::SacrificedMatching(filter) = tally {
                 out.extend(filters_in(*filter, Scope::Battlefield).into_iter().map(
                     |(name, filter)| {
@@ -290,4 +268,20 @@ pub(super) fn other(amount: Amount) -> Option<Neighbours<Amount>> {
         }
         _ => return None,
     })
+}
+
+/// The same tally of what another filter accepts, for the tallies of what entered, what was created
+/// and the sources of damage taken.
+fn other_filters(who: Players, tally: Tally, span: Span) -> Neighbours<Amount> {
+    type Rebuild = fn(&'static Filter) -> Tally;
+    let (filter, rebuild): (&Filter, Rebuild) = match tally {
+        Tally::EnteredMatching(filter) => (filter, Tally::EnteredMatching),
+        Tally::CreatedMatching(filter) => (filter, Tally::CreatedMatching),
+        Tally::DamageTakenFrom(filter) => (filter, Tally::DamageTakenFrom),
+        _ => return Vec::new(),
+    };
+    filters_in(*filter, Scope::Battlefield)
+        .into_iter()
+        .map(|(name, filter)| (name, Amount::Tally(who, rebuild(leak(filter)), span)))
+        .collect()
 }

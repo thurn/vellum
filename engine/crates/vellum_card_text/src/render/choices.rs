@@ -3,6 +3,7 @@
 
 mod moves;
 mod put_tapped;
+mod spell_damage;
 
 use super::Ctx;
 use super::choice_piles::is_land;
@@ -195,17 +196,7 @@ impl Ctx {
                 let kind = super::filters::Kind::Source;
                 format!("choose {}", self.noun(*among, kind).indefinite(kind))
             }
-            &ChoiceEffect::DealHalfOfSpellsDamage { spells } => {
-                let spells = self
-                    .noun(*spells, super::filters::Kind::Spell)
-                    .plural(super::filters::Kind::Spell);
-                let this = self.this_word();
-                format!(
-                    "choose a player who cast one or more {spells} this turn. {this} deals damage to \
-                     that player equal to half the damage dealt by one of those {spells} this turn, \
-                     rounded down"
-                )
-            }
+            &ChoiceEffect::DealHalfOfSpellsDamage { spells } => self.half_of_damage(spells),
             &ChoiceEffect::DealDamageToCreatureOrPlayer { amount } => {
                 let amt = self.amount(amount);
                 let this = self.this_word();
