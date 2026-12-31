@@ -6972,8 +6972,8 @@ generation it has passed.
   tree, though an idle audit could. On multivac, which has two, one landing used
   a tree for most of 75 minutes that day while idle audits held the other in
   turn. Between 2:31 and 4:12 PM Pacific six sweeps each waited 15 minutes for a
-  tree and ran nothing, and `client-test` and four other families went over 24 hours
-  without a verdict.
+  tree and ran nothing, and `client-test` and four other families went over 24
+  hours without a verdict.
 - A tip round lists before `master` moves and runs its checks with the commands
   that listing resolved, though a run after the move is recorded in the
   `tipafter` stage. A family whose `list` or `run` names `{stage}` keys its

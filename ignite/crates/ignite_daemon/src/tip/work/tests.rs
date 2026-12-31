@@ -672,8 +672,16 @@ fn a_deferred_sweep_takes_the_last_landing_tree_after_a_wait_unless_a_replay_wai
     let off = std::collections::BTreeSet::new();
     let list = || {
         let filter = super::super::FamilyFilter::All;
-        work.candidate_checks(&ctx, &tip, ListingPhase::All, &witnesses, &off, filter, false)
-            .map(|_| ())
+        work.candidate_checks(
+            &ctx,
+            &tip,
+            ListingPhase::All,
+            &witnesses,
+            &off,
+            filter,
+            false,
+        )
+        .map(|_| ())
     };
     let batch = || {
         work.lease_batch_tree(&ctx, &tip, &["unit".to_owned()], false)

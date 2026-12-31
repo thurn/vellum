@@ -75,7 +75,13 @@ impl CheckTipWork {
         options.stage = RunStage::Gate;
         let carried = earlier.carried(ctx, commit, changed)?;
         // Landings wait for this gate, so it may take the last free tree at once.
-        let tree = self.wait_for_lease_after(ctx, &earlier.holder, commit, &[], LastTree::Waited(RESERVE_WAIT_S))?;
+        let tree = self.wait_for_lease_after(
+            ctx,
+            &earlier.holder,
+            commit,
+            &[],
+            LastTree::Waited(RESERVE_WAIT_S),
+        )?;
         if let Some(kept) = earlier.tree.take() {
             kept.leased_again(&tree);
         }

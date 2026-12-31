@@ -223,8 +223,8 @@ impl CheckTipWork {
                     LastTree::WhileNoReplayWaits | LastTree::Never => {
                         // Keeping none free stops an idle audit for its tree, but still leaves
                         // one for each replay that waits.
-                        let takes_last =
-                            matches!(last, LastTree::WhileNoReplayWaits) && waited >= RESERVE_WAIT_S;
+                        let takes_last = matches!(last, LastTree::WhileNoReplayWaits)
+                            && waited >= RESERVE_WAIT_S;
                         let keep_free = if takes_last { 0 } else { self.keep_free() };
                         return self.try_lease_keeping(holder, commit, products, keep_free);
                     }
