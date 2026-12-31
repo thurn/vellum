@@ -96,7 +96,10 @@ pub(super) fn family_named<'a>(checks: &'a Checks, word: &str) -> Option<&'a str
 /// listings, `ignite test tools/tests/test_card_phrases.py` once built the client and the oracles.
 pub(super) fn named_by<'a>(checks: &'a Checks, tree: &OpenTree, word: &str) -> Option<&'a str> {
     family_named(checks, word).or_else(|| {
-        let file = word.split("::").next().filter(|f| tree.path.join(f).is_file())?;
+        let file = word
+            .split("::")
+            .next()
+            .filter(|f| tree.path.join(f).is_file())?;
         checks
             .families()
             .find(|(_, family)| family.names_files.iter().any(|p| path_matches(p, file)))
