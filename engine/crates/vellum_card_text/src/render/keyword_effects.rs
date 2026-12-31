@@ -63,6 +63,11 @@ impl Ctx {
             }
             KeywordEffect::Bolster { player, count } => vec![self.bolster(player, count)],
             KeywordEffect::Blight { player, count } => vec![self.blight(player, count)],
+            KeywordEffect::MillUntil {
+                player,
+                filter,
+                most,
+            } => vec![self.mill_until(player, filter, most)],
             KeywordEffect::Behold { filter } => {
                 vec![self.clause(Players::You, ("behold", "beholds"), |c| c.beheld(*filter))]
             }
@@ -230,7 +235,9 @@ impl Ctx {
             // counters its permanent enters with says the others: "sacrificed this way", "revealed this way".
             KeywordEffect::LinkExiled { .. }
             | KeywordEffect::RememberSacrificedOnSpell
-            | KeywordEffect::NoteNumberOnSpell(_) => Vec::new(),
+            | KeywordEffect::NoteNumberOnSpell(_)
+            // The card does not say that its new object remembers who chose.
+            | KeywordEffect::RememberPlayer { .. } => Vec::new(),
             KeywordEffect::DigBothAndFight {
                 opponent,
                 look,

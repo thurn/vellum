@@ -512,6 +512,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::MayAttachTo(_)
             | Rewrite::EntersAsForm(_)
             | Rewrite::EntersUnless { .. }
+            | Rewrite::SacrificeAllFirst(_)
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::EntersUnderChosenOpponent

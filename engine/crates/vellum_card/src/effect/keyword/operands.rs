@@ -132,7 +132,8 @@ impl KeywordEffect {
                 amount: Some(count),
                 ..Operands::NONE
             },
-            KeywordEffect::DestroyThenDamageByPower { objects, player } => Operands {
+            KeywordEffect::DestroyThenDamageByPower { objects, player }
+            | KeywordEffect::RememberPlayer { objects, player } => Operands {
                 players: Some(player),
                 objects: Some(objects),
                 ..Operands::NONE
@@ -173,6 +174,16 @@ impl KeywordEffect {
             },
             KeywordEffect::Mobilize { count, .. } => Operands {
                 amount: Some(count),
+                ..Operands::NONE
+            },
+            KeywordEffect::MillUntil {
+                player,
+                filter,
+                most,
+            } => Operands {
+                players: Some(player),
+                filter: Some(filter),
+                amount: Some(most),
                 ..Operands::NONE
             },
             KeywordEffect::RememberSacrificedOnSpell => Operands {

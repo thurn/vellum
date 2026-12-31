@@ -27,6 +27,16 @@ impl Ctx {
         ]
     }
 
+    /// "If this land would enter, instead sacrifice each other permanent named [this] you
+    /// control, then put this land onto the battlefield."
+    pub(super) fn sacrifice_all_first(&mut self, this: &str, of: Filter) -> Vec<String> {
+        let each = self.noun(of, Kind::Permanent).singular(Kind::Permanent);
+        vec![format!(
+            "if {this} would enter, instead sacrifice each other {each} you control, then put \
+             {this} onto the battlefield"
+        )]
+    }
+
     /// "This creature enters with N +1/+1 counters on it", or "with a +1/+1 counter on it for
     /// each instant and sorcery card exiled with it", where the count follows "on it".
     /// "This creature enters tapped with a stun counter on it": an "enters tapped" replacement

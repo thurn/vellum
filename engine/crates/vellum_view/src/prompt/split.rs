@@ -167,7 +167,12 @@ impl Split {
         let all = u16::try_from(cards.len()).unwrap_or(u16::MAX);
         let record = &table.d?.prompt;
         let purpose = record.purpose;
-        let [to, rest] = table.record.places.map(PlaceName::of);
+        // Where both piles say exile only to mark them as face down, neither goes there.
+        let [to, rest] = if record.exiles_a_pile() {
+            [None, None]
+        } else {
+            table.record.places.map(PlaceName::of)
+        };
         // An order of one pile has the words of its ends where a split has its piles' names.
         let rising = end_words(record).is_some();
         let labelled = record.labels_piles();

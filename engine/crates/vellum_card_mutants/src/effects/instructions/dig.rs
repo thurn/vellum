@@ -299,7 +299,9 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         | Taken::OneOfEachLooked(_)
         | Taken::OneOfEachCastNoncreatureType
         | Taken::ExiledOneOfEachType
-        | Taken::Alternate { .. } => {}
+        | Taken::Alternate { .. }
+        // Every opponent expression a targeted separator has is the target itself.
+        | Taken::SearchOneOfTwoPiles { .. } => {}
     }
     if let Some(&whose) = library {
         for (name, whose) in recipients(whose) {

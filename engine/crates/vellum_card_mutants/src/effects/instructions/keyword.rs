@@ -69,6 +69,26 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             }
         }
         KeywordEffect::Learn(player) => other_players(player, KeywordEffect::Learn, add),
+        KeywordEffect::MillUntil {
+            player,
+            filter,
+            most,
+        } => {
+            let until = |player| KeywordEffect::MillUntil {
+                player,
+                filter,
+                most,
+            };
+            other_players(player, until, add);
+            for (name, most) in amounts(most) {
+                let changed = KeywordEffect::MillUntil {
+                    player,
+                    filter,
+                    most,
+                };
+                add(Kind::Amount, name, Effect::Keyword(leak(changed)));
+            }
+        }
         // Fabricate's neighbours are the N on each side of it.
         KeywordEffect::Fabricate { count, token } => {
             for count in [count.wrapping_sub(1), count.saturating_add(1)] {
@@ -82,6 +102,8 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Clash { opponent } => clash(effect, opponent, add),
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
         KeywordEffect::Pair { .. }
+        // Both of its fields are the card's own: what came back, and who chose for it.
+        | KeywordEffect::RememberPlayer { .. }
         | KeywordEffect::Exploit
         | KeywordEffect::DoublingFlips { .. }
         | KeywordEffect::LookAgainForLife { .. }

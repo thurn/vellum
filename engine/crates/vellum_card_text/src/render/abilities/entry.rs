@@ -66,6 +66,8 @@ impl Ctx {
                 format!("Fabricate {count}")
             }),
             KeywordEffect::Bolster { .. }
+            | KeywordEffect::MillUntil { .. }
+            | KeywordEffect::RememberPlayer { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Endure { .. }

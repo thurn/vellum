@@ -430,6 +430,7 @@ impl Ability {
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::SacrificeAllFirst(_)
                 | Rewrite::EntersAsFlippedForm(_)
                 | Rewrite::EntersAsForm(_)
                 | Rewrite::EntersTappedUnlessPayLife(_)

@@ -29,6 +29,17 @@ was not found and fixed in the same session. Newest first.
   argument, which every caller must give, and the scenario of Xenosquirrels
   raising a main phase's roll.
 
+- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed in
+  the library, such as a Darksteel Colossus shuffled back, because the mill
+  reports only the cards that left it. The process now stops only at an empty
+  library. Guard: a Helm scenario with a Colossus on top.
+- With two face-down piles left in the library (Phyrexian Portal), a player who
+  knew one of those cards could tell which pile held it, and the second pile was
+  shown face up. The player now forgets where those cards lay, and both piles lie
+  face down. Guard: none, since no scenario can ask what a seat knows.
+- Sheltered Valley's second copy panicked: its sacrifice was built as an entry
+  cost of zero objects, which the entry-cost code refuses. Guard: the Valley
+  scenario that plays a second one.
 - In a game where a replacement effect may ask a player something as a card is
   drawn or moves (one with a commander or a dredge card), an effect "until your
   next upkeep", "until your next end step" or "until its controller's next untap

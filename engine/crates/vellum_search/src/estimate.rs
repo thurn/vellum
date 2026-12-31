@@ -484,7 +484,9 @@ fn cards_from_look(look: Amount, take: Taken) -> i16 {
         }
         | Taken::ChooseElse(..)
         | Taken::OneOfEachLooked(_)
-        | Taken::RevealMayCastBelowOrHand(_) => 1,
+        | Taken::RevealMayCastBelowOrHand(_)
+        // One card is found, and the rest stays in the library.
+        | Taken::SearchOneOfTwoPiles { .. } => 1,
         // Exiled ones reach the hand too, but for the one cast.
         Taken::OneOfEachType | Taken::OneOfEachCastNoncreatureType | Taken::ExiledOneOfEachType => {
             amount(look).min(Types::NAMED.len() as i16)

@@ -292,7 +292,8 @@ fn kinds(
             )
             | (
                 Replaced::ThisEnters,
-                Rewrite::EntersTapped
+                Rewrite::SacrificeAllFirst(_)
+                | Rewrite::EntersTapped
                 | Rewrite::NoteLifeTotal
                 | Rewrite::PayLifeAsEnters
                 | Rewrite::LoseLifeAsEnters(_)

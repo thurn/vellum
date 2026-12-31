@@ -30,6 +30,8 @@ impl KeywordEffect {
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
+            | KeywordEffect::MillUntil { .. }
+            | KeywordEffect::RememberPlayer { .. }
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
@@ -119,6 +121,8 @@ impl KeywordEffect {
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
+            | KeywordEffect::MillUntil { .. }
+            | KeywordEffect::RememberPlayer { .. }
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }

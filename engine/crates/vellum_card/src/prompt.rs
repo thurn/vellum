@@ -679,6 +679,12 @@ impl Prompt {
         (self.purpose == Purpose::ChooseRevealedPile && self.labels_piles()).then_some(self.count)
     }
 
+    /// Whether both of its piles lie face down and one of them is to be exiled, the other to be
+    /// searched (Phyrexian Portal). The rules say so with a place of exile for both piles.
+    pub fn exiles_a_pile(self) -> bool {
+        self.places == [Place::Exile, Place::Exile]
+    }
+
     /// Whether its two piles are labelled "left" and "right".
     pub fn labels_piles(self) -> bool {
         self.places == [Place::LeftPile, Place::RightPile]

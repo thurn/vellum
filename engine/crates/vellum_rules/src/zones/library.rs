@@ -360,6 +360,7 @@ pub fn dig<L: Layout>(
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
         | Taken::ExiledPiles { .. }
+        | Taken::SearchOneOfTwoPiles { .. }
         | Taken::ExiledFaceDownPile { .. }
         | Taken::ExileThenShare { .. } => {
             unreachable!("dig_instruction resolves the count, or asks another player too")
@@ -619,6 +620,9 @@ pub(crate) fn dig_instruction<L: Layout>(
     }
     if let Taken::ExiledPiles { chooser } = take {
         return separate::instruction_exiled(run, players, look, *chooser);
+    }
+    if let Taken::SearchOneOfTwoPiles { separator } = take {
+        return separate::instruction_search_one_pile(run, players, look, *separator);
     }
     if let Taken::SeparatedBy { separator } = take {
         return separate::instruction_separated_by(run, players, look, *separator, rest);

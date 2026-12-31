@@ -39,6 +39,8 @@ impl KeywordEffect {
             | KeywordEffect::RememberSacrificedOnSpell
             | KeywordEffect::NoteNumberOnSpell(_)
             | KeywordEffect::ChooseSector
+            | KeywordEffect::MillUntil { .. }
+            | KeywordEffect::RememberPlayer { .. }
             | KeywordEffect::Recruit { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }

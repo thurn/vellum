@@ -364,6 +364,11 @@ impl Ctx {
             }
             // "Create a ... token. When you do, ... attached to that token."
             Filter::OneOf(Objects::Carried) if self.says_that_token() => "that token".to_owned(),
+            // "Return this card to the battlefield under your control attached to that creature",
+            // the one the instruction before had a player choose.
+            Filter::OneOf(Objects::Those) if matches!(put.objects, Objects::ThisIn(_)) => {
+                "that creature".to_owned()
+            }
             Filter::OneOf(
                 &objects @ (Objects::This
                 | Objects::Target(_)

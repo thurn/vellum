@@ -371,6 +371,7 @@ impl Scope<'_> {
                     ..
                 }
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::SacrificeAllFirst(_)
                 | Rewrite::CopyOneExilePair { .. }
                 | Rewrite::Tribute(_)
                 | Rewrite::EntersUnderChosenOpponent

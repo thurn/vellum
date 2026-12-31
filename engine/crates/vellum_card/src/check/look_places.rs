@@ -82,6 +82,7 @@ const fn reveals_on_top_or_attacks_outside_choose(take: &Taken) -> bool {
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
         | Taken::ExiledPiles { .. }
+        | Taken::SearchOneOfTwoPiles { .. }
         | Taken::ExiledFaceDownPile { .. }
         | Taken::FaceDown(_) => false,
     }
@@ -135,6 +136,7 @@ const fn puts_on_bottom(take: &Taken) -> bool {
         | Taken::SeparatedBy { .. }
         | Taken::OpponentSeparatesPiles
         | Taken::ExiledPiles { .. }
+        | Taken::SearchOneOfTwoPiles { .. }
         | Taken::ExiledFaceDownPile { .. }
         | Taken::FaceDown(_) => false,
     }
@@ -269,6 +271,7 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         (
             Taken::FaceDownPile { .. }
             | Taken::ExiledPiles { .. }
+            | Taken::SearchOneOfTwoPiles { .. }
             | Taken::ExiledFaceDownPile { .. },
             rest,
         ) if *top > 0 || !matches!(rest, LibraryRest::Graveyard) => Err(Malformed::Dig),

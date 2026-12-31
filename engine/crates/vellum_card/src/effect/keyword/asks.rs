@@ -58,7 +58,9 @@ impl KeywordEffect {
             // Whether to pay for another look, and the order of the cards.
             | KeywordEffect::LookAgainForLife { .. } => true,
             KeywordEffect::Players(effect) => effect.asks(),
-            KeywordEffect::ShuffleIntoTop { .. }
+            KeywordEffect::MillUntil { .. }
+            | KeywordEffect::RememberPlayer { .. }
+            | KeywordEffect::ShuffleIntoTop { .. }
             | KeywordEffect::PairedWith(_)
             | KeywordEffect::Investigate { .. }
             | KeywordEffect::InvestigateTimes { .. }

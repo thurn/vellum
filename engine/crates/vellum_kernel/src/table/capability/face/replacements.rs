@@ -134,6 +134,9 @@ pub(super) fn replacement_capabilities(
         found |= Capability::ReplacesDestruction.bit();
     } else if matches!(replacement.rewrite, vellum_card::Rewrite::EnterAsCopyOf(_)) {
         found |= Capability::CopiesToEnter.bit() | Capability::ChoosesAsEnters.bit();
+    } else if matches!(replacement.rewrite, Rewrite::SacrificeAllFirst(_)) {
+        // Nothing is asked: whatever moves the permanent does the sacrificing.
+        found |= Capability::SacrificesNamesakes.bit();
     } else if replacement.asks_as_enters() {
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }

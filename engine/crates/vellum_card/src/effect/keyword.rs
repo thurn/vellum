@@ -606,4 +606,20 @@ pub enum KeywordEffect {
     ///
     /// [CR 705.2]: https://yawgatog.com/resources/magic-rules/#R7052
     DoublingFlips { opponent: Players, life: u8 },
+    /// "[Player] mills a card, then repeats this process until a [filter] card or X cards have
+    /// been put into their graveyard this way, whichever comes first" (Helm of Obedience). Each
+    /// card is milled by itself, so abilities see one card at a time, and only the cards that
+    /// reached that graveyard count: where they all go elsewhere, the whole library is milled. It
+    /// stops at the end of the library too. The outcome is the cards that reached the graveyard,
+    /// which [`Objects::Milled`] also names.
+    MillUntil {
+        player: Players,
+        filter: &'static Filter,
+        most: Amount,
+    },
+    /// Each of the permanents remembers `player`, whom [`Players::Chosen`] of an ability of that
+    /// permanent then names. For a permanent that an instruction has just put onto the battlefield,
+    /// about a choice made before it was that object: "If they don't, return this card ... It loses
+    /// 'enchant creature' and gains 'At the beginning of that player's upkeep ...'" (Takklemaggot).
+    RememberPlayer { objects: Objects, player: Players },
 }

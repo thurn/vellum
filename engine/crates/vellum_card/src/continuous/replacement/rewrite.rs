@@ -58,6 +58,12 @@ pub enum Rewrite {
     EntersTappedUnlessFewLands(u8),
     /// [Rules](entry_docs#enterstappedunlessyoucontrol).
     EntersTappedUnlessYouControl(u8, &'static Filter),
+    /// "If this land would enter, instead sacrifice each other permanent named [this] you
+    /// control, then put this land onto the battlefield" (Sheltered Valley): each permanent its
+    /// controller controls that the filter accepts is sacrificed before it enters. Nothing is asked
+    /// and nothing is paid, so it enters also where there is none, and where one of them can't be
+    /// sacrificed.
+    SacrificeAllFirst(&'static Filter),
     /// [Rules](entry_docs#entersunless).
     EntersUnless {
         cost: &'static CostPart,

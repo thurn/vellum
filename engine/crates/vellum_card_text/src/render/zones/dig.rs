@@ -138,6 +138,9 @@ impl Ctx {
         if let Taken::ExiledFaceDownPile { chooser } = take {
             return self.dig_exiled_face_down_pile(player, look, *chooser);
         }
+        if let Taken::SearchOneOfTwoPiles { separator } = take {
+            return self.dig_search_one_pile(look, *separator);
+        }
         if let Taken::ExiledPiles { chooser } = take {
             return self.dig_exiled_piles(player, look, *chooser);
         }
@@ -629,6 +632,7 @@ impl Ctx {
             Taken::SeparatedBy { .. } => unreachable!("worded by `dig_separated_by`"),
             Taken::OpponentSeparatesPiles => unreachable!("worded by `dig_opponent_separates`"),
             Taken::ExiledPiles { .. } => unreachable!("worded by `dig_exiled_piles`"),
+            Taken::SearchOneOfTwoPiles { .. } => unreachable!("worded by `dig_search_one_pile`"),
             Taken::ExiledFaceDownPile { .. } => {
                 unreachable!("worded by `dig_exiled_face_down_pile`")
             }

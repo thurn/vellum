@@ -119,6 +119,9 @@ pub(super) fn prepare_move<L: Layout>(
         return Ok(None);
     }
     replacement::moving(s, t, sink, &mut m, batch)?;
+    if m.to == Zone::Battlefield && t.can(Capability::SacrificesNamesakes) {
+        replacement::sacrificing_first(s, t, sink, m)?;
+    }
     if m.to == Zone::Battlefield && !m.entry.cost_paid && t.can(Capability::ChoosesAsEnters) {
         let Some(paid) = replacement::paying_to_enter(s, t, sink, m)? else {
             return Ok(None);
