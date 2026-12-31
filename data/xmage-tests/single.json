@@ -7325,6 +7325,18 @@
       "blinking a creature ends Spatial Binding's ban on it"
     ]
   },
+  "cards/single/mir/SunDropletTest.java::test_NoTrigger_OtherPlayer": {
+    "hash": "847444f8f222",
+    "passes": true
+  },
+  "cards/single/mir/SunDropletTest.java::test_Trigger_Combat": {
+    "hash": "c58cf4bfa10f",
+    "passes": true
+  },
+  "cards/single/mir/SunDropletTest.java::test_Trigger_NonCombat": {
+    "hash": "358379cc46d8",
+    "passes": true
+  },
   "cards/single/mir/TeferisImpTest.java::test_Phasing_triggers": {
     "hash": "85081be13b3c",
     "passes": true
