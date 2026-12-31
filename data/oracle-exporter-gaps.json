@@ -960,6 +960,12 @@
     "gap": "With Enchanted Evening on the battlefield, Forge never asks for the TargetCount answer the script gives the enters trigger, so the exporter passes priority until the game ends. XMage plays the scenario."
   },
   {
+    "oracle": "xmage",
+    "card": "Kessig Forgemaster",
+    "scenario": "Flameheart Werewolf damages the creatures that block it",
+    "gap": "XMage's test player asks for the order of two copies of Flameheart Werewolf's blocks trigger, which the exporter answers with the card's name, and it rejects the answer. The order changes nothing."
+  },
+  {
     "oracle": "forge",
     "card": "Kitt Kanto, Mayhem Diva",
     "scenario": "On an opponent's turn, tapping two creatures pumps and goads that player's creature",
