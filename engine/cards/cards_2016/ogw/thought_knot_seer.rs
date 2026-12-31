@@ -108,5 +108,133 @@ pub mod scenarios {
                 ME.has(Zone::Exile, SEER, 1),
                 THEM.has(Zone::Hand, Prop::Vanilla, 1),
             ]),
+        Scenario::new("Reflector Mage bouncing Thought-Knot Seer draws its opponent a card")
+            .interaction(&[Card::ReflectorMage])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Island, Card::Island],
+            )
+            .hand(P0, &[Card::ReflectorMage])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[
+                    Card::ThoughtKnotSeer,
+                    Card::Wastes,
+                    Card::Wastes,
+                    Card::Wastes,
+                    Card::Wastes,
+                ],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::ReflectorMage),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::ReflectorMage,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Hand,
+                    card: Some("Thought-Knot Seer"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("Unsummon on Thought-Knot Seer draws its opponent a card")
+            .interaction(&[Card::Unsummon])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Island, Card::Island])
+            .hand(P0, &[Card::Unsummon])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[
+                    Card::ThoughtKnotSeer,
+                    Card::Wastes,
+                    Card::Wastes,
+                    Card::Wastes,
+                    Card::Wastes,
+                ],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::Unsummon),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Unsummon"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Hand,
+                    card: Some("Thought-Knot Seer"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("destroying Thought-Knot Seer draws its opponent a card")
+            .interaction(&[Card::DoomBlade])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::Swamp, Card::Swamp])
+            .hand(P0, &[Card::DoomBlade])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[
+                    Card::ThoughtKnotSeer,
+                    Card::Wastes,
+                    Card::Wastes,
+                    Card::Wastes,
+                    Card::Wastes,
+                ],
+            )
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::DoomBlade),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Thought-Knot Seer"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: None,
+                    count: 1,
+                }),
+            ]),
     ];
 }

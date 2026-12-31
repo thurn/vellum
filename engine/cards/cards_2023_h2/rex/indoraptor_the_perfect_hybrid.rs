@@ -38,5 +38,40 @@ pub static CARD: CardDef = Printed::IndoraptorThePerfectHybrid
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Indoraptor enters with counters for damage dealt to an opponent")
+                .interaction(&[Card::LightningBolt])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[Card::Forest, Card::Forest, Card::Mountain, Card::Mountain],
+                )
+                .hand(P0, &[Card::IndoraptorThePerfectHybrid, Card::LightningBolt])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::LightningBolt),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::cast(P0, Card::IndoraptorThePerfectHybrid),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::IndoraptorThePerfectHybrid,
+                        token: false,
+                        power: 6,
+                        toughness: 4,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::IndoraptorThePerfectHybrid,
+                        kind: CounterKind::PlusOne,
+                        count: 3,
+                    }),
+                ]),
+        ];
 }

@@ -36,3 +36,66 @@ pub static CARD: CardDef = Printed::ErthaJoFrontierMentor
     ])
     .card()
     .creating(&[&MERCENARY]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Ertha Jo copies Bile Urchin's ability and gives it a new target")
+            .interaction(&[Card::BileUrchin])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::BileUrchin, Card::ErthaJoFrontierMentor])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::BileUrchin, 0),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 19,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 19,
+                }),
+            ]),
+        Scenario::new("Ertha Jo does not copy Dwarven Miner's ability aimed at a land")
+            .interaction(&[Card::DwarvenMiner, Card::Plateau, Card::TropicalIsland])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::DwarvenMiner,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::ErthaJoFrontierMentor,
+                ],
+            )
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Plateau, Card::TropicalIsland])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::activate(P0, Card::DwarvenMiner, 0),
+                Action::choose(P0, DecisionKind::Target, Card::Plateau),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Plateau"),
+                    count: 1,
+                }),
+            ]),
+    ];
+}

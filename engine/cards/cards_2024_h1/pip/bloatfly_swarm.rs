@@ -26,3 +26,57 @@ pub static CARD: CardDef = Printed::BloatflySwarm
     ])
     .wordings(&[Wording::of(0).refers(&[(1, Reference::It)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Lightning Bolt on Bloatfly Swarm gives each player rad counters")
+                .interaction(&[Card::Badlands, Card::LightningBolt])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Badlands,
+                        Card::Badlands,
+                        Card::Badlands,
+                        Card::Badlands,
+                        Card::Badlands,
+                        Card::Badlands,
+                    ],
+                )
+                .hand(P0, &[Card::BloatflySwarm, Card::LightningBolt])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::BloatflySwarm),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::LightningBolt),
+                    Action::choose(P0, DecisionKind::Target, Card::BloatflySwarm),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Pt {
+                        player: P0,
+                        card: Card::BloatflySwarm,
+                        token: false,
+                        power: 2,
+                        toughness: 2,
+                    }),
+                    Action::assert(Assertion::PlayerCounters {
+                        player: P0,
+                        kind: CounterKind::Rad,
+                        count: 3,
+                    }),
+                    Action::assert(Assertion::PlayerCounters {
+                        player: P1,
+                        kind: CounterKind::Rad,
+                        count: 3,
+                    }),
+                ]),
+        ];
+}

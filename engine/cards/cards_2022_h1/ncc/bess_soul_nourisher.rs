@@ -90,5 +90,67 @@ pub mod scenarios {
                 ME.pt(BEARS, 2, 2),
                 ME.pt(BESS, 3, 3),
             ]),
+        Scenario::new("Bess's attack boost adds to Vodalian Hexcatcher's Merfolk bonus")
+            .interaction(&[
+                Card::UndergroundSea,
+                Card::ArcticMerfolk,
+                Card::BanewhipPunisher,
+                Card::VodalianHexcatcher,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::UndergroundSea,
+                    Card::BessSoulNourisher,
+                    Card::ArcticMerfolk,
+                ],
+            )
+            .hand(P0, &[Card::BanewhipPunisher, Card::VodalianHexcatcher])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::BanewhipPunisher),
+                Action::pass(P0),
+                Action::choose(P0, DecisionKind::Target, Card::BanewhipPunisher),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::cast(P0, Card::VodalianHexcatcher),
+                Action::choose(P0, DecisionKind::Attacker, Card::BessSoulNourisher),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PostcombatMain,
+                },
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: Card::BessSoulNourisher,
+                    kind: CounterKind::PlusOne,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 18,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::VodalianHexcatcher,
+                    token: false,
+                    power: 2,
+                    toughness: 2,
+                }),
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::ArcticMerfolk,
+                    token: false,
+                    power: 3,
+                    toughness: 3,
+                }),
+            ]),
     ];
 }

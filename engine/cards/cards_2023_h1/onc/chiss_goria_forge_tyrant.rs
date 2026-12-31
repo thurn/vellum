@@ -29,3 +29,98 @@ pub static CARD: CardDef = Printed::ChissGoriaForgeTyrant
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Chiss-Goria's exiled Blightsteel Colossus is cast with affinity")
+                .interaction(&[Card::MarbleChalice, Card::BlightsteelColossus])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::MarbleChalice,
+                        Card::MarbleChalice,
+                        Card::MarbleChalice,
+                        Card::MarbleChalice,
+                        Card::MarbleChalice,
+                        Card::MarbleChalice,
+                    ],
+                )
+                .hand(P0, &[Card::ChissGoriaForgeTyrant])
+                .library(
+                    P0,
+                    &[
+                        Card::BlightsteelColossus,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .actions(&[
+                    Action::cast(P0, Card::ChissGoriaForgeTyrant),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::choose(P0, DecisionKind::Attacker, Card::ChissGoriaForgeTyrant),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::BlightsteelColossus),
+                    Action::pass(P0),
+                    Action::pass(P0),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Exile,
+                        card: None,
+                        count: 4,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::BlightsteelColossus,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::ChissGoriaForgeTyrant,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P0,
+                        card: Card::Mountain,
+                        count: 9,
+                    }),
+                    Action::assert(Assertion::Tapped {
+                        player: P1,
+                        card: Card::Mountain,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

@@ -8,7 +8,7 @@
 //! Battalion — Whenever Sentinel Sarah Lyons and at least two other creatures attack, Sentinel
 //! Sarah Lyons deals damage equal to the number of artifacts you control to target player.
 // End of the generated card header.
-// Provisional (unread 5fcd379e6e83, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -40,3 +40,115 @@ pub static CARD: CardDef = Printed::SentinelSarahLyons
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::Name)])])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Sentinel Sarah Lyons grows only on a turn an artifact entered")
+            .interaction(&[Card::DarksteelRelic])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::SentinelSarahLyons])
+            .hand(P0, &[Card::DarksteelRelic])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::SentinelSarahLyons,
+                    token: false,
+                    power: 4,
+                    toughness: 4,
+                }),
+                Action::pass(P0),
+                Action::cast(P0, Card::DarksteelRelic),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::SentinelSarahLyons,
+                    token: false,
+                    power: 6,
+                    toughness: 6,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::Upkeep,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::SentinelSarahLyons,
+                    token: false,
+                    power: 4,
+                    toughness: 4,
+                }),
+            ]),
+        Scenario::new("an opponent's artifact does not grow Sentinel Sarah Lyons")
+            .interaction(&[Card::VedalkenOrrery, Card::DarksteelRelic])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::SentinelSarahLyons])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::VedalkenOrrery])
+            .hand(P1, &[Card::DarksteelRelic])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P1, Card::DarksteelRelic),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::SentinelSarahLyons,
+                    token: false,
+                    power: 4,
+                    toughness: 4,
+                }),
+            ]),
+        Scenario::new("an artifact that entered before Sentinel Sarah Lyons still counts")
+            .interaction(&[Card::Plateau, Card::DarksteelRelic])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::Plateau,
+                    Card::Plateau,
+                    Card::Plateau,
+                    Card::Plateau,
+                    Card::Plateau,
+                ],
+            )
+            .hand(P0, &[Card::SentinelSarahLyons, Card::DarksteelRelic])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::DarksteelRelic),
+                Action::cast(P0, Card::SentinelSarahLyons),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: Card::SentinelSarahLyons,
+                    token: false,
+                    power: 6,
+                    toughness: 6,
+                }),
+            ]),
+    ];
+}

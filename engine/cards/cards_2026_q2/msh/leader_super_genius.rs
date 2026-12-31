@@ -27,3 +27,46 @@ pub static CARD: CardDef = Printed::LeaderSuperGenius
             })),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Leader draws an extra card as Silvercoat Lion connives")
+                .interaction(&[Card::SilvercoatLion, Card::LightningBolt])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::LeaderSuperGenius, Card::SilvercoatLion])
+                .hand(P0, &[Card::LightningBolt])
+                .library(P0, &[Card::Island; 5])
+                .actions(&[
+                    Action::choose(P0, DecisionKind::Target, Card::SilvercoatLion),
+                    Action::choose(P0, DecisionKind::ChooseObject, Card::LightningBolt),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::DeclareAttackers,
+                    },
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::SilvercoatLion,
+                        kind: CounterKind::PlusOne,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Hand,
+                        card: None,
+                        count: 2,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some("Lightning Bolt"),
+                        count: 1,
+                    }),
+                ]),
+        ];
+}

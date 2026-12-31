@@ -6,7 +6,7 @@
 //! Trample
 //! This creature enters tapped.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -67,5 +67,54 @@ pub mod scenarios {
                 &[Permanent::new(BEARS).counters(CounterKind::PlusOne, 15)],
             )
             .actions(&[ME.casts(SLOTH), Resolve, ME.controls(SLOTH, 1)]),
+        Scenario::new("Lumbering Megasloth costs less for energy and loyalty counters")
+            .interaction(&[
+                Card::AetherHerder,
+                Card::ArlinnKord,
+                Card::AdaptiveShimmerer,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .permanents(
+                P0,
+                &[
+                    Permanent::new("Adaptive Shimmerer").counters(CounterKind::PlusOne, 3),
+                    Permanent::new("Forest"),
+                    Permanent::new("Forest"),
+                    Permanent::new("Forest"),
+                    Permanent::new("Forest"),
+                    Permanent::new("Forest"),
+                    Permanent::new("Forest"),
+                    Permanent::new("Forest"),
+                    Permanent::new("Forest"),
+                ],
+            )
+            .hand(P0, &[Card::LumberingMegasloth, Card::AetherHerder])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::ArlinnKord])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::AetherHerder),
+                Action::cast(P0, Card::LumberingMegasloth),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::LumberingMegasloth,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P0,
+                    card: Card::Forest,
+                    count: 8,
+                }),
+                Action::assert(Assertion::Tapped {
+                    player: P1,
+                    card: Card::Forest,
+                    count: 0,
+                }),
+            ]),
     ];
 }

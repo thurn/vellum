@@ -33,20 +33,38 @@ pub mod scenarios {
     const COMMANDO: &str = Card::FreestriderCommando;
     const CLONE: &str = Card::Clone;
 
-    pub const SCENARIOS: &[Scenario] =
-        &[
-            Scenario::new("A Clone cast with mana enters as Freestrider Commando without counters")
-                .interaction(&[CLONE])
-                .hand(P0, &[CLONE])
-                .battlefield(P0, &[Card::Island; 4])
-                .battlefield(P1, &[COMMANDO])
-                .actions(&[
-                    ME.casts(CLONE),
-                    Resolve,
-                    ME.picks_up_to(COMMANDO),
-                    ME.controls(COMMANDO, 1),
-                    ME.counters(COMMANDO, CounterKind::PlusOne, 0),
-                    ME.pt(COMMANDO, 3, 3),
-                ]),
-        ];
+    pub const SCENARIOS: &[Scenario] = &[
+        // A copy of a spell isn't cast, so the token it resolves as has the counters. The
+        // Commando itself is still on the stack.
+        Scenario::new("a copy of Freestrider Commando resolves as a token with two counters")
+            .interaction(&[Card::DoubleMajor, Card::TropicalIsland])
+            .battlefield(P0, &[Card::TropicalIsland; 5])
+            .hand(P0, &[COMMANDO, Card::DoubleMajor])
+            .actions(&[
+                ME.casts(COMMANDO),
+                ME.casts(Card::DoubleMajor),
+                Resolve,
+                Resolve,
+                Action::assert(Assertion::Pt {
+                    player: P0,
+                    card: COMMANDO,
+                    token: true,
+                    power: 5,
+                    toughness: 5,
+                }),
+            ]),
+        Scenario::new("A Clone cast with mana enters as Freestrider Commando without counters")
+            .interaction(&[CLONE])
+            .hand(P0, &[CLONE])
+            .battlefield(P0, &[Card::Island; 4])
+            .battlefield(P1, &[COMMANDO])
+            .actions(&[
+                ME.casts(CLONE),
+                Resolve,
+                ME.picks_up_to(COMMANDO),
+                ME.controls(COMMANDO, 1),
+                ME.counters(COMMANDO, CounterKind::PlusOne, 0),
+                ME.pt(COMMANDO, 3, 3),
+            ]),
+    ];
 }

@@ -72,5 +72,156 @@ pub mod scenarios {
                 Resolve,
                 THEM.life(14),
             ]),
+        Scenario::new("the instant face of Flamescroll Celebrant pays Anhelo's casualty")
+            .interaction(&[Card::AetherwindBasker, Card::FlamescrollCelebrant])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::AnheloThePainter,
+                    Card::Plains,
+                    Card::Plains,
+                    Card::AetherwindBasker,
+                ],
+            )
+            .hand(P0, &[Card::FlamescrollCelebrant])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: Card::FlamescrollCelebrant,
+                    face: FaceIx::BACK,
+                    costs: Castings::only(0),
+                },
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::AetherwindBasker,
+                    count: 0,
+                }),
+            ]),
+        Scenario::new("the creature face of Flamescroll Celebrant gets no casualty from Anhelo")
+            .interaction(&[Card::AetherwindBasker, Card::FlamescrollCelebrant])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::AnheloThePainter,
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::AetherwindBasker,
+                ],
+            )
+            .hand(P0, &[Card::FlamescrollCelebrant])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::FlamescrollCelebrant),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::AetherwindBasker,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::FlamescrollCelebrant,
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("an opponent's Lightning Bolt gets no casualty from Anhelo")
+            .interaction(&[Card::AetherwindBasker, Card::LightningBolt])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[Card::AnheloThePainter])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(
+                P1,
+                &[
+                    Card::Mountain,
+                    Card::Mountain,
+                    Card::AetherwindBasker,
+                    Card::AetherwindBasker,
+                ],
+            )
+            .hand(P1, &[Card::LightningBolt, Card::LightningBolt])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::cast(P1, Card::LightningBolt),
+                Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::cast(P1, Card::LightningBolt),
+                Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::pass(P1),
+                Action::answer(P1, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 2,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 14,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::AetherwindBasker,
+                    count: 2,
+                }),
+            ]),
+        Scenario::new("Anhelo gives an artifact spell no casualty")
+            .interaction(&[Card::AetherwindBasker, Card::SolRing])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[
+                    Card::AnheloThePainter,
+                    Card::Mountain,
+                    Card::AetherwindBasker,
+                ],
+            )
+            .hand(P0, &[Card::SolRing])
+            .library(P0, &[Card::Island; 20])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::SolRing),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::SolRing,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: Card::AetherwindBasker,
+                    count: 1,
+                }),
+            ]),
     ];
 }

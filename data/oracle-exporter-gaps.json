@@ -18098,5 +18098,11 @@
     "card": "Misdirection",
     "scenario": "Misdirection moves Public Execution to another creature",
     "gap": "XMage asks Misdirection's controller for the new target through a dialog that the harness's answer does not reach, so the target stays unchanged and the answer is left over."
+  },
+  {
+    "oracle": "forge",
+    "card": "Kairi, the Swirling Sky",
+    "scenario": "Kairi dying returns two permanents with total mana value four",
+    "gap": "The Forge harness does not answer the second target of \"any number of target nonland permanents with total mana value 6 or less\": its game ends before the answer. XMage plays the scenario, and Forge plays the one with a single target."
   }
 ]

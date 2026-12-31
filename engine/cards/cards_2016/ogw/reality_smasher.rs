@@ -129,5 +129,46 @@ pub mod scenarios {
             Resolve,
             ME.has(Zone::Hand, Prop::Vanilla, 1),
         ]),
+        Scenario::new("Doom Blade resolves when its caster discards to Reality Smasher")
+            .interaction(&[Card::DoomBlade, Card::SigiledStarfish])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[Card::RealitySmasher])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Swamp, Card::Swamp])
+            .hand(P1, &[Card::DoomBlade, Card::SigiledStarfish])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P1, Card::DoomBlade),
+                Action::answer(P1, DecisionKind::YesNo, Pick::Yes),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Doom Blade"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Hand,
+                    card: Some("Sigiled Starfish"),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some("Sigiled Starfish"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Reality Smasher"),
+                    count: 1,
+                }),
+            ]),
     ];
 }
