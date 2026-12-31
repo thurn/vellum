@@ -215,6 +215,7 @@ pub mod prelude {
         OPPONENT_WHOSE_TURN_IT_IS, PLAY_TOP_OF_THEIR_LIBRARY, SNOW_LANDWALKS, cant_gain_life,
         you_cant_sacrifice,
     };
+    pub use crate::landwalk_of_each_land_type;
     pub use crate::phrases::{
         COMMANDERS_IN_COMMAND_ZONE_OR_GRAVEYARD, COMMANDERS_IN_PLAY_OR_COMMAND_ZONE,
         LAND_REVEALED_COUNT, NONLAND_REVEALED_COUNT, PUT_YOUR_COMMANDER_INTO_YOUR_HAND,
