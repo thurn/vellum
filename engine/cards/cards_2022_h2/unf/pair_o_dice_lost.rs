@@ -5,6 +5,7 @@
 //! Roll two six-sided dice. Return any number of cards with total mana value X or less from your
 //! graveyard to your hand, where X is the total of those results. Exile Pair o' Dice Lost.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
