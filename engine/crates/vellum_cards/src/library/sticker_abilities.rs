@@ -76,7 +76,12 @@ pub const ON_A_CREATURE: &[Scenario] = &[
             Resolve,
             ME.pt(BEARS, 4, 4),
         ]),
-    stickered("a double strike sticker deals combat damage twice", SLIMY, 3).actions(&[
+    stickered(
+        "a double strike sticker deals combat damage twice",
+        SLIMY,
+        3,
+    )
+    .actions(&[
         ME.casts(ROBOT),
         Resolve,
         Resolve,
@@ -125,19 +130,23 @@ pub const ON_A_CREATURE: &[Scenario] = &[
         ME.life(22),
         THEM.life(18),
     ]),
-    stickered("a sticker forces a block and grows against the blocker", MYSTIC, 3)
-        .battlefield(P1, &[WOLF])
-        .actions(&[
-            ME.casts(ROBOT),
-            Resolve,
-            Resolve,
-            ME.picks_up_to(BEARS),
-            ME.puts_sticker(0, SECOND),
-            ME.player_counters(CounterKind::Ticket, 0),
-            ME.attacks_with(BEARS),
-            // Only a 3/3 attacker takes the 3/3 blocker with it.
-            THEM.has(Zone::Graveyard, WOLF, 1),
-        ]),
+    stickered(
+        "a sticker forces a block and grows against the blocker",
+        MYSTIC,
+        3,
+    )
+    .battlefield(P1, &[WOLF])
+    .actions(&[
+        ME.casts(ROBOT),
+        Resolve,
+        Resolve,
+        ME.picks_up_to(BEARS),
+        ME.puts_sticker(0, SECOND),
+        ME.player_counters(CounterKind::Ticket, 0),
+        ME.attacks_with(BEARS),
+        // Only a 3/3 attacker takes the 3/3 blocker with it.
+        THEM.has(Zone::Graveyard, WOLF, 1),
+    ]),
     stickered("an attack sticker gains its controller 2 life", NARROW, 2).actions(&[
         ME.casts(ROBOT),
         Resolve,
@@ -164,7 +173,12 @@ pub const ON_A_CREATURE: &[Scenario] = &[
             THEM.attacks_with(FLIER),
             ME.chooses(DecisionKind::Blocker, BEARS),
         ]),
-    stickered("a bolster sticker puts a counter on the smallest creature", JUGGLER, 2).actions(&[
+    stickered(
+        "a bolster sticker puts a counter on the smallest creature",
+        JUGGLER,
+        2,
+    )
+    .actions(&[
         ME.casts(ROBOT),
         Resolve,
         Resolve,
@@ -176,25 +190,29 @@ pub const ON_A_CREATURE: &[Scenario] = &[
         ME.chooses(DecisionKind::ChooseObject, BEARS),
         ME.counters(BEARS, CounterKind::PlusOne, 1),
     ]),
-    stickered("an indestructible sticker keeps its creature from Murder", JUGGLER, 4)
-        .interaction(&[MURDER])
-        .hand(P0, &[ROBOT, MURDER])
-        .battlefield(
-            P0,
-            &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, SWAMP, SWAMP, SWAMP],
-        )
-        .actions(&[
-            ME.casts(ROBOT),
-            Resolve,
-            Resolve,
-            ME.picks_up_to(BEARS),
-            ME.puts_sticker(0, SECOND),
-            ME.player_counters(CounterKind::Ticket, 0),
-            ME.casts(MURDER),
-            ME.targets(BEARS),
-            Resolve,
-            ME.has(Zone::Battlefield, BEARS, 1),
-        ]),
+    stickered(
+        "an indestructible sticker keeps its creature from Murder",
+        JUGGLER,
+        4,
+    )
+    .interaction(&[MURDER])
+    .hand(P0, &[ROBOT, MURDER])
+    .battlefield(
+        P0,
+        &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, SWAMP, SWAMP, SWAMP],
+    )
+    .actions(&[
+        ME.casts(ROBOT),
+        Resolve,
+        Resolve,
+        ME.picks_up_to(BEARS),
+        ME.puts_sticker(0, SECOND),
+        ME.player_counters(CounterKind::Ticket, 0),
+        ME.casts(MURDER),
+        ME.targets(BEARS),
+        Resolve,
+        ME.has(Zone::Battlefield, BEARS, 1),
+    ]),
     stickered("an attack sticker scries 1", MYR, 2).actions(&[
         ME.casts(ROBOT),
         Resolve,
@@ -206,29 +224,33 @@ pub const ON_A_CREATURE: &[Scenario] = &[
         Resolve,
         ME.deciding(DecisionKind::ChooseUpTo, 2),
     ]),
-    stickered("a sticker destroys an artifact as its creature leaves", MYR, 3)
-        .interaction(&[MURDER])
-        .hand(P0, &[ROBOT, MURDER])
-        .battlefield(
-            P0,
-            &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, SWAMP, SWAMP, SWAMP],
-        )
-        .battlefield(P1, &[THOPTER])
-        .actions(&[
-            ME.casts(ROBOT),
-            Resolve,
-            Resolve,
-            ME.picks_up_to(BEARS),
-            ME.puts_sticker(0, SECOND),
-            ME.player_counters(CounterKind::Ticket, 0),
-            ME.casts(MURDER),
-            ME.targets(BEARS),
-            Resolve,
-            ME.targets(THOPTER),
-            Resolve,
-            ME.yes(),
-            THEM.has(Zone::Graveyard, THOPTER, 1),
-        ]),
+    stickered(
+        "a sticker destroys an artifact as its creature leaves",
+        MYR,
+        3,
+    )
+    .interaction(&[MURDER])
+    .hand(P0, &[ROBOT, MURDER])
+    .battlefield(
+        P0,
+        &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, SWAMP, SWAMP, SWAMP],
+    )
+    .battlefield(P1, &[THOPTER])
+    .actions(&[
+        ME.casts(ROBOT),
+        Resolve,
+        Resolve,
+        ME.picks_up_to(BEARS),
+        ME.puts_sticker(0, SECOND),
+        ME.player_counters(CounterKind::Ticket, 0),
+        ME.casts(MURDER),
+        ME.targets(BEARS),
+        Resolve,
+        ME.targets(THOPTER),
+        Resolve,
+        ME.yes(),
+        THEM.has(Zone::Graveyard, THOPTER, 1),
+    ]),
     stickered("a haste sticker lets a new creature attack", OTTER, 2).actions(&[
         ME.casts(ROBOT),
         Resolve,
@@ -242,45 +264,58 @@ pub const ON_A_CREATURE: &[Scenario] = &[
         ME.passes(),
         ME.attacks_with(ROBOT),
     ]),
-    stickered("a deathtouch and lifelink sticker kills its blocker", OTTER, 4)
-        .battlefield(P1, &[WOLF])
-        .actions(&[
-            ME.casts(ROBOT),
-            Resolve,
-            Resolve,
-            ME.picks_up_to(BEARS),
-            ME.puts_sticker(0, SECOND),
-            ME.player_counters(CounterKind::Ticket, 0),
-            ME.attacks_with(BEARS),
-            THEM.chooses(DecisionKind::Blocker, WOLF),
-            advance_to(1, TurnStep::PostcombatMain),
-            THEM.has(Zone::Graveyard, WOLF, 1),
-            ME.life(22),
-        ]),
-    stickered("a death sticker returns a creature to its owner's hand", KAVU, 2)
-        .interaction(&[MURDER])
-        .hand(P0, &[ROBOT, MURDER])
-        .battlefield(
-            P0,
-            &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, SWAMP, SWAMP, SWAMP],
-        )
-        .battlefield(P1, &[WOLF])
-        .actions(&[
-            ME.casts(ROBOT),
-            Resolve,
-            Resolve,
-            ME.picks_up_to(BEARS),
-            ME.puts_sticker(0, FIRST),
-            ME.player_counters(CounterKind::Ticket, 0),
-            ME.casts(MURDER),
-            ME.targets(BEARS),
-            Resolve,
-            ME.targets(WOLF),
-            Resolve,
-            ME.yes(),
-            THEM.has(Zone::Hand, WOLF, 1),
-        ]),
-    stickered("an attack sticker pumps its controller's creatures", KAVU, 4).actions(&[
+    stickered(
+        "a deathtouch and lifelink sticker kills its blocker",
+        OTTER,
+        4,
+    )
+    .battlefield(P1, &[WOLF])
+    .actions(&[
+        ME.casts(ROBOT),
+        Resolve,
+        Resolve,
+        ME.picks_up_to(BEARS),
+        ME.puts_sticker(0, SECOND),
+        ME.player_counters(CounterKind::Ticket, 0),
+        ME.attacks_with(BEARS),
+        THEM.chooses(DecisionKind::Blocker, WOLF),
+        advance_to(1, TurnStep::PostcombatMain),
+        THEM.has(Zone::Graveyard, WOLF, 1),
+        ME.life(22),
+    ]),
+    stickered(
+        "a death sticker returns a creature to its owner's hand",
+        KAVU,
+        2,
+    )
+    .interaction(&[MURDER])
+    .hand(P0, &[ROBOT, MURDER])
+    .battlefield(
+        P0,
+        &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, SWAMP, SWAMP, SWAMP],
+    )
+    .battlefield(P1, &[WOLF])
+    .actions(&[
+        ME.casts(ROBOT),
+        Resolve,
+        Resolve,
+        ME.picks_up_to(BEARS),
+        ME.puts_sticker(0, FIRST),
+        ME.player_counters(CounterKind::Ticket, 0),
+        ME.casts(MURDER),
+        ME.targets(BEARS),
+        Resolve,
+        ME.targets(WOLF),
+        Resolve,
+        ME.yes(),
+        THEM.has(Zone::Hand, WOLF, 1),
+    ]),
+    stickered(
+        "an attack sticker pumps its controller's creatures",
+        KAVU,
+        4,
+    )
+    .actions(&[
         ME.casts(ROBOT),
         Resolve,
         Resolve,

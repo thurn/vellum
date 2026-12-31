@@ -44,7 +44,11 @@ fn sheets_9_to_16_have_their_printed_slots() {
                 }
                 StickerFace::PowerToughness(power, toughness) => {
                     let place = usize::from(slot - 8);
-                    assert_eq!((sticker.tickets, power, toughness), sizes[place], "{number}");
+                    assert_eq!(
+                        (sticker.tickets, power, toughness),
+                        sizes[place],
+                        "{number}"
+                    );
                 }
             }
         }
