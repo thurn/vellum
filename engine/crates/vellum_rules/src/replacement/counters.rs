@@ -329,7 +329,7 @@ fn of_the_entering<L: Layout>(
         });
         for (ability, a, (_, by, change)) in own {
             let from = Origin::Ability(p.on, ability);
-            if applied.contains(&Some(from)) || !puts(by, p.by, e.controller) {
+            if applied.contains(&Some(from)) || !puts(s, by, p.by, e.controller) {
                 continue;
             }
             crate::coverage::hit(a);
