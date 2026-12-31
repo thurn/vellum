@@ -160,12 +160,7 @@ pub(super) fn scenario(
     }
     for player in [SeatName::A, SeatName::B, SeatName::C, SeatName::D] {
         let seat = player.seat();
-        let [
-            mut hand,
-            mut graveyard,
-            mut library,
-            mut exile,
-        ] = <[Vec<&'static str>; 4]>::default();
+        let [mut hand, mut graveyard, mut library, mut exile] = <[Vec<&'static str>; 4]>::default();
         // Every permanent in the test's order, and whether any needs more than its name.
         let mut permanents = Vec::new();
         let mut plain = true;

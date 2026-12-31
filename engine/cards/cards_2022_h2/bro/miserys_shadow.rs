@@ -27,3 +27,45 @@ pub static CARD: CardDef = Printed::MiserysShadow
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "A creature dying to Doom Blade is exiled by another creature's replacement",
+    )
+    .interaction(&[Card::DoomBlade, Card::GiantSpider])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::MiserysShadow, Card::Swamp, Card::Swamp])
+    .hand(P0, &[Card::DoomBlade])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::GiantSpider])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::DoomBlade),
+        Action::AdvanceTo {
+            turn: 1,
+            step: TurnStep::BeginningOfCombat,
+        },
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Graveyard,
+            card: Some(Card::GiantSpider),
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P0,
+            zone: Zone::Exile,
+            card: Some(Card::GiantSpider),
+            count: 0,
+        }),
+        Action::assert(Assertion::Count {
+            player: P1,
+            zone: Zone::Exile,
+            card: Some(Card::GiantSpider),
+            count: 1,
+        }),
+    ])];
+}

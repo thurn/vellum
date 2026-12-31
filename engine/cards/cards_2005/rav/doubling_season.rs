@@ -177,5 +177,92 @@ pub mod scenarios {
                 ME.picks(SEASON),
                 ME.counters(BEAR, CounterKind::PlusOne, 3),
             ]),
+Scenario::new("Doubling Season does not double a spore counter put by a triggered ability's cost or an opponent").interaction(&[Card::PallidMycoderm])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::DoublingSeason, Card::Plains, Card::Plains, Card::Plains, Card::Plains])
+    .hand(P0, &[Card::PallidMycoderm])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::PallidMycoderm),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::AdvanceTo { turn: 3, step: TurnStep::PrecombatMain },
+        Action::assert(Assertion::Counters { player: P0, card: Card::PallidMycoderm, kind: CounterKind::Spore, count: 2 }),
+    ]),
+Scenario::new("Doubling Season doubles the counters Test of Faith puts for damage it prevents").interaction(&[Card::SilvercoatLion, Card::TestOfFaith, Card::LightningHelix])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(P0, &[Card::DoublingSeason, Card::SilvercoatLion, Card::Plains, Card::Plains])
+    .hand(P0, &[Card::TestOfFaith])
+    .library(P0, &[Card::Island; 20])
+    .battlefield(P1, &[Card::Mountain, Card::Plains])
+    .hand(P1, &[Card::LightningHelix])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::TestOfFaith),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P1),
+        Action::pass(P1),
+        Action::cast(P1, Card::LightningHelix),
+        Action::choose(P1, DecisionKind::Target, Card::SilvercoatLion),
+        Action::AdvanceTo { turn: 1, step: TurnStep::End },
+        Action::assert(Assertion::Life { player: P0, life: 20 }),
+        Action::assert(Assertion::Life { player: P1, life: 23 }),
+        Action::assert(Assertion::Controls { player: P0, card: Card::SilvercoatLion, count: 1 }),
+        Action::assert(Assertion::Counters { player: P0, card: Card::SilvercoatLion, kind: CounterKind::PlusOne, count: 6 }),
+        Action::assert(Assertion::Pt { player: P0, card: Card::SilvercoatLion, token: false, power: 8, toughness: 8 }),
+    ]),
+Scenario::new("A planeswalker enters with double loyalty under Doubling Season, and its plus cost is not doubled").interaction(&[Card::TibaltTheFiendBlooded])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .permanents(P0, &[Permanent::new(Card::DoublingSeason), Permanent::new(Card::TibaltTheFiendBlooded).counters(CounterKind::Loyalty, 4)])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
+        Action::assert(Assertion::Counters { player: P0, card: Card::TibaltTheFiendBlooded, kind: CounterKind::Loyalty, count: 4 }),
+        Action::activate(P0, Card::TibaltTheFiendBlooded, 0),
+        Action::AdvanceTo { turn: 1, step: TurnStep::End },
+        Action::assert(Assertion::Life { player: P0, life: 20 }),
+        Action::assert(Assertion::Life { player: P1, life: 20 }),
+        Action::assert(Assertion::Counters { player: P0, card: Card::TibaltTheFiendBlooded, kind: CounterKind::Loyalty, count: 5 }),
+    ]),
+Scenario::new("Doubling Season applied before Pir doubles the entering loyalty first, and doubles the cost Pir added to").interaction(&[Card::PirImaginativeRascal, Card::ChandraFireArtisan])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .permanents(P0, &[Permanent::new(Card::DoublingSeason), Permanent::new(Card::PirImaginativeRascal), Permanent::new(Card::ChandraFireArtisan).counters(CounterKind::Loyalty, 9)])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
+        Action::assert(Assertion::Counters { player: P0, card: Card::ChandraFireArtisan, kind: CounterKind::Loyalty, count: 9 }),
+        Action::activate(P0, Card::ChandraFireArtisan, 1),
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P0),
+        Action::AdvanceTo { turn: 1, step: TurnStep::End },
+        Action::assert(Assertion::Counters { player: P0, card: Card::ChandraFireArtisan, kind: CounterKind::Loyalty, count: 13 }),
+    ]),
+Scenario::new("Pir applied before Doubling Season adds to the entering loyalty first, and the cost Pir added to is doubled").interaction(&[Card::PirImaginativeRascal, Card::ChandraFireArtisan])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .permanents(P0, &[Permanent::new(Card::DoublingSeason), Permanent::new(Card::PirImaginativeRascal), Permanent::new(Card::ChandraFireArtisan).counters(CounterKind::Loyalty, 10)])
+    .library(P0, &[Card::Island; 20])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
+        Action::assert(Assertion::Counters { player: P0, card: Card::ChandraFireArtisan, kind: CounterKind::Loyalty, count: 10 }),
+        Action::activate(P0, Card::ChandraFireArtisan, 1),
+        Action::pass(P0),
+        Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+        Action::pass(P0),
+        Action::AdvanceTo { turn: 1, step: TurnStep::End },
+        Action::assert(Assertion::Counters { player: P0, card: Card::ChandraFireArtisan, kind: CounterKind::Loyalty, count: 14 }),
+    ]),
     ];
 }

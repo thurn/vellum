@@ -27,6 +27,18 @@
     "hash": "b50d6130d17f",
     "unsupported": "unknown card Clue Token"
   },
+  "cards/replacement/ClergyOfTheHolyNimbusTest.java::testBasicRegeneration": {
+    "hash": "61234578a5b8",
+    "scenario": [
+      "Clergy of the Holy Nimbus regenerates from Doom Blade"
+    ]
+  },
+  "cards/replacement/ClergyOfTheHolyNimbusTest.java::testCannotBeRegeneratedSpell": {
+    "hash": "c3f0fa41f897",
+    "scenario": [
+      "Wrath of God stops Clergy of the Holy Nimbus from regenerating"
+    ]
+  },
   "cards/replacement/ClergyOfTheHolyNimbusTest.java::testOpponentPaysOneToNotAllowRegeneration": {
     "hash": "8647e3f8dd52",
     "unsupported": "unmatched_ability: {1}:"
@@ -35,25 +47,65 @@
     "hash": "d7ac9a0f81a2",
     "unsupported": "unknown card Phyrexian Wurm Token"
   },
+  "cards/replacement/DamageEffectsTest.java::testDamageToPlayer": {
+    "hash": "56fe243e0b9a",
+    "scenario": [
+      "Gratuitous Violence doubles Wurmcoil Engine's damage and its lifelink"
+    ]
+  },
+  "cards/replacement/DiscardEffectsTest.java::testOpponentDiscardsLoxodonSmiter": {
+    "hash": "2a44743b0242",
+    "scenario": [
+      "Loxodon Smiter discarded to an opponent's Thoughtseize enters the battlefield"
+    ]
+  },
+  "cards/replacement/DiscardEffectsTest.java::testOwnerDiscardsOwnLoxodonSmiter": {
+    "hash": "5b45164cd76a",
+    "scenario": [
+      "Loxodon Smiter discarded to its owner's Sift goes to the graveyard"
+    ]
+  },
   "cards/replacement/DoublingSeasonTest.java::test_AddCardOrderDepends": {
     "hash": "85057b7cea04",
     "passes": true
   },
+  "cards/replacement/DoublingSeasonTest.java::test_Counters_ByPreventEffect": {
+    "hash": "62ed9879d74e",
+    "scenario": [
+      "Doubling Season doubles the counters Test of Faith puts for damage it prevents"
+    ]
+  },
+  "cards/replacement/DoublingSeasonTest.java::test_Counters_ByTrigger": {
+    "hash": "9efd8b9de19d",
+    "scenario": [
+      "Doubling Season does not double a spore counter put by a triggered ability's cost or an opponent"
+    ]
+  },
   "cards/replacement/DoublingSeasonTest.java::test_LoyaltyCounters_DoubleSeason": {
     "hash": "82ec80369684",
-    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does"
+    "scenario": [
+      "A planeswalker enters with double loyalty under Doubling Season, and its plus cost is not doubled"
+    ]
   },
   "cards/replacement/DoublingSeasonTest.java::test_LoyaltyCounters_Pir": {
     "hash": "d325deb9cb9d",
-    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does"
+    "scenario": [
+      "Pir adds a loyalty counter as a planeswalker enters and to its plus cost"
+    ]
   },
   "cards/replacement/DoublingSeasonTest.java::test_LoyaltyCounters_SeasonAndPir_PirFirst": {
     "hash": "22e9fec94547",
-    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does"
+    "scenario": [
+      "Pir applied before Doubling Season adds to the entering loyalty first, and the cost Pir added to is doubled"
+    ],
+    "bug": true
   },
   "cards/replacement/DoublingSeasonTest.java::test_LoyaltyCounters_SeasonAndPir_SeasonFirst": {
     "hash": "b4d2e22dde91",
-    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does"
+    "scenario": [
+      "Doubling Season applied before Pir doubles the entering loyalty first, and doubles the cost Pir added to"
+    ],
+    "bug": true
   },
   "cards/replacement/DoublingSeasonTest.java::test_RiteOfReplication_TokensFromController_CanAttack": {
     "hash": "2fcf58d1f4ff",
@@ -79,6 +131,12 @@
     "hash": "7a5d682198a8",
     "unsupported": "unknown card Bear Token"
   },
+  "cards/replacement/DrawEffectsTest.java::testAlmsCollector": {
+    "hash": "e48593eec4a9",
+    "scenario": [
+      "Alms Collector turns an opponent's draw of two into one card each"
+    ]
+  },
   "cards/replacement/DrawEffectsTest.java::testAlmsCollectorReflection1": {
     "hash": "2f1baebf6224",
     "unsupported": "unsupported: helper method"
@@ -90,6 +148,12 @@
   "cards/replacement/DrawEffectsTest.java::testAlmsCollectorReflection3": {
     "hash": "a6d559329a80",
     "unsupported": "unsupported: helper method"
+  },
+  "cards/replacement/DrawEffectsTest.java::testAncientExcavation": {
+    "hash": "df240813c053",
+    "scenario": [
+      "Ancient Excavation draws are doubled by Thought Reflection"
+    ]
   },
   "cards/replacement/DrawEffectsTest.java::testAncientExcavationAlmsCollector": {
     "hash": "718b8dd245f4",
@@ -140,6 +204,18 @@
   "cards/replacement/DrawEffectsTest.java::testDoubleScrivener3": {
     "hash": "8856d5e9e2b1",
     "unsupported": "unsupported: helper method, assert before execute"
+  },
+  "cards/replacement/DrawEffectsTest.java::testNotionThief": {
+    "hash": "a5db9e10208c",
+    "scenario": [
+      "Notion Thief takes the cards an opponent's Opportunity would draw"
+    ]
+  },
+  "cards/replacement/DrawEffectsTest.java::testNotionThief2": {
+    "hash": "8d295561c3d1",
+    "scenario": [
+      "Notion Thief takes an opponent's draws from Reforge the Soul"
+    ]
   },
   "cards/replacement/DrawEffectsTest.java::testNotionThiefReflection1": {
     "hash": "5014dddf380c",
@@ -205,6 +281,12 @@
     "hash": "983e572d5168",
     "passes": true
   },
+  "cards/replacement/DryadMilitantTest.java::test_DiesByDestroy_MustNotWork": {
+    "hash": "f8e8ca8d64ac",
+    "scenario": [
+      "Dryad Militant destroyed by Terminate does not exile Terminate"
+    ]
+  },
   "cards/replacement/DryadMilitantTest.java::test_MadnessCreature_OnDiscard": {
     "hash": "d3d1d3996790",
     "unsupported": "unsupported: helper method"
@@ -221,9 +303,27 @@
     "hash": "0153d82a7ae3",
     "unsupported": "unsupported: helper method"
   },
+  "cards/replacement/DryadMilitantTest.java::test_OnResolve_MustWork": {
+    "hash": "96e9fb958852",
+    "scenario": [
+      "Dryad Militant exiles a resolved instant"
+    ]
+  },
   "cards/replacement/FinalityCounterTest.java::testCounterAdded": {
     "hash": "9fe4abc5aae7",
     "passes": true
+  },
+  "cards/replacement/FinalityCounterTest.java::testCounterApplies": {
+    "hash": "e9cd3448ab39",
+    "scenario": [
+      "A creature returned by Soulcoil Viper is exiled instead of dying"
+    ]
+  },
+  "cards/replacement/FinalityCounterTest.java::testCounterDontApply": {
+    "hash": "aefe683e4340",
+    "scenario": [
+      "A creature returned by Soulcoil Viper can be returned to hand"
+    ]
   },
   "cards/replacement/FinalityCounterTest.java::testCounterRemoved": {
     "hash": "a1d3c4295f4a",
@@ -244,6 +344,22 @@
   "cards/replacement/HallowedMoonlightTest.java::testGrindstoneProgenius": {
     "hash": "acb59910480d",
     "unsupported": "unknown card Spirit Token"
+  },
+  "cards/replacement/HallowedMoonlightTest.java::testRallyTheAncestors": {
+    "hash": "aab2978a45f1",
+    "scenario": [
+      "Hallowed Moonlight exiles the creatures Rally the Ancestors would return"
+    ]
+  },
+  "cards/replacement/HumilityTest.java::testHumilityAndMasumaro": {
+    "hash": "9e9c70f4b12c",
+    "scenario": [
+      "Humility makes Masumaro 1/1 whatever its controller's hand holds"
+    ]
+  },
+  "cards/replacement/LeylineOfTheVoidTest.java::testGrindstoneProgenius": {
+    "hash": "fe04c1dffa35",
+    "harness": "the test counts XMage's whole deck in exile; the translated library is smaller"
   },
   "cards/replacement/LeylineOfTheVoidTest.java::testIllgottenGains": {
     "hash": "75d94486e626",
@@ -289,6 +405,12 @@
     "hash": "187a09f696b0",
     "unsupported": "unanswered: CastOffer"
   },
+  "cards/replacement/MayCastTargetThenExileTest.java::testVohar": {
+    "hash": "48987f129ccd",
+    "scenario": [
+      "A spell cast with Vohar's permission is exiled instead of going to the graveyard"
+    ]
+  },
   "cards/replacement/MayCastTargetThenExileTest.java::testWrexial": {
     "hash": "54866b910859",
     "unsupported": "unanswered: CastOffer"
@@ -301,6 +423,18 @@
     "hash": "e21a09c45533",
     "passes": true
   },
+  "cards/replacement/MistcutterHydraTest.java::testHydraReturnsAfterCounterWithZeroCounters": {
+    "hash": "7cda0bce60b0",
+    "scenario": [
+      "Apocalypse Hydra put onto the battlefield by Beacon of Unrest has no counters and dies"
+    ]
+  },
+  "cards/replacement/MistcutterHydraTest.java::testHydraReturnsWithZeroCounters": {
+    "hash": "84e1eacc472a",
+    "scenario": [
+      "Mistcutter Hydra returned from exile has no counters and dies"
+    ]
+  },
   "cards/replacement/PanharmoniconTest.java::testAddsTrigger": {
     "hash": "988c43c13972",
     "unsupported": "unanswered: TriggerOrder"
@@ -308,6 +442,12 @@
   "cards/replacement/PanharmoniconTest.java::testDoesntAddLandsTriggers": {
     "hash": "8ca29fab1969",
     "passes": true
+  },
+  "cards/replacement/PanharmoniconTest.java::testDoesntAddNonPermanentsTriggers": {
+    "hash": "1a9558060638",
+    "scenario": [
+      "Bladewing's Thrall in the graveyard does not return for a creature that is not a Dragon entering"
+    ]
   },
   "cards/replacement/PanharmoniconTest.java::testDoesntAddOpponentsTriggers": {
     "hash": "72863b5c41b6",
@@ -320,6 +460,12 @@
   "cards/replacement/PillarOfFlameTest.java::testNotTriggeringExileItInstead": {
     "hash": "1db2b7c251ba",
     "unsupported": "unanswered: TriggerOrder"
+  },
+  "cards/replacement/PillarOfFlameTest.java::testTriggeringExileItInstead": {
+    "hash": "6650e3d5040c",
+    "scenario": [
+      "Pillar of Flame exiles a soulbond creature it kills"
+    ]
   },
   "cards/replacement/PropagandaTest.java::test_Propaganda1": {
     "hash": "3fb1d6a0d0e9",
@@ -337,6 +483,12 @@
     "hash": "50a6d473090b",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/replacement/PulmonicSliverTest.java::testKillSpellOnOtherSliver": {
+    "hash": "edd060c6532c",
+    "scenario": [
+      "Pulmonic Sliver lets a destroyed Sliver go to the top of its owner's library"
+    ]
+  },
   "cards/replacement/RegenerateTest.java::test_Attached_Moved": {
     "hash": "3193cc9449b0",
     "harness": "XMage asks which of two identical regeneration shields applies; Vellum does not ask between identical effects, so the answer is unused (see CR 616.1)"
@@ -349,6 +501,12 @@
     "hash": "b82528b245c1",
     "unsupported": "unmatched_ability: Sacrifice"
   },
+  "cards/replacement/RegenerateTest.java::test_GainedByEnchantment": {
+    "hash": "3a10828037fb",
+    "scenario": [
+      "A creature regenerated by the ability Molting Snakeskin grants survives"
+    ]
+  },
   "cards/replacement/RegenerateTest.java::test_Source_Blinked": {
     "hash": "d76d07cc04d7",
     "passes": true
@@ -357,9 +515,21 @@
     "hash": "b2029307dbc2",
     "harness": "XMage asks which of two identical regeneration shields applies; Vellum does not ask between identical effects, so the answer is unused (see CR 616.1)"
   },
+  "cards/replacement/RegenerateTest.java::test_Target_Blinked": {
+    "hash": "72447e265ff1",
+    "scenario": [
+      "A regeneration shield does not follow a creature Cloudshift returns"
+    ]
+  },
   "cards/replacement/RegenerateTest.java::test_Target_Normal": {
     "hash": "35135563faf5",
     "harness": "XMage asks which of two identical regeneration shields applies; Vellum does not ask between identical effects, so the answer is unused (see CR 616.1)"
+  },
+  "cards/replacement/SanctifierEnVecTest.java::testEntersBattlefieldAbility": {
+    "hash": "21a2cb149fc2",
+    "scenario": [
+      "Sanctifier en-Vec exiles black and red cards from graveyards as it enters"
+    ]
   },
   "cards/replacement/SanctifierEnVecTest.java::testEtbWithPaintersServant": {
     "hash": "325147335d94",
@@ -373,21 +543,21 @@
     "hash": "dbef047f7365",
     "passes": true
   },
-  "cards/replacement/ShieldCounterTest.java::testCombatDamage": {
-    "hash": "81b55d585d72",
-    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does (Disciplined Duelist's shield counter)"
-  },
   "cards/replacement/ShieldCounterTest.java::testDamagePrevention": {
     "hash": "de131d8c2bc5",
     "passes": true
   },
   "cards/replacement/ShieldCounterTest.java::testDestroyEffect": {
     "hash": "944e37fc36b7",
-    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does (Disciplined Duelist's shield counter)"
+    "scenario": [
+      "A shield counter saves Disciplined Duelist from Murder"
+    ]
   },
-  "cards/replacement/ShieldCounterTest.java::testNoncombatDamage": {
-    "hash": "74770d309fda",
-    "harness": "Vellum's scenario setup places permanents that are already on the battlefield, so no entering replacement gives them counters as XMage's setup does (Disciplined Duelist's shield counter)"
+  "cards/replacement/SigardaHostOfHeronsTest.java::testCard": {
+    "hash": "5c5fedb43d4b",
+    "scenario": [
+      "Sigarda stops an opponent's effects from making its controller sacrifice"
+    ]
   },
   "cards/replacement/SigardaHostOfHeronsTest.java::testSacrificeCost": {
     "hash": "0d143ae9656e",
@@ -396,6 +566,36 @@
   "cards/replacement/SigardaHostOfHeronsTest.java::testUseWithMercilessExecutioner": {
     "hash": "c1d1d5ccd09b",
     "unsupported": "unanswered: YesNo"
+  },
+  "cards/replacement/SkullbriarTest.java::testSkullbriarCloudshift": {
+    "hash": "bee777662f4c",
+    "scenario": [
+      "Cloudshift removes Skullbriar's counters as it goes to exile"
+    ]
+  },
+  "cards/replacement/TorporOrbTest.java::testHushbringer": {
+    "hash": "f457884206dc",
+    "scenario": [
+      "Hushbringer stops a creature's dies trigger"
+    ]
+  },
+  "cards/replacement/TorporOrbTest.java::testMoonshadow": {
+    "hash": "f9bdd6c8b852",
+    "scenario": [
+      "Torpor Orb does not stop Moonshadow from entering with its counters"
+    ]
+  },
+  "cards/replacement/TorporOrbTest.java::testPitDweller": {
+    "hash": "9f0902503941",
+    "scenario": [
+      "Hushwing Gryff stops a creature's enters trigger"
+    ]
+  },
+  "cards/replacement/TorporOrbTest.java::testWallOfOmens": {
+    "hash": "0b08543392cc",
+    "scenario": [
+      "Torpor Orb stops Wall of Omens from drawing"
+    ]
   },
   "cards/replacement/TorporOrbTest.java::test_OneOrMoreTokensEnter": {
     "hash": "58670f46def1",
@@ -417,13 +617,49 @@
     "hash": "64f40f8b8fa5",
     "unsupported": "unsupported: call assertHasNotLostTheGame"
   },
+  "cards/replacement/WouldDieExileInsteadTest.java::incendiaryFlow_SoulScarMageEffect_ShouldNotExile": {
+    "hash": "8a398f7e89cf",
+    "scenario": [
+      "A creature Incendiary Flow damages under Soul-Scar Mage dies, because no damage was dealt to it"
+    ]
+  },
   "cards/replacement/WouldDieExileInsteadTest.java::kalitasDamnationInteraction": {
     "hash": "471bd98293f9",
     "unsupported": "unknown card Zombie Token"
   },
+  "cards/replacement/WouldDieExileInsteadTest.java::magmaSpray_SoulScarMageEffect_ShouldExile": {
+    "hash": "0d5d51e3aa96",
+    "scenario": [
+      "A creature Magma Spray damages under Soul-Scar Mage is exiled though the damage was counters"
+    ]
+  },
+  "cards/replacement/WouldDieExileInsteadTest.java::miseryShadowReplacement": {
+    "hash": "419020a19971",
+    "scenario": [
+      "A creature dying to Doom Blade is exiled by another creature's replacement"
+    ]
+  },
   "cards/replacement/ZoneChangeReplacementTest.java::checkBridgeDoesWork": {
     "hash": "559e3e17ea45",
     "unsupported": "unknown card Zombie Token"
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testAnafenzaExileInCombat": {
+    "hash": "3ad2ba077aa6",
+    "scenario": [
+      "Anafenza exiles a creature that dies in combat with it"
+    ]
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testCounterAndMoveToLibrary": {
+    "hash": "ce8a462c8e4b",
+    "scenario": [
+      "A countered Legacy Weapon is shuffled into its owner's library instead"
+    ]
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testCreatureGetsExiledByKumano": {
+    "hash": "7ae6a10a1db7",
+    "scenario": [
+      "A creature Kumano's Pupils damaged is exiled instead of dying to Terminate"
+    ]
   },
   "cards/replacement/ZoneChangeReplacementTest.java::testDoesntTriggerDiesTriggeredAbilities": {
     "hash": "41b22a8138d4",
@@ -432,6 +668,30 @@
   "cards/replacement/ZoneChangeReplacementTest.java::testFromHandZoneChange": {
     "hash": "bf53f24ef3a1",
     "passes": true
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testFromLibraryZoneChange": {
+    "hash": "9ae43542ce17",
+    "scenario": [
+      "Darksteel Colossus milled by Tome Scour is shuffled back instead"
+    ]
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testHumilityAndKumano": {
+    "hash": "dc17aade4633",
+    "scenario": [
+      "Kumano's Pupils under Humility exiles nothing"
+    ]
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testHumilityDeactivatesReplacementEffectAbilities": {
+    "hash": "0a4712184684",
+    "scenario": [
+      "Progenitus under Humility goes to the graveyard when sacrificed"
+    ]
+  },
+  "cards/replacement/ZoneChangeReplacementTest.java::testWhipOfErebos": {
+    "hash": "db9ca5f8392b",
+    "scenario": [
+      "A creature returned by Whip of Erebos is exiled instead of dying"
+    ]
   },
   "cards/replacement/ZoneChangeReplacementTest.java::testWhipOfErebosTransformPlaneswalker": {
     "hash": "4c62543e4f74",
@@ -452,6 +712,18 @@
   "cards/replacement/canttarget/DenseFoliageTest.java::testSpellCantTarget": {
     "hash": "09299ba9ac5a",
     "unsupported": "unsupported: branch, assert before execute"
+  },
+  "cards/replacement/canttarget/GaeasRevengeTest.java::testGreenCanTargetWithAnAbilitiy": {
+    "hash": "8f38f50a3579",
+    "scenario": [
+      "A green ability can target Gaea's Revenge"
+    ]
+  },
+  "cards/replacement/canttarget/GaeasRevengeTest.java::testGreenCanTargetWithSpells": {
+    "hash": "7f054d892381",
+    "scenario": [
+      "A green spell can target Gaea's Revenge"
+    ]
   },
   "cards/replacement/entersBattlefield/BlueLoyalRaptorTests.java::testCounterTypeAdding": {
     "hash": "b1dd384e686e",
@@ -476,6 +748,12 @@
   "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_Castle_NotMet": {
     "hash": "575f83dc4a13",
     "passes": true
+  },
+  "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_CheckLand_Met": {
+    "hash": "fa6ea60a84c1",
+    "scenario": [
+      "Clifftop Retreat enters untapped beside a dual land with a named type"
+    ]
   },
   "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_CheckLand_NotMet": {
     "hash": "66614f76f7eb",
@@ -520,6 +798,12 @@
   "cards/replacement/entersBattlefield/EntersTheBattlefieldTappedUnlessTest.java::test_Tango_NotMet": {
     "hash": "a3a479c68d34",
     "passes": true
+  },
+  "cards/replacement/entersBattlefield/HardenedScaleTest.java::hangarBackHardenedScalesMetallicMimicTest": {
+    "hash": "d862517bc3a0",
+    "scenario": [
+      "Hardened Scales adds to the counter Metallic Mimic gives an entering Construct"
+    ]
   },
   "cards/replacement/entersBattlefield/KjeldoranOutpostTest.java::testNoPlainsAvailable": {
     "hash": "669c21be56ac",
@@ -581,13 +865,33 @@
     "hash": "d1b0b6a34321",
     "passes": true
   },
+  "cards/replacement/lifereduce/DamageSetToXLifeInsteadTest.java::testDirectDamage": {
+    "hash": "524982098d68",
+    "scenario": [
+      "Elderscale Wurm keeps damage from taking its controller below 7 life"
+    ]
+  },
+  "cards/replacement/lifereduce/DamageSetToXLifeInsteadTest.java::testLessLifeTotal": {
+    "hash": "ade1cc58f340",
+    "scenario": [
+      "Life lost to Bump in the Night and damage from Lava Axe can reduce a player to 0"
+    ]
+  },
+  "cards/replacement/lifereduce/DamageSetToXLifeInsteadTest.java::testWorshipWithCreature": {
+    "hash": "c267da2701f3",
+    "scenario": [
+      "Worship leaves a player with a creature at 1 life"
+    ]
+  },
   "cards/replacement/lifereduce/DamageSetToXLifeInsteadTest.java::testWorshipWithoutCreature": {
     "hash": "e4b6bfa369a8",
     "unsupported": "unsupported: call Assert.assertFalse"
   },
-  "cards/replacement/prevent/DeflectingPalmTest.java::testPreventDamageFromSpell": {
-    "hash": "aa63865c20c3",
-    "harness": "XMage asks to use the alternative cost; Vellum offers only the cost that can be paid, so the answer is unused"
+  "cards/replacement/prevent/DeflectingPalmTest.java::testDamageInPlayer": {
+    "hash": "b0f5bbeba0de",
+    "scenario": [
+      "Deflecting Palm prevents a bolt and deals its damage to the bolt's controller"
+    ]
   },
   "cards/replacement/prevent/DeflectingPalmTest.java::testPreventDamageWithDromokasCommand": {
     "hash": "874dff6b5a42",
@@ -617,6 +921,10 @@
     ],
     "bug": true
   },
+  "cards/replacement/prevent/RefractionTrapTest.java::testPreventDamageFromSpell": {
+    "hash": "9ea26fc22e25",
+    "harness": "XMage asks to use the alternative cost; Vellum offers only the cost that can be paid, so the answer is unused"
+  },
   "cards/replacement/prevent/SacredBoonTest.java::testSacredBoonBigDamage": {
     "hash": "3ff7222600e5",
     "unsupported": "unsupported: call assertDamageReceived"
@@ -641,6 +949,12 @@
     "hash": "2b9165edd94d",
     "passes": true
   },
+  "cards/replacement/redirect/HarmsWayRedirectDamageTest.java::testRedirectNotPreventableDamage": {
+    "hash": "3a2908271bf5",
+    "scenario": [
+      "Wild Slash's damage cannot be redirected by Harm's Way"
+    ]
+  },
   "cards/replacement/redirect/HarmsWayRedirectDamageTest.java::testRedirectTriggeredAbilityDamage": {
     "hash": "e9e4b07da04a",
     "passes": true
@@ -664,5 +978,17 @@
   "cards/replacement/redirect/ShamenEnKorTest.java::testFirstAbilityNonCombatDamage": {
     "hash": "c629be73ae65",
     "passes": true
+  },
+  "cards/replacement/redirect/ShamenEnKorTest.java::testSecondAbilityNonCombatDamage": {
+    "hash": "7ac003ac891f",
+    "scenario": [
+      "Shaman en-Kor takes a Lightning Bolt aimed at another creature"
+    ]
+  },
+  "cards/replacement/redirect/WardOfPietyTest.java::testNonCombatDamageToPlayer": {
+    "hash": "6cdb7dbfec0d",
+    "scenario": [
+      "Ward of Piety redirects a Lightning Bolt's damage to a player"
+    ]
   }
 }

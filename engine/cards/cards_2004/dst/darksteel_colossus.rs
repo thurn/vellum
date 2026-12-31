@@ -17,3 +17,65 @@ pub static CARD: CardDef = Printed::DarksteelColossus
         Ability::replacing(&Replacement::this_shuffled_instead(Zone::Graveyard)).everywhere(),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Darksteel Colossus milled by Tome Scour is shuffled back instead")
+                .interaction(&[Card::TomeScour])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::Island])
+                .hand(P0, &[Card::TomeScour])
+                .library(
+                    P0,
+                    &[
+                        Card::DarksteelColossus,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                        Card::Island,
+                    ],
+                )
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::TomeScour),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::DarksteelColossus),
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: None,
+                        count: 5,
+                    }),
+                ]),
+        ];
+}

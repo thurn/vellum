@@ -18,3 +18,34 @@ pub static CARD: CardDef = Printed::Worship
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Worship leaves a player with a creature at 1 life")
+                .interaction(&[Card::VolcanicHammer, Card::EliteVanguard])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::Mountain, Card::Mountain])
+                .hand(P0, &[Card::VolcanicHammer])
+                .library(P0, &[Card::Island; 20])
+                .life(P1, 2)
+                .battlefield(P1, &[Card::Worship, Card::EliteVanguard])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::VolcanicHammer),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 1,
+                    }),
+                ]),
+        ];
+}

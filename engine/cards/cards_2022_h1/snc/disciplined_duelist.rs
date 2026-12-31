@@ -17,3 +17,47 @@ pub static CARD: CardDef = Printed::DisciplinedDuelist
         &Amount::Fixed(1),
     ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A shield counter saves Disciplined Duelist from Murder")
+                .interaction(&[Card::Murder])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .permanents(
+                    P0,
+                    &[
+                        Permanent::new(Card::DisciplinedDuelist).counters(CounterKind::Shield, 1),
+                        Permanent::new(Card::Swamp),
+                        Permanent::new(Card::Swamp),
+                        Permanent::new(Card::Swamp),
+                    ],
+                )
+                .hand(P0, &[Card::Murder])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::Murder),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::DisciplinedDuelist,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Counters {
+                        player: P0,
+                        card: Card::DisciplinedDuelist,
+                        kind: CounterKind::Shield,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

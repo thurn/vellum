@@ -33,3 +33,79 @@ pub static CARD: CardDef = Printed::WardOfPiety
             }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Ward of Piety redirects a Lightning Bolt's damage to a player")
+                .interaction(&[Card::LightningBolt, Card::SilvercoatLion])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::SilvercoatLion,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                        Card::Plains,
+                    ],
+                )
+                .hand(P0, &[Card::WardOfPiety])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(P1, &[Card::Mountain])
+                .hand(P1, &[Card::LightningBolt])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::WardOfPiety),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::pass(P1),
+                    Action::activate(P0, Card::WardOfPiety, 1),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::activate(P0, Card::WardOfPiety, 1),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                    Action::pass(P1),
+                    Action::pass(P1),
+                    Action::cast(P1, Card::LightningBolt),
+                    Action::choose(P1, DecisionKind::Target, Card::SilvercoatLion),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::End,
+                    },
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::LightningBolt),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::WardOfPiety,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::SilvercoatLion,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 18,
+                    }),
+                ]),
+        ];
+}

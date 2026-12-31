@@ -24,3 +24,35 @@ pub static CARD: CardDef = Printed::ClifftopRetreat
         }),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Clifftop Retreat enters untapped beside a dual land with a named type")
+                .interaction(&[Card::Scrubland])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::Scrubland])
+                .hand(P0, &[Card::ClifftopRetreat])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::PlayLand {
+                        player: P0,
+                        card: Card::ClifftopRetreat,
+                    },
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Tapped {
+                        player: P0,
+                        card: Card::ClifftopRetreat,
+                        count: 0,
+                    }),
+                ]),
+        ];
+}

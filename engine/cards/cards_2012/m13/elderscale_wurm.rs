@@ -28,3 +28,43 @@ pub static CARD: CardDef = Printed::ElderscaleWurm
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Elderscale Wurm keeps damage from taking its controller below 7 life")
+                .interaction(&[Card::LavaAxe])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(
+                    P0,
+                    &[
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                        Card::Mountain,
+                    ],
+                )
+                .hand(P0, &[Card::LavaAxe])
+                .library(P0, &[Card::Island; 20])
+                .life(P1, 8)
+                .battlefield(P1, &[Card::ElderscaleWurm])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::cast(P0, Card::LavaAxe),
+                    Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::BeginningOfCombat,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 7,
+                    }),
+                ]),
+        ];
+}

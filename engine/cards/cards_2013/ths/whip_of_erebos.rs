@@ -46,5 +46,62 @@ pub static CARD: CardDef = Printed::WhipOfErebos
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("A creature returned by Whip of Erebos is exiled instead of dying")
+                .interaction(&[Card::Terror, Card::SilvercoatLion])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::Swamp, Card::Swamp])
+                .hand(P0, &[Card::Terror])
+                .library(P0, &[Card::Island; 20])
+                .battlefield(
+                    P1,
+                    &[
+                        Card::WhipOfErebos,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                        Card::Swamp,
+                    ],
+                )
+                .graveyard(P1, &[Card::SilvercoatLion])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::activate(P1, Card::WhipOfErebos, 1),
+                    Action::pass(P1),
+                    Action::pass(P0),
+                    Action::cast(P0, Card::Terror),
+                    Action::AdvanceTo {
+                        turn: 2,
+                        step: TurnStep::EndOfCombat,
+                    },
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 20,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Graveyard,
+                        card: Some(Card::Terror),
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P0,
+                        zone: Zone::Exile,
+                        card: Some(Card::SilvercoatLion),
+                        count: 0,
+                    }),
+                    Action::assert(Assertion::Count {
+                        player: P1,
+                        zone: Zone::Exile,
+                        card: Some(Card::SilvercoatLion),
+                        count: 1,
+                    }),
+                ]),
+        ];
 }

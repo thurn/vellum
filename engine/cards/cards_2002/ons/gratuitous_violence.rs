@@ -24,5 +24,34 @@ pub static CARD: CardDef = Printed::GratuitousViolence
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Gratuitous Violence doubles Wurmcoil Engine's damage and its lifelink")
+                .interaction(&[Card::WurmcoilEngine])
+                .seed(0)
+                .at(1, P0, TurnStep::PrecombatMain)
+                .battlefield(P0, &[Card::WurmcoilEngine, Card::GratuitousViolence])
+                .library(P0, &[Card::Island; 20])
+                .library(P1, &[Card::Island; 20])
+                .actions(&[
+                    Action::choose(P0, DecisionKind::Attacker, Card::WurmcoilEngine),
+                    Action::AdvanceTo {
+                        turn: 1,
+                        step: TurnStep::PostcombatMain,
+                    },
+                    Action::assert(Assertion::Controls {
+                        player: P0,
+                        card: Card::WurmcoilEngine,
+                        count: 1,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P1,
+                        life: 8,
+                    }),
+                    Action::assert(Assertion::Life {
+                        player: P0,
+                        life: 32,
+                    }),
+                ]),
+        ];
 }

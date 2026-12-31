@@ -19,3 +19,44 @@ pub static CARD: CardDef = Printed::BumpInTheNight
         parts: &[],
     }])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+        "Life lost to Bump in the Night and damage from Lava Axe can reduce a player to 0",
+    )
+    .interaction(&[Card::LavaAxe, Card::ElderscaleWurm])
+    .seed(0)
+    .at(1, P0, TurnStep::PrecombatMain)
+    .battlefield(
+        P0,
+        &[
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Mountain,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+            Card::Swamp,
+        ],
+    )
+    .hand(P0, &[Card::LavaAxe, Card::BumpInTheNight])
+    .library(P0, &[Card::Island; 20])
+    .life(P1, 8)
+    .battlefield(P1, &[Card::ElderscaleWurm])
+    .library(P1, &[Card::Island; 20])
+    .actions(&[
+        Action::cast(P0, Card::BumpInTheNight),
+        Action::cast(P0, Card::LavaAxe),
+        Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+        Action::assert(Assertion::Life {
+            player: P1,
+            life: 0,
+        }),
+    ])];
+}

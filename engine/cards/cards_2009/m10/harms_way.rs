@@ -161,5 +161,65 @@ pub mod scenarios {
                 ME.life(20),
                 THEM.life(19),
             ]),
+        Scenario::new("Wild Slash's damage cannot be redirected by Harm's Way")
+            .interaction(&[
+                Card::WildSlash,
+                Card::SerraAngel,
+                Card::SilvercoatLion,
+                Card::BirdsOfParadise,
+            ])
+            .seed(0)
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(
+                P0,
+                &[Card::Mountain, Card::SerraAngel, Card::SilvercoatLion],
+            )
+            .hand(P0, &[Card::WildSlash])
+            .library(P0, &[Card::Island; 20])
+            .battlefield(P1, &[Card::Plains, Card::BirdsOfParadise])
+            .hand(P1, &[Card::HarmsWay])
+            .library(P1, &[Card::Island; 20])
+            .actions(&[
+                Action::cast(P0, Card::WildSlash),
+                Action::choose(P0, DecisionKind::Target, Card::BirdsOfParadise),
+                Action::cast(P1, Card::HarmsWay),
+                Action::choose(P1, DecisionKind::Target, Card::SilvercoatLion),
+                Action::choose(P1, DecisionKind::ChooseObject, Card::WildSlash),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::WildSlash),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::HarmsWay),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P1,
+                    card: Card::BirdsOfParadise,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some(Card::SilvercoatLion),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 20,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 20,
+                }),
+            ]),
     ];
 }
