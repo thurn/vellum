@@ -592,6 +592,18 @@ fn choice_cost_title<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Optio
             "{cards} that share a color"
         )));
     }
+    // "Create a token that's a copy of a card you exiled with cards named Caller of the Untamed",
+    // chosen as X is announced.
+    if let Some((action, chosen, words)) = vellum_engine::chosen_cost_being_paid(obs.shown(), t)
+        && let Some(filter) = vellum_card::CostPart::Chosen(action, *chosen).exiled_cards_chosen()
+    {
+        let cards = vellum_card::Objects::All {
+            zone: Zone::Exile,
+            filter,
+        };
+        let what = vellum_card_text::render_choosable(cards, &words)?;
+        return Some(Msg::prompt_choose_from_exile(what));
+    }
     let (objects, words) = vellum_engine::objects_being_chosen(obs.shown(), t)?;
     let what = vellum_card_text::render_choosable(*objects, &words)?;
     Some(match objects {

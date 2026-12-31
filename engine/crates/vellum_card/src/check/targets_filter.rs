@@ -104,6 +104,7 @@ impl Scope<'_> {
             | Filter::PutIntoGraveyardThisCombat
             | Filter::PutIntoGraveyardThisTurn { .. }
             | Filter::DiscardedByYouThisTurn
+            | Filter::ExiledWithCardsNamed(_)
             | Filter::GraveArrival(_)
             | Filter::DealtDamageThisTurn
             | Filter::DealtNoncombatDamageThisTurn
@@ -520,6 +521,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
+        | Filter::ExiledWithCardsNamed(_)
         | Filter::GraveArrival(_)
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn

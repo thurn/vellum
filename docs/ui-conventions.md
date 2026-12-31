@@ -3282,6 +3282,11 @@ recordings do not show them.
 - **Exiling a red or black permanent.** Celestial Purge uses the standard
   battlefield targeting prompt. Only eligible red and black permanents can be
   picked. Both players see the target move to exile on resolution.
+- **Exiling drafted cards before the game.** After companions are revealed, a
+  player whose deck has a card such as Arcane Savant is asked "Reveal {card} and
+  exile cards you drafted?" with Take Action and Decline. Then the sideboard
+  catalog titled Choose a Card lists the cards they may exile. A card that
+  exiles three or more is asked about one card at a time, and Done ends it.
 - **Exiling one of your own permanents or cards.** An effect that exiles "a
   permanent you control or a card from your hand or graveyard", as Lich's
   Mastery's does, asks for one object at a time. The browser that asks for cards

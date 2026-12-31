@@ -209,6 +209,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
+        | Filter::ExiledWithCardsNamed(_)
         | Filter::GraveArrival(_)
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn

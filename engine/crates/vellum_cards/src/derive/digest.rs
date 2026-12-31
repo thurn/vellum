@@ -276,6 +276,7 @@ impl Hasher {
             creature_types,
             removed_face_up,
             guessed,
+            exiled,
         } = *notes;
         self.opt_str(Some(card));
         self.strs(names);
@@ -289,6 +290,10 @@ impl Hasher {
         }
         self.strs(removed_face_up);
         self.u8(u8::from(guessed));
+        // Hashed only where a scenario has one, so the other digests stay as they were.
+        if !exiled.is_empty() {
+            self.strs(exiled);
+        }
     }
 
     fn permanent(&mut self, permanent: Permanent) {

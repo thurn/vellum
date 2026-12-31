@@ -381,6 +381,9 @@ impl Ctx {
                 noun.suffix("that was put into a graveyard this turn".to_owned());
             }
             Filter::DiscardedByYouThisTurn => noun.suffix(DISCARDED.to_owned()),
+            Filter::ExiledWithCardsNamed(name) => {
+                noun.suffix(format!("you exiled with cards named {name}"));
+            }
             Filter::GraveArrival(a) => {
                 noun.suffix(super::zone_moves::grave_arrival_suffix(a).to_owned());
             }

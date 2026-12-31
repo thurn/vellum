@@ -122,7 +122,7 @@ impl Serialize for Noted<'_> {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct;
         let notes = self.0;
-        let mut out = s.serialize_struct("DraftNotes", 9)?;
+        let mut out = s.serialize_struct("DraftNotes", 10)?;
         out.serialize_field("card", notes.card)?;
         out.serialize_field("names", notes.names)?;
         out.serialize_field("removed", &notes.removed)?;
@@ -134,6 +134,7 @@ impl Serialize for Noted<'_> {
         out.serialize_field("creature_types", &types)?;
         out.serialize_field("removed_face_up", notes.removed_face_up)?;
         out.serialize_field("guessed", &notes.guessed)?;
+        out.serialize_field("exiled", notes.exiled)?;
         out.end()
     }
 }

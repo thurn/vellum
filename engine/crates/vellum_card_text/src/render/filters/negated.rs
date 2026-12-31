@@ -247,6 +247,9 @@ impl Ctx {
             Filter::PutIntoGraveyardThisTurn { .. } => {
                 noun.suffix("that wasn't put into a graveyard this turn".to_owned());
             }
+            Filter::ExiledWithCardsNamed(name) => {
+                noun.suffix(format!("you didn't exile with cards named {name}"));
+            }
             Filter::DiscardedByYouThisTurn => {
                 noun.suffix("that you didn't discard this turn".to_owned());
             }

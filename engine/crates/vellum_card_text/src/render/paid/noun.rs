@@ -115,6 +115,16 @@ impl Ctx {
         } else {
             paid_object(action)
         };
+        // "{X}, {T}: Create a token that's a copy of a card you exiled with cards named Caller of
+        // the Untamed": the card chosen as X is announced, named by the effect alone.
+        if action == CostAction::Choose
+            && let Some(filter) = (self.ability)
+                .and_then(|a| (a.cost().parts().iter()).find_map(CostPart::exiled_cards_chosen))
+        {
+            let kind = super::super::filters::Kind::Card(None);
+            let noun = self.noun(filter, kind).singular(kind);
+            return super::super::words::with_article(&noun);
+        }
         if action == CostAction::Choose && self.face.is_some_and(chooses_or_reveals) {
             return "the creature you chose or the card you revealed".to_owned();
         }

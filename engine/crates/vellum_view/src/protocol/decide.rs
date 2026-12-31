@@ -125,6 +125,9 @@ pub(super) fn decision_view<L: Layout>(
                 .sole()
                 .and_then(|slot| name(t, obs, slot))
                 .map(str::to_owned)
+        } else if let &Pending::ExileBeforeShuffle { card, .. } = obs.shown().pending() {
+            // The card is still in a shuffled library, where no slot is known to hold it.
+            Some(t.def(card).name.to_owned())
         } else {
             super::rules_text::beheld(t, obs)
                 .or_else(|| super::asker::championed_what(t, obs, d, resolving))

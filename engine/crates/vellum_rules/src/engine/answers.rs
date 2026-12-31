@@ -8,7 +8,9 @@ use crate::casting::land::{
 };
 use crate::decision::{Answers, Choice, Decision, DecisionKind, Opt};
 use crate::fixed::Full;
-use crate::game::{cancel_delayed, commander_color, companion, end_effect, plot_top, start};
+use crate::game::{
+    before_shuffle, cancel_delayed, commander_color, companion, end_effect, plot_top, start,
+};
 use crate::layout::{Layout, Queue};
 use crate::objects::room;
 use crate::scratch::Scratch;
@@ -82,6 +84,13 @@ pub(super) fn perform_machine<L: Layout>(
             let option = d.candidates.option(c);
             act(s, &mut x.events, d.player, None);
             let done = commander_color::answer(s, t, &mut x.events, slot, option);
+            x.events.leave();
+            done
+        }
+        Pending::ExileBeforeShuffle { player, card, asks } => {
+            let option = d.candidates.option(c);
+            act(s, &mut x.events, d.player, None);
+            let done = before_shuffle::answer(s, t, &mut x.events, (player, card, asks), option);
             x.events.leave();
             done
         }

@@ -17308,5 +17308,11 @@
     "card": "Bone Dancer",
     "scenario": "generated 4: attack with your creatures on the battlefield",
     "gap": "The defending player's graveyard has no creature card, so Vellum asks nothing and the script has no answer for the optional trigger. XMage's test player accepts it, and the oracle then stops Bone Dancer's combat damage although nothing moved (CR 608.2d)."
+  },
+  {
+    "oracle": "forge",
+    "card": "Caller of the Untamed",
+    "scenario": "A card whose mana value can't be paid is not offered",
+    "gap": "The harness asks Forge whether the ability is playable. Forge lists it before the exiled card that sets X is chosen, though its controller has too little mana for each such card, so the activation can't be completed and nothing in the game changes. XMage has no class for the card."
   }
 ]

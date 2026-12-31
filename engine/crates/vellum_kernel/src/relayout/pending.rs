@@ -123,6 +123,11 @@ impl<L: Layout> Relayout for Pending<L> {
                 x,
             },
             &Pending::Companion { chooser } => Pending::Companion { chooser },
+            &Pending::ExileBeforeShuffle { player, card, asks } => Pending::ExileBeforeShuffle {
+                player,
+                card: crate::relayout::card(card),
+                asks,
+            },
             &Pending::CommanderColor { slot: s } => Pending::CommanderColor { slot: slot(s) },
             &Pending::CompanionPayment { player, remaining } => {
                 Pending::CompanionPayment { player, remaining }

@@ -24,7 +24,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledCombatCast(_)
             | Memo::Haunts(_)
             | Memo::CraftMaterial
-            | Memo::ExiledByAbilityOf(_) => Kinds::EXILED_WITH,
+            | Memo::ExiledByAbilityOf(_)
+            | Memo::ExiledBeforeShuffle(_) => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) | Memo::PhasesInTapped => {
                 Kinds::EXILED_UNTIL
             }

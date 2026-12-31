@@ -90,7 +90,23 @@ static FLASH_BEAR: CardDef = creature(
     }],
 );
 
+/// Exiles a drafted instant or sorcery card before the game, as Arcane Savant does.
+static EXILER: CardDef = creature(
+    "Test Exiler",
+    &[Face {
+        abilities: &[Ability::drafting(
+            &vellum_card::Drafting::ExileBeforeShuffle {
+                cards: Types::INSTANT,
+                least: 1,
+                or_more: false,
+            },
+        )],
+        ..vanilla(mana("{1}{W}"))
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
+    &EXILER,
     &LAND,
     &COMPANION,
     &BEAR,
@@ -488,4 +504,40 @@ fn a_graveyard_spell_with_x_is_cast_with_a_mana_value_the_permission_accepts() {
         .collect();
     // {X}{W} has mana value 2 or less with X as 0 or 1, though six lands could pay for more.
     assert_eq!(xs, [0, 1]);
+}
+
+/// Companions are revealed before the decks are shuffled (see CR 103.2b and CR 103.3), and a card
+/// such as Arcane Savant exiles drafted cards just before that shuffle, so it is asked about after
+/// every companion. The companion stays outside the game.
+#[test]
+fn drafted_cards_are_exiled_after_the_companions_are_revealed() {
+    const DRAFTED: &[vellum_card::DraftNotes] = &[vellum_card::DraftNotes {
+        card: "Test Exiler",
+        ..vellum_card::DraftNotes::NONE
+    }];
+    let deck: &Decklist = &[(39, "Test Land"), (1, "Test Exiler")];
+    let side: &Decklist = &[(1, "Test Companion"), (1, "Test Flash")];
+    let mut t = table([deck, deck], [side, side]);
+    for seat in [Seat::P0, Seat::P1] {
+        t.note_draft(seat, DRAFTED, &CARDS).unwrap();
+    }
+    let mut s = State::new(&t, 5, Profile::EXACT).unwrap();
+    let mut asked = Vec::new();
+    loop {
+        let d = decide(&t, &mut s);
+        match d.prompt.purpose {
+            Purpose::PlayOrDraw => {}
+            Purpose::Companion | Purpose::May => asked.push(d.prompt.purpose),
+            _ => break,
+        }
+        choose(&t, &mut s, Choice(0));
+    }
+    let [companion, may] = [Purpose::Companion, Purpose::May];
+    assert_eq!(asked, [companion, companion, may, may]);
+    for seat in [Seat::P0, Seat::P1] {
+        assert!(s.companion(&t, seat).is_some());
+        let exiled = s.zone(ZoneKey::Of(seat, Zone::Exile));
+        let flash = exiled.sole().unwrap();
+        assert_eq!(s.definition_name(&t, flash), FLASH.name);
+    }
 }

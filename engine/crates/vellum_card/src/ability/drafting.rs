@@ -1,6 +1,6 @@
-//! Abilities that work only while cards are drafted ([CR 905.1a], [CR 905.2c]). Vellum holds
-//! no draft of physical packs with these abilities, so none of them does anything in a game,
-//! but a definition states every one.
+//! Abilities that work only while cards are drafted ([CR 905.1a], [CR 905.2c]) or between the
+//! draft and the game. Vellum holds no draft of physical packs with these abilities, so none of
+//! them does anything during a game, but a definition states every one.
 //!
 //! [CR 905.1a]: https://yawgatog.com/resources/magic-rules/#R9051a
 //! [CR 905.2c]: https://yawgatog.com/resources/magic-rules/#R9052c
@@ -82,6 +82,17 @@ pub enum Drafting {
     /// pack, guess that card's name. Then that player reveals the drafted card." Whether a guess
     /// was right is read by [`crate::Condition::GuessedInDraft`].
     RevealAndGuessNext,
+    /// "Before you shuffle your deck to start the game, you may reveal this card from your deck and
+    /// exile [a card with one of these types] you drafted that isn't in your deck." With `or_more`
+    /// it says "`least` or more" such cards, and otherwise exactly `least`. It is no line of the
+    /// draft itself: a game asks about it before the opening hands are drawn, of a player with notes
+    /// of a draft ([`DraftNotes`]), who drafted. The cards exiled are read by
+    /// [`crate::Filter::ExiledWithCardsNamed`]. Arcane Savant and Volatile Chimera.
+    ExileBeforeShuffle {
+        cards: crate::Types,
+        least: u8,
+        or_more: bool,
+    },
 }
 
 /// What a player noted as they drafted cards with one name, which a scenario supplies and a
@@ -111,6 +122,10 @@ pub struct DraftNotes {
     pub removed_face_up: &'static [&'static str],
     /// Whether a guess about the next card drafted was right, as for Spire Phantasm.
     pub guessed: bool,
+    /// The names of the cards this player exiled before the game with these cards, for a scenario
+    /// that starts after that ([`Drafting::ExileBeforeShuffle`]). A game that asks its players
+    /// leaves this empty.
+    pub exiled: &'static [&'static str],
 }
 
 impl DraftNotes {
@@ -125,6 +140,7 @@ impl DraftNotes {
         creature_types: &[],
         removed_face_up: &[],
         guessed: false,
+        exiled: &[],
     };
 }
 
@@ -136,6 +152,21 @@ impl Ability {
             of_kind: OfKind::Drafting(drafting),
             zones: ZoneSet::NONE,
             ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// The cards this line has its player exile before the game: their types, the fewest, and
+    /// whether there may be more ([`Drafting::ExileBeforeShuffle`]).
+    pub const fn exiles_before_shuffle(&self) -> Option<(crate::Types, u8, bool)> {
+        if let Some(&Drafting::ExileBeforeShuffle {
+            cards,
+            least,
+            or_more,
+        }) = self.drafting_line()
+        {
+            Some((cards, least, or_more))
+        } else {
+            None
         }
     }
 

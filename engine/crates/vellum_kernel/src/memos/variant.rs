@@ -138,6 +138,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Manifested
             | Memo::CraftMaterial
             | Memo::ExiledByAbilityOf(_)
+            | Memo::ExiledBeforeShuffle(_)
             | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)
@@ -342,7 +343,8 @@ impl<L: Layout> Memo<L> {
             | (Memo::NotedManaOf(a, _), Memo::NotedManaOf(b, _)) => a == b,
             (Memo::PaidCounters(a, _), Memo::PaidCounters(b, _)) => a == b,
             // The abilities of two cards may each have exiled one card with another object.
-            (Memo::ExiledByAbilityOf(a), Memo::ExiledByAbilityOf(b)) => a == b,
+            (Memo::ExiledByAbilityOf(a), Memo::ExiledByAbilityOf(b))
+            | (Memo::ExiledBeforeShuffle(a), Memo::ExiledBeforeShuffle(b)) => a == b,
             (Memo::LorePutBy(a), Memo::LorePutBy(b))
             | (Memo::RecentAttacks(a, _), Memo::RecentAttacks(b, _))
             | (Memo::TurnsAttacked(a, _), Memo::TurnsAttacked(b, _))
@@ -503,6 +505,9 @@ impl<L: Layout> Memo<L> {
             Memo::CraftMaterial => Memo::CraftMaterial,
             Memo::NotedCardName(card) => Memo::NotedCardName(crate::relayout::card(card)),
             Memo::ExiledByAbilityOf(card) => Memo::ExiledByAbilityOf(crate::relayout::card(card)),
+            Memo::ExiledBeforeShuffle(card) => {
+                Memo::ExiledBeforeShuffle(crate::relayout::card(card))
+            }
             Memo::TurnedFaceDown => Memo::TurnedFaceDown,
             Memo::CastFrom(zone) => Memo::CastFrom(zone),
             Memo::Spliced(card) => Memo::Spliced(crate::relayout::card(card)),
@@ -705,7 +710,8 @@ impl<L: Layout> Memo<L> {
             | Memo::ExileViewers(_)
             | Memo::ExiledFaceDownWith(_)
             | Memo::CraftMaterial
-            | Memo::ExiledByAbilityOf(_) => Zone::Exile,
+            | Memo::ExiledByAbilityOf(_)
+            | Memo::ExiledBeforeShuffle(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
             Memo::EmblemOf(_) | Memo::Attraction(_) => Zone::Command,
             Memo::DiscardedOn { .. }

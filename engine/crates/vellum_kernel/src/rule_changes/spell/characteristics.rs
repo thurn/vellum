@@ -87,6 +87,7 @@ pub(super) fn of_spell_characteristics(filter: Filter, values: ManaValues) -> bo
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
+        | Filter::ExiledWithCardsNamed(_)
         | Filter::GraveArrival(_)
         | Filter::DealtDamageThisTurn
         | Filter::DealtNoncombatDamageThisTurn

@@ -98,6 +98,8 @@ pub enum Does {
     ChooseOpponent,
     /// An effect changes a color or an entering permanent asks for a color.
     ChooseColor,
+    /// A card of the deck may be revealed before the game to exile cards its player drafted.
+    ExileDrafted,
     /// A commander asks for its color before the game begins.
     ChooseCommanderColor,
     /// A look that exiles several of the cards face down.

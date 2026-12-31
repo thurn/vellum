@@ -1007,6 +1007,9 @@ public final class VellumForgeHarness {
                 JsonElement records = scenario.getAsJsonArray("draft_notes").get(seat);
                 if (records.isJsonArray()) {
                     records.getAsJsonArray().forEach(record -> noteDraft(record.getAsJsonObject(), notes));
+                    java.util.Set<Card> exiled = new java.util.HashSet<>();
+                    Player owner = game.getRegisteredPlayers().get(seat);
+                    records.getAsJsonArray().forEach(record -> noteExiled(record.getAsJsonObject(), owner, exiled));
                 }
                 game.getRegisteredPlayers().get(seat).setDraftNotes(notes);
             }
@@ -1035,6 +1038,34 @@ public final class VellumForgeHarness {
                 }
             }
             return found;
+        }
+
+        /**
+         * The cards `owner` exiled before the game with the record's card, such as Arcane Savant. The
+         * exporter lists them in the owner's exile zone, and Forge notes each by its id under the
+         * name of the card that exiled it, written without spaces: "CallerOfTheUntamed". `noted` has
+         * the cards that earlier records took.
+         */
+        private void noteExiled(JsonObject record, Player owner, java.util.Set<Card> noted) {
+            StringBuilder key = new StringBuilder();
+            for (String word : record.get("card").getAsString().split(" ")) {
+                if (!word.isEmpty()) {
+                    key.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+                }
+            }
+            for (JsonElement name : record.getAsJsonArray("exiled")) {
+                Card exiled = null;
+                for (Card card : owner.getCardsIn(ZoneType.Exile)) {
+                    if (exiled == null && !noted.contains(card) && named(card, name.getAsString())) {
+                        exiled = card;
+                    }
+                }
+                if (exiled == null) {
+                    throw new StepFailed(owner + " has no " + name + " exiled before the game");
+                }
+                noted.add(exiled);
+                owner.addNoteForName(key.toString(), "Id:" + exiled.getId());
+            }
         }
 
         /**

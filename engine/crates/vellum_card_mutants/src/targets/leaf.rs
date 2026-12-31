@@ -86,6 +86,8 @@ pub(super) fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::CouldHaveAttackedThisTurn => {
             vec![("filter anything".to_owned(), Filter::Any)]
         }
+        // Exiled by anything.
+        Filter::ExiledWithCardsNamed(_) => vec![("any exiled card".to_owned(), Filter::Any)],
         // Put there at any time in the turn, discarded or not.
         Filter::PutIntoGraveyardThisCombat
         | Filter::DiscardedByYouThisTurn

@@ -15261,3 +15261,9 @@ was not found and fixed in the same session. Newest first.
   answered `Filter::AttachedTo` only for "attached to a permanent" and said no
   to every other host filter. It now tests the host against that filter. Guard:
   the Devout Harpist scenario in its card file.
+
+- Activating Caller of the Untamed, while it was being added, crashed whatever
+  described its prompt. `objects_being_chosen` assumed that a cost which chooses
+  an object asks as its parts are paid, but this card is chosen earlier, as X is
+  announced. It now answers nothing at that step. Guard: the card's own
+  scenarios, which describe every position they reach.

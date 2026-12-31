@@ -17,7 +17,9 @@ impl GameTable {
             .unwrap_or(&DraftNotes::NONE)
     }
 
-    /// Whether the setup notes anything that `seat` did while drafting.
+    /// Whether the setup notes anything that `seat` did while drafting, a record that says nothing
+    /// more included: then `seat` drafted, and the cards of their pool that are not in their deck
+    /// are their sideboard (see CR 905.1d).
     pub fn has_draft_notes(&self, seat: Seat) -> bool {
         !self.draft_notes[seat.index()].is_empty()
     }

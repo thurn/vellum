@@ -206,6 +206,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
+        | Filter::ExiledWithCardsNamed(_)
         | Filter::GraveArrival(_)
         | Filter::Blocking
         | Filter::Blocked

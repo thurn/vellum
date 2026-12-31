@@ -812,4 +812,7 @@ pub enum Memo<L: Layout = Small> {
     /// card's own: it stays through every zone change until the card leaves the game with its
     /// owner, and a copy has none. Written only in a game with an Attraction deck.
     Attraction(AttractionPlace),
+    /// The owner of this card exiled it before the game, for a card of theirs with this card's name
+    /// ([`vellum_card::Drafting::ExileBeforeShuffle`]). Nobody else can, so the owner says who did.
+    ExiledBeforeShuffle(L::Card),
 }

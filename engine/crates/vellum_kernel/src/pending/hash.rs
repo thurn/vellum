@@ -91,6 +91,9 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::ExactCombatDamage(dividing) => (18_isize, dividing).hash(state),
             Self::Companion { chooser } => (19_isize, chooser).hash(state),
             Self::CommanderColor { slot } => (44_isize, slot).hash(state),
+            Self::ExileBeforeShuffle { player, card, asks } => {
+                (46_isize, player, card, asks).hash(state);
+            }
             Self::CompanionPayment { player, remaining } => {
                 (20_isize, player, remaining).hash(state);
             }

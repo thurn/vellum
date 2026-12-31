@@ -30,6 +30,9 @@ impl Ctx {
             };
             let _ = write!(text, " X is {x}.");
         }
+        if (ability.cost().parts().iter()).any(crate::CostPart::chooses_exiled_x) {
+            text.push_str(" X is the mana value of that card.");
+        }
     }
 
     /// Whether the ability's cost has an {X} that is the mana value of "the exiled card", which its

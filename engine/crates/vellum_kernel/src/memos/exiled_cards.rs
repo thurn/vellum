@@ -6,6 +6,7 @@
 use super::{Kinds, Memo, MemosOf};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::GameTable;
@@ -135,6 +136,32 @@ impl<L: Layout> State<L> {
             }
         }
         linked & (own | !others)
+    }
+
+    /// The card of the owner's that the card in `slot` was exiled for before the game
+    /// ([`Memo::ExiledBeforeShuffle`]), if it was.
+    pub fn exiled_before_shuffle(&self, slot: L::Slot) -> Option<L::Card> {
+        self.memos.find(Kinds::EXILED_WITH, slot, |memo| {
+            if let Memo::ExiledBeforeShuffle(card) = memo {
+                Some(card)
+            } else {
+                None
+            }
+        })
+    }
+
+    /// Whether `you` exiled the card in `slot` before the game for a card named `name`
+    /// ([`vellum_card::Filter::ExiledWithCardsNamed`]).
+    #[cold]
+    pub(crate) fn exiled_with_cards_named(
+        &self,
+        t: &GameTable,
+        slot: L::Slot,
+        you: Seat,
+        name: &str,
+    ) -> bool {
+        self.object(slot).owner() == Some(you)
+            && (self.exiled_before_shuffle(slot)).is_some_and(|card| t.def(card).name == name)
     }
 
     /// The cards whose abilities exiled the card in `slot` ([`Memo::ExiledByAbilityOf`]).

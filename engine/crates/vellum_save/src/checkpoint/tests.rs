@@ -110,10 +110,13 @@ fn a_checkpoint_keeps_every_permanent_an_exiled_card_is_linked_to() {
     let by = start.definition(cards[0]).record(&table).0;
     let by_ability = Memo::ExiledByAbilityOf(by);
     start.board().remember(cards[2], by_ability).unwrap();
+    let before_the_game = Memo::ExiledBeforeShuffle(by);
+    start.board().remember(cards[2], before_the_game).unwrap();
     let saved = Checkpoint::of(&table, &start);
     let (_, mut restored) = counter_game();
     saved.arrange(&table, &mut restored, 5).unwrap();
     let exiled = restored.in_zone(Zone::Exile).sorted(|slot| slot);
+    assert_eq!(restored.exiled_before_shuffle(exiled[0]), Some(by));
     assert_eq!(restored.memos(exiled[0]).exiled_for().count(), 2);
     assert!(restored.memos(exiled[0]).encoded_on().is_some());
     assert!(restored.memos(exiled[0]).haunts().is_some());

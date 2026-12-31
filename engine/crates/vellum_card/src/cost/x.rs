@@ -31,6 +31,53 @@ impl CostPart {
         )
     }
 
+    /// "X is the mana value of that card", of one of these cards in exile: its player chooses the card
+    /// as X is announced, and it stays where it is. The filter says "with mana value X", and the
+    /// ability is [`crate::Ability::x_from_cost`]. Its effect names the card
+    /// [`crate::Objects::Paid`] of [`CostAction::Choose`]. Caller of the Untamed.
+    pub const fn choose_exiled_x(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Choose,
+            Chosen {
+                zone: Zone::Exile,
+                filter,
+                other: false,
+                measure: Measure::Count(1),
+            },
+        )
+    }
+
+    /// The cards in exile that it has its player choose among, without what says that X is their mana
+    /// value, if it is [`CostPart::choose_exiled_x`]: "a card you exiled with cards named Caller of
+    /// the Untamed".
+    pub fn exiled_cards_chosen(&self) -> Option<Filter> {
+        let CostPart::Chosen(CostAction::Choose, chosen) = self else {
+            return None;
+        };
+        let filter = if let Filter::All(parts) = chosen.filter {
+            (parts.iter().copied())
+                .find(|part| part.equal_to_x().is_none())
+                .unwrap_or(Filter::Any)
+        } else {
+            chosen.filter
+        };
+        self.chooses_exiled_x().then_some(filter)
+    }
+
+    /// Whether it is [`CostPart::choose_exiled_x`].
+    pub const fn chooses_exiled_x(&self) -> bool {
+        matches!(
+            self,
+            CostPart::Chosen(
+                CostAction::Choose,
+                Chosen {
+                    zone: Zone::Exile,
+                    ..
+                }
+            )
+        )
+    }
+
     /// Whether it is [`CostPart::reveal_x`].
     pub const fn reveals_x(&self) -> bool {
         matches!(

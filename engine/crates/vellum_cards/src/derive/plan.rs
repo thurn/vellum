@@ -216,7 +216,10 @@ fn names_in(scenario: &Scenario) -> impl Iterator<Item = &'static str> {
             ];
             let permanents = (player.permanents.iter())
                 .flat_map(|p| std::iter::once(p.card).chain(p.exiled_with.iter().copied()));
+            let drafted =
+                (player.draft_notes.iter()).flat_map(|noted| noted.exiled.iter().copied());
             (lists.into_iter().flatten().copied())
+                .chain(drafted)
                 .chain(permanents)
                 .chain(player.commanders.into_iter().flatten())
                 .chain(player.companion)

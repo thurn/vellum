@@ -122,6 +122,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::PutIntoGraveyardThisCombat
         | Filter::PutIntoGraveyardThisTurn { .. }
         | Filter::DiscardedByYouThisTurn
+        | Filter::ExiledWithCardsNamed(_)
         | Filter::GraveArrival(_)
         | Filter::HasWarp
         | Filter::HasForetell
@@ -319,6 +320,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::AttackedYouThisTurn
         | Filter::DealtDamageToYouThisTurn
         | Filter::DiscardedByYouThisTurn
+        | Filter::ExiledWithCardsNamed(_)
         | Filter::GraveArrival(_)
         | Filter::EnteredSinceYourLastTurnEnded
         | Filter::EnteredUnderYouThisTurn

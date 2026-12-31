@@ -87,14 +87,19 @@ pub(super) const fn x_from_cost(face: &Face, ability: &crate::Ability) -> Checke
                 || !spell
                     && matches!(
                         (action, zone),
-                        (CostAction::Discard, Zone::Hand) | (CostAction::Exile, Zone::Graveyard)
+                        (CostAction::Discard, Zone::Hand)
+                            | (CostAction::Exile, Zone::Graveyard)
+                            | (CostAction::Choose, Zone::Exile)
                     )
                 || alternative.is_some()
                     && matches!((action, zone), (CostAction::Exile, Zone::Hand)))
             && filter.equal_to_x().is_some()
         {
             settled += 1;
-            takes_card = matches!(action, CostAction::Discard | CostAction::Exile);
+            takes_card = matches!(
+                action,
+                CostAction::Discard | CostAction::Exile | CostAction::Choose
+            );
         }
         if matches!(
             part,

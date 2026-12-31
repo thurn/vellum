@@ -133,6 +133,10 @@ pub struct Exiled {
     /// ([CR 607.5](https://yawgatog.com/resources/magic-rules/#R6075)).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub by_abilities_of: Vec<String>,
+    /// The card of its owner's that it was exiled for before the game
+    /// ([CR 607.2](https://yawgatog.com/resources/magic-rules/#R6072)), as Arcane Savant does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before_shuffle_for: Option<String>,
     /// The tokens created for it as it was exiled, each of which returns it as it leaves
     /// ([CR 607.5](https://yawgatog.com/resources/magic-rules/#R6075)).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -528,6 +532,10 @@ impl Checkpoint {
                     let by = Memo::ExiledByAbilityOf(game_index_for(t, by)?);
                     s.board().remember(slot, by).map_err(full)?;
                 }
+                if let Some(card) = &x.before_shuffle_for {
+                    let card = Memo::ExiledBeforeShuffle(game_index_for(t, card)?);
+                    s.board().remember(slot, card).map_err(full)?;
+                }
                 for &i in &x.tokens {
                     let token = Memo::linked(LinkKind::ExiledFor, s.object_ref(permanent(i)?));
                     s.board().remember(slot, token).map_err(full)?;
@@ -708,6 +716,8 @@ fn side<L: Layout>(
             by_abilities_of: (s.exiling_cards(slot))
                 .map(|card| nameless::saved_name(t, card).to_owned())
                 .collect(),
+            before_shuffle_for: (s.exiled_before_shuffle(slot))
+                .map(|card| nameless::saved_name(t, card).to_owned()),
             tokens: memos.exiled_for().filter_map(place).collect(),
             encoded: memos.encoded_on().and_then(place),
             haunts: memos.haunts().and_then(place),

@@ -218,6 +218,15 @@ pub(super) fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         )
+        // "A card you exiled with cards named Caller of the Untamed", chosen as X is announced.
+        | CostPart::Chosen(
+            CostAction::Choose,
+            Chosen {
+                zone: Zone::Exile,
+                measure: Measure::Count(1),
+                ..
+            },
+        )
         // "Untap two tapped creatures you control" (see CR 701.26b).
         | CostPart::Chosen(
             CostAction::Untap,

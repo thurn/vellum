@@ -286,6 +286,7 @@ mod exact_life_loss;
 mod exchanged_text;
 mod exert;
 mod exhaust_again;
+mod exile_before_shuffle;
 mod exile_this_costs;
 mod exile_until_leaves;
 mod exiled_from_graveyard;

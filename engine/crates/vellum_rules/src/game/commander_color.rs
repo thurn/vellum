@@ -53,7 +53,7 @@ pub(crate) fn ask_or_deal<L: Layout>(
             choose(s, sink, player, slot, choices);
         }
     }
-    start::deal(s, t, sink)
+    super::before_shuffle::ask_or_deal(s, t, sink)
 }
 
 /// The question of which color the commander in `slot` is ([CR 105.4]): "If a player is asked to

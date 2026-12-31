@@ -352,7 +352,11 @@ fn numbers() {
         (Memo::DiedDamagedBy(link), 158),
         (
             Memo::Attraction(crate::attractions::AttractionPlace::Opened),
-            156,
+            159,
+        ),
+        (
+            Memo::ExiledBeforeShuffle(crate::ids::CardIx::default()),
+            160,
         ),
     ];
     for (memo, number) in memos {

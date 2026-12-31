@@ -8,6 +8,7 @@ pub(super) const ONE_OR_MORE_OF: &str = "one or more of";
 
 impl Ctx {
     /// The paragraph of an ability that works only during a draft, or none for any other.
+    #[allow(clippy::too_many_lines, reason = "one arm for each printed line")]
     pub(super) fn drafting(&self, ability: &Ability) -> Option<String> {
         Some(
             match *ability.drafting_line()? {
@@ -97,6 +98,11 @@ impl Ctx {
                      this booster pack, guess that card's name. Then that player reveals the \
                      drafted card."
                 }
+                Drafting::ExileBeforeShuffle {
+                    cards,
+                    least,
+                    or_more,
+                } => return Some(exile_before_shuffle(cards, least, or_more)),
                 Drafting::RevealAndChooseColors => {
                     "Reveal this card as you draft it. The player to your right chooses a \
                      color, you choose another color, then the player to your left chooses a \
@@ -160,4 +166,22 @@ impl Ctx {
     pub(super) fn removed_from_draft(card: &str) -> String {
         format!("the creature cards you removed from the draft with cards named {card}")
     }
+}
+
+/// "Before you shuffle your deck to start the game, you may reveal this card from your deck and
+/// exile a creature card you drafted that isn't in your deck." ([`Drafting::ExileBeforeShuffle`]).
+fn exile_before_shuffle(cards: vellum_card::Types, least: u8, or_more: bool) -> String {
+    let types = super::words::types(cards).join(" or ");
+    let what = if least == 1 && !or_more {
+        let one = super::words::with_article(&types);
+        format!("{one} card you drafted that isn't")
+    } else {
+        let count = super::words::number(least);
+        let more = if or_more { " or more" } else { "" };
+        format!("{count}{more} {types} cards you drafted that aren't")
+    };
+    format!(
+        "Before you shuffle your deck to start the game, you may reveal this card from your deck \
+         and exile {what} in your deck."
+    )
 }

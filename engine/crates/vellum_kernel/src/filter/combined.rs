@@ -417,6 +417,7 @@ pub(super) fn combined<L: Layout>(
         // X is the slot of the ability's source plus one, which a trigger's matcher passes.
         Filter::CrewedByThisThisTurn => linked_to_source(s, slot, LinkKind::Crewed, x),
         Filter::PutIntoGraveyardThisTurn { from } => s.put_into_graveyard_this_turn(slot, from),
+        Filter::ExiledWithCardsNamed(name) => s.exiled_with_cards_named(t, slot, you, name),
         Filter::DiscardedByYouThisTurn => s.discarded_this_turn_by(slot) == Some(you),
         Filter::GraveArrival(arrival) => s.graveyard_arrival_matches(slot, you, arrival),
         Filter::PutIntoGraveyardThisCombat => s.put_into_graveyard_this_combat(slot),

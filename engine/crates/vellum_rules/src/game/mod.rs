@@ -3,6 +3,7 @@
 //!
 //! Implements: none. Groups the state, card tables and event sink for rules operations.
 
+pub(crate) mod before_shuffle;
 pub(crate) mod cancel_delayed;
 pub(crate) mod commander_color;
 pub(crate) mod companion;

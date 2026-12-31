@@ -101,7 +101,7 @@ impl Malformed {
                 "`TargetSpec::exactly_x` belongs on the own target of a spell, of an activated ability whose cost has {X} or a part paid with X objects or X counters, or of \"When this enters\", not on a mode's or on another triggered ability's, whose X nothing limits to the legal targets"
             }
             Malformed::XFromCost => {
-                "`Ability::x_from_cost` belongs on an activated ability with no mana in its cost, or with one {X} in it beside a discard or an exile from your graveyard, or on a spell with no {X} and no casting option, with one chosen part (the whole additional cost of a spell), which sacrifices one permanent, or of an activated ability may discard one card, that a filter such as `mana_value_is_x()` compares with X, and a cost with such a part needs it"
+                "`Ability::x_from_cost` belongs on an activated ability with no mana in its cost, or with one {X} in it beside a discard, an exile from your graveyard or the choice of a card in exile (`CostPart::choose_exiled_x`), or on a spell with no {X} and no casting option, with one chosen part (the whole additional cost of a spell), which sacrifices one permanent, or of an activated ability may discard one card, that a filter such as `mana_value_is_x()` compares with X, and a cost with such a part needs it"
             }
             Malformed::PaidTarget => {
                 "`TargetSpec::if_paid` and `unless_paid` belong on a spell's own target, one of them at most: put `.only_if(&Condition::Paid(..))` on a triggered ability that asks what was paid"

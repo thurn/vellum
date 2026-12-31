@@ -786,7 +786,7 @@ impl Ability {
     /// card may have one {X} in its mana, which is then that X: "{X}, Discard a card with mana value
     /// X" (Knollspine Invocation). So may one that exiles the card from its controller's graveyard:
     /// "{X}, {T}, Exile an artifact card with mana value X from your graveyard" (Osgir, the
-    /// Reconstructor).
+    /// Reconstructor), or one that chooses a card in exile ([`crate::CostPart::choose_exiled_x`]).
     ///
     /// Of a spell ability, the part is in the face's additional cost, as in "As an additional
     /// cost to cast this spell, sacrifice an artifact or creature with mana value X." (Nahiri's
