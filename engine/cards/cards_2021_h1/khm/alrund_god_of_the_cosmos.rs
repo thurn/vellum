@@ -57,3 +57,77 @@ pub static CARD: CardDef = card_with_shape(
             ]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("test-copy-asspell-backside")
+        .titled("Double Major copies the back face of a modal double-faced spell")
+        .interaction(&["Double Major"])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(P0, &["Island", "Island", "Island", "Forest"])
+        .hand(P0, &["Alrund, God of the Cosmos", "Double Major"])
+        .library(P0, &["Island"; 20])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::activate(P0, "Island", 0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::activate(P0, "Island", 0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::Cast {
+                player: P0,
+                card: "Alrund, God of the Cosmos",
+                face: FaceIx::BACK,
+                costs: Castings::NONE,
+            },
+            Action::answer(P0, DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::cast(P0, "Double Major"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::assert(Assertion::Stack { count: 2 }),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::assert(Assertion::Stack { count: 2 }),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Hakka, Whispering Raven",
+                count: 2,
+            }),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+        ])];
+}

@@ -28,3 +28,41 @@ pub static CARD: CardDef = Printed::VeilbornGhoul
             .effect(&may(you(), &return_to_hand(this()))),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("veilbornghoultest2")
+        .titled("Veilborn Ghoul returns when a Swamp that Urborg makes enters")
+        .interaction(&["Flood Plain", "Urborg, Tomb of Yawgmoth"])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(P0, &["Urborg, Tomb of Yawgmoth"])
+        .hand(P0, &["Flood Plain"])
+        .graveyard(P0, &["Veilborn Ghoul"])
+        .library(P0, &["Island"; 20])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::PlayLand {
+                player: P0,
+                card: "Flood Plain",
+            },
+            Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Flood Plain",
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Hand,
+                card: Some("Veilborn Ghoul"),
+                count: 1,
+            }),
+        ])];
+}

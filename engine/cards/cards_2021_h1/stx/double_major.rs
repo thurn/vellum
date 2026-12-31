@@ -71,5 +71,96 @@ pub mod scenarios {
                 ME.controls(CAELORNA, 2),
                 ME.has(Zone::Hand, Card::Plains, 1),
             ]),
+        Scenario::new("test-copy-asspell")
+            .titled(
+                "Double Major copies a modal double-faced creature spell into a second creature",
+            )
+            .interaction(&["Akoum Warrior"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain",
+                    "Island", "Forest",
+                ],
+            )
+            .hand(P0, &["Akoum Warrior", "Double Major"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, "Mountain", 0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, "Mountain", 0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, "Mountain", 0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, "Mountain", 0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, "Mountain", 0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::activate(P0, "Mountain", 0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, "Akoum Warrior"),
+                Action::answer(P0, DecisionKind::PaymentPlan, Pick::Plan { i: 0 }),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, "Double Major"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Stack { count: 2 }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Stack { count: 2 }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Akoum Warrior",
+                    count: 2,
+                }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+            ]),
     ];
 }

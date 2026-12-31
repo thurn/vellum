@@ -3,7 +3,7 @@
 
 use std::fmt::Write as _;
 
-use vellum_card::{Seat, TurnStep};
+use vellum_card::{Seat, TurnStep, Types};
 use vellum_engine::{CardTable, Decision, DecisionKind, Layout, Step, ZoneKey};
 use vellum_scenario::{Action, Live, Scenario, setup_source, source};
 
@@ -425,20 +425,21 @@ impl<'r, L: Layout> Game<'r, L> {
 
     fn try_card(&mut self, action: &TimedAction, d: &Decision<L>) -> Result<bool, Stop> {
         let wanted = action.card.as_deref().unwrap_or_default();
-        // XMage casts an adventure or one half of a split card by that face's own name.
-        let named =
-            |card: &str, face: Option<vellum_card::FaceIx>| match face.zip(self.cards.get(card)) {
-                Some((face, def)) => {
-                    def.face_name(face) == wanted || (wanted.contains("//") && card == wanted)
-                }
-                None => card == wanted,
-            };
         let offered: Vec<Action> = (self.live.picks(d).into_iter())
             .map(|(_, offered)| offered)
             .filter(|offered| match *offered {
-                Action::PlayLand { card, .. } => action.verb == Verb::PlayLand && named(card, None),
+                Action::PlayLand { card, .. } => {
+                    // A modal double-faced card's land may be its back face.
+                    action.verb == Verb::PlayLand
+                        && (card == wanted
+                            || self.cards.get(card).is_some_and(|def| {
+                                (def.faces.iter()).any(|face| {
+                                    face.name == wanted && face.types.contains(Types::LAND)
+                                })
+                            }))
+                }
                 Action::Cast { card, face, .. } => {
-                    action.verb == Verb::Cast && named(card, Some(face))
+                    action.verb == Verb::Cast && self.names_face(card, Some(face), wanted)
                 }
                 _ => false,
             })
@@ -465,6 +466,42 @@ impl<'r, L: Layout> Game<'r, L> {
         self.answers.aim(d.decider, &action.targets);
         self.act(offered[chosen]).map_err(Stop::Unplayable)?;
         Ok(true)
+    }
+
+    /// Whether `wanted` names this cast of `card`. `XMage` casts an adventure or one half of a
+    /// split card by that face's own name.
+    fn names_face(&self, card: &str, face: Option<vellum_card::FaceIx>, wanted: &str) -> bool {
+        match face.zip(self.cards.get(card)) {
+            Some((face, def)) => {
+                def.face_name(face) == wanted || (wanted.contains("//") && card == wanted)
+            }
+            None => card == wanted,
+        }
+    }
+
+    /// For a card with several faces, its name and whether `priority` offers to cast the face
+    /// `wanted` names. `named` is the card's name, or the face's where the test gave that.
+    /// None for a card of one face, or with no priority to ask.
+    pub(super) fn face_offered(
+        &self,
+        priority: Option<&Decision<L>>,
+        named: &'static str,
+        wanted: &str,
+    ) -> Option<(&'static str, bool)> {
+        let d = priority?;
+        let def = self.cards.get(named).or_else(|| {
+            (self.record.setup.iter())
+                .filter_map(|s| self.cards.get(&s.card))
+                .find(|def| def.faces.iter().any(|face| face.name == named))
+        })?;
+        if def.faces.len() < 2 {
+            return None;
+        }
+        let offered = self.live.picks(d).into_iter().any(|(_, offered)| {
+            matches!(offered, Action::Cast { card, face, .. }
+                if card == def.name && self.names_face(card, Some(face), wanted))
+        });
+        Some((def.name, offered))
     }
 
     /// The first card of `player`'s with an ability whose text starts with `wanted`, and

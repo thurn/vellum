@@ -30,3 +30,50 @@ pub static CARD: CardDef = Printed::CurseOfEchoes
         ),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("testcurseofechoes")
+        .titled("Curse of Echoes lets its controller copy the cursed player's draw spell")
+        .interaction(&["Jace's Ingenuity"])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(P0, &["Island", "Island", "Island", "Island", "Island"])
+        .hand(P0, &["Curse of Echoes"])
+        .library(P0, &["Island"; 20])
+        .battlefield(P1, &["Island", "Island", "Island", "Island", "Island"])
+        .hand(P1, &["Jace's Ingenuity"])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::cast(P0, "Curse of Echoes"),
+            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::cast(P1, "Jace's Ingenuity"),
+            Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Hand,
+                card: None,
+                count: 3,
+            }),
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Hand,
+                card: None,
+                count: 3,
+            }),
+        ])];
+}

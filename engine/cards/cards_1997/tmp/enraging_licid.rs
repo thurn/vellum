@@ -54,23 +54,64 @@ pub mod scenarios {
         .library(P0, &[Card::Island, Card::Island])
         .library(P1, &[Card::Island, Card::Island]);
 
-    pub const SCENARIOS: &[Scenario] = &[SETUP
-        .titled("A creature cast this turn can attack with haste")
-        .actions(&[
-            ME.casts(Card::GrizzlyBears),
-            Resolve,
-            ME.activates(LICID, 0),
-            ME.targets(Card::GrizzlyBears),
-            Resolve,
-            ME.creature(LICID, false),
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.attacks_with(Card::GrizzlyBears),
-            advance_to(1, TurnStep::EndOfCombat),
-            THEM.life(18),
-            ME.pays_to_end(LICID),
-            stack(0),
-            ME.creature(LICID, true),
-            ME.controls(LICID, 1),
-        ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        SETUP
+            .titled("A creature cast this turn can attack with haste")
+            .actions(&[
+                ME.casts(Card::GrizzlyBears),
+                Resolve,
+                ME.activates(LICID, 0),
+                ME.targets(Card::GrizzlyBears),
+                Resolve,
+                ME.creature(LICID, false),
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Card::GrizzlyBears),
+                advance_to(1, TurnStep::EndOfCombat),
+                THEM.life(18),
+                ME.pays_to_end(LICID),
+                stack(0),
+                ME.creature(LICID, true),
+                ME.controls(LICID, 1),
+            ]),
+        Scenario::new("enchantedcreaturediestest")
+            .titled("a Licid on a creature that is destroyed goes to the graveyard")
+            .interaction(&["Doom Blade"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Pillarfield Ox", "Enraging Licid", "Mountain"])
+            .library(P0, &["Island"; 20])
+            .battlefield(P1, &["Swamp", "Swamp"])
+            .hand(P1, &["Doom Blade"])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::activate(P0, "Enraging Licid", 0),
+                Action::choose(P0, DecisionKind::Target, "Pillarfield Ox"),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::pass(P1),
+                Action::cast(P1, "Doom Blade"),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Enraging Licid",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Pillarfield Ox"),
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Enraging Licid"),
+                    count: 1,
+                }),
+            ]),
+    ];
 }

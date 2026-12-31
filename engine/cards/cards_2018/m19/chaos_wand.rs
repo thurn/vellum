@@ -92,5 +92,45 @@ pub mod scenarios {
             THEM.has_cards(Zone::Library, 2),
             THEM.has_cards(Zone::Exile, 0),
         ]),
+        Scenario::new("testchaoswant")
+            .titled("Chaos Wand casts the instant or sorcery it finds in an opponent's library")
+            .interaction(&["Blood Tithe"])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &["Chaos Wand", "Plains", "Plains", "Plains", "Plains"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Swamp", "Swamp", "Swamp", "Blood Tithe", "Island"])
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, "Chaos Wand", 0),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Blood Tithe",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Life {
+                    player: P0,
+                    life: 23,
+                }),
+                Action::assert(Assertion::Life {
+                    player: P1,
+                    life: 17,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Library,
+                    card: Some("Island"),
+                    count: 1,
+                }),
+            ]),
     ];
 }

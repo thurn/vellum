@@ -203,6 +203,12 @@
     "hash": "5dcc0759a86d",
     "unsupported": "unanswered: which way to cast Scaleguard Sentinels"
   },
+  "cards/cost/adventure/AdventureCardsTest.java::testCantCastCuriousPairWithMelek": {
+    "hash": "52adcebed188",
+    "scenario": [
+      "Melek lets its controller cast the adventure sorcery of a creature card on top of their library"
+    ]
+  },
   "cards/cost/adventure/AdventureCardsTest.java::testCantCastTreatsToShareTwice": {
     "hash": "7c48e799085f",
     "unsupported": "unknown card Food Token"
@@ -293,11 +299,15 @@
   },
   "cards/cost/adventure/AdventureCardsTest.java::test_Cascade_FlaxenIntruder": {
     "hash": "b6b8f06a77d0",
-    "unsupported": "unanswered: CastOffer"
+    "unsupported": "unknown card Bear"
   },
   "cards/cost/adventure/AdventureCardsTest.java::test_HostageTaker_CastFromExileAllParts": {
     "hash": "67e6c59910aa",
     "unsupported": "unknown card Food Token"
+  },
+  "cards/cost/adventure/AdventureCardsTest.java::test_PlayableAbiities_All": {
+    "hash": "29c47aa0395a",
+    "passes": true
   },
   "cards/cost/adventure/AdventureCardsTest.java::test_PlayableAbiities_NoneByMana": {
     "hash": "6fd3551a4494",
@@ -307,17 +317,21 @@
     "hash": "46fec280a5ac",
     "passes": true
   },
+  "cards/cost/adventure/AdventureCardsTest.java::test_PlayableAbiities_OnlyAdventure": {
+    "hash": "cba233954359",
+    "passes": true
+  },
   "cards/cost/adventure/AdventureCardsTest.java::test_SramsExpertise_CuriousPair": {
     "hash": "a5190e22e88f",
     "unsupported": "unanswered: CastOffer"
   },
   "cards/cost/adventure/AdventureCardsTest.java::test_SramsExpertise_FlaxenIntruder": {
     "hash": "4616c7781d73",
-    "unsupported": "unanswered: CastOffer"
+    "unsupported": "unknown card Bear"
   },
   "cards/cost/adventure/AdventureCardsTest.java::test_SramsExpertise_LonesomeUnicorn": {
     "hash": "fbd568539f0a",
-    "unsupported": "unanswered: CastOffer"
+    "unsupported": "unknown card Knight Token"
   },
   "cards/cost/adventure/AdventureCardsTest.java::test_ZanarkandAdventure": {
     "hash": "e6e231b520f9",
@@ -337,6 +351,10 @@
   },
   "cards/cost/alternate/BolassCitadelTest.java::testCastEagerCadet": {
     "hash": "4f9a653b8c03",
+    "passes": true
+  },
+  "cards/cost/alternate/BolassCitadelTest.java::testOpponentCantUseMyBolas": {
+    "hash": "7ac114274a99",
     "passes": true
   },
   "cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java::testCastingCreature": {
@@ -415,9 +433,29 @@
     "hash": "4c12a6524e9d",
     "unsupported": "no card with the ability Serra Avenger"
   },
+  "cards/cost/custom/SerraAvengerTest.java::testWithExtraTurns": {
+    "hash": "cd943f1ba93a",
+    "scenario": [
+      "Serra Avenger can be cast on its controller's fourth turn after extra turns"
+    ]
+  },
   "cards/cost/kicker/GatekeeperOfMalakirTest.java::testCard": {
     "hash": "3ee4d1fbb926",
     "unsupported": "unanswered: Target"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsInCommanderTest.java::test_Triggers_MustAddTriggersOneTimeOnly": {
+    "hash": "0ad1c8360ef0",
+    "passes": true
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsInCommanderTest.java::test_Triggers_MustWorkFromCommandZone": {
+    "hash": "a8be62ecd5ae",
+    "passes": true
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Battlefield_MustHaveAbilitiesFromOneSideOnly": {
+    "hash": "e33af1a25e52",
+    "scenario": [
+      "only the face of Reidane that is on the battlefield slows snow lands or raises costs"
+    ]
   },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Cascade_CosimaGodOfTheVoyage": {
     "hash": "65aaeb878ae2",
@@ -425,7 +463,9 @@
   },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Cascade_ValkiGodOfLies": {
     "hash": "9bb349bb8408",
-    "unsupported": "unanswered: CastOffer"
+    "scenario": [
+      "cascade may cast a modal double-faced card by its cheaper front face"
+    ]
   },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Characteristics": {
     "hash": "fb582e393dd1",
@@ -439,9 +479,33 @@
     "hash": "30ee147b251b",
     "unsupported": "no card with the ability Play Akoum Teeth"
   },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_AsCloneFromCard_ValkiGodOfLies": {
+    "hash": "104907d1f892",
+    "scenario": [
+      "Valki becomes a copy of the front face of a modal double-faced card it exiled"
+    ]
+  },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_AsCloneFromCard_ZamWesell": {
     "hash": "d19348667c2d",
     "unsupported": "unknown card Zam Wesell"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_AsCloneFromPermanent": {
+    "hash": "ce194646861e",
+    "scenario": [
+      "Clone copies the face of a modal double-faced creature that is on the battlefield"
+    ]
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_AsSpell": {
+    "hash": "b2e15c5f1c85",
+    "scenario": [
+      "Double Major copies a modal double-faced creature spell into a second creature"
+    ]
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_AsSpell_Backside": {
+    "hash": "0551732af58e",
+    "scenario": [
+      "Double Major copies the back face of a modal double-faced spell"
+    ]
   },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Copy_TokenFromCard_MustIgnoreSecondSide": {
     "hash": "7a1cb0165b9b",
@@ -463,13 +527,41 @@
     "hash": "899939d63807",
     "unsupported": "unsupported: call Assert.assertEquals"
   },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ETB_OnlyActualSideCardCanRaiseTriggers": {
+    "hash": "71b8ba48ac6d",
+    "passes": true
+  },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ETB_OnlySideCardsCanAddAbilitiesToGame": {
     "hash": "c6602a149565",
     "passes": true
   },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ExileAndReturnToBattlefield_AsCreature": {
+    "hash": "424cd8ef0969",
+    "scenario": [
+      "a modal double-faced creature flickered by Venser returns as its front face"
+    ]
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ExileAndReturnToBattlefield_AsLand": {
+    "hash": "8ddedb4eed69",
+    "passes": true
+  },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ExileAsSecondSideAndReturnAsMainSide": {
     "hash": "7ae4c757766e",
-    "unsupported": "unanswered: Target"
+    "scenario": [
+      "a modal double-faced card exiled as its land returns as its front face after Flickerwisp"
+    ]
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_FindMovedPermanentByCard": {
+    "hash": "b6006d817c8d",
+    "scenario": [
+      "a modal double-faced creature put in by Sneak Attack has haste and is sacrificed at end of turn"
+    ]
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Graveyard_MustApplyCardTypes": {
+    "hash": "3430242d51c4",
+    "scenario": [
+      "a modal double-faced creature returned by Refurbish is an artifact under Biotransference"
+    ]
   },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_BackFace": {
     "hash": "8d6b038d2312",
@@ -498,6 +590,12 @@
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_TargetingWithManaValueFilter_BackSide": {
     "hash": "67086cf4ca45",
     "unsupported": "the game never stops at turn 1 BeginningOfCombat"
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_ManaValue_MDFC_TargetingWithManaValueFilter_FrontSide": {
+    "hash": "bc3ca8f04c3a",
+    "scenario": [
+      "Eliminate reads the mana value of Esika's front face on the battlefield"
+    ]
   },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_PlayFromNonHand_GraveyardByFlashback": {
     "hash": "cd6b31169571",
@@ -531,13 +629,37 @@
     "hash": "367dd6be0448",
     "passes": true
   },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Single_GlasspoolMimic_PutToHand": {
+    "hash": "641328c011cf",
+    "scenario": [
+      "Glasspool Mimic put onto the battlefield by Aether Vial enters as a copy"
+    ]
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Single_HostageTaker_CastFromExile": {
+    "hash": "27b959c78999",
+    "scenario": [
+      "Hostage Taker's controller can cast the modal double-faced card it exiled"
+    ]
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Single_MalakirRebirth": {
+    "hash": "8991d559350b",
+    "scenario": [
+      "a creature given Malakir Rebirth returns after Lightning Bolt destroys it"
+    ]
+  },
+  "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Single_Moonmist_MustTransformAllDFC": {
+    "hash": "3c31ec684378",
+    "scenario": [
+      "Moonmist transforms every double-faced Human, including The Prismatic Bridge made a creature"
+    ]
+  },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_SramsExpertise_CosimaGodOfTheVoyage": {
     "hash": "577f85c16ac4",
     "unsupported": "unanswered: CastOffer"
   },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_SramsExpertise_ValkiGodOfLies": {
     "hash": "2aa8695338b7",
-    "unsupported": "unanswered: CastOffer"
+    "unsupported": "unknown card Servo Token"
   },
   "cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java::test_Zones_AfterCast_1": {
     "hash": "0f936c693e45",
@@ -555,17 +677,45 @@
     "hash": "c97bdb080abb",
     "unsupported": "unknown card Flow"
   },
+  "cards/cost/modification/ArcaneMeleeTest.java::testMultiArcaneMelee": {
+    "hash": "0776aa35af15",
+    "passes": true
+  },
   "cards/cost/modification/ArcaneMeleeTest.java::testNonInstantAndSorcery": {
     "hash": "9dd56535ce50",
     "unsupported": "unknown card Merfolk"
+  },
+  "cards/cost/modification/ArcaneMeleeTest.java::testOnBattlefield": {
+    "hash": "221aef91ca2b",
+    "scenario": [
+      "Arcane Melee reduces the cost of an instant or sorcery spell"
+    ]
   },
   "cards/cost/modification/BattlefieldThaumaturgeTest.java::testMutipleTargetReduction": {
     "hash": "6ac782a344fa",
     "unsupported": "unsupported: local variable, loop, helper method"
   },
+  "cards/cost/modification/BattlefieldThaumaturgeTest.java::testSingleTargetReduction": {
+    "hash": "fe2ab8ad2d10",
+    "scenario": [
+      "Battlefield Thaumaturge reduces an instant by one for its single target creature"
+    ]
+  },
+  "cards/cost/modification/BattlefieldThaumaturgeTest.java::testStriveTargetingReduction1": {
+    "hash": "74de3e813e98",
+    "scenario": [
+      "Battlefield Thaumaturge reduces a strive spell for each creature it targets"
+    ]
+  },
   "cards/cost/modification/BattlefieldThaumaturgeTest.java::testStriveTargetingReduction2": {
     "hash": "4fa506c0d1ee",
     "unsupported": "unsupported: local variable, loop, helper method, call Assert.assertTrue"
+  },
+  "cards/cost/modification/BattlefieldThaumaturgeTest.java::testTargetNonCreature": {
+    "hash": "dba56010e270",
+    "scenario": [
+      "Battlefield Thaumaturge gives no reduction for a target that is not a creature"
+    ]
   },
   "cards/cost/modification/BattlefieldThaumaturgeTest.java::testTargetWithAura": {
     "hash": "01dffa83292f",
@@ -607,6 +757,12 @@
     "hash": "8af1f5aaf527",
     "unsupported": "unsupported: branch"
   },
+  "cards/cost/modification/CostModificationTest.java::testCostReductionWithManaSourceRestrictionWorking": {
+    "hash": "2610b8d5d915",
+    "scenario": [
+      "Etherium Sculptor's reduction leaves Myr Superion payable with mana from creatures"
+    ]
+  },
   "cards/cost/modification/CostModificationTest.java::test_PlaneswalkerLoyalty_CostModification_Multiple": {
     "hash": "76eba4b86f87",
     "unsupported": "no card with the ability -8:"
@@ -614,6 +770,24 @@
   "cards/cost/modification/CostModificationTest.java::test_PlaneswalkerLoyalty_CostModification_Single": {
     "hash": "4be405317be1",
     "unsupported": "unsupported: lambda"
+  },
+  "cards/cost/modification/CostModificationTest.java::test_ThatTargetEnchantedPlayer_InfectiousCurse": {
+    "hash": "410a73108358",
+    "scenario": [
+      "Grapeshot costs less to target the player enchanted by Infectious Curse"
+    ]
+  },
+  "cards/cost/modification/CostModificationTest.java::test_ThatTargetSourceEffect_AccursedWitch_CanPlayWithReduction": {
+    "hash": "0fcaff19786f",
+    "scenario": [
+      "Grapeshot that targets Accursed Witch costs less"
+    ]
+  },
+  "cards/cost/modification/CostModificationTest.java::test_ThatTargetSourceEffect_AccursedWitch_CantPlayOnProtection": {
+    "hash": "076092727468",
+    "scenario": [
+      "Grapeshot is not reduced by an Accursed Witch with protection from red"
+    ]
   },
   "cards/cost/modification/CostModificationTest.java::test_ThatTargetSourceEffect_BorealElemental": {
     "hash": "093f4e97c59c",
@@ -675,9 +849,33 @@
     "hash": "7b65f90a527a",
     "unsupported": "unsupported: base class CardTestPlayerBaseWithAIHelps"
   },
+  "cards/cost/modification/DefenseGridTest.java::testCostIncrease": {
+    "hash": "1df84a68ae45",
+    "harness": "Vellum does not ask which way to cast a spell that can be paid only one way, so the answer goes unused"
+  },
+  "cards/cost/modification/FerventChampionTest.java::testFerventChampion": {
+    "hash": "1af5ffb82c97",
+    "scenario": [
+      "Fervent Champion pays three less to equip Sword of Fire and Ice"
+    ]
+  },
+  "cards/cost/modification/FluctuatorTest.java::testFluctuatorReducedBy2": {
+    "hash": "729bafabadb2",
+    "harness": "XMage asks how much to reduce the cycling cost; Vellum reduces it by the most it can without asking"
+  },
   "cards/cost/modification/FluctuatorTest.java::testFluctuatorReducedNotBy3": {
     "hash": "10a46348aa69",
     "passes": true
+  },
+  "cards/cost/modification/FluctuatorTest.java::testTwoFluctuatorsReduceBy4": {
+    "hash": "7fff95b13181",
+    "harness": "XMage asks how much to reduce the cycling cost; Vellum reduces it by the most it can without asking"
+  },
+  "cards/cost/modification/HeartstoneTest.java::testSigilTracer": {
+    "hash": "9cef25dcbd22",
+    "scenario": [
+      "Heartstone lets Sigil Tracer copy Lightning Bolt for one less"
+    ]
   },
   "cards/cost/modification/KaradorGhostChieftainTest.java::castCastMultipleFromGraveyard": {
     "hash": "00ea37d8c44b",
@@ -691,13 +889,40 @@
     "hash": "334886743a60",
     "passes": true
   },
+  "cards/cost/modification/KaradorGhostChieftainTest.java::test_castFromGraveyardWithDifferentApprovers": {
+    "hash": "049dcffb6d25",
+    "harness": "Vellum does not ask which graveyard permission a cast uses, and here takes the one the test names"
+  },
+  "cards/cost/modification/KaradorGhostChieftainTest.java::test_castFromGraveyardWithDifferentApproversOtherCast": {
+    "hash": "24f1d19ae3bd",
+    "failing": "a cast from a graveyard that two permanents permit takes the first one's permission without asking",
+    "bug": true
+  },
   "cards/cost/modification/MizzixOfTheIzmagnusTest.java::testReduceFlashbackCosts": {
     "hash": "d66cf70267fe",
     "unsupported": "unmatched_ability: Flashback"
   },
+  "cards/cost/modification/MizzixOfTheIzmagnusTest.java::testSpellsBuybackCost": {
+    "hash": "592b26f7e249",
+    "scenario": [
+      "Mizzix's reduction applies to a spell cast with buyback"
+    ]
+  },
+  "cards/cost/modification/MizzixOfTheIzmagnusTest.java::testSpellsFixedCost": {
+    "hash": "1c718486bc1c",
+    "scenario": [
+      "each experience counter from Mizzix reduces a later, larger instant"
+    ]
+  },
   "cards/cost/modification/MizzixOfTheIzmagnusTest.java::testSpellsVariableCost": {
     "hash": "bd4e4d23c85c",
     "passes": true
+  },
+  "cards/cost/modification/MonohybridCostReduceTest.java::test_CostReduction_First": {
+    "hash": "51b948ad4db1",
+    "scenario": [
+      "Etherium Sculptor's reduction and Blinkmoth Nexus pay for Reaper King"
+    ]
   },
   "cards/cost/modification/MonohybridManaPayTest.java::test_PayMonohybridMana_ColorPart_AnyUnlockOrder": {
     "hash": "3320236ed4cb",
@@ -735,17 +960,67 @@
     "hash": "198d7611da55",
     "passes": true
   },
+  "cards/cost/omen/OmenCardsTest.java::testDirgurIslandDragonShuffleAndPlay": {
+    "hash": "c7fb606dbd93",
+    "passes": true
+  },
+  "cards/cost/omen/OmenCardsTest.java::testGraveyardCast": {
+    "hash": "37ecb4ff051e",
+    "scenario": [
+      "an Omen cast from the graveyard with Kess is shuffled into its owner's library"
+    ]
+  },
+  "cards/cost/sacrifice/MomentousFallTest.java::testSacrificeCostAndLKI": {
+    "hash": "ffc6b832fa63",
+    "scenario": [
+      "Momentous Fall uses the sacrificed creature's last power and toughness before undying returns it"
+    ]
+  },
+  "cards/cost/sacrifice/MomentousFallTest.java::testSacrificeCostForProGreen": {
+    "hash": "9c12843b0dac",
+    "scenario": [
+      "a creature with protection from green can be sacrificed to Momentous Fall"
+    ]
+  },
   "cards/cost/sacrifice/OptionalSacrificeTests.java::testDevouringGreedWithoutSpirits": {
     "hash": "920b96befc3e",
     "passes": true
+  },
+  "cards/cost/sacrifice/OptionalSacrificeTests.java::testDrakeFamiliarDoNotChooseEnchantment": {
+    "hash": "5bf11976b684",
+    "scenario": [
+      "Drake Familiar is sacrificed when its controller declines to return an enchantment"
+    ]
   },
   "cards/cost/sacrifice/OptionalSacrificeTests.java::testDrakeFamiliarNoEnchantmentControlled": {
     "hash": "3e37e8c8031a",
     "passes": true
   },
+  "cards/cost/sacrifice/OptionalSacrificeTests.java::testDrakeFamiliarOpposingEnchantment": {
+    "hash": "1cb73074c817",
+    "harness": "Vellum does not ask about a single candidate, so the answer goes unused"
+  },
+  "cards/cost/sacrifice/OptionalSacrificeTests.java::testDrakeFamiliarOwnEnchantment": {
+    "hash": "8c3b3ba92906",
+    "harness": "Vellum does not ask about a single candidate, so the answer goes unused"
+  },
+  "cards/cost/sacrifice/OptionalSacrificeTests.java::testGlintHawkChooseArtifact": {
+    "hash": "d8cae1524163",
+    "harness": "Vellum does not ask about a single candidate, so the answer goes unused"
+  },
+  "cards/cost/sacrifice/OptionalSacrificeTests.java::testGlintHawkDoNotChooseArtifactControlled": {
+    "hash": "52cab6968342",
+    "scenario": [
+      "Glint Hawk is sacrificed when its controller declines to return an artifact"
+    ]
+  },
   "cards/cost/sacrifice/OptionalSacrificeTests.java::testGlintHawkNoArtifactControlled": {
     "hash": "2f6908b834db",
     "passes": true
+  },
+  "cards/cost/sacrifice/SacrificeLandTest.java::testMultiple": {
+    "hash": "6480ce5b308e",
+    "harness": "the land's \"sacrifice a land instead\" is not optional, so Vellum does not ask the yes or no that XMage asks"
   },
   "cards/cost/sacrifice/SacrificeLandTest.java::testRollback": {
     "hash": "729c8c05c247",
@@ -815,6 +1090,12 @@
     "hash": "16b4f9885eaa",
     "unsupported": "unanswered: ChooseUpTo"
   },
+  "cards/cost/splitcards/RoomCardTest.java::testCopyOnStack": {
+    "hash": "58bbcfe047fc",
+    "scenario": [
+      "a copy of a Room spell enters with the same door unlocked"
+    ]
+  },
   "cards/cost/splitcards/RoomCardTest.java::testCounterspellThenReanimate": {
     "hash": "bc1cf9633eb4",
     "unsupported": "unsupported: unresolved value"
@@ -858,9 +1139,19 @@
     "hash": "b4e55c7658eb",
     "unsupported": "unmatched_ability: {4}{U}: Unlock the right half."
   },
+  "cards/cost/splitcards/RoomCardTest.java::testSakashimaCopiesRoomCard": {
+    "hash": "0b51c498ec4f",
+    "harness": "Vellum does not ask about a single candidate, so the answer goes unused"
+  },
   "cards/cost/splitcards/RoomCardTest.java::testUnlockingPermanentMakeCopyOfOtherRoom": {
     "hash": "009dfaefaed3",
     "unsupported": "unmatched_ability: {4}{U}: Unlock the right half."
+  },
+  "cards/cost/splitcards/SplitCardCmcTest.java::testSplitCardCmcInHand": {
+    "hash": "0c038d1154b2",
+    "scenario": [
+      "a split card in hand has both halves' mana value for Transgress the Mind"
+    ]
   },
   "cards/cost/splitcards/SplitCardCmcTest.java::testSplitCardCmcOnStack": {
     "hash": "4adcb290c875",
@@ -869,6 +1160,10 @@
   "cards/cost/splitcards/SplitCardsReboundTest.java::test_FireIce": {
     "hash": "3311fb27d87d",
     "unsupported": "unsupported: ignored by XMage"
+  },
+  "cards/cost/splitcards/SplitCardsTest.java::testReturnCardFromSoulfireGrandMaster": {
+    "hash": "0b49b6489288",
+    "harness": "Fire has its one target from the cast, so the second target and amount XMage queues go unused"
   },
   "cards/cost/variable/MikaeusTheLunarchTest.java::testCard": {
     "hash": "240ce681caf2",

@@ -45,3 +45,32 @@ pub static CARD: CardDef = Printed::FerventChampion
         )),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("testferventchampion")
+        .titled("Fervent Champion pays three less to equip Sword of Fire and Ice")
+        .interaction(&["Sword of Fire and Ice"])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(P0, &["Fervent Champion", "Sword of Fire and Ice"])
+        .library(P0, &["Island"; 20])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::activate(P0, "Sword of Fire and Ice", 2),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Pt {
+                player: P0,
+                card: "Fervent Champion",
+                token: false,
+                power: 3,
+                toughness: 3,
+            }),
+        ])];
+}

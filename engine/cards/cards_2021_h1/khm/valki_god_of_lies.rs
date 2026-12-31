@@ -91,3 +91,83 @@ pub static EMBLEM: CardDef = card(
         when: When::AsUsual,
     })])],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("test-copy-asclonefromcard-valkigodoflies")
+            .titled("Valki becomes a copy of the front face of a modal double-faced card it exiled")
+            .interaction(&["Birgi, God of Storytelling"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &["Swamp", "Swamp", "Swamp", "Swamp", "Swamp"])
+            .hand(P0, &["Valki, God of Lies"])
+            .library(P0, &["Island"; 20])
+            .hand(P1, &["Birgi, God of Storytelling"])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::cast(P0, "Valki, God of Lies"),
+                Action::pass(P0),
+                Action::activate(P0, "Valki, God of Lies", 1),
+                Action::answer(P0, DecisionKind::X, Pick::Number { n: 3 }),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Valki, God of Lies",
+                    count: 0,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Birgi, God of Storytelling",
+                    count: 1,
+                }),
+            ]),
+        Scenario::new("test-cascade-valkigodoflies")
+            .titled("cascade may cast a modal double-faced card by its cheaper front face")
+            .interaction(&["Bloodbraid Elf"])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &["Mountain", "Mountain", "Mountain", "Forest"])
+            .hand(P0, &["Bloodbraid Elf"])
+            .library(
+                P0,
+                &["Island", "Island", "Valki, God of Lies", "Swamp", "Swamp"],
+            )
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::cast(P0, "Bloodbraid Elf"),
+                Action::answer(
+                    P0,
+                    DecisionKind::CastOffer,
+                    Pick::Cast {
+                        card: "Valki, God of Lies",
+                        face: FaceIx::FRONT,
+                        costs: Castings::NONE,
+                    },
+                ),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Valki, God of Lies",
+                    count: 1,
+                }),
+            ]),
+    ];
+}

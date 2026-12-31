@@ -496,7 +496,7 @@ impl<'g, 'r, L: Layout> Checked<'g, 'r, L> {
         let wanted = self.check.ability.as_deref().unwrap_or_default();
         if let Some(name) = wanted.strip_prefix("Cast ") {
             let (card, _) = self.name(name)?;
-            return Ok(self.castable(player, card));
+            return Ok(self.castable(player, card, name));
         }
         let d = self.priority.ok_or("playable with no time")?;
         let (card, offered) = (self.game)
@@ -515,8 +515,14 @@ impl<'g, 'r, L: Layout> Checked<'g, 'r, L> {
         Ok(self.assert(of(!self.check.not)))
     }
 
-    /// Whether `card` may be cast from any zone that holds it.
-    fn castable(&mut self, player: Seat, card: &'static str) -> Option<String> {
+    /// Whether `card` may be cast from any zone that holds it. `wanted` is the name the test
+    /// gave, which for a card with several faces is the face it means.
+    fn castable(&mut self, player: Seat, card: &'static str, wanted: &str) -> Option<String> {
+        let faced = self.game.face_offered(self.priority, card, wanted);
+        if faced.is_some_and(|(_, offered)| offered == self.check.not) {
+            return Some(format!("{wanted} cast available: {}", self.check.not));
+        }
+        let card = faced.map_or(card, |(card, _)| card);
         // A permission may offer another player's card, or one in a library.
         let mut zones: Vec<Zone> = [Zone::Hand, Zone::Graveyard, Zone::Exile, Zone::Library]
             .into_iter()
@@ -541,6 +547,16 @@ impl<'g, 'r, L: Layout> Checked<'g, 'r, L> {
             card,
             available,
         };
+        if faced.is_some() {
+            // An assertion asks about the whole card, so only one that agrees with the answer
+            // for the face is recorded.
+            for zone in zones {
+                if self.probe(of(zone, !self.check.not)).is_none() {
+                    return self.assert(of(zone, !self.check.not));
+                }
+            }
+            return None;
+        }
         if self.check.not {
             let mut found = None;
             for zone in zones {

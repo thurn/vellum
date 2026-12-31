@@ -33,3 +33,42 @@ pub static CARD: CardDef = Printed::ReaperKing
             .effect(&destroy(target())),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("test-costreduction-first")
+        .titled("Etherium Sculptor's reduction and Blinkmoth Nexus pay for Reaper King")
+        .interaction(&["Blinkmoth Nexus", "Etherium Sculptor"])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[
+                "Etherium Sculptor",
+                "Blinkmoth Nexus",
+                "Blinkmoth Nexus",
+                "Blinkmoth Nexus",
+                "Blinkmoth Nexus",
+                "Blinkmoth Nexus",
+                "Blinkmoth Nexus",
+                "Blinkmoth Nexus",
+                "Blinkmoth Nexus",
+                "Blinkmoth Nexus",
+            ],
+        )
+        .hand(P0, &["Reaper King"])
+        .library(P0, &["Island"; 20])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::cast(P0, "Reaper King"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            ME.controls("Reaper King", 1),
+        ])];
+}
