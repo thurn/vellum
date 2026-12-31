@@ -466,12 +466,20 @@ fn append_counter_short_opening(
     short.start = short.start.at(TURN, P0, TurnStep::PrecombatMain);
     short.fund(def, lands);
     prepare_non_stack_targets(&mut short, def, place, ability);
+    let fewer = (n > 1).then_some(vellum_scenario::Counters { kind, count: n - 1 });
     let mine = &mut short.start.setup.players[P0.index()];
-    let mut board = mine.permanents.to_vec();
-    for perm in board.iter_mut().filter(|p| p.card == def.name) {
-        perm.counters = (n > 1).then_some(vellum_scenario::Counters { kind, count: n - 1 });
+    // "Pay {E}{E}" is paid from the player's counters, a removal from the permanent's.
+    if (ability.cost().parts().iter())
+        .any(|part| matches!(part, CostPart::PayCounters(..) | CostPart::PayCountersX(_)))
+    {
+        mine.counters = Vec::leak(fewer.into_iter().collect());
+    } else {
+        let mut board = mine.permanents.to_vec();
+        for perm in board.iter_mut().filter(|p| p.card == def.name) {
+            perm.counters = fewer;
+        }
+        mine.permanents = Vec::leak(board);
     }
-    mine.permanents = Vec::leak(board);
     short.stimuli = vec![
         Stimulus::Try(ME.can_activate(face_name, false)),
         Stimulus::Keep,

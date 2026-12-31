@@ -204,6 +204,7 @@ impl Generator<'_> {
                 .into_iter()
                 .chain(recipe::discard_opening(self.def))
                 .chain(recipe::unplayed_openings(self.def))
+                .chain(recipe::situation_openings(self.def))
             {
                 self.play_recipe(&opening);
             }

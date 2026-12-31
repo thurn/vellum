@@ -104,6 +104,40 @@ pub(in crate::derive) fn timed_openings(def: &'static CardDef) -> Vec<Opening> {
         out.cast(def, P0, def.name);
         openings.push(out);
     }
+    // "Only during your end step" (Necrologia) and "only during an opponent's upkeep"
+    // (Festival).
+    for (whose, step, label) in [
+        (Players::You, TurnStep::End, "cast in your end step"),
+        (
+            Players::EachOpponent,
+            TurnStep::Upkeep,
+            "cast in the opponent's upkeep",
+        ),
+    ] {
+        let waits = condition.any(&|c| {
+            matches!(
+                c,
+                Condition::During {
+                    turn: Some(turn),
+                    point: TurnPoint::Step(at),
+                } if *turn == whose && *at == step
+            )
+        });
+        if waits {
+            let mut out = Opening::new(def, Place::Hand, label);
+            let turn = if whose == Players::You {
+                TURN
+            } else {
+                LAST_TURN
+            };
+            out.stimuli.extend([
+                Stimulus::PassUntil(turn, step),
+                Stimulus::PassPriorityTo(P0),
+            ]);
+            out.cast(def, P0, def.name);
+            openings.push(out);
+        }
+    }
     // "Cast this spell only if an opponent cast a creature spell this turn", in response to one.
     if has(|c| {
         matches!(

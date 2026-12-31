@@ -14,7 +14,7 @@ use vellum_card::{
 };
 use vellum_cards::{CARDS, derive, names};
 use vellum_engine::state::StackEntry;
-use vellum_engine::{DecisionKind, Number as _, Observation, Step, TurnStep, Zone};
+use vellum_engine::{DecisionKind, Layout, Number as _, Observation, Small, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Live, P0, P1, Permanent, Scenario, setup_source, source};
 
 /// What an ability reads of its source.
@@ -102,21 +102,19 @@ fn adds_counters_to_source(ability: &Ability) -> bool {
     })
 }
 
-/// Whether the ability on top of the stack counts its own source among the permanents on the
-/// battlefield, as "damage equal to the number of Dwarves you control" does when a Dwarf deals
-/// it. The count is made as the ability resolves ([CR 608.2h]), so it is correctly one less
-/// once the source has left.
+/// Whether the ability on top of the stack counts the permanent in `slot` among those on the
+/// battlefield, as "damage equal to the number of Dwarves you control" counts a Dwarf that
+/// deals it. The count is made as the ability resolves ([CR 608.2h]), so it is correctly one
+/// less once that permanent has left.
 ///
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-fn counts_its_source(live: &Live, ability: &Ability) -> bool {
+fn counts(live: &Live, ability: &Ability, slot: <Small as Layout>::Slot) -> bool {
     let state = live.state();
-    let Some((entry, source)) =
-        (state.stack().last()).and_then(|entry| Some((entry, entry.source()?)))
-    else {
+    let Some(entry) = state.stack().last() else {
         return false;
     };
     let seen = Observation::new(state, entry.controller());
-    let words = seen.words_of(source.slot);
+    let words = seen.words_of(slot);
     let mut counts = false;
     ability.walk(&mut |node| {
         if let Node::Amount(Amount::Count(Objects::All {
@@ -124,7 +122,7 @@ fn counts_its_source(live: &Live, ability: &Ability) -> bool {
             filter,
         })) = node
         {
-            counts |= seen.matches(live.table(), filter, source.slot, &words);
+            counts |= seen.matches(live.table(), filter, slot, &words);
         }
     });
     counts
@@ -376,19 +374,24 @@ struct Facts {
     permanents: Vec<String>,
 }
 
-/// One branch: player 1 returns `bounced` with Boomerang, then the ability on top of the stack
-/// resolves alone, with the first answer to each question. `None` if the branch can't be
+/// One branch: player 1 returns the source, or `bystander` where the source stays, with
+/// Boomerang, then the ability on top of the stack resolves alone, with the first answer to each question. `None` if the branch can't be
 /// played, or if the ability is no longer on top once Boomerang has resolved.
 fn branch(
     start: &Live,
     seats: u8,
     variant: Variant,
-    bounced: &'static str,
+    bystander: &'static str,
     source_leaves: bool,
 ) -> Option<(Facts, Vec<Action>)> {
     let mut live = start.clone();
     let entry = live.state().stack().last()?;
     let (ability, source) = (entry.ability_in(live.table())?, entry.source()?);
+    let bounced = if source_leaves {
+        live.name(source.slot)
+    } else {
+        bystander
+    };
     if let Ok(Step::Decide(d)) = live.position(Action::pass(P0))
         && d.kind == DecisionKind::Priority
         && d.player == P0
@@ -452,7 +455,7 @@ fn branch(
                     .contains(vellum_card::Types::ENCHANTMENT)
         })
         .collect();
-    let skipped = [names::DARKSTEEL_CITADEL, names::LIFELINK];
+    let skipped = [bystander, names::LIFELINK];
     let mut permanents: Vec<String> = state
         .battlefield()
         .iter()
@@ -531,16 +534,30 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
                     && live.position(action).is_ok()
                     && let Some(ability) = about_to_resolve(&live, def)
                     && takes(def, ability, variant)
-                    && !counts_its_source(&live, ability)
+                    && let Some(source) = live.state().stack().last().and_then(StackEntry::source)
+                    && !counts(&live, ability, source.slot)
                     && !(variant == Variant::Lifelink && damages_source(&live, ability))
                     && !done.iter().any(|&d| std::ptr::eq(d, ability))
-                    && let Some(source) = live.state().stack().last().and_then(StackEntry::source)
                 {
                     let seats = scenario.setup.seats;
-                    let own = live.name(source.slot);
-                    let stay = branch(&live, seats, variant, names::DARKSTEEL_CITADEL, false);
-                    let gone = branch(&live, seats, variant, own, true);
-                    if let (Some((stay, stayed)), Some((gone, left))) = (stay, gone) {
+                    // The control returns a permanent the ability does not count: the Citadel,
+                    // or for one that counts artifacts or lands, an Island of the opponent's.
+                    let bystander = [names::DARKSTEEL_CITADEL, names::ISLAND]
+                        .into_iter()
+                        // Boomerang names a card, so none of that name may count.
+                        .find(|&name| {
+                            let mut named = (live.state().battlefield().iter())
+                                .filter(|&&slot| live.name(slot) == name)
+                                .peekable();
+                            named.peek().is_some()
+                                && !named.any(|&slot| counts(&live, ability, slot))
+                        });
+                    let both = bystander.and_then(|bystander| {
+                        let stay = branch(&live, seats, variant, bystander, false)?;
+                        let gone = branch(&live, seats, variant, bystander, true)?;
+                        Some((stay, gone))
+                    });
+                    if let Some(((stay, stayed), (gone, left))) = both {
                         let kind = ability.kind();
                         report.compared.push((variant, kind));
                         if stay != gone {
