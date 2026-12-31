@@ -1,4 +1,5 @@
-"""`just sprint`: the commands of the Proven Sprint (`docs/proven-sprint.md`).
+"""`just sprint`: the commands of the Proven Sprint, which raises the quality of every
+card that landed provisionally, a day's family of mechanics at a time.
 
 `calendar.py` reads `data/proven-sprint.json` and says which day owns each provisional card.
 Each other subcommand is a module beside it with a `register(commands)`.
@@ -59,5 +60,5 @@ def register(sub: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     commands = parser.add_subparsers(dest="sprint_command", required=True)
     days = commands.add_parser("days", help="each day, its mechanics and its cards")
     days.set_defaults(func=run_days)
-    for module in (plan, report, spellings, gallery):
+    for module in (gallery, plan, report, spellings):
         module.register(commands)
