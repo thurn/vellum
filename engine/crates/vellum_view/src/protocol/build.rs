@@ -36,7 +36,7 @@ use marks::finish_objects;
 pub(super) use object_facts::chosen_name;
 use object_facts::{
     characteristics, chosen_names, day_night, has_mana_ability, impending, is_transformed,
-    owner_and_controller, private, really,
+    makes_mana, owner_and_controller, private, really,
 };
 use offered::{outside_the_game, unordered_zones};
 
@@ -608,6 +608,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         condition_progress: super::progress::of(t, obs, slot),
         cost: cost_to_cast(t, obs, slot),
         mana_ability: on_battlefield && has_mana_ability(t, obs, slot),
+        makes_mana: makes_mana(t, obs, slot),
         attached_to: o.attached_to().map(ObjectId::of),
         exiled_by: obs.memos(slot).exiled_until().map(ObjectId::of),
         // A card with cipher is shown under the creature it is encoded on, and a card with haunt

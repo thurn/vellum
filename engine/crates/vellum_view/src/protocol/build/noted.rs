@@ -1,9 +1,26 @@
-//! The notes a card reads from its player's draft, and the results of dice stored on a permanent.
+//! What a card noted: the mana of its last activation, the results of dice stored on a
+//! permanent, or what it reads from its player's draft.
 
-use vellum_card::{Ability, DraftNotes, Drafting, Subtype};
+use vellum_card::{Ability, DraftNotes, Drafting, ManaColor, Subtype};
 use vellum_engine::{GameTable, Layout, Observation, Zone};
 
-/// What the card in `slot` reads of the notes made as its player drafted, one value to a line:
+/// The mana that a permanent noted as its last activation cost was paid, a symbol for each mana
+/// as "{U}{U}", as Ice Cauldron does ("note the type and amount of mana spent to pay this
+/// activation cost"). `None` for a permanent with no such note.
+fn mana<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> Option<String> {
+    let mut noted = String::new();
+    for (color, symbol) in
+        (ManaColor::ALL.into_iter()).zip(super::super::rules_text::mana_symbols(u8::MAX))
+    {
+        for _ in 0..obs.shown().noted_mana_of(slot, color) {
+            noted.push_str(symbol);
+        }
+    }
+    (!noted.is_empty()).then_some(noted)
+}
+
+/// The results of dice stored on the card in `slot` or the mana it noted ([`mana`]), or else what
+/// it reads of the notes made as its player drafted, one value to a line:
 /// the notes for cards with its name of whoever controls it now, so they change with its
 /// controller. None for a card the
 /// viewer doesn't know, one that reads no notes, and a player with no name or type noted. A
@@ -25,6 +42,11 @@ pub(super) fn of<L: Layout>(
         && let Some(stored) = stored(&obs.shown().stored_dice(slot))
     {
         return Some(stored);
+    }
+    if object.zone() == Zone::Battlefield
+        && let Some(noted) = mana(obs, slot)
+    {
+        return Some(noted);
     }
     let name = super::name(t, obs, slot)?;
     let face = obs.shown().definition(slot).face(t);

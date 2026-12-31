@@ -331,6 +331,15 @@ pub struct AttackLimitView {
     pub everyone: bool,
 }
 
+/// The mana that a land makes now ([`ObjectRecord::makes_mana`]).
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MadeMana {
+    /// The symbols of the types it makes, as "{W}{U}".
+    pub symbols: String,
+    /// Its mana ability as it works now, as "{T}: Add {W} or {U}."
+    pub ability: String,
+}
+
 /// What a view says of one object ([`ObjectView`]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -478,6 +487,11 @@ pub struct ObjectRecord {
     /// [CR 605.1a]: https://yawgatog.com/resources/magic-rules/#R6051a
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub mana_ability: bool,
+    /// On the battlefield: the mana that a land makes now, where an effect has it make other
+    /// types of mana than its own abilities would (CR 106.12b). The card's picture is then wrong,
+    /// so the table and the inspector say what comes out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub makes_mana: Option<MadeMana>,
     pub attached_to: Option<ObjectId>,
     /// The permanent that exiled it until it leaves (CR 610.3).
     pub exiled_by: Option<ObjectId>,
@@ -528,6 +542,8 @@ pub struct ObjectRecord {
     /// is no name or type to show. On the battlefield also the results of dice stored on a
     /// permanent, "5, 3, 3, 1, 1"
     /// ([CR 706.8a](https://yawgatog.com/resources/magic-rules/#R7068a)).
+    /// A permanent that noted the mana spent on an activation, as Ice Cauldron does, has its
+    /// symbols here instead, as "{U}{U}".
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noted: Option<String>,
     /// Rules text and type lines that differ from the printed face. A text change can

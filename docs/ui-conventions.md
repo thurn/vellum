@@ -441,15 +441,21 @@ restore the old behavior.
   Urborg, Tomb of Yawgmoth adding Swamp, the affected land wears its effective
   land subtypes on its card note bar across the top of the card, updates its
   printed type bar over the scan, and shows the effective type line and
-  intrinsic mana text in the inspector. Basic lands and unaffected lands stay
-  unchanged, and the cue disappears as soon as the effect ends. Under Blood Moon
-  or Magus of the Moon, nonbasic lands on both sides change their frame border
-  to red while basic lands stay unchanged; hovering an affected nonbasic land
-  shows the type line "Land - Mountain" and the mana ability "{T}: Add {R}." in
-  place of its printed abilities. Under Harbinger of the Seas, nonbasic lands
-  change their frame border to blue while basic lands stay unchanged
-  (GMOLhMTuijg 12:15.0, 1y3mXeCC8tw 19:48.5, Jid9FrYiQSs 6:38.0, Ho50lkx10Zc
-  42:09.0).
+  intrinsic mana text in the inspector. A basic land whose type an effect
+  changes, such as a Mountain under Glaciers, shows it the same way, its frame
+  taking the color of the new type, and a snow land keeps the word Snow in its
+  type line. A land that keeps its type but makes other types of mana, such as
+  an Island under Infernal Darkness, wears the symbols of that mana on the same
+  note bar, the inspector lists its mana ability as it works now below the
+  printed text, and lands that make different mana aren't piled together.
+  Unaffected lands stay unchanged, and the cue disappears as soon as the effect
+  ends. Under Blood Moon or Magus of the Moon, nonbasic lands on both sides
+  change their frame border to red while basic lands stay unchanged; hovering an
+  affected nonbasic land shows the type line "Land - Mountain" and the mana
+  ability "{T}: Add {R}." in place of its printed abilities. Under Harbinger of
+  the Seas, nonbasic lands change their frame border to blue while basic lands
+  stay unchanged (GMOLhMTuijg 12:15.0, 1y3mXeCC8tw 19:48.5, Jid9FrYiQSs 6:38.0,
+  Ho50lkx10Zc 42:09.0).
 - **A library search that may find one card.** A library browser that can find
   one card or none is headed "Choose Up To One". The instruction under it says
   "({source}) Search for {what}." when it can name both the source and the kind

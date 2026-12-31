@@ -110,6 +110,12 @@ pub(super) fn lines(input: &CardInputs<'_>) -> Vec<String> {
     if let Some(rules) = input.changed_text {
         lines.extend(rules.lines().filter(|l| !l.is_empty()).map(str::to_owned));
     }
+    // A land that makes other mana shows its ability as it works now below the printed one.
+    if let Some(made) = &object.makes_mana
+        && input.changed_text != Some(made.ability.as_str())
+    {
+        lines.push(made.ability.clone());
+    }
     // The abilities other objects granted, which no paragraph of the printed text says.
     lines.extend(object.granted.iter().cloned());
     lines.extend(

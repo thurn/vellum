@@ -5,7 +5,7 @@
 
 use vellum_card::{
     Ability, AbilityIx, AbilityKind, Amount, ChosenKind, CostAction, Filter, Kinds, ObjectAbility,
-    Words,
+    Types, Words,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::state::LastKnown;
@@ -125,9 +125,35 @@ fn amount_of<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(crate) fn permanent_could_produce<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> u8 {
-    (s.battlefield().iter().zip(each_could_produce(s, t)))
+    (s.battlefield().iter().zip(each_could_produce(s, t, true)))
         .find(|&(&other, _)| other == slot)
         .map_or(0, |(_, kinds)| kinds)
+}
+
+/// The types of mana that the permanent in `slot` makes now, where effects that replace a land's
+/// mana make them other than its own abilities would (see CR 106.7). `None` for a permanent that
+/// is no land, or whose types of mana are its own, so that a client can mark only the lands whose
+/// pictures are now wrong.
+#[cold]
+#[inline(never)]
+pub fn changed_land_mana<L: Layout>(
+    obs: crate::observation::Observation<'_, L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> Option<u8> {
+    let s = obs.shown();
+    if !s.has_mana_changes() {
+        return None;
+    }
+    let (_, derived) = s
+        .permanents_with_derived()
+        .find(|&(permanent, _)| permanent == slot)?;
+    if !derived.types.contains(Types::LAND) {
+        return None;
+    }
+    let place = s.battlefield().iter().position(|&other| other == slot)?;
+    let now = each_could_produce(s, t, true)[place];
+    (now != 0 && now != each_could_produce(s, t, false)[place]).then_some(now)
 }
 
 /// The types of mana that a permanent that has left could produce as it last was (see CR 608.2h), by
@@ -215,21 +241,28 @@ pub(in crate::mana) fn could_produce<L: Layout>(
     filter: &Filter,
     words: &Words,
 ) -> u8 {
-    (s.battlefield().iter().zip(each_could_produce(s, t)))
+    (s.battlefield().iter().zip(each_could_produce(s, t, true)))
         .filter(|&(&slot, kinds)| kinds != 0 && filter.matches(s, t, slot, controller, words))
         .fold(0u8, |out, (_, kinds)| out | kinds)
 }
 
 /// The types of mana that each permanent could produce, in the order of the battlefield
-/// ([`could_produce`]).
-fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable) -> Vec<u8> {
+/// ([`could_produce`]). Without `replacing`, what their own abilities make with no replacement.
+fn each_could_produce<L: Layout>(s: &State<L>, t: &GameTable, replacing: bool) -> Vec<u8> {
     let battlefield = s.battlefield();
     let mut known = vec![0u8; battlefield.len()];
     // The terms that read what other permanents could produce, of abilities that keep their own
     // types: the permanent's place, what the term reads, the types it keeps and its words.
     let mut dynamic = Vec::new();
     for (i, &slot) in battlefield.iter().enumerate() {
-        let replaced = Replaced::of(s, t, slot);
+        let replaced = if replacing {
+            Replaced::of(s, t, slot)
+        } else {
+            Replaced {
+                changes: None,
+                recolored: None,
+            }
+        };
         let intrinsic = s.intrinsic_mana(t, slot);
         if intrinsic != 0 {
             let (made, own) = replaced.kinds(true, (1, intrinsic));

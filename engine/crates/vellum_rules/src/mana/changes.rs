@@ -36,6 +36,7 @@ pub(in crate::mana) use added::{
 };
 pub(in crate::mana) use becomes::colored_becomes;
 pub(crate) use becomes::{recolored, recolored_kinds};
+pub use could_produce::changed_land_mana;
 pub(super) use could_produce::{colors_could_produce, could_produce};
 pub(crate) use could_produce::{could_have_produced, permanent_could_produce};
 use instead::{Instead, makes_the_same, one_of_types, outcomes};

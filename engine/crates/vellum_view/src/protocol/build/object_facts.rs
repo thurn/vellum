@@ -9,6 +9,7 @@ use vellum_engine::card::{AbilityKind, CastingKind, FaceIx, Keywords, Types};
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::CounterKind;
 use vellum_engine::{GameTable, Layout, Observation, Zone};
+use vellum_protocol::protocol::MadeMana;
 
 /// The owner and controller of the object in `slot`, as the viewer sees them. A card in a
 /// shared library or graveyard has no owner: its record names one fixed side for both.
@@ -195,4 +196,18 @@ pub(super) fn day_night(state: vellum_engine::DayNight) -> Option<super::super::
         vellum_engine::DayNight::Day => Some(super::super::DayNight::Day),
         vellum_engine::DayNight::Night => Some(super::super::DayNight::Night),
     }
+}
+
+/// The mana that the land in `slot` makes now, where an effect has changed it
+/// ([`vellum_engine::changed_land_mana`]).
+pub(super) fn makes_mana<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<MadeMana> {
+    let kinds = vellum_engine::changed_land_mana(obs, t, slot)?;
+    Some(MadeMana {
+        symbols: super::super::rules_text::mana_symbols(kinds).collect(),
+        ability: super::super::rules_text::intrinsic_mana_text(kinds),
+    })
 }

@@ -384,7 +384,8 @@ fn note_left(line: &Line, ellipsis: Option<(f32, f32)>, k: f32) -> f32 {
     -drawn / 2.0
 }
 
-/// The one line a permanent shows near its top: for a land whose type line was replaced by an
+/// The one line a permanent shows near its top: for a land that makes other mana than it would
+/// by itself, the symbols of that mana; for a land whose type line was replaced by an
 /// effect that also rewrote its rules text (CR 305.7, such as Magus of the Moon or Harbinger
 /// of the Seas), its new land subtypes; otherwise the value it chose as it entered, a land's
 /// changed subtypes (such as Urborg, Tomb of Yawgmoth), what it reads of its player's draft notes, or a short tag when a text-changing
@@ -400,8 +401,10 @@ fn said<'a>(
         return object.noted.as_deref();
     }
     let land_subtypes = changed_land_subtypes(object);
-    land_subtypes
-        .filter(|_| object.text.is_some())
+    // A land that makes other mana says what it makes: its picture shows the wrong mana.
+    (object.makes_mana.as_ref())
+        .map(|made| made.symbols.as_str())
+        .or_else(|| land_subtypes.filter(|_| object.text.is_some()))
         .or_else(|| object.chosen.as_deref().filter(|said| !said.is_empty()))
         .or(land_subtypes)
         .or(object.noted.as_deref())

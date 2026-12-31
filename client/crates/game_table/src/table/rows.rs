@@ -415,6 +415,7 @@ fn same_pile_face(a: &ObjectView, b: &ObjectView) -> bool {
         && a.assigns_no_combat_damage == b.assigns_no_combat_damage
         && a.summoning_sick == b.summoning_sick
         && a.types == b.types
+        && a.makes_mana == b.makes_mana
         && a.pt == b.pt
         // One that gained flying is not under or over one that didn't.
         && a.ability_changes == b.ability_changes

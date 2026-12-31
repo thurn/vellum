@@ -7,7 +7,7 @@ use crate::common::fixtures::{
 };
 use vellum_cards::names;
 use vellum_cards::props::Prop;
-use vellum_engine::TurnStep;
+use vellum_engine::{Large, TurnStep};
 use vellum_scenario::prelude::{DecisionKind, ME, Resolve, THEM, advance_to, stack};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_session::protocol::{Facing, ObjectView, PlayerView, Side, StackItem, ZoneName};
@@ -623,6 +623,62 @@ fn a_view_says_which_permanents_have_a_mana_ability() {
             panic!("one {name}");
         };
         assert_eq!(play.object(slot).mana_ability, has, "{name}");
+    }
+}
+
+/// Infernal Darkness has every land make {B}, so both seats are told that of either side's
+/// Island and nothing of a Swamp, which makes what it did.
+#[test]
+fn both_seats_see_the_mana_a_changed_land_makes() {
+    const DARKNESS: Scenario = Scenario::new("Infernal Darkness over both players' lands")
+        .battlefield(P0, &[names::INFERNAL_DARKNESS, names::ISLAND])
+        .battlefield(P1, &[names::ISLAND, names::SWAMP]);
+    let (table, mut state) = vellum_scenario::position(&vellum_cards::CARDS, &DARKNESS).unwrap();
+    vellum_engine::rederive(&mut state, &table).unwrap();
+    for viewer in [P0, P1] {
+        let view = vellum_session::protocol::player_view(
+            &table,
+            vellum_engine::Observation::new(&state, viewer),
+            vellum_session::protocol::Moment::Playing,
+            vellum_session::StopsSetting::SMART,
+            &[],
+        );
+        let islands = named(&view, names::ISLAND);
+        assert_eq!(islands.len(), 2);
+        for island in islands {
+            let made = island.makes_mana.as_ref().expect("a changed Island");
+            assert_eq!(
+                (made.symbols.as_str(), made.ability.as_str()),
+                ("{B}", "{T}: Add {B}.")
+            );
+        }
+        assert_eq!(named(&view, names::SWAMP)[0].makes_mana, None);
+    }
+}
+
+/// Both seats are told the mana that Ice Cauldron noted as its cost was paid.
+#[test]
+fn both_seats_see_the_mana_a_cauldron_noted() {
+    const NOTED: Scenario =
+        Scenario::new("a Cauldron with a note").battlefield(P0, &[names::ICE_CAULDRON]);
+    // The Small layout has no room for the note, and a game that needs it goes on in Large.
+    let (table, mut state) =
+        vellum_scenario::position_in::<Large>(&vellum_cards::CARDS, &NOTED).unwrap();
+    let cauldron = state.object_ref(state.battlefield()[0]);
+    state
+        .note_mana_amounts(cauldron, [0, 2, 0, 0, 0, 0])
+        .expect("room for the note");
+    vellum_engine::rederive(&mut state, &table).unwrap();
+    for viewer in [P0, P1] {
+        let view = vellum_session::protocol::player_view(
+            &table,
+            vellum_engine::Observation::new(&state, viewer),
+            vellum_session::protocol::Moment::Playing,
+            vellum_session::StopsSetting::SMART,
+            &[],
+        );
+        let noted = named(&view, names::ICE_CAULDRON)[0].noted.as_deref();
+        assert_eq!(noted, Some("{U}{U}"));
     }
 }
 
