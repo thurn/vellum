@@ -17,6 +17,7 @@ const DEAD_CREATURES: Amount = Amount::Count(&cards_in(
 ));
 
 static ELEPHANT: CardDef = Token::ElephantToken
+    .without_power_toughness()
     .abilities(&[Ability::static_ability(&LayerSpec {
         affected: Objects::This,
         condition: None,
@@ -36,5 +37,19 @@ pub static CARD: CardDef = Printed::ElephantResurgence
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Dress Down leaves the token no ability and it has no size of its own, so it is 0/0
+        // and dies (CR 704.5f), though the Elephant printing shows a 3/3.
+        Scenario::new("without its ability the token dies")
+            .interaction(&[Card::DressDown])
+            .hand(P0, &[Card::ElephantResurgence])
+            .battlefield(P0, &[Card::DressDown, Card::Forest, Card::Forest])
+            .graveyard(P0, &[Card::GrizzlyBears])
+            .actions(&[
+                ME.casts(Card::ElephantResurgence),
+                Resolve,
+                ME.controls(Token::ElephantToken.name, 0),
+            ]),
+    ];
 }

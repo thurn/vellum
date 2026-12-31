@@ -23,6 +23,12 @@ was not found and fixed in the same session. Newest first.
   `a_source_untapped_and_tapped_again_in_response_starts_nothing` in
   `vellum_rules_tests`.
 
+- The tokens of Elephant Resurgence, Saproling Burst and Consuming Blob kept the
+  numbers of the token printing they start from (3/3, 1/1 and 0/1) under the
+  ability that sets their power and toughness, so a token that lost all
+  abilities lived instead of dying as a 0/0. `Face::without_power_toughness`
+  now drops them. Guard: a scenario in each card file that removes the ability
+  with Dress Down.
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
   that landed close together each took keyword bit 58, and the merge of the two

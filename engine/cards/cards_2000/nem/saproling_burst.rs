@@ -17,6 +17,7 @@ use crate::prelude::*;
 /// The counters on the Saproling Burst that created the token and on no other.
 const FADE: Amount = Amount::Counters(Objects::Creator, CounterKind::Fade);
 static SAPROLING: CardDef = Token::SaprolingToken
+    .without_power_toughness()
     .abilities(&[Ability::static_ability(&LayerSpec {
         affected: Objects::This,
         condition: None,
@@ -41,5 +42,17 @@ pub static CARD: CardDef = Printed::SaprolingBurst
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Dress Down leaves the token no ability and it has no size of its own, so it is 0/0
+        // and dies with six fade counters still on Saproling Burst.
+        Scenario::new("without its ability the token dies")
+            .interaction(&[Card::DressDown])
+            .battlefield(P0, &[Card::DressDown, Card::SaprolingBurst])
+            .actions(&[
+                ME.activates(Card::SaprolingBurst),
+                Resolve,
+                ME.controls(Token::SaprolingToken.name, 0),
+            ]),
+    ];
 }
