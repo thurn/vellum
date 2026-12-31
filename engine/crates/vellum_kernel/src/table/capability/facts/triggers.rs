@@ -56,7 +56,12 @@ pub(super) fn source_and_phase_facts(trigger: &Trigger) -> Capabilities {
     if trigger.until == Some(vellum_card::Duration::WhileAnyCarriedExiled) {
         found |= Capability::DelaysWhileExiled.bit();
     }
-    if matches!(trigger.until, Some(vellum_card::Duration::WhileSource(_))) {
+    if matches!(
+        trigger.until,
+        Some(
+            vellum_card::Duration::WhileSource(_) | vellum_card::Duration::WhileFirstCarriedRemains
+        )
+    ) {
         found |= Capability::DelaysWhileExiled.bit() | Capability::BoundDurations.bit();
     }
     found

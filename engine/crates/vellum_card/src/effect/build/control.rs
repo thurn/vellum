@@ -241,6 +241,12 @@ pub const fn phase_out_until_this_leaves_tapped(objects: Objects) -> Effect {
     }
 }
 
+/// [`KeywordEffect::PhaseOutUntilVisitRoll`]: "[permanents] phase out until you roll a [most] or
+/// less while rolling to visit your Attractions". Ferris Wheel.
+pub const fn phase_out_until_visit_roll(objects: Objects, most: u8) -> KeywordEffect {
+    KeywordEffect::PhaseOutUntilVisitRoll { objects, most }
+}
+
 /// [`Effect::Regenerate`]: "regenerate [permanents]" ([CR 701.19a]): "If the effect of a resolving
 /// spell or ability regenerates a permanent, it creates a replacement effect that protects the
 /// permanent the next time it would be destroyed this turn."

@@ -32,6 +32,9 @@ impl<L: Layout> Scene<'_, L> {
             // A source that has left is read as it was (see CR 603.10a).
             PastFact::TappedToPayForThis => (self.subject.of.source)
                 .is_some_and(|of| self.s.linked(LinkKind::TappedToPay, of).contains(slot)),
+            // A source that has left is read as it was, and is not what returned (see CR 400.7).
+            PastFact::PhasedOutWithThis => (self.subject.of.source)
+                .is_some_and(|of| self.s.linked(LinkKind::PhasedOutWith, of).contains(slot)),
             PastFact::WasBlockedThisTurn
             | PastFact::AttackedDuringYourLastTurn
             | PastFact::AttackedDuringControllersLastTurn

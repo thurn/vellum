@@ -71,6 +71,11 @@ impl Scope<'_> {
 
     /// Checks a filter whose reader doesn't pass the ability's source, as most don't.
     pub(in crate::check) const fn filter(self, filter: &Filter) -> Checked {
+        if filter.reads_phased_out_with() {
+            return Err(Malformed::NotYet(
+                "what this phased out outside a target or the objects an ability names",
+            ));
+        }
         if filter.reads_mounted_by() {
             return Err(Malformed::NotYet(
                 "what crewed or saddled this outside a target or the objects an ability names",
@@ -94,6 +99,11 @@ impl Scope<'_> {
     /// permanents currently on the battlefield (so base power and toughness are available),
     /// without passing the ability's source.
     pub(in crate::check) const fn battlefield_filter(self, filter: &Filter) -> Checked {
+        if filter.reads_phased_out_with() {
+            return Err(Malformed::NotYet(
+                "what this phased out outside a target or the objects an ability names",
+            ));
+        }
         if filter.reads_mounted_by() {
             return Err(Malformed::NotYet(
                 "what crewed or saddled this outside a target or the objects an ability names",

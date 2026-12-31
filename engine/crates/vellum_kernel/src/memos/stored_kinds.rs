@@ -26,9 +26,10 @@ impl<L: Layout> Memo<L> {
             | Memo::CraftMaterial
             | Memo::ExiledByAbilityOf(_)
             | Memo::ExiledBeforeShuffle(_) => Kinds::EXILED_WITH,
-            Memo::ExiledUntil(_) | Memo::PhasedOutUntil(_) | Memo::PhasesInTapped => {
-                Kinds::EXILED_UNTIL
-            }
+            Memo::ExiledUntil(_)
+            | Memo::PhasedOutUntil(_)
+            | Memo::PhasedOutUntilRoll(..)
+            | Memo::PhasesInTapped => Kinds::EXILED_UNTIL,
             Memo::Chosen(_)
             | Memo::ModeChosen { .. }
             | Memo::SecretChoice { .. }
@@ -130,6 +131,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DamagedBy(_)
             | Memo::DiedDamagedBy(_)
             | Memo::DamagedThisGameBy(_)
+            | Memo::PhasedOutWith(_)
             | Memo::SoleTarget(_)
             | Memo::ResolvingTarget(_)
             | Memo::EmblemOf(_)

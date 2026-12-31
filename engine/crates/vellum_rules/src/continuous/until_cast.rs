@@ -4,6 +4,9 @@
 //! "Until a player casts a creature spell" ([`Duration::UntilPlayerCasts`]): any player's spell of the
 //! type named ends the effect as it becomes cast ([`ended_by_cast`]).
 //!
+//! "Until end of turn, or until any player rolls a 1" ([`Duration::EndOfTurnOrRolled`]): any player's
+//! die with that result ends the effect as it is rolled ([`ended_by_roll`]).
+//!
 //! Implements: none. Finds what a duration follows (see CR 611.2a).
 
 use vellum_card::Objects;
@@ -73,6 +76,22 @@ fn end_awaited<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -
     };
     let types = s.types(t, spell.slot);
     if s.end_until_player_casts(t, types) {
+        layers::refresh(s, t, sink)?;
+    }
+    Ok(())
+}
+
+/// Ends what lasts "until any player rolls a 1", or another number, as a die is rolled with that
+/// `result`. Drop Tower's ruling: "No player may take any actions between the result of die roll
+/// coming up 1 and the flying effect ending." One test in a game with no such effect.
+#[inline]
+pub(crate) fn ended_by_roll<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    result: i64,
+) -> Result<(), Full> {
+    if t.can(Capability::UntilDieRolled) && s.end_until_rolled(t, result) {
         layers::refresh(s, t, sink)?;
     }
     Ok(())

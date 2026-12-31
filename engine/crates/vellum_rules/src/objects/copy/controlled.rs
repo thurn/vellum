@@ -138,6 +138,8 @@ impl<L: Layout> Copies<L> {
         {
             copy.forget_spent_on_x();
         }
+        // What happened before the copy was made did not happen since it was put on the stack.
+        copy.modes = copy.modes.without_until_happened();
         copy.batch = L::Batch::ONE;
         if L::Batch::SUPPORTED && count > 1 {
             copy.batch = L::Batch::of(count, original.batch.per_member())

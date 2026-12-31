@@ -1,12 +1,15 @@
 //! What waits for a permanent to leave the battlefield: the cards exiled until it does
-//! ([`Memo::ExiledUntil`]) and the permanents phased out until it does.
+//! ([`Memo::ExiledUntil`]) and the permanents phased out until it does, or until a player rolls a
+//! number while visiting Attractions ([`Memo::PhasedOutUntilRoll`]).
 //!
 //! Implements: none. Reads and ends the memos that name the permanent.
 
-use super::{Kinds, Link, Memo};
+use super::{Kinds, Link, LinkKind, Memo};
 use crate::bitboard::Bitboard;
+use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::object::ObjectRef;
 use crate::reference::{CardIn, Exile};
 use crate::state::State;
 
@@ -41,17 +44,70 @@ impl<L: Layout> State<L> {
             .collect()
     }
 
-    /// The permanents phased out until another leaves the battlefield ([`Memo::PhasedOutUntil`]),
-    /// which no untap step phases in. With nothing in the game that waits so, one AND.
+    /// The permanents phased out until another leaves the battlefield ([`Memo::PhasedOutUntil`]) or
+    /// until a roll ([`Memo::PhasedOutUntilRoll`]), which no untap step phases in. With nothing in the game that waits so, one AND.
     #[inline]
     pub fn phased_out_until_any(&self) -> Bitboard<L::Slot> {
         if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
             return Bitboard::EMPTY;
         }
         (self.memos.of(Kinds::EXILED_UNTIL).iter())
-            .filter(|e| matches!(e.memo, Memo::PhasedOutUntil(_)))
+            .filter(|e| {
+                matches!(
+                    e.memo,
+                    Memo::PhasedOutUntil(_) | Memo::PhasedOutUntilRoll(..)
+                )
+            })
             .map(|e| e.slot)
             .collect()
+    }
+
+    /// The permanents phased out until `player` rolls some number or less while rolling to visit their
+    /// Attractions ([`Memo::PhasedOutUntilRoll`]), of those whose number is `result` or greater. With
+    /// nothing in the game that waits so, one AND.
+    pub fn phased_out_until_roll(&self, player: Seat, result: i64) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::EXILED_UNTIL == 0 {
+            return Bitboard::EMPTY;
+        }
+        (self.memos.of(Kinds::EXILED_UNTIL).iter())
+            .filter(|e| {
+                matches!(e.memo, Memo::PhasedOutUntilRoll(roller, most)
+                    if roller == player && result <= i64::from(most))
+            })
+            .map(|e| e.slot)
+            .collect()
+    }
+
+    /// Has the permanent in `slot` remember that an ability of `source` phased it out
+    /// ([`Memo::PhasedOutWith`]). Remembering it again does nothing more.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_phased_out_with(
+        &mut self,
+        slot: L::Slot,
+        source: ObjectRef<L>,
+    ) -> Result<(), Full> {
+        let kind = LinkKind::PhasedOutWith;
+        if self.linked(kind, source).contains(slot) {
+            return Ok(());
+        }
+        self.remember(slot, Memo::linked(kind, source))
+    }
+
+    /// Whether an ability of the object that `x` stands for ([`crate::filter::object_as_x`]) phased out
+    /// the permanent in `slot`.
+    pub(crate) fn was_phased_out_with(&self, slot: L::Slot, x: u32) -> bool {
+        Link::of_x(x).is_some_and(|source| {
+            (self.memos).has(
+                LinkKind::PhasedOutWith.kinds(),
+                slot,
+                Memo::PhasedOutWith(source),
+            )
+        })
     }
 
     /// Every card exiled until some permanent leaves the battlefield ([`State::exiled_until`]).
@@ -117,13 +173,15 @@ impl<L: Layout> State<L> {
             .collect()
     }
 
-    /// Ends the [`Memo::PhasedOutUntil`] and [`Memo::PhasesInTapped`] of the permanents in `slots` as they phase in, or as what
+    /// Ends the [`Memo::PhasedOutUntil`], [`Memo::PhasedOutUntilRoll`] and [`Memo::PhasesInTapped`] of the permanents in `slots` as they phase in, or as what
     /// they waited for leaves while they can't.
     pub fn forget_phased_out_until(&mut self, slots: Bitboard<L::Slot>) {
         if self.memos.kinds.0 & Kinds::EXILED_UNTIL != 0 {
             let done = self.memos.end(|e| {
-                !(matches!(e.memo, Memo::PhasedOutUntil(_) | Memo::PhasesInTapped)
-                    && slots.contains(e.slot))
+                !(matches!(
+                    e.memo,
+                    Memo::PhasedOutUntil(_) | Memo::PhasedOutUntilRoll(..) | Memo::PhasesInTapped
+                ) && slots.contains(e.slot))
             });
             self.settle_ended(done);
         }

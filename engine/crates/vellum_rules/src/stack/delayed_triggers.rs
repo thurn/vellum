@@ -308,6 +308,9 @@ fn in_order<L: Layout>(
     }
     let scene = run.scene();
     let objects = scene.objects(all);
+    if all == Objects::ExiledThisWay {
+        return beside_exiled(run, of, amount, (first, objects));
+    }
     let Some(first) = (scene.exiled_as(first)).filter(|&first| objects.contains(first)) else {
         return Ok(run.outcome());
     };
@@ -342,6 +345,29 @@ fn about_a_block<L: Layout>(
         s.delay_trigger_about_pair(of, amount, [first, other], turn)?;
     }
     Ok(outcome)
+}
+
+/// [`in_order`] for "for as long as that Attraction is on the battlefield, whenever you visit it, copy
+/// the exiled card": the ability carries the permanent that `about` names, and then `exiled`, what this
+/// effect exiled. With no such permanent there is nothing it could trigger on, and with nothing
+/// exiled nothing it could do (see CR 603.7), so none is created.
+#[cold]
+#[inline(never)]
+fn beside_exiled<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    of: AbilityRef<L, TriggeredAbility>,
+    amount: L::Count,
+    (about, exiled): (Objects, Bitboard<L::Slot>),
+) -> Result<Outcome<L>, Full> {
+    let about =
+        (run.scene().objects(about)).filter(|slot| run.state().permanent_at(slot).is_some());
+    let Some(about) = about.sole().filter(|_| !exiled.is_empty()) else {
+        return Ok(run.outcome());
+    };
+    let game = run.game();
+    let turn = only_turn(game.state, trigger::ability(game.table, &of).trigger());
+    (game.state).delay_trigger_in_order(of, amount, (about, exiled), turn)?;
+    Ok(run.outcome())
 }
 
 /// `objects`, what the delayed ability `ability` is to carry. Of one that lasts "for as long as any
@@ -496,6 +522,7 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
         if matches!(
             until,
             vellum_card::Duration::WhileAnyCarriedExiled
+                | vellum_card::Duration::WhileFirstCarriedRemains
                 | vellum_card::Duration::WhilePlayerHas(_)
                 | vellum_card::Duration::WhileSource(_)
         ) {
@@ -553,6 +580,8 @@ pub(crate) fn expire<L: Layout>(s: &mut State<L>, t: &GameTable, ended: Duration
             | vellum_card::Duration::WhileAffectedMatches(_)
             | vellum_card::Duration::UntilTurnedFaceDown
             | vellum_card::Duration::WhileAnyCarriedExiled
+            | vellum_card::Duration::WhileFirstCarriedRemains
+            | vellum_card::Duration::EndOfTurnOrRolled(_)
             | vellum_card::Duration::WhilePlayerHas(_)
             | vellum_card::Duration::WhileSameController
             | vellum_card::Duration::WhileAttachedToIt(_)

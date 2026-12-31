@@ -7,11 +7,13 @@
 //! [CR 702.26]: https://yawgatog.com/resources/magic-rules/#R70226
 //!
 //! "Until this leaves the battlefield" is the pair of effects that [`super::one_shot`] implements
-//! for exile, with phasing in place of the zone change ([`until_this_leaves_instruction`]).
+//! for exile, with phasing in place of the zone change ([`until_this_leaves_instruction`]). "Until you
+//! roll a 3 or less while rolling to visit your Attractions" waits for a roll instead
+//! ([`until_visit_roll_instruction`]).
 //!
-//! Implements: CR 502.1, CR 702.26
+//! Implements: CR 502.1, CR 610.4, CR 702.26
 
-use vellum_card::{Filter, Keywords, Objects, RuleChange};
+use vellum_card::{Effect, Filter, KeywordEffect, Keywords, Objects, RuleChange};
 
 use crate::bitboard::Bitboard;
 use crate::continuous::{self, layers, rule_change};
@@ -134,8 +136,80 @@ pub(crate) fn until_this_leaves_instruction<L: Layout>(
     Ok(outcome)
 }
 
-/// Phases in the permanents of `waiting`, which were phased out until a permanent that has just
-/// left the battlefield did. The active player's creatures among them may attack this turn (see
+/// [`KeywordEffect::PhaseOutUntilVisitRoll`](vellum_card::KeywordEffect::PhaseOutUntilVisitRoll):
+/// "[Permanents] phase out until you roll a 3 or less while rolling to visit your Attractions"
+/// ([CR 610.4a]): "A permanent phased out this way doesn’t phase in as a result of the turn-based action
+/// during a player’s untap step". Each remembers whose roll it waits for ([`Memo::PhasedOutUntilRoll`]),
+/// which outlasts the source, and that the source phased it out ([`Memo::PhasedOutWith`]).
+///
+/// If that player has made such a roll since the ability triggered, nothing happens ([CR 610.4c]): "If a resolving triggered ability creates the initial one-shot effect that causes the
+/// permanent to phase out, and the specified event has already occurred before that one-shot effect
+/// would occur but after that ability triggered, the permanent doesn’t phase out."
+///
+/// [CR 610.4a]: https://yawgatog.com/resources/magic-rules/#R6104a
+/// [CR 610.4c]: https://yawgatog.com/resources/magic-rules/#R6104c
+#[cold]
+#[inline(never)]
+pub(crate) fn until_visit_roll_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    most: u8,
+) -> Result<Outcome<L>, Full> {
+    let entry = &run.resolution().entry;
+    if entry.modes.until_happened() {
+        return Ok(Outcome::NOTHING);
+    }
+    let (source, roller) = (entry.source(), entry.controller());
+    let outcome = instruction(run, objects)?;
+    let game = run.game();
+    for slot in outcome.objects.sorted(|slot| slot) {
+        (game.state).remember(slot, Memo::PhasedOutUntilRoll(roller, most))?;
+        if let Some(source) = source
+            && game.table.can(Capability::ReadsPhasedOutWith)
+        {
+            game.state.note_phased_out_with(slot, source)?;
+        }
+    }
+    Ok(outcome)
+}
+
+/// Phases in what waited for `player` to roll a number while rolling to visit their Attractions that
+/// `result`, which they have just rolled, reaches ([CR 610.4]): "A second one-shot effect is created immediately after
+/// the specified event." An ability on the stack that would phase something out until such a roll
+/// notes that it has happened.
+///
+/// [CR 610.4]: https://yawgatog.com/resources/magic-rules/#R6104
+#[cold]
+#[inline(never)]
+pub(crate) fn ended_by_visit_roll<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    (player, result): (Seat, i64),
+) -> Result<(), Full> {
+    s.note_until_happened(&|entry| {
+        entry.controller() == player
+            && (entry.ability_in(t)).is_some_and(|ability| {
+                ability.data_effects().any(|effect| {
+                    effect.any(&|instruction| {
+                        matches!(
+                            instruction,
+                            Effect::Keyword(KeywordEffect::PhaseOutUntilVisitRoll { most, .. })
+                                if result <= i64::from(*most)
+                        )
+                    })
+                })
+            })
+    });
+    let waiting = s.phased_out_until_roll(player, result);
+    if waiting.is_empty() {
+        return Ok(());
+    }
+    phase_in_released(s, t, sink, waiting)
+}
+
+/// Phases in the permanents of `waiting`, which were phased out until something that has just
+/// happened: a permanent left the battlefield, or a player rolled a number. The active player's creatures among them may attack this turn (see
 /// CR 702.26d).
 pub(crate) fn phase_in_released<L: Layout>(
     s: &mut State<L>,
@@ -143,7 +217,7 @@ pub(crate) fn phase_in_released<L: Layout>(
     sink: &mut Sink<L>,
     waiting: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    // One that can't phase in now waits for no permanent any more, so an untap step phases it in
+    // One that can't phase in now waits for nothing any more, so an untap step phases it in
     // once it can.
     let held = held_out(s, t, sink)? & waiting;
     s.forget_phased_out_until(held);

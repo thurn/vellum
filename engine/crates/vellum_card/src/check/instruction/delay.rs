@@ -154,6 +154,9 @@ const fn lasts_with(
             && trigger_checks::carries_until(trigger))
         || (matches!(object, Some(Objects::Those))
             && trigger_checks::while_exiled(trigger))
+        // It carries the permanent it is about apart from what its effect finds.
+        || (matches!(object, Some(Objects::And(Objects::Those, Objects::ExiledThisWay)))
+            && trigger_checks::while_first_carried_remains(trigger))
         // A number alone, of an ability about whatever does the event.
         || (object.is_none()
             && player.is_none()

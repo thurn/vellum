@@ -14942,3 +14942,9 @@ was not found and fixed in the same session. Newest first.
   what was noted. Guard:
   `each_card_of_a_merged_permanent_returns_with_the_counters_noted` in
   `vellum_rules_tests`.
+- **A copied ability believed what happened before the copy was made.** With a
+  Ferris Wheel ability on the stack, its controller rolled a 2 to visit, so that
+  ability did nothing (see CR 610.4c). A copy of it made afterwards did nothing
+  either, because it kept the original's note that the roll had happened. A copy
+  now starts without the note. Guard: the scenario "a copy of a Ferris Wheel
+  ability made after the roll still starts a ride" in the rules library.

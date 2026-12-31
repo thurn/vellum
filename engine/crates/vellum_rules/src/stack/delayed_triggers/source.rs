@@ -67,7 +67,25 @@ pub(super) fn is_over<L: Layout>(
         || (bound.you_control && s.controller(slot) != of.controller.seat())
 }
 
-/// Ends each ability whose duration was bound to its source and [is over](is_over), before any
+/// Whether `d` lasts "for as long as that Attraction is on the battlefield"
+/// ([`vellum_card::Duration::WhileFirstCarriedRemains`]) and that is over: the permanent it is about
+/// has left the battlefield or phased out (see CR 702.26f), or nothing is left of what it carries
+/// beside that permanent, such as a card that left exile, so its effect could do nothing.
+fn first_carried_is_gone<L: Layout>(s: &State<L>, t: &GameTable, d: &DelayedTrigger<L>) -> bool {
+    if d.of.ability.is_earthbend()
+        || (trigger::ability(t, &d.of).trigger()).is_none_or(|trigger| {
+            trigger.until != Some(vellum_card::Duration::WhileFirstCarriedRemains)
+        })
+    {
+        return false;
+    }
+    let first = s.first_carried(d.info);
+    !first.any(|slot| s.permanent_at(slot).is_some())
+        || (s.carried_group(d.info) & !first).is_empty()
+}
+
+/// Ends each ability whose duration was bound to its source, or to a permanent it carries, and
+/// [is over](is_over), before any
 /// player would receive priority and before the event of a step is matched. One that ended never
 /// triggers again, even if its source becomes tapped again (see CR 603.7b).
 #[inline]
@@ -81,7 +99,7 @@ pub(crate) fn end_unbound<L: Layout>(s: &mut State<L>, t: &GameTable) {
 #[inline(never)]
 fn end_over<L: Layout>(s: &mut State<L>, t: &GameTable) {
     let over: Vec<_> = (s.delayed().iter())
-        .filter(|d| is_over(s, t, &d.of))
+        .filter(|d| is_over(s, t, &d.of) || first_carried_is_gone(s, t, d))
         .copied()
         .collect();
     if !over.is_empty() {

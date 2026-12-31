@@ -323,6 +323,10 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::ExileAndGrantCombatCast { .. })
     );
+    let ride = matches!(
+        instruction,
+        Effect::Keyword(vellum_card::KeywordEffect::PhaseOutUntilVisitRoll { .. })
+    );
     let haunt = matches!(
         instruction,
         Effect::Keyword(vellum_card::KeywordEffect::Haunt)
@@ -409,6 +413,7 @@ fn named_capabilities(instruction: &Effect) -> Capabilities {
         | Capabilities::when(links_tokens, Capability::LinksTokens)
         | Capabilities::when(cipher, Capability::HasCipher)
         | Capabilities::when(exiled_linked_grant, Capability::ExilesLinkedGrant)
+        | Capabilities::when(ride, Capability::PhasesOutUntilRoll)
         | Capabilities::when(haunt, Capability::Haunts)
         | Capabilities::when(paradigm, Capability::Paradigm)
         | Capabilities::when(per_counter, Capability::NotesCountersPut)

@@ -39,7 +39,7 @@ mod that_combat;
 pub(crate) mod turns;
 pub(crate) mod unlock_cost;
 mod until_cast;
-pub(crate) use until_cast::ended_by_cast;
+pub(crate) use until_cast::{ended_by_cast, ended_by_roll};
 
 pub(crate) use become_copy::{become_copy_instruction, change_mana_instruction};
 pub(crate) use by_choice::{by_choice_instruction, modify_at_random};
@@ -636,7 +636,7 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // (`rule_instruction::during_next_turns`).
         // So does "until that player's next turn" (`rule_instruction::started`).
         // "For as long as they're the monarch" does too (`bound::of_modification`).
-        // Only a delayed ability lasts while what it carries is exiled.
+        // Only a delayed ability lasts while what it carries is exiled or stays on the battlefield.
         // "Until its controller's next untap step" too (`bound::of_modification`).
         vellum_card::Duration::EndOfTheirNextTurn
         | vellum_card::Duration::UntilTheirNextEndStep
@@ -648,6 +648,7 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // So does "that combat", whose phase is found as the rule change starts (`that_combat`).
         | vellum_card::Duration::ThatCombat
         | vellum_card::Duration::WhileAnyCarriedExiled
+        | vellum_card::Duration::WhileFirstCarriedRemains
         // Who "they" are is read from the source as a rule change starts (`rule_instruction`).
         | vellum_card::Duration::WhileSameController
         | vellum_card::Duration::WhilePlayerHas(_) => crate::interpret::no_primitive(&duration),
@@ -679,6 +680,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // "Until a player casts a creature spell" (see CR 611.2a): the cast ends it
         // ([`ended_by_cast`]).
         vellum_card::Duration::UntilPlayerCasts(_) => Duration::UntilPlayerCasts,
+        // "Until any player rolls a 1" (see CR 611.2a): the roll ends it ([`ended_by_roll`]).
+        vellum_card::Duration::EndOfTurnOrRolled(_) => Duration::EndOfTurnOrRolled,
         // "For as long as that card remains on top of your library" (see CR 611.2b): whatever moves
         // the card or covers it ends it, or the next look at the top card (`engine::library_top`).
         vellum_card::Duration::WhileTopOfLibrary => Duration::WhileTopOfLibrary,

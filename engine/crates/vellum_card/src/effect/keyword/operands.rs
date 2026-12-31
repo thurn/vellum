@@ -85,6 +85,7 @@ impl KeywordEffect {
             | KeywordEffect::ModifyAtRandom(ByChoice { objects, .. })
             | KeywordEffect::Convert(objects)
             | KeywordEffect::PhaseIn(objects)
+            | KeywordEffect::PhaseOutUntilVisitRoll { objects, .. }
             | KeywordEffect::CombatOnly(objects)
             | KeywordEffect::ReturnConverted(objects)
             | KeywordEffect::RepeatDamageWatch(objects, _)

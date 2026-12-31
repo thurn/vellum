@@ -374,9 +374,9 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     if filter.reads_banded_with() {
         return Err(super::scope::BANDED_ELSEWHERE);
     }
-    if filter.reads_mounted_by() {
+    if filter.reads_mounted_by() || filter.reads_phased_out_with() {
         return Err(Malformed::NotYet(
-            "what crewed or saddled this in a trigger's subject",
+            "what crewed or saddled this, or what this phased out, in a trigger's subject",
         ));
     }
     // Only the matcher of a permanent about to die passes the source that dealt the damage, or

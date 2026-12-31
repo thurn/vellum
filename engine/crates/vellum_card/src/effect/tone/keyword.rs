@@ -102,6 +102,7 @@ pub(super) fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::MayPayToEnd(_)
         | KeywordEffect::Convert(_)
         | KeywordEffect::PhaseIn(_)
+        | KeywordEffect::PhaseOutUntilVisitRoll { .. }
         | KeywordEffect::PhaseSwap { .. }
         | KeywordEffect::RollPlanarDie
         | KeywordEffect::Cipher

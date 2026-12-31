@@ -98,6 +98,7 @@ impl Ctx {
             | KeywordEffect::Champion { .. }
             | KeywordEffect::Convert(_)
             | KeywordEffect::PhaseIn(_)
+            | KeywordEffect::PhaseOutUntilVisitRoll { .. }
             | KeywordEffect::PhaseSwap { .. }
             | KeywordEffect::CombatOnly(_)
             | KeywordEffect::RollPlanarDie

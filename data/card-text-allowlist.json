@@ -26035,5 +26035,12 @@
     "extra": [
       "other"
     ]
+  },
+  "Ferris Wheel": {
+    "reason": "wording",
+    "note": "The Oracle text calls the card this Attraction where the rendering uses its short name for the card itself.",
+    "diff": [
+      "Ferris Wheel: visit — choose target creature that hasn't been phased out with [-this Attraction-] {+~+} . that creature phases out until you roll a 3 or less while rolling to visit your Attractions ."
+    ]
   }
 }

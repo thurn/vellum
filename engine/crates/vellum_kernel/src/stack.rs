@@ -313,6 +313,18 @@ impl<L: Layout> State<L> {
         self.put_on_stack_with_words(sink, entry, None)
     }
 
+    /// Notes on each ability on the stack that `waits` accepts that the event its effect would last
+    /// until has happened ([`TriggerModes::until_happened`]). One put on the stack later is not noted.
+    #[cold]
+    #[inline(never)]
+    pub fn note_until_happened(&mut self, waits: &dyn Fn(&StackEntry<L>) -> bool) {
+        for entry in self.stack.as_mut_slice() {
+            if waits(entry) {
+                entry.modes = entry.modes.with_until_happened();
+            }
+        }
+    }
+
     /// Notes on each ability of the permanent in `slot` that is on the stack that its source became
     /// untapped ([`TriggerModes::source_untapped`]). One activated later is not noted, whatever the
     /// source did before.

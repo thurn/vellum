@@ -529,6 +529,14 @@ impl Ctx {
             }
             // The ability of an Attraction itself is written "Visit — " and its effect.
             TriggerEvent::Visited if trigger.is_this(TriggerEvent::Visited) => "visit".to_owned(),
+            // "For as long as that Attraction is on the battlefield, whenever you visit it".
+            TriggerEvent::Visited if let Subject::Carried(filter) = trigger.subject => {
+                let that = self.carried_subject(filter);
+                format!(
+                    "for as long as {that} is on the battlefield, whenever {} it",
+                    player_verb("visit")
+                )
+            }
             TriggerEvent::Visited => format!("whenever {} an Attraction", player_verb("visit")),
             TriggerEvent::VisitRoll => {
                 let whose = if trigger.whose == Players::You {

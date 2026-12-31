@@ -177,6 +177,9 @@ pub(crate) fn keyword<L: Layout>(
         }
         // The definition check takes only the permanents the ability carries.
         KeywordEffect::PhaseIn(_) => Ok(crate::objects::phasing::phase_in_instruction(run)?),
+        KeywordEffect::PhaseOutUntilVisitRoll { objects, most } => Ok(
+            crate::objects::phasing::until_visit_roll_instruction(run, objects, most)?,
+        ),
         // No supported format has a planar die (see CR 901.3), and an effect does only as much
         // as it can (see CR 609.3).
         KeywordEffect::RollPlanarDie => Ok(Outcome::NOTHING),

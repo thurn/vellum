@@ -437,7 +437,7 @@ pub(super) fn combined<L: Layout>(
         Filter::CouldHaveAttackedThisTurn => s.could_have_attacked(s.object_ref(slot)),
         Filter::EnlistedThisCombat => s.enlisted_this_combat(s.object_ref(slot)),
         Filter::TurnedUpThisTurn => s.turned_up_this_turn(s.object_ref(slot)),
-        Filter::Past(fact) => past::holds(s, slot, you, fact),
+        Filter::Past(fact) => past::holds(s, slot, (you, x), fact),
         Filter::DealtDamageByThisThisTurn => linked_to_source(s, slot, LinkKind::Damaged, x),
         Filter::All(_)
         | Filter::AnyOf(_)

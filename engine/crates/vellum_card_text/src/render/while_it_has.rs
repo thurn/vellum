@@ -32,8 +32,10 @@ pub(super) fn while_tapped_and_weaker(this: &str) -> String {
 }
 
 /// How long an effect lasts that waits for a player to cast a spell, "until a player casts a
-/// creature spell" ([`crate::Duration::UntilPlayerCasts`]), or for a card to leave the top of a
-/// library ([`crate::Duration::WhileTopOfLibrary`]).
+/// creature spell" ([`crate::Duration::UntilPlayerCasts`]), for a number to be rolled
+/// ([`crate::Duration::EndOfTurnOrRolled`]), for a permanent a delayed ability carries to leave
+/// ([`crate::Duration::WhileFirstCarriedRemains`]), or for a card to leave the top of a library
+/// ([`crate::Duration::WhileTopOfLibrary`]).
 ///
 /// # Panics
 ///
@@ -43,6 +45,12 @@ pub(super) fn waiting_words(duration: Duration) -> String {
         Duration::UntilPlayerCasts(filter) => {
             let spell = Ctx::bare(crate::AbilityKind::Spell).noun(*filter, Kind::Spell);
             format!("until a player casts {}", spell.indefinite(Kind::Spell))
+        }
+        Duration::EndOfTurnOrRolled(number) => format!(
+            "until end of turn, or until any player rolls a {number}, whichever comes first"
+        ),
+        Duration::WhileFirstCarriedRemains => {
+            "for as long as that permanent is on the battlefield".to_owned()
         }
         Duration::WhileTopOfLibrary => "until end of turn, for as long as that card remains on \
                                         top of your library"

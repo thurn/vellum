@@ -843,4 +843,13 @@ pub enum Memo<L: Layout = Small> {
     /// damage, only in a game with a card that asks
     /// ([`crate::Capability::ReadsResolvingTargets`]), and ended as it leaves the stack.
     ResolvingTarget(Link<L>),
+    /// The permanent phased out until this player rolls this number or less while rolling to visit
+    /// their Attractions, which phases it in at once ([`State::phase_in`]). Until then the untap step
+    /// doesn't phase it in (see CR 610.4a), whatever became of what phased it out. It ends as the
+    /// permanent phases in for any reason.
+    PhasedOutUntilRoll(Seat, u8),
+    /// An ability of this object phased the permanent out ([`State::note_phased_out_with`]). The
+    /// permanent keeps it as it phases in, since it is still the same object (see CR 702.26d). Written
+    /// only in a game that asks ([`crate::Capability::ReadsPhasedOutWith`]).
+    PhasedOutWith(Link<L>),
 }

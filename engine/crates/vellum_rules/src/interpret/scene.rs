@@ -664,6 +664,12 @@ impl<L: Layout> Scene<'_, L> {
         if self.t.can(crate::table::Capability::ReadsMountedBy) && filter.reads_mounted_by() {
             return self.passing_by_name(objects, filter);
         }
+        // "That has been phased out with this" reads the resolution's source.
+        if self.t.can(crate::table::Capability::ReadsPhasedOutWith)
+            && filter.reads_phased_out_with()
+        {
+            return self.passing_by_name(objects, filter);
+        }
         // The players the ability's source damaged are read from it, or as it last existed.
         if self.t.can(crate::table::Capability::ReadsDamagedPlayers)
             && filter.reads_damaged_players()

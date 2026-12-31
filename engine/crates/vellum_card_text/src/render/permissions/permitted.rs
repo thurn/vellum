@@ -73,6 +73,8 @@ impl Ctx {
             | Duration::UntilTheirNextUntapStep(_)
             | Duration::UntilTheirNextTurn(_)
             | Duration::DuringTheirNextTurn
+            | Duration::EndOfTurnOrRolled(_)
+            | Duration::WhileFirstCarriedRemains
             | Duration::UntilPlayerCasts(_) => {
                 let suffix = duration_suffix(duration, &self.this);
                 (String::new(), what, suffix)

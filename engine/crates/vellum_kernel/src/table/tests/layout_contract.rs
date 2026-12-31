@@ -367,6 +367,8 @@ fn numbers() {
         (Memo::OwesSacrifice(crate::ids::CardIx::default(), 1), 164),
         (Memo::SacrificedWith(link), 165),
         (Memo::ResolvingTarget(link), 166),
+        (Memo::PhasedOutUntilRoll(Seat::P0, 3), 162),
+        (Memo::PhasedOutWith(link), 163),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

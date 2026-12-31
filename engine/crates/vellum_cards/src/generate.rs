@@ -415,8 +415,8 @@ impl Script<'_> {
 
 /// Play a random script, optionally requiring a particular opening play.
 pub(crate) fn play(rng: SplitMix64, setup: &Scenario, script: Script<'_>) -> Option<Scenario> {
-    // A game with a card that only a game for ante may have is dealt in Large.
-    if crate::derive::is_for_ante(&CARDS, setup) {
+    // A game for ante or with an Attraction is dealt in Large.
+    if crate::derive::is_dealt_in_large(&CARDS, setup) {
         play_out::<Large>(rng, setup, script)
     } else {
         play_out::<Small>(rng, setup, script)

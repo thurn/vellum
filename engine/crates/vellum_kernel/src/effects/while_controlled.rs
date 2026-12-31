@@ -475,6 +475,7 @@ impl<L: Layout> State<L> {
                             | Duration::EndOfThisUpkeep
                             | Duration::EndOfThisTurnsCombat
                             | Duration::UntilPlayerCasts
+                            | Duration::EndOfTurnOrRolled
                             | Duration::WhileTopOfLibrary
                             | Duration::ControllersNextTurn
                             | Duration::WhileStaticApplies

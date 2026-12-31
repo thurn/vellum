@@ -156,6 +156,8 @@ pub enum LinkKind {
     DiedDamaged,
     /// A planeswalker the source has dealt damage to this game ([`Memo::DamagedThisGameBy`]).
     DamagedThisGame,
+    /// A permanent an ability of the source phased out ([`Memo::PhasedOutWith`]).
+    PhasedOutWith,
     /// A resolving spell whose every target is the source ([`Memo::SoleTarget`]).
     SoleTarget,
     /// A resolving spell that targets the source ([`Memo::ResolvingTarget`]).
@@ -193,6 +195,7 @@ impl LinkKind {
             | LinkKind::Damaged
             | LinkKind::DiedDamaged
             | LinkKind::DamagedThisGame
+            | LinkKind::PhasedOutWith
             | LinkKind::SoleTarget
             | LinkKind::ResolvingTarget
             | LinkKind::WasAttachedTo
@@ -243,6 +246,7 @@ impl<L: Layout> Memo<L> {
             | Memo::LinkedPlayer(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
+            | Memo::PhasedOutUntilRoll(..)
             | Memo::ControlledBy(_)
             | Memo::OwesSacrifice(..)
             | Memo::PutOntoBattlefieldBy(_)
@@ -379,6 +383,7 @@ impl<L: Layout> Memo<L> {
             | Memo::DamagedBy(link)
             | Memo::DiedDamagedBy(link)
             | Memo::DamagedThisGameBy(link)
+            | Memo::PhasedOutWith(link)
             | Memo::ReturnSource(link)
             | Memo::ExileOfferedBy(link)
             | Memo::ExilesAsResolves(link)
@@ -417,6 +422,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::Damaged => Memo::DamagedBy(link),
             LinkKind::DiedDamaged => Memo::DiedDamagedBy(link),
             LinkKind::DamagedThisGame => Memo::DamagedThisGameBy(link),
+            LinkKind::PhasedOutWith => Memo::PhasedOutWith(link),
             LinkKind::SoleTarget => Memo::SoleTarget(link),
             LinkKind::ResolvingTarget => Memo::ResolvingTarget(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),

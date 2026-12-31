@@ -488,6 +488,18 @@ with_first_capabilities! {
     /// ([`vellum_card::Duration::UntilPlayerCasts`]), so each spell that becomes cast ends those
     /// that wait for one like it ([`crate::State::end_until_player_casts`]).
     UntilPlayerCasts = 324,
+    /// An effect lasts "until end of turn, or until any player rolls a 1"
+    /// ([`vellum_card::Duration::EndOfTurnOrRolled`]), so each die rolled ends those that wait for its
+    /// result ([`crate::State::end_until_rolled`]), and so does the cleanup step.
+    UntilDieRolled = 426,
+    /// A card asks which permanents its source phased out
+    /// ([`vellum_card::Filter::PhasedOutWithThis`]), so each remembers what did
+    /// ([`crate::Memo::PhasedOutWith`]).
+    ReadsPhasedOutWith = 425,
+    /// A permanent phases out until a player rolls low while visiting Attractions
+    /// ([`vellum_card::KeywordEffect::PhaseOutUntilVisitRoll`]), so each such roll looks for what
+    /// waits for it ([`crate::State::phased_out_until_roll`]).
+    PhasesOutUntilRoll = 410,
     /// An effect lasts "for as long as that card remains on top of your library"
     /// ([`vellum_card::Duration::WhileTopOfLibrary`]), so the rules end it once the card is not on
     /// top ([`crate::State::end_off_top`]) and in the cleanup step.

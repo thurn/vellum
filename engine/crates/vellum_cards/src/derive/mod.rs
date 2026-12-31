@@ -53,7 +53,7 @@ mod unreached;
 mod witness;
 
 use plan::Plan;
-pub(crate) use plan::is_for_ante;
+pub(crate) use plan::is_dealt_in_large;
 use play::Walk;
 use position::{
     Place, early, preamble, start, with_face_down_partner, with_filter_partners,
@@ -230,7 +230,7 @@ fn is_legendary_of_every_type(card: &CardDef) -> bool {
 
 /// Whether a game can be dealt from `start`, in the layout it is played in.
 fn dealt(cards: &'static CardTable, start: &Scenario) -> Result<(), String> {
-    if is_for_ante(cards, start) {
+    if is_dealt_in_large(cards, start) {
         Walk::<Large>::new(cards, start, &[]).map(|_| ())
     } else {
         Walk::<Small>::new(cards, start, &[]).map(|_| ())

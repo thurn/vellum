@@ -163,6 +163,11 @@ pub enum Duration {
     /// permanent no longer passes the filter that the effect's source card names
     /// ([`State::end_unmatched`]).
     WhileSourceTappedAndMatches,
+    /// "Until end of turn, or until any player rolls a 1, whichever comes first" (see CR 611.2a), of a
+    /// layer change on one permanent: it ends as a die is rolled with the number that the effect's
+    /// source card names ([`State::end_until_rolled`], [`GameTable::roll_that_ends`]), and in the
+    /// cleanup step.
+    EndOfTurnOrRolled,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -309,6 +314,7 @@ impl Duration {
             | Duration::EndOfThisUpkeep
             | Duration::EndOfThisTurnsCombat
             | Duration::UntilPlayerCasts
+            | Duration::EndOfTurnOrRolled
             | Duration::WhileTopOfLibrary => false,
         }
     }
@@ -380,6 +386,7 @@ impl Duration {
             Duration::AddedCombat => "during an added combat".to_owned(),
             Duration::EndOfNextTurn => "until the end of the next turn".to_owned(),
             Duration::UntilPlayerCasts => "until a player casts such a spell".to_owned(),
+            Duration::EndOfTurnOrRolled => "this turn until a player rolls its number".to_owned(),
             Duration::WhileTopOfLibrary => "this turn while its card is on top".to_owned(),
             Duration::EndOfThisUpkeep => "until the end of this upkeep".to_owned(),
             Duration::WhileSourceTappedAndMatches => {

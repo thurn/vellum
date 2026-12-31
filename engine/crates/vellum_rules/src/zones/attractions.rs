@@ -22,10 +22,11 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::objects::phasing;
 use crate::replacement::event::{EventKind, MatchedEvent, Sink};
 use crate::stack::trigger;
 use crate::state::{Count, ObjectRef, State, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Each of `players`, in turn order, opens `count` Attractions, one after another ([CR 701.51b]):
 /// "To open an Attraction, move the top card of your Attraction deck off the Attraction deck, turn
@@ -144,9 +145,13 @@ fn roll_to_visit<L: Layout>(
 ) -> Result<i64, Full> {
     let result = dice::roll_six_sided(game, player, source)?;
     let (s, t) = (&mut *game.state, game.table);
-    if t.listens_anywhere().hears(EventKind::Acted) {
+    if t.listens_anywhere().hears(EventKind::Acted) || !s.delayed().is_empty() {
         let result = L::Count::try_from_i64(result.max(0)).ok_or_else(Full::here)?;
         trigger::match_built(s, t, &MatchedEvent::VisitRoll { player, result })?;
+    }
+    let (s, t) = (&mut *game.state, game.table);
+    if t.can(Capability::PhasesOutUntilRoll) {
+        phasing::ended_by_visit_roll(s, t, game.sink, (player, result))?;
     }
     // No number past the faces of the die is ever lit up.
     visit(game, player, u8::try_from(result).unwrap_or(0))?;
@@ -183,7 +188,7 @@ pub fn visit<L: Layout>(
         // A static ability may read the count.
         layers::rederive(s, t)?;
     }
-    if t.listens_anywhere().hears(EventKind::Acted) {
+    if t.listens_anywhere().hears(EventKind::Acted) || !s.delayed().is_empty() {
         for &object in &visited {
             let event = MatchedEvent::Visited {
                 object,

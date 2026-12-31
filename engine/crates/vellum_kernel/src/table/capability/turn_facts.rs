@@ -123,6 +123,10 @@ pub(super) fn object_history(filter: &Filter) -> Capabilities {
             PastFact::BlockedOrBecameBlockedSinceYourLastUpkeep => {
                 Capability::InBlockSinceUpkeep.bit() | Capability::BlockDeclarationRules.bit()
             }
+            // A target's reader looks for both before it passes the source.
+            PastFact::PhasedOutWithThis => {
+                Capability::ReadsPhasedOutWith.bit() | Capability::ManaValueAmount.bit()
+            }
         }
     } else if *filter == Filter::CouldHaveAttackedThisTurn {
         Capability::ReadsPossibleAttackers.bit()

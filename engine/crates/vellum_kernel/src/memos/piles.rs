@@ -109,6 +109,8 @@ impl<L: Layout> State<L> {
                 | Memo::CounterPutBy(_)
                 | Memo::PhasedOutUnder(_)
                 | Memo::PhasedOutUntil(_)
+                | Memo::PhasedOutUntilRoll(..)
+                | Memo::PhasedOutWith(_)
                 | Memo::PhasesInTapped
                 | Memo::ControlledBy(_)
                 | Memo::OwesSacrifice(..)

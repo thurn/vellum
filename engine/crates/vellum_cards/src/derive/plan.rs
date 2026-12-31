@@ -133,7 +133,7 @@ impl Generator<'_> {
             plan.opening("discover", place, start, prelude, preamble);
             return Vec::new();
         }
-        if is_for_ante(self.cards, start) {
+        if is_dealt_in_large(self.cards, start) {
             // The walk kept for the runs is one in Small.
             self.base = None;
             return openings::<Large>(self.cards, def, place, start, prelude, preamble).1;
@@ -186,9 +186,20 @@ pub fn unplanned(def: &'static CardDef, scenarios: &[Scenario]) -> Vec<String> {
     out
 }
 
+/// Whether the game of `scenario` is dealt in Large alone: one played for ante, or one with an
+/// Attraction, whose deck only Large holds.
+pub(crate) fn is_dealt_in_large(cards: &'static CardTable, scenario: &Scenario) -> bool {
+    is_for_ante(cards, scenario)
+        || names_in(scenario).any(|name| {
+            cards
+                .get(name)
+                .is_some_and(|def| cards.attractions().iter().any(|card| card.name == def.name))
+        })
+}
+
 /// Whether the game of `scenario` is played for ante, which is dealt in Large alone: its setup
 /// says so, or a card it holds may be played in no other game.
-pub(crate) fn is_for_ante(cards: &'static CardTable, scenario: &Scenario) -> bool {
+fn is_for_ante(cards: &'static CardTable, scenario: &Scenario) -> bool {
     scenario.setup.plays_for_ante()
         || names_in(scenario).any(|name| cards.get(name).is_some_and(CardDef::is_only_for_ante))
 }

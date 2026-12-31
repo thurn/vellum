@@ -67,6 +67,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     amount_costs::BY_CARD,
     amounts::BY_CARD,
     ante::BY_CARD,
+    attraction_rides::BY_CARD,
     attractions::BY_CARD,
     amount_into_hand::BY_CARD,
     revealed_totals::BY_CARD,
