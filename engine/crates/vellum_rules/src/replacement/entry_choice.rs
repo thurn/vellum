@@ -60,10 +60,12 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 /// Whether tribute was paid for an arriving permanent
 /// ([`Entry::tribute`](super::event::Entry::tribute)).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum Tribute {
+pub enum Tribute<C> {
     #[default]
     NotPaid,
-    Paid,
+    /// `by`, the opponent chosen for tribute, puts `counters` of the permanent's entering +1/+1
+    /// counters, not its controller (see CR 122.6a).
+    Paid { by: Seat, counters: C },
 }
 
 /// The first replacement of the object in `slot`'s own entering that `pick` accepts, read on
@@ -702,7 +704,10 @@ pub(crate) fn tribute<L: Layout>(
     }
     let count = L::Count::try_from_u64(u64::from(n)).ok_or(Full::here())?;
     m.entry.enters_with(CounterKind::PlusOne, count)?;
-    m.entry.tribute = Tribute::Paid;
+    m.entry.tribute = Tribute::Paid {
+        by: opponent,
+        counters: count,
+    };
     Ok(m)
 }
 

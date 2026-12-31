@@ -498,7 +498,6 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
-
 - `Jester's Mask` and `Head Games` left their target's library unshuffled when
   that player's hand was empty, so a known top card stayed on top. A search of a
   named player's zones stopped before the search and the shuffle when the number
@@ -507,7 +506,6 @@ was not found and fixed in the same session. Newest first.
   `Nightmare Incursion` had listed only the kinds of amount then seen to be 0.
   Guard: `Jester's Mask`'s scenario with an empty hand, in which
   `Cosi's Trickster` triggers on the shuffle. Found by reading the code.
-
 - With three or more players, a cascade into Spoils of War, whose text defines
   X, offered an X that took the spell's mana value past cascade's limit when the
   opponents' graveyards differed. The limit was applied to the smallest X as the
@@ -15409,7 +15407,6 @@ was not found and fixed in the same session. Newest first.
   token that receives is now split off, each attacker is asked for itself, and a
   chosen creature is offered apart from its twins. Guard: the `stacked_choosers`
   tests in `vellum_rules_tests`.
-
 - A creature that had mutated, exiled by Tawnos's Coffin and returned, came back
   without the counters it had, while the card was being added. The counters are
   noted on one of its cards, and the return looked for them only when it moved
@@ -15429,7 +15426,6 @@ was not found and fixed in the same session. Newest first.
   structure, and the list of instructions that do so did not have the new one.
   Guard: `phases_after_the_first_combat_follow_it_until_it_has_ended`, whose
   game has no other card that changes a turn.
-
 - A debug build of a four-player Commander game stopped with "the payability
   prefilter disagrees with the outlet reference": the exhaustive reference said
   Urza's controller could not pay a cost that the engine said they could.
@@ -15487,3 +15483,9 @@ was not found and fixed in the same session. Newest first.
   other green source. Where that rest goes unpaid, each hybrid symbol is now
   tried as either color. Guard:
   `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in `vellum_rules_tests`.
+- A creature that entered with tribute counters was treated as if its controller
+  had put them there, so Sigardian Paladin had trample and lifelink after an
+  opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
+  counters are now raised as the chosen opponent's. Guard: the tribute scenarios
+  of those two cards; no type stops another entering counter that names its
+  putter from being raised without one.

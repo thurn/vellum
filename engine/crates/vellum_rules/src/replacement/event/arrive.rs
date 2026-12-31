@@ -95,7 +95,7 @@ pub struct Entry<L: Layout = Small> {
     pub otherwise: Keywords,
     /// Whether the opponent chosen for its tribute had it enter with the tribute counters (see
     /// CR 702.104b), which it remembers ([`Memo::TributePaid`]).
-    pub tribute: Tribute,
+    pub tribute: Tribute<L::Count>,
     /// What its spell was cast with ([`Memo`]): paid costs, X (see [CR 107.3m]), and mana spent.
     ///
     /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
@@ -284,7 +284,7 @@ pub(crate) fn arrive<L: Layout>(
     if !entry.otherwise.is_empty() {
         super::super::entry_choice::gain_otherwise(s, t, permanent, entry.otherwise)?;
     }
-    if entry.tribute == Tribute::Paid {
+    if matches!(entry.tribute, Tribute::Paid { .. }) {
         s.remember(slot, Memo::TributePaid)?;
     }
     Ok(())

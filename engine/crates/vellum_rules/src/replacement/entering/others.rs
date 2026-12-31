@@ -21,6 +21,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Number, Queue as _};
 use crate::replacement::Move;
+use crate::replacement::entry_choice::Tribute;
 use crate::replacement::event::{Entry, ReplacementKind, Sink};
 use crate::replacement::lasting;
 use crate::state::{AbilityMask, Continuous, CounterKind, Duration, State, Zone};
@@ -503,7 +504,7 @@ fn settle<L: Layout>(
         controller,
         compleated: compleated(s, t, slot, m.entry, copied)?,
     };
-    let mut put = |kind: CounterKind, amount: L::Count| {
+    let mut put = |kind: CounterKind, amount: L::Count, by: Seat| {
         if crate::continuous::rule_change::entering_cant_get_counters(s, t, slot, kind, entering)? {
             return Ok(L::Count::default());
         }
@@ -512,7 +513,7 @@ fn settle<L: Layout>(
             kind,
             amount,
             by_effect: true,
-            by: controller,
+            by,
             modular: false,
         };
         super::super::entering_counters(s, t, sink, proposal, entering)
@@ -522,13 +523,29 @@ fn settle<L: Layout>(
         .chain(&mut entry.additional)
         .flatten()
     {
-        *amount = put(*kind, *amount)?;
+        match entry.tribute {
+            Tribute::Paid { by, counters } if *kind == CounterKind::PlusOne => {
+                // The sum is one event, so one player is named: the opponent only if all of it
+                // is the tribute's (see CR 122.6a). The tribute keeps its share of the result.
+                let before = *amount;
+                let putter = if before == counters { by } else { controller };
+                *amount = put(*kind, before, putter)?;
+                let share = (amount.to_u64().saturating_mul(counters.to_u64()))
+                    .checked_div(before.to_u64())
+                    .unwrap_or_default();
+                entry.tribute = Tribute::Paid {
+                    by,
+                    counters: L::Count::try_from_u64(share).ok_or(Full::here())?,
+                };
+            }
+            _ => *amount = put(*kind, *amount, controller)?,
+        }
     }
     for (kind, amount, _) in &mut waiting {
-        *amount = put(*kind, *amount)?;
+        *amount = put(*kind, *amount, controller)?;
     }
     if entry.saga_lore > L::Count::default() {
-        entry.saga_lore = put(CounterKind::Lore, entry.saga_lore)?;
+        entry.saga_lore = put(CounterKind::Lore, entry.saga_lore, controller)?;
     }
     let waiting = waiting
         .into_iter()
