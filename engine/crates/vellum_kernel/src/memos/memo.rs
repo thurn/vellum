@@ -411,7 +411,8 @@ pub enum Memo<L: Layout = Small> {
     /// This ability of the permanent, one that triggers only once or twice each turn, triggered
     /// once this turn, or one that counts its activations was activated: one memo for each time. The ability is named by the card it is printed on
     /// and its number there ([`vellum_card::FaceAbility::number`]), which tells apart abilities
-    /// that two cards grant and does not change as other grants come and go. An entry of the
+    /// that two cards grant and does not change as other grants come and go. An ability that
+    /// another object grants is noted with that object instead ([`State::note_grant_triggered`]). An entry of the
     /// store has no room for a count beside the two.
     AbilityTriggered { card: L::Card, ability: u8 },
     /// An effect turned this permanent face down on the battlefield

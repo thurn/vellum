@@ -7,7 +7,9 @@ use vellum_card::prelude::*;
 use super::LAND;
 use super::cast::{Game, cast, index_of};
 use crate::facade::ids::Slot;
+use crate::facade::replacement::event::Sink;
 use crate::facade::state::Zone;
+use crate::facade::zone::Place;
 use crate::facade::{CardTable, DecisionKind, Decklist, Opt, Profile};
 
 const CREATURES_YOU_CONTROL: Objects = permanents(Filter::All(&[creature(), yours()]));
@@ -133,4 +135,24 @@ fn an_ability_another_card_grants_has_its_own_limit() {
     g.give(g.me, ONCE.name, Zone::Battlefield);
     let creature = g.give(g.me, CREATURE.name, Zone::Battlefield);
     assert_eq!(aims(&mut g, creature), [2, 1, 0, 0]);
+}
+
+fn move_to(g: &mut Game, slot: Slot, zone: Zone) {
+    g.s.move_object(&mut Sink::off(), slot, zone, Place::Top)
+        .unwrap();
+}
+
+/// Of two permanents that grant the ability, the one that leaves and returns grants a new
+/// ability, and the uses of the other's stay used.
+#[test]
+fn only_a_granter_that_returns_grants_the_ability_anew() {
+    let mut g = game();
+    g.give(g.me, TWICE.name, Zone::Battlefield);
+    let returning = g.give(g.me, TWICE.name, Zone::Battlefield);
+    let creature = g.give(g.me, CREATURE.name, Zone::Battlefield);
+    assert_eq!(aims(&mut g, creature), [2, 2, 0, 0]);
+    move_to(&mut g, returning, Zone::Exile);
+    assert_eq!(aim(&mut g, creature), 0);
+    move_to(&mut g, returning, Zone::Battlefield);
+    assert_eq!(aims(&mut g, creature), [1, 1, 0, 0]);
 }

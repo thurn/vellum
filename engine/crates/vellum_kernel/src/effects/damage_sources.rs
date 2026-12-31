@@ -216,6 +216,8 @@ impl<L: Layout> Effects<L> {
             format!("{name} was blocked this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::ActionTaken(..))) {
             format!("the action of {name} taken this turn")
+        } else if matches!(e.payload, Payload::TurnFact(TurnFact::GrantTriggered(..))) {
+            format!("an ability granted by {name} triggered this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::Visited(_))) {
             format!("{name} visited this turn")
         } else if matches!(e.payload, Payload::TurnFact(TurnFact::CastMatching(..))) {
@@ -318,6 +320,11 @@ impl<L: Layout> Effects<L> {
                 entry.payload = Payload::TurnFact(TurnFact::PermanentDamagedBy(to, number, amount));
             } else if entry.payload == Payload::TurnFact(TurnFact::Damaged(from)) {
                 entry.payload = Payload::TurnFact(TurnFact::Damaged(to));
+            } else if let Payload::TurnFact(TurnFact::GrantTriggered(granter, card, ability)) =
+                entry.payload
+                && granter == from
+            {
+                entry.payload = Payload::TurnFact(TurnFact::GrantTriggered(to, card, ability));
             } else {
                 continue;
             }
@@ -376,6 +383,11 @@ pub enum TurnFact<L: Layout> {
     /// The affected player took the action of this ability of this source, which says "Do this only
     /// once each turn" ([`State::note_action_taken`]). It outlives the source.
     ActionTaken(ObjectRef<L>, L::Card, u8),
+    /// The affected permanent's ability that this object grants it, one that triggers only so many
+    /// times each turn, triggered this turn: one fact for each time
+    /// ([`State::note_grant_triggered`]). It ends early if the affected permanent leaves the
+    /// battlefield, and outlives the object that grants the ability.
+    GrantTriggered(ObjectRef<L>, L::Card, u8),
     /// The affected player visited this Attraction this turn ([`State::note_visited`]). It outlives
     /// the Attraction.
     Visited(ObjectRef<L>),
@@ -398,6 +410,7 @@ impl<L: Layout> TurnFact<L> {
             TurnFact::DamageTakenFrom(object, _)
             | TurnFact::EnteredWithAbility(object, ..)
             | TurnFact::ActionTaken(object, ..)
+            | TurnFact::GrantTriggered(object, ..)
             | TurnFact::Enlisted(object)
             | TurnFact::HadToAttack(object)
             | TurnFact::Blocked(object, _)
@@ -432,6 +445,9 @@ impl<L: Layout> TurnFact<L> {
             }
             TurnFact::ActionTaken(source, c, ability) => {
                 TurnFact::ActionTaken(object(source), crate::relayout::card(c), ability)
+            }
+            TurnFact::GrantTriggered(granter, c, ability) => {
+                TurnFact::GrantTriggered(object(granter), crate::relayout::card(c), ability)
             }
             TurnFact::Enlisted(attacker) => TurnFact::Enlisted(object(attacker)),
             TurnFact::HadToAttack(attacker) => TurnFact::HadToAttack(object(attacker)),

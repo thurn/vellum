@@ -49,6 +49,7 @@ pub mod scenarios {
     const PRIEST: &str = Card::PriestOfTitania;
     const ELF: &str = Card::LlanowarElves;
     const OGRE: &str = Card::TreasonousOgre;
+    const BOLT: &str = Card::LightningBolt;
     const TREMORS: &str = Card::ImpactTremors;
     const PET: &str = Card::BloodPet;
 
@@ -93,6 +94,38 @@ pub mod scenarios {
                 Resolve,
                 ME.counters(OGRE, CounterKind::PlusOne, 1),
                 ME.life(14),
+            ]),
+        // 2023-05-12: "If Tyvar leaves the battlefield and returns to the battlefield in the same
+        // turn ..., the triggered ability granted by the new one is different than the triggered
+        // ability granted by the old one."
+        Scenario::new("a Tyvar that left and returned grants a new ability")
+            .interaction(&[OGRE, BOLT, Card::Cloudshift])
+            .battlefield(P0, &[TYVAR, OGRE, Card::Plains])
+            .hand(P0, &[BOLT, BOLT, BOLT, Card::Cloudshift])
+            .actions(&[
+                // {R}, paid with "Pay 3 life: Add {R}."
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                stack(2),
+                Resolve,
+                Resolve,
+                ME.counters(OGRE, CounterKind::PlusOne, 1),
+                ME.casts(Card::Cloudshift),
+                ME.targets(TYVAR),
+                Resolve,
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                stack(2),
+                Resolve,
+                Resolve,
+                ME.counters(OGRE, CounterKind::PlusOne, 2),
+                // The new Tyvar's ability has triggered this turn too.
+                ME.casts(BOLT),
+                ME.targets_player(THEM),
+                stack(1),
+                Resolve,
+                ME.counters(OGRE, CounterKind::PlusOne, 2),
+                ME.life(11),
             ]),
         Scenario::new("a creature sacrificed for its mana no longer has the ability")
             .interaction(&[PET])
