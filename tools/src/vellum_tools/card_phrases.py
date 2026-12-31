@@ -498,6 +498,9 @@ PHRASES: list[tuple[str, str]] = [
     (r"\bpermanent other than a basic land\b", "permanent that is not a basic land"),
     # "The targeted creature leaves" the battlefield is that creature.
     (r"\bthe targeted creature leaves\b", "it leaves"),
+    # "Unless any opponent pays" and "unless an opponent pays" are one payment: the first one
+    # stops it.
+    (r"\bunless any opponent pays\b", "unless an opponent pays"),
 ]
 
 

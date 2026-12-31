@@ -142,6 +142,7 @@ mod one_color;
 mod opening;
 mod ordered_sacrifice;
 mod paid;
+mod paid_or_lost_passages;
 mod per_opponent;
 mod permissions;
 mod split_moves;

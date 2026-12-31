@@ -201,6 +201,10 @@ def ability_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     text = cards.ability_text(card, how, index) or granted_text(
         cards, card, how, ability
     )
+    # XMage writes "Unless an opponent pays {2}, gain control ..." the other way round, so
+    # only the cost starts both texts.
+    if text is not None and ": Unless " in text:
+        return text.partition("Unless ")[0]
     if text is not None and text.startswith("Equip "):
         paragraphs = cards.paragraphs(cards.written_on(card, how))
         return equip_line(paragraphs, text, lone_quality=True) or text

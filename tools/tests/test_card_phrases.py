@@ -550,3 +550,11 @@ def test_a_hand_moved_to_its_library() -> None:
     ) == card_words.spoken(
         "put all cards from target opponent's hand on top of their owners' libraries . search that player's library for that many cards and put them into that player's hand . then that player shuffles ."
     )
+
+
+def test_any_opponent_paying_is_an_opponent_paying() -> None:
+    assert card_words.spoken(
+        "destroy target artifact unless any opponent pays {2} ."
+    ) == card_words.spoken(
+        "destroy target artifact unless an opponent pays {2} ."
+    )

@@ -502,6 +502,8 @@ def queue_answer(
             # Whether to sacrifice is asked as a sacrifice; whether to pay, as a payment.
             purpose in ("unless-pays", "sacrifice")
             and exporter.cards.unless(resolving, "Sacrifice")
+            # Its own Aura host is a yes or no in XMage, not a pick of a permanent.
+            and not xmage_classes.uses(resolving, "SacrificeAttachedCost(")
         )
         or (
             purpose == "discard"
@@ -756,6 +758,8 @@ def queue_answer(
         action.get("purpose", p.purpose) == "sacrifice"
         and card is not None
         and exporter.cards.unless(resolving, "Sacrifice")
+        # Its own Aura host is a yes or no in XMage, not a pick of a permanent.
+        and not xmage_classes.uses(resolving, "SacrificeAttachedCost(")
     ):
         exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
     elif action.get("purpose", p.purpose) == KEEP_BY_TYPE and card is not None:

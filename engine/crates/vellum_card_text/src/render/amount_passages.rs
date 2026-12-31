@@ -128,6 +128,17 @@ impl Ctx {
             return None;
         }
         match modification {
+            // "Change this creature's base toughness to 1 plus the number of creature cards in
+            // your graveyard": a number fixed as the ability resolves, and kept.
+            Modification::SetBaseToughness(&Amount::Plus(n, &count @ Amount::Count(_)))
+                if duration == Duration::Indefinite =>
+            {
+                let count = self.amount(count);
+                Some(format!(
+                    "{}'s base toughness becomes equal to {n} plus {count}",
+                    self.this
+                ))
+            }
             Modification::SetBaseToughness(&Amount::Plus(n, &Amount::Power(of))) => {
                 let of = self.objects(of);
                 Some(format!(

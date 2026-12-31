@@ -71,6 +71,7 @@ impl Ctx {
     pub(super) fn whole_passage(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.library_passage(effects)
             .or_else(|| self.stated_passage(effects))
+            .or_else(|| self.paid_or_lost_passage(effects))
             .or_else(|| Self::excess_phased_out(effects))
             .or_else(|| self.owned_chosen_then_played(effects))
             .or_else(|| self.all_counters_from_one_noted(effects))

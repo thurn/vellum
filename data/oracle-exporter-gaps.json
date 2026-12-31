@@ -17632,5 +17632,11 @@
     "card": "Reclamation",
     "scenario": "Reclamation makes an opponent's black attacker cost its controller a land",
     "gap": "XMage asks whether to sacrifice a land as the creature is declared as an attacker (PayCostToAttackBlockEffectImpl#handleOtherCosts). The exporter answers that question for costs that return or tap a permanent, not for a sacrifice, so the creature doesn't attack in XMage. Forge plays the scenario as Vellum does."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Eureka",
+    "scenario": "generated 4: cast from hand",
+    "gap": "XMage's Eureka asks a player nothing once their hand holds no permanent card. Vellum still asks, so that nobody learns what the hand lacks, and the exporter queues a No that XMage never takes."
   }
 ]

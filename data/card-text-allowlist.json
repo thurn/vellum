@@ -12060,18 +12060,6 @@
     ],
     "order": "attach, shuffle -> shuffle"
   },
-  "Hypergenesis": {
-    "reason": "wording",
-    "note": "The process repeats if any player put a card onto the battlefield during the last pass, so it ends after the first pass in which no one does.",
-    "missing": [
-      "1",
-      "no",
-      "until"
-    ],
-    "extra": [
-      "if-done"
-    ]
-  },
   "Chimeric Staff": {
     "reason": "wording",
     "note": "Becoming an X/X Construct artifact creature is setting base power and toughness to X/X while becoming an artifact creature and a Construct, which the renderer says in three parts.",
@@ -25980,5 +25968,14 @@
     "extra": [
       "amount"
     ]
+  },
+  "Hazezon Tamar": {
+    "reason": "wording",
+    "note": "Oracle calls the card by its first name, Hazezon, where the rendered text says ~. The delayed ability counts the lands as it resolves, which Oracle says as \"at that time\".",
+    "missing": [
+      "hazezon",
+      "time"
+    ],
+    "extra": []
   }
 }
