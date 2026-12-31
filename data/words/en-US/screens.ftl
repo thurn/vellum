@@ -79,6 +79,10 @@ screen-link-direct = Direct
 # Composed: a connection straight to the other player's app and its round trip.
 screen-link-direct-ms = Direct, { $ms } ms
 
+# Composed: the link in About, and on the information cards of the two reporting settings,
+# that opens the website's privacy policy in the browser.
+screen-privacy-policy = Privacy Policy
+
 # Composed: headings in About.
 screen-about-credits = Credits
 
@@ -279,11 +283,13 @@ screen-send-gameplay-logs = Send gameplay logs
 
 # Composed: the card of the information button beside "Send crash reports". It says what
 # `vellum_telemetry` sends to Sentry under this switch.
-screen-crash-reports-info = When Vellum crashes or a game gets stuck, it sends the error, the app's recent log, your system and the app's version to Sentry, with file paths removed. A stuck game's replay goes too. We use these only to find and fix bugs.
+# It is short because the card has to fit a phone held sideways with its Privacy Policy link,
+# and the policy has the details.
+screen-crash-reports-info = If Vellum crashes or a game gets stuck, sends the error, recent log, system details and any stuck game's replay to Sentry, to fix bugs.
 
 # Composed: the card of the information button beside "Send gameplay logs". It says what
 # `vellum_telemetry` sends to PostHog and the intake server under this switch.
-screen-gameplay-logs-info = Sends PostHog events about app starts, finished games, errors and speed, with your system's details. Each finished game's replay (both decks and every choice) goes to Vellum's server. We use these to fix bugs and improve the app and its AI.
+screen-gameplay-logs-info = Sends app events and system details to PostHog, and finished games' replays to Vellum's server, to fix bugs and improve the AI.
 
 # Composed.
 screen-language = Card Language

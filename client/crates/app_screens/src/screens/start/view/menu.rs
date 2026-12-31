@@ -266,6 +266,7 @@ fn setup(card: Card, state: &State, input: &Inputs) -> Element {
             action: Action::new(Message::FairDealInfo),
             words: summary.clone(),
             open: state.fair_info,
+            more: None,
         }),
         Action::new(Message::FairDeal),
     );

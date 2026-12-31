@@ -45,6 +45,10 @@ impl Mounted for SettingsSheet {
             }
             settings::Request::Bind { action, device } => client.press_input_cell(action, device),
             settings::Request::ResetInput => client.reset_input_bindings(),
+            settings::Request::PrivacyPolicy => {
+                client.open_privacy_policy();
+                false
+            }
         }
     }
 }

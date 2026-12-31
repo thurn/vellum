@@ -206,6 +206,25 @@ fn uninstall_requires_confirmation_and_cancel_returns_to_about() {
 }
 
 #[test]
+fn about_opens_the_privacy_policy_and_stays_open() {
+    let mut page = home();
+    page.press("button \"About\"");
+    page.still();
+    page.press("button \"Privacy Policy\"");
+    page.still();
+    let opened: Vec<_> = std::iter::from_fn(|| page.next_request())
+        .filter(|request| matches!(request, Request::OpenUrl(_)))
+        .collect();
+    assert_eq!(
+        opened,
+        [Request::OpenUrl(
+            "https://www.playvellum.com/privacy.html".to_owned()
+        )]
+    );
+    page.find("text \"Credits\"");
+}
+
+#[test]
 fn about_omits_uninstall_on_an_older_host() {
     let mut page = home();
     page.client_mut().set_uninstall_available(false);

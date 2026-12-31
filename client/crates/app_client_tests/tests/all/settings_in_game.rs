@@ -131,10 +131,17 @@ fn info_card_toggles_with_pointer_and_keyboard() {
         focused(&mut client).as_deref(),
         Some("Send crash reports info")
     );
+    // Opened by keyboard, the card takes the focus on its link. Escape closes the card and
+    // gives the focus back.
     key(&mut client, KeyCode::Enter);
     assert!(visible(&mut client));
-    key(&mut client, KeyCode::Enter);
+    assert_eq!(focused(&mut client).as_deref(), Some("Privacy Policy"));
+    key(&mut client, KeyCode::Escape);
     assert!(!visible(&mut client));
+    assert_eq!(
+        focused(&mut client).as_deref(),
+        Some("Send crash reports info")
+    );
 }
 
 /// Opens Settings and drags the slider `name` from `from` points inside its track (from the

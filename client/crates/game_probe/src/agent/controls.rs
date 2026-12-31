@@ -32,6 +32,8 @@ pub enum Control {
     NewGame,
     /// The button that opens the phase-stop drawer.
     Phase,
+    /// The link that opens the privacy policy in the browser.
+    PrivacyPolicy,
     QuitGame,
     ReportBug,
     ReturnToGame,
@@ -46,7 +48,7 @@ pub enum Control {
 }
 
 /// Every control, in declaration order, so that `ALL[control as usize]` is `control`.
-const ALL: [Control; 18] = [
+const ALL: [Control; 19] = [
     Control::Cancel,
     Control::Close,
     Control::Concede,
@@ -56,6 +58,7 @@ const ALL: [Control; 18] = [
     Control::Menu,
     Control::NewGame,
     Control::Phase,
+    Control::PrivacyPolicy,
     Control::QuitGame,
     Control::ReportBug,
     Control::ReturnToGame,
@@ -95,12 +98,14 @@ impl Names {
 }
 
 /// The buttons the autoplayer never presses and the soft-lock probe never counts as answering
-/// a decision: those that end or leave the game, and Report bug.
-pub const NEVER_PRESSED: [Control; 5] = [
+/// a decision: those that end or leave the game, Report bug, and the privacy policy, which opens
+/// the machine's browser.
+pub const NEVER_PRESSED: [Control; 6] = [
     Control::Concede,
     Control::QuitGame,
     Control::NewGame,
     Control::Leave,
+    Control::PrivacyPolicy,
     Control::ReportBug,
 ];
 
@@ -118,6 +123,7 @@ impl Control {
             Self::Menu => vec![Msg::screen_menu()],
             Self::NewGame => vec![Msg::screen_new_game(), Msg::hud_game_over_new_game()],
             Self::Phase => return vec![phase::BUTTON.to_owned()],
+            Self::PrivacyPolicy => vec![Msg::screen_privacy_policy()],
             Self::QuitGame => vec![Msg::screen_quit_game()],
             Self::ReportBug => vec![Msg::screen_report_bug()],
             Self::ReturnToGame => vec![Msg::screen_return_to_game()],

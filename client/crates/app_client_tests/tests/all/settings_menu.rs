@@ -278,7 +278,38 @@ fn a_wrapped_reporting_row_s_info_button_keeps_off_its_caption_and_the_next_row(
 }
 
 /// The card that a press on the crash reports row's information button pins open.
-const CRASH_CARD: &str = "text \"Send crash reports info card\"";
+const CRASH_CARD: &str = "region \"Send crash reports info card\"";
+
+/// The web pages the client asked the host to open.
+fn opened(page: &mut Page) -> Vec<String> {
+    std::iter::from_fn(|| page.client_mut().next_request())
+        .filter_map(|request| match request {
+            Request::OpenUrl(url) => Some(url),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn both_reporting_cards_open_the_privacy_policy() {
+    let mut page = page();
+    preferences::reporting(&mut page);
+    for row in ["Send crash reports", "Send gameplay logs"] {
+        page.press(&format!("button \"{row} info\""));
+        page.still();
+        let card = format!("region \"{row} info card\"");
+        page.press("button \"Privacy Policy\"");
+        page.still();
+        assert_eq!(
+            opened(&mut page),
+            ["https://www.playvellum.com/privacy.html"]
+        );
+        page.find(&card);
+        page.nav(Nav::Cancel);
+        page.still();
+        assert!(page.try_find(&card).is_err());
+    }
+}
 
 #[test]
 fn section_navigation_keeps_gameplay_graphics_and_input_on_one_page() {

@@ -165,6 +165,8 @@ fn arrows_and_controller_visit_the_three_actions_and_return_from_settings() {
     page.nav_to(Nav::Down, "About");
     page.assert_focus("About");
     page.key(KeyCode::Enter);
+    page.assert_focus("Privacy Policy");
+    page.key(KeyCode::Tab);
     page.assert_focus("Developer Tools");
     rotate(&mut page);
     page.key(KeyCode::Escape);

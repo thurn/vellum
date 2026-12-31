@@ -89,6 +89,8 @@ pub enum Message {
     EnhancedAvailable(bool),
     Dropdown(Dropdown),
     Info(Info),
+    /// Opens the website's privacy policy in the browser.
+    PrivacyPolicy,
     /// The commit the app was built from.
     Build(&'static str),
     /// Starts capturing a new binding for a cell of the Input section, or confirms a pending conflict.
@@ -110,6 +112,7 @@ pub enum Request {
     Change(Setting),
     Bind { action: String, device: Device },
     ResetInput,
+    PrivacyPolicy,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -249,6 +252,7 @@ impl Feature for SettingsSheet {
                 device: *device,
             }),
             Message::ResetInput => context.request(Request::ResetInput),
+            Message::PrivacyPolicy => context.request(Request::PrivacyPolicy),
             Message::Reset => return state.dropdown.take().is_some(),
         }
         false

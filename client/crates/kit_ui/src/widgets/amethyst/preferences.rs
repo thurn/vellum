@@ -27,6 +27,8 @@ pub struct Help {
     pub words: String,
     /// Whether a press has pinned the card open.
     pub open: bool,
+    /// The label and the press of a `link` under the words, to a web page with the details.
+    pub more: Option<(String, Action)>,
 }
 
 /// The name of the information button of the row labeled `row`.
@@ -44,19 +46,53 @@ pub fn is_info_card(name: &str) -> bool {
         .is_some_and(|row| !row.is_empty())
 }
 
+/// Underlined words that open a web page, as a hyperlink does. The space above and below the
+/// words is part of the press target. The words and the line are side by side in a frame,
+/// since an element with children draws no text of its own.
+#[must_use]
+pub fn link(label: &str, press: Action) -> Element {
+    let line = type_style::HELP.size * type_style::HELP.line_height;
+    let space = (size::TARGET - line) / 2.0;
+    let mut words = Element::new(Role::Button)
+        .name(label)
+        .style(type_style::HELP)
+        .color(color::HEADING)
+        .hover_color(color::TEXT)
+        .background([0; 4])
+        .border(([0; 4], 0.0))
+        .shrink(0.0);
+    words.style.padding = [space, 0.0, space, 0.0];
+    words.text = Some(label.to_owned());
+    words.press = Some(press);
+    row().shrink(0.0).child(words).child(
+        row()
+            .position(Position::Absolute)
+            .inset([None, Some(0.0), Some(space), Some(0.0)])
+            .height(size::HAIRLINE)
+            .background(color::HEADING)
+            .passes(true),
+    )
+}
+
 /// The information card of the button named `of`, `width` points wide, which
 /// a press on the button pins open. It covers the rows under the button
 /// instead of adding a row to the list. It is a popup that a second press, a
 /// press elsewhere or Escape closes, as a dropdown's list is
 /// (`layout::menu`). A press on the card runs `close`, the button's action,
-/// too, since a short window can put the card over its button. The card is
-/// one element, words and panel together, so that it takes that press itself.
+/// too, since a short window can put the card over its button. The words take
+/// no press of their own, so only `more`, a link under them, does anything
+/// else.
 #[must_use]
-pub fn note(of: &str, words: &str, close: Action, width: f32) -> Element {
-    let mut card = text(words)
+pub fn note(of: &str, words: &str, close: Action, width: f32, more: Option<Element>) -> Element {
+    let words = text(words).style(type_style::HELP).color(color::TEXT);
+    let card = match more {
+        None => words,
+        Some(more) => column()
+            .child(words.min_width(0.0).shrink(0.0))
+            .child(more.align_self(Align::Start)),
+    };
+    let mut card = card
         .name(&format!("{of} card"))
-        .style(type_style::HELP)
-        .color(color::TEXT)
         .width(width)
         .shrink(0.0)
         .padding(space::M)
@@ -73,6 +109,7 @@ pub fn note(of: &str, words: &str, close: Action, width: f32) -> Element {
 /// The information button of the row named `name`, whose card is the row's `width`.
 fn annotation(name: &str, help: Help, width: f32) -> Element {
     let name = info_name(name);
+    let more = help.more.map(|(label, press)| link(&label, press));
     // The target has no face of its own: under the pointer or the focus
     // only the glyph turns violet, with no lit rim around it.
     let mut info = icon_button_styled(icons::INFO, &name, IconButtonStyle::Bare)
@@ -86,7 +123,7 @@ fn annotation(name: &str, help: Help, width: f32) -> Element {
         .position(Position::Absolute)
         .children(
             help.open
-                .then(|| note(&name, &help.words, help.action.clone(), width)),
+                .then(|| note(&name, &help.words, help.action.clone(), width, more)),
         );
     info.press = Some(help.action);
     info

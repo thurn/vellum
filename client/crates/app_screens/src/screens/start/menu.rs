@@ -103,6 +103,8 @@ pub enum MenuAction {
     Visit(Page),
     Quit,
     Uninstall,
+    /// Opens the website's privacy policy in the browser.
+    PrivacyPolicy,
     Back,
 }
 

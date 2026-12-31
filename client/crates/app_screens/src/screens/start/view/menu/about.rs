@@ -5,8 +5,11 @@ use super::{Inputs, MenuAction, Page};
 use crate::screens::start::menu::Uninstall;
 use crate::screens::{Screen, settings, start::Message, tools::note};
 use kit_base::tokens::{color, ratio, shadow, space, type_style};
-use kit_ui::element::{Align, Element, TextAlign, column, row};
-use kit_ui::widgets::amethyst::{Card, preferences::heading};
+use kit_ui::element::{Action, Align, Element, TextAlign, column, row};
+use kit_ui::widgets::amethyst::{
+    Card,
+    preferences::{heading, link},
+};
 use kit_ui::widgets::icons;
 use vellum_messages::Msg;
 
@@ -41,6 +44,13 @@ fn build(card: Card, input: &Inputs) -> Element {
                 .text_align(TextAlign::Center)
                 .color(color::HEADING)
         }))
+        .child(
+            link(
+                &words.format(&Msg::screen_privacy_policy()),
+                Action::new(Message::Menu(MenuAction::PrivacyPolicy)),
+            )
+            .align_self(Align::Center),
+        )
 }
 
 pub(super) fn view(card: Card, input: &Inputs) -> Element {

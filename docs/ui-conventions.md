@@ -3733,11 +3733,15 @@ recordings do not show them.
   Send gameplay logs under Language and Privacy.
 - **Settings explanations.** Only Send crash reports and Send gameplay logs have
   an information button. Its card says what the setting sends, where it goes and
-  what it is used for. A press on the button opens the card over the rows
-  beneath, without adding a row, until a second press, a press elsewhere or
-  Escape. Hovering does not open it, because a card shown on hover would cover
-  the controls of the rows beneath while presses still reach them. The button
-  accepts pointer, touch and keyboard input.
+  what it is used for, over an underlined Privacy Policy link that opens the
+  website's policy in the browser and leaves the card open. The About page has
+  the same link under the version. A press on the button opens the card over the
+  rows beneath, without adding a row, until a second press, a press elsewhere or
+  Escape. Opened from the keyboard or a controller, the card has the focus on
+  its Privacy Policy link, and Escape closes it. Hovering does not open it,
+  because a card shown on hover would cover the controls of the rows beneath
+  while presses still reach them. The button accepts pointer, touch and keyboard
+  input.
 - **Settings input bindings.** The Input section groups actions by where they
   apply and shows each action's current keyboard and controller bindings in the
   scrolling card. Each binding has its own button, and Reset is at the end.

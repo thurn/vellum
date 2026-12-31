@@ -17,6 +17,8 @@ use super::Client;
 
 const INVITE_SCHEME: &str = "vellum://j/";
 const INVITE_LINK: &str = "https://playvellum.com/j#";
+/// The website's privacy policy, `data/site/privacy.html`.
+const PRIVACY_POLICY: &str = "https://www.playvellum.com/privacy.html";
 
 /// Identifies an invite in either of its link forms or as a bare code.
 pub(super) fn invite_code(text: &str) -> &str {
@@ -349,6 +351,14 @@ impl Client {
         };
     }
 
+    /// Asks the host to open the privacy policy in the browser. The page the player is on stays
+    /// as it is.
+    pub(super) fn open_privacy_policy(&mut self) {
+        self.requests
+            .push_back(crate::command::Request::OpenUrl(PRIVACY_POLICY.to_owned()));
+        self.wake = kit_frame::frame::Wake::Now;
+    }
+
     pub(super) fn navigate_menu(&mut self, action: MenuAction) -> bool {
         if self.features.sheet.is_some() {
             return false;
@@ -368,6 +378,12 @@ impl Client {
                 && !self.quit_pending()
             {
                 self.requests.push_back(crate::command::Request::Uninstall);
+            }
+            return false;
+        }
+        if action == MenuAction::PrivacyPolicy {
+            if parent == Page::About {
+                self.open_privacy_policy();
             }
             return false;
         }
@@ -426,7 +442,7 @@ impl Client {
                 }
                 menu.returning = true;
             }
-            MenuAction::Quit | MenuAction::Uninstall => unreachable!(),
+            MenuAction::Quit | MenuAction::Uninstall | MenuAction::PrivacyPolicy => unreachable!(),
         }
         menu.editing_tool = None;
         self.features.screen = menu.page.screen();

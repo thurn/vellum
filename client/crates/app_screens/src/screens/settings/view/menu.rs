@@ -78,6 +78,10 @@ impl Page<'_> {
             action: Action::new(Message::Info(info)),
             words: self.input.words.format(&info.explanation()),
             open: self.state.info == Some(info),
+            more: Some((
+                self.input.words.format(&Msg::screen_privacy_policy()),
+                Action::new(Message::PrivacyPolicy),
+            )),
         }
     }
 

@@ -175,6 +175,7 @@ fn toggles_section(card: Card, demo: &Demo, input: &Inputs) -> [Element; 3] {
             action: action(Message::ToggleInfo),
             words: words.format(&Msg::screen_amethyst_toggle_help()),
             open: demo.info_open,
+            more: None,
         }),
         action(Message::TogglePrimary),
     );
