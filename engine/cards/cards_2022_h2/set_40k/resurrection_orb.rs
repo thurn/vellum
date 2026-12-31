@@ -7,7 +7,7 @@
 //! at the beginning of the next end step.
 //! Equip {4} ({4}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Provisional (unread cb8405fff442, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
