@@ -15,7 +15,7 @@ use vellum_protocol::protocol::{Candidate, CandidateView, CastingName, ObjectVie
 
 use super::{Mode, piles};
 use crate::hud::HudIn;
-use crate::hud::placement_scene::{Group, rect};
+use crate::hud::placement_scene::{Group, PlacementScene, rect};
 use crate::hud::players::face_centre;
 use crate::prompts::{
     bar, clear_of_badges, clear_of_log, feature::Details, modal_selection, shade, ways,
@@ -185,6 +185,8 @@ struct WaysTray<'a> {
     /// The heights of the words over and under each face.
     upper: f32,
     lower: f32,
+    /// How much the type over the faces shrinks so that a long caption leaves the face room.
+    shrink: f32,
     gap: f32,
     /// How much a face grows under the pointer.
     hover: f32,
@@ -318,7 +320,7 @@ fn measure_ways<'a>(prompt: &'a PromptView, ways: &[&PromptButton], input: &HudI
     }
     let tray_wide = tray.width / per_stage;
     let displays = captioned(prompt, ways);
-    let upper = displays
+    let mut upper = displays
         .iter()
         .map(|way| {
             caption_lines(way)
@@ -342,6 +344,7 @@ fn measure_ways<'a>(prompt: &'a PromptView, ways: &[&PromptButton], input: &HudI
         0.0
     };
     let banded = input.profile.data().table.banded.is_some();
+    let mut shrink = 1.0;
     if banded
         && upper > 0.0
         && let Some(opponent) = input.profile.slot(SlotName::PlayerOpponent)
@@ -352,6 +355,22 @@ fn measure_ways<'a>(prompt: &'a PromptView, ways: &[&PromptButton], input: &HudI
         let clear = strip_bottom.max(life_bottom) + space::S * per_stage;
         let shift = (clear - tray.y).max(0.0);
         tray.y += shift;
+        // A cost that names each card it takes writes more lines than a short window holds
+        // over a face. Shrink them until the narrowest face fits above the viewer's life total.
+        // The table lifts the viewer's orb above the hand, so ask where it stands.
+        let own_orb_top = input
+            .placement_scene
+            .and_then(PlacementScene::viewer_orb)
+            .map_or(tray.bottom(), |(_, orb)| orb.y);
+        let room = (own_orb_top - space::S * per_stage - tray.y) / per_stage
+            - lower
+            - space.least * space.card.height / space.card.width;
+        if upper > room {
+            let smallest = input.profile.data().checks.text_points.unwrap_or(0.0)
+                / (type_style::WAY_CAPTION.size * per_stage);
+            shrink = (room / upper).max(smallest).min(1.0);
+            upper *= shrink;
+        }
         let target_height =
             input.profile.data().checks.target_points * space.card.height / space.card.width;
         tray.height = (tray.height - shift).max((upper + lower) * per_stage + target_height);
@@ -381,6 +400,7 @@ fn measure_ways<'a>(prompt: &'a PromptView, ways: &[&PromptButton], input: &HudI
         centered_pair: pair.is_some(),
         upper,
         lower,
+        shrink,
         gap,
         hover,
         width,
@@ -402,6 +422,7 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         centered_pair,
         upper,
         lower: _,
+        shrink,
         gap,
         hover,
         width,
@@ -425,6 +446,7 @@ fn ways_row(prompt: &PromptView, input: &HudIn) -> Option<(Element, Rect)> {
         scale: per_stage,
         text: input.font_scale,
         upper,
+        shrink,
         least: input.profile.data().checks.text_points.unwrap_or(0.0),
         hover: (hover, hover_timing),
     };
