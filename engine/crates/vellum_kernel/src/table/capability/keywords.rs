@@ -29,8 +29,22 @@ pub(super) fn counter_capabilities(kind: CounterKind) -> Capabilities {
         | keyword_capabilities(kind.keywords())
 }
 
-/// The capabilities that come from a face's keyword abilities.
+/// The capabilities that come from a face's keyword abilities. Only what a granted keyword can't do
+/// is added here: anything else goes in [`granted_keyword_capabilities`], or a game where the
+/// keyword is only granted never applies it.
 pub(super) fn keyword_capabilities(keywords: Keywords) -> Capabilities {
+    let mut found = granted_keyword_capabilities(keywords);
+    if keywords.color_definition().is_some() {
+        found |= Capability::DefinesColor.bit();
+    }
+    // A face that prints read ahead asks as its own spell resolves (see CR 702.155b).
+    if keywords.contains(Keywords::READ_AHEAD) {
+        found |= Capability::ChoosesAsSpellResolves.bit();
+    }
+    found
+}
+
+pub(super) fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     let mut found = Capabilities::NONE;
     if keywords.intersects(
         Keywords::DELVE
@@ -42,18 +56,6 @@ pub(super) fn keyword_capabilities(keywords: Keywords) -> Capabilities {
     if keywords.contains(Keywords::BANDING) {
         found |= Capability::Banding.bit();
     }
-    if keywords.color_definition().is_some() {
-        found |= Capability::DefinesColor.bit();
-    }
-    // A face that prints read ahead asks as its own spell resolves (see CR 702.155b).
-    if keywords.contains(Keywords::READ_AHEAD) {
-        found |= Capability::ChoosesAsSpellResolves.bit();
-    }
-    found | granted_keyword_capabilities(keywords)
-}
-
-pub(super) fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
-    let mut found = Capabilities::NONE;
     if keywords.contains(Keywords::ASCEND) {
         found |= Capability::Ascend.bit() | Capability::PlayerMarks.bit();
     }
@@ -247,4 +249,25 @@ fn loan_capabilities(lent: &Lent) -> Capabilities {
         // is ([`crate::table::is_planned`]).
         | Capabilities::when(lent.which.once_each_turn(), Capability::AbilityUsedThisTurn)
         | Capabilities::when(lent.which.once_each_turn(), Capability::PricedMana)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A keyword can be printed on a card or granted by an effect, and the rules of most apply
+    /// either way. The exceptions: a granted devoid is too late to define a color (see CR 613.1e,
+    /// CR 613.1f), and [`keyword_grants`] declares a granted read ahead's question itself.
+    #[test]
+    fn a_granted_keyword_has_the_capabilities_of_a_printed_one() {
+        for &(keyword, name) in Keywords::NAMED {
+            if keyword != Keywords::DEVOID && keyword != Keywords::READ_AHEAD {
+                assert_eq!(
+                    keyword_capabilities(keyword),
+                    granted_keyword_capabilities(keyword),
+                    "{name}"
+                );
+            }
+        }
+    }
 }

@@ -6,6 +6,13 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A creature given banding did not act as a bander in a game where no card
+  printed it: the attacking player still divided the damage of an attacker it
+  blocked. The capability that turns banding on was set from printed keywords
+  only. Banding, delve, convoke and improvise are now declared where grants are
+  read too. Guard: `a_granted_keyword_has_the_capabilities_of_a_printed_one` in
+  `vellum_kernel`, which compares the two for every keyword.
+
 - Undergrowth cast without its additional cost did not prevent the damage of red
   creatures, though only the paid version leaves them out. A prevention shield
   kept which ability made it but not which instruction, so the filter was read
@@ -14,6 +21,7 @@ was not found and fixed in the same session. Newest first.
   card's file, and `a_shield_covers_what_its_own_instruction_names` in
   `vellum_rules_tests`. No type stops an effect in the store from naming only
   the ability that made it.
+
 - `Jester's Mask` and `Head Games` left their target's library unshuffled when
   that player's hand was empty, so a known top card stayed on top. A search of a
   named player's zones stopped before the search and the shuffle when the number
@@ -62,8 +70,9 @@ was not found and fixed in the same session. Newest first.
   `an_artifact_sacrificed_for_mana_for_its_own_ability_counts` in
   `vellum_rules_tests`.
 
-- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed in
-  the library, such as a Darksteel Colossus shuffled back, because the mill
+- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
+  in the library, such as a Darksteel Colossus shuffled back, because the mill
+
 - "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
   in the library, such as a Darksteel Colossus shuffled back, because the mill
 
