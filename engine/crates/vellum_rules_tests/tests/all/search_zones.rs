@@ -9,8 +9,8 @@
 use vellum_card::definition::Shape;
 use vellum_card::effect::build::{destroy, search_zones};
 use vellum_card::{
-    Ability, Amount, CardDef, Cost, Effect, Face, FaceIx, Filter, Found, ObjectAbility, Objects,
-    Players, Purpose, PutTo, SpecIx, TargetSpec, Types,
+    Ability, Amount, CardDef, Cost, CounterKind, Effect, Face, FaceIx, Filter, Found,
+    ObjectAbility, Objects, Players, Purpose, PutTo, SpecIx, TargetSpec, Types,
 };
 
 use super::LAND;
@@ -75,14 +75,14 @@ static EXTRACTOR: CardDef = CardDef {
                 either: false,
             }),
             // Searches of an opponent's library that put what they find onto the battlefield:
-            // one card, two divided between untapped and tapped, and one attached.
+            // one card, two divided between tapped and with a counter, and one attached.
             Ability::activated(Cost::NONE).effect(&theirs(CREATURES, 1, Found::OntoBattlefield)),
             Ability::activated(Cost::NONE).effect(&theirs(
                 CREATURES,
                 2,
                 Found::Split {
-                    first: PutTo::Battlefield { tapped: false },
-                    rest: PutTo::Battlefield { tapped: true },
+                    first: PutTo::Battlefield { tapped: true },
+                    rest: PutTo::BattlefieldWithCounter(CounterKind::PlusOnePlusOne),
                 },
             )),
             Ability::activated(Cost::NONE)
@@ -596,10 +596,10 @@ fn a_searcher_controls_both_halves_of_a_divided_search_of_another_library() {
     search_candidates(&mut game, me);
     game.pick(Opt::Object(bears.in_library[0]));
     game.pick(Opt::Object(wolf));
-    // The searcher says which of the two enters untapped.
+    // The searcher says which of the two enters tapped.
     game.pick_object(wolf);
-    assert_eq!(permanents(&game, WOLF.name), [(me, false)]);
-    assert_eq!(permanents(&game, BEAR.name), [(me, true)]);
+    assert_eq!(permanents(&game, WOLF.name), [(me, true)]);
+    assert_eq!(permanents(&game, BEAR.name), [(me, false)]);
 }
 
 #[test]

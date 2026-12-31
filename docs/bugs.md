@@ -24,8 +24,8 @@ was not found and fixed in the same session. Newest first.
   card has such a search, so no game was affected. These destinations go through
   helpers that the earlier fix for plain "put onto the battlefield" searches did
   not reach (7928c11d37). Guard: the `a_searcher_controls_...` scenarios in
-  `search_zones.rs`, one for each way onto the battlefield. No type yet requires
-  a move onto the battlefield to name its controller.
+  `search_zones.rs`, for a plain, a divided and an attached search. No type yet
+  requires a move onto the battlefield to name its controller.
 
 - **A suspendable card named by Pithing Needle was also reported as refused.** A
   player whose opponent named Rift Bolt was offered suspending it, and at the
