@@ -38,6 +38,8 @@ pub struct Profile<'a> {
     /// already. Fitting the phone's camera takes a dozen camera fits, and every slot of a banded
     /// profile reads the bands, so the table fits them once for its window (`with_bands`).
     bands: Option<&'a TableBands>,
+    /// Whether some player has anted a card (`with_ante`).
+    ante: bool,
 }
 
 /// Where one player's life total and pool stand on a table of more than two players, in
@@ -78,6 +80,7 @@ impl<'a> Profile<'a> {
             screen_projection,
             seats: None,
             bands: None,
+            ante: false,
         }
     }
 
@@ -86,6 +89,13 @@ impl<'a> Profile<'a> {
     #[must_use]
     pub(crate) fn with_bands(mut self, bands: Option<&'a TableBands>) -> Self {
         self.bands = bands;
+        self
+    }
+
+    /// Starts the phone pager's badges right of the shown opponent's ante pile, if `ante`.
+    #[must_use]
+    pub(crate) fn with_ante(mut self, ante: bool) -> Self {
+        self.ante = ante;
         self
     }
 
@@ -186,8 +196,21 @@ impl<'a> Profile<'a> {
         let table = &self.data.table;
         let (sizes, strip) = (table.bands?, self.data.badges?);
         let (end, _) = self.badge_room()?;
-        let left = self.window.safe_area.left + strip.left;
+        let mut left = self.window.safe_area.left + strip.left;
         let opponents = seats.saturating_sub(1).max(1) as f32;
+        // The ante pile lies third from the left in the strip. The badges stand right of it
+        // while they can all still be pressed there; with more opponents than that they stay
+        // over it.
+        if self.ante
+            && let Some(banded) = table.banded
+        {
+            let piles = banded.piles.opponent;
+            let past = self.window.safe_area.left + piles.x.z + piles.width / 2.0 + strip.gap;
+            let narrowest = opponents * self.data.checks.target_points;
+            if past + narrowest + strip.gap * (opponents - 1.0) <= end {
+                left = left.max(past);
+            }
+        }
         let room = end - left;
         let width = ((room - strip.gap * (opponents - 1.0)) / opponents).min(strip.width);
         let band = phone::strip_with(self.window, Side::OPPONENT, (sizes, table.camera.card));

@@ -78,6 +78,7 @@ pub(super) fn reference(profile: &ProfileData, data: &Anchored) -> Layout {
         speed: Some(data.speed),
         shows_speed: false,
         attraction_piles: None,
+        shows_ante: false,
     }
 }
 

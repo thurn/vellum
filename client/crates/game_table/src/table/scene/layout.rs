@@ -96,8 +96,21 @@ impl Table {
         });
         let shifted = piles != self.layout.attraction_piles;
         self.layout.attraction_piles = piles;
+        let anted = self.ante(view);
         let moved = seats > 2 && self.focus.follow(before, view);
-        reseated || raced || shifted || (moved && self.layout.pager.is_some())
+        reseated || raced || shifted || anted || (moved && self.layout.pager.is_some())
+    }
+
+    /// Takes whether `view` has a card in the ante zone. Returns whether the pager's badges
+    /// must be laid out again for it (`resize`).
+    pub(super) fn ante(&mut self, view: &PlayerView) -> bool {
+        let anted = view
+            .objects
+            .iter()
+            .any(|object| object.zone == ZoneName::Ante);
+        let changed = anted != self.layout.shows_ante;
+        self.layout.shows_ante = anted;
+        changed && self.seats > 2 && self.layout.pager.is_some()
     }
 
     /// Focuses the pager on `side` by hand, in turn `turn`. Returns whether the layout must be
@@ -134,12 +147,15 @@ impl Table {
             .with_region_fit(self.layout.region_fit);
         let (shape, shows_speed) = (self.layout.shape, self.layout.shows_speed);
         let attraction_piles = self.layout.attraction_piles;
+        let shows_ante = self.layout.shows_ante;
+        let profile = profile.with_ante(shows_ante);
         self.screen_projection = profile.screen_projection();
         self.bands = profile.bands();
         self.layout = profile.seated_layout(self.seats, self.focus.side);
         self.layout.shape = shape;
         self.layout.shows_speed = shows_speed;
         self.layout.attraction_piles = attraction_piles;
+        self.layout.shows_ante = shows_ante;
         if self.hand_away {
             // The stage fills the height of the window, so two normalized device units span
             // its full height in stage points.

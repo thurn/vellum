@@ -396,6 +396,9 @@ impl Table {
     /// holds, as an update with a reset script must. Cards a prompt holds up rest in its tray.
     pub fn apply(&mut self, view: &PlayerView) {
         self.seat(view.players.seats.len(), None);
+        if self.ante(view) {
+            self.resize(self.camera.window, None);
+        }
         self.layout.shape = TableShape::of_view(view);
         let numbers = std::mem::take(&mut self.objects.numbers);
         let placement = self.placement(view, &numbers);
