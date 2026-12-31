@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- Founding the Third Path's chapter I read "mana value 1 or greater" off the
+  card in hand, so a land card with a cheap sorcery face could not have been
+  offered. CR 601.3e reads it off the spell, but the card check refused that
+  bound in `CastTerms::spell`. Guard: the check now accepts it, and a scenario
+  shows that the offer leaves out a spell of mana value 0.
+
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
   that landed close together each took keyword bit 58, and the merge of the two
@@ -134,6 +140,7 @@ was not found and fixed in the same session. Newest first.
   hand that the new memo of a player was not in. No type says which memos are
   choices of a spell. Guard: the scenario "A delayed Misfortune still hurts the
   opponent who chose its mode".
+
 - Tokens created blocking a stack of identical attacking tokens all blocked the
   stack as one creature, so one of them took all of its damage times the size of
   the stack. A declared block splits one token off a stack first, and blocking
