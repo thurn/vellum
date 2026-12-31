@@ -526,8 +526,8 @@ pub(super) fn after_restricted<L: Layout>(
 /// [`after_restricted`] for a payment that pays the rest from `pool`. A restricted unit pays
 /// the first hybrid symbol with a half of its color, which may leave two symbols to the one
 /// other source of a color. Where `pool` doesn't pay that rest, each hybrid symbol is tried as
-/// either of its colors (see [CR 107.4e]): "A hybrid symbol ... can be paid with one of two
-/// types of mana". Returns the first split that `pool` pays, else the first one.
+/// either of its colors (see [CR 107.4e]): "Each one represents a cost that can be paid in one of
+/// two ways". Returns the first split that `pool` pays, else the first one.
 ///
 /// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
 pub(super) fn after_restricted_for<L: Layout>(
