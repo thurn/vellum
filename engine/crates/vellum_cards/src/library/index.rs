@@ -221,6 +221,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     designations::BY_CARD,
     sticker_abilities::BY_CARD,
     sticker_sheets_25::BY_CARD,
+    sticker_sheets_17_24::BY_CARD,
     stickers::BY_CARD,
     sticker_sheets::BY_CARD,
     devotion::BY_CARD,

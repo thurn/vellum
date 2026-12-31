@@ -385,7 +385,8 @@ macro_rules! sheet_card {
 
 #[cfg(test)]
 mod tests {
-    use super::NameMetric;
+    use super::{NameMetric, SheetId, StickerFace, StickerId};
+    use crate::Purpose;
 
     #[test]
     fn letters_count_in_either_case_and_punctuation_does_not() {
@@ -400,5 +401,61 @@ mod tests {
         assert_eq!(of(NameMetric::AtLeast(11), "Pea-Brained"), 0);
         assert_eq!(of(NameMetric::AtMost(6), "Hot Dog"), 1);
         assert_eq!(of(NameMetric::Count, "Hot Dog"), 1);
+    }
+
+    /// One sheet as its insert prints it: the number, three names, the costs of the two ability
+    /// stickers, and each power and toughness sticker's cost and size.
+    type Insert = (u8, [&'static str; 3], [u8; 2], [(u8, i16, i16); 2]);
+
+    #[rustfmt::skip]
+    const INSERTS: [Insert; 8] = [
+        (17, ["Goblin", "Coward", "Parade"], [2, 3], [(2, 2, 3), (4, 8, 4)]),
+        (18, ["Phyrexian", "Midway", "Bamboozle"], [2, 3], [(2, 4, 2), (5, 6, 9)]),
+        (19, ["Eternal", "Acrobat", "Toast"], [2, 3], [(3, 4, 4), (5, 7, 8)]),
+        (20, ["Jetpack", "Death", "Seltzer"], [2, 3], [(3, 2, 7), (4, 6, 5)]),
+        (21, ["Demonic", "Tourist", "Laser"], [2, 3], [(2, 1, 4), (5, 9, 6)]),
+        (22, ["Cursed", "Firebreathing", "Yogurt"], [2, 5], [(2, 4, 2), (4, 4, 8)]),
+        (23, ["Ancestral", "Hot Dog", "Minotaur"], [2, 3], [(2, 1, 4), (5, 8, 6)]),
+        (24, ["Familiar", "Beeble", "Mascot"], [2, 4], [(2, 2, 3), (3, 5, 3)]),
+    ];
+
+    #[test]
+    fn sheets_17_to_24_have_the_inserts_slots_and_costs() {
+        for (number, names, abilities, sizes) in INSERTS {
+            let sheet = SheetId::new(number);
+            let found: [(u8, StickerFace); 10] = std::array::from_fn(|slot| {
+                let id = StickerId {
+                    sheet: 2,
+                    slot: u8::try_from(slot).unwrap(),
+                };
+                let option = Purpose::sticker_option(id);
+                assert_eq!(Purpose::sticker_of_option(option), Some(id));
+                let sticker = sheet.sticker(id.slot);
+                (sticker.tickets, sticker.face)
+            });
+            let [first, second] = abilities;
+            let [small, large] =
+                sizes.map(|(cost, p, t)| (cost, StickerFace::PowerToughness(p, t)));
+            let [a, b, c] = names.map(|name| (0, StickerFace::Name(name)));
+            let art = |place| (0, StickerFace::Art(place));
+            let ability = |cost| (cost, StickerFace::Ability(&[]));
+            let printed = [
+                a,
+                b,
+                c,
+                art(0),
+                art(1),
+                art(2),
+                ability(first),
+                ability(second),
+                small,
+                large,
+            ];
+            assert_eq!(
+                format!("{found:?}"),
+                format!("{printed:?}"),
+                "sheet {number}"
+            );
+        }
     }
 }
