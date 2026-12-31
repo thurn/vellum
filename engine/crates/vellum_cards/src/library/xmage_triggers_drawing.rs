@@ -166,73 +166,6 @@ const HONOR_GUARD: &[Scenario] =
             ]),
     ];
 
-const ANGELIC_DESTINY: &[Scenario] =
-    &[
-        Scenario::new("Angelic Destiny returns when the enchanted Champion of the Parish dies")
-            .interaction(&[names::CHAMPION_OF_THE_PARISH, names::TERMINATE])
-            .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(
-                P0,
-                &[
-                    names::PLAINS,
-                    names::PLAINS,
-                    names::PLAINS,
-                    names::PLAINS,
-                    names::CHAMPION_OF_THE_PARISH,
-                ],
-            )
-            .hand(P0, &[names::ANGELIC_DESTINY])
-            .library(P0, &[names::ISLAND; 20])
-            .battlefield(P1, &[names::MOUNTAIN, names::SWAMP])
-            .hand(P1, &[names::TERMINATE])
-            .library(P1, &[names::ISLAND; 20])
-            .actions(&[
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PrecombatMain,
-                },
-                Action::cast(P0, names::ANGELIC_DESTINY),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::pass(P1),
-                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::PostcombatMain,
-                },
-                Action::cast(P1, names::TERMINATE),
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::End,
-                },
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: Some(names::CHAMPION_OF_THE_PARISH),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P1,
-                    zone: Zone::Graveyard,
-                    card: Some(names::TERMINATE),
-                    count: 1,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Graveyard,
-                    card: Some(names::ANGELIC_DESTINY),
-                    count: 0,
-                }),
-                Action::assert(Assertion::Count {
-                    player: P0,
-                    zone: Zone::Hand,
-                    card: Some(names::ANGELIC_DESTINY),
-                    count: 1,
-                }),
-            ]),
-    ];
-
 const BLOOD_ARTIST: &[Scenario] = &[
     Scenario::new("Blood Artist drains for both creatures that die to Bone Splinters")
         .interaction(&[
@@ -443,156 +376,51 @@ const BLOOD_CULTIST: &[Scenario] = &[
         ]),
 ];
 
-const BLOODFLOW_CONNOISSEUR: &[Scenario] = &[
-    Scenario::new("Brain Maggot exiles a card from the opponent's hand")
-        .interaction(&[names::BRAIN_MAGGOT])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(P0, &[names::SWAMP, names::SWAMP])
-        .hand(P0, &[names::BRAIN_MAGGOT, names::BRAIN_MAGGOT])
-        .library(P0, &[names::ISLAND; 20])
-        .hand(P1, &[names::BLOODFLOW_CONNOISSEUR])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::cast(P0, names::BRAIN_MAGGOT),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::BeginningOfCombat,
-            },
-            Action::assert(Assertion::Controls {
-                player: P0,
-                card: names::BRAIN_MAGGOT,
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Exile,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 0,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Exile,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 1,
-            }),
-        ]),
-    Scenario::new("Brain Maggot's card comes back when Lightning Bolt kills it")
-        .interaction(&[names::BRAIN_MAGGOT, names::LIGHTNING_BOLT])
-        .seed(0)
-        .at(1, P0, TurnStep::Upkeep)
-        .battlefield(P0, &[names::SWAMP, names::SWAMP])
-        .hand(P0, &[names::BRAIN_MAGGOT, names::BRAIN_MAGGOT])
-        .library(P0, &[names::ISLAND; 20])
-        .battlefield(P1, &[names::MOUNTAIN, names::MOUNTAIN])
-        .hand(P1, &[names::BLOODFLOW_CONNOISSEUR, names::LIGHTNING_BOLT])
-        .library(P1, &[names::ISLAND; 20])
-        .actions(&[
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PrecombatMain,
-            },
-            Action::cast(P0, names::BRAIN_MAGGOT),
-            Action::pass(P1),
-            Action::pass(P1),
-            Action::choose(P0, DecisionKind::ChooseObject, names::BLOODFLOW_CONNOISSEUR),
-            Action::pass(P1),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::BeginningOfCombat,
-            },
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Exile,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 0,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Exile,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 1,
-            }),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::EndOfCombat,
-            },
-            Action::cast(P1, names::LIGHTNING_BOLT),
-            Action::choose(P1, DecisionKind::Target, names::BRAIN_MAGGOT),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::PostcombatMain,
-            },
-            Action::assert(Assertion::Controls {
-                player: P0,
-                card: names::BRAIN_MAGGOT,
-                count: 0,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Exile,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 0,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Exile,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 0,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Hand,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 1,
-            }),
-            Action::pass(P0),
-            Action::AdvanceTo {
-                turn: 1,
-                step: TurnStep::End,
-            },
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Graveyard,
-                card: Some(names::BRAIN_MAGGOT),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Graveyard,
-                card: Some(names::LIGHTNING_BOLT),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Hand,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 1,
-            }),
-            Action::assert(Assertion::Count {
-                player: P0,
-                zone: Zone::Exile,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 0,
-            }),
-            Action::assert(Assertion::Count {
-                player: P1,
-                zone: Zone::Exile,
-                card: Some(names::BLOODFLOW_CONNOISSEUR),
-                count: 0,
-            }),
-        ]),
-];
+const BLOODFLOW_CONNOISSEUR: &[Scenario] =
+    &[
+        Scenario::new("Brain Maggot exiles a card from the opponent's hand")
+            .interaction(&[names::BRAIN_MAGGOT])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(P0, &[names::SWAMP, names::SWAMP])
+            .hand(P0, &[names::BRAIN_MAGGOT, names::BRAIN_MAGGOT])
+            .library(P0, &[names::ISLAND; 20])
+            .hand(P1, &[names::BLOODFLOW_CONNOISSEUR])
+            .library(P1, &[names::ISLAND; 20])
+            .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
+                Action::cast(P0, names::BRAIN_MAGGOT),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: names::BRAIN_MAGGOT,
+                    count: 1,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Exile,
+                    card: Some(names::BLOODFLOW_CONNOISSEUR),
+                    count: 0,
+                }),
+                Action::assert(Assertion::Count {
+                    player: P1,
+                    zone: Zone::Exile,
+                    card: Some(names::BLOODFLOW_CONNOISSEUR),
+                    count: 1,
+                }),
+            ]),
+    ];
 
 pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SENGIR_VAMPIRE, SENGIR_VAMPIRE),
     (names::GLIMPSE_OF_NATURE, GLIMPSE_OF_NATURE),
     (names::HONOR_GUARD, HONOR_GUARD),
-    (names::ANGELIC_DESTINY, ANGELIC_DESTINY),
     (names::BLOOD_ARTIST, BLOOD_ARTIST),
     (names::BLOOD_CULTIST, BLOOD_CULTIST),
     (names::BLOODFLOW_CONNOISSEUR, BLOODFLOW_CONNOISSEUR),

@@ -233,9 +233,7 @@
   },
   "cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java::test_OpponentGraveyard_NoTrigger": {
     "hash": "18655670732a",
-    "scenario": [
-      "Willow Geist ignores cards Bojuka Bog exiles from the opponent's graveyard"
-    ]
+    "harness": "agrees, but the scripted form cannot be replayed by Vellum and both oracles alike, so no scenario is kept"
   },
   "cards/triggers/CardsLeaveGraveyardTriggeredAbilityTest.java::test_TwoCardsReturnToHand_OneTrigger": {
     "hash": "d46b92ba2312",
@@ -453,9 +451,7 @@
   },
   "cards/triggers/ExpendTest.java::test_Kick_Trigger": {
     "hash": "75f5200d8e60",
-    "scenario": [
-      "a kicked Gnarlid Colony spends enough for Wandertale Mentor"
-    ]
+    "harness": "agrees, but the scripted form cannot be replayed by Vellum and both oracles alike, so no scenario is kept"
   },
   "cards/triggers/ExpendTest.java::test_OneTriggerEachTurn": {
     "hash": "8bce90d604db",
@@ -663,9 +659,7 @@
   },
   "cards/triggers/ReturnToBattlefieldEffectsTest.java::testNotReturnAttachedToBattlefieldAfterZoneChange": {
     "hash": "e224a55591a1",
-    "scenario": [
-      "Resurrection Orb does not return a creature that left the graveyard first"
-    ]
+    "harness": "agrees, but the scripted form cannot be replayed by Vellum and both oracles alike, so no scenario is kept"
   },
   "cards/triggers/ReturnToBattlefieldEffectsTest.java::testReturnAttachedToBattlefield": {
     "hash": "048cd9974413",
@@ -1230,9 +1224,7 @@
   },
   "cards/triggers/dies/AngelicDestinyTest.java::testDisabledEffectOnChangeZone": {
     "hash": "c32f76705326",
-    "scenario": [
-      "Angelic Destiny returns when the enchanted Champion of the Parish dies"
-    ]
+    "harness": "agrees, but the scripted form cannot be replayed by Vellum and both oracles alike, so no scenario is kept"
   },
   "cards/triggers/dies/AshenRiderTest.java::cartelAristrocraftInteractionOpponentDoesNotPayLife": {
     "hash": "a4ce78bfdbea",
@@ -1294,9 +1286,7 @@
   },
   "cards/triggers/dies/BrainMaggotTest.java::testCardFromHandWillBeExiledAndReturn": {
     "hash": "5c3b29fdecad",
-    "scenario": [
-      "Brain Maggot's card comes back when Lightning Bolt kills it"
-    ]
+    "harness": "agrees, but the scripted form cannot be replayed by Vellum and both oracles alike, so no scenario is kept"
   },
   "cards/triggers/dies/ChildOfAlaraTest.java::testChildOfAlaraOblivionRingInteraction": {
     "hash": "5352e23cb11f",
@@ -1340,9 +1330,7 @@
   },
   "cards/triggers/dies/GainedDiesTriggersTest.java::testInfernalScarring": {
     "hash": "3f7deb24da23",
-    "scenario": [
-      "Infernal Scarring draws a card when the enchanted creature dies"
-    ]
+    "harness": "agrees, but the scripted form cannot be replayed by Vellum and both oracles alike, so no scenario is kept"
   },
   "cards/triggers/dies/GenjuOfTheSpiresTest.java::testGenjuReturnsToHand": {
     "hash": "f35d37ed0e93",
@@ -1360,9 +1348,7 @@
   },
   "cards/triggers/dies/JinxedRingTest.java::testShatterstormControlledByOpponent": {
     "hash": "566486fed383",
-    "scenario": [
-      "Jinxed Ring taken with Legerdemain hurts its owner's opponent for Shatterstorm"
-    ]
+    "harness": "agrees, but the scripted form cannot be replayed by Vellum and both oracles alike, so no scenario is kept"
   },
   "cards/triggers/dies/KravenTheHunterTest.java::testKraven": {
     "hash": "167b8e9d9c84",

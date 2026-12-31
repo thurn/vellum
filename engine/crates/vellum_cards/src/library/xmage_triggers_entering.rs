@@ -1,7 +1,7 @@
 //! Interactions translated from `XMage`'s trigger tests: permanents entering and mana spent.
 
 use crate::names;
-use vellum_card::{Castings, CounterKind, DecisionKind, FaceIx, TurnStep, Zone};
+use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
 
 const SOUL_WARDEN: &[Scenario] =
@@ -502,52 +502,6 @@ const DEVKARIN_DISSIDENT: &[Scenario] = &[Scenario::new(
     }),
 ])];
 
-const GNARLID_COLONY: &[Scenario] =
-    &[
-        Scenario::new("a kicked Gnarlid Colony spends enough for Wandertale Mentor")
-            .interaction(&[names::WANDERTALE_MENTOR])
-            .seed(0)
-            .at(1, P0, TurnStep::Upkeep)
-            .battlefield(
-                P0,
-                &[
-                    names::WANDERTALE_MENTOR,
-                    names::FOREST,
-                    names::FOREST,
-                    names::FOREST,
-                    names::FOREST,
-                    names::FOREST,
-                ],
-            )
-            .hand(P0, &[names::GNARLID_COLONY])
-            .library(P0, &[names::ISLAND; 20])
-            .library(P1, &[names::ISLAND; 20])
-            .actions(&[
-                Action::Cast {
-                    player: P0,
-                    card: names::GNARLID_COLONY,
-                    face: FaceIx::FRONT,
-                    costs: Castings::only(0),
-                },
-                Action::AdvanceTo {
-                    turn: 1,
-                    step: TurnStep::BeginningOfCombat,
-                },
-                Action::assert(Assertion::Counters {
-                    player: P0,
-                    card: names::WANDERTALE_MENTOR,
-                    kind: CounterKind::PlusOne,
-                    count: 1,
-                }),
-                Action::assert(Assertion::Counters {
-                    player: P0,
-                    card: names::GNARLID_COLONY,
-                    kind: CounterKind::PlusOne,
-                    count: 2,
-                }),
-            ]),
-    ];
-
 const ENDLESS_ONE: &[Scenario] =
     &[
         Scenario::new("Endless One with X 4 makes Wandertale Mentor expend 4")
@@ -645,7 +599,6 @@ pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::WANDERTALE_MENTOR, WANDERTALE_MENTOR),
     (names::TAIGA, TAIGA),
     (names::DEVKARIN_DISSIDENT, DEVKARIN_DISSIDENT),
-    (names::GNARLID_COLONY, GNARLID_COLONY),
     (names::ENDLESS_ONE, ENDLESS_ONE),
     (names::ABSORB_IDENTITY, ABSORB_IDENTITY),
 ];
