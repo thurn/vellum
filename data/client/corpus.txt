@@ -2088,6 +2088,7 @@ chaos-orb/two-mana-cast-the-artifact
 chaos-orb/two-mana-cast-the-artifact-next-turn
 charge/gives-your-creatures-11-for-the-turn
 charge/gives-your-creatures-11-for-the-turn-0
+charge/pumps-only-your-own-creatures-not-an-opponents-wood-elves
 charging-rhino/a-single-creature-blocks-charging-rhino
 charging-rhino/a-single-creature-blocks-charging-rhino-ask-2
 charging-rhino/only-one-of-two-creatures-blocks-charging-rhino
@@ -5397,6 +5398,7 @@ jeweled-bird/the-bird-replaces-every-card-you-had-in-the-ante
 jeweled-bird/the-bird-replaces-every-card-you-had-in-the-ante-next-turn
 jeweled-bird/the-bird-replaces-every-card-you-had-in-the-ante-pass
 jhoira-weatherlight-captain/a-legendary-artifact-is-historic-once
+jhoira-weatherlight-captain/jhoira-draws-for-an-artifact-spell-ornithopter
 jiang-yanggu-wildcrafter/ability-1
 jiang-yanggu-wildcrafter/bounced
 jiang-yanggu-wildcrafter/generated-1-cast-from-hand
@@ -5683,14 +5685,7 @@ kill-switch/stops-main
 kill-switch/stops-their-end
 kill-switch/untapped-in-response-taps-without-locking
 kill-switch/untapped-later-ends-the-lock
-knight-of-grace/generated-1-cast-from-hand
-knight-of-grace/generated-2-cast-from-hand-with-filter-partners
-knight-of-grace/generated-3-cast-from-hand-with-contrasting-creatures-of-your-own
-knight-of-grace/generated-4-static-condition-with-0-counted
-knight-of-grace/generated-5-static-condition-with-1-counted
-knight-of-grace/generated-6-static-condition-with-1-hired-blade-under-0-on-the-battlefield
-knight-of-grace/generated-7-static-condition-with-1-hired-blade-under-1-on-the-battlefield
-knight-of-grace/generated-9-observe-the-ability-on-the-battlefield-with-1-counted-permanents
+knight-of-grace/gets-10-from-an-opponents-black-royal-assassin
 knight-of-grace/gets-one-extra-power-from-multiple-black-permanents
 knight-of-grace/has-printed-power-when-no-permanent-is-black
 knight-of-grace/snuff-out-can-target-two-other-creatures-but-not-knight-of-grace
