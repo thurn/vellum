@@ -16,6 +16,7 @@ use crate::continuous::rule_change;
 use crate::filter::Filter;
 use crate::fixed::Full;
 use crate::game::{Game, life};
+use crate::ids::Seat;
 use crate::interpret::{Run, Scene};
 use crate::layout::Layout;
 use crate::query::Copiable;
@@ -117,13 +118,7 @@ pub(super) fn resolve_sequence<L: Layout>(
                         if !rule_change::life_can_fall(s, t, p) {
                             continue;
                         }
-                        let cur = s.player(p).life().to_i64();
-                        let needed = if cur <= 0 {
-                            1
-                        } else {
-                            cur.cast_unsigned().div_ceil(a)
-                        };
-                        k = k.min(needed);
+                        k = k.min(copies_until_dead(s, p, players, a));
                     }
                 }
                 evaluated.push(LinearStep::LoseLife { players, amount: a });
@@ -199,6 +194,23 @@ pub(super) fn resolve_sequence<L: Layout>(
     }
     finish_batch(s, t, sink, entry, popped)?;
     Ok(BatchOutcome::Resolved)
+}
+
+/// How many copies, each of which has every one of `players` lose `each` life, it takes to leave
+/// `player` with 0 or less life, at least 1. Where teammates share one life total, a copy takes
+/// `each` from it for each of them among `players`.
+pub(super) fn copies_until_dead<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    players: PlayerSet,
+    each: u64,
+) -> u64 {
+    let life = s.player(player).life().to_i64();
+    if life <= 0 {
+        return 1;
+    }
+    let sharing = s.sharing_totals(player).intersection(players).count();
+    (life.cast_unsigned()).div_ceil(each.saturating_mul(sharing.max(1).into()))
 }
 
 /// Applies one pre-evaluated [`LinearStep`] scaled by `k` copies.

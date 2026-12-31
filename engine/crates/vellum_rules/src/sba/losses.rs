@@ -32,6 +32,12 @@ use vellum_card::{Amount, PlayerRules, Prompt, Replaced, Rewrite, prompt::Purpos
 /// more poison counters, that player loses the game." Only a game with a card that uses player
 /// counters reads them.
 ///
+/// Where a team shares its totals, each of its players has the team's life and poison counters on
+/// their own record, so the same two tests find that the team has lost, whoever was dealt the
+/// damage or given the counters. [CR 704.6a] says "if a team has 0 or less life, that team loses the
+/// game", and [CR 704.6b] "if a team has fifteen or more poison counters, that team loses the
+/// game", as [CR 810.8c] and [CR 810.8d] say too. The format says how many counters it takes.
+///
 /// [CR 704.6c](https://yawgatog.com/resources/magic-rules/#R7046c): "In a Commander game, a
 /// player who's been dealt 21 or more combat damage by the same commander over the course of
 /// the game loses the game." Only a format with commanders reads it. A player who has left the
@@ -39,6 +45,11 @@ use vellum_card::{Amount, PlayerRules, Prompt, Replaced, Rewrite, prompt::Purpos
 ///
 /// [CR 104.4a](https://yawgatog.com/resources/magic-rules/#R1044a): "If all the players
 /// remaining in a game lose simultaneously, the game is a draw."
+///
+/// [CR 704.6a]: https://yawgatog.com/resources/magic-rules/#R7046a
+/// [CR 704.6b]: https://yawgatog.com/resources/magic-rules/#R7046b
+/// [CR 810.8c]: https://yawgatog.com/resources/magic-rules/#R8108c
+/// [CR 810.8d]: https://yawgatog.com/resources/magic-rules/#R8108d
 pub(super) fn check_losses<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -165,28 +176,18 @@ fn causes_of<L: Layout>(s: &State<L>, own: &Causes<L>, lost: PlayerSet) -> Cause
     causes
 }
 
-/// The players whom an effect that says `player` can't lose or can't win the game covers: their
-/// whole team where teammates share their totals (see [CR 810.8a]: "Players win and lose the game
-/// only as a team, not as individuals."), and otherwise `player` alone.
+/// Whether any of `rules`, each about losing or winning the game, is in force for `player` or for a
+/// teammate who shares their totals (see [CR 810.8a]: "Players win and lose the game only as a team,
+/// not as individuals."). The layers must be up to date.
 ///
 /// [CR 810.8a]: https://yawgatog.com/resources/magic-rules/#R8108a
-fn one_side<L: Layout>(s: &State<L>, player: Seat) -> PlayerSet {
-    if s.shares_totals() {
-        s.lose_together(player)
-    } else {
-        PlayerSet::only(player)
-    }
-}
-
-/// Whether any of `rules`, each about losing or winning the game, is in force for `player` or for a
-/// teammate they win and lose with ([`one_side`]). The layers must be up to date.
 pub(crate) fn has_rule<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     rules: PlayerRules,
 ) -> bool {
-    one_side(s, player).any(|player| player_rule_any(s, t, player, rules))
+    (s.sharing_totals(player)).any(|player| player_rule_any(s, t, player, rules))
 }
 
 /// `losers` and the teammates who lose in the same event ([`State::lose_together`]). A player who
@@ -401,7 +402,7 @@ fn replace<L: Layout>(
         let Some(by) = instead_of_losing::which(game, player)? else {
             continue;
         };
-        let side = one_side(game.state, player);
+        let side = game.state.sharing_totals(player);
         saved = saved.union(side);
         if state_based {
             for player in side.in_seat_order() {

@@ -32,6 +32,7 @@ mod face;
 mod library;
 mod nameless;
 mod owners;
+mod player_counters;
 mod start;
 
 pub use commanders::Commander;
@@ -357,12 +358,7 @@ impl Checkpoint {
         for ((p, side), gain) in (s.seated().in_seat_order().zip(&self.players)).zip(&mut gains) {
             let life = L::Life::try_from_i64(i64::from(side.life)).ok_or("life out of range")?;
             s.board().set_life(p, life);
-            for counter in &side.counters {
-                let count = L::Count::try_from_u64(u64::from(counter.count))
-                    .ok_or("too many player counters")?;
-                s.add_player_counters(p, counter.kind.0, count)
-                    .map_err(|_| "player counter store is full")?;
-            }
+            player_counters::arrange(s, p, &side.counters)?;
             for name in &side.emblems {
                 let card = game_index_for(t, name)?;
                 s.board().add_emblem(p, card).map_err(full)?;

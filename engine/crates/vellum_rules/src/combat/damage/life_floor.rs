@@ -83,8 +83,8 @@ impl<L: Layout> LifeLoss<L> {
     }
 }
 
-/// The most life that damage dealt now may have `player` lose, where the same damage has them gain
-/// `gained`: what leaves them the highest number an ability in force gives. None if there is no such
+/// The most life that damage dealt now may have `player` lose, where the same damage has them, and
+/// the teammates who share their life total, gain `gained`: what leaves them the highest number an ability in force gives. None if there is no such
 /// ability. One whose number their life total is already below doesn't apply, so it never raises the
 /// total. Out of line: only a game with such a card asks.
 #[cold]
@@ -109,8 +109,9 @@ pub(super) fn most_lost<L: Layout>(
 }
 
 /// Calls `visit` for each ability in force that keeps damage from reducing the life total of
-/// `player` below a number, with that number: those of the permanents, then those of the emblems
-/// (see [CR 114.4]): "Abilities of emblems function in the command zone." Then those that resolved
+/// `player` below a number, with that number. Where a team shares its life total, damage to any of
+/// them reduces it, so an ability about the total of one holds for all (see CR 810.9a). The
+/// abilities are those of the permanents, then those of the emblems (see [CR 114.4]): "Abilities of emblems function in the command zone." Then those that resolved
 /// spells and abilities started for a while (see CR 614.1a): "Effects that use the word 'instead'
 /// are replacement effects."
 ///
@@ -121,11 +122,12 @@ fn each_floor<L: Layout>(
     player: Seat,
     visit: &mut dyn FnMut(&'static Ability, u8),
 ) {
+    let affected = s.sharing_totals(player);
     let floor = |r: &Replacement, holder| match *r {
         Replacement {
             replaces: Replaced::DamageTo(players),
             rewrite: Rewrite::DamageLifeFloor(n),
-        } if s.is_for(&players, player, holder) => Some(n),
+        } if affected.any(|player| s.is_for(&players, player, holder)) => Some(n),
         _ => None,
     };
     let of_permanent = |slot, _: &Ability, r: &Replacement| floor(r, s.controller(slot));

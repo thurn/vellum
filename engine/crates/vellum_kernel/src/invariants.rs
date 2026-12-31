@@ -70,6 +70,7 @@ impl<L: Layout> State<L> {
         self.check_stacks()?;
         self.check_zones()?;
         self.check_players(t)?;
+        self.check_shared_totals()?;
         self.check_stores(t)?;
         self.check_last_known()?;
         check(
@@ -609,6 +610,25 @@ impl<L: Layout> State<L> {
             "a second library or graveyard in a game that shares them",
             None,
         )
+    }
+
+    /// Teammates who share a life total and poison counters have the same ones, each on their own
+    /// record (see CR 810.9, see CR 810.10).
+    fn check_shared_totals(&self) -> Result<(), Violation> {
+        if !self.shares_totals() {
+            return Ok(());
+        }
+        let poison = |player| self.player_counters_of(player, vellum_card::CounterKind::Poison);
+        for player in self.players().in_seat_order() {
+            let first = self.primary(player);
+            check(
+                self.player(player).life == self.player(first).life
+                    && poison(player) == poison(first),
+                "teammates who share their totals have different ones",
+                Some(At::Player(player)),
+            )?;
+        }
+        Ok(())
     }
 
     fn check_players(&self, table: &GameTable) -> Result<(), Violation> {

@@ -21,6 +21,8 @@ use crate::state::{
 use crate::table::{Capability, GameTable};
 use crate::zones;
 
+mod teams;
+
 /// A player gains life ([CR 119.3](https://yawgatog.com/resources/magic-rules/#R1193)): "If an
 /// effect causes a player to gain life or lose life, that player's life total is adjusted
 /// accordingly." Nothing happens to a player whose life total can't change or who can't gain
@@ -538,6 +540,9 @@ pub(crate) fn lose_instruction<L: Layout>(
     let amount = L::Life::try_from_i64(run.scene().value(amount)?.max(0)).ok_or(Full::here())?;
     let table = run.game().table;
     let cause = radiation::cause_of(run, table);
+    if run.state().shares_totals() {
+        return teams::lose(run, players, amount, cause);
+    }
     change(
         run,
         players,

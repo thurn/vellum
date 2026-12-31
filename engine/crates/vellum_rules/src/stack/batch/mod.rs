@@ -10,7 +10,7 @@ pub(crate) use members::each_token_triggers;
 use members::{counts_each_actor, resolve_for_each_actor, resolve_per_member_self};
 pub(crate) use sequence::ability_mutates_self;
 use sequence::{
-    amount_is_invariant, condition_is_invariant, mutates_self, resolve_sequence,
+    amount_is_invariant, condition_is_invariant, copies_until_dead, mutates_self, resolve_sequence,
     resolve_this_copiable,
 };
 
@@ -273,13 +273,7 @@ fn resolve_linear<L: Layout>(
                 if !rule_change::life_can_fall(s, t, p) {
                     continue;
                 }
-                let cur = s.player(p).life().to_i64();
-                let needed = if cur <= 0 {
-                    1
-                } else {
-                    cur.cast_unsigned().div_ceil(a)
-                };
-                k = k.min(needed);
+                k = k.min(copies_until_dead(s, p, players, a));
             }
             let popped = pop_or_shrink(s, t, sink, count, k);
             crate::coverage::hit(ability);
@@ -390,13 +384,7 @@ fn resolve_linear<L: Layout>(
                     {
                         continue;
                     }
-                    let cur = s.player(p).life().to_i64();
-                    let needed = if cur <= 0 {
-                        1
-                    } else {
-                        cur.cast_unsigned().div_ceil(a)
-                    };
-                    k = k.min(needed);
+                    k = k.min(copies_until_dead(s, p, ap, a));
                 }
             }
             if let Some(mut perms) = affected_perms {

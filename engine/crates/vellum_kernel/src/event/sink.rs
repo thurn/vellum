@@ -293,6 +293,11 @@ pub struct Sink<L: Layout = Small> {
     /// as a mana ability or the replacement effect of a static ability. `None` outside all of
     /// them, so nobody's spell or ability causes the lifelink of combat damage.
     pub resolving_for: Option<Seat>,
+    /// The life that the teammates of the player now losing some are yet to lose in the same event,
+    /// where they share one life total: each loses their own, one after the other, though it is all
+    /// lost at once. What replaces a loss that would leave the total at 0 or less counts it, and
+    /// sets it to 0 when it replaces theirs too. 0 outside such an event.
+    pub teammates_lose: i64,
     /// The damage being dealt back because a shield prevented it, one inside the other, each as its
     /// first source and its amount ([`vellum_card::KeywordEffect::ReflectPrevented`]). The rules find
     /// two shields that deal the same damage back and forth by it. Empty without allocating, as
@@ -465,6 +470,7 @@ impl<L: Layout> Sink<L> {
             revealed_discards: None,
             resolving_spell: None,
             resolving_for: None,
+            teammates_lose: 0,
             reflected: Vec::new(),
             reflected_parts: Vec::new(),
             looked: None,

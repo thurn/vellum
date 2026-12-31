@@ -288,3 +288,40 @@ fn a_teammates_win_is_recorded_as_the_humans() {
     let ending = corpus::check(&CARDS, &file, None).unwrap();
     assert_eq!(ending.outcome, corpus::Outcome::Won { seat: 0 });
 }
+
+/// A checkpoint lists the team's life and poison counters for each of its players, and a board
+/// arranged from it has them once.
+#[test]
+fn a_checkpoint_keeps_a_teams_life_and_poison_counters() {
+    use vellum_engine::state::CounterKind;
+    use vellum_engine::{GameTable, Large, Number as _, Profile, State};
+    use vellum_session::checkpoint::Checkpoint;
+
+    let deck: &vellum_engine::Decklist = &[(10, ISLAND)];
+    let mut table = GameTable::for_seats(SHARED.format, &CARDS, &[deck; 4], &[]).unwrap();
+    table.enable_starting_player_counters();
+    let mut played = State::<Large>::deal(&table, 5, Profile::EXACT).unwrap();
+    played.board().begin_before_turn(3, Seat::P0);
+    played.board().set_life(Seat::P1, 17);
+    for (player, kind, count) in [
+        (Seat::P1, CounterKind::Poison, 3),
+        (Seat::P2, CounterKind::Energy, 2),
+    ] {
+        played.add_player_counters(player, kind, count).unwrap();
+    }
+    let text = serde_json::to_string(&Checkpoint::of(&table, &played)).unwrap();
+    let saved: Checkpoint = serde_json::from_str(&text).unwrap();
+    let mut arranged = State::<Large>::deal(&table, 5, Profile::EXACT).unwrap();
+    saved.arrange(&table, &mut arranged, 5).unwrap();
+    arranged.check_invariants(&table).unwrap();
+    let of = |player| {
+        (
+            arranged.player(player).life().to_i64(),
+            arranged.player_counters_of(player, CounterKind::Poison),
+            arranged.player_counters_of(player, CounterKind::Energy),
+        )
+    };
+    let [first, second, third, fourth] = [Seat::P0, Seat::P1, Seat::P2, Seat::P3].map(of);
+    assert_eq!((first, second), ((17, 3, 0), (17, 3, 0)));
+    assert_eq!((third, fourth), ((30, 0, 2), (30, 0, 0)));
+}
