@@ -147,6 +147,7 @@ mod split_moves;
 mod throw;
 pub use permissions::opponents_exiled_counter_card;
 mod in_order;
+mod phased_types;
 mod phases;
 mod player_rules;
 mod players_effects;
@@ -509,6 +510,9 @@ struct Ctx {
     x_is: Option<String>,
     /// Whether the ability being written calls its amount X ([`Ability::where_x`]).
     where_x: bool,
+    /// What a payment of {X} earlier in the paragraph said X is, so that the same amount is
+    /// called X from there on.
+    said_x: Option<crate::effect::Amount>,
     /// Whether the mana of the activation cost being written is its total, so that its amounts
     /// ([`crate::CostPart::GenericMana`]) are in it already ([`render_activation_of`]).
     mana_totaled: bool,

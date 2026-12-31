@@ -115,6 +115,9 @@ impl Ctx {
         effects: &'static [Effect],
         villainous: bool,
     ) -> String {
+        if !villainous && let Some(said) = self.chooses_a_type_to_phase(player, effects) {
+            return said;
+        }
         let who = self.player(player);
         if villainous {
             let (they, group) = (self.that_player.replace("they"), self.group.take());

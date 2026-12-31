@@ -65,7 +65,7 @@ impl Ctx {
         let away = ability.zones() == ZoneSet::GRAVEYARD && !self.in_graveyard;
         let this = away.then(|| std::mem::replace(&mut self.this, "this card".to_owned()));
         self.in_graveyard |= away;
-        self.x_is = None;
+        (self.x_is, self.said_x) = (None, None);
         self.where_x = ability.says_where_x();
         self.recipient_first = ability.says_recipient_first();
         self.defender_named = false;
@@ -357,7 +357,13 @@ impl Ctx {
             ),
             (Some(power), None) => format!("{whose} power is equal to {}", self.amount(*power)),
             (None, Some(toughness)) => {
-                format!("{whose} toughness is equal to {}", self.amount(*toughness))
+                // "1 plus the number of green creatures on the battlefield": the number that is
+                // added comes first.
+                let said = match *toughness {
+                    Amount::Plus(n, of) => format!("{n} plus {}", self.amount(*of)),
+                    other => self.amount(other),
+                };
+                format!("{whose} toughness is equal to {said}")
             }
             (Some(power), Some(toughness)) if power == toughness => format!(
                 "{whose} power and toughness are each equal to {}",

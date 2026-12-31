@@ -348,7 +348,7 @@ impl Ctx {
                         && let Some(rest) = ["it", "them", &self.this]
                             .iter()
                             .find_map(|subject| after_subject(&added, subject))
-                        && ["can ", "can't ", "must ", "gains "]
+                        && ["can ", "can't ", "must ", "gains ", "doesn't "]
                             .iter()
                             .any(|verb| rest.starts_with(verb))
                     {

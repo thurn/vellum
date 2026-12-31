@@ -157,6 +157,7 @@ impl Ctx {
             zone_shown: false,
             x_is: None,
             where_x: false,
+            said_x: None,
             mana_totaled: false,
             lasts_turn: None,
             recipient_first: false,

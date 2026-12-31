@@ -94,7 +94,9 @@ impl Ctx {
             // control": the spell has an X of its own.
             format!("mana equal to {}", self.amount(amount))
         } else {
-            format!("{{X}}, where X is {}", self.amount(amount))
+            let said = self.amount(amount);
+            self.said_x = Some(amount);
+            format!("{{X}}, where X is {said}")
         }
     }
 

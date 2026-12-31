@@ -17380,5 +17380,17 @@
     "card": "Caller of the Untamed",
     "scenario": "A card whose mana value can't be paid is not offered",
     "gap": "The harness asks Forge whether the ability is playable. Forge lists it before the exiled card that sets X is chosen, though its controller has too little mana for each such card, so the activation can't be completed and nothing in the game changes. XMage has no class for the card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Equipoise",
+    "scenario": "generated 5: wait for a step on the battlefield",
+    "gap": "XMage asks Equipoise's controller to choose the permanents even when every one of the other player's artifacts and creatures must be chosen. Vellum asks nothing there, so the script has no answer (\"Missing TARGET def\"). XMage plays the other scenarios of the card."
+  },
+  {
+    "oracle": "forge",
+    "card": "Teferi's Realm",
+    "scenario": "generated 15: wait for a step on the battlefield",
+    "gap": "Forge's script lists creature before artifact, the other way round from the card's text, and the harness answers the choice by its position, so Forge phases out another type. XMage plays the scenario."
   }
 ]

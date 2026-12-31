@@ -153,7 +153,11 @@ impl Ctx {
     pub(super) fn in_block(&mut self, side: CombatSide, objects: Objects) -> String {
         let named = self.this_named.get()
             || (self.trigger).is_some_and(|trigger| matches!(trigger.subject, Subject::This));
-        let with = if objects == Objects::This && named {
+        // An ability that is not triggered and only targets what blocks has not named this
+        // object yet: "target green creature blocking this creature".
+        let unnamed =
+            side == CombatSide::Blocking && self.trigger.is_none() && self.targets.len() == 1;
+        let with = if objects == Objects::This && named && !unnamed {
             "it".to_owned()
         } else {
             self.objects(objects)

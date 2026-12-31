@@ -454,6 +454,16 @@ impl Ctx {
             actions[at - 1] = format!("{} and {others}", actions[at - 1]);
             actions.remove(at);
         }
+        // "Sacrifice this creature and a creature named Spitting Drake" has one verb.
+        if let [
+            CostPart::This(CostAction::Sacrifice),
+            CostPart::Chosen(CostAction::Sacrifice, _),
+        ] = cost.parts()
+            && let [this, rest] = actions.as_slice()
+            && let Some(rest) = rest.strip_prefix("sacrifice ")
+        {
+            actions = vec![format!("{this} and {rest}")];
+        }
         if let Some(both) = self.this_and_others_exiled(cost.parts(), &actions) {
             actions = vec![both];
         }
