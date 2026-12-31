@@ -76,10 +76,10 @@ pub mod scenarios {
                         costs: Castings::NONE,
                     },
                 ),
-                Action::pass(P0),
-                Action::pass(P1),
-                Action::pass(P0),
-                Action::pass(P1),
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::End,
+                },
                 Action::assert(Assertion::Controls {
                     player: P0,
                     card: "Goblin Piker",
