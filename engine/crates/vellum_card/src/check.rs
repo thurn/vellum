@@ -339,29 +339,36 @@ const fn check_abilities(
         {
             return Err(Malformed::Delayed);
         }
-        // Mana that triggers an ability as it is spent names it by index too.
-        if let Some(restriction) = abilities[i].spend()
-            && let Some(rider) = restriction.rider
-            && let Some(ability) = rider.triggers()
-            && !is_reflexive(abilities, ability)
-        {
-            return Err(Malformed::Delayed);
-        }
-        if let Some(restriction) = abilities[i].spend()
-            && let Err(malformed) = both(
-                costs::rides_this_turn(restriction),
-                counted_rider(restriction),
-            )
-        {
+        if let Err(malformed) = check_spend(abilities, &abilities[i]) {
             return Err(malformed);
         }
-        if let Some(restriction) = abilities[i].spend()
-            && let Some(sources) = restriction.also.ability_sources()
-            && !source_reads_chosen_directly(*sources)
-        {
-            return Err(Malformed::ChosenSource);
-        }
         i += 1;
+    }
+    Ok(())
+}
+
+/// Checks what an ability's mana says about spending it.
+const fn check_spend(abilities: &[Ability], ability: &Ability) -> Checked {
+    let Some(restriction) = ability.spend() else {
+        return Ok(());
+    };
+    // Mana that triggers an ability as it is spent names it by index too.
+    if let Some(rider) = restriction.rider
+        && let Some(triggered) = rider.triggers()
+        && !is_reflexive(abilities, triggered)
+    {
+        return Err(Malformed::Delayed);
+    }
+    if let Err(malformed) = both(
+        costs::rides_this_turn(restriction),
+        counted_rider(restriction),
+    ) {
+        return Err(malformed);
+    }
+    if let Some(sources) = restriction.also.ability_sources()
+        && !source_reads_chosen_directly(*sources)
+    {
+        return Err(Malformed::ChosenSource);
     }
     Ok(())
 }
