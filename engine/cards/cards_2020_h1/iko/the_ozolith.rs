@@ -26,10 +26,10 @@ pub static CARD: CardDef = Printed::TheOzolith
             .target(&TargetSpec::creature())
             .effect(&may(
                 you(),
-                &sequence(&[
-                    put_counters_of(this(), target()),
-                    remove_all_counters(this()),
-                ]),
+                &Effect::Keyword(&KeywordEffect::MoveAllCounters {
+                    from: this(),
+                    to: target(),
+                }),
             )),
     ])
     .card();
@@ -38,5 +38,35 @@ pub static CARD: CardDef = Printed::TheOzolith
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("the ozolith keeps its counters when tatterkite can't have them")
+            .interaction(&["Tatterkite"])
+            .permanents(
+                P0,
+                &[
+                    Permanent::new("The Ozolith").counters(CounterKind::PlusOne, 2),
+                    Permanent::new("Tatterkite"),
+                ],
+            )
+            .at(1, P0, TurnStep::PrecombatMain)
+            .actions(&[
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "The Ozolith",
+                    kind: CounterKind::PlusOne,
+                    count: 2,
+                }),
+                Action::assert(Assertion::Counters {
+                    player: P0,
+                    card: "Tatterkite",
+                    kind: CounterKind::PlusOne,
+                    count: 0,
+                }),
+            ]),
+    ];
 }

@@ -43,3 +43,34 @@ pub static CARD: CardDef = Printed::UnpredictableCyclone
         Ability::cycling(mana("{2}")),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("each draw thought reflection makes of a cycling draw is replaced")
+            .interaction(&["Thought Reflection"])
+            .battlefield(P0, &["Mountain", "Unpredictable Cyclone", "Thought Reflection"])
+            .hand(P0, &["Desert Cerodon"])
+            .library(P0, &["Swamp", "Goblin Piker", "Swamp", "Goblin Piker", "Swamp"])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .actions(&[
+                Action::activate(P0, "Desert Cerodon", 0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::choose(P0, DecisionKind::ChooseObject, "Thought Reflection"),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Goblin Piker",
+                    count: 2,
+                }),
+            ]),
+    ];
+}
