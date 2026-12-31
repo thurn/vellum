@@ -4,7 +4,7 @@
 //!
 //! When you control no other artifacts, sacrifice this creature.
 // End of the generated card header.
-// Provisional (unread 245ec2eec30f, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
