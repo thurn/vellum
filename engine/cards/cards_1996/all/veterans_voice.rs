@@ -6,6 +6,7 @@
 //! Tap enchanted creature: Target creature other than the creature tapped this way gets +2/+1 until
 //! end of turn. Activate only if enchanted creature is untapped.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
