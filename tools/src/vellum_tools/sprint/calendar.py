@@ -150,7 +150,9 @@ def _matches(theme: str, mechanics: frozenset[str], record: Json) -> bool:
 
 def place(records: Mapping[str, Json], calendar: tuple[Day, ...]) -> Placement:
     """Put each card of `records` on exactly one day of `calendar`, the days still to come."""
-    mechanics = {name: mechanics_of(record) for name, record in records.items()}
+    mechanics: dict[str, frozenset[str]] = {
+        name: mechanics_of(record) for name, record in records.items()
+    }
     counts: Counter[str] = Counter(m for found in mechanics.values() for m in found)
     named = {m: day.number for day in calendar for m in day.mechanics}
 
