@@ -89,7 +89,8 @@ pub(super) fn target_chooser<L: Layout>(
         | CarriedChoice::TheyControl
         | CarriedChoice::CarriedPlayer
         | CarriedChoice::OpponentsControllingMore(_)
-        | CarriedChoice::OpponentsWithMore(_) => entry.info().map(|info| info.player()),
+        | CarriedChoice::OpponentsWithMore(_)
+        | CarriedChoice::OpponentsWithFewer(_) => entry.info().map(|info| info.player()),
         CarriedChoice::AttackingPlayer => Some(s.turn().active()),
         CarriedChoice::ItsController => {
             (entry.info().and_then(|info| info.object)).and_then(|object| {

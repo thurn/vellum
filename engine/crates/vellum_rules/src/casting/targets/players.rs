@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Applies the parent module's rules to players.
 
+use std::cmp::Ordering;
+
 use crate::card::{Players, TargetKind, TargetSpec};
 use crate::continuous::layers::controlling_more;
 use crate::filter::{self, Filter};
@@ -32,7 +34,14 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
     if let Some(CarriedChoice::OpponentsWithMore(&amount)) = spec.chosen_by_carried {
         return source
             .zip(carried)
-            .is_some_and(|(source, that)| with_more(s, t, source.slot, that, player, amount));
+            .is_some_and(|(source, that)| {
+                compares(s, t, source.slot, that, player, amount, Ordering::Greater)
+            });
+    }
+    if let Some(CarriedChoice::OpponentsWithFewer(&amount)) = spec.chosen_by_carried {
+        return source.zip(carried).is_some_and(|(source, that)| {
+            compares(s, t, source.slot, that, player, amount, Ordering::Less)
+        });
     }
     match spec.kind {
         TargetKind::Player => match spec.filter {
@@ -269,20 +278,22 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
     }
 }
 
-/// Whether `player` is an opponent of `that` for whom `amount` is greater than for them: "target
-/// player who has more cards in hand than they do and is their opponent" (see CR 115.1).
+/// Whether `player` is an opponent of `that` for whom `amount` stands to theirs as `than` says:
+/// "target player who has more cards in hand than they do and is their opponent", or whose
+/// graveyard has fewer creature cards (see CR 115.1).
 #[cold]
 #[inline(never)]
-fn with_more<L: crate::layout::Layout>(
+fn compares<L: crate::layout::Layout>(
     s: &crate::state::State<L>,
     t: &crate::table::GameTable,
     slot: L::Slot,
     that: Seat,
     player: Seat,
     amount: Amount,
+    than: Ordering,
 ) -> bool {
     // A table too small to count offers nobody.
     let count = |of| crate::interpret::amount_for(s, t, slot, of, amount).ok();
     s.opponents_of(that).contains(player)
-        && matches!((count(player), count(that)), (Some(theirs), Some(own)) if theirs > own)
+        && matches!((count(player), count(that)), (Some(theirs), Some(own)) if theirs.cmp(&own) == than)
 }

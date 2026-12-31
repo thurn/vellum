@@ -424,7 +424,10 @@ impl crate::target::TargetSpec {
         if let Some(condition) = self.only_as_chosen {
             condition.walk(visit);
         }
-        if let Some(CarriedChoice::OpponentsWithMore(amount)) = self.chosen_by_carried {
+        if let Some(
+            CarriedChoice::OpponentsWithMore(amount) | CarriedChoice::OpponentsWithFewer(amount),
+        ) = self.chosen_by_carried
+        {
             amount.walk(visit);
         }
     }

@@ -40,6 +40,9 @@ pub enum CarriedChoice {
     /// The player the ability carries chooses, among their opponents for whom the amount is
     /// greater than it is for them.
     OpponentsWithMore(&'static Amount),
+    /// As [`CarriedChoice::OpponentsWithMore`], for the opponents for whom the amount is less
+    /// than it is for them.
+    OpponentsWithFewer(&'static Amount),
 }
 
 impl TargetSpec {
@@ -86,6 +89,18 @@ impl TargetSpec {
     pub const fn opponent_of_carried_with_more(amount: &'static Amount) -> TargetSpec {
         TargetSpec {
             chosen_by_carried: Some(CarriedChoice::OpponentsWithMore(amount)),
+            ..TargetSpec::player()
+        }
+    }
+
+    /// "[That player] chooses target player whose graveyard has fewer creature cards in it than
+    /// their graveyard does and is their opponent": as
+    /// [`TargetSpec::opponent_of_carried_with_more`], for the opponents with less of `amount`.
+    /// Oath of Ghouls.
+    #[must_use]
+    pub const fn opponent_of_carried_with_fewer(amount: &'static Amount) -> TargetSpec {
+        TargetSpec {
+            chosen_by_carried: Some(CarriedChoice::OpponentsWithFewer(amount)),
             ..TargetSpec::player()
         }
     }
