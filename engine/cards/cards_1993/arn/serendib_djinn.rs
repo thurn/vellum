@@ -7,6 +7,7 @@
 //! creature deals 3 damage to you.
 //! When you control no lands, sacrifice this creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

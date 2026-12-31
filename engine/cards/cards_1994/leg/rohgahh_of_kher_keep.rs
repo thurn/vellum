@@ -6,6 +6,7 @@
 //! creatures named Kobolds of Kher Keep, then an opponent gains control of them.
 //! Creatures you control named Kobolds of Kher Keep get +2/+2.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

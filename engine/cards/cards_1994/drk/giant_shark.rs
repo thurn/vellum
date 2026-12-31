@@ -7,6 +7,7 @@
 //! turn, this creature gets +2/+0 and gains trample until end of turn.
 //! When you control no Islands, sacrifice this creature.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

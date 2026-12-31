@@ -7,6 +7,7 @@
 //! where X is the number of nontoken permanents of the chosen color they control.
 //! At the beginning of your upkeep, destroy this enchantment unless you sacrifice two Islands.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

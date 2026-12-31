@@ -5,6 +5,7 @@
 //! At the beginning of each player's upkeep, destroy target nonartifact creature that player
 //! controls of their choice. It can't be regenerated.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

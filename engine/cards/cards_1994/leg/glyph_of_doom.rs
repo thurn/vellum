@@ -5,6 +5,7 @@
 //! Choose target Wall creature. At this turn's next end of combat, destroy all creatures that were
 //! blocked by that creature this turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

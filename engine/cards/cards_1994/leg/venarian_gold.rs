@@ -9,6 +9,7 @@
 //! At the beginning of the upkeep of enchanted creature's controller, remove a sleep counter from
 //! that creature.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Objects;

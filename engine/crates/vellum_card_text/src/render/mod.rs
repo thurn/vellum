@@ -478,9 +478,6 @@ struct Ctx {
     /// What the instruction before exiled every object of a kind, for an amount that counts
     /// them ([`Amount::ThatMany`]): "the number of creatures exiled this way".
     exiled_this_way: Option<String>,
-    /// The filter of the permanents the instruction before exiled every one of, for "for each
-    /// creature exiled this way, its controller ...".
-    exiled_every: Option<crate::Filter>,
     counted_exile: Option<crate::Zone>,
     /// The kind of permanent the instruction before returned every one of to its owner's hand,
     /// for a condition about them: "creature" of "a creature returned this way".

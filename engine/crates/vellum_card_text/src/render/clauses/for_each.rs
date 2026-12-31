@@ -170,20 +170,6 @@ impl Ctx {
     /// "For each creature exiled this way, its controller creates ...": the targets that the
     /// instruction before exiled, each replaced by a token of its controller's.
     fn exiled_targets_replaced(&mut self, objects: Objects, effect: &Effect) -> Option<String> {
-        // "Exile all white creatures. For each creature exiled this way, its controller draws a
-        // card."
-        if objects == Objects::Those
-            && let Effect::Draw {
-                player: Players::ControllerOf(Objects::Each),
-                ..
-            } = effect
-            && let Some(filter) = self.exiled_every
-            && (names_only_creatures(filter)
-                || matches!(filter, Filter::All(parts)
-                    if parts.contains(&Filter::Types(Types::CREATURE))))
-        {
-            return Some("creature exiled this way".to_owned());
-        }
         let (
             Objects::Those,
             &(Effect::CreateTokens {

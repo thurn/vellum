@@ -4,6 +4,7 @@
 //!
 //! At the beginning of each player's upkeep, if that player controls a Plains, they gain 1 life.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
