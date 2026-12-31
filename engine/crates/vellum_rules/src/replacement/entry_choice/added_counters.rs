@@ -15,9 +15,9 @@ use crate::replacement::{Move, answer, entering_values, selected_copy};
 use crate::state::{AbilityMask, CounterKind, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::ChosenKind;
+use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::query::Copiable;
-use vellum_kernel::Number as _;
 
 /// Applies a [`Rewrite::Tribute`] replacement to `m`, a move onto the battlefield whose other
 /// replacements have applied ([CR 702.104a]): "“Tribute N” means “As this creature enters,
