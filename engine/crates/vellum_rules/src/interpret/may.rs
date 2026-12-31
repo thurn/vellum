@@ -12,14 +12,19 @@ use vellum_kernel::Number as _;
 
 use crate::actions::{sacrifice, search};
 use crate::bitboard::Bitboard;
-use crate::card::{Flow, Prompt, Purpose, Stop};
-use crate::continuous::{layers, rule_change};
+use crate::card::{Flow, Prompt, Purpose};
 use crate::filter::Filter;
-use crate::ids::Seat;
-use crate::interpret::scene::Outcome;
-use crate::interpret::{Run, choices::yes_no, one_of};
+use crate::interpret::Run;
 use crate::layout::Layout;
-use crate::state::RuleKind;
+
+mod accept;
+mod first_willing;
+mod nothing;
+
+pub(crate) use accept::agrees;
+pub(super) use accept::asks_plainly;
+pub(super) use first_willing::first_willing;
+use nothing::{all_barred, cant_search, draws_nothing, gets_nothing, no_target_to_copy};
 
 /// The yes or no of an [`Effect::May`], about nothing but the effect.
 const MAY: Prompt = Prompt::new(Purpose::May);
@@ -31,123 +36,6 @@ const MAY_EXILE: Prompt = Prompt::new(Purpose::Move).places(Place::Exile, Place:
 /// The yes or no of an [`Effect::May`] whose effect is a search: "you may search your
 /// library".
 const MAY_SEARCH: Prompt = Prompt::new(Purpose::MaySearch);
-
-/// Whether the question of an [`Effect::May`] over `effect` says nothing of what the effect does: it
-/// is several instructions, and not one of the runs that [`instruction`] asks about by their first.
-pub(super) const fn asks_plainly(effect: &Effect) -> bool {
-    matches!(effect, Effect::Sequence([first, ..]) if !matches!(
-        first,
-        Effect::Search { .. } | Effect::Mill { .. } | Effect::Modify { .. }
-    ))
-}
-
-/// Asks `player` the plain question ([`asks_plainly`]), before anything is done.
-pub(crate) fn agrees<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<bool, Stop> {
-    let (game, resolution) = run.resolving();
-    let agreed = yes_no(game, resolution, player, MAY, Bitboard::EMPTY)?;
-    if agreed {
-        // "Do this only once each turn": the yes is the action taken (see CR 603.2h).
-        run.took_optional_action()?;
-    }
-    Ok(agreed)
-}
-
-/// The choice between instructions that `accept` offers the accepting player, and what follows
-/// whichever they choose.
-fn offered_either(accept: &'static Effect) -> Option<(&'static [Effect], &'static [Effect])> {
-    let (first, rest) = if let Effect::Sequence([first, rest @ ..]) = accept {
-        (first, rest)
-    } else {
-        (accept, &[][..])
-    };
-    let Effect::Choice(ChoiceEffect::OneOfBy {
-        player: Players::ThatPlayer,
-        effects,
-        villainous: false,
-    }) = *first
-    else {
-        return None;
-    };
-    Some((effects, rest))
-}
-
-/// [`Effect::FirstWilling`]: offers an optional action to each player of `players` in turn
-/// order (starting with the active player, see [CR 101.4]). The first player who accepts is
-/// bound to [`Players::ThatPlayer`] and `accept` runs once for them; if every player declines,
-/// `decline` runs once.
-///
-/// Where `accept` begins with the accepting player's own choice between instructions ("may
-/// sacrifice two lands or have this deal 5 damage"), each player is asked one question, the
-/// choice with declining among its answers
-/// (see [CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "the player announces
-/// these while applying the effect."
-///
-/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
-#[cold]
-#[inline(never)]
-pub(super) fn first_willing<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    players: Players,
-    accept: &'static Effect,
-    decline: &'static Effect,
-) -> Result<Outcome<L>, Stop> {
-    let before = run.registers.outcome;
-    let outer = run.registers.that_player;
-    if let Some((effects, rest)) = offered_either(accept) {
-        for player in run.in_turn_order(players) {
-            run.registers.that_player = Some(player);
-            let chosen = one_of::choose(run, player, effects, one_of::Offer::OrNone)?;
-            if let Some(chosen) = chosen {
-                run.registers.outcome = before;
-                run.carry_out(chosen)?;
-                for effect in rest {
-                    run.carry_out(effect)?;
-                }
-                run.registers.that_player = outer;
-                return Ok(run.registers.outcome);
-            }
-            run.registers.that_player = outer;
-        }
-        run.registers.outcome = before;
-        run.carry_out(decline)?;
-        return Ok(run.registers.outcome);
-    }
-    // A move is asked about with the objects it moves, and not at all with none to move.
-    let moved = if let Effect::PutIntoGraveyard(objects)
-    | Effect::Sequence(&[Effect::PutIntoGraveyard(objects), ..]) = *accept
-    {
-        Some((objects, Zone::Graveyard, Place::Graveyard))
-    } else if let Effect::Sequence(&[Effect::Exile(objects @ Objects::Those), ..]) = *accept {
-        Some((objects, Zone::Exile, Place::Exile))
-    } else {
-        None
-    };
-    let (mut prompt, mut about) = (MAY, Bitboard::EMPTY);
-    if let Some((objects, zone, place)) = moved {
-        about = run.elsewhere_than(objects, zone);
-        if about.is_empty() {
-            run.registers.outcome = before;
-            run.carry_out(decline)?;
-            return Ok(run.registers.outcome);
-        }
-        prompt = Prompt::new(Purpose::Move).places(place, Place::None);
-    }
-    for player in run.in_turn_order(players) {
-        let (game, resolution) = run.resolving();
-        let agreed = yes_no(game, resolution, player, prompt, about)?;
-        if agreed {
-            run.took_optional_action()?;
-            run.registers.that_player = Some(player);
-            run.registers.outcome = before;
-            run.carry_out(accept)?;
-            run.registers.that_player = outer;
-            return Ok(run.registers.outcome);
-        }
-    }
-    run.registers.outcome = before;
-    run.carry_out(decline)?;
-    Ok(run.registers.outcome)
-}
 
 /// [`Effect::May`] asks the named player whether to apply the effect (see [CR 608.2d]):
 /// "the player announces these while applying the effect." An exile question names the
@@ -799,103 +687,5 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Wish { .. }
         | Effect::Bring(_) => (MAY, Bitboard::EMPTY),
     };
-    let (game, resolution) = run.resolving();
-    let agreed = resolution.described_by(described, |resolution| {
-        yes_no(game, resolution, player, prompt, about)
-    })?;
-    if agreed {
-        // "Do this only once each turn": the yes is the action taken (see CR 603.2h).
-        run.took_optional_action()?;
-        run.carry_out(effect)?;
-        // The player chose to draw (see [CR 608.2d]: "the player announces these while
-        // applying the effect"). That choice satisfies "if you do" even when a replacement
-        // effect replaces every draw.
-        //
-        // [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
-        // Accepting damage pays the cost even if all of it is prevented (see CR 118.12): the
-        // clause "checks whether the player chose to pay an optional cost or started to pay a
-        // mandatory cost, regardless of what events actually occurred." Searching with a stated
-        // quality can find nothing (see CR 701.23b). "If you don't" after moving revealed
-        // cards asks what was chosen, though a replacement effect stops the moves.
-        if matches!(
-            effect,
-            Effect::Draw { .. }
-                | Effect::DealDamage { .. }
-                | Effect::DealDamageFrom { .. }
-                | Effect::PutIntoGraveyard(Objects::Those)
-                | Effect::Search {
-                    found: vellum_card::Found::OntoBattlefieldTappedWithoutShuffle,
-                    ..
-                }
-        ) {
-            run.count_as_done();
-        }
-        Ok(())
-    } else {
-        run.carry_out_or_nothing(None)
-    }
-}
-
-/// Whether `of` is a target with neither a current object nor saved copiable values.
-/// A target that has moved since it was chosen is still copied,
-/// as it last existed: "If the effect requires information from a specific object ... the effect
-/// uses the current information of that object if it's in the public zone it was expected to be
-/// in; if it's no longer in that zone ... the effect uses the object's last known information"
-/// (see CR 608.2h).
-fn no_target_to_copy<L: Layout>(run: &mut Run<'_, '_, L>, of: Objects) -> bool {
-    let scene = run.scene();
-    matches!(of, Objects::Target(_))
-        && scene.objects(of).is_empty()
-        && !scene.moved(of).any(|known| known.copiable.is_some())
-}
-
-/// Whether none of `drawers` may draw a card now, as a player who "can't draw more than one
-/// card each turn" and has drawn one may not (`rule_change::draws_allowed`). Then a "you may
-/// draw" does nothing whichever way it is answered, so it is not asked.
-fn draws_nothing<L: Layout>(run: &mut Run<'_, '_, L>, drawers: Players) -> bool {
-    let mut players = run.in_turn_order(drawers);
-    let game = run.game();
-    players.all(|who| {
-        use vellum_kernel::Number as _;
-        rule_change::draws_allowed(game.state, game.table, who, L::Count::ONE).is_zero()
-    })
-}
-
-/// Whether `permanents` are some, and none of them can have a counter of `kind` put on it
-/// (`rule_change::permanent_cant_get_counters`).
-fn all_barred<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    permanents: Bitboard<L::Slot>,
-    kind: CounterKind,
-) -> bool {
-    let game = run.game();
-    let barred =
-        |slot| rule_change::permanent_cant_get_counters(game.state, game.table, slot, kind);
-    !permanents.is_empty() && permanents.all(barred)
-}
-
-/// Whether none of `getters` can get a counter of `kind` (`rule_change::cant_get_counters`).
-fn gets_nothing<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    getters: Players,
-    kind: CounterKind,
-) -> Result<bool, Stop> {
-    let mut players = run.in_turn_order(getters);
-    let game = run.game();
-    if game.table.rules_of(RuleKind::CantGetCounters).is_empty() {
-        return Ok(false);
-    }
-    // An instruction before this one may have changed what the layers read.
-    layers::refresh(game.state, game.table, game.sink)?;
-    Ok(players.all(|who| rule_change::cant_get_counters(game.state, game.table, who, kind)))
-}
-
-/// Whether something stops `searcher` from searching `owner`'s library as this resolves.
-fn cant_search<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    searcher: Seat,
-    owner: Seat,
-) -> Result<bool, Stop> {
-    let you = run.you();
-    Ok(rule_change::cant_search(run.game(), searcher, owner, you)?)
+    accept::asked(run, player, effect, (prompt, about), described)
 }

@@ -389,18 +389,7 @@ fn play_all(
     witness::condition_contrasts(&mut generator);
     generator.closing_openings();
     generator.final_openings();
-    // Only where nothing else played the card, so no other card's scenarios change.
-    if generator.may_lack_scenarios() {
-        for opening in recipe::timed_openings(def)
-            .into_iter()
-            .chain(recipe::discard_opening(def))
-        {
-            generator.play_recipe(&opening);
-        }
-    }
-    if generator.may_lack_scenarios() {
-        generator.own_name_positions();
-    }
+    generator.last_resort_openings();
     let plan = generator.plan;
     (generated, plan)
 }

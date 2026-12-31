@@ -197,11 +197,26 @@ impl Generator<'_> {
         }
     }
 
+    /// Only where nothing else played the card, so no other card's scenarios change.
+    pub(super) fn last_resort_openings(&mut self) {
+        if self.may_lack_scenarios() {
+            for opening in recipe::timed_openings(self.def)
+                .into_iter()
+                .chain(recipe::discard_opening(self.def))
+            {
+                self.play_recipe(&opening);
+            }
+        }
+        if self.may_lack_scenarios() {
+            self.own_name_positions();
+        }
+    }
+
     /// Play the openings with no permanent of the opponent's sharing a name with one of the
     /// caster's. Where the caster chooses which object is next, as in "For each land, destroy
     /// that land unless any player pays 1 life", a script names a card, which can't say whose
     /// Island is meant, and every run is left out.
-    pub(super) fn own_name_positions(&mut self) {
+    fn own_name_positions(&mut self) {
         let def = self.def;
         for place in Place::of(def) {
             let mut start = start(def, place, None);
