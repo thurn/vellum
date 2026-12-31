@@ -272,6 +272,8 @@ impl fmt::Display for MachineState {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+// Each bool is a switch of its own that the operator sets and the saved settings name.
+#[allow(clippy::struct_excessive_bools)]
 pub struct ProviderSetting {
     pub enabled: bool,
     /// The provider's weight in the mix of new work. Zero keeps the provider out of the mix, so
