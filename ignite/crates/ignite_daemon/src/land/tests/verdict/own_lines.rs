@@ -17,7 +17,12 @@ fn land_with_warning(line: u32, source: &str) -> (World, Reply) {
         texts.insert(blob, change[0].1.to_owned());
     }
     world.hold("tree-01", "t.1", "local_a", &change);
-    world.gate.failing.lock().unwrap().insert("unit:a".to_owned());
+    world
+        .gate
+        .failing
+        .lock()
+        .unwrap()
+        .insert("unit:a".to_owned());
     *world.gate.diagnostic.lock().unwrap() = Some(format!(
         "warning: unused variable: `x`\n --> a.txt:{line}:7\n  |\n{line} | {source}\n  |   ^"
     ));
