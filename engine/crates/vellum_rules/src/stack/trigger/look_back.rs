@@ -576,7 +576,9 @@ fn match_leaving_graveyards<L: Layout>(
             to,
             multiplicity: Default::default(),
             face: entry.face,
-            under: entry.controller.filter(|&under| under != s.owner(slot)),
+            under: entry
+                .controller
+                .filter(|&under| s.object(slot).owner() != Some(under)),
         };
         super::match_kind(s, t, &e)?;
     }
@@ -648,7 +650,9 @@ fn arrivals<L: Layout>(
         let object = s.object_ref(slot);
         let words = || words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)));
         if super::graveyard::departure(s, object, &trigger.whose, &subject, words).is_some() {
-            let under = entry.controller.filter(|&under| under != s.owner(slot));
+            let under = entry
+                .controller
+                .filter(|&under| s.object(slot).owner() != Some(under));
             caused = caused.arriving(slot, entry.face, under);
         }
     }
