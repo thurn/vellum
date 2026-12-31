@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's trigger tests: damage and life loss.
+//! Interactions translated from `XMage`'s trigger tests: damage and life loss.
 
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};

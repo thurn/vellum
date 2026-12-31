@@ -1,4 +1,4 @@
-//! Interactions translated from XMage's trigger tests: sacrifices and death replacements.
+//! Interactions translated from `XMage`'s trigger tests: sacrifices and death replacements.
 
 use crate::names;
 use vellum_card::{DecisionKind, TurnStep, Zone};
