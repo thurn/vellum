@@ -4,6 +4,7 @@
 
 use vellum_card::{Amount, Colors, Filter, Objects, Stat};
 use vellum_kernel::Number as _;
+use vellum_kernel::state::Zone;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::last_known::asks_of_attackers;
 
@@ -214,11 +215,16 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// The mana value of current objects, moved targets and discards revealed into a library
-    /// (see CR 608.2h, see CR 701.9c). In hand, X is zero (see CR 107.3g).
+    /// (see CR 608.2h, see CR 701.9c). In hand, X is zero (see CR 107.3g). [`Objects::Each`]
+    /// that the instruction before moved off the battlefield counts what the permanent was, not
+    /// what its card is now.
     pub(super) fn mana_value_named(&self, objects: Objects) -> i64 {
         let value = self.total(
             objects,
-            |scene, slot| i64::try_from(scene.s.mana_value(scene.t, slot)).unwrap_or(i64::MAX),
+            |scene, slot| match scene.moved_permanent(objects, slot) {
+                Some(row) => known_mana_value(scene.t, row),
+                None => i64::try_from(scene.s.mana_value(scene.t, slot)).unwrap_or(i64::MAX),
+            },
             |known| i64::from(known.mana_value),
         );
         self.revealed_discards(objects)
@@ -226,6 +232,24 @@ impl<L: Layout> Scene<'_, L> {
                 let mana = card.mana_cost(self.t).mana_value_with_x(0);
                 sum.saturating_add(i64::try_from(mana).unwrap_or(i64::MAX))
             })
+    }
+
+    /// The permanent that became the card in `slot`, as it last was (see CR 608.2h), if `objects`
+    /// is [`Objects::Each`] and the instruction before moved it off the battlefield.
+    #[cold]
+    #[inline(never)]
+    fn moved_permanent(
+        &self,
+        objects: Objects,
+        slot: L::Slot,
+    ) -> Option<&vellum_kernel::state::LastKnown<L>> {
+        if objects != Objects::Each
+            || matches!(self.s.object(slot).zone(), Zone::Battlefield | Zone::Stack)
+            || !self.registers.outcome.objects.contains(slot)
+        {
+            return None;
+        }
+        self.s.last_known_before(self.s.object(slot).reference())
     }
 
     /// Reads the source as it last existed on the battlefield, or zero without a snapshot.

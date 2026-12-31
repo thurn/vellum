@@ -41,7 +41,7 @@ pub mod scenarios {
         // that is now in the graveyard: 5 for the Lotus and 5 for the copy, not Copy
         // Artifact's own 2.
         Scenario::new("Seeds of Innocence reads a copy's mana value as it left")
-            .interaction(&[Card::CopyArtifact])
+            .interaction(&[Card::CopyArtifact, LOTUS])
             .battlefield(P0, FORESTS)
             .battlefield(P0, &[LOTUS])
             .hand(P0, &[Card::CopyArtifact, SEEDS])
@@ -56,7 +56,7 @@ pub mod scenarios {
         // The face-down card is a Gilded Lotus, but the permanent destroyed has mana value 0.
         // Only Encroaching Mycosynth's 4 is gained.
         Scenario::new("Seeds of Innocence gives nothing for a face-down artifact")
-            .interaction(&[Card::EncroachingMycosynth])
+            .interaction(&[Card::EncroachingMycosynth, LOTUS])
             .battlefield(P0, FORESTS)
             .permanents(
                 P0,
@@ -69,9 +69,19 @@ pub mod scenarios {
             .actions(&[ME.casts(SEEDS), Resolve, ME.life(24)]),
         // "The controller of each of those artifacts": not the owner of the card.
         Scenario::new("Seeds of Innocence pays who controlled a stolen artifact")
-            .interaction(&[Card::StealArtifact])
-            .battlefield(P0, FORESTS)
-            .battlefield(P0, &[Card::Forest, Card::Island])
+            .interaction(&[Card::StealArtifact, LOTUS])
+            .battlefield(
+                P0,
+                &[
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
             .battlefield(P1, &[LOTUS])
             .hand(P0, &[Card::StealArtifact, SEEDS])
             .actions(&[

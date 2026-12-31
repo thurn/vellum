@@ -599,10 +599,11 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// Who controls the object in `slot`, one [`Objects::Each`] names, or who controlled it as
-    /// an instruction moved it, if it was a target ([`Scene::target_moved`]).
+    /// an instruction moved it (see CR 608.2h): a target ([`Scene::target_moved`]), or one of
+    /// those the instruction before moved.
     pub(crate) fn last_controller(&self, slot: L::Slot) -> Seat {
         self.target_moved(slot)
-            .map_or_else(|| self.controller_now(slot), |known| known.controller)
+            .map_or_else(|| self.controller(slot, true), |known| known.controller)
     }
 
     /// What is known of the object in `slot` as it is now, for an effect about to move it.

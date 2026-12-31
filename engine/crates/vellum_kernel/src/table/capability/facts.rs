@@ -652,6 +652,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
                 | Capability::ReadsMovedForPlayer.bit()
                 | Capability::ReadsDestroyed.bit()
         }
+        Node::Amount(Amount::ManaValue(Objects::Each)) => Capability::ReadsMovedPermanents.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Objects(Objects::Creator) => Capability::NamesCreator.bit(),
         Node::Objects(Objects::AssimilatedWithThis) => Capability::NamesAssimilated.bit(),

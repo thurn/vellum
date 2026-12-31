@@ -35,6 +35,7 @@ const DEPARTING_SOURCES: Capabilities = Capabilities::any_of([
     Capability::CopiesToEnter,
     Capability::ReadsDepartedCosts,
     Capability::AbilityTriggers,
+    Capability::ReadsMovedPermanents,
 ]);
 
 impl<L: Layout> State<L> {
@@ -138,9 +139,14 @@ impl<L: Layout> State<L> {
             // in; if it's no longer in that zone, or if the effect has moved it from a public
             // zone to a hidden zone, the effect uses the object's last known information."
             if (self.tracked(Tracker::EnteredThisTurn, slot)
-                || t.can_either(
-                    Capability::DamageTriggersReadSource,
-                    Capability::ShieldsReadSource,
+                || t.can_any(
+                    const {
+                        Capabilities::any_of([
+                            Capability::DamageTriggersReadSource,
+                            Capability::ShieldsReadSource,
+                            Capability::ReadsMovedPermanents,
+                        ])
+                    },
                 ))
                 && let Some(permanent) = self.permanent_at(slot)
             {
