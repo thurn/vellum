@@ -42,8 +42,17 @@ pub mod scenarios {
         // Artifact's own 2.
         Scenario::new("Seeds of Innocence reads a copy's mana value as it left")
             .interaction(&[Card::CopyArtifact, TOME])
-            .battlefield(P0, FORESTS)
-            .battlefield(P0, &[TOME])
+            .battlefield(
+                P0,
+                &[
+                    TOME,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Forest,
+                    Card::Island,
+                    Card::Island,
+                ],
+            )
             .hand(P0, &[Card::CopyArtifact, SEEDS])
             .actions(&[
                 ME.casts(Card::CopyArtifact),
