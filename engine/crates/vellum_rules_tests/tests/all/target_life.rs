@@ -305,7 +305,7 @@ fn a_spell_is_cast_at_no_more_targets_than_its_life_pays_for() {
         ..Profile::EXACT
     };
     for (profile, life, most) in [
-        (Profile::EXACT, 5, 1),
+        (Profile::EXACT, 5, 1_u8),
         (Profile::EXACT, 6, 2),
         (greedy, 6, 1),
     ] {
