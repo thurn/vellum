@@ -847,6 +847,13 @@
     "hash": "83fa95193cef",
     "unsupported": "unsupported: unresolved value"
   },
+  "cards/cost/splitcards/RoomCardTest.java::testNameMatchOnStack": {
+    "hash": "be12bc7d5f65",
+    "scenario": [
+      "Mindreaver counters a Room spell named like a card it exiled"
+    ],
+    "bug": true
+  },
   "cards/cost/splitcards/RoomCardTest.java::testPithingNeedleActivatedAbility": {
     "hash": "b4e55c7658eb",
     "unsupported": "unmatched_ability: {4}{U}: Unlock the right half."
