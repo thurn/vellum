@@ -27,7 +27,7 @@ use crate::ids::Seat;
 pub(super) fn covers<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, n: u64) -> bool {
     let mut hand = s.cards_in(player, Hand).slots();
     hand.remove(slot);
-    u64::from(hand.count()) >= n
+    u64::from(s.unstacked(hand).count()) >= n
 }
 
 /// Pays the random parts of the cost of the spell or ability on top of the stack, once every other
@@ -103,7 +103,7 @@ fn discard<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Re
     let mut ordered = L::Queue::<L::Slot, 128>::default();
     let picked = usize::try_from(n)
         .unwrap_or(usize::MAX)
-        .min(hand.count() as usize);
+        .min(s.unstacked(hand).count() as usize);
     for _ in 0..picked {
         let slot = crate::chance::pick_at_random(s, t, sink, hand)?;
         hand.remove(slot);

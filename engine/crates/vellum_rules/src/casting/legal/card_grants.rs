@@ -35,7 +35,7 @@ pub(super) fn options<L: Layout, const TARGETS: bool>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let given = s.cards_given_abilities(t, zones(s, now.player));
-    for slot in collapse(s, given).sorted(|slot| slot) {
+    for slot in s.unstacked(collapse(s, given)).sorted(|slot| slot) {
         for k in 0u8.. {
             let Some(grant) = s.card_grant(t, slot, k) else {
                 break;

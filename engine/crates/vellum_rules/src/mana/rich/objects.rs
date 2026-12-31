@@ -72,11 +72,13 @@ pub(in crate::mana) fn pays_with_objects<L: Layout>(
         .chain(all.extras.iter().map(|e| e.members))
         .fold(Bitboard::EMPTY, |m, members| m | members);
     let objects = objects & !exclude;
-    let spare = (objects & !makers).fold(RichSupply::NONE, |mut u, slot| {
-        u.add(kinds(slot), 1_u8.into());
-        u
-    });
-    let (both, len) = (objects & makers).fold(
+    let spare = (objects & !makers)
+        .one_per_stack()
+        .fold(RichSupply::NONE, |mut u, slot| {
+            u.add(kinds(slot), 1_u8.into());
+            u
+        });
+    let (both, len) = (objects & makers).one_per_stack().fold(
         ([L::Slot::default(); BOTH_WAYS], 0usize),
         |(mut list, len), slot| {
             if len < BOTH_WAYS {

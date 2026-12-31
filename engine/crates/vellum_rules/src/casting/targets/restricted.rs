@@ -401,7 +401,7 @@ pub(super) fn narrow_host<L: Layout>(
         }
         let current = entry.targets.as_slice()[place.index()].as_object();
         let mut hosts = Bitboard::EMPTY;
-        for slot in candidates(spec).objects.sorted(|slot| slot) {
+        for slot in candidates(spec).objects.one_per_stack().sorted(|slot| slot) {
             if let Some(host) = s.object(slot).attached_to() {
                 hosts.insert(host);
             }
@@ -450,7 +450,7 @@ pub(super) fn narrow_graveyards<L: Layout>(
         let cards = candidates(spec).objects;
         set.players = set
             .players
-            .filter(|player| u64::from(owned_by(s, cards, Some(player))) >= spec.required_at(x));
+            .filter(|player| owned_by(s, cards, Some(player)) >= spec.required_at(x));
     }
 }
 
@@ -501,7 +501,9 @@ pub(super) fn narrow_owner<L: Layout>(
             .filter(|&(_, target)| target.spec().index() == i)
             .count();
         for player in s.players_in_turn_order(set.players) {
-            let held = s.zone(ZoneKey::Of(player, Zone::Graveyard)).count();
+            let held = s
+                .unstacked(s.zone(ZoneKey::Of(player, Zone::Graveyard)))
+                .count();
             if (held as usize) < chosen {
                 set.players.remove(player);
             }
@@ -670,7 +672,7 @@ fn holding<L: Layout>(s: &State<L>, set: &mut TargetSet<L>, count: u32, or: Play
     let all = set.objects;
     set.objects = all.filter(|slot| {
         let owner = s.object(slot).owner();
-        owner.is_some_and(|owner| or.contains(owner)) || owned_by(s, all, owner) >= count
+        owner.is_some_and(|owner| or.contains(owner)) || owned_by(s, all, owner) >= u64::from(count)
     });
 }
 
@@ -799,10 +801,9 @@ pub(super) fn only_poisoned<L: Layout>(
 }
 
 /// How many of `objects` `owner` owns.
-fn owned_by<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>, owner: Option<Seat>) -> u32 {
-    objects
-        .filter(|slot| s.object(slot).owner() == owner)
-        .count()
+fn owned_by<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>, owner: Option<Seat>) -> u64 {
+    let theirs = objects.filter(|slot| s.object(slot).owner() == owner);
+    s.each_token(theirs).count()
 }
 
 /// The most targets a restricted spec can choose from `set`: one for each opponent who
@@ -824,10 +825,10 @@ pub(in crate::casting) fn most<L: Layout>(
         return s.count_objects(set.objects);
     }
     if spec.same_owner {
-        let most = (set.objects.sorted(|slot| slot).into_iter())
+        let most = (set.objects.one_per_stack().sorted(|slot| slot).into_iter())
             .map(|slot| owned_by(s, set.objects, s.object(slot).owner()))
             .max();
-        return most.unwrap_or(0).into();
+        return most.unwrap_or(0);
     }
     // A shared-deck game has one shared graveyard with no per-card owner: "for each opponent"
     // and "for each graveyard" take at most one card from it, and "for each player" takes at most
@@ -838,6 +839,7 @@ pub(in crate::casting) fn most<L: Layout>(
         }
         if set
             .objects
+            .one_per_stack()
             .sorted(|slot| slot)
             .into_iter()
             .any(|slot| s.controller_or_owner(slot).is_none())
@@ -848,7 +850,7 @@ pub(in crate::casting) fn most<L: Layout>(
         }
     }
     let mut controllers = PlayerSet::NOBODY;
-    for slot in set.objects.sorted(|slot| slot) {
+    for slot in set.objects.one_per_stack().sorted(|slot| slot) {
         if let Some(player) = s.controller_or_owner(slot) {
             controllers.insert(player);
         }

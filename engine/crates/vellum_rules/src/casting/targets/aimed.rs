@@ -70,9 +70,13 @@ fn least_of_specs<L: Layout>(
         if !set.players.is_empty() || set.abilities != 0 {
             return 0;
         }
-        let mut increases: Vec<u32> = (set.objects.sorted(|slot| slot).into_iter())
-            .map(|target| aimed_increase(s, t, player, slot, ability, &[target]))
-            .collect();
+        // Each token of a stack may be a target of its own.
+        let mut increases = (s.each_token(set.objects)).fold(Vec::new(), |mut all, target, n| {
+            let increase = aimed_increase(s, t, player, slot, ability, &[target]);
+            let copies = usize::try_from(n).map_or(needed, |n| n.min(needed));
+            all.extend(std::iter::repeat_n(increase, copies));
+            all
+        });
         increases.sort_unstable();
         increases.get(needed - 1).copied().unwrap_or(0)
     };
@@ -128,7 +132,7 @@ fn most_of_specs<L: Layout>(
     for spec in specs.iter().filter(|spec| spec.most(up_to, 0) > 0) {
         let set =
             super::candidates_through(s, t, spec, player, Itself::default(), x, source, words);
-        for target in set.objects.sorted(|slot| slot) {
+        for target in set.objects.one_per_stack().sorted(|slot| slot) {
             targets.push(target);
             most = most.max(aimed_reduction(s, t, player, slot, ability, &targets));
             targets.pop();
@@ -163,9 +167,10 @@ fn all_of_a_kind<L: Layout>(
     for spec in ability.targets() {
         let set =
             super::candidates_through(s, t, spec, player, Itself::default(), x, source, words);
-        let candidates: Vec<L::Slot> = (set.objects.sorted(|slot| slot).into_iter())
-            .filter(accepts)
-            .collect();
+        let candidates: Vec<L::Slot> =
+            (set.objects.one_per_stack().sorted(|slot| slot).into_iter())
+                .filter(accepts)
+                .collect();
         let first = places.len();
         let from = if spec.distinct { 0 } else { first };
         places.extend((0..spec.count).map(|_| (candidates.clone(), from)));

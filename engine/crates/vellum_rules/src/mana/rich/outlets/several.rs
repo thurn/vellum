@@ -88,7 +88,7 @@ pub(in crate::mana) fn pays_with_outlets<L: Layout>(
         } else {
             (Bitboard::EMPTY, most)
         };
-        for slot in (o.fodder | itself).sorted(|slot| slot) {
+        for slot in (o.fodder | itself).one_per_stack().sorted(|slot| slot) {
             let after = peeled.get_or_insert_with(|| s.clone());
             let held = after.multiplicity(slot);
             // A second outlet that takes the same stack finds what the first left of it.
@@ -182,10 +182,14 @@ impl<L: Layout> Search<'_, L> {
         let mut open = vec![(Bitboard::EMPTY, n)];
         while let Some((taken, left)) = open.pop() {
             if left == 0 {
-                found.insert(taken.sorted(|slot| slot));
+                found.insert(taken.one_per_stack().sorted(|slot| slot));
                 continue;
             }
-            for slot in self.takes(able & !taken).sorted(|slot| slot) {
+            for slot in self
+                .takes(able & !taken)
+                .one_per_stack()
+                .sorted(|slot| slot)
+            {
                 let mut next = taken;
                 next.insert(slot);
                 let held = self.s.count_objects(Bitboard::single(slot));

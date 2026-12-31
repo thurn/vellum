@@ -75,21 +75,7 @@ pub(in crate::casting) fn enough_candidates<L: Layout>(
     let Some(x) = compared_with(s, t, spec, you, x, source, &itself) else {
         return false;
     };
-    if !s.has_stacks() {
-        return objects.at_least(need, |slot| {
-            spec.filter.matches_wide(s, t, slot, you, &words, x)
-        });
-    }
-    let mut total = 0u64;
-    let mut rest = objects;
-    while let Some(slot) = rest.min(|slot| slot) {
-        rest.remove(slot);
-        if spec.filter.matches_wide(s, t, slot, you, &words, x) {
-            total = total.saturating_add(s.multiplicity(slot));
-            if total >= u64::try_from(need).unwrap_or(u64::MAX) {
-                return true;
-            }
-        }
-    }
-    false
+    s.each_token(objects).at_least(need, |slot| {
+        spec.filter.matches_wide(s, t, slot, you, &words, x)
+    })
 }

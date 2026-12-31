@@ -784,7 +784,7 @@ fn choose_unless_discards<L: Layout>(
         .state
         .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)))
         & !chosen;
-    if instead_of.is_some_and(|cards| cards > 0) && hand.count() == 1 {
+    if instead_of.is_some_and(|cards| cards > 0) && game.state.unstacked(hand).count() == 1 {
         return Ok(None);
     }
     let words = resolution.words(game);
@@ -824,7 +824,7 @@ fn unless_discards_at_random<L: Layout>(
         .state
         .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
     let prompt = Prompt::new(Purpose::UnlessDiscardsAtRandom).count(u16::from(n));
-    if hand.count() < u32::from(n)
+    if game.state.unstacked(hand).count() < u32::from(n)
         || !choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)?
     {
         return Ok(false);

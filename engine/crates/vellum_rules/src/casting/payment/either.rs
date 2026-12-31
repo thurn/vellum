@@ -90,11 +90,11 @@ fn choose_either<L: Layout>(
         fewest = fewest.min(takes);
         let cards = accepted(run, player, *filter, hand & !chosen);
         // A player can't pay a cost without all of it (see CR 118.3).
-        if cards.count() >= takes {
+        if run.state().unstacked(cards).count() >= takes {
             candidates |= cards;
         }
     }
-    if candidates.is_empty() && (hand & !chosen).count() < fewest {
+    if candidates.is_empty() && run.state().unstacked(hand & !chosen).count() < fewest {
         return Ok(None);
     }
     let (game, resolution) = run.resolving();
@@ -140,7 +140,7 @@ fn rest_of_discard<L: Layout>(
     else {
         return Ok(given);
     };
-    while given.count() < several(measure) {
+    while run.state().unstacked(given).count() < several(measure) {
         let state = run.state();
         let hand = state.only_cards(state.zone(ZoneKey::Of(player, Zone::Hand)));
         let left = accepted(run, player, filter, hand & !given);

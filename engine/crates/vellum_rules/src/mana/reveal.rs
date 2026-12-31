@@ -55,7 +55,7 @@ pub(super) fn numbers<L: Layout>(
         return 0..=0;
     };
     let able = able(s, t, player, slot, ability, cards) & !paying.spared(s, player);
-    1..=u8::try_from(able.count()).unwrap_or(u8::MAX)
+    1..=u8::try_from(able.one_per_stack().count()).unwrap_or(u8::MAX)
 }
 
 /// Reveals `n` cards for `ability`, `a`, of the permanent in `slot`, as part of a payment:
@@ -207,7 +207,7 @@ fn pick<L: Layout>(
         })?;
         let prompt = Prompt::new(Purpose::RevealForMana)
             .count(each.into())
-            .most(u16::try_from(left.count()).unwrap_or(u16::MAX));
+            .most(u16::try_from(left.one_per_stack().count()).unwrap_or(u16::MAX));
         let d = Decision::options(player, DecisionKind::ChooseUpTo, options, prompt);
         let Some(Opt::Object(card)) = d.candidates.option(answer(s, sink, &d)?) else {
             break;

@@ -129,7 +129,8 @@ impl Tally {
     }
 
     fn of<L: Layout>(s: &State<L>, t: &GameTable, cards: Bitboard<L::Slot>, total: Total) -> Tally {
-        cards.fold(Tally::NONE, |tally, slot| tally.with(s, t, slot, total))
+        s.unstacked(cards)
+            .fold(Tally::NONE, |tally, slot| tally.with(s, t, slot, total))
     }
 
     /// How much of the total it has.

@@ -27,7 +27,7 @@ fn sharing<L: Layout>(
     for color in (0..5).map(|k| Colors(1 << k)) {
         if among.intersects(color) {
             let of_it = able.filter(|slot| s.colors(t, slot).intersects(color));
-            if of_it.count() >= u32::from(n) {
+            if s.each_token(of_it).count() >= u64::from(n) {
                 found |= of_it;
             }
         }
@@ -62,7 +62,7 @@ pub(super) fn next<L: Layout>(
     picked: Bitboard<L::Slot>,
     left: u8,
 ) -> Bitboard<L::Slot> {
-    let common = picked.fold(Colors::ALL, |common, slot| {
+    let common = picked.one_per_stack().fold(Colors::ALL, |common, slot| {
         Colors(common.0 & s.colors(t, slot).0)
     });
     sharing(s, t, able, common, left)

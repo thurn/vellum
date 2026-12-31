@@ -363,14 +363,17 @@ pub(super) fn take_all<L: Layout>(
         let kept = if action == CostAction::Sacrifice && reads_total_power(t, top(s)) {
             sacrificed_power(s, t, sink, taken)?
         } else {
-            taken.count().into()
+            s.each_token(taken).count()
         };
         s.announce_x(L::Count::try_from_u64(kept).ok_or(Full::here())?);
     }
     pay_with_all(s, t, sink, action, chosen, c.player, taken)?;
     if let Some((source, cards)) = linked {
         // A token is no card, and a card that went to another zone is not in a graveyard to find.
-        for slot in (cards & s.in_zone(Zone::Graveyard)).sorted(|slot| slot) {
+        for slot in s
+            .unstacked(cards & s.in_zone(Zone::Graveyard))
+            .sorted(|slot| slot)
+        {
             if !s.object(slot).is_token() {
                 s.remember(slot, Memo::linked(LinkKind::SacrificedWith, source))?;
             }
@@ -396,7 +399,7 @@ fn note_tapped<L: Layout>(
     objects: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     if action == CostAction::Tap && t.can(Capability::ReadsTappedToPay) {
-        for slot in objects.sorted(|slot| slot) {
+        for slot in objects.one_per_stack().sorted(|slot| slot) {
             super::note_tapped_to_pay(s, t, slot)?;
         }
     }

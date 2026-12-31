@@ -124,7 +124,7 @@ fn found<L: Layout>(
         let mut left = u64::from(n);
         let mut larger = None;
         // Whole objects first. A stack of more tokens than are needed is kept only without them.
-        let order = able.sorted(|slot| {
+        let order = able.one_per_stack().sorted(|slot| {
             (
                 makes_mana(slot),
                 std::cmp::Reverse(worth(slot)),

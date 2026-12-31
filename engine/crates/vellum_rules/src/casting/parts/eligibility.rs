@@ -477,7 +477,7 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             let x = this_colors(s, t, itself, chosen);
             let mut cards = s.zone(ZoneKey::Of(player, chosen.zone));
             cards.remove(itself);
-            cards.at_least(usize::from(n), |slot| {
+            s.unstacked(cards).at_least(usize::from(n), |slot| {
                 s.card_behind(slot).is_some()
                     && accepts_card(s, t, &chosen.filter, slot, (player, &words, x))
             })

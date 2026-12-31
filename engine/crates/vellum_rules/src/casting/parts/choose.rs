@@ -81,7 +81,7 @@ pub(super) fn reveal_chosen<L: Layout>(
     player: Seat,
     chosen: Bitboard<L::Slot>,
 ) {
-    for slot in chosen.sorted(|slot| slot) {
+    for slot in chosen.one_per_stack().sorted(|slot| slot) {
         if s.object(slot).zone() == Zone::Hand {
             s.reveal(sink, player, slot);
         }

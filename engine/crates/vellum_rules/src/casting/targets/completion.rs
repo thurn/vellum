@@ -399,7 +399,7 @@ impl<L: Layout> TargetSet<L> {
     /// Each member as a target for `spec`: the objects by slot, then the players, then the
     /// abilities.
     pub(super) fn targets(&self, s: &State<L>, spec: SpecIx) -> Vec<Target<L>> {
-        let objects = self.objects.sorted(|slot| slot).into_iter();
+        let objects = self.objects.one_per_stack().sorted(|slot| slot).into_iter();
         objects
             .map(|slot| Target::object(spec, s.object_ref(slot)))
             .chain((self.players.in_seat_order()).map(|player| Target::player(spec, player)))

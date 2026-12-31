@@ -36,7 +36,7 @@ pub(super) fn unless_several<L: Layout>(
     let state = run.state();
     let hand = state.only_cards(state.zone(ZoneKey::Of(player, Zone::Hand)));
     let mut left = super::either::accepted(run, player, filter, hand);
-    if left.count() < u32::from(n) {
+    if run.state().unstacked(left).count() < u32::from(n) {
         return Ok(false);
     }
     let prompt = |left: u8| Prompt::new(Purpose::Discard).most(u16::from(left));
@@ -88,7 +88,7 @@ pub(super) fn unless_hand<L: Layout>(
         Bitboard::EMPTY
     };
     let prompt = Prompt::new(Purpose::MayPay)
-        .count(u16::try_from(hand.count()).map_err(|_| Full::here())?)
+        .count(u16::try_from(run.state().unstacked(hand).count()).map_err(|_| Full::here())?)
         .places(Place::Graveyard, Place::None);
     let (game, resolution) = run.resolving();
     if !choices::yes_no(game, resolution, player, prompt, about)? {

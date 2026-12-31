@@ -127,6 +127,7 @@ pub(crate) fn added_by_others<L: Layout>(
             out.extend(
                 extra
                     .members
+                    .one_per_stack()
                     .sorted(|slot| slot)
                     .into_iter()
                     .map(|m| (m, most)),

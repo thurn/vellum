@@ -155,7 +155,8 @@ impl<L: Layout> Share<L> {
         above: Bitboard<L::Slot>,
     ) -> bool {
         for &(n, able) in &self.counted {
-            let mut least = (able & cards)
+            let mut least = s
+                .unstacked(able & cards)
                 .sorted(|slot| (s.mana_value(t, slot), slot))
                 .into_iter();
             for _ in 0..n {
@@ -165,10 +166,14 @@ impl<L: Layout> Share<L> {
                 cards.remove(slot);
             }
         }
-        let values = cards.sorted(|slot| slot).into_iter().map(|slot| {
-            let value = u8::try_from(s.mana_value(t, slot)).unwrap_or(u8::MAX);
-            (value, above.contains(slot))
-        });
+        let values = s
+            .unstacked(cards)
+            .sorted(|slot| slot)
+            .into_iter()
+            .map(|slot| {
+                let value = u8::try_from(s.mana_value(t, slot)).unwrap_or(u8::MAX);
+                (value, above.contains(slot))
+            });
         let mut needs = Vec::with_capacity(self.evidence.len() + 1);
         needs.push(left);
         needs.extend_from_slice(&self.evidence);
@@ -211,7 +216,7 @@ pub(in crate::casting) fn mana<L: Layout>(
         if let CostPart::ManaForOthersInGraveyard(filter) = part {
             let matching = cards(s, player, spell)
                 .filter(|slot| filter.matches(s, t, slot, player, &s.words_as_spell(spell)));
-            more += u64::from(matching.count());
+            more += u64::from(s.unstacked(matching).count());
         }
     }
     more

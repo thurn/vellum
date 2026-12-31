@@ -230,7 +230,7 @@ fn of_emblems<L: Layout>(
     } else {
         Bitboard::EMPTY
     };
-    emblems
+    s.unstacked(emblems)
         .sorted(|slot| slot)
         .into_iter()
         .filter_map(move |emblem| {

@@ -70,6 +70,7 @@ pub fn fixed_payment(
             class
                 .members
                 .filter(|slot| sources[slot.index()].creature)
+                .one_per_stack()
                 .count(),
         )
         .expect("class size fits in a byte");
@@ -96,10 +97,13 @@ pub fn fixed_payment(
         if count == 0 {
             continue;
         }
-        let mut members = class.members.fold(Vec::new(), |mut members, slot| {
-            members.push(slot.index());
-            members
-        });
+        let mut members = class
+            .members
+            .one_per_stack()
+            .fold(Vec::new(), |mut members, slot| {
+                members.push(slot.index());
+                members
+            });
         vellum_kernel::sorting::by_key(&mut members, |&source| (sources[source].creature, source));
         let mut rest = spent[index];
         for (offset, source) in (0..count).zip(members) {

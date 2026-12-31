@@ -232,7 +232,7 @@ fn candidates<L: Layout>(
     let player = c.player;
     let hand = s.zone(ZoneKey::Of(player, Zone::Hand));
     let mut found = Bitboard::EMPTY;
-    for slot in hand.sorted(|slot| slot) {
+    for slot in s.unstacked(hand).sorted(|slot| slot) {
         let Some((quality, _)) = s
             .copiable(slot)
             .face(t)
@@ -251,7 +251,7 @@ fn candidates<L: Layout>(
         // first in the hand, and each copy is spliced at most once.
         let earlier = hand.filter(|other| other < slot && s.definition(other).record(t).0 == card);
         let used = spliced(s, object.slot).filter(|&c| c == card).count();
-        if usize::try_from(earlier.count()).unwrap_or(usize::MAX) < used
+        if usize::try_from(s.unstacked(earlier).count()).unwrap_or(usize::MAX) < used
             || text.modes().is_some()
             || !quality.matches(s, t, object.slot, player, &s.words_of(object.slot))
             || !targetable(s, t, Some(text), player, Itself::top(entry), 0, None)
@@ -294,7 +294,7 @@ pub(super) fn decision<L: Layout>(
 ) -> Result<Decision<L>, Full> {
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     list.push(Opt::Done)?;
-    for slot in candidates(s, t, c)?.sorted(|slot| slot) {
+    for slot in s.unstacked(candidates(s, t, c)?).sorted(|slot| slot) {
         list.push(Opt::Object(slot))?;
     }
     Ok(Decision::options(

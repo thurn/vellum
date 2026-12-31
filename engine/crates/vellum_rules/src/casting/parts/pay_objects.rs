@@ -113,7 +113,7 @@ pub(crate) fn pay_with_all<L: Layout>(
             )
         }
         (CostAction::PutOnTop, Zone::Hand) => {
-            let Some(slot) = objects.sole() else {
+            let Some(slot) = game.state().unstacked(objects).sole() else {
                 return Ok(());
             };
             let object = game.state().object_ref(slot);
@@ -156,6 +156,7 @@ pub(crate) fn pay_with_all<L: Layout>(
         // them, not an effect, and the replacements of counters put still apply.
         (CostAction::PutCounters(kind, n), Zone::Battlefield) => {
             let creature = objects
+                .one_per_stack()
                 .sole()
                 .and_then(|slot| game.state().permanent_at(slot));
             match creature {

@@ -31,7 +31,7 @@ pub(crate) fn payers<S: SlotId>(
     let mut units = RichSupply::NONE;
     units.add(ANY, i64::try_from(total).unwrap_or(i64::MAX));
     let join = |(units, payers): (RichSupply, Bitboard<S>), slot| {
-        if u64::from(payers.count()) == total {
+        if u64::from(payers.one_per_stack().count()) == total {
             return (units, payers);
         }
         let mut with = units;
@@ -45,6 +45,10 @@ pub(crate) fn payers<S: SlotId>(
     };
     let [first, second] = among;
     second
-        .fold(first.fold((units, Bitboard::EMPTY), join), join)
+        .one_per_stack()
+        .fold(
+            first.one_per_stack().fold((units, Bitboard::EMPTY), join),
+            join,
+        )
         .1
 }

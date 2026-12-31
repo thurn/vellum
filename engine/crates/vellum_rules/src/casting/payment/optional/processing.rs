@@ -39,7 +39,7 @@ pub(super) fn may_process<L: Layout>(
     let (s, t) = (&*game.state, game.table);
     let able = process::candidates(s, player, None)
         .filter(|slot| chosen.filter.matches(s, t, slot, player, &words));
-    if able.count() < u32::from(n)
+    if game.state.unstacked(able).count() < u32::from(n)
         || !choices::yes_no(game, resolution, player, Prompt::new(Purpose::May), none)?
     {
         return Ok(Outcome::NOTHING);
@@ -55,6 +55,6 @@ pub(super) fn may_process<L: Layout>(
     let moved = process::pay_among(game, player, picked, able)?;
     Ok(Outcome {
         did: true,
-        ..Outcome::of(moved, moved.count())?
+        ..Outcome::of(moved, game.state.unstacked(moved).count())?
     })
 }

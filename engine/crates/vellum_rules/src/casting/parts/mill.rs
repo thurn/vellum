@@ -52,7 +52,7 @@ pub(super) fn pay_last<L: Layout>(
         move_all_by(game, player, cards, Zone::Exile, Reason::Exile)?;
         // "The exiled card" (see CR 608.2k): the ability keeps the card it became in exile.
         if reads_exiled
-            && let Some(&slot) = cards.sorted(|card| card).first()
+            && let Some(&slot) = s.unstacked(cards).sorted(|card| card).first()
             && s.object(slot).zone() == Zone::Exile
         {
             let card = s.object_ref(slot);
@@ -70,7 +70,7 @@ pub(super) fn pay_last<L: Layout>(
     // "The milled card" (see CR 701.17c): the ability keeps it where it went, unless that was
     // back into the library, where no effect finds it.
     let left = top & !s.zone(ZoneKey::Of(player, Zone::Library));
-    if reads_milled && let Some(&slot) = left.sorted(|card| card).first() {
+    if reads_milled && let Some(&slot) = s.unstacked(left).sorted(|card| card).first() {
         let card = s.object_ref(slot);
         s.record_paid_object(card);
     }

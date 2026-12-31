@@ -110,7 +110,7 @@ pub(in crate::casting) fn tap_beside_mana<L: Layout>(
     exclude: Bitboard<L::Slot>,
     pays: &impl Fn(Bitboard<L::Slot>) -> bool,
 ) -> bool {
-    if s.count_objects(able) != u64::from(able.count()) {
+    if s.each_token(able).count() != u64::from(able.one_per_stack().count()) {
         return pays(exclude);
     }
     keep_back(able, n, exclude, pays)
@@ -124,7 +124,7 @@ fn keep_back<S: crate::ids::SlotId>(
     exclude: Bitboard<S>,
     pays: &impl Fn(Bitboard<S>) -> bool,
 ) -> bool {
-    if able.count() < u32::from(n) {
+    if able.one_per_stack().count() < u32::from(n) {
         return false;
     }
     if n == 0 {
@@ -135,7 +135,7 @@ fn keep_back<S: crate::ids::SlotId>(
     if pays(every) {
         return true;
     }
-    if able.count() == u32::from(n) || !pays(exclude) {
+    if able.one_per_stack().count() == u32::from(n) || !pays(exclude) {
         return false;
     }
     // The sets without a slot already tried: each set of `n` is asked once.

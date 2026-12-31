@@ -315,7 +315,7 @@ pub(super) fn pays_with_objects<L: Layout>(
     let needs = Needs::of(cost, paying.snow_any_color());
     let objects = objects & !exclude;
     let makers = Sources::of(s, t, player, exclude, paying)?.all_members() & objects;
-    let makers = makers.fold(Vec::new(), |mut all, slot| {
+    let makers = makers.one_per_stack().fold(Vec::new(), |mut all, slot| {
         if all.len() < BOTH_WAYS {
             all.push(slot);
         }
@@ -331,7 +331,7 @@ pub(super) fn pays_with_objects<L: Layout>(
             .fold(idle, |taps, (_, &slot)| taps | Bitboard::single(slot));
         let sources = Sources::of(s, t, player, exclude | taps, paying)?;
         let mut mana = sources.all_mana(s, player);
-        let tapped = taps.fold(Vec::new(), |mut all, slot| {
+        let tapped = taps.one_per_stack().fold(Vec::new(), |mut all, slot| {
             all.push(Mana::spent(kinds(slot), false, 1));
             all
         });

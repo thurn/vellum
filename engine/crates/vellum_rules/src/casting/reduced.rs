@@ -197,7 +197,7 @@ pub(super) fn outlet_fodder<L: Layout>(
         return fodder;
     }
     let mine = (s.in_zone(Zone::Battlefield)).filter(|slot| s.controller(slot) == player);
-    for outlet in mine.sorted(|slot| slot) {
+    for outlet in mine.one_per_stack().sorted(|slot| slot) {
         for (_, ability) in s.abilities(t, outlet) {
             let ways = outlet_part(ability).into_iter().flat_map(OutletCost::ways);
             for (action, part) in ways.filter(|(action, _)| takes(*action)) {
@@ -215,7 +215,11 @@ pub(super) fn cheapest_first<L: Layout>(
     t: &GameTable,
     spendable: Bitboard<L::Slot>,
 ) -> Vec<L::Slot> {
-    let mut order: Vec<L::Slot> = spendable.sorted(|slot| slot).into_iter().collect();
+    let mut order: Vec<L::Slot> = spendable
+        .one_per_stack()
+        .sorted(|slot| slot)
+        .into_iter()
+        .collect();
     vellum_kernel::sorting::by_key(&mut order, |&slot| {
         let mut moving = s
             .abilities(t, slot)
@@ -384,7 +388,7 @@ fn giving_decision<L: Layout>(
             list.push(Opt::Object(slot))?;
         }
     } else {
-        for slot in able.sorted(|slot| slot) {
+        for slot in able.one_per_stack().sorted(|slot| slot) {
             list.push(Opt::Object(slot))?;
         }
     }
@@ -565,7 +569,7 @@ pub(super) fn refusal<L: Layout>(
         }
     };
     let announced = announced.as_ref().unwrap_or(s);
-    for candidate in candidates.sorted(|slot| slot) {
+    for candidate in candidates.one_per_stack().sorted(|slot| slot) {
         // A candidate whose reduction pays leaves nothing refused.
         let by = less(announced, t, keyword, candidate);
         refused = tries(by, kept_slot(s, t, player, keyword, candidate))?;
@@ -603,7 +607,10 @@ fn choices<L: Layout>(
     let (keyword, _) = reduced;
     let spell = entry.spell().expect("a spell").slot;
     let mut able = Bitboard::EMPTY;
-    for candidate in candidates(s, t, c.player, spell, reduced).sorted(|slot| slot) {
+    for candidate in candidates(s, t, c.player, spell, reduced)
+        .one_per_stack()
+        .sorted(|slot| slot)
+    {
         let reduced = reduced_by(s, t, c, keyword, candidate)?;
         let cost = total_cost(s, t, entry, &reduced)?;
         let kept = kept_slot(s, t, c.player, keyword, candidate);
@@ -648,7 +655,10 @@ pub(super) fn pays<L: Layout>(
         return Ok(false);
     };
     let (keyword, _) = reduced;
-    for candidate in candidates(s, t, c.player, spell, reduced).sorted(|slot| slot) {
+    for candidate in candidates(s, t, c.player, spell, reduced)
+        .one_per_stack()
+        .sorted(|slot| slot)
+    {
         let with = reduced_by(s, t, c, keyword, candidate)?;
         let cost = total_cost_raised(s, t, entry, &with, 0, raise)?;
         let kept = kept_slot(s, t, c.player, keyword, candidate);
@@ -692,6 +702,7 @@ pub(super) fn decision<L: Layout>(
     }
     let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
     let mut by_power: Vec<(u64, L::Slot)> = able
+        .one_per_stack()
         .sorted(|slot| slot)
         .into_iter()
         .map(|slot| (power(s, slot), slot))

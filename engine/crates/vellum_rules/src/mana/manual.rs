@@ -517,7 +517,9 @@ fn named<L: Layout>(
     let others = if preferred.is_empty() {
         Vec::new()
     } else {
-        crate::engine::collapse(s, preferred).sorted(|slot| slot)
+        crate::engine::collapse(s, preferred)
+            .one_per_stack()
+            .sorted(|slot| slot)
     };
     std::iter::once(first).chain(others.into_iter().filter(move |&o| o != first))
 }

@@ -80,13 +80,16 @@ pub(super) fn groups<L: Layout>(
     objects: Bitboard<L::Slot>,
     mut chosen: impl Iterator<Item = ObjectRef<L>>,
 ) -> Vec<Bitboard<L::Slot>> {
-    let slots = objects.sorted(|slot| slot);
+    let slots = objects.one_per_stack().sorted(|slot| slot);
     if chosen.next().is_some() {
         return slots.into_iter().map(Bitboard::single).collect();
     }
     let mut groups = Vec::new();
     for first in slots {
-        for second in partners(s, t, objects, first).sorted(|slot| slot) {
+        for second in partners(s, t, objects, first)
+            .one_per_stack()
+            .sorted(|slot| slot)
+        {
             if first <= second {
                 let mut pair = Bitboard::single(first);
                 pair.insert(second);

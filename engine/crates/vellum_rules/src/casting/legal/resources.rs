@@ -188,7 +188,9 @@ pub(super) fn player_resources_payable<L: Layout>(
         CostPart::OpponentGainsLife(_) | CostPart::EachOtherPlayerGainsLife(_) => {
             parts::life_given_payable(s, t, player, part)
         }
-        CostPart::DiscardAtRandom(n) => s.cards_in(player, Hand).slots().count() >= u32::from(*n),
+        CostPart::DiscardAtRandom(n) => {
+            s.unstacked(s.cards_in(player, Hand).slots()).count() >= u32::from(*n)
+        }
         // [`least_paid_x`] says whether the player has the life for an amount. X of a random
         // discard may be 0. A player can always roll a die.
         CostPart::DiscardAtRandomX

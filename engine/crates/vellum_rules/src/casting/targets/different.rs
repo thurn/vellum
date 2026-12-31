@@ -144,7 +144,7 @@ pub(in crate::casting) fn most<L: Layout>(
     if quality == Quality::CardType {
         // An object that no type is left for now has none later, so each is tried once.
         let none = (DistinctTypes::default(), 0);
-        let (_, found) = left.fold(none, |(mut taken, found), slot| {
+        let (_, found) = left.one_per_stack().fold(none, |(mut taken, found), slot| {
             let fits = taken.try_add(s.types(t, slot));
             (taken, found + u64::from(fits))
         });

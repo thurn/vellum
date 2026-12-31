@@ -79,7 +79,7 @@ fn each_equal_group<L: Layout>(
         .collect();
     let any_chosen = !values.is_empty();
     if !any_chosen {
-        let slots = objects.sorted(|slot| slot);
+        let slots = objects.one_per_stack().sorted(|slot| slot);
         values = (slots.into_iter())
             .map(|slot| s.filter_stat(t, slot, stat))
             .collect();
@@ -103,7 +103,7 @@ pub(super) fn most_equal<L: Layout>(
     objects: Bitboard<L::Slot>,
 ) -> u64 {
     let mut most = 0;
-    for slot in objects.sorted(|slot| slot) {
+    for slot in objects.one_per_stack().sorted(|slot| slot) {
         let value = s.filter_stat(t, slot, stat);
         let group = objects.filter(|other| s.filter_stat(t, other, stat) == value);
         most = most.max(s.count_objects(group));
@@ -273,7 +273,7 @@ fn each_group<L: Layout>(
                 let types = creature_types(s, t, slot);
                 types.unnamed_creature_type() && !types.every_creature_type()
             });
-            for slot in unnamed.sorted(|slot| slot) {
+            for slot in unnamed.one_per_stack().sorted(|slot| slot) {
                 let mut group = every;
                 group.insert(slot);
                 found(group);
@@ -369,7 +369,7 @@ fn numbers<L: Layout>(
     most: usize,
 ) -> Vec<i64> {
     let mut numbers = Vec::new();
-    for slot in objects.sorted(|slot| slot) {
+    for slot in objects.one_per_stack().sorted(|slot| slot) {
         let copies = usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX);
         numbers.extend(std::iter::repeat_n(
             s.filter_stat(t, slot, stat),
@@ -648,7 +648,7 @@ pub fn targets_together<L: Layout>(s: &State<L>, t: &GameTable) -> Option<Togeth
             None
         },
         total: spec.total.map(|total| {
-            let counts = (objects.sorted(|slot| slot).into_iter())
+            let counts = (objects.one_per_stack().sorted(|slot| slot).into_iter())
                 .map(|slot| (slot, s.filter_stat(t, slot, total.0)))
                 .collect();
             Total {

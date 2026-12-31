@@ -356,7 +356,7 @@ pub(super) fn decision<L: Layout>(
     };
     if spell.is_some() {
         let cost = total_cost(s, t, entry, c)?;
-        for slot in able.sorted(|slot| slot) {
+        for slot in able.one_per_stack().sorted(|slot| slot) {
             let mut after = s.clone();
             after.record_paid_object(s.object_ref(slot));
             let entry = top(&after);
@@ -370,7 +370,7 @@ pub(super) fn decision<L: Layout>(
         && ability.cost().mana.x > 0
     {
         let words = s.entry_words(entry);
-        for card in able.sorted(|card| card) {
+        for card in able.one_per_stack().sorted(|card| card) {
             let x = x_of(s, t, chosen, card).expect("an object offered gives an X");
             if !covers_with(s, t, c.player, source, ability, words, (card, x))? {
                 able.remove(card);

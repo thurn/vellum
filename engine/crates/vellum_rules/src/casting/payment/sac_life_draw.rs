@@ -62,7 +62,7 @@ pub(super) fn unless_sac_life_draw<L: Layout>(
         sacrificable,
     );
     let available = filter.select(game.state, game.table, sacrificable, player, &words);
-    if available.count() < u32::from(sac) {
+    if game.state.each_token(available).count() < u64::from(sac) {
         return Ok(false);
     }
     // `unless_sacrifices` prompts once (yes/no and picking `sac` permanents).

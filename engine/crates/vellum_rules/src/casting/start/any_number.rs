@@ -59,7 +59,7 @@ pub(crate) fn offer_any_number<L: Layout>(
             most.total_mana_value.map(i64::from)
         }
     });
-    while most.is_none_or(|most| cast.count() < u32::from(most.spells)) {
+    while most.is_none_or(|most| game.state.unstacked(cast).count() < u32::from(most.spells)) {
         // A spell fits if its mana value is below one more than what is left of the total.
         let fits = left.map(|left| left.saturating_add(1));
         let below = fits.map_or(below, |fits| Some(below.map_or(fits, |b| b.min(fits))));
