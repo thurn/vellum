@@ -140,7 +140,7 @@ impl Game {
     }
 
     fn life(&self) -> [i64; 4] {
-        SEATS.map(|player| i64::from(self.s.player(player).life()))
+        SEATS.map(|player| self.s.player(player).life())
     }
 }
 
@@ -198,7 +198,7 @@ fn whenever_an_opponent_draws_leaves_out_a_teammate() {
         while game.s.turn().step() != TurnStep::PrecombatMain {
             game.answer(None);
         }
-        assert_eq!(i64::from(game.s.player(player).life()), life, "{player:?}");
+        assert_eq!(game.s.player(player).life(), life, "{player:?}");
     }
 }
 
