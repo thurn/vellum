@@ -639,19 +639,26 @@ fn keep_prepass_verdicts(ran: CheckRun, keep_build_failed: bool) -> CheckRun {
     use ignite_core::protocol::hub::IncompleteReason;
 
     let mut kept = CheckRun::default();
+    for failure in ran.failures {
+        let unbuilt = keep_build_failed
+            && failure.outcome == Outcome::Incomplete
+            && failure.reason == Some(IncompleteReason::BuildFailed);
+        // The outcome and the build stay with the failure. Without them the run counted as
+        // passed, and a landing pushed code that did not compile.
+        if unbuilt {
+            (kept.outcomes).push((failure.check.clone(), Outcome::Incomplete));
+        }
+        if unbuilt || failure.outcome == Outcome::Fail {
+            kept.failures.push(failure);
+        }
+    }
     for (check, outcome) in ran.outcomes {
         if outcome != Outcome::Incomplete {
             kept.outcomes.push((check, outcome));
         }
     }
-    for failure in ran.failures {
-        if failure.outcome == Outcome::Fail
-            || (keep_build_failed
-                && failure.outcome == Outcome::Incomplete
-                && failure.reason == Some(IncompleteReason::BuildFailed))
-        {
-            kept.failures.push(failure);
-        }
+    if keep_build_failed {
+        kept.build_failures = ran.build_failures;
     }
     kept.passed_keys = ran.passed_keys;
     kept.verified_inputs = ran.verified_inputs;

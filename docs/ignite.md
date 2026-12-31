@@ -4106,7 +4106,8 @@ The steps, in order:
    a week from 2026-12-14 to 2026-12-17. A check left incomplete by a failed
    build counts as failed here. One that does not compile on the candidate's
    parent either is named on a `known` line and does not hold the landing back,
-   because the tip round that finds it reverts the landing that broke it. A new
+   provided that the parent has every compiler error of the replay (see
+   [Builds that fail on staging too](#builds-that-fail-on-staging-too)). A new
    failure or an incomplete result refuses the push and names the check. A check
    that also fails on the candidate's parent is attributed to staging as in the
    regular gate. It can be filed only while `staging` has not moved in a way
@@ -4293,6 +4294,42 @@ does not excuse a check that does not compile on the replay. A check whose own
 file the change edits still runs on the replayed commit, and only its run on
 `staging` is saved. When the hub cannot answer, the landing compares the checks
 itself.
+
+### Builds that fail on staging too
+
+A landing never pushes a change on which a build that a selected check needs has
+failed, with one exception: `staging` itself does not compile, and the change
+adds no error. Refusing those landings too would stop the pool until someone
+repaired `staging`.
+
+When a build fails in the gate, in the checks that a retried landing runs before
+its gate, or on the replay, the landing builds the same check at its `staging`
+commit and compares the compiler errors of the two builds. An error is its
+message, its file and the source lines it shows. Line numbers do not count,
+because an edit higher in the file moves them.
+
+- If `staging` has every error of the change, the gate runs again without the
+  check, and the replay compares it once more on the commit that is pushed.
+- If the change has an error that `staging` does not have, the landing is
+  refused and the reply names up to three such errors.
+- If the check builds or passes on `staging`, has no result there, or the errors
+  of either build are not known (a compiler that was killed gives none), the
+  landing is refused. A base that nobody has built is never a reason to land.
+- A gate on a base older than the tip compares nothing. The landing rebases onto
+  the tip and runs its gate there.
+- An open regression of the check, or a check that the ticket holds itself, does
+  not excuse the build.
+
+A repair of `staging` compiles, so its gate passes and it lands as usual. A
+family that cannot be listed because its build failed is not compared: without a
+listing no check can be left out by name, so that landing is refused.
+
+A gate counts as passed only when no check in it is incomplete. On December 30,
+2026 at 4:09 PM Pacific, a landing that had been refused once pushed code that
+did not compile. The checks that a retry runs first had kept each lint's failure
+but not its outcome or the failed build, so the gate said "all passed" above 14
+`INCOMPLETE` lines. In the next 38 minutes, 14 other landings failed 57 Clippy
+builds on that error.
 
 ### A landing's turn
 

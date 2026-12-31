@@ -11,6 +11,7 @@ use ignite_core::protocol::hub::ResultKey;
 use ignite_core::traits::Error;
 
 use super::super::base::{ConfirmError, file_confirmed_failures, verify_superseded};
+use super::super::build_errors::{Blame, blame};
 use super::super::comparison::{Compared, Question, Retry, fails_by_regression};
 use super::super::env::CheckVerdict;
 use super::super::evidence::{self, Passes};
@@ -498,6 +499,7 @@ fn report_recheck(
     let mut fleet_only = false;
     for check in checks {
         let result = replay.iter().find(|result| result.check == *check);
+        let at_base = baseline.iter().flatten().find(|base| base.check == *check);
         if result.is_none() && left.contains(check) {
             lines.push(line(
                 "recheck",
@@ -515,10 +517,22 @@ fn report_recheck(
                 continue;
             }
             Outcome::Fail => match baseline.as_ref().map(|base| verdict(base, check)) {
-                // Keep the existing exception when the staging build also fails.
-                Ok(Some(Outcome::Fail)) if build_failed(baseline.iter().flatten(), check) => {
-                    lines.push(does_not_compile(check, &candidate.onto));
-                    continue;
+                // `staging` does not compile. A replay that compiles may repair it. One that
+                // does not may land with the errors of `staging`, but with none of its own.
+                Ok(Some(Outcome::Fail)) if at_base.is_some_and(|base| base.build_failed) => {
+                    let blamed = result
+                        .filter(|v| v.build_failed)
+                        .map_or(Blame::Staging, |v| blame(&v.compile_errors, at_base));
+                    match blamed {
+                        Blame::Staging => {
+                            lines.push(does_not_compile(check, &candidate.onto));
+                            continue;
+                        }
+                        Blame::Change(why) => {
+                            needs_rebase = true;
+                            why
+                        }
+                    }
                 }
                 Ok(Some(Outcome::Pass | Outcome::Flaky)) => {
                     needs_rebase = true;

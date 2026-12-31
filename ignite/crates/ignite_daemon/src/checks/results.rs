@@ -26,6 +26,12 @@ impl CheckRun {
             && self.incomplete_families.is_empty()
             && self.skipped == 0
             && self.unlisted.is_empty()
+            // A run that drops an incomplete check's outcome and keeps its failure has not passed.
+            && self.failures.iter().all(|failure| match failure.outcome {
+                Outcome::Pass | Outcome::Flaky => true,
+                Outcome::Fail => faults,
+                Outcome::Incomplete => false,
+            })
             && self.outcomes.iter().all(|(_, o)| match o {
                 Outcome::Pass | Outcome::Flaky => true,
                 Outcome::Fail => faults,

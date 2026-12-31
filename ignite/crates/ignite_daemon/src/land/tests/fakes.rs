@@ -494,6 +494,8 @@ pub struct CacheGate {
     /// Checks whose build fails in a tree where every one of the files holds its text, as two
     /// changes that each compile alone fail to compile together: check, then (path, text).
     pub unbuildable_with: Mutex<Vec<Unbuildable>>,
+    /// Failed builds do not say why, so no landing can tell whose fault one is.
+    pub silent_builds: AtomicBool,
     /// When every landing's handle began, if the test says.
     pub handle_began: Mutex<Option<Timestamp>>,
     /// What the compiler of every tree answers to `--version`; `None` leaves it unknown.
@@ -795,22 +797,6 @@ impl CacheGate {
     /// is one the change breaks, so it passes there.
     fn broken(&self, ctx: &Context, path: &Path, name: &str) -> bool {
         Self::matches_file(&self.broken_by, ctx, path, name)
-    }
-
-    /// Whether every file an `unbuildable_with` rule for `name` names holds its text in the
-    /// tree at `path`.
-    fn unbuildable(&self, ctx: &Context, path: &Path, name: &str) -> bool {
-        let rules = self.unbuildable_with.lock().unwrap();
-        rules.iter().any(|(check, files)| {
-            *check == name
-                && files.iter().all(|(file, text)| {
-                    ctx.git
-                        .object_ids(path, &[(*file).to_owned()])
-                        .unwrap()
-                        .iter()
-                        .any(|(_, oid)| oid.as_str() == hex(text))
-                })
-        })
     }
 
     fn incomplete(&self, ctx: &Context, path: &Path, name: &str) -> bool {

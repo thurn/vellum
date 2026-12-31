@@ -12,7 +12,7 @@ use super::super::env::{CheckVerdict, LandGate};
 use super::super::evidence::Passes;
 use super::super::possibly_fixed::Doubted;
 use super::super::publish::is_cloud;
-use super::lines::{already_fails, does_not_compile};
+use super::lines::already_fails;
 use super::recheck::{Checked, Recheck, ReplayRegressions, build_failed, file_regressions};
 use super::turn::Turns;
 use super::{Landing, Rebased, Stop, short};
@@ -161,9 +161,9 @@ impl Landing {
             let filed = regressions.excused.get(&check);
             if let Some(ticket) = filed.filter(|ticket| options.ticket.as_ref() != Some(*ticket)) {
                 lines.push(already_fails(&check, ticket));
-            } else if build_failed(&verdicts, &check) {
-                lines.push(does_not_compile(&check, onto));
             } else {
+                // One that does not compile on `staging` still runs on the replay, whose own
+                // compiler errors would otherwise go unseen.
                 continue;
             }
             known.push(check);

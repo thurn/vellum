@@ -115,6 +115,7 @@ impl CacheGate {
         run: &mut CheckRun,
     ) {
         if self.unbuildable(ctx, path, key.check.as_str()) {
+            let errors = self.compile_errors(ctx, path, key.check.as_str());
             let product = key.check.family().to_owned();
             run.build_failures
                 .push((product, PathBuf::from("build.log")));
@@ -122,7 +123,7 @@ impl CacheGate {
                 check: key.check.clone(),
                 outcome: Outcome::Incomplete,
                 at: None,
-                message: None,
+                message: Some(errors.into_iter().collect::<Vec<_>>().join("\n\n")),
                 output: None,
                 reason: Some(ignite_core::protocol::hub::IncompleteReason::BuildFailed),
             });

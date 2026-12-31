@@ -285,6 +285,11 @@ impl ChecksGate {
                         None => String::new(),
                     },
                     build_failed,
+                    compile_errors: if build_failed {
+                        super::super::build_errors::of_run(&run, failure, &tree.path)
+                    } else {
+                        BTreeSet::new()
+                    },
                     seen_at: None,
                     took_ms: took.get(check).copied().unwrap_or(0),
                 }

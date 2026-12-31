@@ -33,6 +33,8 @@ use ignite_core::protocol::client::Reply;
 use ignite_core::protocol::hub::IncompleteReason;
 use ignite_store::local::{land_broken_bases, land_refusals};
 
+use super::base::Pass;
+use super::build_errors::{Builds, LeftBuilds};
 use super::env::{CheckVerdict, GateTree};
 use super::replies::{failed_gate, failure_is_yours};
 use super::{Landing, Rebased};
@@ -157,6 +159,36 @@ impl Landing {
                 eprintln!("ignite: the broken base of {ticket} was not forgotten: {error}");
             }
         }
+    }
+
+    /// The refusal of [`Landing::recheck_first`] for the gate of `pass`. `staging` may not compile
+    /// either, so a refusal for failed builds alone stands only when the change is at fault for
+    /// one of them (see [`Landing::judge_builds`]). Otherwise the full gate runs.
+    pub(super) fn recheck_before_gate(
+        &self,
+        ctx: &Context,
+        pass: &Pass<'_>,
+        excused: &Excused,
+    ) -> Option<GateRun> {
+        let head = &pass.rebased.head;
+        let mut refused = self.recheck_first(ctx, pass.tree, head, pass.options, excused)?;
+        let failed = |failure: &Failure| failure.outcome == Outcome::Fail;
+        if refused.run.failures.iter().any(failed) {
+            return Some(refused);
+        }
+        if let Some(turns) = pass.turns {
+            turns.end();
+        }
+        // The gate compares again those that `staging` shares, and leaves them out itself.
+        let mut left = excused.clone();
+        let judged = self.judge_builds(
+            ctx,
+            pass,
+            &mut refused,
+            &mut left,
+            &mut LeftBuilds::default(),
+        );
+        matches!(judged, Builds::Refused).then_some(refused)
     }
 
     /// Runs the checks the last gate of `options.ticket` refused it for alone in `tree` at

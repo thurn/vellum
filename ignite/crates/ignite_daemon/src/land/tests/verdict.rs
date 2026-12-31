@@ -24,6 +24,7 @@ use crate::server::Verb;
 
 mod additions;
 mod ahead;
+mod broken_builds;
 mod builds;
 mod comparison;
 mod ended_passes;

@@ -766,6 +766,7 @@ pub(super) fn fails_by_regression(check: &CheckName) -> CheckVerdict {
         comparison_patterns: None,
         output: String::new(),
         build_failed: false,
+        compile_errors: BTreeSet::new(),
         seen_at: None,
         took_ms: 0,
     }

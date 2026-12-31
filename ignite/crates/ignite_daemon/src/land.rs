@@ -62,6 +62,7 @@ mod args;
 pub(crate) mod attribution;
 mod base;
 pub mod both_sides;
+mod build_errors;
 mod bundle;
 pub(crate) mod by_verdict;
 mod comparison;
@@ -543,8 +544,7 @@ impl Landing {
                         },
                         || {
                             // Previously failed checks can refuse the landing before the gate.
-                            let (commit, tree) = (&rebased.head, &gate_tree);
-                            self.recheck_first(ctx, tree, commit, &options, &excused)
+                            self.recheck_before_gate(ctx, &pass, &excused)
                                 .map_or_else(|| self.gate_pass(ctx, &pass, &mut excused, None), Ok)
                         },
                     )

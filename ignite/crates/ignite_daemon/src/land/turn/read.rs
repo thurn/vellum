@@ -293,6 +293,7 @@ impl Turns {
                 comparison_patterns: None,
                 output: String::new(),
                 build_failed: false,
+                compile_errors: std::collections::BTreeSet::new(),
                 seen_at: None,
                 took_ms: (seconds * 1000.0) as u64,
             };
