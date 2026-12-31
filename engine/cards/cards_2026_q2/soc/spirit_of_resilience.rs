@@ -53,6 +53,10 @@ pub mod scenarios {
         .library(P0, &[Card::Island; 20])
         .library(P1, &[Card::Island; 20])
         .actions(&[
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
             Action::cast(P0, Card::MorbidPlunder),
             Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 2 }),
             Action::choose(P0, DecisionKind::Target, Card::GrizzlyBears),
@@ -93,6 +97,10 @@ pub mod scenarios {
             .graveyard(P1, &[Card::GrizzlyBears, Card::GrizzlyBears])
             .library(P1, &[Card::Island; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::PlayLand {
                     player: P0,
                     card: Card::BojukaBog,

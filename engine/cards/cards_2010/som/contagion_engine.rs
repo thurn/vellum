@@ -51,6 +51,10 @@ pub mod scenarios {
             )
             .library(P1, &[Card::Island; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, Card::ContagionEngine),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::AdvanceTo {
@@ -126,6 +130,10 @@ pub mod scenarios {
             )
             .library(P1, &[Card::Island; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, Card::ContagionEngine),
                 Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
                 Action::pass(P0),

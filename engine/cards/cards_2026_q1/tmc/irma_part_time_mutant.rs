@@ -74,6 +74,10 @@ pub mod scenarios {
             .battlefield(P1, &[Card::CrawWurm])
             .library(P1, &[Card::Island; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, Card::Clone),
                 Action::choose(P0, DecisionKind::ChooseUpTo, Card::CrawWurm),
                 Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
@@ -127,6 +131,10 @@ pub mod scenarios {
             .battlefield(P1, &[Card::CrawWurm])
             .library(P1, &[Card::Island; 20])
             .actions(&[
+                Action::AdvanceTo {
+                    turn: 1,
+                    step: TurnStep::PrecombatMain,
+                },
                 Action::cast(P0, Card::SynthInfiltrator),
                 Action::choose(P0, DecisionKind::ChooseUpTo, Card::CrawWurm),
                 Action::answer(P0, DecisionKind::TargetCount, Pick::Number { n: 1 }),
