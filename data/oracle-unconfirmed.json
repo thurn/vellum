@@ -4353,5 +4353,22 @@
       "amount and division were determined as the spell or ability was put ",
       "onto the stack rather than at this time; see rule 601.2d.)\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Elder Spawn",
+    "scenario": "generated 16: wait for a step on the battlefield",
+    "kind": "unproven",
+    "reason": [
+      "Where the player declines to sacrifice their Island, Forge keeps Elder ",
+      "Spawn and deals no damage, as if the optional sacrifice had been taken."
+    ],
+    "cr": [
+      "CR 118.12a (https://yawgatog.com/resources/magic-rules/#R11812a): ",
+      "\"Some spells, activated abilities, and triggered abilities read, '[Do ",
+      "something] unless [a player does something else].' This means the same ",
+      "thing as '[A player may do something else]. If [that player doesn't], ",
+      "[do something].'\""
+    ]
   }
 ]

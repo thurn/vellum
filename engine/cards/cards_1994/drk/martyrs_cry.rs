@@ -15,10 +15,13 @@ pub static CARD: CardDef = Printed::MartyrsCry
             Filter::Colors(Colors::WHITE),
         ]))),
         // Each player draws for the creatures they controlled, which may not be theirs.
-        Effect::Draw {
-            player: each_player(),
-            count: Amount::ThoseOf(that_player()),
-        },
+        for_each_player(
+            each_player(),
+            &Effect::Draw {
+                player: that_player(),
+                count: Amount::ThoseOf(that_player()),
+            },
+        ),
     ]))])
     .card();
 

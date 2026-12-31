@@ -391,9 +391,14 @@ impl Ctx {
                 zone: Zone::Battlefield,
                 filter: Filter::All(parts),
             }),
-            Effect::Draw {
-                player: Players::EachPlayer,
-                count: Amount::ThoseOf(Players::ThatPlayer),
+            Effect::ForEachPlayer {
+                players: Players::EachPlayer,
+                effect:
+                    &Effect::Draw {
+                        player: Players::ThatPlayer,
+                        count: Amount::ThoseOf(Players::ThatPlayer),
+                    },
+                ..
             },
         ] = *effects
         else {

@@ -5,6 +5,7 @@
 //! Target blocking Wall you control gets +10/+0 until end of combat. Prevent all damage that would
 //! be dealt to it this turn. Destroy it at the beginning of the next end step.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
