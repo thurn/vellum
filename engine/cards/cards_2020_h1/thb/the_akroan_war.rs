@@ -38,3 +38,29 @@ pub static CARD: CardDef = Printed::TheAkroanWar
         Ability::chapter(3).effect(&damage_to_themselves(TAPPED_CREATURES)),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const WAR: &str = Card::TheAkroanWar;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("The stolen creature returns once the Saga is sacrificed")
+                .battlefield(P0, &[Card::Mountain; 4])
+                .hand(P0, &[WAR])
+                .library(P0, &[Card::Mountain; 3])
+                .battlefield(P1, &[Prop::Vanilla])
+                .library(P1, &[Card::Forest; 3])
+                .actions(&[
+                    ME.casts(WAR),
+                    Resolve,
+                    Resolve,
+                    ME.controls(Prop::Vanilla, 1),
+                    advance_to(5, TurnStep::BeginningOfCombat),
+                    ME.has(Zone::Graveyard, WAR, 1),
+                    THEM.controls(Prop::Vanilla, 1),
+                ]),
+        ];
+}

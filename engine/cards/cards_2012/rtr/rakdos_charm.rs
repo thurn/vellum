@@ -46,10 +46,9 @@ pub mod scenarios {
         P0,
         &[
             Card::VampireScrivener,
-            Card::KoboldsOfKherKeep,
-            Card::KoboldsOfKherKeep,
-            Card::Badlands,
-            Card::Badlands,
+            Prop::Vanilla,
+            Card::Swamp,
+            Card::Mountain,
         ],
     )
     .hand(P0, &[Card::RakdosCharm])
