@@ -187,6 +187,7 @@ pub(super) fn passes<L: Layout>(
         Filter::Chosen(kind) => super::members::source_slot(s, by)
             .and_then(|slot| s.chosen_of(slot, kind))
             .is_some_and(|value| value.is_of(t, d.types, d.colors, d.subtypes)),
+        Filter::Stickered(kind) => s.is_stickered(s.battlefield()[i], kind),
         Filter::HasDealtDamage => s.has_dealt_damage(s.battlefield()[i]),
         Filter::HasDealtCombatDamage => s.has_dealt_combat_damage(s.battlefield()[i]),
         // Counters, an Equipment, or an Aura its own controller controls (see CR 700.9).
@@ -552,6 +553,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::HasPhyrexianMana
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::SameNameAsSpellCastThisTurn

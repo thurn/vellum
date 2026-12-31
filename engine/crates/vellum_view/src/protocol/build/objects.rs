@@ -221,6 +221,14 @@ pub(super) fn designations<L: Layout>(
             out.push(DesignationView::ChangedColors { colors: colors.0 });
         }
     }
+    if object.zone().is_public() && state.has_sheets() {
+        out.extend(
+            (state.stickers(slot).iter()).map(|placed| DesignationView::Sticker {
+                sheet: placed.sheet.number(),
+                slot: placed.id.slot,
+            }),
+        );
+    }
     if !on_battlefield {
         return out;
     }

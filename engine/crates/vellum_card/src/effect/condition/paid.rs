@@ -57,6 +57,7 @@ impl Condition {
             | Condition::FirstOfTurn(_)
             | Condition::MeldPair(_)
             | Condition::FirstCastThisTurn { .. }
+            | Condition::PlacedSticker(_)
             | Condition::RolledAtLeast(_)
             | Condition::DamageHistory(_)
             | Condition::DealtCombatDamageWithTypeOfThis

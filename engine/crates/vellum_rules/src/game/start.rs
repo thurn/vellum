@@ -40,7 +40,8 @@ pub(crate) fn set_starting_player<L: Layout>(
     super::commander_color::ask_or_deal(s, t, sink)
 }
 
-/// Antes each player's card in a game for ante ([`ante`]), then deals each player's opening
+/// Chooses the sticker sheets of each player who brought some ([`super::stickers`]) and antes each
+/// player's card in a game for ante ([`ante`]), then deals each player's opening
 /// hand in turn order and opens the mulligans. When the format
 /// deals simultaneous draws one at a time, cards alternate from the starting player.
 pub(crate) fn deal<L: Layout>(
@@ -48,6 +49,9 @@ pub(crate) fn deal<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
+    if t.has_sheets() {
+        super::stickers::choose_sheets(s, t, sink)?;
+    }
     if State::<L>::KEEPS_ANTE && t.for_ante() {
         ante(s, sink)?;
     }

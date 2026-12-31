@@ -43,6 +43,8 @@ impl Kinds {
     pub(super) const RULE_AMONG: u32 = 1 << 25;
     /// Beside [`Kinds::DAMAGE_SOURCE`]: what dealt the damage marked on a creature.
     pub(super) const MARKED_BY: u32 = 1 << 26;
+    /// A sheet of stickers, a sticker on an object, or who may have one.
+    pub(super) const STICKER: u32 = 1 << 27;
 }
 
 impl<L: Layout> Payload<L> {
@@ -98,6 +100,9 @@ impl<L: Layout> Payload<L> {
             Payload::SpellCast(_) => Kinds::SPELL_CAST,
             Payload::SpellResolved(_) => Kinds::SPELL_RESOLVED,
             Payload::Lingering(_) => Kinds::LINGERING,
+            Payload::Sheet { .. } | Payload::Sticker { .. } | Payload::StickerHeir(_) => {
+                Kinds::STICKER
+            }
         }
     }
 }

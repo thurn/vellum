@@ -333,6 +333,21 @@ impl Player {
         self.answers(DecisionKind::ChooseObject, Pick::Named { name })
     }
 
+    /// Puts the sticker in `slot` of the player's sheet at `sheet`, both from 0, on the object the
+    /// question is about ([`vellum_card::Purpose::ChooseSticker`]). A sheet has its three names
+    /// first, then three pictures, two abilities, and two powers and toughnesses.
+    pub const fn puts_sticker(self, sheet: u8, slot: u8) -> Action {
+        let sticker = vellum_card::StickerId { sheet, slot };
+        let n = vellum_card::Purpose::sticker_option(sticker) as u64;
+        self.answers(DecisionKind::Mode, Pick::Number { n })
+    }
+
+    /// Declines to put a sticker on the object the question is about.
+    pub const fn puts_no_sticker(self) -> Action {
+        let n = vellum_card::Purpose::NO_STICKER as u64;
+        self.answers(DecisionKind::Mode, Pick::Number { n })
+    }
+
     /// Chooses the value of X.
     pub const fn x(self, n: u8) -> Action {
         self.answers(DecisionKind::X, Pick::Number { n: n as u64 })

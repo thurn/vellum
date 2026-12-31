@@ -24,6 +24,7 @@ impl Condition {
             | Condition::WonFlip
             | Condition::WonClash
             | Condition::RolledDoubles
+            | Condition::PlacedSticker(_)
             | Condition::RolledAtLeast(_)
             | Condition::AbilityNotUsedThisTurn
             | Condition::ActivatedAtLeastThisTurn(_)

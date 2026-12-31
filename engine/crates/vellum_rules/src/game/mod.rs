@@ -23,6 +23,7 @@ pub(crate) mod restart;
 pub(crate) mod special;
 pub(crate) mod speed;
 pub(crate) mod start;
+pub(crate) mod stickers;
 pub(crate) mod subgame;
 
 use crate::fixed::Full;

@@ -286,6 +286,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::GraveArrival(_)
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Unpaired

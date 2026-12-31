@@ -294,14 +294,17 @@ impl Catalogs {
 }
 
 /// `vellum_card`'s whole build script: writes `OUT_DIR/subtypes.rs` and
-/// `OUT_DIR/counter_kinds.rs` from the catalogs, which its modules include.
+/// `OUT_DIR/counter_kinds.rs` from the catalogs, and `OUT_DIR/stickers.rs` from the printed
+/// sticker sheets ([`crate::stickers`]), which its modules include.
 ///
 /// # Panics
 ///
-/// With what is wrong, failing the build: [`Catalogs::read`]'s errors.
+/// With what is wrong, failing the build: the errors of [`Catalogs::read`] and
+/// [`crate::stickers::read`].
 pub fn vocabulary() {
     let crate_dir = crate::generate::env_path("CARGO_MANIFEST_DIR");
-    let catalogs = Catalogs::read(&crate_dir.join("../../.."));
+    let root = crate_dir.join("../../..");
+    let catalogs = Catalogs::read(&root);
     crate::generate::write_out(
         "subtypes.rs",
         catalogs
@@ -313,6 +316,7 @@ pub fn vocabulary() {
         "counter_kinds.rs",
         catalogs.map(|c| c.counter_kinds_source()),
     );
+    crate::generate::write_out("stickers.rs", crate::stickers::read(&root));
 }
 
 #[cfg(test)]

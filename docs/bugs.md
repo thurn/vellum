@@ -69,6 +69,30 @@ was not found and fixed in the same session. Newest first.
   scenarios play the delayed returns of Shirei, Daretti's emblem and
   Resurrection Orb.
 
+- Exiling a merged creature that had a sticker on it and returning it in the
+  same ability stopped the game with a panic. The question of which card keeps
+  the stickers was opened as the creature became several cards, and those cards
+  had moved on before anyone answered it. A fifth sticker on one object also had
+  no place in the fixed list that carried stickers through a move. The stickers
+  and the open choice now stay in the store and follow their cards, and the next
+
+- Exiling a merged creature that had a sticker on it and returning it in the
+  same ability stopped the game with a panic. The question of which card keeps
+  the stickers was opened as the creature became several cards, and those cards
+  had moved on before anyone answered it. A fifth sticker on one object also had
+  no place in the fixed list that carried stickers through a move. The stickers
+  and the open choice now stay in the store and follow their cards, and the next
+
+- Exiling a merged creature that had a sticker on it and returning it in the
+  same ability stopped the game with a panic. The question of which card keeps
+  the stickers was opened as the creature became several cards, and those cards
+  had moved on before anyone answered it. A fifth sticker on one object also had
+  no place in the fixed list that carried stickers through a move. The stickers
+  and the open choice now stay in the store and follow their cards, and the next
+  check of state-based actions asks what no question could. Guards:
+  `the_choice_of_a_blinked_merged_permanent_waits_for_the_cards_it_became` and
+  `six_stickers_go_along_in_order` in `vellum_rules_tests`.
+
 - A creature with phasing also had hexproof from artifacts, and a permanent with
   hexproof from artifacts phased out in its controller's untap step. Two changes
   that landed close together each took keyword bit 58, and the merge of the two

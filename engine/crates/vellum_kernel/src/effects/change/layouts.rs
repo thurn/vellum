@@ -20,6 +20,7 @@ impl<L: Layout> LayerChange<L> {
                 fits_number::<M::Pt>("effect toughness", t.to_i64())
             }
             LayerChange::SetBasePt(p, t)
+            | LayerChange::SetStickerPt(p, t)
             | LayerChange::ModifyPt(p, t)
             | LayerChange::DefinedPt(p, t) => {
                 fits_number::<M::Pt>("effect power", p.to_i64())?;
@@ -134,6 +135,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::DefinedPower(p) => LayerChange::DefinedPower(number(p)),
             LayerChange::DefinedToughness(t) => LayerChange::DefinedToughness(number(t)),
             LayerChange::SetBasePt(p, t) => LayerChange::SetBasePt(number(p), number(t)),
+            LayerChange::SetStickerPt(p, t) => LayerChange::SetStickerPt(number(p), number(t)),
             LayerChange::ModifyPt(p, t) => LayerChange::ModifyPt(number(p), number(t)),
             LayerChange::SetBasePower(p) => LayerChange::SetBasePower(number(p)),
             LayerChange::SetBaseToughness(t) => LayerChange::SetBaseToughness(number(t)),

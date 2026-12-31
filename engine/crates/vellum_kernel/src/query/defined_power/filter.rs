@@ -106,6 +106,7 @@ pub(super) fn depends_on_you(filter: Filter) -> bool {
         | Filter::Suspended
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Greatest(..)

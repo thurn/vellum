@@ -14,6 +14,12 @@ hud-inspector-transforms-into = Transforms Into
 hud-inspector-level = Level { $level }
 # Composed: `$sector` is the permanent's sector badge.
 hud-inspector-sector = Sector: { $sector }
+
+# Composed: one line for each sticker on the object. Arena has no stickers.
+hud-inspector-sticker-name = Name sticker: “{ $words }”
+hud-inspector-sticker-art = Art sticker { $place }
+hud-inspector-sticker-ability = Ability sticker
+hud-inspector-sticker-size = Power and toughness sticker: { $size }
 # Composed from the Oracle text of the effect that divides the defending creatures: the line on an
 # attacker whose label is left or right.
 hud-inspector-blocked-from-left = Can't be blocked this combat except by creatures with flying and creatures in the left pile

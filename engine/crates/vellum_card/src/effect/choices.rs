@@ -713,6 +713,23 @@ pub enum ChoiceEffect {
     OpponentsBidForExiled { among: Objects },
     /// [`super::JointChoice`].
     Joint(super::JointChoice),
+    /// "You may put a sticker on a nonland permanent you own" ([CR 123.3]): "that player chooses a
+    /// sticker that is not currently on any objects they own from among the stickers they have
+    /// access to and puts it on that object." `player` may choose one of the objects `on` names that
+    /// they own (see CR 123.3b), then a sticker that `spec` allows and whose ticket cost they can
+    /// pay, and pays it, as many times as `spec` says. Nothing is targeted. A player with no sheets
+    /// or nothing legal to place is asked nothing.
+    ///
+    /// Then `then` runs, with the stickered objects as the ones acted on and the number of stickers
+    /// placed as "that many": none and zero if nothing was placed.
+    ///
+    /// [CR 123.3]: https://yawgatog.com/resources/magic-rules/#R1233
+    PlaceSticker {
+        player: Players,
+        on: Objects,
+        spec: &'static crate::StickerSpec,
+        then: &'static [super::Effect],
+    },
     /// "Choose an opponent. [`then`]", for this sequence only: the ability's controller chooses
     /// one of `eligible` as the instruction is reached ([CR 608.2d]), and `then` names that
     /// player as [`Players::Chosen`]. A later instruction of this kind asks again, and the

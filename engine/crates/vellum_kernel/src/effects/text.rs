@@ -259,7 +259,10 @@ impl<L: Layout> State<L> {
                     Some(permanent) => Continuous::Layer(permanent, change),
                     None => continue,
                 },
-                Payload::Move(_)
+                Payload::Sheet { .. }
+                | Payload::Sticker { .. }
+                | Payload::StickerHeir(_)
+                | Payload::Move(_)
                 | Payload::Rule(_)
                 | Payload::RuleBy(..)
                 | Payload::RuleWith(..)

@@ -260,6 +260,10 @@ pub enum LayerChange<L: Layout = Small> {
         player: Seat,
         words: Words,
     },
+    /// Layer 7b: a power and toughness sticker's values, which it gives a permanent only while that
+    /// is a creature (see [CR 123.8](https://yawgatog.com/resources/magic-rules/#R1238)). Last, for
+    /// the same reason as [`LayerChange::SetSubtype`].
+    SetStickerPt(L::Pt, L::Pt),
 }
 
 /// The one ability that a [`LayerChange::LendCard`] lends.
@@ -589,6 +593,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::DefinedToughness(_)
             | LayerChange::DefinedPt(..) => Layer::PtDefining,
             LayerChange::SetBasePt(..)
+            | LayerChange::SetStickerPt(..)
             | LayerChange::SetBasePower(_)
             | LayerChange::SetBaseToughness(_) => Layer::PtSetting,
             LayerChange::ModifyPt(..) => Layer::PtModifying,

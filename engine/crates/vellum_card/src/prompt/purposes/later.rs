@@ -237,7 +237,8 @@ macro_rules! with_later_purposes {
             /// The object to put a sticker on (see CR 123.3).
             StickerObject = "sticker-object" => Pick,
             /// Which sticker of the player's sheets goes on the object the question is about.
-            /// Each option is one unused slot.
+            /// Each option is one unused slot ([`Purpose::sticker_option`]), after the one that
+            /// declines ([`Purpose::NO_STICKER`]).
             ChooseSticker = "choose-sticker" => Mode,
             /// Where a name sticker's word goes in the name of the object the question is about
             /// (see CR 123.6a). Each option is one full resulting name.

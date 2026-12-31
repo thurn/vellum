@@ -793,4 +793,8 @@ pub enum Condition {
     /// "If you guessed correctly for a card named [this card]" (Spire Phantasm): the game's setup
     /// says whether "you" did while drafting, which nobody did in a game with no draft.
     GuessedInDraft(&'static str),
+    /// "If it's an art sticker": the sticker whose placement triggered this ability
+    /// ([`crate::Trigger::puts_sticker`]) was of this kind. The event carries the kind, so it is
+    /// known even once the object it was put on has left.
+    PlacedSticker(crate::StickerKind),
 }

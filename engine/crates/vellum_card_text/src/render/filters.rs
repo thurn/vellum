@@ -35,6 +35,7 @@ mod noun;
 mod owner;
 mod phrase;
 mod stat;
+mod stickers;
 mod target;
 mod target_compared;
 mod target_whole;
@@ -520,6 +521,7 @@ impl Ctx {
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
             Filter::Goaded => noun.adjectives.push("goaded".to_owned()),
+            Filter::Stickered(kind) => stickers::add(noun, kind),
             Filter::Suspected => noun.adjectives.push("suspected".to_owned()),
             Filter::Prepared => noun.adjectives.push("prepared".to_owned()),
             Filter::Warped | Filter::Foretold | Filter::Suspended | Filter::WasKicked => {

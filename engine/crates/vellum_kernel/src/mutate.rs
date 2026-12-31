@@ -345,6 +345,7 @@ impl<L: Layout> State<L> {
         for k in seated_entries(self.seated(), &mut self.knowledge) {
             k.insert(slot);
         }
+        self.restamp_stickers(slot);
         self.flags.derived_dirty = true;
     }
 
@@ -362,6 +363,7 @@ impl<L: Layout> State<L> {
             self.object_mut(slot).face = face;
         }
         self.object_mut(slot).timestamp = timestamp;
+        self.restamp_stickers(slot);
         self.mark_source_transformed(t, permanent);
         self.flags.derived_dirty = true;
     }
@@ -407,6 +409,7 @@ impl<L: Layout> State<L> {
         let o = self.object_mut(attachment.slot());
         o.set_attachment(Some(host));
         o.timestamp = timestamp;
+        self.restamp_stickers(attachment.slot());
         self.flags.derived_dirty = true;
     }
 

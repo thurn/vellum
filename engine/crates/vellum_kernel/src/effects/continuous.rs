@@ -53,6 +53,8 @@ impl<L: Layout> Continuous<L> {
             | Continuous::CardJumpStart(object)
             | Continuous::CardBarred(object)
             | Continuous::CardEscape(object, _)
+            | Continuous::Sticker(object, ..)
+            | Continuous::StickerHeir(object, _)
             | Continuous::RuleWith(object, ..) => Affects::object(object),
             Continuous::Rule(subject, _)
             | Continuous::RuleBy(subject, ..)
@@ -75,6 +77,7 @@ impl<L: Layout> Continuous<L> {
             | Continuous::SpellResolved(player, _)
             | Continuous::DamageSource(player, _)
             | Continuous::ControlledDamageBy(player, ..)
+            | Continuous::Sheet(player, ..)
             | Continuous::CastOncePerType(player, _) => Affects::Player(player),
             Continuous::Mana(_) | Continuous::DamageBy(..) | Continuous::Lingering(_) => {
                 Affects::Game
@@ -150,6 +153,9 @@ impl<L: Layout> Continuous<L> {
             }),
             Continuous::NextTimeOf(_, what) => Payload::OneTime(what),
             Continuous::Lingering(what) => Payload::Lingering(what),
+            Continuous::Sheet(_, instance, sheet) => Payload::Sheet { instance, sheet },
+            Continuous::Sticker(_, id, after) => Payload::Sticker { id, after },
+            Continuous::StickerHeir(_, holder) => Payload::StickerHeir(holder),
         }
     }
 }

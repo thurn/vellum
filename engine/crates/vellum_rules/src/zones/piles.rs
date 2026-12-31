@@ -15,7 +15,15 @@
 //! a state-based action, which has no resolution to pause. A batch moved while another question
 //! is open (as a cost being paid) keeps the kernel's order without asking.
 //!
-//! Implements: CR 713.8a, CR 731.3a
+//! Stickers that were on the permanent stay on one of those cards, and its owner says which, before
+//! any order is asked, by the same question ([`State::sticker_split`], [CR 123.5c]): "only one
+//! of the objects it becomes will retain those stickers. Its owner chooses which of the objects it
+//! becomes in its new zone retains any stickers that are on it." So it is open too for cards that
+//! went to exile or the command zone, which have no order.
+//!
+//! Implements: CR 713.8a, CR 731.3a, CR 123.5c
+//!
+//! [CR 123.5c]: https://yawgatog.com/resources/magic-rules/#R1235c
 //!
 //! [CR 731.3a]: https://yawgatog.com/resources/magic-rules/#R7313a
 //! [CR 713.8a]: https://yawgatog.com/resources/magic-rules/#R7138a
@@ -80,14 +88,33 @@ pub(crate) fn open<L: Layout>(s: &mut State<L>, cards: Bitboard<L::Slot>) {
             }
         }
     }
-    if !group.is_empty() && matches!(s.pending(), Pending::None) {
-        s.ask(Pending::ArrangePiles { group });
+    let split = s.sticker_split().is_some();
+    if matches!(s.pending(), Pending::None) {
+        if split || !group.is_empty() {
+            s.ask(Pending::ArrangePiles { group });
+        }
+    } else if let Pending::ArrangePiles { group } = *s.pending()
+        && group.is_empty()
+        && !split
+    {
+        // The cards whose stickers the open question was about have gone where they have none.
+        s.settle_question();
     }
+    // An open question about piles asks of the stickers first. Under any other, the next check of
+    // state-based actions asks (`sba::check`).
 }
 
 /// The question of [`Pending::ArrangePiles`]: the first owner in turn order with cards of
 /// `group` picks the one of them in their graveyard, or else their library, to put lowest.
 pub(crate) fn decision<L: Layout>(s: &State<L>, group: Bitboard<L::Slot>) -> Decision<L> {
+    if let Some((holder, cards)) = s.sticker_split() {
+        return Decision::objects(
+            arranger(s, holder),
+            DecisionKind::ChooseObject,
+            collapse(s, cards),
+            Prompt::new(Purpose::KeepStickers).most(1),
+        );
+    }
     let (player, theirs) = next_to_arrange(s, group);
     Decision::objects(
         player,
@@ -105,6 +132,11 @@ pub(crate) fn pick<L: Layout>(
     group: Bitboard<L::Slot>,
     picked: L::Slot,
 ) -> Result<(), Full> {
+    if let Some((holder, _)) = s.sticker_split() {
+        s.settle_sticker_split(holder, picked);
+        settle(s, group);
+        return Ok(());
+    }
     let (_, theirs) = next_to_arrange(s, group);
     // In the shared-deck format the cards have no owner, and the active player arranges them.
     let lowest = s.arrange_lowest(picked, theirs, s.turn().active())?;
@@ -135,7 +167,7 @@ pub(crate) fn settle<L: Layout>(s: &mut State<L>, group: Bitboard<L::Slot>) {
             }
         }
     }
-    if left.is_empty() {
+    if left.is_empty() && s.sticker_split().is_none() {
         s.settle_question();
     } else {
         s.ask(Pending::ArrangePiles { group: left });

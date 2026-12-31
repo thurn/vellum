@@ -156,6 +156,7 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
             | Filter::Suspended
             | Filter::Goaded
             | Filter::Renowned
+            | Filter::Stickered(_)
             | Filter::Suspected
             | Filter::Prepared
             | Filter::Greatest(..)

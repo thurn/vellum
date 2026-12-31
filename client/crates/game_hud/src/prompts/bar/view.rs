@@ -612,6 +612,7 @@ fn uses_modes(purpose: Purpose) -> bool {
                 | Purpose::IgnoreDie
                 | Purpose::AdjustDie
                 | Purpose::DieDirection
+                | Purpose::ChooseSticker
                 | Purpose::Sector
         )
 }

@@ -154,9 +154,8 @@ impl<L: Layout> State<L> {
             None
         };
         leave::<L, SHARED>(self, slot, to);
-        if self.keyed.contains(slot) {
-            self.forget_moved_object(slot, to)?;
-        }
+        let lifted =
+            self.keyed.contains(slot) && self.forget_but_stickers(slot, to, pile.is_some())?;
         let o = self.object_mut(slot);
         o.incarnation = incarnation;
         o.zone = to;
@@ -213,6 +212,9 @@ impl<L: Layout> State<L> {
         if let Some(text) = text.filter(|text| !text.is_empty()) {
             self.carry_effects(slot, &text)?;
         }
+        if lifted && to != Zone::Nowhere {
+            self.land_stickers(slot);
+        }
         if matches!(to, Zone::Battlefield | Zone::Nowhere) {
             self.forget_links_to(slot);
         }
@@ -233,6 +235,7 @@ impl<L: Layout> State<L> {
         }
         if let Some(pile) = pile {
             self.move_pile(sink, slot, &pile, to, place)?;
+            self.split_stickers(slot, lifted, pile.as_slice())?;
         }
         Ok(())
     }

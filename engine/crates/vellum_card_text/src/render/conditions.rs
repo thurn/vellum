@@ -394,6 +394,7 @@ impl Ctx {
             }
             Condition::CastAnotherOfThisName => self.cast_another_of_this_name(true),
             Condition::CastAnother(filter) => self.cast_another(filter, true),
+            Condition::PlacedSticker(kind) => super::stickers::placed(kind, true),
             // "If the roll was 4 or higher", of an ability that triggers on one die.
             Condition::RolledAtLeast(n)
                 if self.trigger.is_some_and(|trigger| {

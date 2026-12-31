@@ -43,7 +43,8 @@ pub(crate) fn throw_aim<L: Layout>(
     Ok(AIMS[usize::from(aim)])
 }
 
-fn mode_about<L: Layout>(
+/// [`number_among`] for a question about the objects `about`.
+pub(crate) fn mode_about<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
     player: Seat,

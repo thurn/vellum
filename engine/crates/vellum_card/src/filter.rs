@@ -722,6 +722,12 @@ pub enum Filter {
     AttackingAlone,
     /// What it did, or what happened to it, that the game keeps for a card that asks ([`PastFact`]).
     Past(PastFact),
+    /// Is stickered, with any sticker or with one of this kind ([CR 123.4]): "An object is
+    /// “stickered” if it currently has any kind of sticker on it." It is asked of an object in any
+    /// public zone, whoever controls it.
+    ///
+    /// [CR 123.4]: https://yawgatog.com/resources/magic-rules/#R1234
+    Stickered(Option<crate::StickerKind>),
 }
 
 mod builders;

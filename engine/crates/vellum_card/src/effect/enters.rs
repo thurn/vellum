@@ -108,6 +108,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Suspended
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Greatest(..)

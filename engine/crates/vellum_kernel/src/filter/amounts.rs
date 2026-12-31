@@ -276,6 +276,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Suspended
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Greatest(..)

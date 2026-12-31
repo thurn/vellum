@@ -42,8 +42,7 @@ pub(super) fn view(
         let labels: Vec<String> = (selection.options.iter())
             .map(|option| option_label(option, input))
             .collect();
-        if prompt.is(Purpose::Sector) {
-            let lines = sector_choices(selection, &labels, panel);
+        if let Some(lines) = word_choices(prompt, selection, &labels, panel, slots.is_some()) {
             return panel.view(asks, &words.format(&prompt.subtitle), shared, lines);
         }
         let actions: Vec<_> = prompt
@@ -160,6 +159,60 @@ fn option_label(option: &ModeOption, input: &HudIn<'_>) -> String {
     input
         .words
         .format(&Msg::prompt_candidate_named(label, player))
+}
+
+/// The choices that a purpose lists as buttons of words in a way of its own: sectors, and stickers
+/// on desktop. The phone, `compact`, lists stickers with the other choosers that show no card.
+fn word_choices(
+    prompt: &PromptView,
+    selection: &ModeSelection,
+    labels: &[String],
+    panel: Panel,
+    compact: bool,
+) -> Option<Element> {
+    if prompt.is(Purpose::Sector) {
+        Some(sector_choices(selection, labels, panel))
+    } else if prompt.is(Purpose::ChooseSticker) && !compact {
+        Some(sticker_choices(selection, labels, panel))
+    } else {
+        None
+    }
+}
+
+/// The most stickers in a row on desktop, so that three sheets fit above the hand.
+const STICKERS_IN_ROW: usize = 4;
+
+/// Each sticker has a button of words, in rows that share the panel's width: the names, pictures
+/// and costs of up to three sheets are too many for one column. Composed: Arena has no stickers.
+fn sticker_choices(selection: &ModeSelection, labels: &[String], panel: Panel) -> Element {
+    let options: Vec<_> = selection.options.iter().zip(labels).collect();
+    let columns = STICKERS_IN_ROW as f32;
+    let width = (panel.area.width - (columns - 1.0) * size::ENTRY_GAP) / columns;
+    let rows = options.chunks(STICKERS_IN_ROW).map(|options| {
+        let entries = options.iter().map(|(option, label)| {
+            let entry = catalog::entry(Purpose::ChooseSticker, label, false)
+                .min_width(0.0)
+                .width(size::BUTTON_WIDTH.min(width))
+                .min_height(panel.button_height)
+                .fit(true)
+                .shrink(0.0);
+            match option.candidate {
+                Some(index) => entry.on_press(Message::Button(ButtonId::Option { index })),
+                None => entry.enabled(false),
+            }
+        });
+        row()
+            .gap(size::ENTRY_GAP)
+            .justify_content(Justify::Center)
+            .children(entries)
+    });
+    let mut lines = list("modes", rows)
+        .gap(size::ENTRY_GAP)
+        .align_items(Align::Center)
+        .min_height(0.0)
+        .shrink(1.0);
+    lines.layer_depth = LayerDepth::AboveCards;
+    lines
 }
 
 /// Each sector has a button like the colors in a short catalog (`LegP5lqmrmY` 26:03.0,

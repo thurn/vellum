@@ -39,7 +39,21 @@ impl SheetId {
     pub const fn number(self) -> u8 {
         self.0
     }
+
+    /// How many stickers a sheet has: three names, three pictures, two abilities, and two powers
+    /// and toughnesses, whose slots are in that order.
+    pub const SLOTS: u8 = 10;
+
+    /// The sticker in `slot`, from 0 to [`SheetId::SLOTS`] less one. The abilities of an ability
+    /// sticker are empty here: a [`SheetEntry`] has them.
+    pub const fn sticker(self, slot: u8) -> StickerDef {
+        STICKERS[self.0 as usize - 1][slot as usize]
+    }
 }
+
+// `STICKERS`, every sheet's slots in insert order, which the build script writes from
+// `data/supplements.json`.
+include!(concat!(env!("OUT_DIR"), "/stickers.rs"));
 
 /// One printing of an Attraction: its row, from 0, in the `attractions` list of
 /// `data/supplements.json`. The printing decides which numbers are lit
@@ -134,6 +148,82 @@ pub enum StickerFace {
     Ability(&'static [Ability]),
     /// Printed power and toughness.
     PowerToughness(i16, i16),
+}
+
+impl StickerFace {
+    /// Which of the four kinds of sticker it is.
+    pub const fn kind(&self) -> StickerKind {
+        match self {
+            StickerFace::Name(_) => StickerKind::Name,
+            StickerFace::Art(_) => StickerKind::Art,
+            StickerFace::Ability(_) => StickerKind::Ability,
+            StickerFace::PowerToughness(..) => StickerKind::PowerToughness,
+        }
+    }
+}
+
+/// One of the four kinds of sticker ([CR 123.1]): "There are four kinds of stickers: name
+/// stickers; ability stickers; power and toughness stickers; and art stickers."
+///
+/// [CR 123.1]: https://yawgatog.com/resources/magic-rules/#R1231
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum StickerKind {
+    Name,
+    Art,
+    Ability,
+    PowerToughness,
+}
+
+impl StickerKind {
+    /// Every kind, in the order a sheet prints them.
+    pub const ALL: [StickerKind; 4] = [
+        StickerKind::Name,
+        StickerKind::Art,
+        StickerKind::Ability,
+        StickerKind::PowerToughness,
+    ];
+}
+
+/// One physical sticker of its owner's: which of the sheets they play with, from 0 in the order
+/// they got them, and which slot of that sheet ([`SheetId::sticker`]). The owner is the owner of
+/// the object it is on, since a player puts stickers only on objects they own
+/// ([CR 123.3b](https://yawgatog.com/resources/magic-rules/#R1233b)). Two copies of one insert are
+/// two sheets, so their stickers differ
+/// ([CR 123.3a](https://yawgatog.com/resources/magic-rules/#R1233a)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct StickerId {
+    pub sheet: u8,
+    pub slot: u8,
+}
+
+/// Which stickers an instruction to place some allows ([`crate::ChoiceEffect::PlaceSticker`]).
+#[derive(Clone, Copy, Debug)]
+pub struct StickerSpec {
+    /// The kind it must be. None accepts any kind.
+    pub kind: Option<StickerKind>,
+    /// How many may be placed, one after another.
+    pub limit: u8,
+    /// "With ticket cost X or less ... without paying that sticker's ticket cost": free up to the
+    /// evaluated ticket cap, which excludes stickers of a higher cost. None pays each cost.
+    pub free_up_to: Option<&'static crate::Amount>,
+}
+
+impl StickerSpec {
+    /// "A sticker", of any kind, for its ticket cost.
+    pub const ANY: StickerSpec = StickerSpec {
+        kind: None,
+        limit: 1,
+        free_up_to: None,
+    };
+
+    /// "A name sticker", "an art sticker" and so on, for its ticket cost.
+    pub const fn of(kind: StickerKind) -> StickerSpec {
+        StickerSpec {
+            kind: Some(kind),
+            ..StickerSpec::ANY
+        }
+    }
 }
 
 /// One slot of a sticker sheet.

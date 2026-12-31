@@ -349,6 +349,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::HasChosenName(_)
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::PlacedSticker(_)
         | Condition::RolledAtLeast(_)
         | Condition::DrewInDrawStep(_)
         | Condition::HadNoCardsInHandAtTurnStart(_)

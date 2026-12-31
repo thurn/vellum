@@ -71,6 +71,7 @@ mod rules_text;
 mod sets;
 mod spell_names;
 mod state;
+mod stickers;
 mod store;
 pub mod text;
 mod top_card;
@@ -102,6 +103,7 @@ pub use prevention::{
 pub use replacing::{LastingReplacement, LastingReplacementAt};
 use sets::Sets;
 pub use sets::{LockedIn, SETS};
+pub use stickers::{Placed, StickeredSize};
 
 /// The continuous effects a [`Small`] game holds at once. One past it stalls the game into
 /// [`crate::Large`], whose store grows.
@@ -266,6 +268,14 @@ pub enum Continuous<L: Layout = Small> {
     /// Goes on applying a static ability whose permanent has left the battlefield
     /// ([`State::start_lingering`]).
     Lingering(Lingering),
+    /// The player has this sheet of stickers, by its number, at this place among theirs
+    /// ([`State::give_sheet`]).
+    Sheet(Seat, u8, u8),
+    /// This sticker of its owner's is on the object, after so many words of its name
+    /// ([`State::put_sticker`]).
+    Sticker(ObjectRef<L>, vellum_card::StickerId, u16),
+    /// The first card may have the stickers of the second instead ([`State::sticker_split`]).
+    StickerHeir(ObjectRef<L>, ObjectRef<L>),
 }
 
 pub use continuous::Subject;
@@ -432,6 +442,20 @@ pub enum Payload<L: Layout = Small> {
     RuleAmong(RuleId, Option<LockedIn<L>>, Option<Permanent<L>>),
     /// Keeps the affected card from being played ([`Continuous::CardBarred`]).
     CardBarred,
+    /// The affected player plays with this sheet of stickers, by its number, which is at this place
+    /// among theirs ([`Continuous::Sheet`]).
+    Sheet {
+        instance: u8,
+        sheet: u8,
+    },
+    /// One physical sticker on the affected object, of its owner's, with how many words of the
+    /// object's name were before it as it was placed ([`Continuous::Sticker`]).
+    Sticker {
+        id: vellum_card::StickerId,
+        after: u16,
+    },
+    /// The affected card may have the stickers of this one instead ([`Continuous::StickerHeir`]).
+    StickerHeir(ObjectRef<L>),
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -573,6 +597,7 @@ impl<L: Layout> Effects<L> {
                         | Payload::RulesText(_)
                         | Payload::Mana(_)
                         | Payload::Lingering(_)
+                        | Payload::Sticker { .. }
                 );
                 done.copy |= matches!(e.payload, Payload::Copy(_));
             }

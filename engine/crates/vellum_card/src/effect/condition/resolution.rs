@@ -23,6 +23,7 @@ impl Condition {
             | Condition::HasChosenName(_)
             | Condition::FirstCastThisTurn { .. }
             | Condition::AsCast(_)
+            | Condition::PlacedSticker(_)
             | Condition::RolledAtLeast(_)
             | Condition::ReturnedLandHadNonbasicType
             | Condition::RolledDoubles

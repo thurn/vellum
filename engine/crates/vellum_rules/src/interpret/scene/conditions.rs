@@ -99,6 +99,9 @@ impl<L: Layout> Scene<'_, L> {
                 }),
             Condition::DealtDamageToPlayer => self.registers.player_damaged,
             Condition::PowerBecameThisWay(n) => self.power_became(n.into()),
+            Condition::PlacedSticker(kind) => {
+                self.subject.info.amount == L::Count::from(kind as u8)
+            }
             Condition::SearchedLibraryThisWay => self.registers.searched_library,
             Condition::Paid(kind) => self.paid(kind),
             // See CR 732.1: the game has day or night, or neither.

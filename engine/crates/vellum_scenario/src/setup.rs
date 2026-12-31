@@ -125,7 +125,7 @@ fn table_shared(
     cards: &'static CardTable,
     scenario: &Scenario,
 ) -> Result<std::sync::Arc<GameTable>, Failure> {
-    let noted = |p: &PlayerSetup| !p.draft_notes.is_empty();
+    let noted = |p: &PlayerSetup| !p.draft_notes.is_empty() || !p.supplement.sheets.is_empty();
     if scenario.setup.shared.is_some()
         || scenario.setup.format == GameFormat::Commander
         || scenario.setup.players().iter().any(noted)
@@ -211,6 +211,7 @@ fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Fa
                 ),
                 other => setup_failure(scenario, format!("{other:?}")),
             })?;
+        built.register_sheets(seat, player.supplement.sheets);
     }
     Ok(built)
 }
@@ -518,7 +519,7 @@ fn set_speed<L: Layout>(
     Ok(())
 }
 
-/// Gives `player` the counters the setup names. Only a game with a card that gives rad counters
+/// Gives `player` the counters and the sticker sheets the setup names. Only a game with a card that gives rad counters
 /// has their triggered ability (`Capability::Radiation`), so no other can start with one.
 fn give_counters<L: Layout>(
     s: &mut State<L>,
@@ -536,6 +537,13 @@ fn give_counters<L: Layout>(
         }
         s.add_player_counters(player, counter.kind, L::Count::from(counter.count))
             .map_err(|_| setup_failure(scenario, "starting player counters do not fit".into()))?;
+    }
+    // A setup before the game has the rules choose among the sheets.
+    if scenario.setup.turn > 0 {
+        for &sheet in setup.supplement.sheets {
+            s.give_sheet(player, sheet)
+                .map_err(|_| setup_failure(scenario, "the sticker sheets do not fit".into()))?;
+        }
     }
     Ok(())
 }

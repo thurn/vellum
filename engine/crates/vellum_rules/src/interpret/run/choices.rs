@@ -56,6 +56,7 @@ mod returns;
 mod reveal_matches;
 mod secret;
 mod secret_numbers;
+mod stickers;
 mod tap_for_each;
 mod tiebreak;
 mod unless;
@@ -516,6 +517,12 @@ pub(super) fn instruction<L: Layout>(
             multi_player::tempt_with_tokens(run, token, count)
         }
         ChoiceEffect::Joint(choice) => joint::instruction(run, choice),
+        ChoiceEffect::PlaceSticker {
+            player,
+            on,
+            spec,
+            then,
+        } => stickers::instruction(run, player, on, spec, then),
         ChoiceEffect::CollectOptions {
             players,
             chooser,

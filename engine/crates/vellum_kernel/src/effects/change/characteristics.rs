@@ -224,6 +224,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::DefinedToughness(_)
             | LayerChange::DefinedPt(..)
             | LayerChange::SetBasePt(..)
+            | LayerChange::SetStickerPt(..)
             | LayerChange::SetBasePower(_)
             | LayerChange::SetBaseToughness(_)
             | LayerChange::ModifyPt(..)

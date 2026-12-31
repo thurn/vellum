@@ -169,6 +169,27 @@ impl Purpose {
     pub const LEARN_REDRAW: u8 = 1;
     /// [`Purpose::Learn`]'s option to do nothing.
     pub const LEARN_NOTHING: u8 = 2;
+    /// [`Purpose::ChooseSticker`]'s option to put no sticker on the object. Any other option is a
+    /// sticker's number, [`Purpose::sticker_option`].
+    pub const NO_STICKER: u8 = 0;
+
+    /// The number of the option that offers `sticker`, counted from 1 through the player's sheets
+    /// in order.
+    pub const fn sticker_option(sticker: crate::StickerId) -> u8 {
+        sticker.sheet * crate::SheetId::SLOTS + sticker.slot + 1
+    }
+
+    /// The sticker that option `number` offers: none for [`Purpose::NO_STICKER`].
+    pub const fn sticker_of_option(number: u8) -> Option<crate::StickerId> {
+        if number == Purpose::NO_STICKER {
+            return None;
+        }
+        Some(crate::StickerId {
+            sheet: (number - 1) / crate::SheetId::SLOTS,
+            slot: (number - 1) % crate::SheetId::SLOTS,
+        })
+    }
+
     /// The options of [`Purpose::SearchZone`].
     pub const SEARCH_LIBRARY: u8 = 0;
     pub const SEARCH_GRAVEYARD: u8 = 1;

@@ -54,7 +54,8 @@ impl<L: Layout> Store<L> for Effects<L> {
             | Kinds::EXTRA_TURN
             | Kinds::REGENERATION
             | Kinds::RULE
-            | Kinds::DAMAGE_SOURCE;
+            | Kinds::DAMAGE_SOURCE
+            | Kinds::STICKER;
         let mut named = Bitboard::EMPTY;
         for entry in self.of(NAMING) {
             let one = if let Payload::ExtraTurn(Some(of), _) | Payload::Regeneration(Some(of)) =
@@ -68,6 +69,8 @@ impl<L: Layout> Store<L> for Effects<L> {
             | Payload::DamageBy(source, _) = entry.payload
             {
                 Some(source)
+            } else if let Payload::StickerHeir(holder) = entry.payload {
+                Some(holder)
             } else if let Payload::TurnFact(fact) = entry.payload {
                 Some(fact.named())
             } else if let Payload::Damage(damage) = entry.payload {
@@ -188,6 +191,9 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::CardBarred
                 | Payload::CardJumpStart
                 | Payload::CardEscape(_)
+                | Payload::Sheet { .. }
+                | Payload::Sticker { .. }
+                | Payload::StickerHeir(_)
                 | Payload::Lingering(_)
                 | Payload::CastOncePerType(..)
                 | Payload::TurnFact(
@@ -400,6 +406,7 @@ impl<L: Layout> Store<L> for Effects<L> {
             .or_else(damage)
             .or_else(replacing)
             .or_else(|| self.turn_note_words(t))
+            .or_else(|| self.sheet_words())
     }
 }
 
@@ -637,5 +644,6 @@ fn is_player_payload<L: Layout>(payload: Payload<L>) -> bool {
             | Payload::SpellCast(_)
             | Payload::SpellResolved(_)
             | Payload::CastOncePerType(..)
+            | Payload::Sheet { .. }
     )
 }

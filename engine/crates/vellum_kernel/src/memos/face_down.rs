@@ -130,6 +130,7 @@ impl<L: Layout> State<L> {
         let o = self.object_mut(slot);
         o.face = face;
         o.timestamp = timestamp;
+        self.restamp_stickers(slot);
         self.flags.derived_dirty = true;
         let done = (self.memos).end(|e| {
             !(e.slot == slot

@@ -34,7 +34,7 @@ pub use match_play::{MatchLength, MatchOptions};
 pub use performance_probe::performance_probe;
 pub use protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, StopsSetting};
 pub use session_ids::SessionIds;
-pub use vellum_card::{Seat, throw};
+pub use vellum_card::{Seat, StickerFace, throw};
 
 /// The wire and save representation of a release. The card vocabulary
 /// computes landings without depending on serde.

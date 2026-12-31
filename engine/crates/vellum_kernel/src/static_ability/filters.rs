@@ -130,6 +130,9 @@ pub(super) fn read_when(filter: Filter, settled: Settled) -> bool {
         // ([`crate::memos::ObjectMarks::LAYER_INPUTS`]).
         | Filter::HasDealtDamage
         | Filter::HasDealtCombatDamage
+        // No layer moves a sticker, and putting one on an object marks the results stale
+        // (`State::put_sticker`), as its object's moves do.
+        | Filter::Stickered(_)
         | Filter::InZone(_) => true,
         Filter::Chosen(kind) if crate::chosen::layers_read(kind) => true,
         // "Attached to a creature": the host's characteristics are results of the same layers.

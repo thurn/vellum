@@ -671,6 +671,9 @@ impl<L: Layout> State<L> {
                 | Payload::CardBarred
                 | Payload::CardJumpStart
                 | Payload::CardEscape(_)
+                | Payload::Sheet { .. }
+                | Payload::Sticker { .. }
+                | Payload::StickerHeir(_)
                 | Payload::Lingering(_)
                 | Payload::CastOncePerType(..)
                 | Payload::Mana(_) => None,

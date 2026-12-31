@@ -680,7 +680,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     if !damaged_dead.is_empty() {
         damaged_dead::note(s, &damaged_dead)?;
     }
-    if !piles.is_empty() {
+    if !piles.is_empty() || s.has_sheets() {
         if buried::asks(t) {
             buried::note_pile(s, t, piles)?;
         }

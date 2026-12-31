@@ -73,6 +73,9 @@ impl<L: Layout> Payload<L> {
             | Payload::NextLoss(_)
             | Payload::EntryChoice(_)
             | Payload::OneTime(_)
+            | Payload::Sheet { .. }
+            | Payload::Sticker { .. }
+            | Payload::StickerHeir(_)
             | Payload::Lingering(_)
             | Payload::RuleWords(..) => AS_PRINTED,
         }
@@ -157,6 +160,12 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::CardBarred => Payload::CardBarred,
             Payload::CardEscape(n) => Payload::CardEscape(n),
             Payload::Lingering(what) => Payload::Lingering(what),
+            Payload::Sheet { instance, sheet } => Payload::Sheet { instance, sheet },
+            Payload::Sticker { id, after } => Payload::Sticker { id, after },
+            Payload::StickerHeir(holder) => Payload::StickerHeir(ObjectRef {
+                slot: slot(holder.slot),
+                incarnation: holder.incarnation,
+            }),
             Payload::CastOncePerType(source, used) => Payload::CastOncePerType(
                 ObjectRef {
                     slot: slot(source.slot),

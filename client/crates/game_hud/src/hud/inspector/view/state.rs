@@ -2,6 +2,7 @@
 
 use game_table::words::Words;
 use vellum_messages::Msg;
+use vellum_protocol::StickerFace;
 use vellum_protocol::protocol::{
     DesignationView, Keyword, ObjectView, PaidCost, PileSideView, SectorView, ZoneName,
 };
@@ -21,6 +22,21 @@ fn sector_line(object: &ObjectView, words: &Words) -> Option<String> {
             SectorView::Gamma => Msg::hud_control_sector_gamma(),
         };
         Some(words.format(&Msg::hud_inspector_sector(label)))
+    })
+}
+
+/// Each sticker on the object, in the order they were put there.
+fn sticker_lines(object: &ObjectView, words: &Words) -> impl Iterator<Item = String> {
+    object.designations.iter().filter_map(|designation| {
+        let line = match designation.sticker()? {
+            StickerFace::Name(name) => Msg::hud_inspector_sticker_name(name),
+            StickerFace::Art(place) => Msg::hud_inspector_sticker_art(i64::from(place) + 1),
+            StickerFace::Ability(_) => Msg::hud_inspector_sticker_ability(),
+            StickerFace::PowerToughness(power, toughness) => {
+                Msg::hud_inspector_sticker_size(format!("{power}/{toughness}"))
+            }
+        };
+        Some(words.format(&line))
     })
 }
 
@@ -55,6 +71,7 @@ fn add_designations(input: &CardInputs<'_>, lines: &mut Vec<String>) {
             .map(|level| words.format(&Msg::hud_inspector_level(i64::from(level)))),
     );
     lines.extend(sector_line(object, words));
+    lines.extend(sticker_lines(object, words));
     lines.extend(pile_lines(object, words));
     lines.extend(input.common.iter().map(|msg| words.format(msg)));
     if let Some(mask) = object.changed_colors() {

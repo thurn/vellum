@@ -230,6 +230,30 @@ pub fn guess_mana_value_option(over: u16, option: u8) -> Msg {
     }
 }
 
+/// What an option of [`Purpose::ChooseSticker`] offers a player whose sheets are `sheets`: the words
+/// of a name, a picture's place on its sheet, or a power and toughness, with what it costs, or
+/// "Done" to put no sticker on the object. `None` for a sticker of no sheet of theirs.
+pub(crate) fn sticker_option(
+    option: u8,
+    mut sheets: impl Iterator<Item = (u8, vellum_card::SheetId)>,
+) -> Option<Msg> {
+    use vellum_card::StickerFace;
+    let Some(id) = Purpose::sticker_of_option(option) else {
+        return Some(Msg::prompt_done());
+    };
+    let (_, sheet) = sheets.find(|&(place, _)| place == id.sheet)?;
+    let sticker = sheet.sticker(id.slot);
+    let tickets = i64::from(sticker.tickets);
+    Some(match sticker.face {
+        StickerFace::Name(words) => Msg::prompt_sticker_option_name(words),
+        StickerFace::Art(place) => Msg::prompt_sticker_option_art(i64::from(place) + 1),
+        StickerFace::Ability(_) => Msg::prompt_sticker_option_ability(tickets),
+        StickerFace::PowerToughness(power, toughness) => {
+            Msg::prompt_sticker_option_size(format!("{power}/{toughness}"), tickets)
+        }
+    })
+}
+
 /// The name of the sector at `option`'s place in [`vellum_card::Sector::ALL`].
 pub fn sector_option(option: u8) -> Option<Msg> {
     use vellum_card::Sector;

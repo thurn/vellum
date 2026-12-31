@@ -111,6 +111,11 @@ impl Ctx {
             };
             return format!("whenever {who} {}{aimed}", player_acts(acts, third));
         }
+        if acts.within(Acts::STICKERS) {
+            let kind = (vellum_card::StickerKind::ALL.into_iter())
+                .find(|&kind| acts.is_only(Act::places_sticker(kind)));
+            return self.sticker_trigger_text(trigger, kind, who, third);
+        }
         if acts.has(Act::DayNightChanges) {
             return "whenever day becomes night or night becomes day".to_owned();
         }

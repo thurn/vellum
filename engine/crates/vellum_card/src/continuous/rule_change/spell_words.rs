@@ -146,6 +146,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Suspended
         | Filter::Goaded
         | Filter::Renowned
+        | Filter::Stickered(_)
         | Filter::Suspected
         | Filter::Prepared
         | Filter::Saddled

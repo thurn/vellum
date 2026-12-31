@@ -53,6 +53,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
+        | Condition::PlacedSticker(_)
         | Condition::RolledAtLeast(_)
         | Condition::WasCastWith(..)
         | Condition::Is(..)

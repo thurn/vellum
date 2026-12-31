@@ -405,6 +405,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
         | LayerChange::SetBasePower(_)
+        | LayerChange::SetStickerPt(..)
         | LayerChange::SetBaseToughness(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt

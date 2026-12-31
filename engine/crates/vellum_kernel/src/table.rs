@@ -47,6 +47,7 @@ mod resolved_names;
 mod reveal_mana;
 mod ring;
 mod rules;
+mod sheets;
 mod source_order;
 mod tap_x_mana;
 mod token_choices;
@@ -312,6 +313,8 @@ pub struct GameTable {
     /// For each player's notes that name cards removed from the draft face up, the keywords
     /// printed on the creature cards among them.
     removed_draft_keywords: Vec<(Seat, &'static str, vellum_card::Keywords)>,
+    /// [`GameTable::registered_sheets`].
+    sheets: [Vec<vellum_card::SheetId>; Seat::MAX],
     /// The players' win goals and each card's relevance to them ([`GameTable::has_win_goal`]).
     goals: goals::Goals,
 }
@@ -661,6 +664,7 @@ impl GameTable {
             protections,
             draft_notes: [&[]; Seat::MAX],
             removed_draft_keywords: Vec::new(),
+            sheets: Default::default(),
             goals: goals::Goals::default(),
         };
         let shortcut_wins = goals::shortcut_wins(table.shortcuts());

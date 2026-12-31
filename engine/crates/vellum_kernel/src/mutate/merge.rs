@@ -69,6 +69,7 @@ impl<L: Layout> State<L> {
         } else {
             values
         };
+        self.join_stickers(card.slot(), onto.slot());
         self.move_object(sink, card.slot(), Zone::Merged, Place::Top)?;
         self.remember(card.slot(), Memo::PartOf(onto.slot()))?;
         self.remember_mutated(onto.slot())?;
@@ -104,7 +105,8 @@ impl<L: Layout> State<L> {
     /// (see [CR 713.6]): "If a meld card is being melded with its counterpart, those cards
     /// enter the battlefield as a single permanent with their back faces up." The card leaves
     /// exile for [`Zone::Merged`] and names the permanent ([`Memo::PartOf`]), so it leaves the
-    /// battlefield with it ([`State::move_object`]). [`Full`] if the store had no room.
+    /// battlefield with it ([`State::move_object`]). Its stickers go on the permanent, before those
+    /// already there with `stickers_first` ([`State::melds_older_stickers`]). [`Full`] if the store had no room.
     ///
     /// [CR 713.6]: https://yawgatog.com/resources/magic-rules/#R7136
     pub fn meld_under(
@@ -112,8 +114,18 @@ impl<L: Layout> State<L> {
         sink: &mut Sink<L>,
         onto: Permanent<L>,
         card: L::Slot,
+        stickers_first: bool,
     ) -> Result<(), Full> {
         debug_assert_eq!(self.object(card).zone, Zone::Exile);
+        let own = if stickers_first {
+            self.stickers(onto.slot())
+        } else {
+            Vec::new()
+        };
+        self.join_stickers(card, onto.slot());
+        if stickers_first {
+            self.restamp_stickers_of(onto.slot(), &own);
+        }
         self.move_object(sink, card, Zone::Merged, Place::Top)?;
         self.remember(card, Memo::PartOf(onto.slot()))
     }
