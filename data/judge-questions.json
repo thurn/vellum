@@ -1092,7 +1092,9 @@
         "Mind's Eye"
       ],
       "cr": "608.2k",
-      "failing": "Vellum sacrifices the artifact that Curse Artifact is attached to as its trigger resolves, when the trigger refers to the artifact it was on as it triggered."
+      "scenario": [
+        "Curse Artifact moved in response still asks for the artifact it was on"
+      ]
     }
   ],
   "https://rulesguru.org/?87RGBwnIII1w7Hm4GG": [

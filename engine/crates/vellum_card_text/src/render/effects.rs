@@ -84,6 +84,7 @@ impl Ctx {
                         .filter(|_| otherwise.is_none())
                 })
                 .or_else(|| self.paid_tokens_arrive(condition, then, otherwise))
+                .or_else(|| self.sacrificed_while_theirs(condition, then, otherwise))
                 .or_else(|| self.exactly_chosen(condition, then, otherwise))
                 .or_else(|| {
                     let search = self.searches_for_an_additional_card(condition, then, otherwise);

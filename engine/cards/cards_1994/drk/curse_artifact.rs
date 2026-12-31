@@ -16,14 +16,10 @@ pub static CARD: CardDef = Printed::CurseArtifact
             TargetKind::Permanent,
             Filter::Types(Types::ARTIFACT),
         )),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            Players::ControllerOf(Objects::AttachedTo),
-        ))
-        .effect(&unless(
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&unless(
             &deal_damage_to(that_player(), 2),
             that_player(),
-            Cost::of_parts(&[CostPart::sacrifice(Filter::OneOf(&Objects::AttachedTo))]),
+            Cost::of_parts(&[CostPart::sacrifice(Filter::OneOf(&Objects::TriggeredOn))]),
         )),
     ])
     .card();

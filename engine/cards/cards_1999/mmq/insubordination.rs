@@ -13,13 +13,9 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::Insubordination
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
-        Ability::triggered(&Trigger::step(
-            TurnStep::End,
-            Players::ControllerOf(Objects::AttachedTo),
-        ))
-        .effect(&if_then(
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::End)).effect(&if_then(
             Condition::Not(&Condition::Is(
-                Objects::AttachedTo,
+                Objects::TriggeredOn,
                 Filter::AttackedThisTurn,
             )),
             &deal_damage_to(that_player(), 2),

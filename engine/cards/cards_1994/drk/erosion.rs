@@ -18,12 +18,8 @@ const ONE_MANA_OR_LIFE: &[Cost] = &[
 pub static CARD: CardDef = Printed::Erosion
     .abilities(&[
         Ability::spell().target(&TargetSpec::permanent(Filter::Types(Types::LAND))),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            controller_of(Objects::AttachedTo),
-        ))
-        .effect(&unless(
-            &destroy(Objects::AttachedTo),
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&unless(
+            &destroy(Objects::TriggeredOn),
             that_player(),
             Cost::of_parts(&[CostPart::OneOf(ONE_MANA_OR_LIFE)]),
         )),

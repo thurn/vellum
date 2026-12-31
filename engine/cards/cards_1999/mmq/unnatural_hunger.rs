@@ -13,22 +13,20 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::UnnaturalHunger
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            Players::ControllerOf(Objects::AttachedTo),
-        ))
-        .effect(&Effect::Choice(ChoiceEffect::UnlessSacrifices {
-            player: Players::ThatPlayer,
-            count: Amount::Fixed(1),
-            // "Another" is other than the enchanted creature, not other than this Aura.
-            filter: Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Not(&Filter::OneOf(&Objects::AttachedTo)),
-            ]),
-            otherwise: &Effect::DealDamage {
-                to: Recipients::Players(Players::ThatPlayer),
-                amount: Amount::Power(Objects::AttachedTo),
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&Effect::Choice(
+            ChoiceEffect::UnlessSacrifices {
+                player: Players::ThatPlayer,
+                count: Amount::Fixed(1),
+                // "Another" is other than the enchanted creature, not other than this Aura.
+                filter: Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Not(&Filter::OneOf(&Objects::TriggeredOn)),
+                ]),
+                otherwise: &Effect::DealDamage {
+                    to: Recipients::Players(Players::ThatPlayer),
+                    amount: Amount::Power(Objects::TriggeredOn),
+                },
             },
-        })),
+        )),
     ])
     .card();

@@ -189,6 +189,28 @@ impl Ctx {
         then
     }
 
+    /// "That player sacrifices that creature": the sacrifice of a permanent that another player
+    /// controls, while they still do.
+    pub(super) fn sacrificed_while_theirs(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let (
+            Condition::WasControlledBy(of, &Players::ThatPlayer),
+            &Effect::Sacrifice(Objects::Matching(&moved, Filter::Any)),
+            None,
+        ) = (condition, then, otherwise)
+        else {
+            return None;
+        };
+        (of == moved).then(|| {
+            let who = self.player(Players::ThatPlayer);
+            vec![format!("{who} sacrifices {}", self.objects(moved))]
+        })
+    }
+
     /// An [`Effect::Unless`] or an [`Effect::UnlessAny`].
     pub(super) fn unless_form(&mut self, instruction: &Effect) -> Vec<String> {
         if let Effect::Unless {

@@ -19,16 +19,12 @@ pub static CARD: CardDef = Printed::Apathy
             what: Governed::UntapInUntapStep(Objects::AttachedTo),
             when: When::Never,
         }),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            controller_of(Objects::AttachedTo),
-        ))
-        .effect(&sequence(&[
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&sequence(&[
             may(
                 that_player(),
                 &discard_at_random(that_player(), Amount::Fixed(1)),
             ),
-            if_then(Condition::Did, &Effect::Untap(Objects::AttachedTo)),
+            if_then(Condition::Did, &Effect::Untap(Objects::TriggeredOn)),
         ])),
     ])
     .wordings(&[Wording::of(1).refers(&[(1, Reference::It)])])

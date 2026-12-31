@@ -8,7 +8,7 @@ use super::blight::blight_chosen;
 use super::exiles;
 use crate::cost::{Chosen, CostAction, Measure};
 use crate::ids::Zone;
-use crate::{CounterKind, Filter};
+use crate::{CounterKind, Filter, Objects};
 
 impl Ctx {
     /// A cost part that acts on objects its payer chooses: "sacrifice another creature",
@@ -57,6 +57,10 @@ impl Ctx {
                 unreachable!("said by `counters_among`, `put_counters` or `exiles`")
             }
         };
+        // "Sacrifice that artifact": the one permanent the trigger kept.
+        if chosen.filter == Filter::OneOf(&Objects::TriggeredOn) {
+            return Some(format!("{verb} {}", self.triggered_on()));
+        }
         // "Sacrifice enchanted creature".
         if chosen.is_host() {
             return Some(format!("{verb} {}", self.attached_to()));

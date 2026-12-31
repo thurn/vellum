@@ -14,17 +14,13 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::Paroxysm
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            controller_of(Objects::AttachedTo),
-        ))
-        .effect(&sequence(&[
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&sequence(&[
             reveal(top_of_library(&Players::ThatPlayer, 1)),
             Effect::If {
                 condition: Condition::Is(those(), Filter::Types(Types::LAND)),
-                then: &destroy(Objects::AttachedTo),
+                then: &destroy(Objects::TriggeredOn),
                 otherwise: Some(&modify(
-                    Objects::AttachedTo,
+                    Objects::TriggeredOn,
                     &[Modification::ModifyPt(3, 3)],
                     Duration::EndOfTurn,
                 )),

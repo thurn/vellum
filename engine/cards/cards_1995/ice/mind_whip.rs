@@ -13,17 +13,13 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::MindWhip
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            controller_of(Objects::AttachedTo),
-        ))
-        .effect(&sequence(&[
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&sequence(&[
             may_pay(that_player(), mana("{3}")),
             if_then(
                 Condition::Not(&Condition::Did),
                 &sequence(&[
                     deal_damage_to(that_player(), 2),
-                    Effect::Tap(Objects::AttachedTo),
+                    Effect::Tap(Objects::TriggeredOn),
                 ]),
             ),
         ])),

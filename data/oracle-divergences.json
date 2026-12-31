@@ -26542,5 +26542,29 @@
       "that a spell with one or more targets won't resolve if all of its ",
       "targets are illegal on resolution.\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lingering Death",
+    "scenario": [
+      "Lingering Death takes no creature that changed controllers in response"
+    ],
+    "reason": [
+      "XMage has the creature's new controller sacrifice it, though only the ",
+      "player whose end step triggered the ability was told to, and they no ",
+      "longer control it."
+    ],
+    "code": [
+      "Mage/src/main/java/mage/abilities/effects/common/SacrificeTargetEffect",
+      ".java#apply"
+    ],
+    "cr": [
+      "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To ",
+      "sacrifice a permanent, its controller moves it from the battlefield ",
+      "directly to its owner's graveyard. A player can't sacrifice something ",
+      "that isn't a permanent, or something that's a permanent they don't ",
+      "control. Sacrificing a permanent doesn't destroy it, so regeneration ",
+      "or other effects that replace destruction can't affect this action.\""
+    ]
   }
 ]

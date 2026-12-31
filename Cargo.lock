@@ -8182,6 +8182,7 @@ dependencies = [
  "vellum_card_checks",
  "vellum_card_names",
  "vellum_card_shared",
+ "vellum_card_store",
  "vellum_cards",
  "vellum_engine",
  "vellum_exhaust",

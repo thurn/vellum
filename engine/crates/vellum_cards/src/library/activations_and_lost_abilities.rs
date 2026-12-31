@@ -2,13 +2,15 @@
 //! host change before an effect reads them.
 
 use crate::names::{
-    ABDUCTION, ALPINE_MOON, APOCALYPSE_HYDRA, ATHREOS_GOD_OF_PASSAGE, BLOOD_SUN, DARKSTEEL_CITADEL,
-    EAGER_CADET, ENSLAVE, FELHIDE_MINOTAUR, FELIDAR_UMBRA, FOREST, FUGITIVE_WIZARD,
-    GATHER_SPECIMENS, HEAT_SHIMMER, HEIRLOOM_BLADE, HINTERLAND_LOGGER, INVIGORATE, ISLAND,
-    JADE_MAGE, KRARK_CLAN_IRONWORKS, LAY_CLAIM, MARKOV_PATRICIAN, METALLIC_SLIVER, MOUNTAIN,
-    MURK_STRIDER, MYCOSYNTH_LATTICE, PHANTASMAL_IMAGE, PLAINS, PLATINUM_EMPERION, RAGING_RAVINE,
-    RAMPAGING_FEROCIDON, RATCHET_BOMB, REGAL_FORCE, RIPTIDE_DIRECTOR, SHATTER, SHOW_AND_TELL,
-    SKILLED_ANIMATOR, STARFIELD_OF_NYX, SULFURIC_VORTEX, SWAMP, TWINFLAME, VIGOR, YIXLID_JAILER,
+    ABDUCTION, ALPINE_MOON, APOCALYPSE_HYDRA, ATHREOS_GOD_OF_PASSAGE, AURA_GRAFT, BLOOD_SUN,
+    CURSE_ARTIFACT, DARKSTEEL_CITADEL, EAGER_CADET, ENSLAVE, FELHIDE_MINOTAUR, FELIDAR_UMBRA,
+    FOREST, FUGITIVE_WIZARD, GATHER_SPECIMENS, GRIZZLY_BEARS, HEAT_SHIMMER, HEIRLOOM_BLADE,
+    HINTERLAND_LOGGER, INVIGORATE, ISLAND, JADE_MAGE, KITESAIL, KRARK_CLAN_IRONWORKS, LAY_CLAIM,
+    LINGERING_DEATH, MARKOV_PATRICIAN, METALLIC_SLIVER, MINDS_EYE, MOUNTAIN, MURK_STRIDER,
+    MYCOSYNTH_LATTICE, PHANTASMAL_IMAGE, PLAINS, PLATINUM_EMPERION, RAGING_RAVINE,
+    RAMPAGING_FEROCIDON, RATCHET_BOMB, RAY_OF_COMMAND, REGAL_FORCE, RIPTIDE_DIRECTOR, SHATTER,
+    SHOW_AND_TELL, SKILLED_ANIMATOR, STARFIELD_OF_NYX, SULFURIC_VORTEX, SWAMP, TWINFLAME, VIGOR,
+    YIXLID_JAILER,
 };
 use vellum_card::{Castings, CounterKind, DecisionKind, FaceIx, Zone};
 use vellum_engine::TurnStep;
@@ -427,7 +429,65 @@ const MURK_STRIDER_TEST: &[Scenario] = &[
         ]),
 ];
 
+// "That artifact" is the one whose controller's upkeep triggered the ability (CR 608.2k).
+const CURSE_ARTIFACT_TEST: &[Scenario] =
+    &[
+        Scenario::new("Curse Artifact moved in response still asks for the artifact it was on")
+            .interaction(&[MINDS_EYE, AURA_GRAFT, KITESAIL])
+            .at(1, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[MINDS_EYE, KITESAIL, ISLAND, ISLAND])
+            .hand(P0, &[AURA_GRAFT])
+            .library(P0, &[ISLAND; 3])
+            .battlefield(P1, &[SWAMP; 4])
+            .hand(P1, &[CURSE_ARTIFACT])
+            .library(P1, &[SWAMP; 3])
+            .actions(&[
+                THEM.casts(CURSE_ARTIFACT),
+                THEM.targets(MINDS_EYE),
+                Resolve,
+                advance_to(2, TurnStep::Upkeep),
+                ME.casts(AURA_GRAFT),
+                Resolve,
+                Resolve,
+                ME.yes(),
+                ME.has(Zone::Graveyard, KITESAIL, 0),
+                ME.has(Zone::Graveyard, MINDS_EYE, 1),
+                ME.controls(KITESAIL, 1),
+                ME.controls(CURSE_ARTIFACT, 1),
+                ME.life(20),
+            ]),
+    ];
+
+// "That player sacrifices that creature", which they can't once another player controls it
+// (CR 701.21a).
+const LINGERING_DEATH_TEST: &[Scenario] =
+    &[
+        Scenario::new("Lingering Death takes no creature that changed controllers in response")
+            .interaction(&[RAY_OF_COMMAND])
+            .at(1, P0, TurnStep::PrecombatMain)
+            .battlefield(P0, &[SWAMP, SWAMP, ISLAND, ISLAND, ISLAND, ISLAND])
+            .hand(P0, &[LINGERING_DEATH, RAY_OF_COMMAND])
+            .library(P0, &[SWAMP; 3])
+            .battlefield(P1, &[GRIZZLY_BEARS])
+            .library(P1, &[SWAMP; 3])
+            .actions(&[
+                ME.casts(LINGERING_DEATH),
+                Resolve,
+                advance_to(2, TurnStep::BeginningOfCombat),
+                THEM.passes(),
+                ME.passes(),
+                THEM.done_attacking(),
+                advance_to(2, TurnStep::End),
+                THEM.passes(),
+                ME.casts(RAY_OF_COMMAND),
+                Resolve,
+                ME.controls(GRIZZLY_BEARS, 1),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (CURSE_ARTIFACT, CURSE_ARTIFACT_TEST),
+    (LINGERING_DEATH, LINGERING_DEATH_TEST),
     (JADE_MAGE, JADE_MAGE_TEST),
     (RIPTIDE_DIRECTOR, RIPTIDE_DIRECTOR_TEST),
     (LAY_CLAIM, LAY_CLAIM_TEST),

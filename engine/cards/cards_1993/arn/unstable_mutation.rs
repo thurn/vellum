@@ -19,10 +19,10 @@ pub static CARD: CardDef = Printed::UnstableMutation
             condition: None,
             modifications: &[Modification::ModifyPt(3, 3)],
         }),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            controller_of(Objects::AttachedTo),
-        ))
-        .effect(&add_counters(Objects::AttachedTo, CounterKind::MinusOne, 1)),
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&add_counters(
+            Objects::TriggeredOn,
+            CounterKind::MinusOne,
+            1,
+        )),
     ])
     .card();

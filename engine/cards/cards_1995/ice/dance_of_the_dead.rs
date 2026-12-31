@@ -45,13 +45,9 @@ pub static CARD: CardDef = Printed::DanceOfTheDead
             when: When::Never,
         })
         .in_paragraph_before(),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            controller_of(Objects::AttachedTo),
-        ))
-        .effect(&sequence(&[
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&sequence(&[
             may_pay(that_player(), mana("{1}{B}")),
-            if_then(Condition::Did, &Effect::Untap(Objects::AttachedTo)),
+            if_then(Condition::Did, &Effect::Untap(Objects::TriggeredOn)),
         ])),
         Ability::triggered(&Trigger::LEAVES.next()).effect(&sacrifice(carried_object())),
     ])

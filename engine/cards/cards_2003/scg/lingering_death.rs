@@ -13,14 +13,11 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::LingeringDeath
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
-        Ability::triggered(&Trigger::step(
-            TurnStep::End,
-            Players::ControllerOf(Objects::AttachedTo),
-        ))
-        .effect(&sacrifice(Objects::Matching(
-            &Objects::AttachedTo,
-            Filter::Any,
-        ))),
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::End)).effect(&if_then(
+            // "That player" sacrifices it, and only while they control it (CR 701.21a).
+            Condition::WasControlledBy(Objects::TriggeredOn, &Players::ThatPlayer),
+            &sacrifice(matching(&Objects::TriggeredOn, Filter::Any)),
+        )),
     ])
     .card();
 

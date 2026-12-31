@@ -14,16 +14,12 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::SlowMotion
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            controller_of(Objects::AttachedTo),
-        ))
-        .effect(&unless(
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&unless(
             // Named through a filter, so that the enchanted creature's controller, and not
             // the Aura's, sacrifices it, and only while "that player" controls it (CR 701.21a).
             &if_then(
-                Condition::WasControlledBy(Objects::AttachedTo, &Players::ThatPlayer),
-                &sacrifice(matching(&Objects::AttachedTo, Filter::Any)),
+                Condition::WasControlledBy(Objects::TriggeredOn, &Players::ThatPlayer),
+                &sacrifice(matching(&Objects::TriggeredOn, Filter::Any)),
             ),
             that_player(),
             Cost::mana(mana("{2}")),

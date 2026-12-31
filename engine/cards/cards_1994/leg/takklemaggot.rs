@@ -59,12 +59,8 @@ static RETURN: Effect = if_then(
 pub static CARD: CardDef = Printed::Takklemaggot
     .abilities(&[
         Ability::spell().target(&TargetSpec::creature()),
-        Ability::triggered(&Trigger::step(
-            TurnStep::Upkeep,
-            controller_of(Objects::AttachedTo),
-        ))
-        .effect(&add_counters(
-            Objects::AttachedTo,
+        Ability::triggered(&Trigger::step_of_the_host(TurnStep::Upkeep)).effect(&add_counters(
+            Objects::TriggeredOn,
             CounterKind::MinusZeroMinusOne,
             1,
         )),

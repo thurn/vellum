@@ -27,6 +27,7 @@ mod fixtures {
     pub mod formats;
 }
 mod graveyard_targets;
+mod host_step_triggers;
 mod illegal_player;
 mod inspection;
 mod keyword_costs;
