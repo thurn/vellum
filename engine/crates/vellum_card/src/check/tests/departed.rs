@@ -2,7 +2,6 @@
 //! (see CR 608.2h).
 
 use super::checked;
-use crate::{Players, TurnStep};
 use crate::ability::Ability;
 use crate::check::Malformed;
 use crate::effect::build::{
@@ -12,6 +11,7 @@ use crate::effect::build::{
 use crate::effect::{Amount, Effect};
 use crate::filter::Filter;
 use crate::trigger::{Subject, Trigger, TriggerEvent};
+use crate::{Players, TurnStep};
 
 const fn then_gains(first: Effect, amount: Amount) -> [Effect; 2] {
     [
@@ -81,8 +81,8 @@ fn a_delayed_return_after_a_death_carries_the_card() {
     const DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::A(creature()));
     const HOST_DIES: Trigger = Trigger::of(TriggerEvent::Dies, Subject::AttachedTo);
     const AT_END: Trigger = Trigger::step(TurnStep::End, Players::EachPlayer).next();
-    const RETURN: Ability = Ability::triggered(&AT_END)
-        .effect(&may(you(), &return_to_battlefield(carried_object())));
+    const RETURN: Ability =
+        Ability::triggered(&AT_END).effect(&may(you(), &return_to_battlefield(carried_object())));
     const PERMANENT: &[Ability] = &[
         Ability::triggered(&DIES).effect(&delay_with(1, that_card())),
         RETURN,

@@ -62,8 +62,7 @@ pub mod scenarios {
                 .permanents(
                     P0,
                     &[
-                        Permanent::new(Card::DarettiScrapSavant)
-                            .counters(CounterKind::Loyalty, 11),
+                        Permanent::new(Card::DarettiScrapSavant).counters(CounterKind::Loyalty, 11),
                         Permanent::new(Card::Ornithopter),
                     ],
                 )
