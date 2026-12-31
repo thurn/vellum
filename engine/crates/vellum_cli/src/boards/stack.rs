@@ -349,6 +349,7 @@ pub(super) const STACK: &[Scenario] = &[
         ]),
     // Three cards castable from exile sit at the right end of the human's hand fan alongside
     // creatures and lands on the table (tests the desktop fan and phone's rows).
+    // The opponent's Islands come first, so they pay for {2} and leave a Plains for each {W}.
     Scenario::new("exile-cast-three")
         .at(4, P1, TurnStep::PrecombatMain)
         .permanents(

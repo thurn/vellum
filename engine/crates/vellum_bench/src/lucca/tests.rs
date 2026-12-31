@@ -37,13 +37,12 @@ fn corpus_never_changes() {
             states = fold(states, &reached.canonical_hash().to_le_bytes());
         }
     }
-    // Regenerating `data/catalogs.json` to include Commander cards added four counter kinds
-    // (`contract`, `midway`, `odor`, `ticket`) in alphabetical order, shifting later
-    // `CounterKind` discriminants hashed in `State::counters`. Without that catalog change,
-    // the states hash to the previous pin.
+    // `Castings`, the ways a spell is cast that the state's hash includes, grew from one byte to
+    // two when the number of an added cost got a byte of its own. The positions are the same:
+    // with one byte, the states hash to the previous pin.
     assert_eq!(
         (files, states),
-        (0x0c4e_123b_158b_c624, 0x7935_16bf_0d68_3238),
+        (0x0c4e_123b_158b_c624, 0x1a66_70b1_7156_22a0),
         "the corpus moved: got files {files:#018x}, states {states:#018x}. Repin only after \
          reverting the change on this commit restores the old pins, and name that change here"
     );
