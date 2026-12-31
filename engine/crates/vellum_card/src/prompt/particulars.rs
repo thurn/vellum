@@ -17,6 +17,17 @@ pub struct StickerAsked {
     pub again: bool,
 }
 
+/// Which part of the damage dealt at one time a [`Prompt::damage_share`] prompt is about.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DamageSharePart {
+    /// What the object the question is about would deal.
+    From,
+    /// What the permanent the question is about would be dealt.
+    To,
+    /// What this player would be dealt.
+    ToPlayer(crate::ids::Seat),
+}
+
 impl Prompt {
     /// A choice of a damage source. The count holds the color words after text changes,
     /// or the type mask with the high bit set. Zero asks for any source.
@@ -64,6 +75,40 @@ impl Prompt {
         }
         let seat = self.most.checked_sub(1)?;
         u8::try_from(seat).ok().and_then(crate::ids::Seat::try_new)
+    }
+
+    const REDIRECTS: u16 = 1 << 8;
+
+    /// How much of the `amount` damage of `part` to prevent, or to deal to something else if the
+    /// effect `redirects` it ([`Purpose::DamageShare`]). The most says which part, a player as 2
+    /// more than their seat.
+    pub const fn damage_share(part: DamageSharePart, redirects: bool, amount: u16) -> Prompt {
+        let part = match part {
+            DamageSharePart::From => 0,
+            DamageSharePart::To => 1,
+            DamageSharePart::ToPlayer(player) => player as u16 + 2,
+        };
+        let redirects = if redirects { Self::REDIRECTS } else { 0 };
+        Self::new(Purpose::DamageShare)
+            .count(amount)
+            .most(part | redirects)
+    }
+
+    /// The part of the damage a [`Prompt::damage_share`] prompt is about and whether the effect
+    /// redirects it, or `None` for any other purpose.
+    pub fn damage_share_of(self) -> Option<(DamageSharePart, bool)> {
+        if self.purpose != Purpose::DamageShare {
+            return None;
+        }
+        let part = match self.most & !Self::REDIRECTS {
+            0 => DamageSharePart::From,
+            1 => DamageSharePart::To,
+            seat => {
+                let seat = u8::try_from(seat - 2).ok()?;
+                DamageSharePart::ToPlayer(crate::ids::Seat::try_new(seat)?)
+            }
+        };
+        Some((part, self.most & Self::REDIRECTS != 0))
     }
 
     /// The roll to ignore of the dice `roller` rolled ([`Purpose::IgnoreDie`]): the most is one more

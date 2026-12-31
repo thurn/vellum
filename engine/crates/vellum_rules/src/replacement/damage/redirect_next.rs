@@ -173,7 +173,9 @@ pub(super) fn apply<L: Layout>(
     applied: &Applied<L>,
 ) -> Result<L::Count, Full> {
     let to = dealt_to(game.state(), candidate.key);
-    let amount = game.state.redirect_with(candidate.at, p.amount);
+    let by = (candidate.key, candidate.at);
+    let most = counters.not_kept(game.state(), by, p.amount);
+    let amount = game.state.redirect_with(candidate.at, most);
     if p.to == to {
         return Ok(p.amount);
     }

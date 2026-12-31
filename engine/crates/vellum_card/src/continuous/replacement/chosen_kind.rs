@@ -280,6 +280,7 @@ impl ChosenKind {
             | Purpose::MayDamage
             | Purpose::MayPrevent
             | Purpose::MayTakeDamage
+            | Purpose::DamageShare
             | Purpose::Room
             | Purpose::Dungeon
             | Purpose::Move

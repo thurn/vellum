@@ -2,6 +2,7 @@
 //!
 //! Implements: none. The damage module declares the lifelink rules.
 
+use vellum_kernel::reference::Permanents;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -16,6 +17,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::Preventable;
 use crate::replacement::Prevented;
+use crate::replacement::damage::limited::Dealing;
 use crate::replacement::event::{Dealers, EventKind, ReplacementKind};
 use crate::stack::trigger::damage::SourceTotal;
 use crate::state::ObjectRef;
@@ -105,6 +107,63 @@ impl<L: Layout> OneGain<L> {
             prevented: Prevented::while_replacing(game).map(Box::new),
             ..self
         }
+    }
+
+    /// Asks how each shield or redirection of a limited amount is shared out among the damage `dealt`
+    /// at this time ([`Prevented::share_limited`]), before any of it is dealt.
+    #[inline]
+    pub(crate) fn share_limited(
+        &mut self,
+        game: &mut Game<'_, L>,
+        preventable: Preventable,
+        dealt: &mut dyn Iterator<Item = Dealing<L>>,
+    ) -> Result<(), Full> {
+        if let Some(gathered) = &mut self.gathered {
+            return gathered.share_limited(game, preventable, dealt);
+        }
+        if let Some(prevented) = &mut self.prevented {
+            return prevented.share_limited(game, (false, preventable), dealt);
+        }
+        Ok(())
+    }
+
+    /// [`OneGain::share_limited`], where each of `sources` deals its damage, that of each of its tokens,
+    /// to each of the players and permanents.
+    #[inline]
+    pub(crate) fn share_among(
+        &mut self,
+        game: &mut Game<'_, L>,
+        sources: &[(ObjectRef<L>, L::Count, u64)],
+        to: (Option<PlayerSet>, Option<Permanents<L>>),
+    ) -> Result<(), Full> {
+        if game.state().has_damage_effects() {
+            self.share_with_each(game, sources, to)?;
+        }
+        Ok(())
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn share_with_each(
+        &mut self,
+        game: &mut Game<'_, L>,
+        sources: &[(ObjectRef<L>, L::Count, u64)],
+        (players, permanents): (Option<PlayerSet>, Option<Permanents<L>>),
+    ) -> Result<(), Full> {
+        let s = game.state();
+        let mut recipients: Vec<Recipient<L>> = Vec::new();
+        for player in s.players_in_turn_order(players.unwrap_or(PlayerSet::NOBODY)) {
+            recipients.push(Recipient::Player(player));
+        }
+        if let Some(mut left) = permanents {
+            while let Some(permanent) = s.next_permanent(&mut left) {
+                recipients.push(Recipient::Permanent(permanent.into()));
+            }
+        }
+        let mut dealt = sources.iter().flat_map(|&(source, n, tokens)| {
+            (recipients.iter()).map(move |&to| (source, to, n, tokens))
+        });
+        self.share_limited(game, Preventable::Yes, &mut dealt)
     }
 
     /// Goes on with what was prevented of another source's damage dealt at the same time

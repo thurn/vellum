@@ -14,15 +14,16 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Prompt, Purpose};
 use crate::continuous::rule_change;
-use crate::decision::{Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt};
+use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
-use crate::replacement::Prevented;
+use crate::replacement::damage::limited::Dealing;
 use crate::replacement::event::{Dealers, EventKind, Listens, Recipient, ReplacementKind, Sink};
+use crate::replacement::{Preventable, Prevented};
 use crate::stack::trigger::damage::{
     CombatTotals, SourceTotals, add_combat_dealt, add_source_dealt, match_combat_dealt,
     match_dealt_totals,
@@ -40,6 +41,7 @@ mod departed;
 mod divide_among;
 mod exact_damage;
 mod freely;
+mod in_one_run;
 pub(crate) mod life_lost;
 mod onto_creature;
 mod over_planeswalkers;
@@ -48,8 +50,8 @@ mod prevention_order;
 pub use amount::assigned;
 pub(crate) use amount::may_ask as damage_may_ask;
 pub(crate) use departed::{settle_damage, settle_exact};
-pub use divide_among::combat_damage_shares;
 use divide_among::divide_among;
+pub use divide_among::{combat_damage_shares, preferred_damage};
 
 pub(crate) use exact_damage::decision as exact_decision;
 
@@ -298,16 +300,18 @@ pub fn begin_damage<L: Layout>(
     {
         return exact_damage::begin(s, t, sink, lethal.as_slice(), freely);
     }
-    if let Some(source) = next_division(s, t, done) {
+    let mut lethal = lethal;
+    if in_one_run::divides(s, sink) {
+        in_one_run::ask(s, t, sink, done, &mut lethal)?;
+    } else if let Some(source) = next_division(s, t, done) {
         s.ask(Pending::CombatDamage {
             source,
             done,
             lethal,
         });
-        Ok(())
-    } else {
-        deal(s, t, sink, assign(s, t, lethal.as_slice())?.as_slice())
+        return Ok(());
     }
+    deal(s, t, sink, assign(s, t, lethal.as_slice())?.as_slice())
 }
 
 /// The next lethal recipient, or done if the remaining damage can be assigned without adding
@@ -350,47 +354,6 @@ pub(crate) fn division_decision<L: Layout>(
         about: Bitboard::single(source),
         filter: None,
     })
-}
-
-/// The smart-stop recommendation for the next pick. Prefer killing more creatures by taking
-/// the cheapest lethal assignment first, breaking ties by power. The pick can be silent if it
-/// is the only distinct lethal pick or all killable recipients fit.
-pub fn preferred_damage<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    d: &Decision<L>,
-) -> Option<(Choice, bool)> {
-    let Pending::CombatDamage {
-        source,
-        lethal: chosen,
-        ..
-    } = s.pending()
-    else {
-        return None;
-    };
-    let Candidates::Options(options) = &d.candidates else {
-        return None;
-    };
-    let deathtouch = has(s, *source, Keywords::DEATHTOUCH);
-    let (_, unpicked, left) = division(s, t, *source, chosen.as_slice(), deathtouch);
-    let cost: u64 = unpicked.sum(|slot| {
-        let cost = lethal_damage(s, t, slot, deathtouch).to_u64();
-        if cost <= left { cost } else { 0 }
-    });
-    let picks = options.iter().enumerate().filter_map(|(i, option)| {
-        let Opt::Lethal(slot) = *option else {
-            return None;
-        };
-        Some((
-            Choice::at(i),
-            lethal_damage(s, t, slot, deathtouch),
-            s.derived(slot).power,
-        ))
-    });
-    let unambiguous = cost <= left || picks.clone().count() == 1;
-    picks
-        .min_by_key(|&(_, cost, power)| (cost, std::cmp::Reverse(power)))
-        .map(|(pick, _, _)| (pick, unambiguous))
 }
 
 /// Applies a pick and deals the damage once every division is made.
@@ -630,6 +593,20 @@ impl<L: Layout> Tally<L> for Totals<L> {
     }
 }
 
+/// Asks how each shield or redirection of a limited amount is shared out among the combat damage
+/// `dealt` ([`Prevented::share_limited`]).
+fn share_limited<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    prevented: Option<&mut Prevented<L>>,
+    dealt: &mut dyn Iterator<Item = Dealing<L>>,
+) -> Result<(), Full> {
+    prevented.map_or(Ok(()), |prevented| {
+        prevented.share_limited(&mut Game::new(s, t, sink), (true, Preventable::Yes), dealt)
+    })
+}
+
 /// Deals the combat damage `assigned`, keeping what `tally` keeps of it.
 #[inline]
 fn deal_keeping<L: Layout>(
@@ -688,10 +665,12 @@ fn deal_keeping<L: Layout>(
     let gathered = (prevented.is_some() || t.can(Capability::GatherDamage))
         .then(|| Gathered::while_redirecting(&Game::new(s, t, sink), true))
         .flatten();
+    let mut each =
+        (assigned.iter()).filter_map(|a| Some((a.source, a.to?, a.amount, a.source_mult.get())));
     let dealt = if let Some(mut gathered) = gathered {
-        let each = (assigned.iter())
-            .filter_map(|a| Some((a.source, a.to?, a.amount, a.source_mult.get())));
         gathered.deal_in_combat(&mut Game::new(s, t, sink), each, keeps_lifelink, note)
+    } else if let Err(stopped) = share_limited(s, t, sink, prevented.as_mut(), &mut each) {
+        Err(stopped)
     } else {
         assigned.iter().try_for_each(|a| {
             let Some(to) = a.to else { return Ok(()) };

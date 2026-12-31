@@ -583,9 +583,13 @@ pub(super) fn hand_picks_remaining(prompt: &vellum_card::Prompt) -> Option<u16> 
         .then_some(prompt.most)
 }
 
+/// How much each creature is dealt.
+type Shares<L> = Vec<(<L as Layout>::Slot, <L as Layout>::Count)>;
+
 impl<L: Layout> Runner<L> {
-    pub(super) fn damage_split(&self) -> Option<DamageSplit> {
-        let (source, shares) = vellum_engine::inspect::combat_damage_shares(&self.s, &self.t)?;
+    /// The open division of combat damage, read from the position its question shows.
+    pub(super) fn damage_split(&self, shares: Option<(L::Slot, Shares<L>)>) -> Option<DamageSplit> {
+        let (source, shares) = shares?;
         Some(DamageSplit {
             source: self.name(source),
             shares: shares
@@ -631,7 +635,10 @@ impl<L: Layout> Runner<L> {
             step: turn.step(),
             purpose: d.prompt.purpose,
             damage_split: if d.kind == DecisionKind::DamageDivision && matches!(pick, Pick::Done) {
-                self.damage_split()
+                let shares = super::with_scratch(&mut self.events, |x| {
+                    vellum_engine::inspect::combat_damage_shares(view(&self.s, &self.t, x), &self.t)
+                });
+                self.damage_split(shares)
             } else {
                 None
             },

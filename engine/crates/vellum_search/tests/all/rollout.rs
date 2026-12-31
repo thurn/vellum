@@ -10,7 +10,7 @@ use vellum_engine::{
     Choice, Format, GameTable, Opt, Profile, Replay, Scratch, State, Step, TurnStep, apply, next,
     observe,
 };
-use vellum_scenario::prelude::{ME, Resolve};
+use vellum_scenario::prelude::{ME, Resolve, THEM};
 use vellum_scenario::{Action, Live, P0, P1, Permanent, Scenario};
 use vellum_search::{RolloutPolicy, Softmax, rollout, soft_rollout};
 
@@ -796,4 +796,46 @@ fn the_rollout_policy_multiplies_damage_before_it_prevents_all_but_some() {
         assert_eq!(live.name_of(&d, c), Some(first));
         live.act(ME.picks(first)).unwrap();
     }
+}
+
+/// Earthquake for 2 at its caster and their Grizzly Bears, under Divine Deflection's shield of 2, which
+/// can't prevent all 4 damage. The policy spends the 1 that keeps the creature alive.
+#[test]
+fn the_rollout_policy_has_a_shield_save_a_creature() {
+    const QUAKE: Scenario = Scenario::new("Earthquake and Divine Deflection")
+        .battlefield(
+            P0,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::GRIZZLY_BEARS,
+            ],
+        )
+        .hand(P0, &[names::DIVINE_DEFLECTION, names::EARTHQUAKE]);
+    let mut live = Live::new(&CARDS, &QUAKE).unwrap();
+    for action in [
+        ME.casts(names::DIVINE_DEFLECTION),
+        ME.x(2),
+        ME.targets_player(THEM),
+        Resolve,
+        ME.casts(names::EARTHQUAKE),
+        ME.x(2),
+        Resolve,
+    ] {
+        live.act(action).unwrap();
+    }
+    let Step::Decide(d) = live.position(ME.chooses_number(1)).unwrap() else {
+        panic!("the game ended");
+    };
+    assert_eq!(d.prompt.purpose, vellum_engine::card::Purpose::DamageShare);
+    let t = live.table();
+    let mut x = Scratch::new();
+    let obs = observe(live.state(), t, &mut x, d.decider);
+    let c = RolloutPolicy::new(t).choose(t, obs, &d);
+    assert_eq!(d.candidates.option(c), Some(Opt::Number(1)));
 }

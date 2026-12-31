@@ -21,8 +21,9 @@ use crate::game::Game;
 use crate::game::life;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
-use crate::replacement::Preventable;
+use crate::replacement::damage::limited::Dealing;
 use crate::replacement::event::{Dealers, EventKind, MatchedEvent, Recipient};
+use crate::replacement::{Preventable, Prevented};
 use crate::stack::trigger;
 use crate::stack::trigger::damage::{AtOnce, SourceTotal};
 use crate::state::ObjectRef;
@@ -151,24 +152,17 @@ fn fight_slots<L: Layout>(
     let (from_first, from_second) = (power(a), power(b));
     let mut excess = Excess::new(run.game().table);
     let mut gathered = gathered(run);
-    if let Some(gathered) = &mut gathered
-        && a != b
-    {
-        gathered.expects(
-            first,
-            Recipient::Permanent(second),
-            count::<L>(from_first)?,
-            1,
-        );
-        gathered.expects(
-            second,
-            Recipient::Permanent(first),
-            count::<L>(from_second)?,
-            1,
-        );
-    }
     // Counters that an ability puts or removes for the damage it prevents wait for both halves.
     let mut prevented = crate::replacement::Prevented::while_replacing(run.game());
+    if a != b {
+        let (to_second, to_first) = (count::<L>(from_first)?, count::<L>(from_second)?);
+        let halves = [
+            (first, Recipient::Permanent(second), to_second, 1),
+            (second, Recipient::Permanent(first), to_first, 1),
+        ];
+        expect_all(&mut gathered, &halves);
+        share_limited(run, &mut gathered, &mut prevented, &halves)?;
+    }
     let mut deal = |source, to, amount| -> Result<DealtOnce<L>, Full> {
         let game = run.game();
         let to = Recipient::Permanent(to);
@@ -309,6 +303,53 @@ fn deal_gathered<L: Layout>(
     Ok(excess)
 }
 
+/// Notes the damage `dealt` at one time in the list that gathers it ([`Gathered::expects`]).
+fn expect_all<L: Layout>(gathered: &mut Option<Box<Gathered<L>>>, dealt: &[Dealing<L>]) {
+    if let Some(gathered) = gathered {
+        for &(source, to, n, tokens) in dealt {
+            gathered.expects(source, to, n, tokens);
+        }
+    }
+}
+
+/// The lists that replace the damage dealt at one time.
+type Lists<L> = (Option<Box<Gathered<L>>>, Option<Prevented<L>>);
+
+/// [`Lists`] for permanents that each deal damage to themselves, once each shield or redirection of a
+/// limited amount is shared out among them ([`share_limited`]).
+fn lists_for_themselves<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    hits: &[(ObjectRef<L>, L::Count)],
+) -> Result<Lists<L>, Full> {
+    let (mut gathered, mut prevented) = (gathered(run), Prevented::while_replacing(run.game()));
+    if run.state().has_damage_effects() {
+        let dealt: Vec<Dealing<L>> = (hits.iter())
+            .map(|&(source, n)| (source, Recipient::Permanent(source), n, 1))
+            .collect();
+        share_limited(run, &mut gathered, &mut prevented, &dealt)?;
+    }
+    Ok((gathered, prevented))
+}
+
+/// Asks how each shield or redirection of a limited amount is shared out among the damage `dealt` at
+/// one time, before any of it is dealt, in the list that will replace it
+/// ([`Prevented::share_limited`]).
+fn share_limited<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    gathered: &mut Option<Box<Gathered<L>>>,
+    prevented: &mut Option<Prevented<L>>,
+    dealt: &[Dealing<L>],
+) -> Result<(), Full> {
+    let mut dealt = dealt.iter().copied();
+    if let Some(gathered) = gathered {
+        gathered.share_limited(run.game(), Preventable::Yes, &mut dealt)
+    } else if let Some(prevented) = prevented {
+        prevented.share_limited(run.game(), (false, Preventable::Yes), &mut dealt)
+    } else {
+        Ok(())
+    }
+}
+
 impl<L: Layout> Run<'_, '_, L> {
     /// The creatures that would fight, for the question of a "you may have [first] fight
     /// [second]": none when either side names no creature on the battlefield, since then
@@ -398,9 +439,8 @@ fn deal_each_to_itself<L: Layout>(
     let mut damaged = Bitboard::EMPTY;
     let mut to_players = PlayerSet::NOBODY;
     let mut total = L::Count::default();
-    let mut prevented = crate::replacement::Prevented::while_replacing(run.game());
     let mut at_once = begin_at_once(run, hits.as_slice().len());
-    let mut gathered = gathered(run);
+    let (mut gathered, mut prevented) = lists_for_themselves(run, hits.as_slice())?;
     let mut totals = Vec::new();
     // Each source with lifelink, how many tokens it stands for, who gains its life, and how much.
     let mut gains = Vec::new();
@@ -565,13 +605,16 @@ fn deal_from_each<L: Layout>(
     let mut gathered = gathered(run);
     let mut excess = Excess::new(run.game().table);
     let mut totals = Vec::new();
-    if let Some(gathered) = &mut gathered {
+    let mut each: Vec<Dealing<L>> = Vec::new();
+    if gathered.is_some() || run.state().has_damage_effects() {
         for &(slot, n) in hits.as_slice() {
             let source = run.state().object_ref(slot);
             let tokens = sources_of(run.state(), from, source);
-            gathered.expects(source, Recipient::Permanent(target.into()), n, tokens);
+            each.push((source, Recipient::Permanent(target.into()), n, tokens));
         }
     }
+    expect_all(&mut gathered, &each);
+    share_limited(run, &mut gathered, &mut prevented, &each)?;
     for &(slot, n) in hits.as_slice() {
         let Some(source) = run.state().permanent_at(slot) else {
             continue;
@@ -709,6 +752,9 @@ fn deal_each_share<L: Layout>(
     // Gathered damage is noted as it is dealt instead ([`Gathered::deal_of_several`]).
     let notes = !run.game().table.can(Capability::GatherDamage);
     let mut gain = OneGain::new(run.game());
+    let mut each =
+        (shares.iter()).map(|&(permanent, n)| (source, Recipient::Permanent(permanent), n, 1));
+    gain.share_limited(run.game(), Preventable::Yes, &mut each)?;
     for &(permanent, n) in shares {
         let to = Recipient::Permanent(permanent);
         let game = run.game();

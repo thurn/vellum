@@ -8,7 +8,8 @@ use vellum_kernel::Number as _;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use super::{
-    begin_at_once, deal_gathered, deal_total, dealt_by_stack, gathered, offer_at_once, with_dealt,
+    begin_at_once, deal_gathered, deal_total, dealt_by_stack, gathered, offer_at_once,
+    share_limited, with_dealt,
 };
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -17,6 +18,7 @@ use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::Preventable;
+use crate::replacement::damage::limited::Dealing;
 use crate::replacement::event::{Dealers, Recipient};
 use crate::stack::trigger::damage::SourceTotal;
 use crate::state::ObjectRef;
@@ -79,6 +81,12 @@ fn deal_each<L: Layout>(
         if let Some(gathered) = &mut gathered {
             gathered.expects(source, intended, n, tokens);
         }
+    }
+    if run.state().has_damage_effects() {
+        let each: Vec<Dealing<L>> = (hits.iter())
+            .map(|&(source, to)| (source, to, n, damage::tokens_of(run.state(), source)))
+            .collect();
+        share_limited(run, &mut gathered, &mut prevented, &each)?;
     }
     for &(source, intended) in &hits {
         let game = run.game();

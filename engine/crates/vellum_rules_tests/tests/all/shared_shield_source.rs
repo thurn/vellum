@@ -161,21 +161,31 @@ fn a_larger_hit_deals_the_rest_and_an_unpreventable_one_uses_nothing() {
 }
 
 /// One source that damages the player and their creature at the same time uses up one shield of 3, not
-/// one for each (see CR 615.7).
+/// one for each, and they choose which of the 4 damage it prevents (see CR 615.7).
 #[test]
 fn damage_to_you_and_your_creature_at_once_shares_the_shield() {
-    let mut g = game();
-    let (me, them) = (g.me, g.them);
-    let pinger = g.give(them, PINGER.name, Zone::Battlefield);
-    let mine = g.give(me, BEAR.name, Zone::Battlefield);
-    let theirs = g.give(them, BEAR.name, Zone::Battlefield);
-    trap(&mut g, me, Opt::Object(theirs), pinger);
-    g.main(them);
-    ping(&mut g, pinger, 3, None);
-    let dealt = (20 - life(&g, me)) as u64 + damage(&g, mine);
-    assert_eq!(dealt, 1, "4 less the 3 prevented");
-    assert_eq!(life(&g, them), 18);
-    assert_eq!(damage(&g, theirs), 2 + 3);
+    for prevented in [1, 2] {
+        let mut g = game();
+        let (me, them) = (g.me, g.them);
+        let pinger = g.give(them, PINGER.name, Zone::Battlefield);
+        let mine = g.give(me, BEAR.name, Zone::Battlefield);
+        let theirs = g.give(them, BEAR.name, Zone::Battlefield);
+        trap(&mut g, me, Opt::Object(theirs), pinger);
+        g.main(them);
+        g.pick(Opt::Activate {
+            slot: pinger,
+            ability: ObjectAbility::own(3),
+        });
+        g.pass_both();
+        let d = g.current();
+        assert_eq!((d.player, d.about.sole()), (me, Some(mine)));
+        assert_eq!(d.len(), 2, "1 or 2 of the creature's damage");
+        g.pick(Opt::Number(prevented));
+        assert_eq!(damage(&g, mine), u64::from(2 - prevented));
+        assert_eq!(life(&g, me), 20 - i64::from(prevented - 1));
+        assert_eq!(life(&g, them), 18);
+        assert_eq!(damage(&g, theirs), 2 + 3);
+    }
 }
 
 #[test]

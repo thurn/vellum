@@ -259,6 +259,7 @@ impl<L: Layout> Runner<L> {
         // the targets the player can change. Its position can depend on slots.
         let (
             shown_pending,
+            shares,
             mode_costs,
             modes_gone,
             mode_pawprints,
@@ -268,6 +269,7 @@ impl<L: Layout> Runner<L> {
         ) = super::with_scratch(&mut self.events, |x| {
             let shown = view(&self.s, &self.t, x);
             let shown_pending = shown.pending().clone();
+            let shares = vellum_engine::inspect::combat_damage_shares(shown, &self.t);
             let (mode_costs, modes_gone) = answer::modes(shown, &self.t, prompt.map(|p| p.purpose));
             let mode_pawprints = answer::mode_pawprints(shown, &self.t, prompt.map(|p| p.purpose));
             let surveil_look = Self::surveil_look(shown, &self.t, step);
@@ -275,6 +277,7 @@ impl<L: Layout> Runner<L> {
             let beheld = Self::behold_offered(shown, &self.t, step);
             (
                 shown_pending,
+                shares,
                 mode_costs,
                 modes_gone,
                 mode_pawprints,
@@ -310,8 +313,8 @@ impl<L: Layout> Runner<L> {
             random_discards,
             combatants: self.combatants(step),
             subgame_depth: self.s.subgame_depth(),
-            damage_choice: self.damage_choice(step),
-            damage_split: self.damage_split(),
+            damage_choice: self.damage_choice(&shown_pending, step),
+            damage_split: self.damage_split(shares),
             forced: self.forced.drain(..).map(|(_, answer)| answer).collect(),
             automatic_takes,
             creatures,
@@ -660,9 +663,8 @@ impl<L: Layout> Runner<L> {
         }
     }
 
-    fn damage_choice(&self, step: &Step<L>) -> Option<crate::DamageChoice> {
-        let (Pending::ExactCombatDamage(dividing), Step::Decide(d)) = (self.s.pending(), step)
-        else {
+    fn damage_choice(&self, shown: &Pending<L>, step: &Step<L>) -> Option<crate::DamageChoice> {
+        let (Pending::ExactCombatDamage(dividing), Step::Decide(d)) = (shown, step) else {
             return None;
         };
         let recipient = d.about.sole()?;

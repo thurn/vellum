@@ -605,6 +605,7 @@ mod set_creature_type;
 mod shadow;
 mod shared_card_types;
 mod shared_color_costs;
+mod shared_damage_choice;
 mod shared_names;
 mod shared_next_time;
 mod shared_shield;

@@ -17,3 +17,37 @@ pub static CARD: CardDef = Printed::DivineDeflection
         Ability::replacing(&Replacement::IF_PREVENTED).effect(&deals_prevented_damage_to_target()),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const THIS: &str = Card::DivineDeflection;
+    const BEARS: &str = Card::GrizzlyBears;
+    const PLAINS: &str = Card::Plains;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Two damage is dealt to the player and to their creature, and the shield of 3 can't prevent
+        // it all.
+        Scenario::new("The caster saves their creature from an Earthquake and is dealt 1")
+            .interaction(&[Card::Earthquake])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, BEARS])
+            .hand(P0, &[THIS])
+            .battlefield(P1, &[Card::Mountain; 3])
+            .hand(P1, &[Card::Earthquake])
+            .actions(&[
+                THEM.casts(Card::Earthquake),
+                THEM.x(2),
+                ME.casts(THIS),
+                ME.x(3),
+                ME.targets_player(THEM),
+                Resolve,
+                Resolve,
+                ME.chooses_number(2),
+                ME.controls(BEARS, 1),
+                ME.life(19),
+                THEM.life(15),
+            ]),
+    ];
+}

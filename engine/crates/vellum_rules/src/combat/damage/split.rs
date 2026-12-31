@@ -199,6 +199,8 @@ fn deal<L: Layout>(
     let mut to_players = PlayerSet::NOBODY;
     let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
+    let mut each = (hits.as_slice().iter().flatten()).map(|&(to, amount)| (source, to, amount, 1));
+    gain.share_limited(run.game(), preventable, &mut each)?;
     for &(to, amount) in hits.as_slice().iter().flatten() {
         let game = run.game();
         let lethal = gain.lethal(&excess, game, source, to);

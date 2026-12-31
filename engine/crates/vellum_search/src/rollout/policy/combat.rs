@@ -1,12 +1,13 @@
 //! Combat evaluation for rollout decisions.
 
 use crate::bounded::Quantity as _;
-use vellum_engine::card::Keywords;
+use vellum_engine::card::{DamageSharePart, Keywords};
 use vellum_engine::state::AttackTarget;
 use vellum_engine::table::Capability;
-use vellum_engine::{Decision, Layout, Seat, TurnStep};
+use vellum_engine::{Choice, Decision, Layout, Opt, Seat, TurnStep};
 
 use super::Policy;
+use crate::rollout::Pick;
 use crate::values::CardInfo;
 
 impl<L: Layout> Policy<'_, L> {
@@ -450,6 +451,43 @@ impl<L: Layout> Policy<'_, L> {
             } else {
                 Some(1)
             }
+        })
+    }
+
+    /// How much of some damage a shield or a redirection applies to (`Purpose::DamageShare`): what
+    /// keeps a creature of ours alive, if the most it can is enough, or all it can of damage that
+    /// would kill us, and otherwise the least, which leaves the most for the damage asked about later.
+    /// Of the damage of a source, all it can: the question doesn't say what that damages.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::rollout) fn share_of_limited(
+        &self,
+        d: &Decision<L>,
+        pick: &mut Pick<'_, '_>,
+    ) -> Choice {
+        let count = i64::from(d.prompt.count);
+        let offered = || {
+            (0..d.len()).filter_map(|at| match d.candidates.option(Choice::at(at)) {
+                Some(Opt::Number(n)) => Some(n.quantity_i64()),
+                _ => None,
+            })
+        };
+        let (least, most) = (offered().min().unwrap_or(0), offered().max().unwrap_or(0));
+        let want = match d.prompt.damage_share_of() {
+            Some((DamageSharePart::To, _)) if let Some(slot) = d.about.sole() => {
+                let saves = count - self.left_to_kill(slot) + 1;
+                if saves <= most { saves } else { least }
+            }
+            Some((DamageSharePart::ToPlayer(player), _)) => {
+                let life = self.obs.player(player).life().quantity_i64();
+                if count >= life { most } else { least }
+            }
+            _ => most,
+        };
+        let want = want.clamp(least, most);
+        pick.choose_fixed(d, |c| match c.option() {
+            Some(Opt::Number(n)) => Some(i32::from(n.quantity_i64() == want)),
+            _ => None,
         })
     }
 }

@@ -150,6 +150,19 @@ was not found and fixed in the same session. Newest first.
   `forms_turned_face_up.rs`. No type stops a new way of using a permanent from
   running where it can't ask.
 
+- **A shield of an amount chose for its player.** Divine Deflection with X = 3
+  was in force when three creatures dealt 2 damage each to its player and a
+  fourth dealt 2 to their blocker. The shield was used up in the order in which
+  the damage was dealt, though the player chooses which damage it prevents (see
+  CR 615.7). Harm's Way redirected damage in the same way. The damage of one
+  time was replaced one source and recipient at a time, and nothing saw all of
+  it first. The player now shares the effect out before any of that damage is
+  replaced. A second gap hid behind it: the damage of a combat with a double
+  block was dealt where the engine can't pause for a question. Guard: the
+  `shared_damage_choice` tests in `vellum_rules_tests` and the scenarios on
+  Divine Deflection and Harm's Way. No type stops a new way of dealing damage
+  from leaving out the question.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the

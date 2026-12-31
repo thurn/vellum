@@ -312,7 +312,9 @@ impl Game {
                 crate::prompt::trigger_to_stack(&b.state, &self.table, &d.relayout())
             })),
             DecisionKind::DamageDivision if !replaying => on_board!(&self.board, b => {
-                vellum_engine::preferred_damage(&b.state, &self.table, &d.relayout())
+                let mut scratch = Scratch::new();
+                let shown = view(&b.state, &self.table, &mut scratch);
+                vellum_engine::preferred_damage(shown, &self.table, &d.relayout())
                     .and_then(|(choice, unambiguous)| unambiguous.then_some(choice))
             }),
             DecisionKind::Target if !replaying => self.lone_target(d),

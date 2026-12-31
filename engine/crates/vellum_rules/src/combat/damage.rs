@@ -151,7 +151,10 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
     let mut together = together;
     if !combat && preventable.of(game.state(), game.table(), to) {
         shared_shield::deal_each(game, (source, Preventable::Yes), to, &mut |game, one| {
-            let together = together.as_deref_mut();
+            let mut together = together.as_deref_mut();
+            if let Some(together) = &mut together {
+                together.takes_its_share(source, to);
+            }
             dealt(game, source, one, amount, false, false, together).map(|_| ())
         })?;
     }
@@ -621,6 +624,9 @@ pub(crate) fn deal_to<L: Layout>(
     let mut damaged = Bitboard::EMPTY;
     let mut gain = OneGain::new(run.game());
     let mut to_players = PlayerSet::NOBODY;
+    let left = (among.map(|found| run.state().permanents_in(found)))
+        .or_else(|| permanents.map(|objects| run.permanents(objects)));
+    gain.share_among(run.game(), &[(source, amount, 1)], (players, left))?;
     if let Some(players) = players {
         for player in run.state().players_in_turn_order(players) {
             let (damage, to) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
@@ -629,8 +635,6 @@ pub(crate) fn deal_to<L: Layout>(
         }
     }
     let mut excess = excess::Excess::new(run.game().table);
-    let left = (among.map(|found| run.state().permanents_in(found)))
-        .or_else(|| permanents.map(|objects| run.permanents(objects)));
     if let Some(mut left) = left {
         while let Some(permanent) = run.state().next_permanent(&mut left) {
             let to = Recipient::Permanent(permanent.into());

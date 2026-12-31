@@ -926,6 +926,22 @@ prompt-may-take-damage =
     .title = Take { $count } damage?
     .instead = Instead of { $creature }
 
+# Composed: no recording shows a shield of an amount that can't prevent all of the damage dealt at
+# one time. A number is set for each source of the damage, or for each permanent and player that one
+# source would damage. `$count` is that damage. The last one gets what is left without a question.
+prompt-damage-share =
+    .from = Prevent how much of the { $count } damage from { $what }?
+    .to = Prevent how much of the { $count } damage to { $what }?
+    .you = Prevent how much of the { $count } damage to you?
+    .unnamed = Prevent how much of { $count } damage?
+
+# Composed: as `prompt-damage-share`, for an effect that deals the damage to something else.
+prompt-redirect-share =
+    .from = Redirect how much of the { $count } damage from { $what }?
+    .to = Redirect how much of the { $count } damage to { $what }?
+    .you = Redirect how much of the { $count } damage to you?
+    .unnamed = Redirect how much of { $count } damage?
+
 # Arena: MnhyzykajXw 28:13.5, I3Te0m1bBFw 19:13.0 ("Search your library for a basic land
 # card?"). Composed: `.unnamed`.
 # gh2t8ZP9wXM 29:28.5 ("(Boseiju, Who Endures) Search your library for a land card with a

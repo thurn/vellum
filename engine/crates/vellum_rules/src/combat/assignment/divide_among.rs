@@ -3,13 +3,14 @@
 //!
 //! Implements: none. The combat damage module declares the rules of dividing it.
 
-use vellum_kernel::Number as _;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::over_planeswalkers::tramples;
-use super::{assigned, lethal_damage, lethal_targets, recipients};
+use super::{assigned, division, lethal_damage, lethal_targets, recipients};
 use crate::bitboard::Bitboard;
 use crate::card::Keywords;
 use crate::combat::has;
+use crate::decision::{Candidates, Choice, Decision, Opt};
 use crate::layout::{Layout, Queue};
 use crate::state::{BATTLEFIELD, Pending, State};
 use crate::table::GameTable;
@@ -107,4 +108,45 @@ pub fn combat_damage_shares<L: Layout>(
         })
         .collect();
     Some((source, result))
+}
+
+/// The smart-stop recommendation for the next pick. Prefer killing more creatures by taking
+/// the cheapest lethal assignment first, breaking ties by power. The pick can be silent if it
+/// is the only distinct lethal pick or all killable recipients fit.
+pub fn preferred_damage<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    d: &Decision<L>,
+) -> Option<(Choice, bool)> {
+    let Pending::CombatDamage {
+        source,
+        lethal: chosen,
+        ..
+    } = s.pending()
+    else {
+        return None;
+    };
+    let Candidates::Options(options) = &d.candidates else {
+        return None;
+    };
+    let deathtouch = has(s, *source, Keywords::DEATHTOUCH);
+    let (_, unpicked, left) = division(s, t, *source, chosen.as_slice(), deathtouch);
+    let cost: u64 = unpicked.sum(|slot| {
+        let cost = lethal_damage(s, t, slot, deathtouch).to_u64();
+        if cost <= left { cost } else { 0 }
+    });
+    let picks = options.iter().enumerate().filter_map(|(i, option)| {
+        let Opt::Lethal(slot) = *option else {
+            return None;
+        };
+        Some((
+            Choice::at(i),
+            lethal_damage(s, t, slot, deathtouch),
+            s.derived(slot).power,
+        ))
+    });
+    let unambiguous = cost <= left || picks.clone().count() == 1;
+    picks
+        .min_by_key(|&(_, cost, power)| (cost, std::cmp::Reverse(power)))
+        .map(|(pick, _, _)| (pick, unambiguous))
 }

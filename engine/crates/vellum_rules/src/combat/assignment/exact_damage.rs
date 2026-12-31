@@ -119,8 +119,18 @@ pub(super) fn advance<L: Layout>(
         {
             give(&mut dividing, Some(last), amount)?;
         } else {
-            s.ask(Pending::ExactCombatDamage(dividing));
-            return Ok(());
+            if !super::in_one_run::divides(s, sink) {
+                s.ask(Pending::ExactCombatDamage(dividing));
+                return Ok(());
+            }
+            while !dividing.remaining.is_zero() {
+                s.ask(Pending::ExactCombatDamage(dividing.clone()));
+                let question = decision(s, t, &dividing)?;
+                let answer = crate::replacement::answer(s, sink, &question)?;
+                let option = question.candidates.option(answer);
+                share(s, &mut dividing, option.expect("an amount"))?;
+                s.settle_question();
+            }
         }
         shares = dividing.shares;
         done.insert(source);
@@ -181,6 +191,25 @@ fn give<L: Layout>(
     Ok(())
 }
 
+/// Gives the first remaining recipient the amount `opt`, and what it attacks the rest after the last.
+fn share<L: Layout>(
+    s: &State<L>,
+    dividing: &mut DamageDivision<L>,
+    opt: Opt<L>,
+) -> Result<(), Full> {
+    let Opt::Number(amount) = opt else {
+        unreachable!("exact damage offers an amount");
+    };
+    let first = first_recipient(s, dividing);
+    give(dividing, Some(first), amount)?;
+    dividing.recipients.remove(first);
+    if dividing.recipients.is_empty() {
+        let remainder = dividing.remaining;
+        give(dividing, None, remainder)?;
+    }
+    Ok(())
+}
+
 #[cold]
 #[inline(never)]
 pub(super) fn answer<L: Layout>(
@@ -190,16 +219,7 @@ pub(super) fn answer<L: Layout>(
     mut dividing: DamageDivision<L>,
     opt: Opt<L>,
 ) -> Result<(), Full> {
-    let Opt::Number(amount) = opt else {
-        unreachable!("exact damage offers an amount");
-    };
-    let first = first_recipient(s, &dividing);
-    give(&mut dividing, Some(first), amount)?;
-    dividing.recipients.remove(first);
-    if dividing.recipients.is_empty() {
-        let remainder = dividing.remaining;
-        give(&mut dividing, None, remainder)?;
-    }
+    share(s, &mut dividing, opt)?;
     if !dividing.remaining.is_zero() {
         s.ask(Pending::ExactCombatDamage(dividing));
         return Ok(());
