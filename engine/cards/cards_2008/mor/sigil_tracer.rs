@@ -5,7 +5,7 @@
 //! {1}{U}, Tap two untapped Wizards you control: Copy target instant or sorcery spell. You may
 //! choose new targets for the copy.
 // End of the generated card header.
-// Provisional (unread b94fc381bac4, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};

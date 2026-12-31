@@ -6,7 +6,7 @@
 //! When this creature enters, sacrifice it unless you return an artifact you control to its owner's
 //! hand.
 // End of the generated card header.
-// Provisional (unread 96ac2df11afd, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! Reconfigure {5} ({5}: Attach to target creature you control; or unattach from a creature.
 //! Reconfigure only as a sorcery. While attached, this isn't a creature.)
 // End of the generated card header.
-// Provisional (unread b740c88a299d, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -82,7 +82,7 @@ pub mod scenarios {
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(8),
                         types: vellum_card::Types(1),
-                        subtypes: vellum_card::Subtypes([33554432, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([33_554_432, 0, 0, 0, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(2048),
                         damage: 0,
@@ -113,7 +113,7 @@ pub mod scenarios {
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(1),
                         types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([0, 0, 0, 67108864, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([0, 0, 0, 67_108_864, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(2048),
                         damage: 0,
@@ -171,7 +171,7 @@ pub mod scenarios {
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(8),
                         types: vellum_card::Types(1),
-                        subtypes: vellum_card::Subtypes([33554432, 0, 0, 0, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([33_554_432, 0, 0, 0, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(2048),
                         damage: 0,
@@ -202,7 +202,7 @@ pub mod scenarios {
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(1),
                         types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([0, 0, 0, 67108864, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([0, 0, 0, 67_108_864, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(2048),
                         damage: 0,

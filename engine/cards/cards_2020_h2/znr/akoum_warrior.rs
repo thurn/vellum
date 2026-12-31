@@ -10,7 +10,7 @@
 //! This land enters tapped.
 //! {T}: Add {R}.
 // End of the generated card header.
-// Provisional (unread 1e8ab97b06ae, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -120,7 +120,7 @@ Scenario::new("test-findmovedpermanentbycard")
         Action::choose(P0, DecisionKind::ChooseUpTo, "Akoum Warrior"),
         Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
         Action::assert(Assertion::Controls { player: P0, card: "Akoum Warrior", count: 1 }),
-        Action::assert(Assertion::PermanentState { object: SnapshotRef { zone: Zone::Battlefield, player: P0, name: Some("Akoum Warrior"), index: 0 }, state: vellum_scenario_types::PermanentState { colors: vellum_card::Colors(8), types: vellum_card::Types(4), subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 2199023255552, 0, 0, 4096]), all_creature_types: false, keywords: vellum_card::Keywords(2052), damage: 0, attached_to: None, enchanted_player: None, pt: Some((4, 5)) } }),
+        Action::assert(Assertion::PermanentState { object: SnapshotRef { zone: Zone::Battlefield, player: P0, name: Some("Akoum Warrior"), index: 0 }, state: vellum_scenario_types::PermanentState { colors: vellum_card::Colors(8), types: vellum_card::Types(4), subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 2_199_023_255_552, 0, 0, 4096]), all_creature_types: false, keywords: vellum_card::Keywords(2052), damage: 0, attached_to: None, enchanted_player: None, pt: Some((4, 5)) } }),
         Action::pass(P0),
         Action::answer(P0, DecisionKind::Attacker, Pick::Done),
         Action::AdvanceTo { turn: 2, step: TurnStep::PrecombatMain },
@@ -146,7 +146,7 @@ Scenario::new("test-graveyard-mustapplycardtypes")
         Action::pass(P0),
         Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
         Action::assert(Assertion::Controls { player: P0, card: "Akoum Warrior", count: 1 }),
-        Action::assert(Assertion::PermanentState { object: SnapshotRef { zone: Zone::Battlefield, player: P0, name: Some("Akoum Warrior"), index: 0 }, state: vellum_scenario_types::PermanentState { colors: vellum_card::Colors(8), types: vellum_card::Types(5), subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 2199023255552, 0, 0, 4096]), all_creature_types: false, keywords: vellum_card::Keywords(2048), damage: 0, attached_to: None, enchanted_player: None, pt: Some((4, 5)) } }),
+        Action::assert(Assertion::PermanentState { object: SnapshotRef { zone: Zone::Battlefield, player: P0, name: Some("Akoum Warrior"), index: 0 }, state: vellum_scenario_types::PermanentState { colors: vellum_card::Colors(8), types: vellum_card::Types(5), subtypes: vellum_card::Subtypes([0, 0, 0, 0, 0, 2_199_023_255_552, 0, 0, 4096]), all_creature_types: false, keywords: vellum_card::Keywords(2048), damage: 0, attached_to: None, enchanted_player: None, pt: Some((4, 5)) } }),
     ]),
 Scenario::new("test-exileassecondside")
 .titled("a modal double-faced card exiled as its land returns as its front face after Flickerwisp")

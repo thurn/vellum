@@ -6,7 +6,7 @@
 //! Other Scarecrow creatures you control get +1/+1.
 //! Whenever another Scarecrow you control enters, destroy target permanent.
 // End of the generated card header.
-// Provisional (unread 1892bdac9fe8, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

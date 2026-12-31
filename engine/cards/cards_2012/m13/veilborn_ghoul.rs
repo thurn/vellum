@@ -5,7 +5,7 @@
 //! This creature can't block.
 //! Whenever a Swamp you control enters, you may return this card from your graveyard to your hand.
 // End of the generated card header.
-// Provisional (unread 27ff7497cf43, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

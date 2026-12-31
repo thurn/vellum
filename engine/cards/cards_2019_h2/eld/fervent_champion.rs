@@ -7,7 +7,7 @@
 //! of turn.
 //! Equip abilities you activate that target this creature cost {3} less to activate.
 // End of the generated card header.
-// Provisional (unread 0af85aefec1e, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
