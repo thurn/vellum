@@ -17,6 +17,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -430,6 +431,37 @@ def start_tree(repo: Path, rel: str, env: dict[str, str]) -> tuple[str, Path]:
         raise EditError(f"ignite start failed:\n{detail}")
 
 
+def lost_ticket(ticket: str, session: str, repo: Path, env: dict[str, str]) -> str:
+    """Says why `session` may no longer write to its build tree, or returns "" while it still
+    holds `ticket`. The hub releases a ticket held for hours by a session that runs no Ignite
+    command, such as one waiting in an editor or at a prompt, and another session can then lease
+    the tree."""
+    run = subprocess.run(
+        ["ignite", "ticket", "show", ticket, "--json"],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    try:
+        data = json.loads(run.stdout)
+    except json.JSONDecodeError:
+        data = None
+    if run.returncode != 0 or not isinstance(data, dict):
+        detail = (run.stderr or run.stdout).strip() or f"exit {run.returncode}"
+        return (
+            f"could not check that this session still holds ticket {ticket}: {detail}"
+        )
+    if data.get("session") == session and data.get("status") == "in_progress":
+        return ""
+    if data.get("landed_at"):
+        return f"another session finished ticket {ticket} and landed it"
+    if data.get("status") == "closed":
+        return f"ticket {ticket} was closed while this command waited"
+    return f"Ignite released ticket {ticket} while this command waited"
+
+
 def close_tree(tree: Path, env: dict[str, str], reason: str) -> None:
     """Closes the leased ticket and frees `tree` without landing."""
     run = subprocess.run(
@@ -571,20 +603,36 @@ def edit_file(
     ask: Callable[[str], str] = input,
 ) -> int:
     """Runs the full `just edit` workflow and returns a process exit code."""
-    rel = resolve_path(raw_path, repo, Path.cwd() if cwd is None else cwd)
+    rel: str = resolve_path(raw_path, repo, Path.cwd() if cwd is None else cwd)
     if not allow_new and not file_exists_in_repo(repo, rel):
         raise EditError(f"{rel} does not exist (pass --new to create it)")
     editor_cmd = resolve_editor(editor, repo)
     preset_subject = normalize_subject(message, rel) if message is not None else None
 
-    session = f"edit-{uuid.uuid4().hex[:12]}"
-    env = {**os.environ, "IGNITE_SESSION": session}
+    session: str = f"edit-{uuid.uuid4().hex[:12]}"
+    env: dict[str, str] = {**os.environ, "IGNITE_SESSION": session}
+    ticket: str
+    tree: Path
     ticket, tree = start_tree(repo, rel, env)
     print(f"Ticket {ticket} in {tree}")
 
     subject = preset_subject
     committed = False
     open_editor = True
+    edited: bytes | None = None
+
+    def require_ticket() -> None:
+        """Raises, after saving a copy of the edited file, unless the tree is still ours."""
+        reason = lost_ticket(ticket, session, repo, env)
+        if not reason:
+            return
+        lines = [f"{reason}. Nothing more was committed or landed."]
+        if edited is not None:
+            copy = Path(tempfile.mkdtemp(prefix="vellum-edit-")) / Path(rel).name
+            copy.write_bytes(edited)
+            lines.append(f"Your version of {rel} is saved in {copy}")
+        lines.append(f"See what happened: ignite ticket show {ticket} --comments")
+        raise EditError("\n".join(lines))
 
     try:
         while True:
@@ -598,6 +646,9 @@ def edit_file(
                         f"warning: editor exited with status {edit_run.returncode}",
                         file=sys.stderr,
                     )
+
+                edited = target.read_bytes() if target.is_file() else None
+                require_ticket()
 
                 changed = git_changed_files(tree)
                 if not changed and not committed:
@@ -622,6 +673,7 @@ def edit_file(
                             close_tree(tree, env, "aborted after formatting error")
                             return 1
 
+                    edited = target.read_bytes() if target.is_file() else None
                     show_diff_summary(tree)
                     if subject is None:
                         subject = prompt_subject(rel, ask=ask)
@@ -630,6 +682,7 @@ def edit_file(
                             close_tree(tree, env, "aborted")
                             return 1
 
+                    require_ticket()
                     if not commit_changes(tree, subject, amend=committed):
                         print(
                             "No net changes left; closing ticket and freeing build tree."
@@ -649,6 +702,8 @@ def edit_file(
                 "e",
                 ask=ask,
             )
+            if action in ("e", "r"):
+                require_ticket()
             if action == "e":
                 open_editor = True
                 continue

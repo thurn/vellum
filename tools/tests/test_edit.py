@@ -79,6 +79,8 @@ class FakeIgnite:
         self.on_land: Any = on_land
         self.calls: list[tuple[list[str], str | None]] = []
         self.closed_reasons: list[str] = []
+        self.session: str | None = None
+        self.landed: bool = False
 
     def install(self, monkeypatch: pytest.MonkeyPatch) -> None:
         real_run: Any = subprocess.run
@@ -112,8 +114,19 @@ class FakeIgnite:
                 return subprocess.CompletedProcess(
                     cmd, edit.IGNITE_RUNNING, payload, ""
                 )
+            self.session = session
             payload = json.dumps(
                 {"ticket": {"id": self.ticket}, "path": str(self.tree)}
+            )
+            return subprocess.CompletedProcess(cmd, 0, payload, "")
+        if verb == "ticket":
+            status = "closed" if self.landed else "open"
+            payload = json.dumps(
+                {
+                    "session": self.session,
+                    "status": "in_progress" if self.session else status,
+                    "landed_at": "2026-12-30T23:29:55Z" if self.landed else None,
+                }
             )
             return subprocess.CompletedProcess(cmd, 0, payload, "")
         if verb == "close":
@@ -291,7 +304,7 @@ def test_edit_formats_commits_and_lands(
     assert git_log_subjects(tree) == ["docs: update notes", "chore: initial"]
     assert leaked.read_text(encoding="utf-8") == ""
 
-    verbs = [cmd[1] for cmd, _ in fake.calls]
+    verbs = [cmd[1] for cmd, _ in fake.calls if cmd[1] != "ticket"]
     assert verbs == ["start", "wait", "start", "land", "wait"]
     sessions = {session for _, session in fake.calls}
     assert len(sessions) == 1
@@ -425,6 +438,49 @@ def test_abort_at_commit_prompt_closes_ticket(
     )
     assert code == 1
     assert fake.closed_reasons == ["aborted"]
+
+
+@pytest.mark.parametrize(
+    ("landed", "expected"), [(False, "released ticket"), (True, "landed it")]
+)
+def test_ticket_lost_at_the_commit_prompt_keeps_the_edit_and_leaves_the_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, landed: bool, expected: str
+) -> None:
+    """The hub releases a ticket whose session is silent for hours. The tree may then belong to
+    another session, so nothing may be committed there."""
+    repo = init_repo(tmp_path / "main", {"notes.md": "before\n"})
+    tree: Path = init_repo(tmp_path / "tree", {"notes.md": "before\n"})
+    copies = tmp_path / "copies"
+    copies.mkdir()
+    monkeypatch.setattr(edit.tempfile, "tempdir", str(copies))
+    editor = tmp_path / "editor.py"
+    editor.write_text(
+        "import pathlib, sys\npathlib.Path(sys.argv[1]).write_text('changed\\n')\n",
+        encoding="utf-8",
+    )
+    fake: FakeIgnite = FakeIgnite(tree)
+    fake.install(monkeypatch)
+
+    def lose_ticket(_prompt: str) -> str:
+        fake.session = None
+        fake.landed = landed
+        (tree / "notes.md").write_text("another session\n", encoding="utf-8")
+        return ""
+
+    with pytest.raises(edit.EditError, match=expected):
+        edit.edit_file(
+            "notes.md",
+            repo=repo,
+            cwd=repo,
+            editor=python_script_cmd(editor),
+            ask=lose_ticket,
+        )
+    assert git_log_subjects(tree) == ["chore: initial"]
+    assert (tree / "notes.md").read_text(encoding="utf-8") == "another session\n"
+    assert [p.read_text(encoding="utf-8") for p in copies.glob("*/notes.md")] == [
+        "changed\n"
+    ]
+    assert "land" not in [cmd[1] for cmd, _ in fake.calls]
 
 
 def test_edit_is_registered_in_cli() -> None:
