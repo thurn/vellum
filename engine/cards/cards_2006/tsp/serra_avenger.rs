@@ -46,5 +46,51 @@ pub mod scenarios {
                 Resolve,
                 ME.has(Zone::Battlefield, AVENGER, 1),
             ]),
+        Scenario::new("testwithextraturns")
+            .titled("Serra Avenger can be cast on its controller's fourth turn after extra turns")
+            .interaction(&["Time Warp"])
+            .seed(0)
+            .at(1, P0, TurnStep::Upkeep)
+            .battlefield(
+                P0,
+                &[
+                    "Plains", "Plains", "Plains", "Plains", "Plains", "Island", "Island",
+                ],
+            )
+            .hand(
+                P0,
+                &["Time Warp", "Time Warp", "Time Warp", "Serra Avenger"],
+            )
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::cast(P0, "Time Warp"),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::cast(P0, "Time Warp"),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, "Time Warp"),
+                Action::answer(P0, DecisionKind::Target, Pick::Player { player: P0 }),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::cast(P0, "Serra Avenger"),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 4,
+                    step: TurnStep::BeginningOfCombat,
+                },
+                Action::assert(Assertion::Count {
+                    player: P0,
+                    zone: Zone::Graveyard,
+                    card: Some("Time Warp"),
+                    count: 3,
+                }),
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Serra Avenger",
+                    count: 1,
+                }),
+            ]),
     ];
 }

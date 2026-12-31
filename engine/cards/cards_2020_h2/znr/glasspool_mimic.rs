@@ -110,5 +110,77 @@ pub mod scenarios {
                 ME.has_subtype(DANDAN, Subtype::Rogue, true),
                 ME.has_subtype(DANDAN, Subtype::Shapeshifter, true),
             ]),
+        Scenario::new("test-single-glasspoolmimic-puttohand")
+            .titled("Glasspool Mimic put onto the battlefield by Aether Vial enters as a copy")
+            .interaction(&["Aether Vial"])
+            .seed(0)
+            .at(1, P0, TurnStep::Untap)
+            .battlefield(P0, &["Balduvian Bears", "Aether Vial"])
+            .hand(P0, &["Glasspool Mimic"])
+            .library(P0, &["Island"; 20])
+            .library(P1, &["Island"; 20])
+            .actions(&[
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P1),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+                Action::pass(P0),
+                Action::pass(P0),
+                Action::activate(P0, "Aether Vial", 1),
+                Action::choose(P0, DecisionKind::ChooseUpTo, "Glasspool Mimic"),
+                Action::choose(P0, DecisionKind::ChooseUpTo, "Balduvian Bears"),
+                Action::pass(P0),
+                Action::answer(P0, DecisionKind::Attacker, Pick::Done),
+                Action::pass(P0),
+                Action::AdvanceTo {
+                    turn: 5,
+                    step: TurnStep::End,
+                },
+                Action::assert(Assertion::Controls {
+                    player: P0,
+                    card: "Balduvian Bears",
+                    count: 2,
+                }),
+            ]),
     ];
 }

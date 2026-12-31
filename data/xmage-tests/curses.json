@@ -1,0 +1,102 @@
+{
+  "cards/abilities/curses/CurseOfShallowGravesTest.java::test_AttackPlaneswalker": {
+    "hash": "03ca58951f4a",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/abilities/curses/CurseOfShallowGravesTest.java::test_AttackPlayer": {
+    "hash": "4b22a91f6460",
+    "unsupported": "unknown card Zombie Token"
+  },
+  "cards/abilities/curses/CursesTest.java::cruelRealityHasBothCreatureAndPwChooseCreature": {
+    "hash": "5612d5ff7478",
+    "passes": true
+  },
+  "cards/abilities/curses/CursesTest.java::cruelRealityHasBothCreatureAndPwChoosePw": {
+    "hash": "9691628e532b",
+    "scenario": [
+      "Cruel Reality's controller of creatures and planeswalkers chooses what to sacrifice"
+    ]
+  },
+  "cards/abilities/curses/CursesTest.java::cruelRealityNoCreatureOrPwForcesLifeLoss": {
+    "hash": "c60c11492e4a",
+    "scenario": [
+      "Cruel Reality makes a player with no creature or planeswalker lose 5 life"
+    ]
+  },
+  "cards/abilities/curses/CursesTest.java::cruelRealityOnlyHasCreatureNoChoiceMade": {
+    "hash": "724970c80864",
+    "harness": "Vellum does not ask about a single candidate, so the answer goes unused"
+  },
+  "cards/abilities/curses/CursesTest.java::cruelRealityOnlyHasCreatureTryToChooseNotToSac": {
+    "hash": "dbc7bc903036",
+    "unsupported": "unsupported: branch"
+  },
+  "cards/abilities/curses/CursesTest.java::cruelRealityOnlyHasPwNoChoiceMade": {
+    "hash": "c68c3ac578cc",
+    "harness": "Vellum does not ask about a single candidate, so the answer goes unused"
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfBloodletting": {
+    "hash": "1515456cf04c",
+    "passes": true
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfDeathsHold": {
+    "hash": "acdbb3d773d3",
+    "passes": true
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfDeathsHold2": {
+    "hash": "3b6e0556cf80",
+    "harness": "Vellum does not ask about a single candidate, so the answer goes unused"
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfEchoes": {
+    "hash": "de4ae43c45df",
+    "scenario": [
+      "Curse of Echoes lets its controller copy the cursed player's draw spell"
+    ]
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfExhaustion1": {
+    "hash": "b054d486e69e",
+    "unsupported": "the game never stops at turn 1 End"
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfExhaustion2": {
+    "hash": "24b7d8df81bb",
+    "scenario": [
+      "Curse of Exhaustion lets its controller cast a second spell"
+    ]
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfExhaustion3": {
+    "hash": "59d64c34bdc0",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfExhaustion4": {
+    "hash": "4d234ecda9ac",
+    "unsupported": "the game never stops at turn 2 End"
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfMisfortune1": {
+    "hash": "37b56e3e8dc5",
+    "unsupported": "unanswered: YesNo"
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfMisfortune2": {
+    "hash": "ebf6b86cf8bd",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfThirst1": {
+    "hash": "7e37e50964dd",
+    "passes": true
+  },
+  "cards/abilities/curses/CursesTest.java::testCurseOfThirst2": {
+    "hash": "c22f0166dab3",
+    "scenario": [
+      "Curse of Thirst counts the other Curse on the player"
+    ]
+  },
+  "cards/abilities/curses/CursesTest.java::witchbaneOrbDestroysCursesOnETB": {
+    "hash": "e990e1daec3b",
+    "scenario": [
+      "Witchbane Orb destroys the Curses on its controller as it enters"
+    ]
+  },
+  "cards/abilities/curses/MaddeningHexTest.java::lastOpponentTest": {
+    "hash": "f651f0c9c7d1",
+    "unsupported": "unsupported: call checkStackObject, call setDieRollResult"
+  }
+}

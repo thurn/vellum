@@ -40,3 +40,73 @@ pub static CARD: CardDef = card_with_shape(
         ]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("test-single-malakirrebirth")
+        .titled("a creature given Malakir Rebirth returns after Lightning Bolt destroys it")
+        .interaction(&["Lightning Bolt"])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(P0, &["Swamp", "Balduvian Bears", "Mountain"])
+        .hand(P0, &["Malakir Rebirth", "Lightning Bolt"])
+        .library(P0, &["Island"; 20])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::pass(P0),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::cast(P0, "Malakir Rebirth"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Balduvian Bears",
+                count: 1,
+            }),
+            Action::cast(P0, "Lightning Bolt"),
+            Action::choose(P0, DecisionKind::Target, "Balduvian Bears"),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::PrecombatMain,
+            },
+            Action::assert(Assertion::Controls {
+                player: P0,
+                card: "Balduvian Bears",
+                count: 1,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Graveyard,
+                card: Some("Lightning Bolt"),
+                count: 1,
+            }),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::End,
+            },
+        ])];
+}

@@ -15,3 +15,43 @@ pub static CARD: CardDef = Printed::ArcaneMelee
         SpellCost::Less(2),
     ))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("testonbattlefield")
+        .titled("Arcane Melee reduces the cost of an instant or sorcery spell")
+        .interaction(&["Flow of Ideas"])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &["Island", "Island", "Island", "Island", "Arcane Melee"],
+        )
+        .hand(P0, &["Flow of Ideas"])
+        .library(P0, &["Island"; 20])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::cast(P0, "Flow of Ideas"),
+            Action::pass(P0),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 20,
+            }),
+            Action::assert(Assertion::Life {
+                player: P1,
+                life: 20,
+            }),
+            Action::assert(Assertion::Count {
+                player: P0,
+                zone: Zone::Hand,
+                card: None,
+                count: 4,
+            }),
+        ])];
+}

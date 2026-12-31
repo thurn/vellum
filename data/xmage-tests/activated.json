@@ -1,0 +1,144 @@
+{
+  "cards/abilities/activated/ChaosWandTest.java::testChaosWant": {
+    "hash": "8761419ebff5",
+    "scenario": [
+      "Chaos Wand casts the instant or sorcery it finds in an opponent's library"
+    ]
+  },
+  "cards/abilities/activated/EquipAbilityTest.java::testAsAttachesToCreatureAbility": {
+    "hash": "2d8c0250a319",
+    "unsupported": "unsupported: unresolved value"
+  },
+  "cards/abilities/activated/EquipAbilityTest.java::testEquipFallsOff": {
+    "hash": "c0fc92eef600",
+    "unsupported": "unsupported: call Assert.assertTrue"
+  },
+  "cards/abilities/activated/EquipAbilityTest.java::testEquipHexproof": {
+    "hash": "c6a384b334ac",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertEquals"
+  },
+  "cards/abilities/activated/EquipAbilityTest.java::testEquipIllegalTargetDoesNotMoveEquipment": {
+    "hash": "13eb016e5596",
+    "scenario": [
+      "O-Naginata stays where it is when equipped to a creature with too little power"
+    ]
+  },
+  "cards/abilities/activated/EquipAbilityTest.java::testEquipOpponentsCreature": {
+    "hash": "0386231d3ea8",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertEquals"
+  },
+  "cards/abilities/activated/EquipAbilityTest.java::testEquipRequirements": {
+    "hash": "9ea755f1967f",
+    "unsupported": "Blackblade Reforged offers another ability than Equip legendary creature"
+  },
+  "cards/abilities/activated/EquipAbilityTest.java::testEquipShroud": {
+    "hash": "8b63c8242dbf",
+    "unsupported": "unsupported: local variable, call Assert.assertNotNull, call Assert.assertEquals"
+  },
+  "cards/abilities/activated/LevelUpAbilityTest.java::testExtraCounters": {
+    "hash": "2df253bbe454",
+    "unsupported": "unsupported: loop, local variable, call Assert.assertEquals, call Assert.assertTrue"
+  },
+  "cards/abilities/activated/LevelUpAbilityTest.java::testFirstLevel": {
+    "hash": "c15c4727a3d7",
+    "unsupported": "unsupported: local variable, call Assert.assertTrue, call Assert.assertEquals, call Assert.assertFalse"
+  },
+  "cards/abilities/activated/LevelUpAbilityTest.java::testFirstLevelWithOneCounter": {
+    "hash": "1ea3230ea80b",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals, call Assert.assertFalse"
+  },
+  "cards/abilities/activated/LevelUpAbilityTest.java::testSecondLevel": {
+    "hash": "fd091b1858ec",
+    "unsupported": "unsupported: loop, local variable, call Assert.assertEquals, call Assert.assertTrue, call Assert.assertFalse"
+  },
+  "cards/abilities/activated/LevelUpAbilityTest.java::testThirdLevel": {
+    "hash": "169ba54a6399",
+    "unsupported": "unsupported: loop, local variable, call Assert.assertEquals, call Assert.assertTrue"
+  },
+  "cards/abilities/activated/LicidAbilityTest.java::BasicUsageTest": {
+    "hash": "48e59390a396",
+    "unsupported": "unsupported: unresolved object"
+  },
+  "cards/abilities/activated/LicidAbilityTest.java::EnchantedCreatureDiesTest": {
+    "hash": "0fc83ad3d6cb",
+    "scenario": [
+      "a Licid on a creature that is destroyed goes to the graveyard"
+    ]
+  },
+  "cards/abilities/activated/LicidAbilityTest.java::SpecialActionTest": {
+    "hash": "7154ed777b07",
+    "unsupported": "unsupported: ignored by XMage, call assertActionsCount, unresolved object"
+  },
+  "cards/abilities/activated/LightningStormTest.java::ActivateByBothPlayersTest": {
+    "hash": "f268585002ef",
+    "unsupported": "the game never stops at turn 1 PrecombatMain"
+  },
+  "cards/abilities/activated/LinvalaKeeperOfSilenceTest.java::linvalaSilencesActivatedAbilities": {
+    "hash": "2586e324104a",
+    "unsupported": "unsupported: local variable, call Assert.assertEquals"
+  },
+  "cards/abilities/activated/NemesisOfMortalsTests.java::testNoCostReduction": {
+    "hash": "6b04f1fd78b4",
+    "passes": true
+  },
+  "cards/abilities/activated/NemesisOfMortalsTests.java::testWithCostReduction": {
+    "hash": "d78d56185b6e",
+    "passes": true
+  },
+  "cards/abilities/activated/PutOntoBattlefieldTest.java::testOozeFlux": {
+    "hash": "269b30fb46dd",
+    "unsupported": "unknown card Ooze Token"
+  },
+  "cards/abilities/activated/PutToGraveyardTest.java::testExileToGraveyard": {
+    "hash": "5f545e9006dd",
+    "unsupported": "unknown card Eldrazi Scion Token"
+  },
+  "cards/abilities/activated/PutToGraveyardTest.java::testExileToGraveyard2": {
+    "hash": "39900de52509",
+    "harness": "Vellum does not ask about a single candidate, so the answer goes unused"
+  },
+  "cards/abilities/activated/ReconfigureTest.java::testAttach": {
+    "hash": "1be914cdb4fb",
+    "passes": true
+  },
+  "cards/abilities/activated/ReconfigureTest.java::testAttachDetach": {
+    "hash": "1648ce0b597a",
+    "unsupported": "unmatched_ability: {5}:"
+  },
+  "cards/abilities/activated/ReconfigureTest.java::testPuresteelPaladin": {
+    "hash": "4c43c949f266",
+    "scenario": [
+      "Puresteel Paladin lets a reconfigure Equipment be attached for no mana"
+    ]
+  },
+  "cards/abilities/activated/ReconfigureTest.java::testSigardasAid": {
+    "hash": "f0c98ba2ca63",
+    "scenario": [
+      "Sigarda's Aid attaches a reconfigure creature as it enters"
+    ]
+  },
+  "cards/abilities/activated/ReturnToHandTest.java::BrutalExpulsionTest": {
+    "hash": "c34fbd0845ac",
+    "unsupported": "unsupported: mode target"
+  },
+  "cards/abilities/activated/ReturnToHandTest.java::SkarrganFirebirdTest": {
+    "hash": "471bef782c99",
+    "scenario": [
+      "Skarrgan Firebird sacrificed by its controller can return from the graveyard after damage"
+    ]
+  },
+  "cards/abilities/activated/ReturnToHandTest.java::VeilbornGhoulTest1": {
+    "hash": "974dade1e0bd",
+    "passes": true
+  },
+  "cards/abilities/activated/ReturnToHandTest.java::VeilbornGhoulTest2": {
+    "hash": "a1461ae4715c",
+    "scenario": [
+      "Veilborn Ghoul returns when a Swamp that Urborg makes enters"
+    ]
+  },
+  "cards/abilities/activated/TokenImplActivatedAbilityTest.java::testActivatedManaAbility": {
+    "hash": "2f244f8e5b6f",
+    "unsupported": "unsupported: call Assert.assertEquals"
+  }
+}

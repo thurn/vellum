@@ -29,3 +29,70 @@ pub static CARD: CardDef = Printed::SigilTracer
     .target(&TargetSpec::one(TargetKind::Spell, instant_or_sorcery()))
     .effect(&copy_spell(target()))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[Scenario::new("testsigiltracer")
+        .titled("Heartstone lets Sigil Tracer copy Lightning Bolt for one less")
+        .interaction(&["Heartstone", "Lightning Bolt"])
+        .seed(0)
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[
+                "Island",
+                "Island",
+                "Sigil Tracer",
+                "Heartstone",
+                "Fugitive Wizard",
+            ],
+        )
+        .library(P0, &["Island"; 20])
+        .battlefield(P1, &["Mountain"])
+        .hand(P1, &["Lightning Bolt"])
+        .library(P1, &["Island"; 20])
+        .actions(&[
+            Action::pass(P1),
+            Action::pass(P1),
+            Action::cast(P1, "Lightning Bolt"),
+            Action::answer(P1, DecisionKind::Target, Pick::Player { player: P0 }),
+            Action::activate(P0, "Sigil Tracer", 0),
+            Action::choose(P0, DecisionKind::ChooseObject, "Fugitive Wizard"),
+            Action::answer(P0, DecisionKind::Target, Pick::Player { player: P1 }),
+            Action::AdvanceTo {
+                turn: 1,
+                step: TurnStep::BeginningOfCombat,
+            },
+            Action::assert(Assertion::Count {
+                player: P1,
+                zone: Zone::Graveyard,
+                card: Some("Lightning Bolt"),
+                count: 1,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P0,
+                card: "Fugitive Wizard",
+                count: 1,
+            }),
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 17,
+            }),
+            Action::assert(Assertion::Life {
+                player: P1,
+                life: 17,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P0,
+                card: "Island",
+                count: 1,
+            }),
+            Action::assert(Assertion::Tapped {
+                player: P1,
+                card: "Island",
+                count: 0,
+            }),
+        ])];
+}

@@ -1,0 +1,10 @@
+{
+  "cards/abilities/add/AddAbilitiesToNonPermanentsTest.java::testSearchForCardWithFlashInLibrary": {
+    "hash": "c0a2649f54cd",
+    "unsupported": "unanswered: ChooseUpTo"
+  },
+  "cards/abilities/add/GainAbilitiesTest.java::behindTheScenesShouldOnlyGrantSkulkToCreaturesYouControl": {
+    "hash": "73ec11a87324",
+    "passes": true
+  }
+}

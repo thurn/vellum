@@ -40,5 +40,22 @@ pub static CARD: CardDef = Printed::MelekIzzetParagon
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new("testcantcastcuriouspairwithmelek")
+.titled("Melek lets its controller cast the adventure sorcery of a creature card on top of their library")
+.interaction(&["Curious Pair"])
+    .seed(0)
+    .at(1, P0, TurnStep::Upkeep)
+    .battlefield(P0, &["Melek, Izzet Paragon", "Forest", "Forest"])
+    .library(P0, &["Curious Pair"])
+    .library(P1, &["Island"; 20])
+    .actions(&[
+        Action::AdvanceTo { turn: 1, step: TurnStep::PrecombatMain },
+        Action::assert(Assertion::CastAvailable { player: P0, zone: Zone::Library, card: "Curious Pair", available: true }),
+        Action::pass(P0),
+        Action::AdvanceTo { turn: 1, step: TurnStep::BeginningOfCombat },
+        Action::assert(Assertion::Controls { player: P0, card: "Curious Pair", count: 0 }),
+        Action::assert(Assertion::Count { player: P0, zone: Zone::Library, card: None, count: 1 }),
+    ]),
+];
 }
