@@ -13,6 +13,8 @@ const GROUND: &str = props::VANILLA.card;
 const FLIER: &str = props::FLIER.card;
 const TRAMPLER: &str = names::COLOSSAL_DREADMAW;
 const REMOVAL: &str = names::GET_LOST;
+const GIANT: &str = names::HILL_GIANT;
+const GRANTEE: &str = names::ICATIAN_INFANTRY;
 
 const START: Action = advance_to(1, TurnStep::BeginningOfCombat);
 const END: Action = advance_to(1, TurnStep::EndOfCombat);
@@ -266,9 +268,33 @@ pub const INFANTRY_SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+/// Icatian Infantry prints no banding, so this game has only the banding its ability grants.
+pub const GRANTED_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("a blocker given banding lets the defender assign the attacker's damage")
+            .battlefield(P0, &[GIANT])
+            .battlefield(P1, &[GROUND, GRANTEE, "Plains"])
+            .actions(&[
+                START,
+                ME.passes(),
+                THEM.passes(),
+                ME.attacks_with(GIANT),
+                THEM.passes(),
+                block(GROUND),
+                block(GRANTEE),
+                THEM.activates(GRANTEE, 1),
+                THEM.answers(DecisionKind::DamageDivision, Pick::Number { n: 3 }),
+                END,
+                THEM.has(Zone::Graveyard, GROUND, 1),
+                THEM.controls(GRANTEE, 1),
+                THEM.life(20),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::BENALISH_HERO, HERO_SCENARIOS),
     (names::BENALISH_INFANTRY, INFANTRY_SCENARIOS),
+    (names::ICATIAN_INFANTRY, GRANTED_SCENARIOS),
 ];
