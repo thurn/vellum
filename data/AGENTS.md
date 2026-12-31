@@ -163,6 +163,9 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   `python -m vellum_tools.card_names --shrink` (from `tools/`) lowers them after
   you remove some.
 - `file-length-allowlist.json`: source files allowed to be over 800 lines.
+- `function-length-allowlist.json`: functions allowed to be over 100 lines, as
+  `source:function-length` counts them. Counts may only go down;
+  `python -m vellum_tools.function_length --shrink` (from `tools/`) lowers them.
 - `literals-allowlist.json`: files that still build player-visible text as
   `Msg::Literal` or a `format!` fed to a label, each with its count and why the
   text is data (a card or player name). Counts may only go down;
