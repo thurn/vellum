@@ -498,6 +498,9 @@ impl Client {
             }
             nav.layer_seen = layer;
             drawn = focused_of(&self.frame, focus);
+            // The focus has taken over from the mouse, so the tooltip the mouse opened closes
+            // with it. It would otherwise stay over the card or button the focus moved to.
+            self.layer.hover_target(None, None);
         }
         if drawn != nav.drawn {
             nav.drawn = drawn;
