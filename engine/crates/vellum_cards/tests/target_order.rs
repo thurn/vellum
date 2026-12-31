@@ -65,3 +65,32 @@ fn one_players_targets_are_ordered_as_the_spell_resolves() {
         panic!("{}: {failure}", SCENARIO.name);
     }
 }
+
+/// Kaboom!'s controller orders a player and their planeswalker as it resolves, whatever order they
+/// were chosen in while casting (see CR 608.2f). Jace is targeted first, and the player named first
+/// at resolution takes the Hill Giant on top, which leaves Jace only the Llanowar Elves' 1.
+///
+/// `XMage` and Forge both take the targets in the order they were chosen, so this lives as a native
+/// integration test rather than an oracle-checked library scenario.
+#[test]
+fn kaboom_asks_the_order_of_a_player_and_their_planeswalker() {
+    const SCENARIO: Scenario = Scenario::new("Kaboom! asks the order of one's targets")
+        .interaction(&[names::KABOOM, names::HILL_GIANT])
+        .battlefield(P0, &[names::MOUNTAIN; 5])
+        .battlefield(P1, &[names::JACE_BELEREN])
+        .hand(P0, &[names::KABOOM])
+        .library(P0, &[names::HILL_GIANT, names::LLANOWAR_ELVES])
+        .actions(&[
+            ME.casts(names::KABOOM),
+            ME.answers(DecisionKind::TargetCount, Pick::Number { n: 2 }),
+            ME.targets(names::JACE_BELEREN),
+            ME.targets_player(THEM),
+            Resolve,
+            ME.answers(DecisionKind::ChooseObject, Pick::Player { player: P1 }),
+            THEM.life(16),
+            THEM.controls(names::JACE_BELEREN, 1),
+        ]);
+    if let Err(failure) = run(&CARDS, &SCENARIO) {
+        panic!("{}: {failure}", SCENARIO.name);
+    }
+}
