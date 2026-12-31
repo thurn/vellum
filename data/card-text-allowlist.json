@@ -24249,15 +24249,11 @@
   },
   "Mages' Contest": {
     "reason": "wording",
-    "note": "The high bidder is the player the bidding chose, \"that much\" life is the high bid, and winning the bidding is being that player, so both texts give the same instructions in the same order.",
+    "note": "Winning the bidding is being that player, so both texts give the same instructions in the same order.",
     "missing": [
-      "bidder",
       "win"
     ],
-    "extra": [
-      "chosen",
-      "much"
-    ]
+    "extra": []
   },
   "Ludevic, Necro-Alchemist": {
     "reason": "wording",
@@ -25369,6 +25365,13 @@
       "active",
       "greater",
       "unless"
+    ]
+  },
+  "Illicit Auction": {
+    "reason": "wording",
+    "note": "The high bidder is the player the bidding chose, and \"that much\" life is the high bid, so both texts give the same instructions in the same order.",
+    "diff": [
+      "Illicit Auction: each player [-may-] bid life [-for control of target creature-] . you start the bidding with a bid of 0 . in turn order , each player may top the high bid . the bidding ends if the high bid stands . the [-high bidder-] {+chosen player+} loses {+that much+} life [-equal to-] {+.+} the [-high bid and-] {+chosen player+} gains control of [-the-] {+target+} creature ."
     ]
   }
 }

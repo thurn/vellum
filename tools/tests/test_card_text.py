@@ -1425,3 +1425,9 @@ def test_when_a_count_of_counters_is_taken_is_phrasing() -> None:
     assert card_words.spoken(
         "where x is the number of verse counters on it as you activate this ability ."
     ) == card_words.spoken("where x is the number of verse counters on ~ .")
+
+
+def test_the_high_bidder_loses_the_high_bid() -> None:
+    oracle = "The high bidder loses life equal to the high bid."
+    rendered = "The chosen player loses that much life."
+    assert card_words.spoken(oracle) == card_words.spoken(rendered)

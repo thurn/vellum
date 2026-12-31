@@ -6,7 +6,7 @@
 //! player may top the high bid. The bidding ends if the high bid stands. The high bidder loses life
 //! equal to the high bid and draws four cards.
 // End of the generated card header.
-// Provisional (no-oracle, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -523,11 +523,11 @@ pub enum ChoiceEffect {
     BidLife,
     /// "You and target spell's controller bid life. You start the bidding with a bid of 1. In
     /// turn order, each player may top the high bid. The bidding ends if the high bid stands":
-    /// the ability's controller bids `opening`, which is no choice, and then the other player of
-    /// `bidders` and the controller alternate, each topping the last bid or stopping. With no
-    /// other bidder, as where the targeted spell is the controller's own, the controller's bid
-    /// stands. The high bidder and the high bid are read as after [`ChoiceEffect::BidLife`].
-    /// Mages' Contest.
+    /// the ability's controller bids `opening`, which is no choice, and then the players of
+    /// `bidders` answer in turn order, each topping the high bid or passing, until the turn comes
+    /// back to the high bidder. With no other bidder, as where the targeted spell is the
+    /// controller's own, the controller's bid stands. The high bidder and the high bid are read
+    /// as after [`ChoiceEffect::BidLife`]. Mages' Contest, Illicit Auction.
     BidLifeBetween { bidders: Players, opening: u8 },
     /// "Starting with you, each player votes for [one] or [other]", and what is done (`Effect::vote`).
     Vote {

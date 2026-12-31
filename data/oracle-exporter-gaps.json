@@ -553,6 +553,48 @@
   },
   {
     "oracle": "xmage",
+    "card": "Illicit Auction",
+    "scenario": "Illicit Auction goes to its caster when nobody tops 0",
+    "gap": "XMage's Illicit Auction asks each bidder its own yes-or-no before the amount, which the exporter does not answer for a life bid."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Illicit Auction",
+    "scenario": "Illicit Auction goes round three players until the high bid stands",
+    "gap": "XMage's Illicit Auction asks each bidder its own yes-or-no before the amount, which the exporter does not answer for a life bid."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Illicit Auction",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "XMage's Illicit Auction asks each bidder its own yes-or-no before the amount, which the exporter does not answer for a life bid."
+  },
+  {
+    "oracle": "forge",
+    "card": "Illicit Auction",
+    "scenario": "Illicit Auction goes to its caster when nobody tops 0",
+    "gap": "The Forge harness has no answer to the bid-life choice, so Forge is never told the other players' bids."
+  },
+  {
+    "oracle": "forge",
+    "card": "Illicit Auction",
+    "scenario": "Illicit Auction goes round three players until the high bid stands",
+    "gap": "The Forge harness has no answer to the bid-life choice, so Forge is never told the other players' bids."
+  },
+  {
+    "oracle": "forge",
+    "card": "Illicit Auction",
+    "scenario": "Illicit Auction takes a bid above the bidder's life total",
+    "gap": "The Forge harness has no answer to the bid-life choice, so Forge is never told the other players' bids."
+  },
+  {
+    "oracle": "forge",
+    "card": "Illicit Auction",
+    "scenario": "generated 10: cast from hand with filter partners",
+    "gap": "The Forge harness has no answer to the bid-life choice, so Forge is never told the other players' bids."
+  },
+  {
+    "oracle": "xmage",
     "card": "Immovable Rod",
     "scenario": "untapping the Rod releases the held creature and ventures",
     "gap": "XMage's test player needs a CHOICE command for the dungeon the player ventures into during turn 3's upkeep, and the exporter writes none for Vellum's numbered dungeon choice."
