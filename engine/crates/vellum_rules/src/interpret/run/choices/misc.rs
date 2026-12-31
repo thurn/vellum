@@ -106,7 +106,7 @@ pub(super) fn choose_for_mana_value<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let named = run.scene().objects(among);
     let mut offered = Bitboard::EMPTY;
-    for slot in named.sorted(|slot| slot) {
+    for slot in named.one_per_stack().sorted(|slot| slot) {
         let game = run.game();
         let value = |slot| game.state.mana_value(game.table, slot);
         if offered

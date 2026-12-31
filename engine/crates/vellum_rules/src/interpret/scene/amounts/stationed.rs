@@ -20,7 +20,7 @@ impl<L: Layout> Scene<'_, L> {
     /// What the creature that the cost of this station ability tapped stations with
     /// ([`stations_by`]). Enlist reads the creature its cost tapped too, and no rule changes that.
     fn stations_by(&self) -> StationsBy {
-        let onto = || self.objects(Objects::This).sole();
+        let onto = || self.sole(Objects::This);
         (self.paid_object())
             .map(|creature| stations_by(self.s, self.t, creature, &onto))
             .filter(|&by| by != StationsBy::Power && self.is_station())

@@ -33,7 +33,9 @@ impl<L: Layout> Scene<'_, L> {
         } else if named == Objects::Carried {
             s.of_each_carried(self.subject.info, met)
         } else {
-            (self.objects(named)).fold(Bitboard::EMPTY, |all, slot| all | met(s.object_ref(slot)))
+            (self.objects(named))
+                .one_per_stack()
+                .fold(Bitboard::EMPTY, |all, slot| all | met(s.object_ref(slot)))
         };
         self.passing(
             creatures & s.permanents().slots(),
@@ -52,9 +54,9 @@ impl<L: Layout> Scene<'_, L> {
         blocker: Objects,
     ) -> PlayerSet {
         let mut who = PlayerSet::NOBODY;
-        for blocker in self.objects(blocker).sorted(|slot| slot) {
+        for blocker in self.objects(blocker).one_per_stack().sorted(|slot| slot) {
             let blocker = self.s.object_ref(blocker);
-            for attacker in self.objects(attacker).sorted(|slot| slot) {
+            for attacker in self.objects(attacker).one_per_stack().sorted(|slot| slot) {
                 if let Some(player) = self.s.controller_when_blocked(attacker, blocker)
                     && self.s.players().contains(player)
                 {

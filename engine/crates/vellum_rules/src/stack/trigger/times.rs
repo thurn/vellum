@@ -634,7 +634,7 @@ pub(super) fn batch<L: Layout>(
         // attacks" (`attack::fire_each`).
         MatchedEvent::Attack { attackers, .. }
             if super::attack::each_attacker(trigger)
-                && let Some(attacker) = attackers.sole() =>
+                && let Some(attacker) = attackers.one_per_stack().sole() =>
         {
             let object = s.object_ref(attacker);
             pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)

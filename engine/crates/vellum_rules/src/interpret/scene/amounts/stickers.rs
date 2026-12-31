@@ -36,7 +36,7 @@ impl<L: Layout> Scene<'_, L> {
             Some(objects) => self.objects(*objects),
             None => placed.objects,
         };
-        let mut stickers = slots.fold(Vec::new(), |mut all, slot| {
+        let mut stickers = slots.one_per_stack().fold(Vec::new(), |mut all, slot| {
             all.extend(self.s.stickers(slot));
             all
         });

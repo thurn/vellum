@@ -109,7 +109,7 @@ pub(crate) fn pick<L: Layout>(
     s.order_timestamps(order.as_slice());
     let mut left = group;
     left.remove(picked);
-    if (left & theirs).count() < 2 {
+    if !(left & theirs).one_per_stack().several() {
         left &= !theirs;
     }
     if left.is_empty() {
@@ -127,7 +127,7 @@ pub(crate) fn settle<L: Layout>(s: &mut State<L>, group: Bitboard<L::Slot>) {
     let mut left = Bitboard::EMPTY;
     for player in s.players().in_seat_order() {
         let theirs = stayed.filter(|slot| s.controller(slot) == player);
-        if theirs.count() > 1 {
+        if theirs.one_per_stack().several() {
             left |= theirs;
         }
     }

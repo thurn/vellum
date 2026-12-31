@@ -263,7 +263,7 @@ pub(super) fn named_holder<L: Layout>(
     } else {
         return None;
     };
-    let slot = run.permanents(*objects).slots().sole()?;
+    let slot = run.sole_permanent(*objects)?;
     if tapped && !run.state().object(slot).is_tapped() {
         return None;
     }

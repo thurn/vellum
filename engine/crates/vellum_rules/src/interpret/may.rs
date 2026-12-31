@@ -191,7 +191,7 @@ pub(super) fn instruction<L: Layout>(
             amount,
         } => {
             let onto = run.scene().objects(objects);
-            if onto.sole().is_some() {
+            if run.scene().sole_of(objects, onto).is_some() {
                 let damage = run.scene().count_amount(amount)?;
                 let damage = u16::try_from(damage).unwrap_or(u16::MAX);
                 (Prompt::new(Purpose::MayDamage).count(damage), onto)
@@ -330,9 +330,8 @@ pub(super) fn instruction<L: Layout>(
             from,
             to,
         } => {
-            let sources = run.permanents(from).slots();
             let onto = run.permanents(to).slots();
-            let (Some(source), Some(one)) = (sources.sole(), onto.sole()) else {
+            let Some((source, one)) = run.sole_permanent(from).zip(run.sole_permanent(to)) else {
                 return run.carry_out_or_nothing(None);
             };
             if source == one

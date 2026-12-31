@@ -141,7 +141,7 @@ pub(super) fn each_chooses_type_then_cards<L: Layout>(
         if theirs.is_empty() {
             continue;
         }
-        let most = theirs.count();
+        let most = game.state.unstacked(theirs).count();
         let prompt = Prompt::new(Purpose::Choose);
         let picked = choices::pick_up_to(game, resolution, player, theirs, 0, most, prompt)?;
         // The choices are public, so those choosing later see them before anything moves.

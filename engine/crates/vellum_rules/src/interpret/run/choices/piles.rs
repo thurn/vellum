@@ -16,6 +16,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, PerPlayer, Table};
 use crate::replacement::event::Reason;
+use crate::state::State;
 use crate::state::Zone;
 use crate::zones;
 
@@ -47,15 +48,17 @@ pub(super) fn separate_objects<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     crate::interpret::note_guess_or_pile(run)?;
-    let count = |cards: Bitboard<L::Slot>| u16::try_from(cards.count()).unwrap_or(u16::MAX);
+    let count = |state: &State<L>, cards| {
+        u16::try_from(state.each_token(cards).count()).unwrap_or(u16::MAX)
+    };
     let prompt = Prompt::new(Purpose::SeparateRevealed)
         .part(Part::First)
-        .count(count(cards));
+        .count(count(run.state(), cards));
     let mut first = Bitboard::EMPTY;
     while !(cards & !first).is_empty() {
         let left = cards & !first;
         let (game, resolution) = run.resolving();
-        let prompt = prompt.most(count(left));
+        let prompt = prompt.most(count(game.state, left));
         let Some(slot) = choices::pick_or_end(game, resolution, separator, left, prompt)? else {
             break;
         };
@@ -66,7 +69,7 @@ pub(super) fn separate_objects<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let (game, resolution) = run.resolving();
-    let prompt = Prompt::new(Purpose::ChooseRevealedPile).count(count(cards));
+    let prompt = Prompt::new(Purpose::ChooseRevealedPile).count(count(game.state, cards));
     let (chosen, other) = if choices::choose_pile(game, resolution, chooser, first, prompt)? {
         (first, second)
     } else {
@@ -109,11 +112,13 @@ pub(super) fn next_pile<L: Layout>(
     taken: Bitboard<L::Slot>,
     [to, rest]: [Place; 2],
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let count = |slots: Bitboard<L::Slot>| u16::try_from(slots.count()).unwrap_or(u16::MAX);
+    let count = |state: &State<L>, slots| {
+        u16::try_from(state.each_token(slots).count()).unwrap_or(u16::MAX)
+    };
     let prompt = Prompt::new(Purpose::SeparateRevealed)
         .part(Part::First)
         .places(to, rest)
-        .count(count(left(run, player, among, taken)));
+        .count(count(run.state(), left(run, player, among, taken)));
     if !left(run, player, among, taken).is_empty() {
         crate::interpret::note_guess_or_pile(run)?;
     }
@@ -126,7 +131,7 @@ pub(super) fn next_pile<L: Layout>(
         }
         let (game, resolution) = run.resolving();
         let picked = resolution.described_by(among, |resolution| {
-            let prompt = prompt.most(count(left));
+            let prompt = prompt.most(count(game.state, left));
             choices::pick_or_end_about(game, resolution, separator, left, prompt, taken | pile)
         })?;
         let Some(slot) = picked else {

@@ -15,7 +15,7 @@ pub(crate) fn different_values<L: Layout, P: PartialEq>(
     value: impl Fn(L::Slot) -> P,
 ) -> usize {
     let first = objects.filter(|a| !objects.any(|b| b < a && value(b) == value(a)));
-    usize::try_from(first.count()).unwrap_or(usize::MAX)
+    usize::try_from(first.one_per_stack().count()).unwrap_or(usize::MAX)
 }
 
 /// The number of different kinds of counters on `objects` together, each counted once however
@@ -32,11 +32,14 @@ pub(crate) fn kinds_of_counters<L: Layout>(s: &State<L>, objects: Bitboard<L::Sl
 }
 
 /// The number of `objects` whose value equals that of at least one other of them: values
-/// 2, 2, 2, 3, 4 give three, and no objects give none. Each object counts once.
+/// 2, 2, 2, 3, 4 give three, and no objects give none. Each token of a stack is an object, so
+/// the tokens of one stack share their value with each other.
 pub(crate) fn sharing_a_value<L: Layout, P: PartialEq>(
+    s: &State<L>,
     objects: Bitboard<L::Slot>,
     value: impl Fn(L::Slot) -> P,
 ) -> usize {
-    let shared = objects.filter(|a| objects.any(|b| b != a && value(b) == value(a)));
-    usize::try_from(shared.count()).unwrap_or(usize::MAX)
+    let shared = objects
+        .filter(|a| s.multiplicity(a) > 1 || objects.any(|b| b != a && value(b) == value(a)));
+    usize::try_from(s.each_token(shared).count()).unwrap_or(usize::MAX)
 }

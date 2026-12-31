@@ -318,7 +318,7 @@ pub(in super::super) fn stop_the_targets_names<L: Layout>(
     let scene = run.scene();
     let moved = scene.moved(target).next().map(|known| known.names(scene.t));
     let names = moved.or_else(|| {
-        let slot = scene.objects(target).sole()?;
+        let slot = scene.sole(target)?;
         Some(scene.s.names_of(scene.t, slot))
     });
     let mut did = Outcome::NOTHING;

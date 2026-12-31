@@ -17,6 +17,7 @@ use crate::layout::Layout;
 use crate::replacement::event::{EventKind, Reason};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, Zone};
 use crate::table::GameTable;
+use vellum_kernel::stacks::TriggerBatch as _;
 
 /// Matches each ability that triggers when a permanent is destroyed by a spell or ability that
 /// `by` controls, against `destroyed` (the permanents still being destroyed after replacement
@@ -97,7 +98,7 @@ pub(crate) fn match_destroyed<L: Layout>(
     t: &GameTable,
     destroyed: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    for slot in destroyed.sorted(|slot| slot) {
+    for slot in destroyed.one_per_stack().sorted(|slot| slot) {
         let object = s.object_ref(slot);
         let waiting = s.triggers().len();
         visit_kind(
@@ -192,14 +193,15 @@ fn collect_matches<L: Layout>(
         source: of.source.map(|source| source.slot),
         controller,
     };
-    for destroyed_slot in destroyed.sorted(|slot| slot) {
+    for destroyed_slot in destroyed.one_per_stack().sorted(|slot| slot) {
         let object = s.object_ref(destroyed_slot);
         if subject.matches(object, || words) {
             out.push(PendingTrigger {
                 of,
                 info: TriggerInfo::new(Some(object), by, L::Count::ZERO),
                 words: None,
-                batch: Default::default(),
+                // Each token of a stack that was destroyed triggers the ability.
+                batch: L::Batch::of(s.multiplicity(destroyed_slot), false).unwrap_or_default(),
             });
         }
     }

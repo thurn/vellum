@@ -168,7 +168,7 @@ impl<L: Layout> Scene<'_, L> {
             },
             // See CR 608.2h: a source that has left is read from its last-known row
             // (`look_back::keep_source_stats`). The card table refuses it of anything else.
-            Amount::DamageTakenThisTurn(objects) => match self.objects(*objects).sole() {
+            Amount::DamageTakenThisTurn(objects) => match self.sole(*objects) {
                 Some(slot) => self.s.damage_taken(slot).to_i64(),
                 None if matches!(objects, Objects::Target(_)) => 0,
                 None => self.departed_this(|row| row.damage_taken.to_i64()),
@@ -213,7 +213,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Paid(PaidAmount::ActivationColorsSpent) => self.x.to_i64().count_ones().into(),
             // See CR 608.2h: a source that has left is read from its last-known row
             // (`look_back::keep_source_stats`). The card table refuses it of anything else.
-            Amount::TimesMutated(objects) => match self.objects(objects).sole() {
+            Amount::TimesMutated(objects) => match self.sole(objects) {
                 Some(slot) => self.s.times_mutated(slot).to_i64(),
                 None => self.departed_this(|row| {
                     i64::try_from(row.helped.times_mutated()).unwrap_or(i64::MAX)
@@ -328,7 +328,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Distinct(quality, objects) => self.distinct(quality, *objects),
             Amount::AllPlayerCounters(players) => self.all_player_counters(players),
             Amount::MatchingManaValues(objects) => {
-                let n = super::distinct::sharing_a_value::<L, _>(self.objects(*objects), |slot| {
+                let n = super::distinct::sharing_a_value(self.s, self.objects(*objects), |slot| {
                     self.s.mana_value(self.t, slot)
                 });
                 i64::try_from(n).unwrap_or(i64::MAX)
@@ -648,7 +648,8 @@ impl<L: Layout> Scene<'_, L> {
         let attached = (s.battlefield().iter().copied())
             .filter(|&slot| s.object(slot).attached_to() == Some(recipient))
             .collect::<Bitboard<L::Slot>>();
-        i64::from(self.passing(attached, filter).count())
+        let count = s.each_token(self.passing(attached, filter)).count();
+        i64::try_from(count).unwrap_or(i64::MAX)
     }
 
     /// The value of an [`Amount::If`]: its `then` while its condition holds, else its

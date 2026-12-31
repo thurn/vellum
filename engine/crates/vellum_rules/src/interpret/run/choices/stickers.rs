@@ -70,7 +70,7 @@ fn place_one<L: Layout>(
         return Ok(None);
     }
     let (game, resolution) = run.resolving();
-    let sole = owned.sole();
+    let sole = owned.one_per_stack().sole();
     let slot = if let Some(sole) = sole {
         sole
     } else {

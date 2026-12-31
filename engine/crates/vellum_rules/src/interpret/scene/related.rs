@@ -74,7 +74,10 @@ impl<L: Layout> Scene<'_, L> {
         let mut others = self.objects(Objects::ExiledWithThis);
         let names = s.names_of(t, cast.slot);
         let namesakes = others.filter(|card| same_name(names, s.names_of(t, card)));
-        let Some(namesake) = namesakes.fold(None, |first, card| first.or(Some(card))) else {
+        let Some(namesake) = namesakes
+            .one_per_stack()
+            .fold(None, |first, card| first.or(Some(card)))
+        else {
             return Bitboard::EMPTY;
         };
         others.remove(namesake);

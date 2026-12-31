@@ -167,11 +167,12 @@ pub(crate) fn create_on_each<L: Layout>(
 }
 
 /// Has the players in each of `players` create `count` of `token`, all in one event (see
-/// CR 608.2f). A player who is in several of the sets creates that many for each of them, and
+/// CR 608.2f). Each set comes with how many objects it stands for. A player who is in
+/// several of the sets creates that many for each object of each, and
 /// their replacement effects apply once to all of those. The outcome is the tokens.
 pub(crate) fn create_by_each<L: Layout>(
     run: &mut Run<'_, '_, L>,
-    players: &[PlayerSet],
+    players: &[(PlayerSet, u64)],
     token: &'static CardDef,
     count: Amount,
 ) -> Result<Outcome<L>, Stop> {
@@ -180,8 +181,10 @@ pub(crate) fn create_by_each<L: Layout>(
     let mut per_player = Vec::new();
     for player in run.state().players_in_turn_order(everyone) {
         let mut total = L::Count::ZERO;
-        for _ in players.iter().filter(|set| set.contains(player)) {
-            total = total.checked_add(count).ok_or(Full::here())?;
+        for &(_, times) in players.iter().filter(|(set, _)| set.contains(player)) {
+            let made = u64::try_from(count.to_i64()).unwrap_or_default();
+            let made = L::Count::try_from_u64(made.saturating_mul(times)).ok_or(Full::here())?;
+            total = total.checked_add(made).ok_or(Full::here())?;
         }
         if !total.is_zero() {
             per_player.push((player, total));

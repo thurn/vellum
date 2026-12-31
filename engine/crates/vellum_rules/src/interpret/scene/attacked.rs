@@ -94,7 +94,7 @@ impl<L: Layout> Scene<'_, L> {
             return Some(AttackTarget::Player(info.player()));
         }
         // The creature itself stands for a planeswalker that was already out of combat.
-        s.carried_group(info)
+        s.each_token(s.carried_group(info))
             .sole()
             .filter(|&attacked| {
                 attacked != creature.slot

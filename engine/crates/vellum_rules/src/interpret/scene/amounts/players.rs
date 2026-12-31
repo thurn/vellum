@@ -87,13 +87,13 @@ impl<L: Layout> Scene<'_, L> {
         // affect." A proposed target represents one token even before it is split from its stack.
         let one = matches!(objects, Objects::This | Objects::Target(_))
             || (self.registers.each_is_one && objects == Objects::Each);
-        let here: i64 = if self.s.has_stacks() && !one {
-            slots.fold(0i64, |acc, slot| {
-                let mult = i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
-                acc.saturating_add(of(self, slot).saturating_mul(mult))
-            })
+        let here: i64 = if one {
+            slots.one_per_stack().sum(|slot| of(self, slot))
         } else {
-            slots.sum(|slot| of(self, slot))
+            self.s.each_token(slots).fold(0i64, |acc, slot, tokens| {
+                let tokens = i64::try_from(tokens).unwrap_or(i64::MAX);
+                acc.saturating_add(of(self, slot).saturating_mul(tokens))
+            })
         };
         here.saturating_add(self.moved(objects).map(known).sum::<i64>())
     }

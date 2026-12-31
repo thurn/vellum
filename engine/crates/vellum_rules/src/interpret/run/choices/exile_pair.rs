@@ -35,7 +35,7 @@ pub(super) fn exile_pair<L: Layout>(
     let player = run.you();
     let seconds = yours(run, second);
     let mut firsts = yours(run, first);
-    for slot in firsts.sorted(|slot| slot) {
+    for slot in firsts.one_per_stack().sorted(|slot| slot) {
         let others = seconds & !Bitboard::single(slot);
         // A stack of like tokens can pay both halves with two of its tokens.
         let stacked =
@@ -77,6 +77,9 @@ pub(super) fn exile_pair<L: Layout>(
     )?;
     Ok(Outcome {
         did: true,
-        ..Outcome::of(picked, picked.count())?
+        ..Outcome::of(picked, {
+            let count = game.state.each_token(picked).count();
+            u32::try_from(count).unwrap_or(u32::MAX)
+        })?
     })
 }

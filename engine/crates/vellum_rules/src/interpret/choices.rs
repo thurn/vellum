@@ -419,9 +419,13 @@ pub fn pick_up_to<L: Layout>(
     prompt: Prompt,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut chosen = Bitboard::EMPTY;
-    while chosen.count() < n && !(candidates & !chosen).is_empty() {
+    loop {
+        let taken = game.state.each_token(chosen).count();
         let left = candidates & !chosen;
-        if chosen.count() < min {
+        if taken >= u64::from(n) || left.is_empty() {
+            break;
+        }
+        if taken < u64::from(min) {
             chosen.insert(pick(game, resolution, player, left, prompt)?);
         } else {
             match pick_or_end(game, resolution, player, left, prompt)? {

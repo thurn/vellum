@@ -534,6 +534,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.state().permanents_in(self.scene().objects(objects))
     }
 
+    /// The one permanent that `objects` names ([`Scene::sole_of`]).
+    pub(crate) fn sole_permanent(&self, objects: Objects) -> Option<L::Slot> {
+        self.scene()
+            .sole_of(objects, self.permanents(objects).slots())
+    }
+
     /// The objects `objects` names that are not in `zone` already.
     pub(crate) fn elsewhere_than(&self, objects: Objects, zone: Zone) -> Bitboard<L::Slot> {
         let s = &*self.game.state;
@@ -620,7 +626,7 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// Keeps the cards an instruction showed for the rest of the effect.
     pub(crate) fn keep_looked(&mut self, cards: Bitboard<L::Slot>) {
         let s = self.state();
-        self.registers.looked = cards.fold(Vec::new(), |mut looked, slot| {
+        self.registers.looked = s.unstacked(cards).fold(Vec::new(), |mut looked, slot| {
             looked.push(s.object_ref(slot));
             looked
         });

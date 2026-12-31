@@ -356,9 +356,14 @@ fn beside_exiled<L: Layout>(
     amount: L::Count,
     (about, exiled): (Objects, Bitboard<L::Slot>),
 ) -> Result<Outcome<L>, Full> {
+    let named = about;
     let about =
-        (run.scene().objects(about)).filter(|slot| run.state().permanent_at(slot).is_some());
-    let Some(about) = about.sole().filter(|_| !exiled.is_empty()) else {
+        (run.scene().objects(named)).filter(|slot| run.state().permanent_at(slot).is_some());
+    let Some(about) = run
+        .scene()
+        .sole_of(named, about)
+        .filter(|_| !exiled.is_empty())
+    else {
         return Ok(run.outcome());
     };
     let game = run.game();

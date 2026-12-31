@@ -81,10 +81,10 @@ pub(super) fn within_power<L: Layout>(
         {
             let (game, _) = run.resolving();
             let (s, t) = (&*game.state, game.table);
-            for slot in left.sorted(|slot| slot) {
+            for slot in s.unstacked(left).sorted(|slot| slot) {
                 lowering = lowering.saturating_add(s.filter_stat(t, slot, Stat::Power).min(0));
             }
-            for slot in left.sorted(|slot| slot) {
+            for slot in s.unstacked(left).sorted(|slot| slot) {
                 let power = s.filter_stat(t, slot, Stat::Power);
                 let others = lowering.saturating_sub(power.min(0));
                 if total.saturating_add(power).saturating_add(others) <= most {

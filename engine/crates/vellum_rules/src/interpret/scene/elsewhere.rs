@@ -26,6 +26,7 @@ impl<L: Layout> Scene<'_, L> {
     #[inline(never)]
     pub(super) fn hosts_of(&self, objects: Objects) -> Bitboard<L::Slot> {
         self.objects(objects)
+            .one_per_stack()
             .fold(Bitboard::EMPTY, |mut hosts, slot| {
                 let object = self.s.object(slot);
                 if let Some(host) = object.attached_to().filter(|_| !object.is_phased_out()) {
@@ -50,7 +51,7 @@ impl<L: Layout> Scene<'_, L> {
         let Some(source) = self.subject.of.source else {
             return Bitboard::EMPTY;
         };
-        match self.found_in(source, zone).sole() {
+        match self.s.each_token(self.found_in(source, zone)).sole() {
             Some(slot) if zone == Zone::Exile => self.s.exiled_together(slot),
             found => found.map_or(Bitboard::EMPTY, Bitboard::single),
         }
@@ -113,9 +114,13 @@ impl<L: Layout> Scene<'_, L> {
                 .map(vellum_kernel::last_known::LastKnown::object);
         }
         if objects == Objects::Those {
-            return (self.objects(objects).sorted(|card| card).first())
-                .filter(|&&card| self.s.object(card).zone() == Zone::Exile)
-                .map(|&card| self.s.object_ref(card));
+            return (self
+                .objects(objects)
+                .one_per_stack()
+                .sorted(|card| card)
+                .first())
+            .filter(|&&card| self.s.object(card).zone() == Zone::Exile)
+            .map(|&card| self.s.object_ref(card));
         }
         self.departed(objects).or_else(|| {
             self.triggered_on().filter(|spell| {

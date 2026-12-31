@@ -63,9 +63,11 @@ impl<L: Layout> Scene<'_, L> {
             filter: Filter::Whose(&Players::You),
         };
         let cast = self.s.colors_cast(self.you());
-        let colors = (self.objects(YOURS)).fold(cast, |colors, slot| {
-            colors.union(self.s.colors(self.t, slot))
-        });
+        let colors = (self.objects(YOURS))
+            .one_per_stack()
+            .fold(cast, |colors, slot| {
+                colors.union(self.s.colors(self.t, slot))
+            });
         super::color_count(colors)
     }
 
@@ -79,6 +81,7 @@ impl<L: Layout> Scene<'_, L> {
             .map(|player| {
                 self.s
                     .commanders_of(player)
+                    .one_per_stack()
                     .fold(0u64, |best, slot| best.max(self.s.mana_value(self.t, slot)))
             })
             .max()
@@ -200,9 +203,12 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn abilities_among(&self, listed: Keywords, objects: Objects) -> i64 {
-        let mut had = self.objects(objects).fold(Keywords::NONE, |had, slot| {
-            had.union(self.s.keywords(self.t, slot))
-        });
+        let mut had = self
+            .objects(objects)
+            .one_per_stack()
+            .fold(Keywords::NONE, |had, slot| {
+                had.union(self.s.keywords(self.t, slot))
+            });
         if had.hexproof_from_quality() {
             had = had.union(Keywords::HEXPROOF);
         }
@@ -263,6 +269,7 @@ impl<L: Layout> Scene<'_, L> {
                         !object.is_token()
                             || (quality == Quality::CardType && object.on_battlefield())
                     })
+                    .one_per_stack()
                     .fold(Types::NONE, |types, slot| {
                         types.union(self.s.types(self.t, slot))
                     });
@@ -278,17 +285,20 @@ impl<L: Layout> Scene<'_, L> {
             //
             // [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
             Quality::BasicLandType => {
-                let types = slots.fold(BasicLandTypes::NONE, |types, slot| {
-                    (BasicLandTypes::SUBTYPES.into_iter())
-                        .filter(|&(_, subtype)| self.s.has_subtype(self.t, slot, subtype))
-                        .fold(types, |types, (basic, _)| types.union(basic))
-                });
+                let types = slots
+                    .one_per_stack()
+                    .fold(BasicLandTypes::NONE, |types, slot| {
+                        (BasicLandTypes::SUBTYPES.into_iter())
+                            .filter(|&(_, subtype)| self.s.has_subtype(self.t, slot, subtype))
+                            .fold(types, |types, (basic, _)| types.union(basic))
+                    });
                 types.0.count_ones().into()
             }
             // See CR 205.3m. A changeling has every creature type, those the game's cards never
             // name included.
             Quality::CreatureType => {
                 let types: Vec<_> = slots
+                    .one_per_stack()
                     .sorted(|slot| slot)
                     .into_iter()
                     .map(|slot| vellum_kernel::filter::creature_types(self.s, self.t, slot))
@@ -309,7 +319,7 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 205.3j. A changeling has creature types alone, so it adds none. Only the
             // types that the game's cards name can be on a permanent.
             Quality::PlaneswalkerType => {
-                let slots = slots.sorted(|slot| slot);
+                let slots = slots.one_per_stack().sorted(|slot| slot);
                 let had = (self.t.subtypes().planeswalker_types()).filter(|&(_, subtype)| {
                     (slots.iter()).any(|&slot| self.s.has_subtype(self.t, slot, subtype))
                 });
@@ -317,7 +327,7 @@ impl<L: Layout> Scene<'_, L> {
             }
             // See CR 105.1: the five colors; colorless is none.
             Quality::Color => {
-                let colors = slots.fold(Colors::NONE, |colors, slot| {
+                let colors = slots.one_per_stack().fold(Colors::NONE, |colors, slot| {
                     colors.union(self.s.colors(self.t, slot))
                 });
                 colors.0.count_ones().into()
@@ -328,7 +338,7 @@ impl<L: Layout> Scene<'_, L> {
             // [CR 105.5]: https://yawgatog.com/resources/magic-rules/#R1055
             Quality::ColorPair => {
                 // One bit for each value the five colors of an object can have together.
-                let pairs = slots.fold(0u32, |pairs, slot| {
+                let pairs = slots.one_per_stack().fold(0u32, |pairs, slot| {
                     let colors = self.s.colors(self.t, slot).0;
                     if colors.count_ones() == 2 {
                         pairs | 1 << colors
@@ -380,7 +390,7 @@ impl<L: Layout> Scene<'_, L> {
             // 709.5) and one with both locked none. A name an effect sets is the only one the
             // object has (see CR 612.8). A face-down permanent has no name (see CR 708.2a).
             Quality::Name => {
-                let slots = slots.sorted(|slot| slot).into_iter();
+                let slots = slots.one_per_stack().sorted(|slot| slot).into_iter();
                 let names = slots.map(|slot| self.s.names_of(self.t, slot));
                 i64::try_from(vellum_kernel::filter::different_names(names)).unwrap_or(i64::MAX)
             }

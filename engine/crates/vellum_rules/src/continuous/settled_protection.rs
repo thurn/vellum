@@ -190,9 +190,12 @@ impl<L: Layout> crate::interpret::Scene<'_, L> {
 
     /// The colors that one of `objects` has, or had as it was moved.
     pub(crate) fn colors_of(&self, objects: vellum_card::Objects) -> Colors {
-        let here = self.objects(objects).fold(Colors::NONE, |colors, slot| {
-            colors.union(self.s.colors(self.t, slot))
-        });
+        let here = self
+            .objects(objects)
+            .one_per_stack()
+            .fold(Colors::NONE, |colors, slot| {
+                colors.union(self.s.colors(self.t, slot))
+            });
         self.moved(objects)
             .fold(here, |colors, known| colors.union(known.colors))
     }

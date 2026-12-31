@@ -187,7 +187,8 @@ pub(crate) fn match_exiled_from_library<L: Layout>(
                 if theirs.is_empty() {
                     continue;
                 }
-                let count = L::Count::try_from_u64(theirs.count().into()).ok_or_else(Full::here)?;
+                let count = L::Count::try_from_u64(s.unstacked(theirs).count().into())
+                    .ok_or_else(Full::here)?;
                 let info = TriggerInfo::new(None, player, count);
                 let info = s.carry_arriving(info, theirs)?;
                 super::zone_batch::queue_batched_zone_trigger(

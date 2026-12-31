@@ -109,14 +109,14 @@ fn balance_hands<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop
     };
     let min_hand = players
         .iter()
-        .map(|&player| hand_of(run, player).count())
+        .map(|&player| run.state().unstacked(hand_of(run, player)).count())
         .min()
         .unwrap_or(0);
     let you = run.you();
     let mut to_discard = Bitboard::EMPTY;
     for player in players {
         let hand = hand_of(run, player);
-        let count = hand.count();
+        let count = run.state().unstacked(hand).count();
         if count <= min_hand {
             continue;
         }

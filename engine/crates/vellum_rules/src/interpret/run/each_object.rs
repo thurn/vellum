@@ -215,7 +215,7 @@ impl<L: Layout> Run<'_, '_, L> {
         };
         let orders = one_by_one(effect)
             || matches!(effect, Effect::Sequence(steps) if steps.iter().any(one_by_one));
-        if orders && objects.several() {
+        if orders && objects.one_per_stack().several() {
             self.in_game_order(objects).map(Some)
         } else {
             Ok(None)
@@ -363,9 +363,11 @@ impl<L: Layout> Run<'_, '_, L> {
     ) -> Flow {
         let outer = self.registers.each;
         let mut creators = Vec::new();
-        for object in objects.sorted(|slot| slot) {
+        // Each token of a stack is one of the objects, so its player creates once for each.
+        let each = (self.state().each_token(objects)).sorted(|slot, tokens| (slot, tokens));
+        for (object, tokens) in each {
             self.registers.each = Some(object);
-            creators.push(self.scene().players(player));
+            creators.push((self.scene().players(player), tokens));
         }
         self.registers.each = outer;
         self.registers.outcome = tokens::create_by_each(self, &creators, token, count)?;
@@ -398,7 +400,7 @@ impl<L: Layout> Run<'_, '_, L> {
     #[inline(never)]
     fn next_of_yours(&mut self, left: Bitboard<L::Slot>) -> Result<L::Slot, Stop> {
         let first = left.min(|slot| slot).expect("an object left");
-        if left.count() == 1 {
+        if !left.one_per_stack().several() {
             return Ok(first);
         }
         let you = self.you();
@@ -424,7 +426,7 @@ impl<L: Layout> Run<'_, '_, L> {
             .find(|(_, theirs)| !theirs.is_empty());
         let first = left.min(|slot| slot).expect("an object left");
         match found {
-            Some((player, theirs)) if theirs.count() > 1 => {
+            Some((player, theirs)) if theirs.one_per_stack().several() => {
                 let (game, resolution) = self.resolving();
                 let prompt = Prompt::new(Purpose::Choose);
                 choices::pick(game, resolution, orders.unwrap_or(player), theirs, prompt)

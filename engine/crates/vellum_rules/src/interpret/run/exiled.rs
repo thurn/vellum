@@ -21,7 +21,7 @@ impl<L: Layout> Run<'_, '_, L> {
         if !self.game.table.can(Capability::ReadsKeptObjects) {
             return;
         }
-        for slot in exiled.sorted(|slot| slot) {
+        for slot in exiled.one_per_stack().sorted(|slot| slot) {
             self.registers.exiled.push(s.object_ref(slot));
         }
         if self.game.table.can(Capability::ReadsMovedForPlayer) {
@@ -37,7 +37,7 @@ impl<L: Layout> Run<'_, '_, L> {
     fn keep_moved_for(&mut self, exiled: Bitboard<L::Slot>) {
         let taker = self.taker();
         let s = &*self.game.state;
-        for slot in exiled.sorted(|slot| slot) {
+        for slot in exiled.one_per_stack().sorted(|slot| slot) {
             let player = self.registers.that_player.unwrap_or_else(|| {
                 (s.players().in_seat_order())
                     .find(|player| self.registers.controlled[player.index()].contains(slot))
@@ -131,6 +131,7 @@ impl<L: Layout> Run<'_, '_, L> {
         }
         for slot in moved
             .filter(|slot| s.object(slot).zone() == Zone::Graveyard)
+            .one_per_stack()
             .sorted(|slot| slot)
         {
             self.registers.put_into_graveyard.push(s.object_ref(slot));
@@ -156,6 +157,7 @@ impl<L: Layout> Run<'_, '_, L> {
         let s = &*self.game.state;
         self.registers.revealed.extend(
             cards
+                .one_per_stack()
                 .sorted(|slot| slot)
                 .into_iter()
                 .map(|slot| (player, s.object_ref(slot))),

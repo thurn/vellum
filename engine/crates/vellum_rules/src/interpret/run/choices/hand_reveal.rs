@@ -37,7 +37,7 @@ pub(super) fn may_reveal_from_hand<L: Layout>(
     let mut revealed = Bitboard::EMPTY;
     let mut left = matching;
     while !left.is_empty() {
-        let most = u16::try_from(left.count()).unwrap_or(u16::MAX);
+        let most = u16::try_from(run.state().unstacked(left).count()).unwrap_or(u16::MAX);
         let prompt = Prompt::new(Purpose::RevealAsEnters).most(most);
         let (game, resolution) = run.resolving();
         let picked = resolution.described_by(filter, |resolution| {
@@ -52,7 +52,7 @@ pub(super) fn may_reveal_from_hand<L: Layout>(
     if revealed.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    for slot in revealed.sorted(|slot| slot) {
+    for slot in run.state().unstacked(revealed).sorted(|slot| slot) {
         // Hold the chosen cards up together for the revealing player too (see CR 701.20a).
         let game = run.game();
         game.state.reveal_from_look(game.sink, you, slot);
@@ -85,7 +85,7 @@ pub(super) fn hand_and_top_choose_bottom<L: Layout>(
     if pool.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    for slot in pool.sorted(|slot| slot) {
+    for slot in run.state().unstacked(pool).sorted(|slot| slot) {
         reveal(run.game(), target, slot);
     }
     let you = run.you();

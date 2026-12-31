@@ -58,7 +58,9 @@ impl<L: Layout> Scene<'_, L> {
         if objects == Objects::TriggeredOn {
             return (self.subject.info.object).map_or(0, |object| casts(object.slot));
         }
-        self.objects(objects).fold(0, |sum, slot| sum + casts(slot))
+        self.objects(objects)
+            .one_per_stack()
+            .fold(0, |sum, slot| sum + casts(slot))
     }
 
     /// The number of colors in the color identity of the commanders of each player `players`

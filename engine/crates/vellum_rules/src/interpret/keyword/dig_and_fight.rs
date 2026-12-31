@@ -63,7 +63,7 @@ fn dig_one<L: Layout>(
     } else {
         let prompt = Prompt::new(Purpose::Choose)
             .part(Part::First)
-            .count(u16::try_from(shown.count()).unwrap_or(u16::MAX));
+            .count(u16::try_from(run.state().unstacked(shown).count()).unwrap_or(u16::MAX));
         let (game, resolution) = run.resolving();
         choices::may_pick(game, resolution, player, eligible, prompt)?
     };

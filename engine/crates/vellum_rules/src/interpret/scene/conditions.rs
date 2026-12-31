@@ -581,7 +581,7 @@ impl<L: Layout> Scene<'_, L> {
             // See CR 302.6: the mark is on each permanent, creature or not, from when it enters or
             // changes controller until its controller's next turn begins.
             Condition::ControlledSinceYourTurnBegan => {
-                self.objects(Objects::This).sole().is_some_and(|slot| {
+                self.sole(Objects::This).is_some_and(|slot| {
                     let object = self.s.object(slot);
                     object.on_battlefield() && !object.is_summoning_sick()
                 })

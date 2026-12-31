@@ -38,7 +38,8 @@ pub(super) fn instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     let what = tokens::predefined(game.table, token);
     let created = tokens::create_on_each(game, by, what, &hosts)?;
-    if created.count() > 1 {
+    // Roles are Auras, which never share a slot.
+    if game.state.unstacked(created).several() {
         // An effect may have had another player create them.
         for player in (game.state).players_in_turn_order(game.state.players()) {
             for &host in &hosts {
@@ -49,7 +50,7 @@ pub(super) fn instruction<L: Layout>(
                     let on_host = state.object(slot).attached_to() == Some(host);
                     on_host && state.controller(slot) == player
                 });
-                if made.count() < 2 {
+                if !state.unstacked(made).several() {
                     continue;
                 }
                 let prompt = Prompt::new(Purpose::Choose).most(1);

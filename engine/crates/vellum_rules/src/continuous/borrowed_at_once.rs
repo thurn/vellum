@@ -61,7 +61,7 @@ fn find_each<L: Layout>(run: &mut Run<'_, '_, L>, modifications: &[Modification]
             let lenders = lenders(run, from);
             let game = run.game();
             let (s, t) = (&*game.state, game.table);
-            let had = lenders.fold(Keywords::NONE, |had, slot| {
+            let had = lenders.one_per_stack().fold(Keywords::NONE, |had, slot| {
                 had.union(layers::asked_of(keywords, s.keywords(t, slot)))
             });
             if !had.is_empty() {
@@ -106,7 +106,7 @@ fn landwalks<L: Layout>(
     if of_kind.is_empty() {
         return;
     }
-    for lender in lenders.sorted(|slot| slot) {
+    for lender in lenders.one_per_stack().sorted(|slot| slot) {
         any_rule_in_force(s, t, lender, of_kind, &mut |id, _, _| {
             let rule = t.rule(id);
             if let Some(land) = landwalk(rule)

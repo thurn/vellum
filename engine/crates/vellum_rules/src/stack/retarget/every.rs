@@ -99,7 +99,7 @@ pub(super) fn completing<L: Layout>(
     let mut able = empty();
     let spec = s.stack()[place].targets.as_slice()[index].spec();
     let players = s.players_in_turn_order(candidates.players);
-    for slot in candidates.objects.sorted(|slot| slot) {
+    for slot in candidates.objects.one_per_stack().sorted(|slot| slot) {
         let new = Target::object(spec, s.object_ref(slot));
         if leaves_a_change(s, t, place, index, new, changes)? {
             able.objects.insert(slot);
@@ -199,7 +199,7 @@ fn can_change_from<L: Layout>(
         return Ok(true);
     }
     let spec = s.stack()[place].targets.as_slice()[index].spec();
-    for slot in candidates.objects.sorted(|slot| slot) {
+    for slot in candidates.objects.one_per_stack().sorted(|slot| slot) {
         let new = Target::object(spec, s.object_ref(slot));
         if leaves_a_change(s, t, place, index, new, changes)? {
             return Ok(true);

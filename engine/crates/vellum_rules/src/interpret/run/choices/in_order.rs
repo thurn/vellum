@@ -26,12 +26,12 @@ pub(super) fn instruction<L: Layout>(
     };
     let mut order = Vec::new();
     while let Some(first) = left.min(|slot| slot) {
-        let picked = if left.count() == 1 {
-            first
-        } else {
+        let picked = if left.one_per_stack().several() {
             let (game, resolution) = run.resolving();
             let prompt = Prompt::new(Purpose::Choose);
             choices::pick(game, resolution, chooser, left, prompt)?
+        } else {
+            first
         };
         let one = crate::zones::tokens::stack::split_one(run.game.state, run.game.sink, picked)?;
         // The rest of a stack of tokens is still to be chosen.

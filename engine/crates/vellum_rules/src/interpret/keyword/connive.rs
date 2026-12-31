@@ -97,7 +97,7 @@ pub(super) fn instruction<L: Layout>(
         loop {
             let (game, resolution) = run.resolving();
             theirs &= game.state.in_zone(Zone::Battlefield);
-            let slot = match theirs.sole() {
+            let slot = match theirs.one_per_stack().sole() {
                 Some(slot) => stack::split_one(game.state, game.sink, slot)?,
                 None if theirs.is_empty() => break,
                 None => {
@@ -130,15 +130,14 @@ fn connive<L: Layout>(
     drawing::draw(game, player, n)?;
     let discarded = discard::discard_cards(game, resolution, player, n.to_u32_saturating())?;
     // A card in a graveyard has its front face's characteristics (see CR 712.6a).
-    let nonland = discarded
-        .filter(|slot| {
-            !game
-                .state
-                .copiable(slot)
-                .types(game.table)
-                .contains(Types::LAND)
-        })
-        .count();
+    let nonland = discarded.filter(|slot| {
+        !game
+            .state
+            .copiable(slot)
+            .types(game.table)
+            .contains(Types::LAND)
+    });
+    let nonland = game.state().unstacked(nonland).count();
     if nonland != 0
         && let Some(permanent) = game.state().permanent(conniver)
     {

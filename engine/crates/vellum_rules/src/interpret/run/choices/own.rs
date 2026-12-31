@@ -66,7 +66,7 @@ pub(super) fn return_one<L: Layout>(
         .filter(|slot| run.state().object(slot).owner() == Some(player));
     let mut able = Bitboard::EMPTY;
     let game = run.game();
-    for slot in owned.sorted(|slot| slot) {
+    for slot in owned.one_per_stack().sorted(|slot| slot) {
         let types = game.state.copiable(slot).types(game.table);
         // It enters under its owner's control, which is what an Aura's enchant ability asks of.
         let entry = Entry::default();

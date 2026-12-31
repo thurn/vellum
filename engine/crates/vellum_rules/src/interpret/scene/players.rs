@@ -109,10 +109,13 @@ impl<L: Layout> Scene<'_, L> {
     /// instruction.
     fn owners(&self, objects: Objects) -> PlayerSet {
         let owner = |s| self.s.object(s).owner().unwrap_or_else(|| self.taker());
-        let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
-            who.insert(owner(s));
-            who
-        });
+        let mut who =
+            self.objects(objects)
+                .one_per_stack()
+                .fold(PlayerSet::NOBODY, |mut who, s| {
+                    who.insert(owner(s));
+                    who
+                });
         if let Objects::Target(spec) = objects {
             for (place, target) in self.targets(spec) {
                 let Some(object) = target.as_object() else {
@@ -255,14 +258,17 @@ impl<L: Layout> Scene<'_, L> {
             return PlayerSet::only(host.derived.controller);
         }
         let moved = objects == Objects::Those;
-        let mut who = self.objects(objects).fold(PlayerSet::NOBODY, |mut who, s| {
-            who.insert(if objects == Objects::Each {
-                self.last_controller(s)
-            } else {
-                self.controller(s, moved)
-            });
-            who
-        });
+        let mut who =
+            self.objects(objects)
+                .one_per_stack()
+                .fold(PlayerSet::NOBODY, |mut who, s| {
+                    who.insert(if objects == Objects::Each {
+                        self.last_controller(s)
+                    } else {
+                        self.controller(s, moved)
+                    });
+                    who
+                });
         // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
         // object’s last known information." A permanent the ability triggered on
         // that has left the battlefield is read from the row kept as it left

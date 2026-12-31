@@ -100,14 +100,16 @@ fn count<L: Layout>(
     you: Seat,
     attackers: Bitboard<L::Slot>,
 ) -> Result<L::Count, Full> {
-    let attacked = attackers.fold(PlayerSet::NOBODY, |mut set, slot| {
-        if let Some(AttackTarget::Player(target)) = s.object(slot).attack_target()
-            && s.are_opponents(target, you)
-        {
-            set.insert(target);
-        }
-        set
-    });
+    let attacked = attackers
+        .one_per_stack()
+        .fold(PlayerSet::NOBODY, |mut set, slot| {
+            if let Some(AttackTarget::Player(target)) = s.object(slot).attack_target()
+                && s.are_opponents(target, you)
+            {
+                set.insert(target);
+            }
+            set
+        });
     i64::try_from(attacked.in_seat_order().count())
         .ok()
         .and_then(L::Count::try_from_i64)

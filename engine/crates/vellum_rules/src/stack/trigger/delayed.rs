@@ -716,7 +716,7 @@ fn tokens_in_event<L: Layout>(
             ..
         } => (object, multiplicity.get()),
         MatchedEvent::Attack { attackers, .. } if attack::each_attacker(trigger) => {
-            let Some(attacker) = attackers.sole() else {
+            let Some(attacker) = attackers.one_per_stack().sole() else {
                 return 1;
             };
             of(s.object_ref(attacker))

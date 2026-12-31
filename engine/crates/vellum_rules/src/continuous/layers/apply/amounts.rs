@@ -458,6 +458,7 @@ pub(super) fn defined<L: Layout>(
         Amount::GreatestCommanderManaValue(crate::card::Players::You) => {
             let greatest = s
                 .commanders_of(by.you)
+                .one_per_stack()
                 .fold(0u64, |best, slot| best.max(s.mana_value(t, slot)));
             usize::try_from(greatest).unwrap_or(usize::MAX)
         }

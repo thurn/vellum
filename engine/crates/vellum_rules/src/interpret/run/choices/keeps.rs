@@ -67,7 +67,7 @@ pub(super) fn phase_out_unchosen<L: Layout>(
         let theirs = (state.permanents().slots()).filter(|slot| state.controller(slot) == player);
         let (game, resolution) = run.resolving();
         let kept = sacrifice::keep_up_to(game, resolution, player, theirs, keep)?;
-        for slot in kept.sorted(|slot| slot) {
+        for slot in kept.one_per_stack().sorted(|slot| slot) {
             game.sink.note(Event::PermanentAffected {
                 object: game.state.object_ref(slot),
                 controller: player,
@@ -100,7 +100,7 @@ pub(super) fn hand<L: Layout>(
         for player in run.in_turn_order(players) {
             let state = run.state();
             let hand = state.only_cards(state.zone(ZoneKey::Of(player, Zone::Hand)));
-            if hand.count() <= count
+            if state.unstacked(hand).count() <= count
                 || rule_change::cant_cause_discard(run.state(), run.scene().t, player, you)
             {
                 continue;

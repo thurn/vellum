@@ -42,7 +42,7 @@ pub(super) fn deal<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let mut recipients = Bitboard::EMPTY;
-    for slot in among.sorted(|slot| slot) {
+    for slot in among.one_per_stack().sorted(|slot| slot) {
         loop {
             let game = run.game();
             let one = split_one(game.state, game.sink, slot)?;
@@ -55,10 +55,15 @@ pub(super) fn deal<L: Layout>(
     let mut shares = L::Queue::<_, 8>::default();
     let mut waiting = recipients;
     while left > 0 {
-        let Some(slot) = waiting.sorted(|slot| slot).into_iter().next() else {
+        let Some(slot) = waiting
+            .one_per_stack()
+            .sorted(|slot| slot)
+            .into_iter()
+            .next()
+        else {
             break;
         };
-        let count = u16::try_from(waiting.count()).unwrap_or(u16::MAX);
+        let count = u16::try_from(run.state().each_token(waiting).count()).unwrap_or(u16::MAX);
         let share = if count == 1 {
             left
         } else {

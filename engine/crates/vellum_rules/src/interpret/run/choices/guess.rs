@@ -25,7 +25,7 @@ pub(super) fn mana_value_above<L: Layout>(
     player: Players,
     over: Amount,
 ) -> Result<Outcome<L>, Stop> {
-    let Some(card) = run.scene().objects(Objects::Those).sole() else {
+    let Some(card) = run.scene().sole(Objects::Those) else {
         return Ok(Outcome::NOTHING);
     };
     let Some(guesser) = run.one(player) else {

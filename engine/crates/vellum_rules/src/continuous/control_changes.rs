@@ -52,7 +52,7 @@ pub(crate) fn note<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Ful
     }
     let changed: Bitboard<L::Slot> = s.control_changes().map(|(slot, _)| slot).collect();
     s.note_control_changes()?;
-    for slot in changed.sorted(|slot| slot) {
+    for slot in changed.one_per_stack().sorted(|slot| slot) {
         if echo && let Some(permanent) = s.permanent_at(slot) {
             crate::keywords::echo::came_under_control(s, t, permanent)?;
         }

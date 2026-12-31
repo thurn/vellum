@@ -49,7 +49,7 @@ pub(super) fn divide<L: Layout>(
         let left = piles::next_pile(run, player, player, among, Bitboard::EMPTY, labels)?;
         let right = piles::left(run, player, among, left);
         for (pile, side) in [(left, PileSide::Left), (right, PileSide::Right)] {
-            for slot in pile.sorted(|slot| slot) {
+            for slot in pile.one_per_stack().sorted(|slot| slot) {
                 run.game().state.put_in_pile(slot, division, side)?;
             }
         }

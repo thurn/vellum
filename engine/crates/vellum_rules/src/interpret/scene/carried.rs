@@ -111,6 +111,6 @@ impl<L: Layout> Scene<'_, L> {
             Some(left) => self.found_in(left, Zone::Exile),
             None => self.objects(objects) & self.s.in_zone(Zone::Exile),
         };
-        named.sole()
+        self.s.each_token(named).sole()
     }
 }

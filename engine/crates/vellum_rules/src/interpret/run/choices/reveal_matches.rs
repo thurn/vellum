@@ -89,8 +89,9 @@ pub(super) fn instruction<L: Layout>(
             let chosen = if matched.is_empty() {
                 Bitboard::EMPTY
             } else {
-                let total = u16::try_from(matched.count()).unwrap_or(u16::MAX);
-                let max = matched.count();
+                let total =
+                    u16::try_from(run.state().unstacked(matched).count()).unwrap_or(u16::MAX);
+                let max = run.state().unstacked(matched).count();
                 let prompt = Prompt::new(Purpose::Look)
                     .count(total)
                     .most(total)
@@ -107,7 +108,7 @@ pub(super) fn instruction<L: Layout>(
             // from later offers so a multicolor card is eligible for either color but never
             // chosen twice.
             let mut taken = Bitboard::EMPTY;
-            let total = u16::try_from(shown.count()).unwrap_or(u16::MAX);
+            let total = u16::try_from(run.state().unstacked(shown).count()).unwrap_or(u16::MAX);
             for color in Colors::EACH {
                 if !color_pool.intersects(color) {
                     continue;

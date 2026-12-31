@@ -38,7 +38,7 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let creatures = run.permanents(objects).slots();
     let outer = run.registers.each;
-    for creature in creatures.sorted(|slot| slot) {
+    for creature in creatures.one_per_stack().sorted(|slot| slot) {
         run.registers.each = Some(creature);
         run.registers.each_attacks = true;
         let done = super::instruction(run, Objects::Each, modifications, duration);

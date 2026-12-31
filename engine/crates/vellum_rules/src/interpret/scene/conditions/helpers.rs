@@ -28,7 +28,7 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn strictly_greatest_power(&self, names: Objects) -> bool {
-        let (slot, power) = if let Some(slot) = self.objects(names).sole() {
+        let (slot, power) = if let Some(slot) = self.objects(names).one_per_stack().sole() {
             (Some(slot), self.s.power(self.t, slot).to_i64())
         } else if names == Objects::TriggeredOn
             && let Some(row) = self.departed_triggered_on_row()
@@ -51,7 +51,11 @@ impl<L: Layout> Scene<'_, L> {
             zone: Zone::Battlefield,
             filter: Filter::Types(vellum_card::Types::CREATURE),
         });
-        creatures.all(|other| Some(other) == slot || self.s.power(self.t, other).to_i64() < power)
+        // The other tokens of the permanent's own stack are other creatures with its power.
+        creatures.all(|other| {
+            (Some(other) == slot && self.s.multiplicity(other) <= 1)
+                || self.s.power(self.t, other).to_i64() < power
+        })
     }
 
     /// Whether the object the cost took was what `filter` asks for as it last existed where the cost
@@ -405,7 +409,7 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn cards_above_in_graveyard(&self, objects: Objects, filter: Filter, n: u8) -> bool {
-        let Some(slot) = self.objects(objects).sole() else {
+        let Some(slot) = self.sole(objects) else {
             return false;
         };
         let object = self.s.object(slot);
@@ -419,7 +423,7 @@ impl<L: Layout> Scene<'_, L> {
             .take_while(|&other| other != slot)
             .filter(|&other| self.s.card_behind(other).is_some())
             .collect();
-        self.passing(above, filter).count() >= u32::from(n)
+        self.s.unstacked(self.passing(above, filter)).count() >= u32::from(n)
     }
 
     /// Whether the card lying on the first of `objects` in its owner's graveyard, the next one put
@@ -429,7 +433,7 @@ impl<L: Layout> Scene<'_, L> {
         objects: Objects,
         filter: Filter,
     ) -> bool {
-        let Some(slot) = self.objects(objects).sole() else {
+        let Some(slot) = self.sole(objects) else {
             return false;
         };
         let object = self.s.object(slot);

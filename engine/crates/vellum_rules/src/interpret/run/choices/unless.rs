@@ -72,7 +72,8 @@ pub(super) fn controllers_may_have_you_draw<L: Layout>(
     for player in run.state().players_in_turn_order_from(active, everyone) {
         let state = run.state();
         let theirs = asked.filter(|slot| state.controller(slot) == player);
-        for slot in theirs.sorted(|slot| slot) {
+        // Every card that asks this names targets, and a target is a token of its own.
+        for slot in state.unstacked(theirs).sorted(|slot| slot) {
             let you = run.you();
             let wanted = L::Count::try_from_i64(i64::from(draws) + 1).expect("few objects");
             let (game, resolution) = run.resolving();

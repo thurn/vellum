@@ -47,7 +47,7 @@ pub(super) fn name_and_guess<L: Layout>(
     if !choices::yes_no(game, resolution, you, prompt, hand)? {
         return Ok(Outcome::NOTHING);
     }
-    for slot in hand.sorted(|slot| slot) {
+    for slot in run.state().unstacked(hand).sorted(|slot| slot) {
         reveal(run.game(), you, slot);
     }
     if wrong {

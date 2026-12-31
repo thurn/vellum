@@ -269,6 +269,31 @@ impl<L: Layout> Scene<'_, L> {
         OneAtATime(moved)
     }
 
+    /// The one object that `objects` names, and nothing where it names none or several.
+    pub(crate) fn sole(&self, objects: Objects) -> Option<L::Slot> {
+        self.sole_of(objects, self.objects(objects))
+    }
+
+    /// [`Scene::sole`] among `named`, what is left of the objects that `objects` names. A name that
+    /// picks objects out by what they are, or that names those the instruction before acted on,
+    /// reaches every token of a stack. Any other name, such as a source (see CR 201.5), a target
+    /// (see CR 115.1) or "that creature" of a trigger, means one object even where its slot is a
+    /// stack of tokens.
+    pub(crate) fn sole_of(&self, objects: Objects, named: Bitboard<L::Slot>) -> Option<L::Slot> {
+        let mut selection = objects;
+        while let Objects::Matching(&inner, _) = selection {
+            selection = inner;
+        }
+        if matches!(
+            selection,
+            Objects::All { .. } | Objects::Other(_) | Objects::Those
+        ) {
+            self.s.each_token(named).sole()
+        } else {
+            named.one_per_stack().sole()
+        }
+    }
+
     /// The linked cards in exile that pass `filter`.
     pub(crate) fn linked_exiles(&self, filter: Filter) -> Bitboard<L::Slot> {
         let exiled = self.objects(Objects::ExiledWithThis);

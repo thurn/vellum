@@ -88,7 +88,7 @@ pub(super) fn keep_and_exile_rest<L: Layout>(
     for player in run.in_turn_order(players) {
         let graveyard = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
         let mut left = run.state().only_cards(graveyard);
-        if left.count() <= u32::from(keep) {
+        if run.state().unstacked(left).count() <= u32::from(keep) {
             continue;
         }
         for _ in 0..keep {

@@ -126,20 +126,22 @@ fn rules_of_makers<L: Layout>(
 ) -> PerPlayer<L, Rules> {
     let merges = t.can(Capability::Merges);
     // Player rules are joined by set union, so the order of the permanents is immaterial.
-    let mut rules = makers.fold(Table::filled(Rules::NONE), |mut rules, slot| {
-        let i = s
-            .battlefield_position(slot)
-            .expect("a battlefield rule maker");
-        let what = s.definition(slot);
-        let made = what.player_rules(t);
-        if !made.is_empty() {
-            player_rules_of(s, t, i, what, false, made, &mut rules);
-        }
-        if merges && s.has_text_beyond_face(slot) {
-            merged_player_rules(s, t, i, &mut rules);
-        }
-        rules
-    });
+    let mut rules = makers
+        .one_per_stack()
+        .fold(Table::filled(Rules::NONE), |mut rules, slot| {
+            let i = s
+                .battlefield_position(slot)
+                .expect("a battlefield rule maker");
+            let what = s.definition(slot);
+            let made = what.player_rules(t);
+            if !made.is_empty() {
+                player_rules_of(s, t, i, what, false, made, &mut rules);
+            }
+            if merges && s.has_text_beyond_face(slot) {
+                merged_player_rules(s, t, i, &mut rules);
+            }
+            rules
+        });
     if t.can(Capability::EmblemStatics) {
         super::emblems::player_rules(s, t, &mut rules);
     }

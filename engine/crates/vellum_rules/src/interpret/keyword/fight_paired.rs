@@ -31,7 +31,12 @@ pub(super) fn instruction<L: Layout>(
 
     // Expand stacked opponent tokens so each individual creature is paired with its own token.
     let mut foes: Vec<ObjectRef<L>> = Vec::new();
-    for slot in run.permanents(against).slots().sorted(|slot| slot) {
+    for slot in run
+        .permanents(against)
+        .slots()
+        .one_per_stack()
+        .sorted(|slot| slot)
+    {
         let mut remaining = {
             let state = run.state();
             if state.permanent_at(slot).is_none() {
@@ -79,7 +84,7 @@ pub(super) fn instruction<L: Layout>(
     // a replacement like Divine Visitation replaces the token kind).
     let mut fighters: Vec<ObjectRef<L>> = Vec::with_capacity(foes.len());
     let mut all_created = created;
-    let sorted_created = created.sorted(|slot| slot);
+    let sorted_created = created.one_per_stack().sorted(|slot| slot);
     for pass_match in [true, false] {
         for &slot in &sorted_created {
             if fighters.len() >= foes.len() {

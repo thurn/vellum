@@ -40,7 +40,7 @@ pub(super) fn instruction<L: Layout>(
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let candidates = creature_tokens(game, player);
-        let slot = match candidates.sole() {
+        let slot = match candidates.one_per_stack().sole() {
             Some(slot) => slot,
             None if candidates.is_empty() => continue,
             None => {

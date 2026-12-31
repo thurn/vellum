@@ -14,6 +14,7 @@ use super::{
     attack, begins, blocked, cast_number, damage, doors, graveyard, permanents, player_targeted,
     step, tapping,
 };
+use crate::bitboard::Bitboard;
 use crate::card::{Trigger, Words};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -478,7 +479,7 @@ pub(super) fn fires<L: Layout>(
                     .and_then(L::Count::try_from_i64)
                     .ok_or(Full::here())?;
                 let token = (trigger.event == vellum_card::TriggerEvent::CreatesTokenEach)
-                    .then(|| tokens.sole().map(|slot| s.object_ref(slot)))
+                    .then(|| tokens.one_per_stack().sole().map(|slot| s.object_ref(slot)))
                     .flatten();
                 Some(info(token, controller, count))
             } else {
@@ -572,7 +573,7 @@ pub(super) fn fires<L: Layout>(
             if discarded.is_empty() {
                 None
             } else {
-                let count = L::Count::try_from_i64(discarded.count().into()).ok_or(Full::here())?;
+                let count = counted(s, discarded)?;
                 Some(info(None, player, count))
             }
         }
@@ -755,4 +756,12 @@ pub(super) fn fires<L: Layout>(
             );
         }
     })
+}
+
+/// How many objects `objects` are, as the number a trigger's ability reads.
+pub(super) fn counted<L: Layout>(
+    s: &State<L>,
+    objects: Bitboard<L::Slot>,
+) -> Result<L::Count, Full> {
+    L::Count::try_from_u64(s.each_token(objects).count()).ok_or_else(Full::here)
 }

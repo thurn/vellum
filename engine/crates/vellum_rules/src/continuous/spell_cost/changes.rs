@@ -436,7 +436,7 @@ pub(super) fn same_named_in_graveyards<L: Layout>(
     let shares = |card: L::Slot| {
         (s.names_of(t, card).own()).any(|name| s.has_name_as_spell(t, spell, face, name))
     };
-    cards.filter(shares).count()
+    s.unstacked(cards.filter(shares)).count()
 }
 
 /// Distinct targets in `targets`, restricted to creature permanents when `creatures_in` is `Some`.

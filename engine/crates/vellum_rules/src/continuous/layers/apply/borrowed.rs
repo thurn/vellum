@@ -247,7 +247,7 @@ pub(super) fn protect<L: Layout>(
     let lenders = lenders(s, t, *from, by);
     for_each_member(s, members, |s, i| {
         let to = s.battlefield()[i];
-        for lender in lenders.sorted(|slot| slot) {
+        for lender in lenders.one_per_stack().sorted(|slot| slot) {
             let (card, _) = s.definition(lender).record(t);
             let bits = protection::borrowed(t, card, to, &mut |row| {
                 let k = s.add_grant(row)?;

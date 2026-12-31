@@ -122,7 +122,7 @@ fn exchange_with_library_top<L: Layout>(
     let (s, you) = (run.state(), run.you());
     let anted = (run.scene().objects(card) & s.ante_zone())
         .filter(|slot| s.object(slot).owner() == Some(you));
-    let (Some(anted), Some(&top)) = (anted.sole(), s.library(you).last()) else {
+    let (Some(anted), Some(&top)) = (s.unstacked(anted).sole(), s.library(you).last()) else {
         return Ok(Outcome::NOTHING);
     };
     let (anted, top) = (Bitboard::single(anted), Bitboard::single(top));
@@ -147,9 +147,10 @@ fn exchange_ownership<L: Layout>(
     with: Objects,
     to: Zone,
 ) -> Result<Outcome<L>, Full> {
-    let (with, this) = (run.scene().objects(with).sole(), this_card(run));
+    let (with, this) = (run.scene().sole(with), this_card(run));
     let s = run.state();
-    let ours = (this.sorted(|slot| slot).first()).and_then(|&slot| s.object(slot).owner());
+    let ours =
+        (this.one_per_stack().sorted(|slot| slot).first()).and_then(|&slot| s.object(slot).owner());
     let (Some(with), Some(ours)) = (with, ours) else {
         return Ok(Outcome::NOTHING);
     };

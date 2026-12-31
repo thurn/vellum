@@ -166,7 +166,7 @@ impl<L: Layout> Run<'_, '_, L> {
             return;
         }
         let s = &*self.game.state;
-        for slot in created.sorted(|slot| slot) {
+        for slot in created.one_per_stack().sorted(|slot| slot) {
             self.registers.created.push(s.object_ref(slot));
         }
     }
@@ -175,7 +175,7 @@ impl<L: Layout> Run<'_, '_, L> {
     /// ([`vellum_card::Objects::Milled`]).
     pub(crate) fn keep_milled(&mut self, milled: Bitboard<L::Slot>) {
         let s = &*self.game.state;
-        self.registers.milled = milled.fold(Vec::new(), |mut kept, slot| {
+        self.registers.milled = milled.one_per_stack().fold(Vec::new(), |mut kept, slot| {
             kept.push(s.object_ref(slot));
             kept
         });

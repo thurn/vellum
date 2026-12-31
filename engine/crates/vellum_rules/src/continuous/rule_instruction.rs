@@ -355,7 +355,7 @@ fn about_top_card<L: Layout>(
     rule: &'static RuleChange,
 ) -> Result<Outcome<L>, Full> {
     let before = run.outcome();
-    let revealed = (run.scene()).objects(Objects::Those).sole();
+    let revealed = run.scene().sole(Objects::Those);
     let Some(card) = revealed.map(|slot| run.state().object_ref(slot)) else {
         return Ok(before);
     };

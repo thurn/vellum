@@ -24,12 +24,13 @@ impl<L: Layout> Scene<'_, L> {
     /// Whether there is a card type that every object `names` names has. It is
     /// true of no objects, since none of them lacks it.
     pub(super) fn all_share_card_type(&self, names: Objects) -> bool {
-        let shared = self
-            .objects(names)
-            .fold(None, |shared: Option<Types>, slot| {
-                let types = self.s.types(self.t, slot);
-                Some(shared.map_or(types, |shared| shared.intersection(types)))
-            });
+        let shared =
+            self.objects(names)
+                .one_per_stack()
+                .fold(None, |shared: Option<Types>, slot| {
+                    let types = self.s.types(self.t, slot);
+                    Some(shared.map_or(types, |shared| shared.intersection(types)))
+                });
         shared.is_none_or(|types| !types.is_empty())
     }
 

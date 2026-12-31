@@ -32,7 +32,7 @@ pub(super) fn instruction<L: Layout>(
     }
     let mut picked = Bitboard::EMPTY;
     while !left.is_empty() {
-        let card = if let Some(last) = left.sole() {
+        let card = if let Some(last) = run.state().unstacked(left).sole() {
             last
         } else {
             let (game, resolution) = run.resolving();

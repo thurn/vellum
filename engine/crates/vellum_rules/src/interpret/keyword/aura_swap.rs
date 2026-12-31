@@ -85,7 +85,7 @@ fn able_to_take_its_place<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Full> {
     let (s, t, sink) = (&*game.state, game.table, &*game.sink);
     let mut able = Bitboard::EMPTY;
-    for slot in auras.sorted(|slot| slot) {
+    for slot in auras.one_per_stack().sorted(|slot| slot) {
         let allowed = match entry.attach {
             Some(Attachment::Object(_) | Attachment::Player(_)) => {
                 may_enter_attached_to(s, t, sink, slot, entry, entry.attach)?

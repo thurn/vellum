@@ -41,7 +41,7 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn would_destroy(&self, spell: Objects, objects: Objects) -> Result<bool, Full> {
-        for slot in self.objects(spell).sorted(|slot| slot) {
+        for slot in self.objects(spell).one_per_stack().sorted(|slot| slot) {
             if let Some(place) = self.s.spell_stack_position(slot)
                 // What the walk carries out never resolved, so no test counts it as covered.
                 && crate::coverage::without_recording(|| self.entry_would_destroy(place, objects))?
@@ -263,7 +263,7 @@ impl<L: Layout> Walk<'_, L> {
         refresh(run)?;
         let named = run.permanents(named).slots();
         let theirs = self.asked_about(run);
-        for slot in (named & theirs).sorted(|slot| slot) {
+        for slot in (named & theirs).one_per_stack().sorted(|slot| slot) {
             if !self.is_saved(run, slot, regeneration)? {
                 self.destroys = true;
                 return Err(Stop::Pause);
@@ -442,7 +442,11 @@ impl<L: Layout> Walk<'_, L> {
         body: &'static Effect,
     ) -> Flow {
         refresh(run)?;
-        let turns: Vec<_> = run.scene().objects(objects).sorted(|slot| slot);
+        let turns: Vec<_> = run
+            .scene()
+            .objects(objects)
+            .one_per_stack()
+            .sorted(|slot| slot);
         let outer = run.registers.each;
         self.turns(run, turns, body, |run, slot| {
             run.registers.each = Some(slot);

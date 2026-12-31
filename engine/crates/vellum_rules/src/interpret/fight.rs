@@ -89,9 +89,13 @@ fn pair<L: Layout>(
 ) -> Option<(L::Slot, L::Slot)> {
     if first == second && (first == Objects::Those || run.names_several_targets(first)) {
         let mut both = run.permanents(first).slots();
+        if run.state().each_token(both).count() != 2 {
+            return None;
+        }
         let a = both.min(|slot| slot)?;
         both.remove(a);
-        let b = both.sole()?;
+        // Two tokens of one stack fight each other: each is split off in turn.
+        let b = both.min(|slot| slot).unwrap_or(a);
         let creature = |slot| run.state().derived(slot).types.contains(Types::CREATURE);
         return (creature(a) && creature(b)).then_some((a, b));
     }
@@ -374,7 +378,7 @@ impl<L: Layout> Run<'_, '_, L> {
 
 /// The one creature on the battlefield that `objects` names, if it names exactly one.
 fn fighter<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) -> Option<L::Slot> {
-    let slot = run.permanents(objects).slots().sole()?;
+    let slot = run.sole_permanent(objects)?;
     run.state()
         .derived(slot)
         .types

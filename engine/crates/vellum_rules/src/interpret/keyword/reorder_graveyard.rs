@@ -22,7 +22,7 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     for player in run.in_turn_order(players) {
         let mut left = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
-        while left.count() > 1 {
+        while run.state().each_token(left).several() {
             let (game, resolution) = run.resolving();
             let prompt = Prompt::new(Purpose::PileOrder).most(1);
             let Some(card) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
@@ -49,7 +49,7 @@ pub(super) fn at_random<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     for player in run.in_turn_order(players) {
         let mut left = run.state().zone(ZoneKey::Of(player, Zone::Graveyard));
-        while left.count() > 1 {
+        while run.state().each_token(left).several() {
             let game = run.game();
             let card = crate::chance::draw_in_game_order(game.state, game.table, left)?;
             let lowest = game.state.arrange_lowest(card, left, player)?;

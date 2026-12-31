@@ -117,7 +117,7 @@ impl<L: Layout> Scene<'_, L> {
             let revealed = (self.registers.revealed_discards.iter())
                 .filter(|&&(by, card)| by == player && self.revealed_passes(by, card, filter))
                 .count();
-            let found = usize::try_from(self.passing(theirs, filter).count())
+            let found = usize::try_from(self.s.unstacked(self.passing(theirs, filter)).count())
                 .unwrap_or(usize::MAX)
                 .saturating_add(revealed);
             if found >= usize::from(least) {

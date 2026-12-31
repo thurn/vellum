@@ -140,20 +140,22 @@ pub(super) fn keep_sharing_with_chosen<L: Layout>(
         .permanents()
         .slots()
         .filter(|slot| state.derived(slot).types.contains(Types::CREATURE));
-    let to_sacrifice = chosen.fold(Bitboard::EMPTY, |mut acc, anchor| {
-        let controller = state.controller(anchor);
-        let anchor_types = creature_types(state, table, anchor);
-        acc |= creatures.filter(|other| {
-            other != anchor
-                && state.controller(other) == controller
-                && !subtypes_share_creature_type(
-                    table,
-                    anchor_types,
-                    creature_types(state, table, other),
-                )
+    let to_sacrifice = chosen
+        .one_per_stack()
+        .fold(Bitboard::EMPTY, |mut acc, anchor| {
+            let controller = state.controller(anchor);
+            let anchor_types = creature_types(state, table, anchor);
+            acc |= creatures.filter(|other| {
+                other != anchor
+                    && state.controller(other) == controller
+                    && !subtypes_share_creature_type(
+                        table,
+                        anchor_types,
+                        creature_types(state, table, other),
+                    )
+            });
+            acc
         });
-        acc
-    });
     if to_sacrifice.is_empty() {
         return Ok(Outcome::NOTHING);
     }

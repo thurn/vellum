@@ -93,13 +93,13 @@ pub(super) fn fire_granted<L: Layout>(
 ) -> Result<(), Full> {
     if let &MatchedEvent::Attack { player, attackers } = e
         && attack::each_attacker(trigger)
-        && attackers.sole().is_none()
+        && attackers.one_per_stack().sole().is_none()
     {
         return attack::fire_each(s, t, trigger, of, (player, attackers), words, granter);
     }
     if let &MatchedEvent::Tokens { controller, tokens } = e
         && trigger.event == TriggerEvent::CreatesTokenEach
-        && tokens.sole().is_none()
+        && tokens.one_per_stack().sole().is_none()
     {
         return batches::fire_each_token(s, t, trigger, of, (controller, tokens), words, granter);
     }

@@ -69,7 +69,10 @@ impl<L: Layout> Run<'_, '_, L> {
         let s = &*self.game.state;
         self.registers.discarded.clear();
         for player in s.players_in_turn_order(s.players()) {
-            for slot in (discarded & hands[player as usize]).sorted(|slot| slot) {
+            for slot in s
+                .unstacked(discarded & hands[player as usize])
+                .sorted(|slot| slot)
+            {
                 // Only a public destination can be found by later instructions (see CR 400.7j).
                 if s.object(slot).zone().is_public() {
                     self.registers.discarded.push((player, s.object_ref(slot)));

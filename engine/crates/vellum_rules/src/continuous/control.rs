@@ -255,18 +255,15 @@ pub(super) fn two_permanents<L: Layout>(
     second: Objects,
 ) -> Option<(Permanent<L>, Permanent<L>)> {
     let (a, b) = if first == second {
-        let mut slots = run
-            .permanents(first)
-            .slots()
-            .sorted(|slot| slot)
-            .into_iter();
-        match (slots.next(), slots.next(), slots.next()) {
-            (Some(a), Some(b), None) => (a, b),
-            _ => return None,
+        let named = run.permanents(first).slots();
+        if run.state().each_token(named).count() != 2 {
+            return None;
         }
+        // Two tokens of one stack have one controller, so there is nothing to exchange.
+        let mut slots = named.one_per_stack().sorted(|slot| slot).into_iter();
+        (slots.next()?, slots.next()?)
     } else {
-        let one = run.permanents(first).slots().sole();
-        one.zip(run.permanents(second).slots().sole())?
+        run.sole_permanent(first).zip(run.sole_permanent(second))?
     };
     let s = run.state();
     let (Some(a), Some(b)) = (s.permanent_at(a), s.permanent_at(b)) else {
@@ -288,8 +285,8 @@ fn exchange_with_spell<L: Layout>(
     [(first, second), (second, first)]
         .into_iter()
         .find_map(|(permanent, spell)| {
-            let permanent = s.permanent_at(run.permanents(permanent).slots().sole()?)?;
-            let spell = s.spell(s.object_ref(run.scene().objects(spell).sole()?))?;
+            let permanent = s.permanent_at(run.sole_permanent(permanent)?)?;
+            let spell = s.spell(s.object_ref(run.scene().sole(spell)?))?;
             let caster = s.controller(spell.slot());
             (s.controller(permanent.slot()) != caster
                 && !rule_change::cant_gain_control(s, run.scene().t, permanent.slot(), caster))
@@ -375,7 +372,7 @@ pub(crate) fn exchange_chosen<L: Layout>(
     let shown = |n: u32| prompt.most(u16::try_from(n).unwrap_or(u16::MAX));
     let (game, resolution) = run.resolving();
     let a = choices::pick_up_to(game, resolution, you, ours, 0, most, shown(most))?;
-    let n = a.count();
+    let n = u32::try_from(game.state.each_token(a).count()).unwrap_or(u32::MAX);
     if n == 0 {
         return Ok(Outcome::NOTHING);
     }
@@ -383,7 +380,7 @@ pub(crate) fn exchange_chosen<L: Layout>(
     let claims: Vec<(L::Slot, Seat)> = [(a, second), (b, first)]
         .into_iter()
         .flat_map(|(chosen, taker)| {
-            let slots = chosen.sorted(|slot| slot).into_iter();
+            let slots = chosen.one_per_stack().sorted(|slot| slot).into_iter();
             slots.map(move |slot| (slot, taker))
         })
         .collect();

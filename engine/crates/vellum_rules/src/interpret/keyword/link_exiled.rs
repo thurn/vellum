@@ -34,7 +34,7 @@ pub(super) fn instruction<L: Layout>(
         return Ok(run.outcome());
     }
     let mut apart = Bitboard::EMPTY;
-    for slot in permanents.sorted(|slot| slot) {
+    for slot in permanents.one_per_stack().sorted(|slot| slot) {
         loop {
             let game = run.game();
             let one = split_one(game.state, game.sink, slot)?;

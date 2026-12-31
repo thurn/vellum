@@ -153,7 +153,7 @@ impl<L: Layout> Scene<'_, L> {
         let slots = self.objects(*objects);
         // A proposed target of a spell or ability stands for one token (see CR 115.1).
         let current = if matches!(objects, Objects::Target(_)) {
-            i64::from(slots.count())
+            i64::from(slots.one_per_stack().count())
         } else {
             self.s.count_objects(slots).to_i64()
         };
@@ -605,7 +605,7 @@ impl<L: Layout> Scene<'_, L> {
     #[cold]
     #[inline(never)]
     pub(crate) fn mana_cost_of(&self, objects: Objects) -> vellum_card::ManaCost {
-        let values = if let Some(slot) = self.objects(objects).sole() {
+        let values = if let Some(slot) = self.sole(objects) {
             Some(self.s.copiable(slot))
         } else {
             (self.departed_permanent(objects))

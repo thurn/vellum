@@ -55,9 +55,8 @@ pub(super) fn untapped_in_step<L: Layout>(
     words: impl FnOnce() -> Words,
 ) -> Result<Option<TriggerInfo<L>>, Full> {
     let (s, words) = (subject.state, words());
-    let count = permanents
-        .filter(|slot| subject.matches(s.object_ref(slot), || words))
-        .fold(0_u64, |sum, slot| sum.saturating_add(s.multiplicity(slot)));
+    let matching = permanents.filter(|slot| subject.matches(s.object_ref(slot), || words));
+    let count = s.each_token(matching).count();
     if count == 0 {
         return Ok(None);
     }

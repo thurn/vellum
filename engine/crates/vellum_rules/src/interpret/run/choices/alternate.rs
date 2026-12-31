@@ -31,7 +31,7 @@ pub(super) fn exile_from_hand<L: Layout>(
     let mut left = run
         .state()
         .only_cards(run.state().zone(ZoneKey::Of(owner, Zone::Hand)));
-    for slot in left.sorted(|slot| slot) {
+    for slot in run.state().unstacked(left).sorted(|slot| slot) {
         reveal(run.game(), owner, slot);
     }
     let (mut theirs, mut yours) = (Bitboard::EMPTY, Bitboard::EMPTY);

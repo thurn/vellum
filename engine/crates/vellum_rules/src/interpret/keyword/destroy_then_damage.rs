@@ -38,11 +38,13 @@ pub(super) fn instruction<L: Layout>(
     let s = run.state();
     let set = run.permanents(objects).slots();
     // A stack of tokens is one slot, and each of its tokens has the power.
-    let before = set.fold(Vec::new(), |mut before, slot| {
-        let count = i64::try_from(s.multiplicity(slot)).unwrap_or(i64::MAX);
-        before.push((s.object_ref(slot), s.derived(slot).power.to_i64(), count));
-        before
-    });
+    let before = s
+        .each_token(set)
+        .fold(Vec::new(), |mut before, slot, tokens| {
+            let count = i64::try_from(tokens).unwrap_or(i64::MAX);
+            before.push((s.object_ref(slot), s.derived(slot).power.to_i64(), count));
+            before
+        });
     let players = run.scene().players(players);
     // The destruction is one event, and the damage after it another.
     let records = run.game().sink.records();

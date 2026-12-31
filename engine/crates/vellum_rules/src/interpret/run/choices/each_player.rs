@@ -14,6 +14,7 @@ use crate::card::Stop;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, choices};
 use crate::layout::Layout;
+use crate::state::State;
 use crate::state::{Zone, ZoneKey};
 
 /// "Each player separates all nontoken lands they control into two piles. For each player, one of
@@ -29,7 +30,9 @@ pub(super) fn separate_chosen_by_opponents<L: Layout>(
     run: &mut Run<'_, '_, L>,
     among: Filter,
 ) -> Result<Outcome<L>, Stop> {
-    let count = |slots: Bitboard<L::Slot>| u16::try_from(slots.count()).unwrap_or(u16::MAX);
+    let count = |state: &State<L>, slots| {
+        u16::try_from(state.each_token(slots).count()).unwrap_or(u16::MAX)
+    };
     let mut separated = [None; Seat::ALL.len()];
     for (player, piles) in run
         .in_turn_order(Players::EachPlayer)
@@ -60,7 +63,7 @@ pub(super) fn separate_chosen_by_opponents<L: Layout>(
             None => one,
             Some(_) => choices::ask_opponent(run, player, one, them)?,
         };
-        let prompt = Prompt::pile_of_permanents(player, count(first | second));
+        let prompt = Prompt::pile_of_permanents(player, count(run.state(), first | second));
         let (game, resolution) = run.resolving();
         let takes_first = resolution.described_by(among, |resolution| {
             choices::choose_pile(game, resolution, chooser, first, prompt)
@@ -123,12 +126,14 @@ pub(super) fn for_each_player<L: Layout>(
     if must {
         // One of a stack of identical tokens was chosen, so each slot counts once.
         let (s, t) = (run.state(), run.scene().t);
-        let totals = chosen.fold((0i64, 0i64), |(power, toughness), slot| {
-            (
-                power.saturating_add(s.power(t, slot).to_i64()),
-                toughness.saturating_add(s.toughness(t, slot).to_i64()),
-            )
-        });
+        let totals = chosen
+            .one_per_stack()
+            .fold((0i64, 0i64), |(power, toughness), slot| {
+                (
+                    power.saturating_add(s.power(t, slot).to_i64()),
+                    toughness.saturating_add(s.toughness(t, slot).to_i64()),
+                )
+            });
         run.keep_group_pt(totals);
     }
     Ok(Outcome::acted_on(run.state(), chosen))
@@ -149,7 +154,9 @@ pub(super) fn separate_permanents<L: Layout>(
     among: Filter,
     consequence: Option<vellum_card::prompt::PileConsequence>,
 ) -> Result<Outcome<L>, Stop> {
-    let count = |slots: Bitboard<L::Slot>| u16::try_from(slots.count()).unwrap_or(u16::MAX);
+    let count = |state: &State<L>, slots| {
+        u16::try_from(state.each_token(slots).count()).unwrap_or(u16::MAX)
+    };
     let mut chosen = Bitboard::EMPTY;
     for player in run.in_turn_order(whose) {
         let all = piles::left(run, player, among, Bitboard::EMPTY);
@@ -175,7 +182,7 @@ pub(super) fn separate_permanents<L: Layout>(
             piles::UNLABELLED,
         )?;
         let second = piles::left(run, player, among, first);
-        let prompt = Prompt::pile_of_permanents(player, count(first | second));
+        let prompt = Prompt::pile_of_permanents(player, count(run.state(), first | second));
         let prompt = consequence.map_or(prompt, |effect| prompt.with_pile_consequence(effect));
         let (game, resolution) = run.resolving();
         let takes_first = resolution.described_by(among, |resolution| {

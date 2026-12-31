@@ -111,7 +111,7 @@ impl<L: Layout> Scene<'_, L> {
         if *victim == vellum_card::Objects::This {
             self.subject.of.source
         } else {
-            (self.objects(*victim).sole()).map(|slot| self.s.object_ref(slot))
+            (self.sole(*victim)).map(|slot| self.s.object_ref(slot))
         }
     }
 }

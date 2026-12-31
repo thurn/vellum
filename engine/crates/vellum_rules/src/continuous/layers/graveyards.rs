@@ -45,10 +45,12 @@ pub(super) fn list<L: Layout>(
     let mut listed = Ok(());
     for you in s.players().in_seat_order() {
         let cards = s.zone(ZoneKey::Of(you, Zone::Graveyard));
-        (_, listed) = cards.fold((&mut *list, listed), |(list, listed), slot| {
-            let card = list_card(s, t, list, you, slot);
-            (list, listed.and(card))
-        });
+        (_, listed) = cards
+            .one_per_stack()
+            .fold((&mut *list, listed), |(list, listed), slot| {
+                let card = list_card(s, t, list, you, slot);
+                (list, listed.and(card))
+            });
     }
     listed
 }
@@ -64,12 +66,14 @@ pub(super) fn list_spells<L: Layout>(
     list: &mut Option<Applying<L>>,
 ) -> Result<(), Full> {
     let spells = s.in_zone(Zone::Stack);
-    let (_, listed) = spells.fold((list, Ok(())), |(list, listed), slot| {
-        let spell = s
-            .controller_or_owner(slot)
-            .map_or(Ok(()), |you| list_card(s, t, list, you, slot));
-        (list, listed.and(spell))
-    });
+    let (_, listed) = spells
+        .one_per_stack()
+        .fold((list, Ok(())), |(list, listed), slot| {
+            let spell = s
+                .controller_or_owner(slot)
+                .map_or(Ok(()), |you| list_card(s, t, list, you, slot));
+            (list, listed.and(spell))
+        });
     listed
 }
 
@@ -133,11 +137,13 @@ pub(super) fn with_inputs<L: Layout>(s: &State<L>, t: &GameTable, mut inputs: In
 #[inline(never)]
 fn graveyard_inputs<L: Layout>(s: &State<L>, t: &GameTable) -> Inputs {
     let graveyards = Inputs::GRAVEYARDS.union(Inputs::GRAVEYARD_STATICS);
-    s.in_zone(Zone::Graveyard).fold(graveyards, |inputs, slot| {
-        effects(s, t, slot).fold(inputs, |inputs, (_, spec)| {
-            inputs.union(Inputs::of_effect(spec))
+    s.in_zone(Zone::Graveyard)
+        .one_per_stack()
+        .fold(graveyards, |inputs, slot| {
+            effects(s, t, slot).fold(inputs, |inputs, (_, spec)| {
+                inputs.union(Inputs::of_effect(spec))
+            })
         })
-    })
 }
 
 /// What the abilities of the spells on the stack read, with the stack itself
@@ -146,6 +152,7 @@ fn graveyard_inputs<L: Layout>(s: &State<L>, t: &GameTable) -> Inputs {
 #[inline(never)]
 fn spell_inputs<L: Layout>(s: &State<L>, t: &GameTable) -> Inputs {
     s.in_zone(Zone::Stack)
+        .one_per_stack()
         .fold(Inputs::STACK_STATICS, |inputs, slot| {
             effects(s, t, slot).fold(inputs, |inputs, (_, spec)| {
                 inputs.union(Inputs::of_effect(spec))

@@ -71,7 +71,7 @@ impl<L: Layout> Scene<'_, L> {
             return (self.s.last_known(source))
                 .is_some_and(LastKnown::came_under_control_this_turn);
         }
-        (self.objects(Objects::This).sole())
+        self.sole(Objects::This)
             .is_some_and(|slot| self.s.came_under_control_this_turn(slot))
     }
 

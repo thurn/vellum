@@ -138,7 +138,7 @@ fn start_on_each<L: Layout>(
     changes: &[LayerChange<L>],
     duration: Duration,
 ) -> Result<(), Full> {
-    for slot in permanents.slots().sorted(|slot| slot) {
+    for slot in permanents.slots().one_per_stack().sorted(|slot| slot) {
         let one = permanents.filter(|s| s == slot);
         state.start_effect_on_set(card, one, changes, duration)?;
     }

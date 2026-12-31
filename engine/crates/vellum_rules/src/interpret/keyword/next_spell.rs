@@ -107,7 +107,7 @@ pub(super) fn protect_now<L: Layout>(
     let rule = protection(run.game().table)
         .expect("the card table numbers the rule change of every ability that protects a spell");
     let named = run.scene().objects(spells);
-    for slot in named.sorted(|slot| slot) {
+    for slot in named.one_per_stack().sorted(|slot| slot) {
         if run.state().object(slot).zone() != Zone::Stack {
             continue;
         }

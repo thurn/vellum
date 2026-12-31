@@ -62,13 +62,13 @@ pub(crate) fn milled<L: Layout>(
                 if !named.is_empty() {
                     first.get_or_insert(player);
                 }
-                count += u64::from(named.count());
+                count += u64::from(s.unstacked(named).count());
                 continue;
             }
             // An ability that never names the card keeps none, so that its triggers for several
             // cards are the same and nobody is asked for their order.
             let names_card = !named.is_empty() && ability(t, &of).names_triggered_object();
-            for card in named.sorted(|card| card) {
+            for card in s.unstacked(named).sorted(|card| card) {
                 let object = names_card.then(|| s.object_ref(card));
                 let info = TriggerInfo::new(object, player, L::Count::ZERO);
                 queue_batched_zone_trigger(s, t, of, info, words, Caused::Otherwise)?;

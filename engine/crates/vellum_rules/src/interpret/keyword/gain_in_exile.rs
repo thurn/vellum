@@ -26,7 +26,7 @@ pub(super) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let named = run.scene().objects(cards);
     let mut gained = Bitboard::EMPTY;
-    for slot in named.sorted(|slot| slot) {
+    for slot in named.one_per_stack().sorted(|slot| slot) {
         let s = run.state();
         if s.object(slot).zone() != Zone::Exile || s.card_behind(slot).is_none() {
             continue;
@@ -55,7 +55,7 @@ pub(super) fn grant_spell<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let named = run.scene().objects(cards);
     let mut gained = Bitboard::EMPTY;
-    for slot in named.sorted(|slot| slot) {
+    for slot in named.one_per_stack().sorted(|slot| slot) {
         if run.state().object(slot).zone() != Zone::Stack {
             continue;
         }

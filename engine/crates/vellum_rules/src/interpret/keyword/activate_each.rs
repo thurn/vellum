@@ -98,7 +98,7 @@ fn next<L: Layout>(
     let any_order = in_any_order(s, t, options, sources);
     // In battlefield order, as `left` is, never slot order: the taps' events are seen in this order.
     let free = (left.iter().map(|object| object.slot)).find(|&slot| any_order.contains(slot));
-    let slot = if let Some(slot) = free.or(sources.sole()) {
+    let slot = if let Some(slot) = free.or(sources.one_per_stack().sole()) {
         slot
     } else {
         let prompt = Prompt::new(Purpose::Choose);

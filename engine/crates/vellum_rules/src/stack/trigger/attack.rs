@@ -55,6 +55,7 @@ pub(super) fn attack_trigger<L: Layout>(
                     let words = words();
                     attackers
                         .filter(|slot| subject.matches_attacker(s.object_ref(slot), words))
+                        .one_per_stack()
                         .sole()
                 }
                 Subject::This | Subject::AttackingYouOrYourPlaneswalkers | Subject::Carried(_) => {
@@ -126,7 +127,7 @@ pub(super) fn attack_trigger<L: Layout>(
                 | Subject::AttackingYouOrYourPlaneswalkers
                 | Subject::Carried(_)
                 | Subject::ThisOr(_) => {
-                    let Some(slot) = attackers.sole() else {
+                    let Some(slot) = attackers.one_per_stack().sole() else {
                         return Ok(None);
                     };
                     let object = s.object_ref(slot);

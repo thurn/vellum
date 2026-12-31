@@ -157,12 +157,14 @@ fn for_each_member<L: Layout>(
         return Ok(());
     }
     // Setting a bit per member gives the same mask in any order.
-    let positions = members.fold(Positions::default(), |mut positions, slot| {
-        if let Some(i) = s.battlefield_position(slot) {
-            positions.insert(i);
-        }
-        positions
-    });
+    let positions = members
+        .one_per_stack()
+        .fold(Positions::default(), |mut positions, slot| {
+            if let Some(i) = s.battlefield_position(slot) {
+                positions.insert(i);
+            }
+            positions
+        });
     for i in positions {
         f(s, i)?;
     }

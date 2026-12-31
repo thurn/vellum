@@ -40,7 +40,7 @@ pub(super) fn begins<L: Layout>(
 #[cold]
 #[inline(never)]
 fn held_by<L: Layout>(run: &Run<'_, '_, L>) -> (Duration, Option<(L::Slot, u16)>) {
-    let card = (run.scene()).objects(Objects::ThisIn(Zone::Exile)).sole();
+    let card = run.scene().sole(Objects::ThisIn(Zone::Exile));
     card.map_or((Duration::Indefinite, None), |card| {
         let since = run.state().next_timestamp();
         (Duration::UntilCastFromExile, Some((card, since)))

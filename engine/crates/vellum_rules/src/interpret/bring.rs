@@ -207,7 +207,7 @@ fn exile_until_cast_one<L: Layout>(
             .map(|card| card.slot)
             .collect();
         if !left.is_empty() {
-            let slot = if let Some(slot) = left.sole() {
+            let slot = if let Some(slot) = game.state.each_token(left).sole() {
                 slot
             } else {
                 let prompt = Prompt::new(Purpose::Look).places(Goes::Hand, Goes::None);

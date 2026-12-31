@@ -46,13 +46,15 @@ impl<L: Layout> Scene<'_, L> {
         let known = self
             .revealed_discards(named)
             .fold(moved, |types, (_, card)| types.union(card.types(self.t)));
-        (self.objects(named)).fold(known, |types, slot| {
-            let last = (named == Objects::Each)
-                .then(|| self.target_moved(slot))
-                .flatten();
-            let its = last.map_or_else(|| self.s.types(self.t, slot), |known| known.types);
-            types.union(its)
-        })
+        (self.objects(named))
+            .one_per_stack()
+            .fold(known, |types, slot| {
+                let last = (named == Objects::Each)
+                    .then(|| self.target_moved(slot))
+                    .flatten();
+                let its = last.map_or_else(|| self.s.types(self.t, slot), |known| known.types);
+                types.union(its)
+            })
     }
 
     /// Whether the object in `slot` has a permanent type (see CR 110.4) in common with one of the
@@ -74,9 +76,11 @@ impl<L: Layout> Scene<'_, L> {
         {
             crate::mana::could_have_produced(s, t, row)
         } else {
-            (self.objects(others)).fold(0, |kinds, other| {
-                kinds | crate::mana::permanent_could_produce(s, t, other)
-            })
+            (self.objects(others))
+                .one_per_stack()
+                .fold(0, |kinds, other| {
+                    kinds | crate::mana::permanent_could_produce(s, t, other)
+                })
         };
         kinds != 0 && crate::mana::permanent_could_produce(s, t, slot) & kinds != 0
     }

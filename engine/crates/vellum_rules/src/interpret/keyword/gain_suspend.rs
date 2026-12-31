@@ -29,7 +29,7 @@ pub(super) fn instruction<L: Layout>(
     let named = run.scene().objects(objects);
     let game = run.game();
     let mut gained = Bitboard::EMPTY;
-    for slot in named.sorted(|slot| slot) {
+    for slot in named.one_per_stack().sorted(|slot| slot) {
         if gain(game.state, game.table, slot)? {
             gained.insert(slot);
         }

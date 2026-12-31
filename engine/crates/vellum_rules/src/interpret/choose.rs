@@ -83,7 +83,7 @@ pub(super) fn about_instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     let mut candidates = run.scene().objects(among);
     if prompt.purpose == Purpose::AttachTo
-        && let Some(attachment) = about.sole()
+        && let Some(attachment) = about.one_per_stack().sole()
     {
         candidates = possible_hosts(run, attachment, candidates)?;
         // A player who may decline isn't offered the host it already has: attaching it there does
@@ -109,9 +109,13 @@ pub(super) fn about_instruction<L: Layout>(
         let (game, resolution) = run.resolving();
         let most = u32::from(prompt.most.max(1));
         let mut chosen = Bitboard::EMPTY;
-        while chosen.count() < most {
+        loop {
+            let taken = game.state.each_token(chosen).count();
+            if taken >= u64::from(most) {
+                break;
+            }
             // The prompt says how many the run still takes.
-            let left = u16::try_from(most - chosen.count()).unwrap_or(u16::MAX);
+            let left = u16::try_from(u64::from(most) - taken).unwrap_or(u16::MAX);
             let remaining = candidates & !chosen;
             if !optional && remaining.is_empty() {
                 break;
@@ -119,8 +123,10 @@ pub(super) fn about_instruction<L: Layout>(
             let picked = resolution.described_by(described, |resolution| {
                 if optional {
                     hidden_pick(game, resolution, player, remaining, prompt.most(left))
-                } else if remaining.count() == 1 && game.state.profile().stops != Stops::Forced {
-                    Ok(remaining.sole())
+                } else if let Some(only) = game.state.each_token(remaining).sole()
+                    && game.state.profile().stops != Stops::Forced
+                {
+                    Ok(Some(only))
                 } else {
                     let list = pick_options(game, remaining)?;
                     let d = Decision::options(
@@ -305,7 +311,7 @@ pub(super) fn randoms<L: Layout>(
     let count = run.scene().count_amount(count)?;
     let mut candidates = run.scene().objects(among);
     let mut chosen = Bitboard::EMPTY;
-    while chosen.count() < count && !candidates.is_empty() {
+    while run.state().each_token(chosen).count() < u64::from(count) && !candidates.is_empty() {
         let game = run.game();
         let picked = crate::chance::pick_at_random(game.state, game.table, game.sink, candidates)?;
         let one = crate::zones::tokens::stack::split_one(game.state, game.sink, picked)?;
@@ -339,7 +345,7 @@ pub(super) fn remember_instruction<L: Layout>(
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
     };
-    let Some(card) = run.scene().objects(card).sole() else {
+    let Some(card) = run.scene().sole(card) else {
         return Ok(Outcome::NOTHING);
     };
     let state = &mut *run.game().state;

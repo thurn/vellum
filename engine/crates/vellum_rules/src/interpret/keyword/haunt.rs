@@ -31,7 +31,7 @@ use crate::state::Zone;
 ///
 /// [CR 702.55a]: https://yawgatog.com/resources/magic-rules/#R70255a
 pub(super) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome<L>, Stop> {
-    let Some(target) = run.scene().objects(Objects::Target(SpecIx::new(0))).sole() else {
+    let Some(target) = run.scene().sole(Objects::Target(SpecIx::new(0))) else {
         return Ok(Outcome::NOTHING);
     };
     let (game, resolution) = run.resolving();

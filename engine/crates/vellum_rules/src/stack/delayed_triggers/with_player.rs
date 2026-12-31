@@ -30,8 +30,7 @@ pub(crate) fn with_player<L: Layout>(
         return in_their_next_turn(run, ability, player);
     }
     let scene = run.scene();
-    let (Some(card), Some(player)) = (scene.objects(card).sole(), scene.players(player).sole())
-    else {
+    let (Some(card), Some(player)) = (scene.sole(card), scene.players(player).sole()) else {
         return Ok(run.outcome());
     };
     let (game, resolution) = run.resolving();

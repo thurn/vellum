@@ -336,7 +336,7 @@ fn offer_tokens<L: Layout>(
             Prompt::new(Purpose::May),
             Bitboard::EMPTY,
         )? {
-            accepted.push(PlayerSet::only(opponent));
+            accepted.push((PlayerSet::only(opponent), 1));
         }
     }
     if accepted.is_empty() {
@@ -375,7 +375,7 @@ pub(super) fn choose_across<L: Layout>(
         });
         let tapped = pick_any(run, player, (Purpose::TapAnyNumber, tap), own, u32::MAX)?;
         let mut count = 0u32;
-        for &slot in &tapped.sorted(|slot| slot) {
+        for &slot in &tapped.one_per_stack().sorted(|slot| slot) {
             let game = run.game();
             let object = game.state.object_ref(slot);
             if let Some(permanent) = game.state.permanent(object) {
@@ -396,7 +396,7 @@ pub(super) fn choose_across<L: Layout>(
         let most = count.saturating_mul(u32::from(each));
         let picked = pick_any(run, player, (Purpose::Choose, among), candidates, most)?;
         let source_controller = run.resolution().entry.controller();
-        for &slot in &picked.sorted(|slot| slot) {
+        for &slot in &picked.one_per_stack().sorted(|slot| slot) {
             // Every player learns the choice before the next is made (see CR 101.4).
             let game = run.game();
             game.sink.note(Event::PermanentAffected {
@@ -422,8 +422,12 @@ fn pick_any<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut left = candidates;
     let mut picked = Bitboard::EMPTY;
-    while picked.count() < most && !left.is_empty() {
-        let rest = u16::try_from(most - picked.count()).unwrap_or(u16::MAX);
+    loop {
+        let taken = run.state().each_token(picked).count();
+        if taken >= u64::from(most) || left.is_empty() {
+            break;
+        }
+        let rest = u16::try_from(u64::from(most) - taken).unwrap_or(u16::MAX);
         let prompt = Prompt::new(purpose).most(rest);
         let (game, resolution) = run.resolving();
         let answer = resolution.described_by(described, |resolution| {

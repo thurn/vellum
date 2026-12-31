@@ -91,6 +91,7 @@ pub(super) fn opponents_bid_for_exiled<L: Layout>(
     let exiled: Vec<ObjectRef<L>> =
         run.scene()
             .objects(among)
+            .one_per_stack()
             .fold(Vec::new(), |mut list, slot| {
                 list.push(run.state().object_ref(slot));
                 list

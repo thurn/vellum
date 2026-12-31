@@ -129,12 +129,12 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
                     info = s.carry(info, named)?;
                 }
                 if counts_batch {
-                    info.amount =
-                        L::Count::try_from_u64(u64::from(named.count())).ok_or_else(Full::here)?;
+                    info.amount = super::fires::counted(s, named)?;
                 }
                 if counts_types {
-                    let types =
-                        named.fold(Types::NONE, |types, slot| types.union(s.types(t, slot)));
+                    let types = named
+                        .one_per_stack()
+                        .fold(Types::NONE, |types, slot| types.union(s.types(t, slot)));
                     info.amount = L::Count::try_from_u64(types.0.count_ones().into())
                         .ok_or_else(Full::here)?;
                 }
@@ -216,7 +216,8 @@ fn first_arrivals_this_turn<L: Layout>(
     let arrivals = ability.trigger().and_then(Trigger::first_arrivals);
     arrivals.is_some_and(|cards| {
         let counted = ZoneMoves::put_into_graveyard(cards, None);
-        s.moves_matching(t, &counted, you).to_i64() <= i64::from(batch.count())
+        let arrived = i64::try_from(s.each_token(batch).count()).unwrap_or(i64::MAX);
+        s.moves_matching(t, &counted, you).to_i64() <= arrived
     })
 }
 
@@ -418,9 +419,7 @@ pub(crate) fn match_put_into<L: Layout>(
 /// The mana spent to cast the permanents in `slots`, all together. One that was not cast, and a
 /// token, had none spent on it.
 fn mana_spent_on<L: Layout>(s: &State<L>, slots: Bitboard<L::Slot>) -> Result<L::Count, Full> {
-    let spent = slots.fold(0_u64, |sum, slot| {
-        sum.saturating_add(s.mana_spent(slot).into())
-    });
+    let spent = s.each_token(slots).sum(|slot| s.mana_spent(slot).into());
     L::Count::try_from_u64(spent).ok_or(Full::here())
 }
 

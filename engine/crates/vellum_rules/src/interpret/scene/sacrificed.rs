@@ -44,14 +44,14 @@ impl<L: Layout> Scene<'_, L> {
     /// The permanents in `slots`, about to be sacrificed, as [`vellum_card::Objects::Sacrificed`] reads them
     /// afterward (see CR 608.2h).
     pub(crate) fn sacrificing(&self, slots: Bitboard<L::Slot>) -> Sacrificed<L> {
-        let copies = |slot| i64::try_from(self.s.multiplicity(slot)).unwrap_or(i64::MAX);
+        let copies = |tokens| i64::try_from(tokens).unwrap_or(i64::MAX);
         let total = |of: &dyn Fn(L::Slot) -> i64| {
-            slots.fold(0i64, |sum, slot| {
-                sum.saturating_add(of(slot).saturating_mul(copies(slot)))
+            self.s.each_token(slots).fold(0i64, |sum, slot, tokens| {
+                sum.saturating_add(of(slot).saturating_mul(copies(tokens)))
             })
         };
         let greatest = |of: &dyn Fn(L::Slot) -> i64| {
-            slots.fold(None, |most: Option<i64>, slot| {
+            slots.one_per_stack().fold(None, |most: Option<i64>, slot| {
                 Some(most.map_or(of(slot), |most| most.max(of(slot))))
             })
         };
@@ -73,19 +73,22 @@ impl<L: Layout> Scene<'_, L> {
                 i64::try_from(self.s.mana_value(self.t, slot)).unwrap_or(i64::MAX)
             }),
             colors: total(&|slot| i64::from(self.s.colors(self.t, slot).0.count_ones())),
-            types: slots.fold(Vec::new(), |mut all, slot| {
+            types: slots.one_per_stack().fold(Vec::new(), |mut all, slot| {
                 let d = self.s.derived(slot);
                 all.push((d.types, d.subtypes));
                 all
             }),
-            counters: slots.fold(Vec::new(), |mut all, slot| {
-                let held = self.s.counters(slot);
-                all.extend(
-                    held.iter()
-                        .map(|(kind, n)| (kind, n.to_i64().saturating_mul(copies(slot)))),
-                );
-                all
-            }),
+            counters: self
+                .s
+                .each_token(slots)
+                .fold(Vec::new(), |mut all, slot, tokens| {
+                    let held = self.s.counters(slot);
+                    all.extend(
+                        held.iter()
+                            .map(|(kind, n)| (kind, n.to_i64().saturating_mul(copies(tokens)))),
+                    );
+                    all
+                }),
         }
     }
 
@@ -124,7 +127,10 @@ impl<L: Layout> Scene<'_, L> {
             return self.objects(paid);
         };
         // One merged or melded permanent is several cards in exile (see CR 731.3c).
-        let exiled = (self.found_in(object, Zone::Exile).sole())
+        let exiled = self
+            .s
+            .each_token(self.found_in(object, Zone::Exile))
+            .sole()
             .map_or(Bitboard::EMPTY, |slot| self.s.exiled_together(slot));
         exiled | self.found_in(object, Zone::Graveyard)
     }
