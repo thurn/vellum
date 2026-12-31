@@ -33,18 +33,18 @@ mod size;
 
 use super::{Move, answer, entering_values, selected_copy};
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, AbilityIx, Keywords, Prompt, Purpose, Replaced, Rewrite};
+use crate::card::{Ability, AbilityIx, Prompt, Purpose, Replaced, Rewrite};
 use crate::casting::parts::process;
-use crate::continuous::{layers, rule_change};
+use crate::continuous::layers;
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt, collapse};
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Entry, Sink};
+use crate::replacement::event::Sink;
 use crate::state::{AbilityMask, CounterKind, State, Zone, ZoneKey};
-use crate::table::{Capability, GameTable};
+use crate::table::GameTable;
 pub(crate) use added_counters::{adding_counter, counter_question, gain_otherwise, tribute};
 pub use changed::EntryChange;
 pub(crate) use changed::changed_as_entered;
@@ -54,10 +54,8 @@ pub(super) use devoured::remember_devoured;
 pub(super) use moves::exile;
 use moves::{return_to_hand, sacrifice};
 pub(super) use processing::agrees;
-use vellum_card::{ChosenKind, EntryAction, Filter};
-use vellum_kernel::chosen::ChosenValue;
+use vellum_card::{EntryAction, Filter};
 use vellum_kernel::filter::{creature_types, subtypes_share_creature_type};
-use vellum_kernel::query::Copiable;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 /// Whether tribute was paid for an arriving permanent
