@@ -530,8 +530,17 @@ impl Ctx {
             _ => (then, None),
         };
         if !then.is_empty() {
+            // "Where X is the total of those results": the number the next instructions read is
+            // the sum of several dice.
+            let summed = !highest_only && count != Amount::Fixed(1);
+            let assigns = matches!(then[0], Effect::Choice(ChoiceEffect::AssignPair { .. }));
+            let outer = self.result;
+            if summed && !assigns {
+                self.result = Some("the total of those results");
+            }
             let then_said = self.effect(&Effect::Sequence(then));
-            if matches!(then[0], Effect::Choice(ChoiceEffect::AssignPair { .. })) {
+            self.result = outer;
+            if assigns {
                 text.push_str(" and ");
                 text.push_str(&then_said.join(". "));
             } else {

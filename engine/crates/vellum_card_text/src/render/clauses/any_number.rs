@@ -681,6 +681,18 @@ impl Ctx {
         }))
     }
 
+    /// What a total of [`PickLimit::UpToTotal`] is said as: its number, or "X" and the clause
+    /// that says what X is.
+    pub(in crate::render) fn total_bound(&mut self, total: Amount) -> (String, String) {
+        match total {
+            Amount::Fixed(n) => (n.to_string(), String::new()),
+            _ => (
+                "X".to_owned(),
+                format!(", where X is {}", self.amount(total)),
+            ),
+        }
+    }
+
     /// "Return up to two creature cards with total mana value 4 or less from your graveyard to the
     /// battlefield": cards of your own graveyard chosen as the instruction is followed.
     pub(super) fn up_to_total_returned(&mut self, choose: &Effect, act: &Effect) -> Option<String> {
@@ -697,10 +709,15 @@ impl Ctx {
                 limit: PickLimit::UpToTotal(stat, total),
                 ..
             },
-            Effect::ReturnToBattlefield(Objects::Those),
+            act,
         ) = (choose, act)
         else {
             return None;
+        };
+        let to = match act {
+            Effect::ReturnToBattlefield(Objects::Those) => "the battlefield",
+            Effect::ReturnToHand(Objects::Those) => "your hand",
+            _ => return None,
         };
         self.discarded = None;
         self.those_named = None;
@@ -715,9 +732,10 @@ impl Ctx {
                 let counted = c.count_of(count, &noun.singular(kind), &noun.plural(kind));
                 format!("up to {counted}")
             };
+            let (bound, where_x) = c.total_bound(*total);
             let stat = stat.name();
             format!(
-                "{cards} with total {stat} {total} or less from your graveyard to the battlefield"
+                "{cards} with total {stat} {bound} or less from your graveyard to {to}{where_x}"
             )
         }))
     }

@@ -297,6 +297,11 @@ fn any_number<L: Layout>(
     let groups: Vec<Bitboard<L::Slot>> = (kinds.iter())
         .map(|&kind| run.scene().passing(candidates, kind))
         .collect();
+    // What the numbers of the cards picked may add up to, settled before the first pick.
+    let total = match limit {
+        PickLimit::UpToTotal(stat, total) => Some((stat, run.scene().count_amount(*total)?)),
+        _ => None,
+    };
     let (game, resolution) = run.resolving();
     // Identical tokens may share a place, and each pick takes one of them.
     let held = u32::try_from(game.state.count_objects(candidates)).unwrap_or(u32::MAX);
@@ -326,7 +331,7 @@ fn any_number<L: Layout>(
     let mut spent = 0_i64;
     // No question is asked while there is nothing to pick.
     while !left.is_empty() && (picked.len() as u64) < u64::from(most) {
-        if let PickLimit::UpToTotal(stat, total) = limit {
+        if let Some((stat, total)) = total {
             let (s, t) = (&*game.state, game.table);
             left = left.filter(|slot| {
                 spent.saturating_add(s.filter_stat(t, slot, stat)) <= i64::from(total)
@@ -345,7 +350,7 @@ fn any_number<L: Layout>(
         let Some(slot) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
             break;
         };
-        if let PickLimit::UpToTotal(stat, _) = limit {
+        if let Some((stat, _)) = total {
             spent = spent.saturating_add(game.state.filter_stat(game.table, slot, stat));
         }
         // A pick from a stack of tokens is a token split from it, and the stack is still there.
