@@ -108,8 +108,12 @@ fn create<L: Layout>(
 /// Who last controlled the ability's source or the object it triggered on, if `objects` names
 /// that and it has left the battlefield. The row was kept as it left
 /// (`stack::trigger::look_back`); one that left before the ability triggered has none, and is
-/// taken to have been the ability's controller's.
+/// taken to have been the ability's controller's. A target the effect moved is none of these:
+/// `Scene::moved` holds its controller.
 fn last_controller<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) -> Option<Seat> {
+    if matches!(objects, Objects::Target(_)) {
+        return None;
+    }
     let left = if objects == Objects::This {
         run.resolution().source()?
     } else {
