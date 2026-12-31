@@ -334,6 +334,17 @@ pub enum Objects {
     ///
     /// [CR 701.72c]: https://yawgatog.com/resources/magic-rules/#R70172c
     AssimilatedWithThis,
+    /// "A creature dealt damage by this creature this turn [that] died": each card that is in a
+    /// graveyard since the creature it was died this turn, where this object, as the same object it is
+    /// now, had dealt damage to that creature this turn ([CR 700.4], [CR 608.2i]). The damage may be of
+    /// any kind, and need not be what the creature died of. A token leaves no card, and a card that
+    /// left the graveyard is a new object, also once it is back there (see CR 400.7). The set is read
+    /// as it is asked for, so a creature that died since the ability triggered is in it. An ability
+    /// of this object still finds them once it has left. Krovikan Vampire.
+    ///
+    /// [CR 608.2i]: https://yawgatog.com/resources/magic-rules/#R6082i
+    /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
+    DiedThisTurnDamagedByThis,
     /// "A land that a mire counter was put onto with this artifact but that a mire counter has not
     /// been removed from with this artifact": the permanents that this object put a counter of the
     /// kind on ([`crate::Effect::AddCounters`]), and from which it has removed no counter of that

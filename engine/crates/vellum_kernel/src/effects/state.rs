@@ -236,6 +236,11 @@ impl<L: Layout> State<L> {
         self.static_rules[i].union(self.effects.rules[i])
     }
 
+    /// The part of [`State::rules_for`] that resolved spells and abilities started.
+    pub fn rules_started_for(&self, player: Seat) -> Rules {
+        self.effects.rules[player.index()]
+    }
+
     /// The rule changes resolved effects make for the object `object` alone, one AND while
     /// no effect changes a rule. Its own static abilities' are its copiable values'
     /// ([`crate::Copiable::rules`]), which a face-down permanent has none of

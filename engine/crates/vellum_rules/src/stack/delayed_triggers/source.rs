@@ -122,7 +122,13 @@ pub(super) fn end_idle<L: Layout>(s: &mut State<L>, t: &GameTable, leaving: Bitb
         .filter(|d| {
             let leaves = (trigger::ability(t, &d.of).trigger())
                 .is_some_and(|trigger| trigger.events().any(|e| e.event == TriggerEvent::Leaves));
-            left(s, d.info.object).is_some()
+            // Several objects are all to leave, as nothing can happen to the ones that have.
+            let carried_leaves = if d.info.carries_group() {
+                (s.carried_group(d.info) & !leaving) == Bitboard::EMPTY
+            } else {
+                left(s, d.info.object).is_some()
+            };
+            carried_leaves
                 || left(s, d.of.source).is_some_and(|source| !leaves && !loses_it(s, t, d, source))
         })
         .copied()

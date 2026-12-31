@@ -120,7 +120,9 @@ pub(super) fn permanent_color_for_mana<L: Layout>(
         };
         ManaColor::ALL[colors.0.trailing_zeros() as usize]
     };
-    crate::mana::add(run.game(), you, source, color, L::Mana::ONE)?;
+    let game = run.game();
+    let added = crate::mana::recolored(game.state, game.table, you, color);
+    crate::mana::add(game, you, source, added, L::Mana::ONE)?;
     run.remember_chosen(ChosenValue::Color(Colors(1 << color.index())));
     Ok(Outcome::of(Bitboard::EMPTY, 1)?)
 }

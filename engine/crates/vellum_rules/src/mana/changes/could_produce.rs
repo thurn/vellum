@@ -39,6 +39,8 @@ pub(in crate::mana) fn colors_could_produce<L: Layout>(
 /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
 struct Replaced<S> {
     changes: Option<MatchingChanges<S>>,
+    /// What the mana of an ability without {T} becomes ([`super::Product::recolored`]), if another color.
+    recolored: Option<u8>,
 }
 
 /// What the orders of the effects leave of an ability's own types: as they are in some, and in
@@ -67,16 +69,20 @@ impl<S: crate::ids::SlotId> Replaced<S> {
             .then(|| matching(s, t, (s.controller(slot), slot)).ok())
             .flatten()
             .filter(MatchingChanges::can_replace);
-        Replaced { changes }
+        let recolored = super::colored_becomes(s, t, s.controller(slot));
+        Replaced {
+            changes,
+            recolored: recolored.map(|color| super::recoloring(1 << color.index())),
+        }
     }
 
     /// The types the ability can make after replacements, given its original amount and kinds,
-    /// and which of its own types can remain. An ability without {T} is not replaced.
+    /// and which of its own types can remain. An ability without {T} makes as much as it says.
     fn kinds(&self, taps: bool, base: (u64, u8)) -> (u8, Own) {
         let Some(changes) = self.changes.as_ref().filter(|_| taps && base.0 > 0) else {
             let own = Own {
-                as_they_are: true,
-                recolored: Vec::new(),
+                as_they_are: self.recolored.is_none(),
+                recolored: self.recolored.into_iter().collect(),
             };
             return (0, own);
         };

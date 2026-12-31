@@ -91,12 +91,14 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                       produced: Option<ManaColor>,
                       source_slot: Option<L::Slot>,
                       by: (Seat, Words)| {
+        // The controller of the ability that adds the mana may have it be of one color.
+        let own = |kinds: u8| crate::mana::recolored_kinds(s, t, by.0, kinds);
         match added {
             Added::Of(mana) if let Some(color) = produced => {
                 let n = &mut if_produced[color.index()];
                 *n = n.checked_add(mana.amount)?;
             }
-            Added::Of(mana) => terms.push((mana.colors, mana.amount, false)),
+            Added::Of(mana) => terms.push((own(mana.colors), mana.amount, false)),
             Added::TypeProduced => type_produced = type_produced.checked_add(1)?,
             Added::TypeProducedPerNamesake(filter) => {
                 counts_others = true;
@@ -116,16 +118,16 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                 let (source, words) = (source_slot?, Some(by.1));
                 let n = crate::interpret::amount_through(s, t, source, amount, words).ok()?;
                 if n > 0 {
-                    terms.push((1 << color.index(), n, false));
+                    terms.push((own(1 << color.index()), n, false));
                 }
             }
             Added::ChosenColor => {
                 if let Some(color) = source_slot.and_then(|src| crate::mana::chosen_color(s, src)) {
-                    terms.push((1 << color.index(), 1, false));
+                    terms.push((own(1 << color.index()), 1, false));
                 }
             }
             Added::AnyColor(n) => {
-                terms.push((vellum_card::ManaSet::any_color(1).colors, n, false));
+                terms.push((own(vellum_card::ManaSet::any_color(1).colors), n, false));
             }
         }
         Some(())
@@ -195,7 +197,11 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
             {
                 replacements.push(ReferenceReplacement::Fade(1 << color.index()));
             }
+            ManaChange::ColoredBecomes(color) if tapped_controller == effect.controller => {
+                replacements.push(ReferenceReplacement::Color(1 << color.index()));
+            }
             ManaChange::Adds { .. }
+            | ManaChange::ColoredBecomes(_)
             | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
             | ManaChange::AddsChosenColor { .. }
@@ -338,7 +344,9 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                     }
                 }
                 // Only a resolved effect makes it.
-                ManaChange::ChosenColorInstead { .. } | ManaChange::ColorlessOf { .. } => {}
+                ManaChange::ChosenColorInstead { .. }
+                | ManaChange::ColorlessOf { .. }
+                | ManaChange::ColoredBecomes(_) => {}
                 ManaChange::Multiplies { tapped, by } => {
                     let words = s.words_of(source_slot);
                     if tapped_controller == source_controller
@@ -441,7 +449,13 @@ pub(in crate::reference) fn activation_on<L: Layout>(
     }
     let first = (first_is_to_come(s, t, player) && s.types(t, slot).intersects(Types::ARTIFACT))
         .then(|| price_of(Begins::Now));
-    let unchanged = ReferenceChanges::default();
+    // An ability without {T} makes mana of another color only where an effect says so of all of its
+    // controller's abilities.
+    let mut unchanged = ReferenceChanges::default();
+    let becomes = crate::mana::recolored_kinds(s, t, player, 1 << ManaColor::Red.index());
+    if becomes != 1 << ManaColor::Red.index() {
+        (unchanged.replacements).push(ReferenceReplacement::Color(becomes));
+    }
     let changes = if tapped { changes } else { &unchanged };
     let most = u8::try_from(removed.unwrap_or(0)).ok()?;
     // With more mana, a cost that fewer counters pay stays payable, unless an effect replaces

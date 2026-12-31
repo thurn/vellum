@@ -50,7 +50,11 @@ pub(super) fn activations<L: Layout>(
             let one_kind = made.amount > 1;
             cards.push(vec![Activation::of(
                 price,
-                &[(made.colors, made.amount, one_kind)],
+                &[(
+                    crate::mana::recolored_kinds(s, t, player, made.colors),
+                    made.amount,
+                    one_kind,
+                )],
             )]);
         }
     }

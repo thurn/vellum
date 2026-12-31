@@ -409,8 +409,7 @@ fn opening_paragraphs(
     }
     // Gift is the first line, before an additional cost (Sazacap's Brew).
     lines.extend(ctx.gift_line(face));
-    lines.extend(face.x_mana().map(super::words::x_spending_restriction));
-    lines.extend(face.x_colors().map(super::words::x_spending_colors));
+    lines.extend(casting::x_restriction(face));
     let actions = ctx.cost_actions(Cost::of_parts(face.additional_cost));
     if !actions.is_empty() {
         let reminder = super::costs::blight_reminder(face.additional_cost)
@@ -460,6 +459,7 @@ fn opening_paragraphs(
         {
             let line = reduction::with_earlier_sacrifices(ctx, face, option, line);
             lines.push(printed_word::with_cost_word(face, index, line));
+            lines.extend(casting::kicker_x_restriction(option));
         }
     }
     if combined {

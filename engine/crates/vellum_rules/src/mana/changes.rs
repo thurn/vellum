@@ -24,6 +24,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::event::Replaces;
 
 mod added;
+mod becomes;
 mod could_produce;
 mod instead;
 mod kinds;
@@ -32,10 +33,12 @@ mod then;
 pub(in crate::mana) use added::{
     ANY_COLOR_KINDS, add_extra, additions, append_extra_mana, ask_any_color, of_cost,
 };
+pub(in crate::mana) use becomes::colored_becomes;
+pub(crate) use becomes::{recolored, recolored_kinds};
 pub(super) use could_produce::{colors_could_produce, could_produce};
 pub(crate) use could_produce::{could_have_produced, permanent_could_produce};
-pub(in crate::mana) use instead::recolor_kinds;
 use instead::{Instead, makes_the_same, one_of_types, outcomes};
+pub(in crate::mana) use instead::{recolor_kinds, recoloring};
 pub(crate) use kinds::colors_you_control;
 pub(super) use kinds::{colors_among, dynamic_kinds, own_kinds, standalone_kinds};
 use reserved::Reserved;
@@ -104,7 +107,7 @@ enum Replacement {
     /// [`ChosenManaAmount::Same`].
     Type(u8),
     /// All the colored mana becomes this color, its one bit, and colorless mana stays
-    /// ([`ManaChange::ChosenColorInstead`]).
+    /// ([`ManaChange::ChosenColorInstead`], [`ManaChange::ColoredBecomes`]).
     Color(u8),
     /// The mana of this color, its one bit, becomes colorless ([`ManaChange::ColorlessOf`]).
     Fade(u8),
@@ -451,6 +454,7 @@ impl<L: Layout> ActiveChange<L> {
             ManaChange::Multiplies { .. }
                 | ManaChange::ReplaceWithChosen { .. }
                 | ManaChange::AddsChosenColor { .. }
+                | ManaChange::ColoredBecomes(_)
                 | ManaChange::Adds {
                     tapped: Tapped::Your(_),
                     ..
@@ -500,6 +504,7 @@ fn active<'a, L: Layout>(
             | ManaChange::AddsWhenTappedForChosenColor { tapped: filter } => {
                 TapMatcher::Filter(filter, words())
             }
+            ManaChange::ColoredBecomes(_) => TapMatcher::Filter(&Filter::Any, words()),
             ManaChange::Adds {
                 tapped: Tapped::AttachedTo,
                 ..
@@ -554,8 +559,8 @@ fn active<'a, L: Layout>(
                         TapMatcher::Filter(filter, s.words_of(slot))
                     }
                 }
-                // Only a resolved effect makes it.
-                ManaChange::ColorlessOf { .. } => return None,
+                // Only a resolved effect makes these.
+                ManaChange::ColorlessOf { .. } | ManaChange::ColoredBecomes(_) => return None,
                 ManaChange::Adds {
                     tapped: Tapped::AttachedTo,
                     ..
@@ -654,6 +659,13 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
                     | Added::Counted(..)
                     | Added::AnyColor(_) => added,
                 };
+                // Mana that is added for a type the tap made is recorded by that type. One's own taps
+                // make none of a color that becomes another.
+                let added = if produced.is_none() {
+                    becomes::added_by(s, t, change.controller, added)
+                } else {
+                    added
+                };
                 added::record_added(&mut out, added, produced)?;
             }
             ManaChange::AddsChosenColor { .. }
@@ -689,6 +701,10 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
                     let color = Replacement::Color(change.chosen.0);
                     out.replacements.push((change.source, color));
                 }
+            }
+            ManaChange::ColoredBecomes(color) => {
+                out.replacements
+                    .push((change.source, Replacement::Color(1 << color.index())));
             }
             ManaChange::MayAddRestricted { .. } => {
                 out.reserved.extend(change.reserved(s, t, slot));

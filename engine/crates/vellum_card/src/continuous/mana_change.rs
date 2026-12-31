@@ -101,6 +101,19 @@ pub enum ManaChange {
         permanents: crate::Objects,
         color: ManaColor,
     },
+    /// "Spells and abilities you control that would add colored mana instead add that much [color]
+    /// mana." It is of every spell and ability that the player who controls the change controls,
+    /// triggered mana abilities and mana abilities without {T} among them, whoever gets the mana, and
+    /// not of a permanent that is tapped alone. Each colored mana becomes this color, and colorless
+    /// mana, which is no color, stays colorless ([CR 106.1b]). The amount stays as it was, and so does
+    /// a restriction on what the mana may be spent on ([CR 106.6]). It changes the color of no
+    /// permanent and the type of no land, but what such a land "could produce" is this color
+    /// ([CR 106.7]). Only a resolved effect makes this change. False Dawn.
+    ///
+    /// [CR 106.1b]: https://yawgatog.com/resources/magic-rules/#R1061b
+    /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
+    /// [CR 106.7]: https://yawgatog.com/resources/magic-rules/#R1067
+    ColoredBecomes(ManaColor),
     /// "Whenever [tapped] is tapped for mana, its controller may add an additional [added]. If that
     /// permanent is [the filter of `instead`], its controller may add an additional [the mana of
     /// `instead`] instead. Spend this mana only [spend]." It is a triggered mana ability
@@ -187,7 +200,8 @@ impl ManaChange {
             | ManaChange::Adds {
                 tapped: Tapped::AttachedTo,
                 ..
-            } => None,
+            }
+            | ManaChange::ColoredBecomes(_) => None,
         }
     }
 
@@ -212,7 +226,8 @@ impl ManaChange {
             | ManaChange::ReplaceWithChosen { .. }
             | ManaChange::ReplaceType { .. }
             | ManaChange::ColorlessOf { .. }
-            | ManaChange::ChosenColorInstead { .. } => false,
+            | ManaChange::ChosenColorInstead { .. }
+            | ManaChange::ColoredBecomes(_) => false,
         }
     }
 
@@ -232,6 +247,7 @@ impl ManaChange {
             | ManaChange::ReplaceType { .. }
             | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
+            | ManaChange::ColoredBecomes(_)
             | ManaChange::MayAddRestricted { .. } => None,
         }
     }
@@ -252,6 +268,7 @@ impl ManaChange {
             | ManaChange::ReplaceType { .. }
             | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
+            | ManaChange::ColoredBecomes(_)
             | ManaChange::MayAddRestricted { .. } => None,
         }
     }
@@ -293,6 +310,7 @@ impl ManaChange {
             | ManaChange::ReplaceType { .. }
             | ManaChange::ColorlessOf { .. }
             | ManaChange::ChosenColorInstead { .. }
+            | ManaChange::ColoredBecomes(_)
             | ManaChange::MayAddRestricted { .. } => true,
         }
     }

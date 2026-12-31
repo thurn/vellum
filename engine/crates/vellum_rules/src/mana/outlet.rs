@@ -475,9 +475,11 @@ pub(crate) fn products<L: Layout>(
 ) -> Result<Vec<Option<Product>>, Full> {
     if t.can(Capability::ManaReplacementOrder)
         && s.has_mana_changes()
-        && a.cost().does(CostAction::Tap)
+        && (a.cost().does(CostAction::Tap)
+            || changes::colored_becomes(s, t, s.controller(slot)).is_some())
     {
-        let changes = changes::matching(s, t, (s.controller(slot), slot))?;
+        let tapped = a.cost().does(CostAction::Tap);
+        let changes = changes::of_cost(s, t, (s.controller(slot), slot), tapped)?;
         if changes.can_replace() {
             return Ok(changes
                 .products((amount(s, t, a, paid), kinds_taking(s, t, a, paid)))

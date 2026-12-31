@@ -802,4 +802,9 @@ pub enum Memo<L: Layout = Small> {
     /// object the link names, one memo for each such object. Written only with
     /// [`crate::Capability::ReadsTappedToPay`], and removed at cleanup.
     TappedToPayFor(Link<L>),
+    /// The creature that this card in a graveyard was died this turn, and the object the link names had
+    /// dealt damage to it this turn ([`vellum_card::Objects::DiedThisTurnDamagedByThis`]). One memo for
+    /// each such object, taken from the creature's [`Memo::DamagedBy`] as it died. Written only with
+    /// [`crate::Capability::NamesDamagedDead`], and ended as the next turn begins, as those are.
+    DiedDamagedBy(Link<L>),
 }

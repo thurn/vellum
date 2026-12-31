@@ -169,7 +169,8 @@ pub(super) fn finish<L: Layout>(
     crate::coverage::hit(printed);
     if let Some(watched) = watched {
         let made = printed.produces();
-        watched.begin_product(s, t, sink, source, made.amount.into(), made.colors)?;
+        let kinds = super::changes::recolored_kinds(s, t, player, made.colors);
+        watched.begin_product(s, t, sink, source, made.amount.into(), kinds)?;
     }
     production::add_untapped(s, t, sink, source, player, printed, words)
 }

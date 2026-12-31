@@ -45,7 +45,7 @@ pub(in crate::mana) fn collect_graveyard<L: Layout>(
         let made = a.produces();
         let mut terms = [EvaluatedTerm::default(); 8];
         terms[0] = EvaluatedTerm {
-            kinds: made.colors,
+            kinds: super::super::changes::recolored_kinds(s, t, player, made.colors),
             amount: made.amount.into(),
             uniform: made.amount > 1 && !made.colors.is_power_of_two(),
         };

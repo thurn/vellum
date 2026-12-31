@@ -78,6 +78,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Crewed(_)
             | Memo::TappedToPayFor(_)
             | Memo::DamagedBy(_)
+            | Memo::DiedDamagedBy(_)
             | Memo::DamagedThisGameBy(_)
             | Memo::SoleTarget(_)
             | Memo::EmblemOf(_)
@@ -318,6 +319,7 @@ impl<L: Layout> Memo<L> {
             | (Memo::Crewed(a), Memo::Crewed(b))
             | (Memo::TappedToPayFor(a), Memo::TappedToPayFor(b))
             | (Memo::DamagedBy(a), Memo::DamagedBy(b))
+            | (Memo::DiedDamagedBy(a), Memo::DiedDamagedBy(b))
             | (Memo::DamagedThisGameBy(a), Memo::DamagedThisGameBy(b))
             | (Memo::WasBlocking(a), Memo::WasBlocking(b))
             | (Memo::BlockedEarlierBy(a), Memo::BlockedEarlierBy(b))
@@ -440,6 +442,7 @@ impl<L: Layout> Memo<L> {
             Memo::ChosenAsEntered(link) => Memo::ChosenAsEntered(link.relayout()),
             Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
             Memo::DamagedBy(link) => Memo::DamagedBy(link.relayout()),
+            Memo::DiedDamagedBy(link) => Memo::DiedDamagedBy(link.relayout()),
             Memo::DamagedThisGameBy(link) => Memo::DamagedThisGameBy(link.relayout()),
             Memo::ReturnSource(link) => Memo::ReturnSource(link.relayout()),
             Memo::ExileOfferedTo(player) => Memo::ExileOfferedTo(player),
@@ -703,6 +706,7 @@ impl<L: Layout> Memo<L> {
             Memo::EmblemOf(_) => Zone::Command,
             Memo::DiscardedOn { .. }
             | Memo::BuriedWith(_)
+            | Memo::DiedDamagedBy(_)
             | Memo::PutIntoGraveyardThisCombat
             | Memo::PutIntoGraveyardThisTurn(_)
             | Memo::SurveilledBy(_)

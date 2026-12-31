@@ -96,7 +96,9 @@ impl Ctx {
     /// became, where its card says so ([`crate::Wording::says_put_onto`]).
     fn puts_the_dead_card(&mut self, onto: &PutOnto) -> Option<String> {
         let marked = (self.wording).is_some_and(|wording| wording.names_put_onto());
-        if !marked || onto.objects != Objects::TriggeredOnIn(Zone::Graveyard) {
+        let dead = marked && onto.objects == Objects::TriggeredOnIn(Zone::Graveyard)
+            || onto.objects == Objects::DiedThisTurnDamagedByThis;
+        if !dead {
             return None;
         }
         let control = self.possessive(onto.under?);

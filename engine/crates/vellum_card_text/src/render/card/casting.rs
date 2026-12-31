@@ -14,6 +14,24 @@ use crate::cost::{
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
+/// What the face says may pay for the {X} of its mana cost: "Spend only black mana on X.", or the same of
+/// two colors.
+pub(super) fn x_restriction(face: &crate::Face) -> Option<String> {
+    let one = face
+        .x_mana()
+        .map(super::super::words::x_spending_restriction);
+    one.or_else(|| face.x_colors().map(super::super::words::x_spending_colors))
+}
+
+/// "Spend only colored mana on X. No more than one mana of each color may be spent this way.", the line
+/// after the kicker whose {X} it is about.
+pub(super) fn kicker_x_restriction(option: CastingOption) -> Option<String> {
+    option.spends_one_of_each_color_on_x().then(|| {
+        "Spend only colored mana on X. No more than one mana of each color may be spent this way."
+            .to_owned()
+    })
+}
+
 /// A casting option's keyword line, if it is printed `first` (kicker, offspring,
 /// impending, cleave, an alternative cost no keyword names) or last (overload, evoke):
 /// "Kicker {X}. X can't be 0.", "Impending 4—{2}{W}{W}", "Evoke—Exile a blue card from your hand.", "You
@@ -38,6 +56,9 @@ pub(super) fn casting_line(
         CastingOption::Fuse | CastingOption::Gift => return None,
         // A kicker with parts other than mana is written after a dash, its mana first:
         // "Kicker—Sacrifice a creature."
+        CastingOption::Kicker { cost, .. } if option.spends_one_of_each_color_on_x() => {
+            (true, format!("Kicker {}", mana_text(cost)))
+        }
         CastingOption::Kicker { cost, parts, .. } if !parts.is_empty() => (
             true,
             format!("Kicker\u{2014}{}.", dashed_cost(ctx, cost, parts)),

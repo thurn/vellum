@@ -349,6 +349,7 @@ fn numbers() {
         (Memo::ExilesInsteadFor(Seat::P0), 155),
         (Memo::InBlockSinceUpkeep(PlayerSet::only(Seat::P0)), 156),
         (Memo::TappedToPayFor(link), 157),
+        (Memo::DiedDamagedBy(link), 158),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

@@ -71,7 +71,9 @@ pub(crate) fn mana_for_chosen<L: Layout>(
                     Some(color) => color,
                     None => crate::mana::choose_color(&mut run, player, given.amount)?,
                 };
-                crate::mana::add(run.game(), player, source, color, given.amount)?;
+                let game = run.game();
+                let color = crate::mana::recolored(game.state, game.table, controller, color);
+                crate::mana::add(game, player, source, color, given.amount)?;
                 added = Some(color);
             }
             Ok(())

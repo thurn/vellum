@@ -603,6 +603,7 @@ pub(super) fn check_mana_changes(def: &CardDef) -> Result<(), super::TableError>
                                     **change,
                                     ManaChange::ChosenColorInstead { .. }
                                         | ManaChange::ColorlessOf { .. }
+                                        | ManaChange::ColoredBecomes(_)
                                 ))
                     )
                 })

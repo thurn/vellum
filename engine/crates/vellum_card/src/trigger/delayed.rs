@@ -50,6 +50,13 @@ impl Trigger {
             )
             .next();
 
+    /// "When you lose control of this creature", of the source of the ability that says it: a delayed
+    /// trigger that fires once (see CR 603.7b), as another player gains control of the source or as it
+    /// leaves the battlefield. "You" is the player who controlled the ability that made it. Krovikan
+    /// Vampire.
+    pub const NEXT_LOST: Trigger =
+        Trigger::control_changes(Subject::This, Players::EachPlayer, Players::You).next();
+
     /// "When this creature leaves the battlefield or becomes untapped", of the source of the ability
     /// that says it: a delayed trigger that fires once (see CR 603.7b), whoever controls the source by
     /// then. Giant Oyster.

@@ -502,8 +502,8 @@ fn check_ability_payments<L: Layout>(
                 };
                 reference_pays(&units.iter().map(any).collect::<Vec<_>>(), base)
             } else if let SpendsToActivate::ColorAs { from, to } = spends {
-                // Mana that may be of the one color may be of the other.
-                let too = |&unit: &u8| unit | (unit >> from.index() & 1) << to.index();
+                // Mana that may be of the one color may be of the others.
+                let too = |&unit: &u8| unit | ((unit >> from.index() & 1) * to.0);
                 reference_pays(&units.iter().map(too).collect::<Vec<_>>(), base)
             } else if let SpendsToActivate::OnlyAs(color) = spends {
                 // Mana of the color may be of any color, and any other mana is colorless.
@@ -549,7 +549,25 @@ fn check_ability_payments<L: Layout>(
     Ok(())
 }
 
-/// How the static abilities of the permanents on the battlefield let `player` spend mana to
+/// How resolved spells and abilities let `player` spend mana on anything: "until end of turn, you may
+/// spend white mana as though it were mana of any color".
+fn started_spending<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> SpendsToActivate {
+    (s.rules_started_for(player).iter())
+        .filter_map(|id| {
+            let what = t.rule(id).what;
+            if let vellum_card::Governed::SpendOnlyAs { color } = what {
+                Some(SpendsToActivate::OnlyAs(color))
+            } else if let vellum_card::Governed::SpendColorAsColor { from, to } = what {
+                Some(SpendsToActivate::one_as(from, to))
+            } else {
+                matches!(what, vellum_card::Governed::SpendAsAnyColorForAnything)
+                    .then_some(SpendsToActivate::AnyColor)
+            }
+        })
+        .fold(SpendsToActivate::AsPrinted, SpendsToActivate::and)
+}
+
+/// How resolved effects and the static abilities of the permanents on the battlefield let `player` spend mana to
 /// activate abilities of `source`, read directly from the permanents' abilities without
 /// [`State::rules_for`]: the widest that any of them says.
 fn reference_spends_to_activate<L: Layout>(
@@ -559,7 +577,7 @@ fn reference_spends_to_activate<L: Layout>(
     source: L::Slot,
 ) -> SpendsToActivate {
     use crate::filter::Evaluate;
-    let mut widest = SpendsToActivate::AsPrinted;
+    let mut widest = started_spending(s, t, player);
     for &maker in s.battlefield() {
         let controller = s.controller(maker);
         let words = s.words_of(maker);
@@ -570,7 +588,7 @@ fn reference_spends_to_activate<L: Layout>(
             let says = if let vellum_card::Governed::SpendOnlyAs { color } = rule.what {
                 SpendsToActivate::OnlyAs(color)
             } else if let vellum_card::Governed::SpendColorAsColor { from, to } = rule.what {
-                SpendsToActivate::ColorAs { from, to }
+                SpendsToActivate::one_as(from, to)
             } else if matches!(rule.what, vellum_card::Governed::SpendAsAnyColorForAnything)
                 || source == maker
                     && matches!(
@@ -601,7 +619,7 @@ fn reference_spends_to_activate<L: Layout>(
             if rule.when == vellum_card::When::AsUsual
                 && crate::filter::is_for(&rule.players, player, controller)
             {
-                widest = widest.max(says);
+                widest = widest.and(says);
             }
         }
     }

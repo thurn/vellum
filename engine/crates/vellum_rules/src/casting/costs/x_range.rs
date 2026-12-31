@@ -204,6 +204,10 @@ pub(crate) fn within_x_max<L: Layout>(
     {
         return Ok(false);
     }
+    // No more than one mana of each color may be spent on this X.
+    if x > super::restricted_x::COLORS.into() && face.spends_one_of_each_color_on_x(costs) {
+        return Ok(false);
+    }
     if let Some(slot) = slot
         && let Some(values) = super::defined_x::values(s, t, player, slot, face)?
     {

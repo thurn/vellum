@@ -79,6 +79,7 @@ impl Objects {
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::AssimilatedWithThis
+            | Objects::DiedThisTurnDamagedByThis
             | Objects::NotedByThisStill(_)
             | Objects::RevealedAsNamed
             | Objects::HostOfTarget(_)

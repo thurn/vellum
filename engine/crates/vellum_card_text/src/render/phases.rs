@@ -294,6 +294,11 @@ impl Ctx {
                 let mut clauses = self.body(ability.body());
                 let lead = self.trigger_text(trigger);
                 if let Some(last) = clauses.last_mut() {
+                    // "Put that card onto the battlefield ... Sacrifice it when you lose control of this
+                    // creature": the last sentence named the card.
+                    if trigger.waits_on_its_source() {
+                        *last = last.replacen("that creature", "it", 1);
+                    }
                     *last = format!("{last} {}", super::words::uncapitalized(&lead));
                 }
                 clauses

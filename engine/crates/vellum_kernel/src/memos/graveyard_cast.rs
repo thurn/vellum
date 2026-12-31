@@ -727,6 +727,19 @@ impl<L: Layout> State<L> {
         self.remember(slot, Memo::linked(kind, source))
     }
 
+    /// What dealt damage to the permanent in `slot` this turn ([`Memo::DamagedBy`]).
+    pub fn links_to_damagers(&self, slot: L::Slot) -> impl Iterator<Item = super::Link<L>> + '_ {
+        (self.memos.of(Kinds::CONVOKED).iter()).filter_map(move |e| {
+            if let Memo::DamagedBy(source) = e.memo
+                && e.slot == slot
+            {
+                Some(source)
+            } else {
+                None
+            }
+        })
+    }
+
     /// Has the permanent in `slot` remember that it dealt combat damage to `player` this turn
     /// ([`Memo::CombatDamaged`]).
     ///
@@ -792,6 +805,7 @@ impl<L: Layout> State<L> {
                         | Memo::SurveilledBy(_)
                         | Memo::MilledThisTurn
                         | Memo::DamagedBy(_)
+                        | Memo::DiedDamagedBy(_)
                         | Memo::WasBlocking(_)
                         | Memo::BlockedEarlierBy(_)
                         | Memo::InBlockThisTurnWith(_)

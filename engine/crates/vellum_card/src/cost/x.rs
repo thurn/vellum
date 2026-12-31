@@ -6,6 +6,16 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl CostPart {
+    /// "Spend only colored mana on X. No more than one mana of each color may be spent this way.", of the
+    /// {X} of a kicker cost, whose parts list it ([`crate::CastingOption::Kicker`]). So X is at most 5. The
+    /// symbol still represents generic mana ([CR 107.4b]), so a cost reduction may take from it, once the
+    /// other generic mana of the spell is gone. No card asks for colored mana with no limit on
+    /// each color, so it is [`CostPart::SpendOnlyOnXColors`] of every color. Emblazoned Golem.
+    ///
+    /// [CR 107.4b]: https://yawgatog.com/resources/magic-rules/#R1074b
+    pub const SPEND_ONE_OF_EACH_COLOR_ON_X: CostPart =
+        CostPart::SpendOnlyOnXColors(crate::Colors::ALL);
+
     /// "Reveal X [filter] cards from your hand", X announced as the ability is activated
     /// ([`Measure::ExactlyX`]) and at most the number of such cards there, none included. The cards
     /// stay in the hand, and an effect reads X whatever becomes of them. Martyr of Ashes.
@@ -137,6 +147,14 @@ impl crate::Face {
         Cost::of(self.cost, self.additional_cost).spend_only_on_x_colors()
     }
 
+    /// Whether the kicker {X} of a spell cast with `costs` takes one mana of each of several colors
+    /// ([`CostPart::SPEND_ONE_OF_EACH_COLOR_ON_X`]).
+    pub fn spends_one_of_each_color_on_x(&self, costs: crate::Castings) -> bool {
+        (costs.indices())
+            .filter_map(|option| self.casting.get(option.index()))
+            .any(crate::CastingOption::spends_one_of_each_color_on_x)
+    }
+
     /// The color whose mana spent on X its spell ability counts
     /// ([`crate::PaidAmount::ColorSpentOnX`]).
     pub fn color_counted_on_x(&self) -> Option<crate::ManaColor> {
@@ -152,6 +170,15 @@ impl crate::Face {
             });
         }
         counted
+    }
+}
+
+impl crate::CastingOption {
+    /// Whether its {X} is one of a kicker that takes one mana of each of several colors
+    /// ([`CostPart::SPEND_ONE_OF_EACH_COLOR_ON_X`]).
+    pub fn spends_one_of_each_color_on_x(&self) -> bool {
+        matches!(self, crate::CastingOption::Kicker { cost, parts: [CostPart::SPEND_ONE_OF_EACH_COLOR_ON_X], .. }
+            if cost.x > 0)
     }
 }
 

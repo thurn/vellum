@@ -11,6 +11,9 @@ use super::Unpayable;
 /// `face` that the casting steps obey. One restriction governs every {X} of the mana cost (see
 /// CR 107.3a). The steps read no {X} of a casting option for it, and a modal spell chooses its modes by
 /// a total that doesn't have it. A color whose mana spent on X the spell counts is one of the two.
+///
+/// A kicker's one {X} may also ask for one mana of each of several colors
+/// ([`CostPart::SPEND_ONE_OF_EACH_COLOR_ON_X`]) where the spell has no other {X}.
 pub(super) fn pays(face: &Face, part: &CostPart) -> bool {
     let is_restriction = |part: &&CostPart| {
         matches!(
@@ -26,6 +29,20 @@ pub(super) fn pays(face: &Face, part: &CostPart) -> bool {
         Hybrid::pair(colors.0).is_some()
             && (face.color_counted_on_x()).is_none_or(|color| colors.0 & 1 << color.index() != 0)
     };
+    if *part == CostPart::SPEND_ONE_OF_EACH_COLOR_ON_X {
+        let with_x = |option: &&vellum_card::CastingOption| option.cost().x > 0;
+        let mut options = face.casting.iter().filter(with_x);
+        return face.cost.x == 0
+            && !face
+                .additional_cost
+                .iter()
+                .any(|part| is_restriction(&part))
+            && options.next().is_some_and(|option| {
+                option.spends_one_of_each_color_on_x() && option.cost().x == 1
+            })
+            && options.next().is_none()
+            && !face.abilities.iter().any(modal);
+    }
     is_restriction(&part)
         && !matches!(part, CostPart::SpendOnlyOnXColors(colors) if !two(*colors))
         && face.cost.x > 0

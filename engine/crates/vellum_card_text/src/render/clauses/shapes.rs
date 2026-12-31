@@ -43,6 +43,45 @@ impl Ctx {
             .or_else(|| self.secret_creature_vote_result(effects))
             .or_else(|| self.remove_counters_then_draw_and_lose_life(effects))
             .or_else(|| self.payment_sentences(effects))
+            .or_else(|| self.one_color_spent_as_any(effects))
+    }
+
+    /// "Until end of turn, you may spend white mana as though it were mana of any color.", which is a
+    /// change of its own for each of the other colors ([`Governed::SpendColorAsColor`]).
+    fn one_color_spent_as_any(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let as_color = |effect: &Effect| {
+            if let Effect::ChangeRule {
+                rule:
+                    &RuleChange {
+                        players: Players::You,
+                        what: Governed::SpendColorAsColor { from, to },
+                        when: When::AsUsual,
+                    },
+                duration,
+            } = *effect
+            {
+                Some((from, to, duration))
+            } else {
+                None
+            }
+        };
+        let first = (effects.iter()).position(|effect| as_color(effect).is_some())?;
+        let (before, changes) = effects.split_at(first);
+        let (from, _, duration) = as_color(changes.first()?)?;
+        let others = (crate::ManaColor::ALL.into_iter().take(5)).filter(|&to| to != from);
+        let (changes, rest) = changes.split_at_checked(4)?;
+        let said = changes.iter().map(as_color);
+        if !said.eq(others.map(|to| Some((from, to, duration)))) {
+            return None;
+        }
+        let mut clauses = self.sequence(before);
+        clauses.push(format!(
+            "{}you may spend {} mana as though it were mana of any color",
+            self.duration_prefix(duration),
+            super::super::words::mana_color(from)
+        ));
+        clauses.extend(self.sequence(rest));
+        Some(clauses)
     }
 
     /// "Choose target opponent. Until that player's next turn, they gain protection from everything

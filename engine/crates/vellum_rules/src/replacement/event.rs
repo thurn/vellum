@@ -51,6 +51,7 @@ pub(crate) use tapping::{
 
 mod bottomed;
 mod buried;
+mod damaged_dead;
 mod former_host;
 mod prepared;
 use prepared::prepare_arrivals;
@@ -504,6 +505,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     };
     // The objects whose counters go with them, read while the layer results still stand.
     let keepers = kept_counters::keepers(s, t, moves.iter().map(|each| (each.0, each.2)));
+    let damaged_dead = if t.can(Capability::NamesDamagedDead) {
+        damaged_dead::before(s, t, moves.as_slice())
+    } else {
+        Vec::new()
+    };
     // The permanents that note what the batch exiles, read from their abilities before the tallies
     // below may make the layer results stale.
     let exiling = if t.can(Capability::NotesExiled) {
@@ -670,6 +676,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         if s.is_derived_stale() {
             refresh_before_triggers(s, t, sink)?;
         }
+    }
+    if !damaged_dead.is_empty() {
+        damaged_dead::note(s, &damaged_dead)?;
     }
     if !piles.is_empty() {
         if buried::asks(t) {

@@ -148,6 +148,9 @@ pub enum LinkKind {
     TappedToPay,
     /// A permanent the source dealt damage to this turn ([`Memo::DamagedBy`]).
     Damaged,
+    /// A card in a graveyard since the creature it was died this turn, which the source had dealt damage
+    /// to ([`Memo::DiedDamagedBy`]).
+    DiedDamaged,
     /// A planeswalker the source has dealt damage to this game ([`Memo::DamagedThisGameBy`]).
     DamagedThisGame,
     /// A resolving spell whose every target is the source ([`Memo::SoleTarget`]).
@@ -183,6 +186,7 @@ impl LinkKind {
             | LinkKind::CrewOf
             | LinkKind::TappedToPay
             | LinkKind::Damaged
+            | LinkKind::DiedDamaged
             | LinkKind::DamagedThisGame
             | LinkKind::SoleTarget
             | LinkKind::WasAttachedTo
@@ -359,6 +363,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Crewed(link)
             | Memo::TappedToPayFor(link)
             | Memo::DamagedBy(link)
+            | Memo::DiedDamagedBy(link)
             | Memo::DamagedThisGameBy(link)
             | Memo::ReturnSource(link)
             | Memo::ExileOfferedBy(link)
@@ -394,6 +399,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::CrewOf => Memo::Crewed(link),
             LinkKind::TappedToPay => Memo::TappedToPayFor(link),
             LinkKind::Damaged => Memo::DamagedBy(link),
+            LinkKind::DiedDamaged => Memo::DiedDamagedBy(link),
             LinkKind::DamagedThisGame => Memo::DamagedThisGameBy(link),
             LinkKind::SoleTarget => Memo::SoleTarget(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),

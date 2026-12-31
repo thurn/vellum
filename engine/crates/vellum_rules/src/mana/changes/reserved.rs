@@ -62,6 +62,10 @@ impl<L: Layout> ActiveChange<L> {
         let mana = instead
             .filter(|(filter, _)| filter.matches(s, t, slot, self.controller, &words))
             .map_or(*added, |(_, more)| more);
+        let mana = ManaSet {
+            colors: super::recolored_kinds(s, t, self.controller, mana.colors),
+            ..mana
+        };
         Some(Reserved {
             source,
             mana,

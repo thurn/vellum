@@ -57,7 +57,17 @@ pub(super) fn makes<L: Layout>(
     if o.zone() != Zone::Hand || o.owner() != Some(player) {
         return None;
     }
-    ability_of(s, t, slot).map(|(_, a)| a.produces())
+    ability_of(s, t, slot).map(|(_, a)| produces(s, t, player, a))
+}
+
+/// What `a`, an ability of a card in `player`'s hand, makes now.
+#[inline]
+fn produces<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, a: &Ability) -> ManaSet {
+    let made = a.produces();
+    ManaSet {
+        colors: super::changes::recolored_kinds(s, t, player, made.colors),
+        ..made
+    }
 }
 
 /// Calls `found` with each card in `player`'s hand, but those in `exclude`, that makes mana
@@ -76,7 +86,7 @@ pub(super) fn each_source<L: Layout>(
             continue;
         }
         if let Some((_, a)) = ability_of(s, t, slot) {
-            found(slot, a.produces())?;
+            found(slot, produces(s, t, player, a))?;
         }
     }
     Ok(())
@@ -100,7 +110,7 @@ pub(super) fn options<L: Layout>(
         .filter(|slot| ability_of(s, t, slot).is_some());
     let cards = crate::engine::collapse(s, cards);
     let _full = Candidates::<L>::extend_options(out, cards, |out, slot| {
-        let kinds = ability_of(s, t, slot).map_or(0, |(_, a)| a.produces().colors);
+        let kinds = ability_of(s, t, slot).map_or(0, |(_, a)| produces(s, t, player, a).colors);
         for kind in (0..KINDS).filter(|&k| kinds & (1 << k) != 0) {
             out.push(Opt::Mana {
                 slot,
@@ -173,6 +183,15 @@ pub(crate) fn activate<L: Layout>(
         },
         ..PendingTrigger::default()
     };
+    if super::changes::colored_becomes(s, t, player).is_some() {
+        // The color is the one that the mana becomes ([`produces`]), which the ability doesn't name.
+        crate::coverage::hit(a);
+        let amount = L::Mana::from(a.produces().amount);
+        let added = s.add_mana(player, Some(source), color, amount)?;
+        sink.note_from(Some(source), added);
+        super::remembered::mark(s, t, player, Some(source), color, amount)?;
+        return crate::interpret::after_mana(s, t, sink, activation(), a, Some(color), None);
+    }
     crate::interpret::mana_ability(s, t, sink, activation, a, color, None)
 }
 

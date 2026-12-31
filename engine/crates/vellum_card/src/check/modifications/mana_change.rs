@@ -36,7 +36,9 @@ impl Scope<'_> {
                 added: crate::Added::Counted(_, amount),
                 ..
             } => self.amount(amount),
-            ManaChange::Adds { .. } | ManaChange::Multiplies { .. } => Ok(()),
+            ManaChange::Adds { .. }
+            | ManaChange::Multiplies { .. }
+            | ManaChange::ColoredBecomes(_) => Ok(()),
         }
     }
 }

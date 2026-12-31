@@ -4,7 +4,7 @@
 //! Implements: none. It reads what the player could pay, and changes no cost (see CR 609.4b).
 
 use vellum_card::mana::SymbolCount;
-use vellum_card::{ManaColor, ManaCost};
+use vellum_card::{Colors, ManaColor, ManaCost};
 use vellum_kernel::UnsignedNumber;
 
 use super::{SpendsToActivate, spends_for_anything};
@@ -16,8 +16,8 @@ use crate::mana::{self, Paying, Plans};
 use crate::state::State;
 use crate::table::GameTable;
 
-/// `cost` as `player` pays it, who may spend mana of `from` as though it were mana of `to`. A cost
-/// whose symbols of `to` can each be written as a hybrid symbol of the two colors says so itself. Of
+/// `cost` as `player` pays it, who may spend mana of `from` as though it were mana of the colors in
+/// `to`. A cost whose symbols of those can each be written as a hybrid symbol of the two colors says so itself. Of
 /// one that can be paid in several ways ([`ManaCost::ways_with_color_as`]), as `{R/G}` with red or
 /// green mana or with white mana, it is the first that the player's mana pays in `paying`, which says
 /// what restricted mana may be spent on.
@@ -29,7 +29,7 @@ pub(crate) fn way_to_pay<L: Layout, N: UnsignedNumber, S: SymbolCount>(
     player: Seat,
     cost: ManaCost<N, S>,
     from: ManaColor,
-    to: ManaColor,
+    to: Colors,
     paying: Paying<L>,
 ) -> ManaCost<N, S> {
     let first = cost.with_color_as(from, to);
@@ -67,7 +67,7 @@ pub(crate) fn plans<L: Layout, N: UnsignedNumber, S: SymbolCount>(
     Some(plans_as(s, t, player, cost, (from, to), paying, find))
 }
 
-/// [`plans`] where mana of the first of `colors` may be spent as though it were mana of the second.
+/// [`plans`] where mana of the first of `colors` may be spent as though it were mana of the second ones.
 #[cold]
 #[inline(never)]
 fn plans_as<L: Layout, N: UnsignedNumber, S: SymbolCount>(
@@ -75,7 +75,7 @@ fn plans_as<L: Layout, N: UnsignedNumber, S: SymbolCount>(
     t: &GameTable,
     player: Seat,
     cost: &mut ManaCost<N, S>,
-    (from, to): (ManaColor, ManaColor),
+    (from, to): (ManaColor, Colors),
     paying: Paying<L>,
     find: &mut dyn FnMut(ManaCost<N, S>) -> Result<Plans<L>, Full>,
 ) -> Result<Plans<L>, Full> {

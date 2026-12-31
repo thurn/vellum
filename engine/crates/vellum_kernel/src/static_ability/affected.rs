@@ -77,6 +77,7 @@ pub(super) fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::ExceptThoseOf(..)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::AssimilatedWithThis
+        | Objects::DiedThisTurnDamagedByThis
         | Objects::NotedByThisStill(_)
         | Objects::Convoked
         | Objects::WasAttachedToThis(_)

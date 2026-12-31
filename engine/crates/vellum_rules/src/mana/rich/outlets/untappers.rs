@@ -73,6 +73,10 @@ pub(super) fn untappers<L: Layout>(
             }
             let spends = crate::continuous::rule_change::spends_to_activate(s, t, player, slot);
             let made = a.produces();
+            let made = vellum_card::ManaSet {
+                colors: crate::mana::recolored_kinds(s, t, player, made.colors),
+                ..made
+            };
             let prices = spends.ways(spends.matched(a.cost().mana));
             (out.each).extend(prices.map(|price| Untapper { slot, price, made }));
             out.all.insert(slot);

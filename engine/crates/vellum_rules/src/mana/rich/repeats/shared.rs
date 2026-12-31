@@ -41,7 +41,7 @@ pub(in crate::mana) fn collect_shared<L: Layout>(
         let mut terms = [EvaluatedTerm::default(); 8];
         let made = a.produces();
         terms[0] = EvaluatedTerm {
-            kinds: made.colors,
+            kinds: crate::mana::recolored_kinds(s, t, player, made.colors),
             amount: made.amount.into(),
             uniform: made.amount > 1 && !made.colors.is_power_of_two(),
         };

@@ -123,7 +123,7 @@ fn of_one_kind<L: Layout>(
     base: ManaSet,
     has_changes: bool,
 ) -> Result<OutletProduct, Full> {
-    if !o.taps_self || !has_changes {
+    if !has_changes || !is_changed(s, t, o) {
         return Ok(OutletProduct {
             most_kinds: base.colors,
             most_amount: u64::from(base.amount),
@@ -132,7 +132,7 @@ fn of_one_kind<L: Layout>(
             outcomes: Search::<L>::add_mana(base, &RichSupply::NONE),
         });
     }
-    let changes = changes::matching(s, t, (s.controller(o.slot), o.slot))?;
+    let changes = changes::of_cost(s, t, (s.controller(o.slot), o.slot), o.taps_self)?;
     let products = if changes.can_replace() {
         changes.products((u64::from(base.amount), base.colors))
     } else {
@@ -219,6 +219,12 @@ fn of_one_kind<L: Layout>(
     })
 }
 
+/// Whether an effect may change the mana of the outlet `o`: one without {T} in its cost is changed only
+/// by an effect about all that its controller's abilities add ([`vellum_card::ManaChange::ColoredBecomes`]).
+fn is_changed<L: Layout>(s: &State<L>, t: &GameTable, o: &Outlet<L>) -> bool {
+    o.taps_self || changes::colored_becomes(s, t, s.controller(o.slot)).is_some()
+}
+
 /// Computes what outlet `o` can add when activated, as [`of_one_kind`] does, for one that adds the
 /// mana of `units`: some mana for each, of any of its kinds chosen apart. An effect that multiplies
 /// the mana multiplies each unit, so the kinds are tried apart where there is one.
@@ -244,7 +250,7 @@ fn of_units<L: Layout>(
             outcomes: Vec::new(),
         });
     }
-    if !o.taps_self || !has_changes {
+    if !has_changes || !is_changed(s, t, o) {
         let mut all = RichSupply::NONE;
         for &(kinds, n) in units {
             all.add(kinds, signed(n)?);
@@ -257,7 +263,7 @@ fn of_units<L: Layout>(
             outcomes: vec![all],
         });
     }
-    let changes = changes::matching(s, t, (s.controller(o.slot), o.slot))?;
+    let changes = changes::of_cost(s, t, (s.controller(o.slot), o.slot), o.taps_self)?;
     let products = if changes.can_replace() {
         changes.products((total, most_kinds))
     } else {
