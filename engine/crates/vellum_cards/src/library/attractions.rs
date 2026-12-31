@@ -3,7 +3,7 @@
 
 use vellum_card::{AttractionPrint, Castings, CounterKind, FaceIx};
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Pick, Scenario};
 use vellum_scenario_types::{Action, Permanent, Player, Resolve, advance_to, stack};
 
 use crate::names;
@@ -21,6 +21,7 @@ const MURDER: &str = names::MURDER;
 const CUTTER: &str = names::LINE_CUTTER;
 const GAMER: &str = names::THE_MOST_DANGEROUS_GAMER;
 const BEEBLE: &str = names::PICK_A_BEEBLE;
+const BAMBOOZLING: &str = names::BAMBOOZLING_BEEBLE;
 const TREASURE: &str = "Treasure Token";
 
 /// Two printings of Information Booth in `data/supplements.json`, 218a and 218b, by the number lit up
@@ -228,6 +229,31 @@ const CUTS: &[Scenario] = &[
         ]),
 ];
 
+/// An opponent has Bamboozling Beeble make the player with Line Cutter roll one die more, and picks
+/// the roll that never happened (see CR 706.6).
+const IGNORED: &[Scenario] = &[TWO_BOOTHS
+    .titled("the roll of 6 that Bamboozling Beeble ignores visits nothing, and the kept 3 does")
+    .interaction(&[STEP, BOOTH, CUTTER])
+    .battlefield(P1, &[BAMBOOZLING, ISLAND])
+    .rolls(&[6, 3])
+    .actions(&[
+        Player(P0).casts(STEP),
+        Resolve,
+        Player(P0).controls(BOOTH, 2),
+        Player(P0).casts(CUTTER),
+        Player(P0).passes(),
+        Player(P1).activates(BAMBOOZLING, 1),
+        Player(P1).targets_player(Player(P0)),
+        Resolve,
+        Resolve,
+        Resolve,
+        Player(P1).deciding(DecisionKind::Mode, 2),
+        Player(P1).answers(DecisionKind::Mode, Pick::Number { n: 6 }),
+        stack(1),
+        Resolve,
+        Player(P0).has_cards(Zone::Hand, 1),
+    ])];
+
 /// The roll that the rules make in each precombat main phase (see CR 703.4g).
 const MAIN_PHASE: &[Scenario] = &[Scenario::new(
     "the next precombat main phase of the player with Information Booth rolls once",
@@ -354,6 +380,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (BOOTH, BACKS),
     (BOOTH, MAIN_PHASE),
     (CUTTER, CUTS),
+    (BAMBOOZLING, IGNORED),
     (GAMER, GAMES),
     (BEEBLE, PRIZES),
 ];

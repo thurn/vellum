@@ -53,6 +53,7 @@ pub(super) fn element(input: &Inputs<'_>) -> Element {
             i64::from(*sides),
         )),
         Notice::RingTempts { .. } => banner(Msg::hud_notices_ring_tempts()),
+        Notice::Prize { .. } => banner(Msg::hud_notices_prize()),
         Notice::Game { number } => banner(Msg::hud_notices_game(i64::from(*number))),
     }
 }

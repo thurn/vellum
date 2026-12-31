@@ -80,7 +80,7 @@ fn launch_game<L: Deal + Send + 'static>(
     let hand_over = clicks.then(|| Box::new(move || stopped.load(Ordering::SeqCst)) as HandOver);
     sessions
         .start_prepared(Prepared {
-            rolls: Vec::new(),
+            rolls: board.setup.rolls.to_vec(),
             agents,
             stand_in,
             scripted: true,

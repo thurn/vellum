@@ -180,6 +180,7 @@ impl<L: Layout> Event<L> {
             | Event::ValueChosen { .. }
             | Event::WordsChosen { .. }
             | Event::PileChosen { .. }
+            | Event::PrizeClaimed { .. }
             | Event::DiceAssigned { .. }
             | Event::Voted { .. }
             | Event::JoinedPayment { .. }
@@ -291,6 +292,7 @@ impl<L: Layout> Event<L> {
             | Event::ValueChosen { .. }
             | Event::WordsChosen { .. }
             | Event::PileChosen { .. }
+            | Event::PrizeClaimed { .. }
             | Event::DiceAssigned { .. }
             | Event::Voted { .. }
             | Event::JoinedPayment { .. }

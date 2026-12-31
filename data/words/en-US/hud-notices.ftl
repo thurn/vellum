@@ -47,3 +47,5 @@ hud-notices-die-row = Result row { $range }
 
 # Arena: vh8OpGnYC1U 29:07.5, _R14oAqrau4 0:45.5 (the banner when the Ring tempts a player).
 hud-notices-ring-tempts = The Ring Tempts You
+# Composed: the banner as a player claims the prize of an Attraction, before what the prize does.
+hud-notices-prize = Prize

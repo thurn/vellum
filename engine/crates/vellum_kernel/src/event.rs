@@ -611,6 +611,15 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         words: &'static str,
     },
+    /// `player` began to claim the prize of an Attraction (see [CR 702.159b]): "To claim the prize of
+    /// an Attraction, perform the actions listed after the long dash." The events of those actions
+    /// follow it. Kept for presentation. Appended after the others, so that adding it renumbered none
+    /// of them in a hash.
+    ///
+    /// [CR 702.159b]: https://yawgatog.com/resources/magic-rules/#R702159b
+    PrizeClaimed {
+        player: Seat,
+    },
 }
 
 impl Copy for Event<Small> {}

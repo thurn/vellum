@@ -48,14 +48,27 @@ pub(super) fn tell(
     let mut told: Vec<Told> = Vec::with_capacity(events.len());
     let mut previous: Option<usize> = None;
     let mut split = None;
-    let shown_die = |event: &GameEvent| matches!(event, GameEvent::DieRolled { sides: 20, .. });
+    // The banner of a prize likewise stands before what the prize does.
+    let alone = |event: &GameEvent| {
+        matches!(
+            event,
+            GameEvent::DieRolled { sides: 20, .. } | GameEvent::PrizeClaimed { .. }
+        )
+    };
+    // A permanent that a die of any size picks out, as an Attraction with the result lit up,
+    // is marked once the result has been seen, together with the others it picks out.
+    let decided = |before: &GameEvent, event: &GameEvent| {
+        matches!(before, GameEvent::DieRolled { .. })
+            && matches!(event, GameEvent::PermanentAffected { .. })
+    };
     for (i, event) in events.iter().enumerate() {
         // A d20 needs its own beat. The single die float must finish showing each roller
         // before the next result or the event that uses it can appear.
         let mut together = quiet(event)
             || previous.is_some_and(|p| {
-                !shown_die(event)
-                    && !shown_die(&events[p])
+                !alone(event)
+                    && !alone(&events[p])
+                    && !decided(&events[p], event)
                     && (groups[p] == groups[i] || staged(&events[p], causes[p], event, causes[i]))
             });
         if matches!(event, GameEvent::TokenSplit { .. }) {

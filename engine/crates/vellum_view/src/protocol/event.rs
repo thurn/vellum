@@ -559,6 +559,9 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             player: side(player),
             value: crate::english().format(&crate::prompt::wording::pile_option(u8::from(!first))),
         },
+        Event::PrizeClaimed { player } => GameEvent::PrizeClaimed {
+            player: side(player),
+        },
         Event::DiceAssigned {
             player,
             first,

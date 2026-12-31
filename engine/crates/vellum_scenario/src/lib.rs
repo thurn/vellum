@@ -54,7 +54,7 @@ pub use run::{
     CheckedPositions, DecisionVisitor, LayoutComparison, Live, TRACED, answer, check_references,
     checking_positions_once, describe, mana_activation, outcome, outcome_if_deterministic,
     outcome_with, plays_alike_in_both_layouts, plays_alike_with_batches, run, trace, trace_with,
-    visit, visit_with_layout, watch, watch_tagged, watch_with, without_engine_checks,
+    visit, visit_in, visit_with_layout, watch, watch_tagged, watch_with, without_engine_checks,
 };
 #[cfg(not(test))]
 pub use script::{script, setup_source, source};

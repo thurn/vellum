@@ -1,7 +1,6 @@
 //! The card chooser shows one face per way, with unavailable ways dimmed.
 
 use std::borrow::Cow;
-use std::collections::BTreeMap;
 
 use glam::Vec2;
 use kit_base::data::profiles::SlotName;
@@ -30,7 +29,7 @@ use kit_ui::element::{
     text,
 };
 use kit_ui::input::{FaceId, FaceSize};
-use kit_ui::widgets::card_chooser::{Choice, Tile, card_button, line_height};
+use kit_ui::widgets::card_chooser::{Choice, Tile, card_button, line_height, told_apart};
 
 pub(super) fn view(prompt: &PromptView, input: &HudIn, mut bar: Element) -> Element {
     if let ShapeBody::Mode { piles, .. } = &prompt.body
@@ -523,23 +522,6 @@ fn caption_lines(display: &WayDisplay) -> impl Iterator<Item = (&WayCaption, boo
         let starts_group = index == 0 || display.captions[index - 1].heading != caption.heading;
         (caption, starts_group)
     })
-}
-
-/// Gives the buttons that share a name a place after it, such as "Urza's Saga: {2}, {T} (2 of 2)".
-/// Two permanents with the same name offer the same way, and both buttons show the same label
-/// and face, so only the element's name (what locators and the duplicate check read) changes.
-fn told_apart(mut buttons: Vec<Element>) -> Vec<Element> {
-    let names: Vec<String> = buttons.iter().map(|button| button.name.clone()).collect();
-    let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
-    for (button, name) in buttons.iter_mut().zip(&names) {
-        let total = names.iter().filter(|other| *other == name).count();
-        let place = seen.entry(name).or_insert(0);
-        *place += 1;
-        if total > 1 {
-            button.name = format!("{name} ({place} of {total})");
-        }
-    }
-    buttons
 }
 
 /// The button of `way`, with its face and the mana cost that the face prints.

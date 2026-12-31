@@ -307,6 +307,17 @@ fn phases_of(band: Band) -> Vec<Phase> {
     ]
 }
 
+/// Whether what follows `notice` waits for it, as the outcome of a coin or a die does.
+const fn decides(notice: &Notice) -> bool {
+    matches!(
+        notice,
+        Notice::Coin { .. }
+            | Notice::DieRoll { .. }
+            | Notice::RingTempts { .. }
+            | Notice::Prize { .. }
+    )
+}
+
 /// [`timing_of`] but for its case.
 fn motion(
     act: &Act,
@@ -462,12 +473,11 @@ fn motion(
     // its flight is all that moves mid-table (Arena's outlasts its banner,
     // `WCknTZNbraE 17:22.13`). The Ring's banner is waited for too: the next thing the table
     // shows is the Ring-bearer it chose, and the prompt that follows would otherwise be drawn
-    // under the banner's words.
+    // under the banner's words. So is a prize's: what follows it is what the prize does.
     if let Act::Announce { notice } = act {
         let coin = matches!(notice, Notice::Coin { .. });
-        let decides = coin || matches!(notice, Notice::DieRoll { .. } | Notice::RingTempts { .. });
         return StepTiming {
-            passes: !decides,
+            passes: !decides(notice),
             alone: coin,
             ..own
         };

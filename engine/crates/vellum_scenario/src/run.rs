@@ -120,6 +120,21 @@ pub trait DecisionVisitor {
     fn decision<L: Layout>(&mut self, table: &GameTable, state: &State<L>, decision: &Decision<L>);
 }
 
+/// Runs a scenario like [`visit`], in the layout of the state that `visit` takes.
+pub fn visit_in<L: Layout>(
+    cards: &'static CardTable,
+    scenario: &Scenario,
+    mut visit: impl FnMut(&GameTable, &State<L>, &Decision<L>),
+) -> Result<(), Failure> {
+    walk(
+        Runner::deal(cards, scenario, Slots::Dealt)?,
+        scenario,
+        &mut visit,
+        &mut |_, _, _| {},
+    )
+    .map(|_| ())
+}
+
 /// Runs a scenario with the same layout selection and assertions as [`run`]. The visitor
 /// sees the open decision at each action other than an assertion, in the game that asks it.
 pub fn visit_with_layout(
@@ -181,14 +196,15 @@ pub fn watch_with(
 }
 
 /// Runs a scenario like [`watch`], showing `watch` each event's tag too, in step with the
-/// events: for tests of what is built from what the events came from.
-pub fn watch_tagged(
+/// events, in the layout of the state that `watch` takes: for tests of what is built from what the
+/// events came from.
+pub fn watch_tagged<L: Layout>(
     cards: &'static CardTable,
     scenario: &Scenario,
-    mut watch: impl FnMut(&State, &[Event], &[Tag]),
+    mut watch: impl FnMut(&State<L>, &[Event<L>], &[Tag<L>]),
 ) -> Result<(), Failure> {
     walk(
-        Runner::new(cards, scenario, Slots::Dealt)?,
+        Runner::deal(cards, scenario, Slots::Dealt)?,
         scenario,
         &mut |_, _, _| {},
         &mut watch,

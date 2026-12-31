@@ -54,6 +54,7 @@ impl Place {
             Notice::Turn { .. }
             | Notice::DieRoll { .. }
             | Notice::RingTempts { .. }
+            | Notice::Prize { .. }
             | Notice::Game { .. } => Self::Banner,
         }
     }

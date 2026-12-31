@@ -50,6 +50,7 @@ pub(super) fn notice(event: &GameEvent) -> Option<Notice> {
         GameEvent::JoinedPayment { player, total, .. } => {
             Some(Notice::JoinedTotal { player, total })
         }
+        GameEvent::PrizeClaimed { player } => Some(Notice::Prize { player }),
         _ => None,
     }
 }

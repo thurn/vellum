@@ -952,6 +952,7 @@ attended-healer/stops-their-end
 attended-healer/the-lifelink-attended-healer-gives-ends-with-the-turn
 attended-healer/the-lifelink-attended-healer-gives-ends-with-the-turn-0
 attended-healer/the-lifelink-attended-healer-gives-ends-with-the-turn-bounced-0
+attraction-visits
 augur-il-vec/generated-1-cast-from-hand
 augur-il-vec/generated-1-cast-from-hand-next-turn
 augur-il-vec/generated-1-cast-from-hand-pass
@@ -3070,6 +3071,7 @@ devourer-of-destiny/revealed-on-the-play-puts-one-of-four-back-and-exiles-the-re
 devourer-of-destiny/revealed-on-the-play-puts-one-of-four-back-and-exiles-the-rest-no-4
 devourer-of-destiny/s-cast-trigger-happens-once-not-for-a-spell-cast-in-response-0
 devourer-of-destiny/two-devourers-of-destiny-revealed-look-at-four-cards-twice
+dice-reroll
 didgeridoo/ability-0
 didgeridoo/bounced
 didgeridoo/generated-1-cast-from-hand

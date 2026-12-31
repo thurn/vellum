@@ -4,6 +4,7 @@
 
 mod affected;
 mod attachments;
+mod attractions;
 mod awaken;
 mod blocks;
 mod designations;

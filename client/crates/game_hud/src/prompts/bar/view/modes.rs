@@ -12,7 +12,7 @@ use kit_ui::element::{
 use kit_ui::input::FaceSize;
 use kit_ui::widgets::{
     button,
-    card_chooser::{Choice, Grid, Panel, Picks, captions},
+    card_chooser::{Choice, Grid, Panel, Picks, captions, ringed, told_apart},
     list,
 };
 use vellum_messages::Msg;
@@ -284,13 +284,22 @@ fn listed_choices(
     if beside {
         room.area.width -= size::BUTTON_WIDTH + panel.gap;
     }
-    let lines = room.text_choices(choices.iter().map(|(choice, action)| {
+    let buttons = choices.iter().map(|(choice, action)| {
         let mut line = slots.sized(button(choice.label).enabled(choice.enabled));
         if let Some(action) = action {
             line = line.on_press(*action);
         }
-        (line, choice.label, choice.enabled)
-    }));
+        // Gold alone marks a pick here: every other choice of the list can be pressed.
+        if let Some(color) = choice.ring.filter(|&ring| ring == color::GOLD) {
+            line = ringed(line, color);
+        }
+        line
+    });
+    let buttons = told_apart(buttons.collect());
+    let lines = room.text_choices(
+        (buttons.into_iter().zip(choices))
+            .map(|(line, (choice, _))| (line, choice.label, choice.enabled)),
+    );
     if !beside {
         return with_actions(panel, lines, actions);
     }

@@ -415,6 +415,8 @@ pub enum Notice {
     },
     /// "The Ring Tempts You": the Ring tempted `player`, whose Ring level rose.
     RingTempts { player: Side },
+    /// "Prize": `player` claims the prize of an Attraction. What the prize does follows.
+    Prize { player: Side },
     /// "Rolled 14 on a d20": a die a player rolled for a spell's or ability's effect, as
     /// that spell or ability resolves.
     DieRoll {
