@@ -450,7 +450,9 @@ def discards_together(exporter: Exporter, source: str) -> bool:
     # "Each player draws a card, then discards a card" names the players once.
     return (
         not paid
-        and bool(re.search(r"each (player|opponent)\b[^.]*\b(discards|may discard)\b", text))
+        and bool(
+            re.search(r"each (player|opponent)\b[^.]*\b(discards|may discard)\b", text)
+        )
         and discards_as_targets(exporter.cards.card_of(source))
     )
 
