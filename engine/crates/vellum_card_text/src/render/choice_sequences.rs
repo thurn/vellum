@@ -2,11 +2,12 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, Effect, Objects, Players, Regeneration};
 use crate::phrases::NONBASIC_LANDWALK_TYPES;
 use crate::{
-    Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification, OpponentsChoice,
-    Subtype, Supertypes, TargetSpec,
+    Chosen, ChosenKind, Condition, CostAction, CostPart, Measure, CounterKind, Duration, Filter, Keywords, Modification,
+    OpponentsChoice,
+    Subtype, Supertypes, TargetSpec, Types, Zone,
 };
 
 /// The first two targets together.
@@ -33,6 +34,10 @@ impl Ctx {
             .or_else(|| self.one_of_two_sacrificed(effects))
             .or_else(|| self.one_sacrificed_other_countered(effects))
             .or_else(|| self.sacrifice_supertype_or_else(effects))
+            .or_else(|| self.sacrifice_kind_then(effects))
+            .or_else(|| self.tap_and_give_away(effects))
+            .or_else(|| self.cards_for_each_exiled(effects))
+            .or_else(|| self.unless_sacrificing(effects))
     }
 
     /// "Target creature gains landwalk of each of the land types of the sacrificed land until
@@ -256,6 +261,155 @@ impl Ctx {
             "that player chooses and sacrifices one of those creatures".to_owned(),
             "put a -1/-1 counter on the other".to_owned(),
         ])
+    }
+
+    /// "Sacrifice a land. If you sacrifice an Island this way, ...": what the instruction
+    /// before had you sacrifice.
+    fn sacrifice_kind_then(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            sacrifice @ Effect::SacrificeChosen {
+                player: Players::You,
+                count: Amount::Fixed(1),
+                ..
+            },
+            Effect::If {
+                condition: Condition::Is(Objects::Sacrificed, filter @ Filter::SubtypeWord(_)),
+                then,
+                otherwise: None,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(&sacrifice);
+        let noun = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        let then = self.effect(then).join(". ");
+        clauses.push(format!("if you sacrifice {noun} this way, {then}"));
+        Some(clauses)
+    }
+
+    /// "Tap Rohgahh and all creatures named Kobolds of Kher Keep, then an opponent gains
+    /// control of them": the permanents tapped are the ones given away.
+    fn tap_and_give_away(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::Tap(tapped),
+            Effect::ChooseValue {
+                player: Players::You,
+                kind: ChosenKind::Opponent,
+                among: None,
+            },
+            Effect::Modify {
+                objects,
+                modifications: &[Modification::ControlBy(&Players::Chosen)],
+                duration: Duration::Indefinite,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::AnyOf([Filter::OneOf(Objects::This), group]),
+        } = tapped
+        else {
+            return None;
+        };
+        if objects != tapped {
+            return None;
+        }
+        let group = self.every_object(Zone::Battlefield, *group, true);
+        Some(vec![
+            format!("tap {} and all {group}", self.this_word()),
+            "an opponent gains control of them".to_owned(),
+        ])
+    }
+
+    /// "Destroy this enchantment unless you sacrifice two Islands" and "unless you sacrifice an
+    /// Island, sacrifice this creature and it deals 6 damage to you": an offer to pay, and the
+    /// penalty if it isn't paid (CR 118.12a).
+    fn unless_sacrificing(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::MayPay {
+                player: Players::You,
+                cost,
+            },
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                then,
+                otherwise: None,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        let [
+            CostPart::Chosen(
+                CostAction::Sacrifice,
+                Chosen {
+                    measure: Measure::Count(count),
+                    ..
+                },
+            ),
+        ] = *cost.parts()
+        else {
+            return None;
+        };
+        match *then {
+            Effect::Destroy {
+                objects: Objects::This,
+                regeneration: Regeneration::Allowed,
+            } if count > 1 => {
+                let penalty = self.effect(then).join(". ");
+                let paid = self.unless(Players::You, "you", cost);
+                Some(vec![format!("{penalty} unless {paid}")])
+            }
+            Effect::Sequence(
+                &[
+                    sacrifice @ Effect::Sacrifice(Objects::This),
+                    damage @ Effect::DealDamage { .. },
+                ],
+            ) if count == 1 => {
+                let paid = self.unless(Players::You, "you", cost);
+                let sacrifice = self.effect(&sacrifice).join(". ");
+                let was_it = self.this_is_it;
+                self.this_is_it = true;
+                let damage = self.effect(&damage).join(". ");
+                self.this_is_it = was_it;
+                Some(vec![format!("unless {paid}, {sacrifice} and {damage}")])
+            }
+            _ => None,
+        }
+    }
+
+    /// "Exile all white creatures. For each creature exiled this way, its controller draws a
+    /// card."
+    fn cards_for_each_exiled(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            exile @ Effect::Exile(Objects::All {
+                zone: Zone::Battlefield,
+                filter: Filter::All(parts),
+            }),
+            Effect::ForEachPlayer {
+                players: Players::EachPlayer,
+                effect:
+                    &Effect::Draw {
+                        player: Players::ThatPlayer,
+                        count: Amount::ThoseOf(Players::ThatPlayer),
+                    },
+                ..
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        if !parts.contains(&Filter::Types(Types::CREATURE)) {
+            return None;
+        }
+        let mut clauses = self.effect(&exile);
+        clauses.push("for each creature exiled this way, its controller draws a card".to_owned());
+        Some(clauses)
     }
 
     /// "You may sacrifice a Forest. If you sacrifice a snow Forest this way, ... If you don't

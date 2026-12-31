@@ -215,7 +215,11 @@ impl Ctx {
             }
             if matches!(
                 spec.chosen_by_carried,
-                Some(crate::CarriedChoice::ItsController | crate::CarriedChoice::AttackingPlayer)
+                Some(
+                    crate::CarriedChoice::ItsController
+                        | crate::CarriedChoice::AttackingPlayer
+                        | crate::CarriedChoice::TheyControl
+                )
             ) {
                 noun.suffix("of their choice".to_owned());
             } else if spec.chosen_by_carried == Some(crate::CarriedChoice::CarriedPlayer) {

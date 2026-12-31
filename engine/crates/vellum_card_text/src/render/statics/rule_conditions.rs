@@ -83,6 +83,15 @@ impl Ctx {
                 self.player(*among)
             ));
         }
+        // "Enchanted creature doesn't untap during its controller's untap step if it has a sleep
+        // counter on it."
+        if let Some(Condition::Is(Objects::AttachedTo, Filter::WithCounter(Some(kind)))) = condition
+            && rule.when == When::Never
+            && matches!(rule.what, Governed::UntapInUntapStep(Objects::AttachedTo))
+        {
+            let counter = crate::render::words::with_article(&format!("{} counter", kind.name()));
+            return Some(format!("{text} if it has {counter} on it"));
+        }
         None
     }
 

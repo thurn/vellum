@@ -701,6 +701,10 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"\bgain 1 life for each ([\w+/-]+) counter on ~",
         r"gain life equal to the number of \1 counters on ~",
     ),
+    # A creature "that has been dealt damage this turn" is one that was.
+    (r"\bthat has been dealt damage this turn\b", "that was dealt damage this turn"),
+    # A power of "1 or more" is one of 1 or greater.
+    (r"(\bpower is (?:\d+|x)) or more\b", r"\1 or greater"),
     # A type a permanent is "no longer" is one it isn't.
     (r"\bare no longer (?=snow\b|legendary\b|basic\b)", "aren't "),
     # The permanents an instruction just tapped are the ones it named.

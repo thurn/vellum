@@ -12222,14 +12222,6 @@
     ],
     "extra": []
   },
-  "Magus of the Abyss": {
-    "reason": "wording",
-    "note": "The renderer writes \"at the beginning of each upkeep\" and omits \"of their choice\", while the trigger's target spec still lets that player choose among nonartifact creatures they control.",
-    "missing": [
-      "choice"
-    ],
-    "extra": []
-  },
   "Spellweaver Volute": {
     "reason": "wording",
     "note": "The renderer prints \"enchanted permanent\" for `Objects::AttachedTo` and splits \"exile and attach to another instant card in a graveyard\" into separate sentences, which perform the same sequence of actions.",
@@ -14941,10 +14933,8 @@
   },
   "Quicksilver Fountain": {
     "reason": "wording",
-    "note": "The renderer omits \"each player's\" and \"of their choice\", though the player whose upkeep it is chooses the land, and says \"all lands are Islands\" as there being no non-Island lands.",
-    "missing": [
-      "choice"
-    ],
+    "note": "The player whose upkeep it is puts the counter, which the text says as an instruction, and \"all lands are Islands\" is said as there being no non-Island lands.",
+    "missing": [],
     "extra": [
       "no"
     ]

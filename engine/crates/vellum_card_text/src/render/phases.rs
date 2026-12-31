@@ -105,10 +105,24 @@ impl Ctx {
         }
         // The spell chooses the object now. The delayed trigger can have separate
         // targets that are chosen only when the event happens.
+        // "Choose target Wall creature. At this turn's next end of combat, destroy all creatures
+        // that were blocked by that creature this turn": the target is never acted on, only
+        // named by what is in a block with it.
+        let only_in_a_block = matches!(
+            delayed.body(),
+            Behavior::Data(&Effect::Destroy {
+                objects: Objects::Matching(
+                    &Objects::BlockedOrWasBlockedByThisTurn(&Objects::Carried),
+                    _,
+                ),
+                ..
+            })
+        );
         let target = if let Some(Objects::Target(spec)) = object
-            && delayed.trigger().is_some_and(|t| {
+            && (delayed.trigger().is_some_and(|t| {
                 matches!(t.subject, crate::Subject::Carried(_)) || attacks_later(t)
-            }) {
+            }) || only_in_a_block && self.mentioned.get(spec.index()) != Some(&true))
+        {
             self.target(spec)
         } else if let Some(Objects::And(&Objects::Target(spec), Objects::Paid(_))) = object {
             // "Choose target creature card in your graveyard. Return that card and the

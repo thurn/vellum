@@ -242,6 +242,18 @@ impl Ctx {
     /// "you control a Wizard", "you control an artifact": at least one permanent you control. Or
     /// "an opponent controls a multicolored permanent".
     pub(super) fn controls_one(&mut self, objects: Objects) -> Option<String> {
+        // "If that player controls a Plains": of the player whose step it is.
+        if let Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: &Players::ThatPlayer,
+            filter: filter @ Filter::SubtypeWord(_),
+        } = objects
+        {
+            let noun = self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            return Some(format!("that player controls {noun}"));
+        }
         let (pool, other) = if let Objects::Other(pool) = objects {
             (*pool, true)
         } else {
