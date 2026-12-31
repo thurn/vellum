@@ -683,6 +683,7 @@ CHECKS: tuple[Check, ...] = (
             "engine/cards/**",
             "engine/crates/vellum_cards/src/library/**",
             "data/set-groups.json",
+            "data/supplements.json",
             "engine/crates/vellum_card/src/**",
             "engine/crates/vellum_card_text/src/**",
             module("rulings"),

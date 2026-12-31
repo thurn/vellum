@@ -245,6 +245,7 @@ digest_inputs = [
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
+  "data/supplements.json",
 ]
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle run oracle --stage {stage} {checks}"
 # Only the modules whose code decides a verdict once a scenario is exported (`RUN_MODULES` in
@@ -468,6 +469,7 @@ digest_inputs = [
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
+  "data/supplements.json",
 ]
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.oracle run oracle-nightly --stage {stage} {checks}"
 inputs = [

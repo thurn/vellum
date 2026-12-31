@@ -90,6 +90,7 @@ EXPORT_DATA: tuple[str, ...] = (
     "data/oracle-token-names.json",
     "data/oracle-xmage-card-bugs.json",
     "data/set-groups.json",
+    "data/supplements.json",
 )
 
 # The modules whose code builds an export and is not among the family's `digest_inputs`.

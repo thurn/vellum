@@ -78,6 +78,7 @@ _CARD_DATA_INPUTS: list[str] = [
     "data/catalogs.json",
     "data/deck-printings.csv",
     "data/set-groups.json",
+    "data/supplements.json",
     "data/words/**",
 ]
 _CLIENT_DATA_INPUTS: list[str] = [

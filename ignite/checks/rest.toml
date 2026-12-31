@@ -101,6 +101,7 @@ inputs = [
   "data/ui-timing.json",
   "data/words/**",
   "data/set-groups.json",
+  "data/supplements.json",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/bench.py",
   "tools/src/vellum_tools/count_build.py",
@@ -154,6 +155,7 @@ inputs = [
   "data/ui-timing.json",
   "data/words/**",
   "data/set-groups.json",
+  "data/supplements.json",
   "docs/sample-decks/**",
   "tools/src/vellum_tools/champion_counts.py",
   "tools/src/vellum_tools/ignite/rest.py",
@@ -223,6 +225,7 @@ inputs = [
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
+  "data/supplements.json",
   "tools/src/vellum_tools/champion_counts.py",
   "tools/src/vellum_tools/ignite/rest.py",
   "tools/src/vellum_tools/__init__.py",
@@ -271,6 +274,7 @@ inputs = [
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
+  "data/supplements.json",
   "tools/src/vellum_tools/champion_counts.py",
   "tools/src/vellum_tools/ignite/rest.py",
   "tools/src/vellum_tools/__init__.py",
@@ -614,6 +618,7 @@ inputs = [
   "data/words/**",
   "docs/sample-decks/**",
   "data/set-groups.json",
+  "data/supplements.json",
 ]
 outputs = ["target", "engine/target/release"]
 
@@ -623,7 +628,7 @@ outputs = ["target", "engine/target/release"]
 [product.exhaust-tests]
 build = "cargo test --release --config profile.release.debug-assertions=true --config profile.release.overflow-checks=true --locked --target-dir exhaust/target --config build.build-dir='exhaust/target' --no-run -p vellum_cards --test cards"
 dir = "engine"
-inputs = ["engine/.cargo/config.toml", "crate:vellum_cards", "Cargo.toml", "data/card-store.tsv", "data/catalogs.json", "data/save-breaks.json", "data/ui-conventions.json", "data/words/**", "docs/sample-decks/**", "data/set-groups.json"]
+inputs = ["engine/.cargo/config.toml", "crate:vellum_cards", "Cargo.toml", "data/card-store.tsv", "data/catalogs.json", "data/save-breaks.json", "data/ui-conventions.json", "data/words/**", "docs/sample-decks/**", "data/set-groups.json", "data/supplements.json"]
 outputs = ["engine/exhaust/target"]
 
 # The gate's build, list and run all use Cargo's target inventory. Filtering

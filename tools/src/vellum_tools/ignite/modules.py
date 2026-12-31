@@ -45,6 +45,7 @@ FEATURES = "engine/crates/vellum_workspace_hack/Cargo.toml"
 # Non-source inputs compiled by these crates and their dependents.
 READERS: dict[str, set[str]] = {
     "data/set-groups.json": {"vellum_card_build", "vellum_cards"},
+    "data/supplements.json": {"vellum_cards"},
     "data/card-store.tsv": {"vellum_card_store", "vellum_card_build"},
     "data/catalogs.json": {"vellum_card_store", "vellum_card_build"},
     "data/ui-conventions.json": {"vellum_protocol"},

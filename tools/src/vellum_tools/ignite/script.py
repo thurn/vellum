@@ -83,6 +83,7 @@ RUNTIME_DATA = (
     "data/deck-printings.csv",
     "data/save-breaks.json",
     "data/set-groups.json",
+    "data/supplements.json",
     "data/ui-conventions.json",
     "data/ui-timing.json",
     "data/words",

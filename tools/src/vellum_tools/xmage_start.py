@@ -24,6 +24,13 @@ from .xmage_java import (
 CHOSEN_CARD_TYPE = r"(?:artifact|battle|creature|enchantment|instant|kindred|land|planeswalker|sorcery)"
 
 
+def refuse_supplements(setup: Json) -> None:
+    """Refuses an Attraction deck or sticker sheets, which XMage has no setup for."""
+    for player in cast(list[Json], setup["players"]):
+        if player.get("supplement") or player.get("visits") is not None:
+            raise Unsupported("an Attraction deck or sticker sheets, which XMage lacks")
+
+
 def refuse_marked_colors(setup: Json) -> None:
     """Refuses a setup with a card whose player marked colors on it as they built their deck
     (CR 207.5): XMage has no class for the one such card, Cryptic Spires, nor any way to mark a
