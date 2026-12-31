@@ -640,12 +640,12 @@ before the day ends. It writes no code. It:
 
 ### The Sunday gallery
 
-Each Sunday at 6:00 PM, before `claude-b` resets, the owner gets one page: a
-short film of each new prompt and effect of the week on desktop and phone,
-beside its earlier state, then the week's numbers, the critic's failures, and
-any idea that would contradict Arena. The first is on January 10. The films are
-attached to the steward's ticket and are not committed to the repository. What
-he answers becomes tickets that go ahead of the next day's work. Without an
+Each Sunday the steward's run, before `claude-b` resets, gives the owner one
+page: a short film of each new prompt and effect of the week on desktop and
+phone, beside its earlier state, then the week's numbers, the critic's failures,
+and any idea that would contradict Arena. The first is on January 10. The films
+are attached to the steward's ticket and are not committed to the repository.
+What he answers becomes tickets that go ahead of the next day's work. Without an
 answer the work goes on.
 
 A wrong direction could last a week between galleries. The critic is the guard
