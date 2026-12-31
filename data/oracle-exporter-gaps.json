@@ -445,6 +445,12 @@
   },
   {
     "oracle": "forge",
+    "card": "Emeria Shepherd",
+    "scenario": "Emeria Shepherd returns Bruna straight to the battlefield when a Plains enters",
+    "gap": "Forge asks its own question for the Plains replacement and the harness does not give it Vellum's second yes, so Forge returns Bruna to hand. XMage agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
     "card": "Errant Minion",
     "scenario": "generated 100: reach a step while attached from hand",
     "gap": "Forge asks for the mana as a number only when it can be paid, and in this position it never asks, so Vellum's X answer has nothing to answer."
@@ -6318,6 +6324,12 @@
   {
     "oracle": "forge",
     "card": "Hurkyl, Master Wizard",
+    "scenario": "Hurkyl takes a card that shares a type with a noncreature spell cast that turn",
+    "gap": "Forge runs Hurkyl's pick via RepeatEach and ChooseCard per card type rather than a single take-by-type prompt, so VellumForgeHarness never consumes Vellum's recorded take-by-type answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Hurkyl, Master Wizard",
     "scenario": "Hurkyl takes only cards matching card types of noncreature spells cast this turn",
     "gap": "Forge runs Hurkyl's pick via RepeatEach and ChooseCard per card type rather than a single take-by-type prompt, so VellumForgeHarness never consumes Vellum's recorded take-by-type answer."
   },
@@ -9945,18 +9957,6 @@
     "card": "Corrosive Ooze",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "Dryad Arbor attacks into Ornithopter and Juggernaut. The trace advances to the end step and exports Done for the forced division of one damage. The Forge harness leaves that answer pending until the game ends. No Equipment is involved."
-  },
-  {
-    "oracle": "xmage",
-    "card": "New Perspectives",
-    "scenario": "Seven cards in hand let a player cycle for nothing",
-    "gap": "XMage offers {0} as a choice when the cycling ability is activated, and the script does not answer it, so XMage's player paid Street Wraith's 2 life. Vellum pays {0} without asking."
-  },
-  {
-    "oracle": "forge",
-    "card": "New Perspectives",
-    "scenario": "Seven cards in hand let a player cycle for nothing",
-    "gap": "Forge lists Street Wraith's printed cycling ability and a second one costing {0}, and the script cannot say which of two abilities named Cycling to activate."
   },
   {
     "oracle": "xmage",
