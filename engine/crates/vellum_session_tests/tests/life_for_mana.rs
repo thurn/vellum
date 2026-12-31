@@ -1,6 +1,7 @@
 //! Life that Channel, Yavimaya Bloomsage's prepare spell, lets the human pay for mana, as their
-//! screen shows it: a "Pay 1 life" button at their priority and beside the lands that pay a cost,
-//! which starts unused and is taken back with the cast it was pressed in.
+//! screen shows it: their life total glows at their priority and takes a click, and a "Pay 1 life"
+//! button stands beside the lands that pay a cost, which starts unused and is taken back with the
+//! cast it was pressed in.
 
 use vellum_cards::names::{
     FOREST, MANALITH, SKYCOACH_WAYPOINT, YAVIMAYA_BLOOMSAGE_CHANNEL as BLOOMSAGE,
@@ -9,8 +10,9 @@ use vellum_engine::TurnStep;
 use vellum_engine::card::Purpose;
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_session::StopsSetting;
-use vellum_session::prompt::{ButtonId, ShapeBody};
+use vellum_session::prompt::{ButtonId, Click, ShapeBody};
 use vellum_session::protocol::{Candidate, Side, ZoneName};
+use vellum_session::script::{Mark, Subject};
 
 use crate::common::english;
 use crate::play::Play;
@@ -42,7 +44,7 @@ fn channeled(lands: &'static [&'static str], auto_tap: bool) -> Play {
         ..StopsSetting::SMART
     };
     let mut play = Play::with(&CHANNEL.battlefield(P0, lands), None, stops);
-    assert_eq!(life_button(&play), None);
+    assert!(!life_glows(&play));
     let waypoint = play.named(SKYCOACH_WAYPOINT, ZoneName::Battlefield, Side::YOU)[0];
     play.choose(|c| matches!(c, Candidate::Activate { slot, .. } if *slot == waypoint));
     settle(&mut play);
@@ -66,16 +68,25 @@ fn life_button(play: &Play) -> Option<ButtonId> {
         .map(|b| b.id)
 }
 
+const LIFE_TOTAL: Subject = Subject::Player { player: Side::YOU };
+
+/// Whether the player's own life total glows, as something a click pays with.
+fn life_glows(play: &Play) -> bool {
+    (play.decision().prompt.marks.iter()).any(|m| m.on == LIFE_TOTAL && m.mark == Mark::Eligible)
+}
+
 fn life(play: &Play) -> i64 {
     play.view.players.you().life
 }
 
 #[test]
-fn a_button_pays_life_at_priority_as_often_as_it_is_pressed() {
+fn a_click_on_the_life_total_pays_life_at_priority_as_often_as_it_is_made() {
     let mut play = channeled(EIGHT, true);
     for left in [19, 18, 17] {
-        let button = life_button(&play).expect("the button is offered");
-        assert_eq!(play.press(button), None, "the press answers the priority");
+        assert!(life_glows(&play));
+        assert_eq!(life_button(&play), None);
+        let click = Click::On { on: LIFE_TOTAL };
+        assert_eq!(play.click(click), None, "the click answers the priority");
         assert!(play.decision().prompt.is(Purpose::Priority));
         assert_eq!(life(&play), left);
     }

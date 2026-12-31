@@ -1,6 +1,6 @@
 //! Paying to end the effect that made a creature an Aura, as the screens of both players and a save
-//! see it: a button at the priority of the player who may pay, for each effect they can end, and an
-//! answer that names the effect it ended.
+//! see it: the Aura glows at the priority of the player who may pay, a click on it ends its
+//! effect, and the saved answer names the effect it ended.
 
 use vellum_cards::names::{CALMING_LICID, DEMYSTIFY, PLAINS};
 use vellum_cards::props::Prop;
@@ -48,36 +48,21 @@ fn enchant(play: &mut Play, host: &str) {
     }
 }
 
-/// The words of the buttons that end an effect, and the buttons.
-fn ends(play: &Play) -> Vec<(String, ButtonId)> {
-    (play.decision().prompt.buttons.iter())
-        .filter(|b| matches!(b.id, ButtonId::Option { .. }))
-        .map(|b| (english(&b.label), b.id))
-        .collect()
+/// Whether the priority has a button that answers with an option, which only a choice that the
+/// player opened may.
+fn has_option_buttons(play: &Play) -> bool {
+    (play.decision().prompt.buttons.iter()).any(|b| matches!(b.id, ButtonId::Option { .. }))
 }
 
-#[test]
-fn each_effect_has_a_button_that_says_what_it_ends() {
-    let mut play = Play::scenario(&LICIDS);
-    assert!(ends(&play).is_empty());
-    enchant(&mut play, Prop::Vanilla);
-    let words = |play: &Play| ends(play).into_iter().map(|(w, _)| w).collect::<Vec<_>>();
-    assert_eq!(words(&play), ["{W} End this effect (Calming Licid)"]);
-    enchant(&mut play, Prop::Flier);
-    assert_eq!(
-        words(&play),
-        [
-            format!("{{W}} End this effect (Calming Licid) on {}", Prop::Vanilla),
-            format!("{{W}} End this effect (Calming Licid) on {}", Prop::Flier),
-        ]
-    );
-    let button = ends(&play)[1].1;
-    assert_eq!(play.press(button), None, "the press answers the priority");
-    while !play.decision().prompt.is(Purpose::Priority) {
-        play.choose(|_| true);
-    }
-    assert!(play.view.stack.is_empty());
-    assert_eq!(words(&play), ["{W} End this effect (Calming Licid)"]);
+/// The Calming Licids that glow, so that a click on one pays to end its effect.
+fn glowing(play: &Play) -> Vec<ObjectId> {
+    let marks = &play.decision().prompt.marks;
+    (play.named(CALMING_LICID, ZoneName::Battlefield, Side::YOU).into_iter())
+        .filter(|&slot| play.object(slot).attached_to.is_some())
+        .filter(|&slot| {
+            (marks.iter()).any(|m| m.on == card(slot) && m.mark == Mark::Eligible)
+        })
+        .collect()
 }
 
 // The recording scripts the payment, so it never pauses on the button above Resolve.
@@ -96,13 +81,13 @@ fn the_player_can_end_the_effect_in_response_to_a_spell() {
         play.choose(|c| matches!(c, Candidate::Pass | Candidate::Done));
     }
     assert_eq!(play.view.stack.len(), 1, "{}", play.prompt());
-    let button = ends(&play)[0].1;
-    assert_eq!(play.press(button), None);
+    assert!(!has_option_buttons(&play));
+    assert_eq!(play.on(glowing(&play)[0]), None);
     while !play.decision().prompt.is(Purpose::Priority) {
         play.choose(|_| true);
     }
     assert_eq!(play.view.stack.len(), 1);
-    assert!(ends(&play).is_empty());
+    assert!(glowing(&play).is_empty());
     for slot in play.named(CALMING_LICID, ZoneName::Battlefield, Side::YOU) {
         assert_eq!(play.object(slot).attached_to, None);
     }
@@ -116,16 +101,10 @@ fn clicking_one_of_two_auras_on_the_same_creature_ends_only_its_effect() {
     enchant(&mut play, Prop::Vanilla);
     let host = play.named(Prop::Vanilla, ZoneName::Battlefield, Side::OPPONENT)[0];
     let auras = play.named(CALMING_LICID, ZoneName::Battlefield, Side::YOU);
-    assert_eq!(ends(&play).len(), 2);
+    assert!(!has_option_buttons(&play));
+    assert_eq!(glowing(&play), auras);
     for &slot in &auras {
         assert_eq!(play.object(slot).attached_to, Some(host));
-        assert!(
-            play.decision()
-                .prompt
-                .marks
-                .iter()
-                .any(|m| m.on == card(slot) && m.mark == Mark::Eligible)
-        );
     }
     assert_eq!(play.on(auras[1]), None);
     while !play.decision().prompt.is(Purpose::Priority) {
@@ -134,7 +113,7 @@ fn clicking_one_of_two_auras_on_the_same_creature_ends_only_its_effect() {
     assert!(play.view.stack.is_empty());
     assert_eq!(play.object(auras[0]).attached_to, Some(host));
     assert_eq!(play.object(auras[1]).attached_to, None);
-    assert_eq!(ends(&play).len(), 1);
+    assert_eq!(glowing(&play), [auras[0]]);
 }
 
 fn decide<L: Layout>(t: &GameTable, s: &mut State<L>) -> Decision<L> {
@@ -186,7 +165,7 @@ fn a_saved_answer_names_the_effect_it_ended() {
 
 // The two-seat recordings cannot check a bystander's view of another player's payment.
 #[test]
-fn a_four_player_table_shows_the_auras_to_everyone_and_the_buttons_only_to_the_payer() {
+fn a_four_player_table_shows_the_auras_to_everyone_and_the_offer_only_to_the_payer() {
     let scenario = LICIDS
         .seats(4)
         .library(P2, &[PLAINS; 6])
@@ -206,14 +185,12 @@ fn a_four_player_table_shows_the_auras_to_everyone_and_the_buttons_only_to_the_p
         &[],
     );
     let held = Held::opening(&payer, &s, &t, Some(&d)).expect("the payer has priority");
-    assert_eq!(
-        held.view()
-            .buttons
-            .iter()
-            .filter(|b| matches!(b.id, ButtonId::Option { .. }))
-            .count(),
-        2
-    );
+    let attached: Vec<_> = (payer.objects.iter())
+        .filter(|o| o.attached_to.is_some())
+        .map(|o| card(o.slot))
+        .collect();
+    let offers = (held.view().marks.iter()).filter(|m| attached.contains(&m.on));
+    assert_eq!(offers.count(), 2);
     let attachments = |view: &vellum_session::PlayerView| {
         view.objects
             .iter()
