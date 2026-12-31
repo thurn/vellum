@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Enumerates the mana outcomes for the independent payment reference.
 
+mod additions;
+
 use crate::card::{Amount, CostAction, CostPart, ManaCost, Types};
 use crate::continuous::ability_cost::{self, Begins};
 use crate::filter::Evaluate;
@@ -18,6 +20,7 @@ use vellum_kernel::trackers::Count;
 
 use super::Activation;
 use super::production::{reference_colors_among, reference_could_produce, reference_exiled_colors};
+pub(in crate::reference) use additions::changed_activation;
 
 #[derive(Default, PartialEq, Eq)]
 pub(in crate::reference) struct ReferenceChanges {
@@ -27,6 +30,10 @@ pub(in crate::reference) struct ReferenceChanges {
     pub(super) counts_others: bool,
     /// By kind, what is added once if the tap made some of it.
     if_produced: [u8; 6],
+    /// The color, as its one bit, that the two counts below are added as, or 0 while they are 0.
+    as_color: u8,
+    type_produced_as: u8,
+    if_produced_as: [u8; 6],
     replacements: Vec<ReferenceReplacement>,
     /// The restricted units added to a tap that makes some mana, which pay the cost alone.
     reserved: Vec<u8>,
@@ -84,6 +91,9 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
     let mut type_produced = 0u8;
     let mut counts_others = false;
     let mut if_produced = [0u8; 6];
+    let mut as_color = 0u8;
+    let mut type_produced_as = 0u8;
+    let mut if_produced_as = [0u8; 6];
     let mut replacements = Vec::new();
     let is_land = s.derived(slot).types.intersects(Types::LAND);
     let tapped_controller = s.controller(slot);
@@ -93,13 +103,31 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                       by: (Seat, Words)| {
         // The controller of the ability that adds the mana may have it be of one color.
         let own = |kinds: u8| crate::mana::recolored_kinds(s, t, by.0, kinds);
+        // What it adds for a type made that it has be of another color.
+        let becomes = own(COLORS);
+        let becomes = (becomes != COLORS).then_some(becomes);
+        let mut of_type = |n: u8| {
+            let total = if let Some(color) = becomes {
+                as_color = color;
+                &mut type_produced_as
+            } else {
+                &mut type_produced
+            };
+            *total = total.checked_add(n)?;
+            Some(())
+        };
         match added {
             Added::Of(mana) if let Some(color) = produced => {
-                let n = &mut if_produced[color.index()];
+                let n = if own(1 << color.index()) == 1 << color.index() {
+                    &mut if_produced[color.index()]
+                } else {
+                    as_color = own(1 << color.index());
+                    &mut if_produced_as[color.index()]
+                };
                 *n = n.checked_add(mana.amount)?;
             }
             Added::Of(mana) => terms.push((own(mana.colors), mana.amount, false)),
-            Added::TypeProduced => type_produced = type_produced.checked_add(1)?,
+            Added::TypeProduced => of_type(1)?,
             Added::TypeProducedPerNamesake(filter) => {
                 counts_others = true;
                 let (you, words) = by;
@@ -109,7 +137,7 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
                     if namesake && filter.matches(s, t, other, you, &words) {
                         let several = u8::try_from(s.multiplicity(other)).ok()?;
                         let others = several - u8::from(other == slot);
-                        type_produced = type_produced.checked_add(others)?;
+                        of_type(others)?;
                     }
                 }
             }
@@ -363,6 +391,9 @@ pub(in crate::reference) fn live_mana_changes<L: Layout>(
         type_produced,
         counts_others,
         if_produced,
+        as_color,
+        type_produced_as,
+        if_produced_as,
         replacements,
         reserved,
     })
@@ -637,178 +668,6 @@ pub(super) fn replaced_kinds(
     (kinds, own, recolored)
 }
 
-/// Enumerates the reference products directly by rewriting the list of mana terms.
-pub(in crate::reference) fn changed_activation(
-    price: ManaCost,
-    terms: &[(u8, u8, bool)],
-    restricted: bool,
-    changes: &ReferenceChanges,
-) -> Option<Activation> {
-    if terms.is_empty() {
-        return Some(Activation::of(price, &[]));
-    }
-    let mut result = Activation::of(price, &[]);
-    result.makes.clear();
-    let mut frontier = vec![(terms.to_vec(), changes.replacements.clone())];
-    let mut seen = Vec::new();
-    while let Some((terms, unused)) = frontier.pop() {
-        let total: usize = terms
-            .iter()
-            .map(|&(_, amount, _)| usize::from(amount))
-            .sum();
-        let mut next_found = false;
-        for (i, &effect) in unused.iter().enumerate() {
-            if unused[..i].contains(&effect) || total == 0 {
-                continue;
-            }
-            let next = match effect {
-                ReferenceReplacement::Replace(min, mana) if total >= usize::from(min) => {
-                    vec![(mana.colors, mana.amount, false)]
-                }
-                ReferenceReplacement::Replace(..) => continue,
-                ReferenceReplacement::Type(kinds) => {
-                    vec![(kinds, u8::try_from(total).ok()?, true)]
-                }
-                ReferenceReplacement::Fade(faded)
-                    if terms.iter().all(|&(kinds, ..)| kinds & faded == 0) =>
-                {
-                    continue;
-                }
-                ReferenceReplacement::Fade(faded) => (terms.iter())
-                    .map(|&(kinds, amount, uniform)| {
-                        let kinds = if kinds & faded == 0 {
-                            kinds
-                        } else {
-                            kinds & !faded | NO_COLOR
-                        };
-                        (kinds, amount, uniform)
-                    })
-                    .collect(),
-                // It applies to no mana that is all colorless.
-                ReferenceReplacement::Color(_)
-                    if terms.iter().all(|&(kinds, ..)| colors_of(kinds) == 0) =>
-                {
-                    continue;
-                }
-                ReferenceReplacement::Color(color) => terms
-                    .iter()
-                    .map(|&(kinds, amount, uniform)| (colored_as(color, kinds), amount, uniform))
-                    .collect(),
-                ReferenceReplacement::Multiply(by) => {
-                    let mut next = Vec::new();
-                    for &(kinds, amount, uniform) in &terms {
-                        if kinds.is_power_of_two() || uniform {
-                            next.push((kinds, amount.checked_mul(by)?, uniform));
-                        } else {
-                            next.extend(std::iter::repeat_n(
-                                (kinds, by, true),
-                                usize::from(amount),
-                            ));
-                        }
-                    }
-                    next
-                }
-            };
-            next_found = true;
-            let mut left = unused.clone();
-            left.remove(i);
-            let state = (next, left);
-            if !seen.contains(&state) {
-                if seen.len() >= 512 {
-                    return None;
-                }
-                seen.push(state.clone());
-                frontier.push(state);
-            }
-        }
-        if !next_found {
-            let activation = with_additions(price, &terms, restricted, changes);
-            for made in activation.makes {
-                if !result.makes.contains(&made) {
-                    result.makes.push(made);
-                }
-            }
-        }
-    }
-    Some(result)
-}
-
-fn with_additions(
-    price: ManaCost,
-    own_terms: &[(u8, u8, bool)],
-    restricted: bool,
-    changes: &ReferenceChanges,
-) -> Activation {
-    let extra_terms = changes.terms.as_slice();
-    let type_produced = changes.type_produced;
-    if type_produced == 0 && changes.if_produced == [0; 6] && changes.reserved.is_empty() {
-        return Activation::of_split(price, own_terms, extra_terms, restricted);
-    }
-    // Expand the product to concrete colors before adding triggered mana.
-    let mut makes: Vec<Vec<u8>> = vec![Vec::new()];
-    for &(kinds, amount, uniform) in own_terms {
-        let single_kinds: Vec<u8> = (0..6)
-            .map(|k| 1u8 << k)
-            .filter(|k| kinds & k != 0)
-            .collect();
-        if uniform || amount == 1 || single_kinds.len() == 1 {
-            makes = makes
-                .iter()
-                .flat_map(|made| {
-                    single_kinds.iter().map(move |&kind| {
-                        let mut more = made.clone();
-                        more.extend(std::iter::repeat_n(kind, usize::from(amount)));
-                        more
-                    })
-                })
-                .collect();
-        } else {
-            for _ in 0..amount {
-                makes = makes
-                    .iter()
-                    .flat_map(|made| {
-                        single_kinds.iter().map(move |&kind| {
-                            let mut more = made.clone();
-                            more.push(kind);
-                            more
-                        })
-                    })
-                    .collect();
-            }
-        }
-    }
-    let mut result_makes = Vec::with_capacity(makes.len());
-    for made in makes {
-        let produced_mask = made.iter().copied().fold(0u8, |acc, k| acc | k);
-        let (mut unres, mut res) = if restricted {
-            (Vec::new(), made)
-        } else {
-            (made, Vec::new())
-        };
-        for &(kinds, amount, _) in extra_terms {
-            unres.extend(std::iter::repeat_n(kinds, usize::from(amount)));
-        }
-        unres.extend(std::iter::repeat_n(
-            produced_mask,
-            usize::from(type_produced),
-        ));
-        for (k, &n) in changes.if_produced.iter().enumerate() {
-            if produced_mask & (1 << k) != 0 {
-                unres.extend(std::iter::repeat_n(1u8 << k, usize::from(n)));
-            }
-        }
-        res.extend(&changes.reserved);
-        let pair = (unres, res);
-        if !result_makes.contains(&pair) {
-            result_makes.push(pair);
-        }
-    }
-    Activation {
-        makes: result_makes,
-        ..Activation::of(price, &[])
-    }
-}
-
 /// Whether `player` has activated no ability of an artifact this turn, in a game whose cards read
 /// which is the first.
 pub(in crate::reference) fn first_is_to_come<L: Layout>(
@@ -821,7 +680,10 @@ pub(in crate::reference) fn first_is_to_come<L: Layout>(
         && vellum_kernel::Number::to_i64(s.counted(t, count, span, player)) == 0
 }
 
+/// The five colors of mana, a bit each.
+const COLORS: u8 = 0b1_1111;
+
 /// The colors among the kinds of mana in `kinds`, without colorless.
 const fn colors_of(kinds: u8) -> u8 {
-    kinds & 0b1_1111
+    kinds & COLORS
 }

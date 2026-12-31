@@ -22,6 +22,7 @@ use vellum_card::{
 };
 use vellum_kernel::Number as _;
 use vellum_kernel::event::Replaces;
+use vellum_kernel::state::AddedAs;
 
 mod added;
 mod becomes;
@@ -31,14 +32,14 @@ mod kinds;
 mod reserved;
 mod then;
 pub(in crate::mana) use added::{
-    ANY_COLOR_KINDS, add_extra, additions, append_extra_mana, ask_any_color, of_cost,
+    ANY_COLOR_KINDS, add_extra, added_as, additions, append_extra_mana, ask_any_color, of_cost,
 };
 pub(in crate::mana) use becomes::colored_becomes;
 pub(crate) use becomes::{recolored, recolored_kinds};
 pub(super) use could_produce::{colors_could_produce, could_produce};
 pub(crate) use could_produce::{could_have_produced, permanent_could_produce};
 use instead::{Instead, makes_the_same, one_of_types, outcomes};
-pub(in crate::mana) use instead::{recolor_kinds, recoloring};
+pub(in crate::mana) use instead::{kinds_as, recolor_kinds, recoloring};
 pub(crate) use kinds::colors_you_control;
 pub(super) use kinds::{colors_among, dynamic_kinds, own_kinds, standalone_kinds};
 use reserved::Reserved;
@@ -70,6 +71,9 @@ pub(super) struct MatchingChanges<S> {
     /// ([`ManaChange::Adds`]'s `produced`): "Whenever you tap a land for {C}, add an additional
     /// {C}."
     pub(super) if_produced: [u64; KINDS],
+    /// What `type_produced` and `if_produced` leave out because it is of another color than the
+    /// type made.
+    pub(super) added_as: AddedAs<u64>,
     /// Product of all matching [`ManaChange::Multiplies`] replacement effects (1 when none).
     pub(super) multiplier: u64,
     replacements: Vec<(Option<S>, Replacement)>,
@@ -89,6 +93,7 @@ impl<S> Default for MatchingChanges<S> {
             counts_others: false,
             any_color: 0,
             if_produced: [0; KINDS],
+            added_as: AddedAs::default(),
             multiplier: 1,
             replacements: Vec::new(),
             reserved: Vec::new(),
@@ -310,11 +315,24 @@ impl<S: SlotId> MatchingChanges<S> {
         let mut fixed = self.fixed;
         let k = color.index();
         let same = (self.type_produced.checked_add(self.if_produced[k])).ok_or(Full::here())?;
-        if same > 0 {
-            fixed[k] = fixed[k]
-                .checked_add(same)
-                .filter(|&n| n <= MAX_CHANGE_AMOUNT)
-                .ok_or(Full::here())?;
+        let mut add = |k: usize, n: u64| -> Result<(), Full> {
+            if n > 0 {
+                fixed[k] = (fixed[k].checked_add(n))
+                    .filter(|&n| n <= MAX_CHANGE_AMOUNT)
+                    .ok_or(Full::here())?;
+            }
+            Ok(())
+        };
+        add(k, same)?;
+        if let Some(to) = self.added_as.color {
+            // Colorless mana stays.
+            let of_type = if color == ManaColor::Colorless {
+                color
+            } else {
+                to
+            };
+            add(of_type.index(), self.added_as.type_produced)?;
+            add(to.index(), self.added_as.if_produced[k])?;
         }
         Ok(fixed)
     }
@@ -641,37 +659,13 @@ fn apply<L: Layout, I: IntoIterator<Item = impl std::borrow::Borrow<ActiveChange
         match *change.change {
             ManaChange::Adds {
                 added, produced, ..
-            } => {
-                if change.record_counted(s, t, slot, added, &mut out)? {
-                    continue;
-                }
-                let added = match added {
-                    Added::ChosenColor => {
-                        let Some(color) = change.source.and_then(|src| super::chosen_color(s, src))
-                        else {
-                            continue;
-                        };
-                        Added::Of(ManaSet::one(color))
-                    }
-                    Added::Of(_)
-                    | Added::TypeProduced
-                    | Added::TypeProducedPerNamesake(_)
-                    | Added::Counted(..)
-                    | Added::AnyColor(_) => added,
-                };
-                // Mana that is added for a type the tap made is recorded by that type. One's own taps
-                // make none of a color that becomes another.
-                let added = if produced.is_none() {
-                    becomes::added_by(s, t, change.controller, added)
-                } else {
-                    added
-                };
-                added::record_added(&mut out, added, produced)?;
-            }
+            } => change.record_adds(s, t, slot, (added, produced), &mut out)?,
             ManaChange::AddsChosenColor { .. }
             | ManaChange::AddsWhenTappedForChosenColor { .. } => {
                 if let Some(color) = change.source.and_then(|src| super::chosen_color(s, src)) {
-                    added::record_added(&mut out, Added::Of(ManaSet::one(color)), Some(color))?;
+                    let becomes = becomes::colored_becomes(s, t, change.controller);
+                    let added = Added::Of(ManaSet::one(color));
+                    added::record_added(&mut out, added, Some(color), becomes)?;
                 }
             }
             ManaChange::ReplaceIfAtLeast {

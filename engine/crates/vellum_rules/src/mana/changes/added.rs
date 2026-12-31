@@ -11,8 +11,10 @@ use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{ManaType, ObjectRef, Pending, State};
 use crate::table::GameTable;
+use vellum_card::ManaSet;
 use vellum_card::{Added, Amount, Filter, ManaChange, ManaColor, Words};
 use vellum_kernel::filter::same_name;
+use vellum_kernel::state::AddedAs;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{ActiveChange, MAX_CHANGE_AMOUNT, MatchingChanges, TapMatcher};
@@ -60,6 +62,43 @@ impl<L: Layout> ActiveChange<L> {
         Ok(crate::interpret::counted_amount_through(s, t, source, amount, words)?.to_u64())
     }
 
+    /// Records onto `out` what [`vellum_card::ManaChange::Adds`] adds to a tap of `slot`.
+    pub(super) fn record_adds(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        slot: L::Slot,
+        (added, produced): (Added, Option<ManaColor>),
+        out: &mut MatchingChanges<L::Slot>,
+    ) -> Result<(), Full> {
+        if self.record_counted(s, t, slot, added, out)? {
+            return Ok(());
+        }
+        let added = match added {
+            Added::ChosenColor => {
+                let Some(color) = (self.source).and_then(|src| crate::mana::chosen_color(s, src))
+                else {
+                    return Ok(());
+                };
+                Added::Of(ManaSet::one(color))
+            }
+            Added::Of(_)
+            | Added::TypeProduced
+            | Added::TypeProducedPerNamesake(_)
+            | Added::Counted(..)
+            | Added::AnyColor(_) => added,
+        };
+        // Mana that is added for a type the tap made is recorded by that type, and what is of
+        // another color under the controller's effect is noted apart.
+        let becomes = super::colored_becomes(s, t, self.controller);
+        let added = if produced.is_none() {
+            super::becomes::added_by(s, t, self.controller, added)
+        } else {
+            added
+        };
+        record_added(out, added, produced, becomes)
+    }
+
     /// Records onto `out` what `added` adds to a tap of `slot` if it counts permanents, and says
     /// whether it does.
     pub(super) fn record_counted(
@@ -72,7 +111,9 @@ impl<L: Layout> ActiveChange<L> {
     ) -> Result<bool, Full> {
         match added {
             Added::TypeProducedPerNamesake(filter) => {
-                record_type_produced(out, self.namesakes(s, t, slot, filter))?;
+                let n = self.namesakes(s, t, slot, filter);
+                let becomes = super::colored_becomes(s, t, self.controller);
+                record_type_produced(out, n, becomes)?;
             }
             Added::Counted(color, &amount) => {
                 let color = super::recolored(s, t, self.controller, color);
@@ -124,18 +165,22 @@ pub(super) fn record_added<S>(
     out: &mut MatchingChanges<S>,
     added: Added,
     produced: Option<ManaColor>,
+    becomes: Option<ManaColor>,
 ) -> Result<(), Full> {
     match added {
         Added::Of(mana) => {
             let k = mana.colors.trailing_zeros() as usize;
-            let kinds = if produced.is_some() {
-                &mut out.if_produced
-            } else {
-                &mut out.fixed
-            };
-            record_kind(kinds, k, u64::from(mana.amount))?;
+            let amount = u64::from(mana.amount);
+            match (produced, becomes) {
+                (None, _) => record_kind(&mut out.fixed, k, amount)?,
+                (Some(made), Some(to)) if made != ManaColor::Colorless && made != to => {
+                    out.added_as.color = Some(to);
+                    record_kind(&mut out.added_as.if_produced, made.index(), amount)?;
+                }
+                (Some(_), _) => record_kind(&mut out.if_produced, k, amount)?,
+            }
         }
-        Added::TypeProduced => record_type_produced(out, 1)?,
+        Added::TypeProduced => record_type_produced(out, 1, becomes)?,
         Added::AnyColor(n) => {
             out.any_color = out
                 .any_color
@@ -160,9 +205,20 @@ fn record_kind(kinds: &mut [u64; KINDS], k: usize, n: u64) -> Result<(), Full> {
     Ok(())
 }
 
-/// Records `n` more mana of any type the tap produced.
-pub(super) fn record_type_produced<S>(out: &mut MatchingChanges<S>, n: u64) -> Result<(), Full> {
-    out.type_produced = (out.type_produced.checked_add(n))
+/// Records `n` more mana of any type the tap produced, as `becomes` for a colored type where the
+/// controller of the ability that adds it has their colored mana be that color.
+pub(super) fn record_type_produced<S>(
+    out: &mut MatchingChanges<S>,
+    n: u64,
+    becomes: Option<ManaColor>,
+) -> Result<(), Full> {
+    let total = if let Some(to) = becomes {
+        out.added_as.color = Some(to);
+        &mut out.added_as.type_produced
+    } else {
+        &mut out.type_produced
+    };
+    *total = (total.checked_add(n))
         .filter(|&n| n <= MAX_CHANGE_AMOUNT)
         .ok_or(Full::here())?;
     Ok(())
@@ -355,4 +411,18 @@ pub(in crate::mana) fn ask_any_color<L: Layout>(
         production: None,
     }));
     Ok(())
+}
+
+/// [`MatchingChanges`]'s `added_as` in the layout's numbers.
+pub(in crate::mana) fn added_as<L: Layout>(of: AddedAs<u64>) -> Result<AddedAs<L::Mana>, Full> {
+    let number = |n| L::Mana::try_from_u64(n).ok_or(Full::here());
+    let mut if_produced = [L::Mana::ZERO; 6];
+    for (dst, n) in if_produced.iter_mut().zip(of.if_produced) {
+        *dst = number(n)?;
+    }
+    Ok(AddedAs {
+        color: of.color,
+        type_produced: number(of.type_produced)?,
+        if_produced,
+    })
 }

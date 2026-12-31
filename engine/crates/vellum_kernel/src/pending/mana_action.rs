@@ -210,6 +210,20 @@ impl<L: Layout> core::hash::Hash for ManaAction<L> {
 
 impl Copy for ManaAction<Small> {}
 
+/// Mana that triggered mana abilities add as another color than the type the tap made: their
+/// controller has all their colored mana be `color`
+/// ([`vellum_card::ManaChange::ColoredBecomes`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct AddedAs<N> {
+    /// None while nothing here adds any mana.
+    pub color: Option<vellum_card::ManaColor>,
+    /// Count of "one mana of any type the tap produced". Each is `color` for a colored type, and
+    /// stays colorless for colorless.
+    pub type_produced: N,
+    /// By type made, how much is added as `color` once if the tap made some of that type.
+    pub if_produced: [N; 6],
+}
+
 /// The mana still to add from an ability activated at priority.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ManaProduction<L: Layout = Small> {
@@ -224,6 +238,7 @@ pub struct ManaProduction<L: Layout = Small> {
     /// What the triggered mana abilities that ask for a type of mana add of that type, once the
     /// ability has made some of it ([`vellum_card::ManaChange::Adds`]'s `produced`).
     pub if_produced: [L::Mana; 6],
+    pub added_as: AddedAs<L::Mana>,
     pub any_color: L::Mana,
     pub produced: u8,
     pub tapped: bool,

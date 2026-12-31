@@ -257,7 +257,7 @@ pub use outlet::{
 };
 
 mod mana_action;
-pub use mana_action::{ManaAction, ManaActionStart, ManaProduction, ManaType};
+pub use mana_action::{AddedAs, ManaAction, ManaActionStart, ManaProduction, ManaType};
 
 /// How the effect that saves a permanent from destruction is remembered, once its controller has
 /// chosen it among several ([`Pending::ReplaceDestruction`]).

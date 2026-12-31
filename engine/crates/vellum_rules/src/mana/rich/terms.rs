@@ -720,17 +720,12 @@ fn record_activation<M: UnsignedNumber, S>(
     // No kind is added only for a tap that makes some of it, so every way to choose the kinds
     // makes the same: record the one activation where it is.
     // Folded, as comparing the arrays calls `memcmp` for every activation.
-    if changes.if_produced.iter().fold(0, |any, n| any | n) == 0 {
-        changes::append_extra_mana(
-            &mut act.terms,
-            count,
-            &mut count,
-            changes.fixed,
-            changes.any_color,
-        )?;
-        act.term_count = u8::try_from(count).expect("fits u8");
-        activations.push(act);
-        return Ok(());
+    let asked = changes
+        .if_produced
+        .iter()
+        .chain(&changes.added_as.if_produced);
+    if asked.fold(0, |any, n| any | n) == 0 {
+        return super::additions::record(act, changes, changes.fixed, activations);
     }
     record_additions(act, changes, 0, changes.fixed, activations)
 }

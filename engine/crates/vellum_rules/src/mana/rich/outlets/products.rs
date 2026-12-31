@@ -8,6 +8,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{GameTable, OutletMana, outlet_mana};
+use vellum_kernel::state::AddedAs;
 
 use super::super::super::KINDS;
 use super::super::super::changes::{self, Product};
@@ -180,8 +181,13 @@ fn of_one_kind<L: Layout>(
             .checked_add(changes.type_produced)
             .ok_or(Full::here())?;
         let total_i64 = i64::try_from(total).map_err(|_| Full::here())?;
-        most_kinds |= colors;
-        most_amount = most_amount.max(total);
+        let mut base_delta = base_delta;
+        let as_color = add_as_color(&changes.added_as, colors, &mut base_delta)?;
+        most_kinds |= colors | as_color.kinds;
+        most_amount = most_amount.max(total.saturating_add(as_color.of_types));
+        for (fixed, n) in fixed.iter_mut().zip(as_color.once) {
+            *fixed = fixed.saturating_add(n);
+        }
         // The kinds this product may make that a change adds one more of.
         let mut asked = false;
         for (k, &n) in changes.if_produced.iter().enumerate() {
@@ -324,7 +330,11 @@ fn of_units<L: Layout>(
             if changes.type_produced > 0 {
                 delta.add(kinds, signed(changes.type_produced)?);
             }
-            let made = made.saturating_add(changes.type_produced);
+            let as_color = add_as_color(&changes.added_as, kinds, &mut delta)?;
+            found.most_kinds |= as_color.kinds;
+            let made = made
+                .saturating_add(changes.type_produced)
+                .saturating_add(as_color.of_types);
             found.most_amount = found.most_amount.max(made);
             if !found.outcomes.contains(&delta) {
                 found.outcomes.push(delta);
@@ -337,4 +347,46 @@ fn of_units<L: Layout>(
 /// The places of the kinds in `kinds`, a bit for each.
 fn each_kind(kinds: u8) -> impl Iterator<Item = usize> {
     (0..KINDS).filter(move |k| kinds & (1 << k) != 0)
+}
+
+/// What [`add_as_color`] added.
+struct AsColor {
+    /// The kinds it may be.
+    kinds: u8,
+    /// How much is added for each mana of a type made.
+    of_types: u64,
+    /// By kind, how much is added once for a type made.
+    once: [u64; KINDS],
+}
+
+/// Adds to `delta` what triggered mana abilities add as another color than the type made, for a
+/// product that may make the kinds `made`.
+fn add_as_color(
+    added_as: &AddedAs<u64>,
+    made: u8,
+    delta: &mut RichSupply,
+) -> Result<AsColor, Full> {
+    let mut added = AsColor {
+        kinds: 0,
+        of_types: 0,
+        once: [0; KINDS],
+    };
+    let Some(to) = added_as.color else {
+        return Ok(added);
+    };
+    let number = |n| i64::try_from(n).map_err(|_| Full::here());
+    for (k, &n) in added_as.if_produced.iter().enumerate() {
+        if n > 0 && made & (1 << k) != 0 {
+            delta.add(1 << to.index(), number(n)?);
+            added.once[to.index()] = added.once[to.index()].saturating_add(n);
+            added.kinds |= 1 << to.index();
+        }
+    }
+    if added_as.type_produced > 0 {
+        let kinds = changes::kinds_as(added_as.color, made);
+        delta.add(kinds, number(added_as.type_produced)?);
+        added.kinds |= kinds;
+        added.of_types = added_as.type_produced;
+    }
+    Ok(added)
 }

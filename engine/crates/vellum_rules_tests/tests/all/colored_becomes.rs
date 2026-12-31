@@ -111,6 +111,45 @@ static BLOOM: CardDef = card(
             produced: None,
         })])],
 );
+static MOUNTAIN: CardDef = card(
+    "Test Mountain",
+    &[Face::EMPTY
+        .types(Types::LAND)
+        .supertypes(Supertypes::BASIC)
+        .subtypes(Subtypes::of(&[Subtype::Mountain]))],
+);
+/// "Whenever a player taps a land for mana, that player adds one mana of any type that land
+/// produced."
+static FLARE: CardDef = card(
+    "Test Flare",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::mana_change(&ManaChange::Adds {
+            tapped: Tapped::A(Filter::Types(Types::LAND)),
+            added: Added::TypeProduced,
+            produced: None,
+        })])],
+);
+/// "Whenever a land is tapped for {R}, its controller adds an additional {R}."
+static GAUNTLET: CardDef = card(
+    "Test Gauntlet",
+    &[Face::EMPTY
+        .types(Types::ARTIFACT)
+        .abilities(&[Ability::mana_change(&ManaChange::Adds {
+            tapped: Tapped::ForItsController(Filter::Types(Types::LAND)),
+            added: Added::Of(ManaSet::one(ManaColor::Red)),
+            produced: Some(ManaColor::Red),
+        })])],
+);
+static FLASH: CardDef = card(
+    "Test Flash {W}{U}",
+    &[Face {
+        types: Types::INSTANT,
+        cost: mana("{W}{U}"),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
 /// "{T}: Add one mana of any type that a land you control could produce."
 static POOL: CardDef = card(
     "Test Pool",
@@ -131,7 +170,7 @@ static WHITE: CardDef = card("Test {W}{W}", &[sorcery(mana("{W}{W}"), &[])]);
 
 static CARDS: CardTable = CardTable::new(&[
     &DAWN, &HALF_DAWN, &RITUAL, &LAKE, &MIXED, &SPARK, &GUIDE, &BLOOM, &POOL, &MANY, &RED_RED,
-    &COLORLESS, &BLUE, &WHITE,
+    &COLORLESS, &BLUE, &WHITE, &MOUNTAIN, &FLARE, &GAUNTLET, &FLASH,
 ]);
 const DECK: &Decklist = &[
     (4, DAWN.name),
@@ -148,6 +187,10 @@ const DECK: &Decklist = &[
     (4, COLORLESS.name),
     (4, BLUE.name),
     (4, WHITE.name),
+    (4, MOUNTAIN.name),
+    (4, FLARE.name),
+    (4, GAUNTLET.name),
+    (4, FLASH.name),
 ];
 
 /// A game in which both players activate their own mana abilities whenever they like.
@@ -233,6 +276,67 @@ fn a_triggered_mana_ability_is_of_the_player_who_controls_it() {
         activate(&mut g, other);
         assert_eq!(pool(&g, them), theirs_adds, "their land, my Bloom: {mine}");
     }
+}
+
+#[test]
+fn mana_of_a_type_their_land_made_is_white_from_my_ability() {
+    // My ability, their land, and what their pool holds after they tap it.
+    for (ability, land, holds) in [
+        (&FLARE, &LAKE, [1, 1, 0, 0, 0, 0]),
+        (&GAUNTLET, &MOUNTAIN, [1, 0, 0, 1, 0, 0]),
+    ] {
+        let mut g = by_hand();
+        let (me, them) = (g.me, g.them);
+        g.give(me, ability.name, Zone::Battlefield);
+        let land = g.give(them, land.name, Zone::Battlefield);
+        resolve(&mut g, me, HALF_DAWN.name);
+        let pass = index_of(&g.current(), Opt::Pass).expect("priority may be passed");
+        g.choose(pass);
+        activate(&mut g, land);
+        assert_eq!(pool(&g, them), holds, "{}", ability.name);
+    }
+}
+
+#[test]
+fn a_type_their_land_made_is_white_or_stays_colorless() {
+    let mut g = by_hand();
+    let (me, them) = (g.me, g.them);
+    g.give(me, FLARE.name, Zone::Battlefield);
+    let land = g.give(them, MIXED.name, Zone::Battlefield);
+    resolve(&mut g, me, HALF_DAWN.name);
+    let pass = index_of(&g.current(), Opt::Pass).expect("priority may be passed");
+    g.choose(pass);
+    activate(&mut g, land);
+    let d = g.current();
+    let offered: Vec<ManaColor> = (d.candidates.options())
+        .filter_map(|option| match option {
+            Opt::Mana { color, .. } => Some(color),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(offered, [ManaColor::White, ManaColor::Colorless], "{d:?}");
+    let white = (d.candidates.options())
+        .find(|option| matches!(option, Opt::Mana { color, .. } if *color == ManaColor::White));
+    g.pick(white.expect("white"));
+    assert_eq!(pool(&g, them), [1, 0, 0, 0, 1, 1]);
+}
+
+#[test]
+fn their_payment_counts_the_white_mana_of_my_ability() {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    g.give(me, FLARE.name, Zone::Battlefield);
+    g.give(them, LAKE.name, Zone::Battlefield);
+    let spell = g.give(them, FLASH.name, Zone::Hand);
+    resolve(&mut g, me, HALF_DAWN.name);
+    g.pick(Opt::Pass);
+    g.decide();
+    g.pick(cast(spell));
+    while g.current().kind == crate::facade::DecisionKind::PaymentPlan {
+        g.choose(crate::facade::Choice(0));
+    }
+    assert_eq!(g.s.object(spell).zone(), Zone::Stack);
+    assert_eq!(pool(&g, them), [0; 6]);
 }
 
 #[test]

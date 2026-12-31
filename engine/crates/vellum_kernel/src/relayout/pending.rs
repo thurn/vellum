@@ -102,6 +102,11 @@ impl<L: Layout> Relayout for Pending<L> {
                     fixed: p.fixed.map(number),
                     type_produced: number(p.type_produced),
                     if_produced: p.if_produced.map(number),
+                    added_as: crate::state::AddedAs {
+                        color: p.added_as.color,
+                        type_produced: number(p.added_as.type_produced),
+                        if_produced: p.added_as.if_produced.map(number),
+                    },
                     any_color: number(p.any_color),
                     produced: p.produced,
                     tapped: p.tapped,

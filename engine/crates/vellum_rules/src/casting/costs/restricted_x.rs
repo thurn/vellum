@@ -8,6 +8,7 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{activations, total_by_symbol};
+use crate::bitboard::Bitboard;
 use crate::card::{Ability, Castings, Cost, Face, ManaColor, ManaCost};
 use crate::fixed::Full;
 use crate::layout::Layout;
@@ -92,7 +93,20 @@ fn one_of_each_color<L: Layout>(
     for &set in &sets {
         let way = with(set)?;
         let as_paid = super::with_any_mana(s, t, c, object, way)?;
-        if crate::mana::payable(s, t, c.player, as_paid, exclude, paying)? {
+        // Creatures tapped for convoke pay for symbols of their colors too (see CR 702.51a).
+        // `way` is given as the cost by its symbols, which asking for that would come back here.
+        if crate::mana::payable(s, t, c.player, as_paid, exclude, paying)?
+            || t.can(Capability::PaysWithObjects)
+                && crate::casting::convoke::entry_pays(
+                    s,
+                    t,
+                    c,
+                    entry,
+                    as_paid,
+                    Some(way),
+                    Bitboard::EMPTY,
+                )?
+        {
             return Ok(way);
         }
     }

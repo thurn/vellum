@@ -74,8 +74,36 @@ static FOUNDRY: CardDef = card(
         ))])],
 );
 
+/// "Artifact spells you cast have convoke."
+static ENGINEER: CardDef = card(
+    "Test Engineer",
+    &[Face {
+        abilities: &[Ability::rule_change(&RuleChange {
+            players: Players::You,
+            what: Governed::GrantPayment {
+                spells: Filter::Types(Types::ARTIFACT),
+                keyword: Keywords::CONVOKE,
+            },
+            when: When::AsUsual,
+        })],
+        ..creature(Colors::NONE)
+    }],
+);
+const fn creature(colors: Colors) -> Face {
+    Face {
+        types: Types::CREATURE,
+        colors,
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }
+}
+static GOBLIN: CardDef = card("Test Red Creature", &[creature(Colors::RED)]);
+static SOLDIER: CardDef = card("Test White Creature", &[creature(Colors::WHITE)]);
+
 static CARDS: CardTable = CardTable::new(&[
-    &GOLEM, &WHITE, &BLUE, &BLACK, &RED, &GREEN, &WASTE, &RAINBOW, &LATTICE, &FOUNDRY,
+    &ENGINEER, &GOBLIN, &SOLDIER, &GOLEM, &WHITE, &BLUE, &BLACK, &RED, &GREEN, &WASTE, &RAINBOW,
+    &LATTICE, &FOUNDRY,
 ]);
 const DECK: &Decklist = &[
     (4, GOLEM.name),
@@ -88,6 +116,9 @@ const DECK: &Decklist = &[
     (8, RAINBOW.name),
     (4, LATTICE.name),
     (4, FOUNDRY.name),
+    (4, ENGINEER.name),
+    (4, GOBLIN.name),
+    (4, SOLDIER.name),
 ];
 
 fn game(payment: Payment, permanents: &[&CardDef]) -> (Game, Slot) {
@@ -116,8 +147,18 @@ fn greatest(permanents: &[&CardDef]) -> u64 {
         let most = (0..=20).filter(|&n| index_of(&d, Opt::Number(n)).is_some());
         g.pick(Opt::Number(most.max().expect("some X")));
     }
-    while g.current().kind == DecisionKind::PaymentPlan {
-        g.choose(Choice(0));
+    loop {
+        let d = g.current();
+        match d.kind {
+            DecisionKind::PaymentPlan => g.choose(Choice(0)),
+            // Creatures first, where convoke asks.
+            DecisionKind::ManaPayment => {
+                let mut options = d.candidates.options();
+                let tap = options.find(|option| matches!(option, Opt::Object(_)));
+                g.pick(tap.unwrap_or(Opt::Done));
+            }
+            _ => break,
+        }
     }
     g.pass_both();
     assert_eq!(g.s.object(spell).zone(), Zone::Battlefield);
@@ -152,6 +193,21 @@ fn a_reduction_comes_off_the_other_generic_mana() {
     assert_eq!(greatest(&[&FOUNDRY, &WASTE, &WHITE, &RED]), 2);
     // Two reductions pay for {2}, and none of the colorless mana for X.
     assert_eq!(greatest(&[&FOUNDRY, &FOUNDRY, &WASTE, &WHITE, &WHITE]), 1);
+}
+
+#[test]
+fn creatures_tapped_for_convoke_pay_for_x_in_their_colors() {
+    // Only the creatures have a color.
+    for (creatures, most) in [
+        (&[&GOBLIN][..], 1),
+        (&[&SOLDIER], 1),
+        (&[&GOBLIN, &SOLDIER], 2),
+    ] {
+        let mut permanents = vec![&ENGINEER, &WASTE, &WASTE];
+        permanents.extend(creatures);
+        let names: Vec<_> = permanents.iter().map(|card| card.name).collect();
+        assert_eq!(greatest(&permanents), most, "{names:?}");
+    }
 }
 
 #[test]

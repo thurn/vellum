@@ -101,6 +101,19 @@ was not found and fixed in the same session. Newest first.
   `a_spell_is_cast_at_no_more_targets_than_its_life_pays_for` in
   `vellum_rules_tests`.
 
+- Under False Dawn, a triggered mana ability that adds mana of a type the land
+  made (Mana Flare, Gauntlet of Power) added that color, not white, when another
+  player tapped the land. What it adds was keyed only by the type the tap made,
+  which could not say that the mana is of another color. It now records the
+  color too, and each kind of mana production and the reference model read it.
+  Guard: `mana_of_a_type_their_land_made_is_white_from_my_ability` and its
+  neighbors in `colored_becomes`.
+
+- Emblazoned Golem's X was not offered when only a creature tapped for convoke
+  could pay one of its colors, because choosing the colors asked only about
+  mana. It now asks convoke too. Guard:
+  `creatures_tapped_for_convoke_pay_for_x_in_their_colors`.
+
 - In a game where a replacement effect may ask a player something as a card is
   drawn or moves (one with a commander or a dredge card), an effect "until your
   next upkeep", "until your next end step" or "until its controller's next untap

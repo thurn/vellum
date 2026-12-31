@@ -13,6 +13,7 @@ use crate::layout::Layout;
 use crate::objects::linked::exiled_colors;
 use crate::replacement::answer;
 use crate::replacement::event::{self, Sink};
+use crate::state::AddedAs;
 use crate::state::{
     AbilityRef, CounterKind, ManaProduction, ManaType, ObjectRef, Pending, PendingTrigger, State,
     TriggeredAbility, Zone,
@@ -178,6 +179,7 @@ pub(super) fn activate_product<L: Layout>(
     for (dst, &n) in if_produced.iter_mut().zip(&changes.if_produced) {
         *dst = L::Mana::try_from_u64(n).ok_or(Full::here())?;
     }
+    let added_as = changes::added_as::<L>(changes.added_as)?;
     let product = if changes.can_replace() {
         let numbers = (x, removed);
         let base = product_amount(s, t, source, player, (terms, numbers), words, linked_colors)?;
@@ -262,6 +264,7 @@ pub(super) fn activate_product<L: Layout>(
             fixed,
             type_produced: L::Mana::try_from_u64(changes.type_produced).ok_or(Full::here())?,
             if_produced,
+            added_as,
             any_color: L::Mana::try_from_u64(changes.any_color).ok_or(Full::here())?,
             produced,
             tapped,
@@ -331,6 +334,7 @@ pub(super) fn add_untapped<L: Layout>(
         fixed: [L::Mana::ZERO; 6],
         type_produced: L::Mana::ZERO,
         if_produced: [L::Mana::ZERO; 6],
+        added_as: AddedAs::default(),
         any_color: L::Mana::ZERO,
         produced: 0,
         tapped: false,
@@ -601,34 +605,48 @@ fn finish_product<L: Layout>(
             extra[k] = extra[k].checked_add(n.to_u64()).ok_or(Full::here())?;
         }
     }
+    if let Some(to) = production.added_as.color {
+        for (k, n) in production.added_as.if_produced.into_iter().enumerate() {
+            if kinds & (1 << k) != 0 {
+                let extra = &mut extra[to.index()];
+                *extra = extra.checked_add(n.to_u64()).ok_or(Full::here())?;
+            }
+        }
+    }
     changes::add_extra(s, sink, source, player, extra)?;
     production.fixed = [L::Mana::ZERO; 6];
     production.if_produced = [L::Mana::ZERO; 6];
+    production.added_as.if_produced = [L::Mana::ZERO; 6];
     // What is left is mana other effects add.
     production.restricted = None;
     production.marks = 0;
-    let remaining = production.type_produced;
-    if !remaining.is_zero() {
-        production.type_produced = L::Mana::ZERO;
-        if kinds.is_power_of_two() {
-            add(
-                s,
-                sink,
-                source,
-                player,
-                ManaColor::ALL[lowest_kind(kinds)],
+    // Mana of a type made: first as that type, then as the color it becomes.
+    loop {
+        let (remaining, among) = if !production.type_produced.is_zero() {
+            let remaining = std::mem::take(&mut production.type_produced);
+            (remaining, kinds)
+        } else if !production.added_as.type_produced.is_zero() {
+            let remaining = std::mem::take(&mut production.added_as.type_produced);
+            (
                 remaining,
-                (None, 0),
-            )?;
+                changes::kinds_as(production.added_as.color, kinds),
+            )
         } else {
-            let next = (!production.any_color.is_zero()).then_some(production);
+            break;
+        };
+        if among.is_power_of_two() {
+            let color = ManaColor::ALL[lowest_kind(among)];
+            add(s, sink, source, player, color, remaining, (None, 0))?;
+        } else {
+            let more =
+                !production.any_color.is_zero() || !production.added_as.type_produced.is_zero();
             s.ask(Pending::ManaType(ManaType {
                 source,
                 player,
-                kinds,
+                kinds: among,
                 remaining,
                 per_choice: L::Mana::ONE,
-                production: next,
+                production: more.then_some(production),
             }));
             return Ok(());
         }
@@ -684,6 +702,7 @@ pub(super) fn add_fixed<L: Layout>(
         fixed: each(changes.fixed)?,
         type_produced: mana(changes.type_produced)?,
         if_produced: each(changes.if_produced)?,
+        added_as: changes::added_as::<L>(changes.added_as)?,
         any_color: mana(changes.any_color)?,
         produced: 0,
         tapped,

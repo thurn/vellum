@@ -35,6 +35,13 @@ pub(in crate::mana) const fn recolor_kinds(recolored: u8, kinds: u8) -> u8 {
     out
 }
 
+/// The kinds that mana of a type made, one of `kinds`, may be where colored mana becomes `color`.
+pub(in crate::mana) fn kinds_as(color: Option<ManaColor>, kinds: u8) -> u8 {
+    color.map_or(kinds, |color| {
+        recolor_kinds(recoloring(1 << color.index()), kinds)
+    })
+}
+
 /// What [`Product::recolored`] is where all colored mana becomes `color`, one bit.
 pub(in crate::mana) fn recoloring(color: u8) -> u8 {
     let place = u8::try_from(color.trailing_zeros()).expect("a color's bit fits in u8");

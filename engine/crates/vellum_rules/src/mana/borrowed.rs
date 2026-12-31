@@ -283,8 +283,18 @@ pub(super) fn add_for_controller<L: Layout>(
             extra[k] = extra[k].checked_add(n).ok_or(Full::here())?;
         }
     }
+    if let Some(to) = changes.added_as.color {
+        for (k, n) in changes.added_as.if_produced.into_iter().enumerate() {
+            if kinds & (1 << k) != 0 {
+                let extra = &mut extra[to.index()];
+                *extra = extra.checked_add(n).ok_or(Full::here())?;
+            }
+        }
+    }
+    let as_color = changes::kinds_as(changes.added_as.color, kinds);
     let choices = [
         (changes.type_produced, kinds),
+        (changes.added_as.type_produced, as_color),
         (changes.any_color, changes::ANY_COLOR_KINDS),
     ];
     for (n, among) in choices {

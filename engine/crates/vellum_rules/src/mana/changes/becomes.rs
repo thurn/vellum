@@ -71,8 +71,8 @@ pub(crate) fn recolored_kinds<L: Layout>(
 }
 
 /// What a triggered mana ability that `player` controls adds, where it says `added`: "one mana of any
-/// color" is that much mana of the one color. Mana of a type that the tap produced already has the
-/// color where `player` made the tap.
+/// color" is that much mana of the one color. What it adds of a type the tap produced is recorded
+/// apart ([`vellum_kernel::state::AddedAs`]).
 pub(super) fn added_by<L: Layout>(
     s: &State<L>,
     t: &GameTable,

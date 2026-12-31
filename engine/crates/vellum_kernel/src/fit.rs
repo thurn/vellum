@@ -568,7 +568,13 @@ impl<L: Layout> State<L> {
                         p.type_produced.to_i64(),
                     )?;
                     fits_number::<M::Mana>("mana production any color", p.any_color.to_i64())?;
-                    for n in p.fixed.into_iter().chain(p.if_produced) {
+                    let added_as = p.added_as;
+                    fits_number::<M::Mana>(
+                        "mana production type produced",
+                        added_as.type_produced.to_i64(),
+                    )?;
+                    for n in (p.fixed.into_iter().chain(p.if_produced)).chain(added_as.if_produced)
+                    {
                         fits_number::<M::Mana>("mana production fixed", n.to_i64())?;
                     }
                 }

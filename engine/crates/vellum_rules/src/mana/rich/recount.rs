@@ -221,7 +221,7 @@ fn recount<L: Layout>(
         if !add_again::<L>([&was, &now], made, pool, &mut kept)? {
             return Ok(false);
         }
-        added = [was.type_produced, now.type_produced];
+        added = [was, now].map(|of| of.type_produced + of.added_as.type_produced);
     }
     let planned = (step.made.iter().chain(&step.restricted_made))
         .map(|n| n.to_u64())

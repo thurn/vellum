@@ -25,21 +25,21 @@ pub(super) fn record_additions<M: UnsignedNumber, S>(
 ) -> Result<(), Full> {
     let own = usize::from(act.own_term_count);
     let asked = (from..KINDS).find(|&k| {
-        changes.if_produced[k] > 0 && act.own_terms().iter().any(|t| t.kinds & (1 << k) != 0)
+        (changes.if_produced[k] > 0 || changes.added_as.if_produced[k] > 0)
+            && act.own_terms().iter().any(|t| t.kinds & (1 << k) != 0)
     });
     let Some(k) = asked else {
-        let mut act = act;
-        let mut count = own;
-        changes::append_extra_mana(&mut act.terms, own, &mut count, fixed, changes.any_color)?;
-        act.term_count = u8::try_from(count).expect("fits u8");
-        activations.push(act);
-        return Ok(());
+        return record(act, changes, fixed, activations);
     };
     let bit = 1u8 << k;
     let mut more = fixed;
     more[k] = more[k]
         .checked_add(changes.if_produced[k])
         .ok_or(Full::here())?;
+    if let Some(to) = changes.added_as.color {
+        let as_color = &mut more[to.index()];
+        *as_color = (as_color.checked_add(changes.added_as.if_produced[k])).ok_or(Full::here())?;
+    }
     if act.own_terms().iter().any(|t| t.kinds == bit) {
         return record_additions(act, changes, k + 1, more, activations);
     }
@@ -81,4 +81,30 @@ pub(super) fn sets_of_colors(n: u64) -> Vec<Vec<(u8, u64, bool)>> {
                 .collect()
         })
         .collect()
+}
+
+/// Records `act` with `fixed`, the mana of any color, and what is added of a type made as another
+/// color, which follows the types its own terms may make.
+pub(super) fn record<M: UnsignedNumber, S>(
+    mut act: RichActivation<M>,
+    changes: &MatchingChanges<S>,
+    fixed: [u64; KINDS],
+    activations: &mut Vec<RichActivation<M>>,
+) -> Result<(), Full> {
+    let own = usize::from(act.own_term_count);
+    let mut count = own;
+    changes::append_extra_mana(&mut act.terms, own, &mut count, fixed, changes.any_color)?;
+    let made = act.own_terms().iter().fold(0, |all, term| all | term.kinds);
+    let kinds = changes::kinds_as(changes.added_as.color, made);
+    if changes.added_as.type_produced > 0 && kinds != 0 {
+        *act.terms.get_mut(count).ok_or(Full::here())? = EvaluatedTerm {
+            kinds,
+            amount: M::try_from_u64(changes.added_as.type_produced).ok_or(Full::here())?,
+            uniform: false,
+        };
+        count += 1;
+    }
+    act.term_count = u8::try_from(count).expect("fits u8");
+    activations.push(act);
+    Ok(())
 }
