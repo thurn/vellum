@@ -55,17 +55,20 @@ was not found and fixed in the same session. Newest first.
   now read from the copy, and from its last known information once it has left.
   Guard: the scenarios of Merseine with an embalmed creature and with a Clone.
   No type tells a printed mana cost from a copied one.
+
 - Founding the Third Path's chapter I read "mana value 1 or greater" off the
   card in hand, so a land card with a cheap sorcery face could not have been
   offered. CR 601.3e reads it off the spell, but the card check refused that
   bound in `CastTerms::spell`. Guard: the check now accepts it, and a scenario
   shows that the offer leaves out a spell of mana value 0.
-- A definition that delayed `that_card()` from a "dies" trigger, as
-  Lifeline's first one did, returned nothing at the next end step: the delayed
-  ability carried the permanent that had left, not the card in the graveyard
-  (CR 400.7). No card in the tree still did so. Guard: the card check refuses a
-  delayed ability that moves such a carried permanent (`Malformed::Departed`),
-  and scenarios play the delayed returns of Shirei, Daretti's emblem and
+
+- A definition that delayed `that_card()` from a "dies" trigger, as Lifeline's
+  first one did, returned nothing at the next end step: the delayed ability
+  carried the permanent that had left, not the card in the graveyard (CR 400.7).
+  No card in the tree still did so. Guard: the card check refuses a delayed
+  ability that moves such a carried permanent (`Malformed::Departed`), and
+  scenarios play the delayed returns of Shirei, Daretti's emblem and
+
 - A definition that delayed `that_card()` from a "dies" trigger, as Lifeline's
   first one did, returned nothing at the next end step: the delayed ability
   carried the permanent that had left, not the card in the graveyard (CR 400.7).
