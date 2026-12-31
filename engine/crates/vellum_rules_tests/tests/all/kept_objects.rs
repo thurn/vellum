@@ -9,8 +9,8 @@ use vellum_card::effect::build::{
 };
 use vellum_card::{
     Ability, Amount, Bring, CardDef, CastingOption, Condition, Effect, Face, FaceIx, Filter,
-    ManaCost, Objects, PaidAmount, PickLimit, Players, Prompt, Purpose, PutOnto, TargetSpec, Types,
-    Zone as CardZone,
+    ManaCost, Objects, PaidAmount, PickLimit, Players, Prompt, Purpose, PutOnto, Replacement,
+    TargetSpec, Types, Zone as CardZone,
 };
 
 use super::LAND;
@@ -173,8 +173,17 @@ static NOTING_YOURS: CardDef = instant!(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BEAR, &PAYING, &TAPPING, &STUNNING, &MILLING, &RENEWING, &NOTING, &MUTATING,
-    &COPYING, &NOTING_YOURS,
+    &LAND,
+    &BEAR,
+    &PAYING,
+    &TAPPING,
+    &STUNNING,
+    &MILLING,
+    &RENEWING,
+    &NOTING,
+    &MUTATING,
+    &COPYING,
+    &NOTING_YOURS,
 ]);
 
 const DECK: &Decklist = &[
