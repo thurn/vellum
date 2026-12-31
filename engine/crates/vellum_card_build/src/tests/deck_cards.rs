@@ -7,6 +7,9 @@ use crate::printed::Subtypes;
 use crate::store::Store;
 use crate::{Printed, set_crate_source};
 
+/// The file of the Commander decklists, which a checkout always has.
+const COMMANDER_LISTS: &str = "engine/crates/vellum_card_names/src/commander_decks.rs";
+
 fn card(name: &str, set: &str, rest: &str) -> String {
     let front = face(name, "Creature — Human", "");
     let line = record("card", name, "1", Some(set), &[&front]);
@@ -35,6 +38,7 @@ fn a_deck_build_has_the_decks_cards_and_what_their_definitions_name() {
         "engine/crates/vellum_card_names/src/lib.rs",
         "pub const DECK: &[(u8, &str)] = &[(4, names::LEAD_CARD)];",
     );
+    write(COMMANDER_LISTS, "");
     write("engine/cards/cards_1993/Cargo.toml", "");
     write("engine/cards/cards_1995/Cargo.toml", "");
     write(
@@ -72,6 +76,7 @@ fn a_deck_build_leaves_out_the_other_cards_complete_from_the_store() {
     let scratch = Scratch::new("deck-store-cards");
     let lists = "engine/crates/vellum_card_names/src/lib.rs";
     scratch.write(lists, "names::IN_DECK");
+    scratch.write(COMMANDER_LISTS, "");
     let chosen = DeckCards::read(&scratch.0, &store).unwrap();
     let subtypes = Subtypes::named(&["Human"]);
     let sets = ["lea".to_string()];
@@ -111,6 +116,7 @@ fn a_deck_build_finds_a_file_named_after_a_face() {
     let scratch = Scratch::new("deck-face-file");
     let lists = "engine/crates/vellum_card_names/src/lib.rs";
     scratch.write(lists, "names::FRONT");
+    scratch.write(COMMANDER_LISTS, "");
     scratch.write("engine/cards/cards_1993/Cargo.toml", "");
     scratch.write("engine/cards/cards_1993/lea/front.rs", "");
     let chosen = DeckCards::read(&scratch.0, &store.unwrap()).unwrap();
