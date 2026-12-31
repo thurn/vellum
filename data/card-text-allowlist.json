@@ -25932,5 +25932,45 @@
     "extra": [
       "first-strike"
     ]
+  },
+  "Golgothian Sylex": {
+    "reason": "wording",
+    "note": "Sacrificing all of those permanents is done by each one's controller, which is what \"is sacrificed by its controller\" says.",
+    "missing": [
+      "controller",
+      "sacrificed"
+    ],
+    "extra": [
+      "sacrifice"
+    ],
+    "order": " -> sacrifice"
+  },
+  "Deep Water": {
+    "reason": "wording",
+    "note": "Only you can tap a land you control for mana, so \"if a land you control is tapped\" is the same condition.",
+    "missing": [
+      "tap"
+    ],
+    "extra": [
+      "tapped"
+    ],
+    "order": "tap -> "
+  },
+  "Brine Hag": {
+    "reason": "wording",
+    "note": "\"Creatures have base power and toughness 0/2\" with no duration is the same lasting change as their base power and toughness becoming 0/2.",
+    "missing": [
+      "become"
+    ],
+    "extra": []
+  },
+  "Marble Priest": {
+    "reason": "wording",
+    "note": "Wall is a creature type, so the Walls that block are Wall creatures and the Walls that deal damage are Wall sources.",
+    "missing": [],
+    "extra": [
+      "creature",
+      "source"
+    ]
   }
 }

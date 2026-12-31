@@ -506,7 +506,7 @@ PHRASES: list[tuple[str, str | Callable[[re.Match[str]], str]]] = [
         r"if \1, you may cast ~ as though it had flash",
     ),
     # A rule for one object stands under either word: "~ can't be blocked if [X]".
-    (r"(~ can't be blocked) if\b", r"\1 as long as"),
+    (r"(~ can't (?:be blocked|attack)) if\b", r"\1 as long as"),
     # A void spell's "[X]. Void — [Y] instead if [void]." renders as "If [void], [Y].
     # Otherwise, [X].". A spell's paragraphs are one, so the ability word is mid-text. Both
     # rewrites are tied to void, so no other "otherwise" is read away.
