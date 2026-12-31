@@ -54,7 +54,6 @@ pub mod scenarios {
             .battlefield(P0, &[MALIGNUS])
             .battlefield(P1, &[Card::VedalkenOutlander])
             .actions(&[
-                advance_to(1, TurnStep::DeclareAttackers),
                 ME.attacks_with(MALIGNUS),
                 ME.done_attacking(),
                 THEM.chooses(DecisionKind::Blocker, Card::VedalkenOutlander),
