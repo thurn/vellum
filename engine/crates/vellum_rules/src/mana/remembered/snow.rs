@@ -61,15 +61,18 @@ impl<L: Layout> Paying<L> {
     /// The same payment, where mana of snow sources may be spent as though it were mana of any color
     /// if `any_color` (see CR 609.4b).
     #[inline]
-    pub(crate) fn spending_snow_as_any_color(self, t: &GameTable, any_color: bool) -> Self {
+    pub(crate) fn spending_snow_as_any_color(mut self, t: &GameTable, any_color: bool) -> Self {
+        self.set_snow_as_any_color(t, any_color);
+        self
+    }
+
+    /// [`Paying::spending_snow_as_any_color`] in place, for the search's main path: a payment is
+    /// large to copy.
+    #[inline]
+    pub(crate) fn set_snow_as_any_color(&mut self, t: &GameTable, any_color: bool) {
         if any_color {
-            Paying {
-                snow: snow_mark(t),
-                snow_any_color: true,
-                ..self
-            }
-        } else {
-            self
+            self.snow = snow_mark(t);
+            self.snow_any_color = true;
         }
     }
 

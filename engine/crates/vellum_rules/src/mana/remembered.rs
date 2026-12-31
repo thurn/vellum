@@ -278,8 +278,9 @@ impl<L: Layout> Paying<L> {
     /// The same payment by a player who then pays `owes` for it: life, as [`Paying::owing`] says,
     /// and energy, as "{2}, {T}, Pay {E}{E}" does.
     #[inline]
-    pub(crate) fn owing_all(self, owes: Toll) -> Self {
-        Paying { owes, ..self }
+    pub(crate) fn owing_all(mut self, owes: Toll) -> Self {
+        self.owes = owes;
+        self
     }
 
     /// The same payment, for activating `ability`, before that begins. An exhaust ability has

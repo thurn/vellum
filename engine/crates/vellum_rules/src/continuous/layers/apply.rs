@@ -35,6 +35,7 @@ use crate::layout::Layout;
 use crate::state::{AbilityMask, Derived, GrantRow, GrantSource, LayerChange};
 use crate::table::{Capability, GameTable};
 pub(in crate::continuous) use borrowed::asked_of;
+use borrowed::{Apart, gives_apart};
 pub(super) use borrowed::{borrows_colors, borrows_protection};
 pub(super) use counters::counters;
 use positions::Positions;
@@ -106,11 +107,12 @@ pub(super) fn apply_to_members<L: Layout>(
     if let Some(row) = super::granted::lent_row(t, source, change, granter) {
         return grant(s, members, row);
     }
-    if let Some(on) = stickers::gives(t, source, change) {
-        return stickers::grant_printed(s, t, members, on, (by, granter));
-    }
-    if let Some(from) = borrows_protection(t, source, change) {
-        return borrowed::protect(s, t, members, from, by);
+    match gives_apart(t, source, change) {
+        Some(Apart::Protection(from)) => return borrowed::protect(s, t, members, from, by),
+        Some(Apart::Stickers(on)) => {
+            return stickers::grant_printed(s, t, members, on, (by, granter));
+        }
+        None => {}
     }
     if matches!(
         change,

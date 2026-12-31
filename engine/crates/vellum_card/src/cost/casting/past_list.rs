@@ -112,7 +112,14 @@ impl Castings {
     /// sticker kicker is not (see CR 702.33e).
     ///
     /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
+    #[inline]
     pub fn is_kicked(self, face: &Face, grants: &KeyedGrants) -> bool {
+        // Most casts pay no option at all, and legality asks this of every one of them.
+        self != Castings::NONE && self.pays_a_kicker(face, grants)
+    }
+
+    /// [`Castings::is_kicked`], for a cast that pays some option.
+    fn pays_a_kicker(self, face: &Face, grants: &KeyedGrants) -> bool {
         let kinds = self.kinds(face, grants);
         kinds.contains(CastingKind::Kicker)
             || kinds.contains(CastingKind::SecondKicker)

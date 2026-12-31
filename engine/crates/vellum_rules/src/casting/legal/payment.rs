@@ -64,11 +64,11 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
 ) -> bool {
     let cost = by_symbol.by_mana(s, t, player, || mana::Paying::casting(s, t, slot, face));
     let contains_x = mana::contains_x(t, face_ref, costs, free);
-    let mut paying = mana::Paying::casting(s, t, slot, face)
-        .for_costs(t, face_ref, costs, free)
-        .or_colorless(t, &cost);
+    let mut paying = mana::Paying::casting(s, t, slot, face).for_costs(t, face_ref, costs, free);
+    // Changed in place from here on: a payment is large to copy.
+    paying.set_colorless(t, &cost);
     paying.set_caster(s, t, player);
-    let paying = by_symbol.paying(t, paying);
+    by_symbol.note_spending(t, &mut paying);
     // The mana that alone may pay for it, before the objects that may pay in place of mana.
     if paying.is_limited() && funds.pays_for(s, t, cost, Bitboard::EMPTY, paying) {
         return true;

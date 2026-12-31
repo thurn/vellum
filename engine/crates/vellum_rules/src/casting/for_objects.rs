@@ -153,6 +153,12 @@ impl<L: Layout> ForObjects<L> {
         self.spends.note(t, paying)
     }
 
+    /// [`ForObjects::paying`] in place, for the search's main path: a payment is large to copy.
+    #[inline]
+    pub(super) fn note_spending(self, t: &GameTable, paying: &mut Paying<L>) {
+        self.spends.note_in(t, paying);
+    }
+
     /// [`Funds::pays_with_objects`] for this cost.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn pays_with_objects(

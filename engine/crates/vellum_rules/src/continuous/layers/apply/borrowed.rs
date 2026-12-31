@@ -5,7 +5,7 @@
 //!
 //! Creature types are set in layer 4 (see CR 613.1d).
 
-use vellum_card::{Filter, Keywords, LentFrom, Modification, Types};
+use vellum_card::{Filter, Keywords, LentFrom, Modification, Objects, Types};
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::filter::Evaluate as _;
 use vellum_kernel::memos::LinkKind;
@@ -144,6 +144,31 @@ pub(in crate::continuous::layers) fn borrows_protection<L: Layout>(
     source: L::Card,
     change: LayerChange<L>,
 ) -> Option<&'static LentFrom> {
+    if let Some(Apart::Protection(from)) = gives_apart(t, source, change) {
+        Some(from)
+    } else {
+        None
+    }
+}
+
+/// What a part of a static ability gives abilities from, where each permanent it affects is given
+/// them apart from the other changes of its layer.
+#[derive(Clone, Copy)]
+pub(super) enum Apart {
+    /// Protection borrowed from cards ([`Modification::BorrowProtection`]).
+    Protection(&'static LentFrom),
+    /// The abilities of the ability stickers on objects ([`Modification::StickerAbilities`]).
+    Stickers(&'static Objects),
+}
+
+/// What `change`, a part of a static ability of `source`, gives apart. It looks the ability up once
+/// for all of them, because every game reads its layers all the time and few give any of these.
+#[inline]
+pub(super) fn gives_apart<L: Layout>(
+    t: &GameTable,
+    source: L::Card,
+    change: LayerChange<L>,
+) -> Option<Apart> {
     let LayerChange::Read {
         layer: vellum_card::Layer::Ability,
         face,
@@ -154,8 +179,11 @@ pub(in crate::continuous::layers) fn borrows_protection<L: Layout>(
         return None;
     };
     let spec = super::super::granted::read_by::<L>(t, source, face, ability).layer()?;
-    if let Modification::BorrowProtection(from) = spec.modifications[usize::from(part)] {
-        Some(from)
+    let given = spec.modifications[usize::from(part)];
+    if let Modification::BorrowProtection(from) = given {
+        Some(Apart::Protection(from))
+    } else if let Modification::StickerAbilities(on) = given {
+        Some(Apart::Stickers(on))
     } else {
         None
     }

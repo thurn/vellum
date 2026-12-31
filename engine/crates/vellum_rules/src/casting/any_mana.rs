@@ -249,6 +249,12 @@ impl Spends {
         paying.spending_snow_as_any_color(t, self == Spends::SnowAnyColor)
     }
 
+    /// [`Spends::note`] in place.
+    #[inline]
+    pub(super) fn note_in<L: Layout>(self, t: &GameTable, paying: &mut Paying<L>) {
+        paying.set_snow_as_any_color(t, self == Spends::SnowAnyColor);
+    }
+
     /// Whether [`Spends::on`] turns colored symbols into generic mana or into symbols of another
     /// color, which hides them from the
     /// creatures and cards that pay for the spell too ([`super::for_objects`]).

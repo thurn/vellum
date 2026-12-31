@@ -1,8 +1,8 @@
-//! "Has all abilities of ability stickers on [objects]" ([`Modification::StickerAbilities`]).
+//! "Has all abilities of ability stickers on [objects]" ([`vellum_card::Modification::StickerAbilities`]).
 //!
 //! Implements: none. Finds the stickers whose abilities layer 6 gives (see CR 613.1f).
 
-use vellum_card::{Modification, Zone};
+use vellum_card::Zone;
 use vellum_kernel::derive::Rederive;
 
 use super::Reader;
@@ -10,33 +10,8 @@ use crate::bitboard::Bitboard;
 use crate::card::Objects;
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{GrantRow, GrantSource, LayerChange, ZoneKey};
+use crate::state::{GrantRow, GrantSource, ZoneKey};
 use crate::table::GameTable;
-
-/// The objects whose ability stickers `change`, a part of a static ability of `source`, gives the
-/// abilities of, if it is a [`Modification::StickerAbilities`].
-#[inline]
-pub(super) fn gives<L: Layout>(
-    t: &GameTable,
-    source: L::Card,
-    change: LayerChange<L>,
-) -> Option<&'static Objects> {
-    let LayerChange::Read {
-        layer: vellum_card::Layer::Ability,
-        face,
-        ability,
-        part,
-    } = change
-    else {
-        return None;
-    };
-    let spec = super::super::granted::read_by::<L>(t, source, face, ability).layer()?;
-    if let Modification::StickerAbilities(on) = spec.modifications[usize::from(part)] {
-        Some(on)
-    } else {
-        None
-    }
-}
 
 /// Gives each permanent in `members` every ability printed on the ability stickers on the objects
 /// `on`, one row of the table of grants for each. The stickers are read and not what the objects have,

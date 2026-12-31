@@ -161,10 +161,20 @@ impl<L: Layout> Paying<L> {
         t: &GameTable,
         cost: &ManaCost<N, S>,
     ) -> Self {
+        self.set_colorless(t, cost);
+        self
+    }
+
+    /// [`Paying::or_colorless`] in place, for the search's main path: a payment is large to copy.
+    #[inline]
+    pub(crate) fn set_colorless<N: UnsignedNumber, S: SymbolCount>(
+        &mut self,
+        t: &GameTable,
+        cost: &ManaCost<N, S>,
+    ) {
         if t.can(Capability::RemembersMana) {
             self.symbols |= u8::from(has_colorless_symbol(cost)) * COLORLESS;
         }
-        self
     }
 
     /// Whether restricted mana may pay any of it: a spell, an ability of a permanent some
