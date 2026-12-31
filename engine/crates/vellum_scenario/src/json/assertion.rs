@@ -2,7 +2,11 @@
 
 use serde::Serialize;
 
-use super::*;
+use super::{
+    Assertion, Colors, CounterKind, DecisionKind, Ending, ManaColor, PermanentState,
+    PlayerDesignation, Seat, SnapshotRef, SnapshotRefDef, SpellState, SpellStateDef, Subtype, Zone,
+    color_names, permanent_state_json, seat, time_of_day, variant,
+};
 
 #[derive(Serialize)]
 #[serde(remote = "Assertion", tag = "assert")]
