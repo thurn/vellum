@@ -378,10 +378,10 @@ const BATTLE_SLIVER: &[Scenario] =
             ]),
     ];
 
-const CLOAKED_SIREN: &[Scenario] =
+const WANDERTALE_MENTOR: &[Scenario] =
     &[
         Scenario::new("Wandertale Mentor gets nothing when Cloaked Siren costs less than 4")
-            .interaction(&[names::WANDERTALE_MENTOR])
+            .interaction(&[names::CLOAKED_SIREN])
             .seed(0)
             .at(1, P0, TurnStep::Upkeep)
             .battlefield(P0, &[names::WANDERTALE_MENTOR])
@@ -610,7 +610,7 @@ pub(super) const BY_CARD: &[(&str, &[Scenario])] = &[
     (names::NOXIOUS_GHOUL, NOXIOUS_GHOUL),
     (names::HARMONIC_SLIVER, HARMONIC_SLIVER),
     (names::BATTLE_SLIVER, BATTLE_SLIVER),
-    (names::CLOAKED_SIREN, CLOAKED_SIREN),
+    (names::WANDERTALE_MENTOR, WANDERTALE_MENTOR),
     (names::TAIGA, TAIGA),
     (names::DEVKARIN_DISSIDENT, DEVKARIN_DISSIDENT),
     (names::GNARLID_COLONY, GNARLID_COLONY),
