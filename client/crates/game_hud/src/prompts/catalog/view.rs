@@ -204,6 +204,12 @@ fn searchable_panel(
         + 2.0 * size::FIELD_BORDER)
         .max(target);
     let chrome = 2.0 * panel_padding + 2.0 * size::MENU_BORDER + field_height + panel_gap;
+    // Enlarged prompt words can leave less than one entry's height above them. The panel then
+    // starts higher, so that one entry can always be pressed.
+    let mut space = space;
+    let short = (chrome + entry_height - space.height).max(0.0);
+    space.y -= short;
+    space.height += short;
     let list_max = (space.height - chrome).max(0.0);
     let panel_width = (space.width - 2.0 * space::M)
         .min(size::CATALOG_SEARCH_MAX_WIDTH)
