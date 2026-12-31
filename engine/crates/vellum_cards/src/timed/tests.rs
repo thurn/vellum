@@ -400,6 +400,19 @@ fn only_a_card_that_changes_the_result_is_load_bearing() {
     assert!(!report.new_pair);
 }
 
+#[test]
+fn a_dual_land_that_pays_for_a_spell_is_not_load_bearing() {
+    let mut made = record(
+        &["Lightning Bolt"],
+        &[cast("Lightning Bolt", &json!({"player": "B"}))],
+        &[json!({"check": "life", "player": "B", "value": 17})],
+    );
+    made["setup"][1]["card"] = "Taiga".into();
+    let report = played(made);
+    assert_eq!(report.outcome, Outcome::Agrees, "{report:#?}");
+    assert_eq!(report.load_bearing, ["Lightning Bolt"], "{report:#?}");
+}
+
 /// A library scenario has Giant Growth and Lightning Bolt together, and none has Lightning Bolt
 /// with Might of Old Krosa.
 #[test]
@@ -528,4 +541,24 @@ fn another_players_card_that_may_be_cast_is_playable() {
                                "defender": {"player": "B"}}]);
     record["stop"] = json!({"turn": 1, "step": "End"});
     agrees(record);
+}
+
+#[test]
+fn a_divided_target_is_one_target_whatever_its_amount() {
+    let mut made = record(
+        &["Court of Garenbrig"],
+        &[
+            json!({"player": "A", "turn": 1, "step": "PrecombatMain", "do": "cast",
+                 "card": "Court of Garenbrig"}),
+        ],
+        &[json!({"check": "counter_count", "card": "Grizzly Bears",
+                   "counter": "+1/+1", "value": 4})],
+    );
+    made["answers"] = json!({"A": {"targets": [["Grizzly Bears", {"x": 2}]]}});
+    made["setup"].as_array_mut().expect("a setup").push(json!(
+        {"player": "A", "zone": "battlefield", "card": "Goblin Piker", "count": 1,
+         "tapped": false}
+    ));
+    made["stop"] = json!({"turn": 3, "step": "Draw"});
+    agrees(made);
 }

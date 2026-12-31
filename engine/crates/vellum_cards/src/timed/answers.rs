@@ -85,12 +85,26 @@ fn aims(target: &Target, pick: Pick) -> bool {
     }
 }
 
+/// Whether `group` is one target of a divided effect, as `XMage` answers it: the target and the
+/// amount it gets (`bears^X=2`).
+fn divided(group: &[Single]) -> bool {
+    matches!(
+        group,
+        [Single::Text(_) | Single::Player { .. }, Single::X { .. }]
+    )
+}
+
 /// Takes the first answer of `queue` that names one of `picks`.
 fn take(queue: &mut Queue, picks: &[Pick]) -> Option<Pick> {
     for (i, group) in queue.iter_mut().enumerate() {
         for (j, single) in group.iter().enumerate() {
             if let Some(&pick) = picks.iter().find(|&&pick| answers(single, pick)) {
-                group.remove(j);
+                // The amount of a divided target goes with the target.
+                if j == 0 && divided(group) {
+                    group.clear();
+                } else {
+                    group.remove(j);
+                }
                 if group.is_empty() {
                     queue.remove(i);
                 }
@@ -393,6 +407,11 @@ impl Answers {
             if player.targets.first().is_some_and(|g| skipped(g)) {
                 player.targets.remove(0);
                 return Some(0);
+            }
+            // Each target of a divided effect is an answer of its own.
+            let shares = player.targets.iter().take_while(|g| divided(g)).count();
+            if shares > 0 {
+                return Some(shares);
             }
             (player.targets.first())
                 .or_else(|| player.choices.first())
