@@ -25472,8 +25472,7 @@
     "note": "The renderer writes \"d6\" for \"six-sided dice\"; the text is otherwise the same instructions.",
     "missing": [
       "dice",
-      "six",
-      "sided"
+      "six-sided"
     ],
     "extra": [
       "d6"
