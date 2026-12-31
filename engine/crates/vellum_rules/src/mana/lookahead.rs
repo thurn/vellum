@@ -323,6 +323,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ExtraDieChooseIgnored
             | Rewrite::AdjustDie { .. }
+            | Rewrite::PaidRerollOnce(_)
             | Rewrite::ExtraPlanarDie
             | Rewrite::AttachToChosenPlayer
             | Rewrite::BecomeCopyOf { .. }

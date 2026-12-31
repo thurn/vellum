@@ -745,7 +745,11 @@ impl Holes<'_> {
                 decline: Msg::prompt_done(),
                 ..Said::default()
             },
-            Purpose::RerollDice => Said::picks(Msg::prompt_reroll_dice()),
+            Purpose::RerollDice => Said {
+                title: Msg::prompt_reroll_dice(),
+                subtitle: Msg::prompt_pay_cost_title(crate::protocol::mana_text(prompt.cost)),
+                ..Said::default()
+            },
             Purpose::StickerObject => Said::picks(Msg::prompt_sticker_object()),
             Purpose::KeepStickers => Said::picks(Msg::prompt_keep_stickers()),
             // The options are the decision's candidates, so only the title is worded.

@@ -6,17 +6,21 @@ use vellum_engine::{Choice, Decision, Layout, Observation, Opt, Seat, UnsignedNu
 use super::Pick;
 use crate::bounded::Quantity as _;
 
-/// Whether `purpose` asks which roll to ignore or whether to change one.
+/// Whether `purpose` asks which roll to ignore, or whether to pay to change one or roll it again.
 pub(super) fn asks(purpose: Purpose) -> bool {
     matches!(
         purpose,
-        Purpose::IgnoreDie | Purpose::DieModifier | Purpose::AdjustDie | Purpose::RerollStoredDice
+        Purpose::IgnoreDie
+            | Purpose::DieModifier
+            | Purpose::AdjustDie
+            | Purpose::RerollDice
+            | Purpose::RerollStoredDice
     )
 }
 
 /// Whether the higher or the lower number is better depends on the card that rolls. High rolls are
 /// better on nearly every one, so the player `me` ignores their own lowest and an opponent's
-/// highest, and pays for no change, which is the first option of both other questions.
+/// highest, and pays for nothing, which is the first option of every question that takes a payment.
 ///
 /// Of the results stored on a permanent, the player rerolls each one outside the largest group of
 /// equal results, since a reroll costs nothing and matching results are what the group counts.

@@ -37,6 +37,8 @@ use super::color_for_life::payable;
 use super::waterbend;
 use vellum_kernel::layout::PaymentCost;
 
+mod apart;
+pub(crate) use apart::{pay_apart, payable_apart};
 mod counter_unless;
 pub(crate) use counter_unless::counter_unless_paid;
 mod discards;

@@ -57,8 +57,8 @@ pub(crate) use outside_resolution::{
     ability_of, amount_aimed, amount_for, amount_for_chosen, amount_of_trigger, amount_through,
     condition_holds, condition_holds_for, condition_holds_through, holds, holds_about, holds_for,
     holds_for_activator, holds_for_source, holds_through, names_nothing, objects_for, players_for,
-    players_named, static_condition_holds, static_condition_holds_against, types_among_for,
-    without_resolution,
+    players_named, static_condition_holds, static_condition_holds_against, subject_of,
+    types_among_for, without_resolution,
 };
 pub(crate) use own_amount::{amount_for_entry, amount_for_x, amount_of_source, without_a_scene};
 pub use run::Run;

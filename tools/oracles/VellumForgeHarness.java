@@ -6114,6 +6114,69 @@ public final class VellumForgeHarness {
             return rollAmong(rolls, pick);
         }
 
+        /** The permanent that the script pays to reroll dice with, or null outside a reroll. */
+        private String rerollsWith;
+
+        /** Whether Forge is asking for the mana of a reroll that the script chose. */
+        private boolean rerolling;
+
+        /**
+         * The dice rolled again (Vellum's purpose "reroll-dice"), one answer each until the end. Where
+         * several permanents can be paid for, Vellum asks which one first ("die-modifier"), and Forge
+         * asks after the dice.
+         */
+        @Override
+        public List<Integer> chooseDiceToReroll(List<Integer> rolls) {
+            List<Integer> dice = new ArrayList<>();
+            rerolling = false;
+            rerollsWith = null;
+            if (run.isAnswerFor(run.peekPastAsserts(), player, "die-modifier")) {
+                JsonObject modifier = run.takeFor(player, "die-modifier");
+                if (!modifier.has("card")) {
+                    return dice;
+                }
+                rerollsWith = modifier.get("card").getAsString();
+            }
+            List<Integer> left = new ArrayList<>(rolls);
+            rerollTaps = null;
+            for (JsonObject pick = run.takeFor(player, "reroll-dice"); pick != null;
+                    pick = run.takeFor(player, "reroll-dice")) {
+                if (!pick.has("n")) {
+                    if (pick.has("taps")) {
+                        rerollTaps = pick.getAsJsonArray("taps");
+                    }
+                    break;
+                }
+                Integer roll = rollAmong(left, pick);
+                left.remove(roll);
+                dice.add(roll);
+                if (pick.has("taps")) {
+                    rerollTaps = pick.getAsJsonArray("taps");
+                }
+            }
+            rerolling = !dice.isEmpty();
+            return dice;
+        }
+
+        /**
+         * The sources in `taps` that paid `cost`, which are the last ones: the trace of a resolution that
+         * paused names every source tapped since it began, those of an earlier reroll included.
+         */
+        private static JsonArray lastTaps(JsonArray taps, Cost cost) {
+            int paid = cost.getTotalMana().getCMC();
+            if (taps == null || taps.size() <= paid) {
+                return taps;
+            }
+            JsonArray last = new JsonArray();
+            for (int i = taps.size() - paid; i < taps.size(); i++) {
+                last.add(taps.get(i));
+            }
+            return last;
+        }
+
+        /** The mana sources Vellum tapped for the reroll, by name. */
+        private JsonArray rerollTaps;
+
         /** Whether the answer to "die-modifier", if Vellum asked it here, takes no permanent. */
         private boolean declinesRollChange() {
             JsonObject modifier = run.takeFor(player, "die-modifier");
@@ -6134,6 +6197,16 @@ public final class VellumForgeHarness {
          */
         @Override
         public boolean payCostDuringRoll(Cost cost, SpellAbility sa) {
+            if (rerolling) {
+                rerolling = false;
+                sa.setActivatingPlayer(player);
+                // For a die that an ability's cost rolls, the activation's own taps made this mana too.
+                if (player.getManaPool().totalMana() < cost.getTotalMana().getCMC()) {
+                    floatTaps(sa, lastTaps(rerollTaps, cost), false);
+                }
+                CostPayment reroll = new CostPayment(cost, sa);
+                return reroll.payComputerCosts(new AiCostDecision(player, sa, true));
+            }
             if (!changingRoll) {
                 return super.payCostDuringRoll(cost, sa);
             }

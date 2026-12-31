@@ -202,6 +202,7 @@ fn default_option(purpose: Purpose, decision: &DecisionView) -> Option<usize> {
             | Purpose::AdjustDie
             | Purpose::DieDirection
             | Purpose::RerollStoredDice
+            | Purpose::RerollDice
     ) || (purpose == Purpose::Modes && !decision.prompt.marks.is_empty())
     {
         return None;
@@ -579,6 +580,7 @@ impl Mode {
                     | Purpose::AdjustDie
                     | Purpose::DieDirection
                     | Purpose::RerollStoredDice
+                    | Purpose::RerollDice
             );
         view.marks = (self.about.iter().filter(|_| marked))
             .map(|&slot| Marked {

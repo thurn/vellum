@@ -49,7 +49,11 @@ fn instruction_label<L: Layout>(t: &GameTable, obs: Observation<'_, L>, place: u
 fn names_a_die(purpose: Purpose) -> bool {
     matches!(
         purpose,
-        Purpose::IgnoreDie | Purpose::AdjustDie | Purpose::DieDirection | Purpose::RerollStoredDice
+        Purpose::IgnoreDie
+            | Purpose::AdjustDie
+            | Purpose::DieDirection
+            | Purpose::RerollDice
+            | Purpose::RerollStoredDice
     )
 }
 

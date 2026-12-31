@@ -401,6 +401,7 @@ pub(super) fn with_objects(
             | Rewrite::ExtraDieIgnoreLowest
             | Rewrite::ExtraDieChooseIgnored
             | Rewrite::AdjustDie { .. }
+            | Rewrite::PaidRerollOnce(_)
             | Rewrite::ExtraPlanarDie
             | Rewrite::ScryFirst(_)
             | Rewrite::ExploreTwice

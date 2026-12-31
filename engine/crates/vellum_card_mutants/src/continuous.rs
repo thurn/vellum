@@ -433,6 +433,7 @@ pub(super) fn replacements(
         Rewrite::Minus(n) => numbers(n, &Rewrite::Minus),
         Rewrite::SearchTop(n) => numbers(n, &Rewrite::SearchTop),
         Rewrite::DamageLifeFloor(n) => numbers(n, &Rewrite::DamageLifeFloor),
+        Rewrite::PaidRerollOnce(n) => numbers(n, &Rewrite::PaidRerollOnce),
         Rewrite::AdjustDie {
             payment: vellum_card::DieAdjustmentPayment::Life(n),
             once_each_turn,

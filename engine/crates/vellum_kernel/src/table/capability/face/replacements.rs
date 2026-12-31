@@ -201,6 +201,7 @@ fn asks_while_paying(replacement: &Replacement) -> bool {
                 | Rewrite::ExileGraveyardOrLose
                 | Rewrite::DrawInstead
                 | Rewrite::AdjustDie { .. }
+                | Rewrite::PaidRerollOnce(_)
         )
 }
 

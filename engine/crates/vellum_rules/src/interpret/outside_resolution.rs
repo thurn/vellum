@@ -136,6 +136,43 @@ pub(crate) fn ability_of<L: Layout>(
     ability_controlled_by(s, slot, card, face, ability, s.controller(slot))
 }
 
+/// [`ability_of`] for the ability that `ability` names among those of the permanent in `slot`
+/// ([`crate::state::State::abilities`]): one of its own, one of a card under a merged permanent, or one
+/// granted to it, which is an ability of the object that grants it.
+pub(crate) fn subject_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+) -> PendingTrigger<L> {
+    let (card, face, ability) = match ability {
+        ObjectAbility::Merged(..) if let Some(merged) = s.merged_ability(t, slot, ability) => {
+            (merged.0, merged.1, TriggeredAbility::own(merged.2))
+        }
+        ObjectAbility::Granted(k) if let Some(grant) = s.granted_ability(slot, k) => {
+            let (face, index) = grant.printed(t);
+            (
+                grant.card,
+                face,
+                TriggeredAbility::of(FaceAbility::Grant(index)),
+            )
+        }
+        ObjectAbility::Own(index) => {
+            let (card, face) = s.definition(slot).record(t);
+            (card, face, TriggeredAbility::own(index))
+        }
+        // One that has gone, or that another object lends.
+        ObjectAbility::Granted(_)
+        | ObjectAbility::Merged(..)
+        | ObjectAbility::Lent(..)
+        | ObjectAbility::CardGrant(_) => {
+            let (card, face) = s.definition(slot).record(t);
+            (card, face, TriggeredAbility::default())
+        }
+    };
+    ability_of(s, slot, card, face, ability)
+}
+
 /// [`ability_of`] with `controller` as "you" in place of the object's controller, which a card
 /// with no owner, in a shared library or graveyard, does not have.
 #[inline]

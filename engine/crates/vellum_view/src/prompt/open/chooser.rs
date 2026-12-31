@@ -198,6 +198,9 @@ pub(super) fn show_choices<L: Layout>(
     {
         view.words.confirm = Msg::prompt_decline();
     }
+    if purpose == Purpose::RerollDice {
+        view.words.confirm = wording::reroll_end(d.prompt);
+    }
     let options: Vec<ModeOption> = (0..d.len())
         .filter_map(|i| {
             let index = u16::try_from(i).ok()?;

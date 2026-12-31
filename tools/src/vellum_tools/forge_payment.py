@@ -25,10 +25,10 @@ def starts_payment(step: JsonObject) -> bool:
 
 def add_unless_payment(step: JsonObject, after: JsonObject, cards: Cards) -> None:
     """Keep Forge from spending a later spell's source on an earlier trigger."""
-    if step.get("kind") != "YesNo":
-        return
     pick = cast(JsonObject, step["pick"])
-    if pick["pick"] != "Yes":
+    # The last answer about the dice to reroll pays for them.
+    rerolls = step.get("purpose") == "reroll-dice"
+    if not rerolls and (step.get("kind") != "YesNo" or pick["pick"] != "Yes"):
         return
     names = cast(list[str], after.get("taps", []))
     mana = cast(list[JsonObject], after.get("mana", []))
@@ -168,6 +168,7 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         "pay-up-to",
         "sector",
         "ignore-die",
+        "reroll-dice",
         "adjust-die",
         "die-direction",
         "reroll-stored-dice",

@@ -31,7 +31,7 @@ use vellum_kernel::Number as _;
 
 /// The most dice that a roll offers one by one to be ignored. Of more dice, each number is offered
 /// once, since dice that show the same number are interchangeable.
-const SEPARATE: usize = 20;
+pub(super) const SEPARATE: usize = 20;
 
 /// Which dice of a roll its player keeps, beyond those that effects ignore.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -64,7 +64,8 @@ impl Die {
 /// The dice a player rolled at one time.
 #[derive(Clone, Debug)]
 pub(super) struct Landed<L: Layout> {
-    player: Seat,
+    pub(super) player: Seat,
+    pub(super) sides: u8,
     kept: Kept,
     pub(super) dice: Vec<Die>,
     /// Who has yet to ignore one of the dice, in order, each with the card whose effect says so.
@@ -92,20 +93,16 @@ pub(super) fn throw<L: Layout>(
         .ok()
         .and_then(|more| count.checked_add(more))
         .ok_or_else(Full::here)?;
-    let (s, sink) = (&mut *game.state, &mut *game.sink);
     let naturals = if ignoring.is_empty() && (count == 1 || kept == Kept::Highest) {
         let ignored = u8::try_from(count - 1 + u16::from(lowest)).unwrap_or(u8::MAX);
-        vec![chance::roll(s, sink, player, sides, ignored)?]
-    } else if count == 1 || kept == Kept::PairInOrder {
-        chance::roll_in_order(s, sink, player, sides, rolled, lowest)?
+        vec![chance::roll(game.state, game.sink, player, sides, ignored)?]
     } else {
-        let faces = chance::roll_several(s, sink, player, sides, rolled, lowest)?;
-        ((1..=sides).zip(&faces).rev())
-            .flat_map(|(result, &shown)| std::iter::repeat_n(result, usize::from(shown)))
-            .collect()
+        let in_order = count == 1 || kept == Kept::PairInOrder;
+        naturals(game, player, sides, (rolled, lowest), in_order)?
     };
     let mut landed = Landed {
         player,
+        sides,
         kept,
         dice: (naturals.into_iter())
             .map(|natural| Die { natural, change: 0 })
@@ -116,9 +113,29 @@ pub(super) fn throw<L: Layout>(
     Ok(landed)
 }
 
+/// What `count` dice of `player` come up as, once the `ignored` lowest of that many more are gone: in
+/// the order they were rolled where `in_order` says so. A paused run records no more numbers than there
+/// are dice, nor more than a die has faces.
+pub(super) fn naturals<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    sides: u8,
+    (count, ignored): (u16, u8),
+    in_order: bool,
+) -> Result<Vec<u8>, Full> {
+    let (s, sink) = (&mut *game.state, &mut *game.sink);
+    if in_order || count <= u16::from(sides) {
+        return chance::roll_in_order(s, sink, player, sides, count, ignored);
+    }
+    let faces = chance::roll_several(s, sink, player, sides, count, ignored)?;
+    Ok(((1..=sides).zip(&faces).rev())
+        .flat_map(|(result, &shown)| std::iter::repeat_n(result, usize::from(shown)))
+        .collect())
+}
+
 impl<L: Layout> Landed<L> {
     /// Puts the dice highest first, unless the order they were rolled in is kept.
-    fn order(&mut self) {
+    pub(super) fn order(&mut self) {
         if self.kept != Kept::PairInOrder {
             vellum_kernel::sorting::by_key(&mut self.dice, |die| std::cmp::Reverse(die.result()));
         }
@@ -205,9 +222,11 @@ impl<L: Layout> Landed<L> {
                 !declined.contains(&(m.slot, m.ability))
                     && (0..self.dice.len()).any(|die| !changed.contains(&(die, m.slot, m.ability)))
             });
-            let Some(next) = next_modifier(game, self.player, &open)? else {
+            let slots: Vec<L::Slot> = open.iter().map(|m| m.slot).collect();
+            let Some(next) = next_source(game, self.player, &slots)? else {
                 break;
             };
+            let next = open[next];
             let used = |die: usize| changed.contains(&(die, next.slot, next.ability));
             // Dice that differ in nothing are one option.
             let mut offered: Vec<usize> = Vec::new();
@@ -435,28 +454,29 @@ fn modifiers<L: Layout>(game: &mut Game<'_, L>, player: Seat) -> Result<Vec<Modi
     )
 }
 
-/// Which of `open` the player goes on with: the only one, the one they pick of several, or none.
-fn next_modifier<L: Layout>(
+/// The place among `sources`, the permanents of the abilities `player` could pay for now, of the one
+/// they go on with: the only one, the one they pick of several, or none.
+pub(super) fn next_source<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
-    open: &[Modifier<L>],
-) -> Result<Option<Modifier<L>>, Full> {
+    sources: &[L::Slot],
+) -> Result<Option<usize>, Full> {
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     options.push(Opt::Done)?;
-    for modifier in open {
+    for &source in sources {
         // Two abilities of one permanent are used in turn.
-        if !options.as_slice().contains(&Opt::Object(modifier.slot)) {
-            options.push(Opt::Object(modifier.slot))?;
+        if !options.as_slice().contains(&Opt::Object(source)) {
+            options.push(Opt::Object(source))?;
         }
     }
     if options.len() <= 2 {
-        return Ok(open.first().copied());
+        return Ok((!sources.is_empty()).then_some(0));
     }
     let prompt = Prompt::new(Purpose::DieModifier).most(1);
     let d = Decision::options(player, DecisionKind::ChooseObject, options, prompt);
     let answer = replacement::answer(game.state, game.sink, &d)?;
     Ok(match d.candidates.option(answer) {
-        Some(Opt::Object(slot)) => open.iter().find(|m| m.slot == slot).copied(),
+        Some(Opt::Object(slot)) => sources.iter().position(|&source| source == slot),
         _ => None,
     })
 }
