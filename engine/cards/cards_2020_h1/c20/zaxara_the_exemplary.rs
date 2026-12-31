@@ -38,6 +38,26 @@ pub mod scenarios {
     use crate::prelude::*;
 
     pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("The Hydra gets as many counters as the X of the spell")
+            .interaction(&[Card::EndlessOne])
+            .battlefield(P0, &[Card::ZaxaraTheExemplary, Card::Forest, Card::Forest])
+            .hand(P0, &[Card::EndlessOne])
+            .actions(&[
+                ME.casts(Card::EndlessOne),
+                ME.x(2),
+                Resolve,
+                ME.counters("Hydra Token", CounterKind::PlusOne, 2),
+            ]),
+        Scenario::new("With X 0 the Hydra dies")
+            .interaction(&[Card::EndlessOne])
+            .battlefield(P0, &[Card::ZaxaraTheExemplary])
+            .hand(P0, &[Card::EndlessOne])
+            .actions(&[
+                ME.casts(Card::EndlessOne),
+                ME.x(0),
+                Resolve,
+                ME.controls("Hydra Token", 0),
+            ]),
         Scenario::new("Zaxara makes no Hydra for Lightning Bolt")
             .interaction(&[Card::LightningBolt])
             .seed(0)
@@ -60,26 +80,6 @@ pub mod scenarios {
                     step: TurnStep::PrecombatMain,
                 },
                 Action::assert(Assertion::Stack { count: 0 }),
-            ]),
-        Scenario::new("The Hydra gets as many counters as the X of the spell")
-            .interaction(&[Card::EndlessOne])
-            .battlefield(P0, &[Card::ZaxaraTheExemplary, Card::Forest, Card::Forest])
-            .hand(P0, &[Card::EndlessOne])
-            .actions(&[
-                ME.casts(Card::EndlessOne),
-                ME.x(2),
-                Resolve,
-                ME.counters("Hydra Token", CounterKind::PlusOne, 2),
-            ]),
-        Scenario::new("With X 0 the Hydra dies")
-            .interaction(&[Card::EndlessOne])
-            .battlefield(P0, &[Card::ZaxaraTheExemplary])
-            .hand(P0, &[Card::EndlessOne])
-            .actions(&[
-                ME.casts(Card::EndlessOne),
-                ME.x(0),
-                Resolve,
-                ME.controls("Hydra Token", 0),
             ]),
     ];
 }

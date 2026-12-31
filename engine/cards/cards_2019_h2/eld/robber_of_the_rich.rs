@@ -57,5 +57,5 @@ Scenario::new("Robber of the Rich lets you cast Whitesun's Passage from an oppon
         Action::assert(Assertion::Life { player: P0, life: 25 }),
         Action::assert(Assertion::Count { player: P1, zone: Zone::Graveyard, card: Some(Card::WhitesunsPassage), count: 1 }),
     ]),
-];
+    ];
 }

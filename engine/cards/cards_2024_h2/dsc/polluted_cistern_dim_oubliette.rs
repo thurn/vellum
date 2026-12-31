@@ -52,7 +52,8 @@ pub static CARD: CardDef = room(&doors(
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
+    pub const SCENARIOS: &[Scenario] = &[
+Scenario::new(
         "Polluted Cistern doesn't count the Ornithopters Unseal the Necropolis mills from an opponent",
     )
     .interaction(&[Card::UnsealTheNecropolis])
@@ -95,5 +96,6 @@ pub mod scenarios {
             player: P1,
             life: 19,
         }),
-    ])];
+    ]),
+    ];
 }
