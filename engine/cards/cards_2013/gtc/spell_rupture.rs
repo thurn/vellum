@@ -34,7 +34,12 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("spell rupture asks zero of a caster who controls no creature")
-                .interaction(&["Volcanic Island", "Lightning Bolt", "Goblin Piker", "Merfolk of the Pearl Trident"])
+                .interaction(&[
+                    "Volcanic Island",
+                    "Lightning Bolt",
+                    "Goblin Piker",
+                    "Merfolk of the Pearl Trident",
+                ])
                 .seed(0)
                 .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(

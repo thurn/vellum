@@ -56,7 +56,12 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("beamsplitter mage copies seeds of strength onto another creature")
-            .interaction(&["Savannah", "Silvercoat Lion", "Deft Duelist", "Seeds of Strength"])
+            .interaction(&[
+                "Savannah",
+                "Silvercoat Lion",
+                "Deft Duelist",
+                "Seeds of Strength",
+            ])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(

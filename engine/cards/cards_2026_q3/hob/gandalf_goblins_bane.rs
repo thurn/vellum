@@ -59,7 +59,12 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("a card shred memory returns to exile is no longer gandalf's to cast")
-            .interaction(&["Goblin Electromancer", "Shred Memory", "Lightning Bolt", "Shock"])
+            .interaction(&[
+                "Goblin Electromancer",
+                "Shred Memory",
+                "Lightning Bolt",
+                "Shock",
+            ])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(

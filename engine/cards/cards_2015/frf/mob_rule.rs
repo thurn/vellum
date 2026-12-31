@@ -50,7 +50,17 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("mob rule takes and untaps only the creatures of small power")
-                .interaction(&["Plateau", "Smog Elemental", "Bond of Discipline", "Merfolk Sovereign", "Merfolk of the Pearl Trident", "Coral Merfolk", "Coral Commando", "Serra Angel", "Vizzerdrix"])
+                .interaction(&[
+                    "Plateau",
+                    "Smog Elemental",
+                    "Bond of Discipline",
+                    "Merfolk Sovereign",
+                    "Merfolk of the Pearl Trident",
+                    "Coral Merfolk",
+                    "Coral Commando",
+                    "Serra Angel",
+                    "Vizzerdrix",
+                ])
                 .seed(0)
                 .at(1, P0, TurnStep::Upkeep)
                 .battlefield(

@@ -37,7 +37,12 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("ketramose draws once for creatures and an aura exiled together")
-                .interaction(&["Ketramose, the New Dawn", "Holy Strength", "Grizzly Bears", "Silvercoat Lion"])
+                .interaction(&[
+                    "Ketramose, the New Dawn",
+                    "Holy Strength",
+                    "Grizzly Bears",
+                    "Silvercoat Lion",
+                ])
                 .seed(0)
                 .at(1, P0, TurnStep::PrecombatMain)
                 .battlefield(

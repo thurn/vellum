@@ -58,7 +58,11 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("the ur sphinx eminence cheapens a sphinx but no other creature")
-            .interaction(&["Curator of Mysteries", "Talrand, Sky Summoner", "Isamaru, Hound of Konda"])
+            .interaction(&[
+                "Curator of Mysteries",
+                "Talrand, Sky Summoner",
+                "Isamaru, Hound of Konda",
+            ])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
             .seats(4)

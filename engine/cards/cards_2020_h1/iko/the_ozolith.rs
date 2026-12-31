@@ -40,7 +40,13 @@ pub mod scenarios {
 
     pub const SCENARIOS: &[Scenario] = &[
         Scenario::new("an animated ozolith killed by damage keeps the counters it collects")
-            .interaction(&["Taiga", "March of the Machines", "Fertilid", "Branching Evolution", "Puncture Blast"])
+            .interaction(&[
+                "Taiga",
+                "March of the Machines",
+                "Fertilid",
+                "Branching Evolution",
+                "Puncture Blast",
+            ])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
             .battlefield(
@@ -102,7 +108,14 @@ pub mod scenarios {
                 }),
             ]),
         Scenario::new("two ozoliths each collect the counters and both pass them on")
-            .interaction(&["Bayou", "Mirror Gallery", "Fertilid", "Walking Corpse", "Fully Grown", "Murder"])
+            .interaction(&[
+                "Bayou",
+                "Mirror Gallery",
+                "Fertilid",
+                "Walking Corpse",
+                "Fully Grown",
+                "Murder",
+            ])
             .seed(0)
             .at(1, P0, TurnStep::PrecombatMain)
             .permanents(
