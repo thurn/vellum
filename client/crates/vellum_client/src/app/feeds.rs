@@ -199,7 +199,7 @@ pub(crate) fn surface_live_feed(
     let claim = ProcessClaim::at_start(staged);
     journal::open_player_dirs(&dirs);
     journal::report_write_failures(inbox.clone());
-    let telemetry = telemetry::Hooks::for_surface(
+    let mut telemetry = telemetry::Hooks::for_surface(
         dirs.data.clone(),
         installed.as_ref().and_then(|app| app.settings.as_ref()),
         stand_in.is_some(),
@@ -208,6 +208,7 @@ pub(crate) fn surface_live_feed(
         monitor_version,
         claim,
     );
+    telemetry.set_modes(modes);
     let calibrate = installed.is_some();
     let resolved = stand_in.map(resolve_stand_in);
     let game = resolved.as_ref().map(|(agent, deck, opponent, seed)| {
