@@ -461,9 +461,6 @@ def listing(family: str, root: Path) -> list[dict[str, str | list[str]]]:
     changed = None
     if family == "source" and "IGNITE_GATE_PATHS" in os.environ:
         changed = files.landing()
-        # The family also hashes adapter dependencies shared across checks.
-        if changed and any(p.startswith("tools/src/vellum_tools/") for p in changed):
-            changed = None
     lines: list[dict[str, str | list[str]]] = []
     for c in family_checks(family):
         inputs: Sequence[str] = c.inputs

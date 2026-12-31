@@ -73,9 +73,20 @@ class RuleFiles:
             return None
 
     def landing(self, *shared: str) -> list[str] | None:
-        """Paths for a file-local check, or every file if a shared input changed."""
+        """Paths for a file-local check, or every file when it must read the whole tree.
+
+        A check reads only the changed files when Ignite listed its inputs as only those, so
+        that a pass is never recorded for files the check did not read. Ignite says so with
+        `IGNITE_GATE_PATHS` to `list` and `IGNITE_NARROWED` to `run`. Without them, as in
+        `ignite test`, a tree whose diff from staging is empty or small is still read whole.
+        """
+        if not {"IGNITE_GATE_PATHS", "IGNITE_NARROWED"}.intersection(os.environ):
+            return None
         changed = self.changed
         if changed is None or SHARED.union(shared).intersection(changed):
+            return None
+        # The family also hashes adapter dependencies shared across checks.
+        if any(path.startswith("tools/src/vellum_tools/") for path in changed):
             return None
         return changed
 
@@ -122,8 +133,3 @@ class RuleFiles:
                 match(path) and (self.root / path).exists() for path in self.tracked
             )
         return self._present[pattern]
-
-
-def landing_changes(root: Path, *shared: str) -> list[str] | None:
-    """The scoped landing diff of file-local checks, or None for the whole tree."""
-    return RuleFiles(root).landing(*shared)

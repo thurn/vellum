@@ -203,6 +203,7 @@ def test_check_inputs_scopes_rust_only_and_falls_back_for_data(
     _write(root, "data/a.txt", "a\n")
     base = _commit(root, "chore: base")
     monkeypatch.setenv("IGNITE_BASE", base)
+    monkeypatch.setenv("IGNITE_NARROWED", "1")
 
     # Editing only a Rust file skips untouched test files.
     _write(root, touched, "pub fn ok() { let _ = 1; }\n")

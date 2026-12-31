@@ -313,6 +313,8 @@ def test_per_file_checks_scan_what_a_landing_changes(
 
     # The daemon requests a full listing on deletion and at the tip.
     monkeypatch.delenv("IGNITE_GATE_PATHS")
+    # A run whose listing was narrowed still reads only what changed.
+    monkeypatch.setenv("IGNITE_NARROWED", "1")
     (root / f"{RULES}/old.rs").unlink()
     git_calls.reset_mock()
     listing = {
@@ -335,6 +337,37 @@ def test_per_file_checks_scan_what_a_landing_changes(
     write(root, "engine/cards/a/card.rs", "// a card\n")
     write(root, rules.SELF, "")
     fails_at("conflict-markers", root, f"{RULES}/old.rs:1")
+
+
+def test_a_run_of_a_whole_listing_reads_the_whole_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`ignite test` on a tree that differs from staging by no file once passed without reading
+    any, and the pass was stored for every tree with the same files."""
+    root: Path = repository(tmp_path)
+
+    def commit() -> str:
+        subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+        subprocess.run(
+            ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t"]
+            + ["commit", "--quiet", "--allow-empty", "-m", "c"],
+            check=True,
+        )
+        return subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    write(root, f"{RULES}/old.rs", "<<<<<<< ours\n")
+    monkeypatch.setenv("IGNITE_BASE", commit())
+    commit()
+    monkeypatch.delenv("IGNITE_GATE_PATHS", raising=False)
+    monkeypatch.delenv("IGNITE_NARROWED", raising=False)
+    fails_at("conflict-markers", root, f"{RULES}/old.rs:1")
+    monkeypatch.setenv("IGNITE_NARROWED", "1")
+    assert passes("conflict-markers", root)
 
 
 def test_citations_are_held_to_the_cached_release_in_code_and_in_docs(
