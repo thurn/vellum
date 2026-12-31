@@ -27,7 +27,6 @@ const DARKSTEEL_GARGOYLE: &[Scenario] = &[
             Action::choose(P0, DecisionKind::Blocker, names::DARKSTEEL_GARGOYLE),
             Action::choose(P0, DecisionKind::Blocker, names::SERRA_ANGEL),
             Action::choose(P1, DecisionKind::DamageDivision, names::DARKSTEEL_GARGOYLE),
-            Action::pass(P1),
             Action::answer(P1, DecisionKind::DamageDivision, Pick::Done),
             Action::AdvanceTo {
                 turn: 2,
