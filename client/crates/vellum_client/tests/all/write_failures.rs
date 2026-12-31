@@ -226,6 +226,7 @@ fn test_start_request() -> vellum_protocol::StartRequest {
         opponent_deck: None,
         work: None,
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

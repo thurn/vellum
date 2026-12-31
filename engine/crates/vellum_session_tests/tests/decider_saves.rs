@@ -68,6 +68,7 @@ fn played(seed: u64, until: Until) -> (Game, PlayerView, (usize, usize)) {
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut game = Game::new(&CARDS, &start, SESSION).unwrap();
     let mut view = to_human(&mut game);

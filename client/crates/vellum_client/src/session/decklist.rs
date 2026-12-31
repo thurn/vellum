@@ -2,9 +2,29 @@
 
 use std::collections::BTreeSet;
 
+use vellum_session::SeatSupplement;
 use vellum_session::card_records::{
     CardRecords, CardRecordsRequest, card_records, token_record_key,
 };
+
+/// The Attraction deck each seat brings, as a decklist of card names. An entry of `supplements`
+/// names a printing, whose letter changes the numbers lit up and not the card's record.
+pub fn attraction_lists(supplements: &[SeatSupplement]) -> Vec<Vec<(u8, String)>> {
+    let named = |printing: &str| {
+        let (set, number) = printing.split_once(':')?;
+        (vellum_cards::CARDS.attractions().iter())
+            .find(|card| card.set == set && card.number == number)
+            .map(|card| card.name.to_owned())
+    };
+    (supplements.iter())
+        .map(|seat| {
+            (seat.lists.attractions.iter())
+                .filter_map(|(copies, printing)| Some((*copies, named(printing)?)))
+                .collect()
+        })
+        .filter(|list: &Vec<_>| !list.is_empty())
+        .collect()
+}
 
 /// The card store's records for every card of `decks`, main decks and sideboards alike, and
 /// every token or emblem those cards make.

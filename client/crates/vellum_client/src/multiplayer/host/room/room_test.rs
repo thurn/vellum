@@ -468,3 +468,70 @@ fn active_module_version_gates_admission_and_reconnection() {
     assert_eq!(disabled.admit(key, "Bo", &offers, Some("release")), refused);
     assert_eq!(disabled.seat_of(key), None);
 }
+
+fn lists(attractions: &[&str], sheets: std::ops::RangeInclusive<u8>) -> SupplementLists {
+    SupplementLists {
+        attractions: (attractions.iter())
+            .map(|&print| (1, print.to_owned()))
+            .collect(),
+        sticker_sheets: sheets.map(|n| (1, format!("sunf:{n}"))).collect(),
+    }
+}
+
+#[test]
+fn a_guests_sheets_reach_its_seat_and_the_others_see_only_how_many() {
+    let mut room = room();
+    let ten = lists(&[], 1..=10);
+    assert!(room.pick_supplement(1, Some(&ten)));
+    // As with a new deck, the guest says again that it is ready.
+    assert!(room.start(7).is_none());
+    // A list that is not legal changes nothing, whoever sends it.
+    for refused in [
+        lists(&[], 1..=9),
+        lists(&["Balloon Stand"], 1..=10),
+        lists(&["unf:200a", "unf:200b"], 1..=10),
+    ] {
+        assert!(!room.pick_supplement(1, Some(&refused)), "{refused:?}");
+        assert!(!room.pick_supplement(0, Some(&refused)), "{refused:?}");
+    }
+    let (host, guest) = (room.view(0), room.view(1));
+    assert_eq!(guest.supplement.as_ref(), Some(&ten));
+    assert_eq!(host.supplement, None);
+    assert_eq!(host.seats, guest.seats);
+    assert_eq!(
+        (host.seats[1].attractions, host.seats[1].sticker_sheets),
+        (0, 10)
+    );
+    assert!(!serde_json::to_string(&host).unwrap().contains("sunf"));
+
+    let data = tempfile::tempdir().unwrap();
+    room.write(data.path()).unwrap();
+    let read = Room::read(data.path(), ModeFactory::default()).unwrap();
+    assert_eq!(read.view(1).supplement.as_ref(), Some(&ten));
+
+    assert!(room.ready(1, true));
+    let (opening, _) = room.start(7).unwrap();
+    assert!(opening.supplements[0].is_empty());
+    assert_eq!(opening.supplements[1].lists, ten);
+    assert!(!room.pick_supplement(1, None), "the game is starting");
+}
+
+#[test]
+fn another_deck_drops_the_supplement_of_the_one_before() {
+    let mut room = room();
+    assert!(room.pick_supplement(0, Some(&lists(&[], 1..=10))));
+    assert!(room.pick_deck(0, "legacy-lands"));
+    assert_eq!(room.view(0).supplement, None);
+    // Nobody owns the cards of a shared deck.
+    let mut shared = Room::open(
+        installed_modes(),
+        Some(DANDAN),
+        2,
+        MatchOptions::default(),
+        "forgetful-fish",
+        "Ada",
+        "k".into(),
+    )
+    .unwrap();
+    assert!(!shared.pick_supplement(0, Some(&lists(&[], 1..=10))));
+}

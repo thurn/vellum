@@ -840,6 +840,7 @@ fn to_the_bottom() -> Play {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut play = Play::seeded(&start);
     let mut mulligans = 0;

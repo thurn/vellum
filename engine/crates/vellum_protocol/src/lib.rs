@@ -16,6 +16,7 @@ pub mod protocol;
 pub mod script;
 mod session_ids;
 pub mod sideboard;
+mod supplement;
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 mod wire_fingerprint;
@@ -34,6 +35,7 @@ pub use match_play::{MatchLength, MatchOptions};
 pub use performance_probe::performance_probe;
 pub use protocol::{CandidateIndex, DecisionId, PlayerView, SessionId, Status, StopsSetting};
 pub use session_ids::SessionIds;
+pub use supplement::{SeatSupplement, SupplementLists};
 pub use vellum_card::{Seat, StickerFace, throw};
 
 /// The wire and save representation of a release. The card vocabulary
@@ -271,6 +273,10 @@ pub struct StartRequest {
     /// ([CR 407.2](https://yawgatog.com/resources/magic-rules/#R4072)). A shared deck can't be.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ante: bool,
+    /// The Attraction deck and sticker sheets each seat brings, the human's first. A seat with
+    /// none here, or past the end, brings what its deck lists.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub supplements: Vec<Option<SupplementLists>>,
 }
 
 /// The deck key a [`StartRequest`] names when it names none: [`RANDOM_DECK`].

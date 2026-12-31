@@ -51,6 +51,7 @@ fn control(seed: u64) -> StartGame {
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

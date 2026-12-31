@@ -367,7 +367,7 @@ impl Sessions {
     /// A fair deal is searched for before the game in progress is replaced, which takes up to
     /// about 6 s on the Mac.
     pub fn start(&self, request: &StartRequest) -> Result<SessionId, SessionError> {
-        let mut start = deck_choice::requested_game(request)?;
+        let mut start = deck_choice::requested_game(self.cards, request)?;
         if request.fair {
             start.seed = fair::fair_seed(self.cards, &start, Fairness::THIS_DEVICE)?;
         }

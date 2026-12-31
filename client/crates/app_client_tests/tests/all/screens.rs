@@ -58,6 +58,7 @@ fn request(agent: &str) -> StartRequest {
         opponent_deck: Some(vellum_protocol::RANDOM_DECK.to_owned()),
         work: Some(30_000_000),
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

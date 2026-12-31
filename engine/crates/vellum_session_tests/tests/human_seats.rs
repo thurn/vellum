@@ -212,6 +212,7 @@ fn islands_and_swamps() -> StartGame {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

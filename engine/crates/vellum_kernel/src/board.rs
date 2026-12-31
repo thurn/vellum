@@ -53,7 +53,7 @@ impl<L: Layout> State<L> {
     /// from that board before this turn began would lose, in words, if anything: an effect
     /// lasting past the turn's beginning, a delayed trigger waiting, a permission to cast, a
     /// phased-out permanent, the cards of a merged permanent, a sideboard card brought into the
-    /// game or a revealed companion. Call it as a turn begins, once the active player's permanents have untapped. The abilities
+    /// game, a revealed companion or an Attraction deck. Call it as a turn begins, once the active player's permanents have untapped. The abilities
     /// the turn's beginning triggered are no loss: beginning the turn again triggers them
     /// again. Nothing else on [`State`] outlasts a turn: the stack is empty between turns,
     /// combat and per-turn counts end with the turn, and summoning sickness is on the board.
@@ -112,6 +112,11 @@ impl<L: Layout> State<L> {
         }
         if self.sideboard_taken.has_companion() {
             return Some("a revealed companion".to_owned());
+        }
+        // The board names an opened Attraction and not its printing, and it does not list the
+        // junkyard or the order of the deck, so a rebuilt game would light up other numbers.
+        if self.has_attraction_cards() {
+            return Some("an Attraction deck".to_owned());
         }
         self.stores_lingering(t)
     }

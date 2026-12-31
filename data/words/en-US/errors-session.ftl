@@ -26,6 +26,45 @@ error-deck-sideboard-too-large = player { $player } has { $count } cards in thei
 # Composed.
 error-deck-second-deck = a shared deck was given a second deck of { $count } cards
 
+# Composed: an entry of an Attraction deck must give a set and a collector number.
+error-deck-attraction-unknown = { $entry } is not an Attraction printing
+
+# Composed.
+error-deck-attraction-count = this Attraction deck has { $count } cards and needs at least { $minimum }
+
+# Composed.
+error-deck-attraction-repeated = an Attraction deck can't have two cards named { $name }
+
+# Composed: a limited player brings only what they opened.
+error-deck-attraction-unopened = the Attraction deck has more copies of { $name } than were opened
+
+# Composed.
+error-deck-sheet-unknown = { $entry } is not a sticker sheet
+
+# Composed.
+error-deck-sheet-count = this list has { $count } sticker sheets and needs at least { $minimum }
+
+# Composed.
+error-deck-sheet-limit = this list has { $count } sticker sheets and may have at most { $maximum }
+
+# Composed.
+error-deck-sheet-repeated = sticker sheet { $number } is listed twice
+
+# Composed: a limited player brings only what they opened.
+error-deck-sheet-unopened = the list has more copies of sticker sheet { $number } than were opened
+
+# Composed.
+error-deck-supplement-empty = { $entry } is listed with no copies
+
+# Composed.
+error-deck-supplement-large = a list of Attractions or sticker sheets has more than { $maximum } entries
+
+# Composed.
+error-deck-supplement-shared = a shared deck can't have an Attraction deck or sticker sheets
+
+# Composed.
+error-deck-supplement-seat = there are Attraction decks or sticker sheets for more players than the game has
+
 # Composed.
 error-deck-cost = { $card } has a cost the engine cannot pay: { $detail }
 

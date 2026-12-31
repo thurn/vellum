@@ -291,6 +291,21 @@ fn a_failed_ledger_append_leaves_the_saved_game_and_its_completion_for_startup()
     assert!(!pending.exists());
 }
 
+/// A game against a random agent that runs out of cards soon after its opening hands.
+fn short_game() -> StartGame {
+    StartGame {
+        format: vellum_session::Format::CONSTRUCTED,
+        seed: 11,
+        decks: [7, 8].map(|n| vec![(n, "Island".to_owned())]).into(),
+        humans: vec![Seat::P0],
+        agents: StartGame::others(2, &[Seat::P0], "random"),
+        stops: StopsSetting::SMART,
+        sideboards: Vec::new(),
+        ante: false,
+        supplements: Vec::new(),
+    }
+}
+
 #[test]
 fn completed_games_are_appended_and_counted_in_reports() {
     let directory = tempfile::tempdir().unwrap();
@@ -301,16 +316,7 @@ fn completed_games_are_appended_and_counted_in_reports() {
         send.send(update).unwrap();
     })
     .with_ledger(ledger.clone());
-    let mut start = StartGame {
-        format: vellum_session::Format::CONSTRUCTED,
-        seed: 11,
-        decks: [7, 8].map(|n| vec![(n, "Island".to_owned())]).into(),
-        humans: vec![Seat::P0],
-        agents: StartGame::others(2, &[Seat::P0], "random"),
-        stops: StopsSetting::SMART,
-        sideboards: Vec::new(),
-        ante: false,
-    };
+    let mut start = short_game();
     sessions.start_game(&start, None).unwrap();
     let finished = loop {
         let update = next_decision(&views);
@@ -416,6 +422,7 @@ fn every_agent_decision_is_told_with_its_session() {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let session = sessions.start_game(&start, None).unwrap();
     loop {

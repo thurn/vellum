@@ -35,6 +35,7 @@ fn new_game(seed: u64, format: Format, decks: [Vec<(u8, String)>; 2]) -> Game {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut game = Game::new(&CARDS, &start, SESSION).unwrap();
     game.check_drawings();

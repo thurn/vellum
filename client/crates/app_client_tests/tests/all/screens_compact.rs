@@ -131,6 +131,7 @@ fn start_in(size: Size, safe: Insets, agent: &str, seed: Option<u32>) -> Page {
         opponent_deck: Some(vellum_protocol::RANDOM_DECK.to_owned()),
         work: Some(30_000_000),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut page = page_in(
         vec![

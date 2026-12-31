@@ -28,6 +28,7 @@ fn two_humans(stops: StopsSetting) -> StartGame {
         stops,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

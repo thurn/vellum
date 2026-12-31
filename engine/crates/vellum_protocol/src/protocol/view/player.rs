@@ -85,6 +85,10 @@ pub struct PlayerState {
     /// latest last.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub junkyard: Vec<ObjectId>,
+    /// The numbers of the sticker sheets the player has for the game, which everyone sees (CR
+    /// 103.2d), in the order a sticker names them by.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sticker_sheets: Vec<u8>,
     /// The combat damage each commander has dealt this player over the game.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub commander_damage: Vec<CommanderDamage>,

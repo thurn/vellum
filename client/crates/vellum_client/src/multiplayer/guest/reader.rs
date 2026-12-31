@@ -219,6 +219,7 @@ impl Reader {
                 | Message::Probe { .. }
                 | Message::Lobby(_)
                 | Message::PickDeck { .. }
+                | Message::PickSupplement { .. }
                 | Message::Ready(_)
                 | Message::Rename { .. }
                 | Message::Leave

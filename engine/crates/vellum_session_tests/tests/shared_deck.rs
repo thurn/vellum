@@ -145,6 +145,7 @@ fn play(seed: u32, moves: &mut Seen) -> (PlayerView, ReplayFile) {
         opponent_deck: None,
         work: None,
         ante: false,
+        supplements: Vec::new(),
     };
     let session = sessions.start_mode(&request, &SHARED).unwrap();
     let mut answers = 0u32;

@@ -27,7 +27,7 @@ use vellum_protocol::multiplayer::{
     Message, Refusal, RoomState, RoomView, SeatCommand, SeatPlayer, SeatReply,
 };
 use vellum_protocol::protocol::{CandidateIndex, DecisionId, Status};
-use vellum_protocol::{MatchLength, MatchOptions};
+use vellum_protocol::{MatchLength, MatchOptions, SupplementLists};
 use vellum_shell::{Dirs, Profile};
 
 pub(super) const WAIT: Duration = Duration::from_secs(30);
@@ -1013,4 +1013,87 @@ fn best_of_three_network_rejoin_guest_finishes_the_break_after_host_resume() {
     assert_eq!(playing.game_number, 2);
     assert_eq!(playing.match_id, opening.match_id);
     restored.live.end();
+}
+
+/// The sheets that a view shows for each player, its own first.
+fn sheets(update: &vellum_protocol::GameUpdate) -> Vec<Vec<u8>> {
+    (update.view.players.seats.iter())
+        .map(|player| player.sticker_sheets.clone())
+        .collect()
+}
+
+/// The sheets the guest is first shown, each player answering with their first candidate until
+/// then: whoever won the flip says who plays first before any sheet is chosen.
+fn first_sheets(host: &mut Host, guest: &Connection<Message>) -> Vec<Vec<u8>> {
+    let choose = |decision| ChooseRequest {
+        decision,
+        index: CandidateIndex(0),
+        continuation: None,
+    };
+    let deadline = Instant::now() + WAIT;
+    let mut n = 0;
+    while Instant::now() < deadline {
+        if let Ok(Input::Update(update)) = host.inputs.recv_timeout(STEP)
+            && let Status::Deciding { decision } = update.view.status
+        {
+            host.live.run(SessionCommand::Choose(choose(decision.id)));
+        }
+        if let Ok(Some(Message::Update(update))) = guest.receive_timeout(STEP) {
+            let shown = sheets(&update);
+            if shown.iter().any(|sheets| !sheets.is_empty()) {
+                return shown;
+            }
+            if let Status::Deciding { decision } = update.view.status {
+                n += 1;
+                let command = SeatCommand::Choose(choose(decision.id));
+                (guest.outbox())
+                    .send(&Message::Command { n, command })
+                    .unwrap();
+            }
+        }
+    }
+    panic!("the guest is shown no sheets");
+}
+
+#[test]
+fn a_hosted_game_keeps_a_guests_sheets_through_a_reconnection() {
+    let data = tempfile::tempdir().unwrap();
+    let mut host = host(data.path(), None);
+    host.open(2);
+    let guest = host.dial(1, "Bo");
+    welcomed(&guest);
+    let ten = SupplementLists {
+        attractions: Vec::new(),
+        sticker_sheets: (1..=10).map(|n| (1, format!("sunf:{n}"))).collect(),
+    };
+    let send = |message| guest.outbox().send(&message).unwrap();
+    send(Message::PickDeck { deck: DECK.into() });
+    send(Message::PickSupplement {
+        supplement: Some(ten.clone()),
+    });
+    send(Message::Ready(true));
+    until(&guest, |m| {
+        matches!(m, Message::Room(room)
+            if room.seats[1].ready && room.supplement.as_ref() == Some(&ten))
+    });
+    let seen = host.room(|room| room.seats[1].ready);
+    assert_eq!(seen.seats[1].sticker_sheets, 10);
+    assert_eq!(seen.supplement, None);
+    assert_eq!(
+        host.live.run(SessionCommand::StartRoom),
+        Reply::Started(Ok(()))
+    );
+    let first = first_sheets(&mut host, &guest);
+    assert!(first[1].is_empty(), "the host brought none");
+    assert_eq!(first[0].len(), 3);
+    assert!(first[0].iter().all(|sheet| (1..=10).contains(sheet)));
+
+    drop(guest);
+    let back = host.dial(1, "Bo");
+    welcomed(&back);
+    let Message::Update(update) = until(&back, |m| matches!(m, Message::Update(_))) else {
+        unreachable!()
+    };
+    assert_eq!(sheets(&update), first);
+    host.live.end();
 }

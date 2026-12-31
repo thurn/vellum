@@ -619,6 +619,7 @@ pub const PLAY_AGAIN: &str = "play_again";
 pub const LET_AGENT_PLAY: &str = "let_agent_play";
 pub const REOPEN_SEAT: &str = "reopen_seat";
 pub const PICK_DECK: &str = "pick_deck";
+pub const PICK_SUPPLEMENT: &str = "pick_supplement";
 pub const READY: &str = "ready";
 pub const LEAVE_ROOM: &str = "leave_room";
 pub const WATCH_LOBBIES: &str = "watch_lobbies";
@@ -680,6 +681,7 @@ fn wire(command: &SessionCommand) -> (&'static str, Option<Value>) {
         SessionCommand::LetAgentPlay(seat) => (LET_AGENT_PLAY, value(seat)),
         SessionCommand::ReopenSeat(seat) => (REOPEN_SEAT, value(seat)),
         SessionCommand::PickDeck(deck) => (PICK_DECK, value(deck)),
+        SessionCommand::PickSupplement(supplement) => (PICK_SUPPLEMENT, value(supplement)),
         SessionCommand::Ready(ready) => (READY, value(ready)),
         SessionCommand::LeaveRoom => (LEAVE_ROOM, None),
         SessionCommand::WatchLobbies(watch) => (WATCH_LOBBIES, value(watch)),

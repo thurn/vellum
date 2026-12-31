@@ -46,6 +46,10 @@ pub struct BuiltSupplement {
 }
 
 impl BuiltSupplement {
+    /// The most cards or sheets one list may have. The rules set no limit, but a card's position
+    /// in an Attraction deck is a `u8`.
+    const MOST: usize = u8::MAX as usize;
+
     /// Reads the lists of `lists` whose roles are [`DeckRole::Attractions`] and
     /// [`DeckRole::StickerSheets`], and skips every other. Each entry names a printing by its set
     /// and collector number, `unf:218a` or `sunf:12`: the name of an Attraction does not say which
@@ -53,7 +57,7 @@ impl BuiltSupplement {
     /// at its number.
     ///
     /// Whether the lists are large enough and free of repeats depends on how the deck was built
-    /// (see CR 718.2a and CR 718.2b), so that is the caller's to check.
+    /// (see CR 718.2a and CR 718.2b), which [`BuiltSupplement::check`] decides.
     ///
     /// # Errors
     ///
@@ -61,19 +65,30 @@ impl BuiltSupplement {
     pub fn read(lists: &[BuiltList], catalog: &[AttractionCard]) -> Result<Self, Msg> {
         let mut read = Self::default();
         for list in lists {
+            if !matches!(list.role, DeckRole::Attractions | DeckRole::StickerSheets) {
+                continue;
+            }
+            // A guest sends these lists, so their size is checked before any copy is made.
+            let total: usize = list.cards.iter().map(|&(n, _)| usize::from(n)).sum();
+            if total > Self::MOST {
+                return Err(Msg::error_deck_supplement_large(Self::MOST.to_string()));
+            }
             for (copies, name) in &list.cards {
-                let refused = || Msg::error_cause(format!("no supplement is {copies} of {name}"));
                 let copies = usize::from(*copies);
+                if copies == 0 {
+                    return Err(Msg::error_deck_supplement_empty(name.as_str()));
+                }
                 match list.role {
                     DeckRole::Attractions => {
-                        let print = printing(name, catalog).filter(|_| copies > 0);
-                        let print = print.ok_or_else(refused)?;
+                        let print = printing(name, catalog)
+                            .ok_or_else(|| Msg::error_deck_attraction_unknown(name.as_str()))?;
                         read.attractions.extend(std::iter::repeat_n(print, copies));
                     }
                     DeckRole::StickerSheets => {
                         let number = name.strip_prefix("sunf:").and_then(|n| n.parse().ok());
-                        let sheet = number.and_then(SheetId::try_new).filter(|_| copies > 0);
-                        let sheet = sheet.ok_or_else(refused)?;
+                        let sheet = number
+                            .and_then(SheetId::try_new)
+                            .ok_or_else(|| Msg::error_deck_sheet_unknown(name.as_str()))?;
                         read.sheets.extend(std::iter::repeat_n(sheet, copies));
                     }
                     DeckRole::Library
@@ -87,12 +102,76 @@ impl BuiltSupplement {
         Ok(read)
     }
 
+    /// Whether a player may bring this. `catalog` is the one it was read from, and `pool` is what
+    /// a limited player opened, or `None` for a constructed deck. Each half is optional, and what
+    /// one has says nothing about the other.
+    ///
+    /// A constructed Attraction deck has at least ten cards with different English names, so two
+    /// printings of one Attraction repeat it (see CR 718.2a), and constructed play takes at least
+    /// ten different sticker sheets (see CR 123.2a). A limited Attraction deck has at least three
+    /// cards of the pool, which may repeat (see CR 718.2b), and a limited player takes up to three
+    /// sheets of the pool (see CR 123.2b).
+    ///
+    /// # Errors
+    ///
+    /// The first rule that this breaks.
+    pub fn check(&self, catalog: &[AttractionCard], pool: Option<&Self>) -> Result<(), Msg> {
+        let least = if pool.is_some() { 3 } else { 10 };
+        let count = self.attractions.len();
+        if (1..least).contains(&count) {
+            return Err(Msg::error_deck_attraction_count(
+                count.to_string(),
+                least.to_string(),
+            ));
+        }
+        let name = |print: AttractionPrint| {
+            (catalog.get(usize::from(print.0))).map_or("", |card| card.name)
+        };
+        let sheets = self.sheets.len();
+        if let Some(pool) = pool {
+            if let Some(print) = beyond(&self.attractions, &pool.attractions) {
+                return Err(Msg::error_deck_attraction_unopened(name(print)));
+            }
+            if sheets > 3 {
+                return Err(Msg::error_deck_sheet_limit(sheets.to_string(), "3"));
+            }
+            return match beyond(&self.sheets, &pool.sheets) {
+                Some(sheet) => Err(Msg::error_deck_sheet_unopened(sheet.number().to_string())),
+                None => Ok(()),
+            };
+        }
+        let names: Vec<_> = self.attractions.iter().map(|&print| name(print)).collect();
+        if let Some(name) = repeated(&names) {
+            return Err(Msg::error_deck_attraction_repeated(name));
+        }
+        if (1..10).contains(&sheets) {
+            return Err(Msg::error_deck_sheet_count(sheets.to_string(), "10"));
+        }
+        match repeated(&self.sheets) {
+            Some(sheet) => Err(Msg::error_deck_sheet_repeated(sheet.number().to_string())),
+            None => Ok(()),
+        }
+    }
+
     pub fn as_supplement(&self) -> Supplement<'_> {
         Supplement {
             attractions: &self.attractions,
             sheets: &self.sheets,
         }
     }
+}
+
+/// The first of `items` that an earlier one equals.
+fn repeated<T: Copy + PartialEq>(items: &[T]) -> Option<T> {
+    (items.iter().enumerate())
+        .find(|&(at, item)| items[..at].contains(item))
+        .map(|(_, &item)| item)
+}
+
+/// The first of `picks` that `pool` has fewer copies of.
+fn beyond<T: Copy + PartialEq>(picks: &[T], pool: &[T]) -> Option<T> {
+    let copies = |of: &[T], item: T| of.iter().filter(|&&other| other == item).count();
+    (picks.iter().copied()).find(|&pick| copies(picks, pick) > copies(pool, pick))
 }
 
 /// The printing that `name`, a set code and a collector number, names in `catalog`.
@@ -106,6 +185,13 @@ fn printing(name: &str, catalog: &[AttractionCard]) -> Option<AttractionPrint> {
 pub enum AssignedDeck {
     Offered(String),
     Built(Vec<BuiltList>),
+    /// A deck built from opened cards. Its lists may add an Attraction deck and sticker sheets,
+    /// chosen from those `opened`, whose roles are [`DeckRole::Attractions`] and
+    /// [`DeckRole::StickerSheets`].
+    Limited {
+        lists: Vec<BuiltList>,
+        opened: Vec<BuiltList>,
+    },
 }
 
 /// A shared library is assigned once. The session checks the seats, keys, roles,

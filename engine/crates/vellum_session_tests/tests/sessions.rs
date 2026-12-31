@@ -114,6 +114,7 @@ fn fuzz_start(seed: u64, stops: StopsSetting) -> StartGame {
         stops,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

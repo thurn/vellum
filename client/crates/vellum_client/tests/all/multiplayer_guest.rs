@@ -104,6 +104,8 @@ pub(super) fn room(guest_connected: bool) -> RoomView {
         deck: None,
         ready: false,
         connected,
+        attractions: 0,
+        sticker_sheets: 0,
     };
     RoomView {
         mode: None,
@@ -116,6 +118,7 @@ pub(super) fn room(guest_connected: bool) -> RoomView {
         ],
         you: 1,
         state: RoomState::Gathering,
+        supplement: None,
     }
 }
 
@@ -398,6 +401,7 @@ fn commands_go_to_the_host_and_its_replies_come_back() {
         format: None,
         opponents: None,
         ante: false,
+        supplements: Vec::new(),
     };
     assert_eq!(
         remote.run(SessionCommand::Start(start)),

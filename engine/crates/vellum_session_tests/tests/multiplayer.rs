@@ -33,6 +33,7 @@ fn start(sizes: &[u8], human: Option<Seat>) -> StartGame {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     }
 }
 
@@ -222,6 +223,7 @@ fn a_default_request_resolves_to_its_opponent_by_seat_count() {
             opponent_deck: None,
             work,
             ante: false,
+            supplements: Vec::new(),
         };
     assert_eq!(
         opponent(&request(ADAPTIVE, None, Some(DEEP_WORK))),
@@ -277,6 +279,7 @@ fn best_of_three_worker_request_keeps_single_games_and_larger_tables_separate() 
         opponent_deck: None,
         work: None,
         ante: false,
+        supplements: Vec::new(),
     };
     let first = sessions.start(&request).unwrap();
     let opening = sessions.current_replay().unwrap();

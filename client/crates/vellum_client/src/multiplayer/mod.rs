@@ -467,6 +467,10 @@ impl Live {
             SessionCommand::PickDeck(deck) if self.hosting.current.is_some() => {
                 done(self.hosting.hosting().and_then(|h| h.pick_deck(deck)))
             }
+            SessionCommand::PickSupplement(supplement) if self.hosting.current.is_some() => {
+                let supplement = supplement.as_ref();
+                done((self.hosting.hosting()).and_then(|h| h.pick_supplement(supplement)))
+            }
             SessionCommand::StartRoom => Some(Reply::Started(self.start_room())),
             SessionCommand::PlayAgain => done(self.hosting.hosting().and_then(Hosting::again)),
             &SessionCommand::LetAgentPlay(seat) => {

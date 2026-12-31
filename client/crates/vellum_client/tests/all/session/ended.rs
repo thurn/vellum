@@ -30,6 +30,7 @@ fn make_conceded_save(dirs: &vellum_shell::Dirs) {
             opponent_deck: None,
             work: None,
             ante: false,
+            supplements: Vec::new(),
         })
         .unwrap();
     let mut conceded = false;

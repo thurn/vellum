@@ -635,6 +635,7 @@ fn an_opening_hand_appears_and_a_mulligans_goes_back_first() {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut game = Game::new(&CARDS, &start, SessionId(1)).unwrap();
     let mut scripts = Vec::new();
@@ -746,6 +747,7 @@ fn game_views() -> Vec<PlayerView> {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut game = Game::new(&CARDS, &start, SessionId(1)).unwrap();
     let mut views = Vec::new();

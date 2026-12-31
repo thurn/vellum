@@ -31,6 +31,7 @@ fn ipad_room_keyboard_keeps_card_scale_and_restores_geometry_for_guest_and_host(
             ),
         ],
         you: 1,
+        supplement: None,
         state: RoomState::Gathering,
     };
     assert_ipad_room_keyboard("guest", guest_view);

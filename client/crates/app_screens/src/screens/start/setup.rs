@@ -44,6 +44,7 @@ pub(super) fn start(
         seed,
         fair,
         work: Some(work(state.effort())),
+        supplements: Vec::new(),
     };
     context.command(Command::Start(request));
     state.confirming = None;

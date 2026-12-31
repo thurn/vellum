@@ -118,6 +118,7 @@ pub(crate) fn recorded_among(
         format: vellum_session::Format::CONSTRUCTED,
         decks,
         sideboards: Vec::new(),
+        supplements: Vec::new(),
         humans: humans.to_vec(),
         agents: (seats.iter().map(|seat| seat.get()))
             .filter(|seat| !humans.contains(seat))

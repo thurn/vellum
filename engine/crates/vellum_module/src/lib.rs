@@ -116,6 +116,10 @@ pub struct Mode {
     pub assign: Option<Assign>,
     pub prepare: Option<Prepare>,
     pub policy: Option<SetupPolicy>,
+    /// Whether players build their decks from cards they opened, so that `assign` returns
+    /// [`AssignedDeck::Limited`]. That sets how many Attractions and sticker sheets they bring
+    /// ([`BuiltSupplement::check`]).
+    pub limited: bool,
 }
 
 impl Mode {
@@ -133,6 +137,7 @@ impl Mode {
             assign: None,
             prepare: None,
             policy: None,
+            limited: false,
         }
     }
 

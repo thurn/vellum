@@ -21,8 +21,8 @@ use crate::game::with_stops_for;
 use crate::perturb::Dealt;
 use crate::protocol::StopsSetting;
 use crate::save::Chosen;
-use crate::{SessionError, StartGame};
-use crate::{migrate, perturb};
+use crate::{SeatSupplement, SessionError, StartGame};
+use crate::{migrate, perturb, supplement};
 
 mod modes;
 pub use modes::SavedModule;
@@ -101,6 +101,11 @@ pub struct ReplayFile {
     /// field needs no format version.
     #[serde(default, skip_serializing_if = "no_sideboards")]
     pub sideboards: Vec<Vec<(u8, String)>>,
+    /// What each seat brings beside its deck, a seat past the end bringing nothing. A file without
+    /// the field, as every file before Attractions and stickers was, brought nothing, so it needs
+    /// no format version.
+    #[serde(default, skip_serializing_if = "no_supplements")]
+    pub supplements: Vec<SeatSupplement>,
     /// Whether the game is played for ante. A file without the field, as every file before
     /// games for ante was, is of a game that was not, so it needs no format version.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -169,6 +174,10 @@ fn version_1() -> u8 {
 
 fn no_sideboards(sideboards: &[Vec<(u8, String)>]) -> bool {
     sideboards.iter().all(Vec::is_empty)
+}
+
+fn no_supplements(supplements: &[SeatSupplement]) -> bool {
+    supplements.iter().all(SeatSupplement::is_empty)
 }
 
 /// How a replay file names its [`ReplayFile::format`].
@@ -429,6 +438,7 @@ impl ReplayFile {
                 .collect::<Result<_, SessionError>>()?,
             stops: self.stops,
             sideboards: self.sideboards.clone(),
+            supplements: self.supplements.clone(),
             ante: self.ante,
         })
     }
@@ -472,6 +482,7 @@ impl ReplayFile {
             modules: SavedModule::for_mode(id),
             decks: start.decks.clone(),
             sideboards: start.sideboards.clone(),
+            supplements: start.supplements.clone(),
             ante: start.ante,
             humans: start.humans.iter().map(|seat| seat.get()).collect(),
             agents: (start.agents.iter())
@@ -504,6 +515,11 @@ impl ReplayFile {
         let decks = lists(&self.decks)?;
         let sideboards = lists(&self.sideboards)?;
         let format = self.format;
+        let brought = supplement::check_all(cards, format, decks.len(), &self.supplements)?;
+        let supplements: Vec<_> = brought
+            .iter()
+            .map(vellum_module::BuiltSupplement::as_supplement)
+            .collect();
         let built = if format.decks().contains(&vellum_module::DeckRole::Commander) {
             // A Commander game's sideboard lists hold each seat's one or two commanders first (CR
             // 903.3), and then its companion if it has one (CR 702.139a). No card that a partner
@@ -531,27 +547,30 @@ impl ReplayFile {
             let choices = (decks.iter().zip(&commanders))
                 .map(|(deck, leaders)| commander_color_choices(deck, leaders))
                 .collect();
-            GameTable::with_companions(
+            GameTable::with_supplements(
                 format,
                 cards,
                 &decks.iter().map(Vec::as_slice).collect::<Vec<_>>(),
                 &commanders,
                 &companions,
                 &identities,
+                &supplements,
             )
             .map(|mut table| {
                 table.limit_commander_colors(choices);
                 table
             })
         } else {
-            GameTable::for_seats(
-                format,
-                cards,
-                &decks.iter().map(Vec::as_slice).collect::<Vec<_>>(),
-                &sideboards.iter().map(Vec::as_slice).collect::<Vec<_>>(),
-            )
+            let decks: Vec<_> = decks.iter().map(Vec::as_slice).collect();
+            let outside: Vec<_> = sideboards.iter().map(Vec::as_slice).collect();
+            if supplements.is_empty() {
+                GameTable::for_seats(format, cards, &decks, &outside)
+            } else {
+                GameTable::with_supplements(format, cards, &decks, &[], &outside, &[], &supplements)
+            }
         };
         let mut table = built.map_err(table_error)?;
+        supplement::register_sheets(&mut table, &brought);
         if self.ante {
             table.play_for_ante();
         }
@@ -641,11 +660,9 @@ fn table_error(error: TableError) -> SessionError {
             reason: Msg::error_cause(format!("{count} seats are too many or too few")),
         },
         TableError::UnknownAttraction(print) => SessionError::Deck {
-            reason: Msg::error_cause(format!("no Attraction printing has the number {}", print.0)),
+            reason: Msg::error_deck_attraction_unknown(print.0.to_string()),
         },
-        TableError::SharedSupplements => SessionError::Deck {
-            reason: Msg::error_cause("a shared-deck game has no Attraction decks".to_owned()),
-        },
+        TableError::SharedSupplements => supplement::shared(),
         TableError::NotCompanion { player } => SessionError::Deck {
             reason: Msg::error_cause(format!(
                 "seat {}'s card after its commander has no companion ability",

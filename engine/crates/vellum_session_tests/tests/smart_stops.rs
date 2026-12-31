@@ -59,6 +59,7 @@ fn new_game(seed: u64, opponent: Vec<(u8, String)>, stops: StopsSetting) -> Game
         stops,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     Game::new(&CARDS, &start, SESSION).unwrap()
 }

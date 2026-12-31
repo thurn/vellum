@@ -270,6 +270,7 @@ mod tests {
             opponent_deck: None,
             work: None,
             ante: false,
+            supplements: Vec::new(),
         };
         let empty = Setup::default().modes.select(&request);
         assert!(empty.rules.is_none() && empty.client.is_none());

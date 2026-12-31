@@ -293,6 +293,7 @@ fn save_throw_room(host_data: &Path, guest_data: &Path, relay: &TestRelay) {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     ReplayFile::dealt(&start).save(&save).unwrap();
 }

@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A game with an Attraction deck whose save no longer replayed was rebuilt from
+  the board as a turn began, although that board holds neither the printing of
+  an opened Attraction, nor the junkyard, nor the order of the deck. The rebuilt
+  game could light up other numbers than the printed ones. `State::off_board`
+  now names the deck, so such a save is refused. Guard: the test
+  `no_turns_board_claims_to_hold_an_attraction_deck`. No type can tell which
+  state a checkpoint leaves out.
+
 - The game panicked when a resolving effect started a rule for the defending
   player, as Stromgald Spy's does. The kernel's check of rule changes had just
   begun to accept such a rule, but the function that finds a starting rule's
@@ -29,8 +37,9 @@ was not found and fixed in the same session. Newest first.
   argument, which every caller must give, and the scenario of Xenosquirrels
   raising a main phase's roll.
 
-- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed in
-  the library, such as a Darksteel Colossus shuffled back, because the mill
+- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
+  in the library, such as a Darksteel Colossus shuffled back, because the mill
+
 - "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
   in the library, such as a Darksteel Colossus shuffled back, because the mill
   reports only the cards that left it. The process now stops only at an empty

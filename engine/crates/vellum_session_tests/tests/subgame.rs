@@ -63,6 +63,7 @@ fn start() -> StartGame {
         stops: StopsSetting::EXACT,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

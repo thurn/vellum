@@ -461,6 +461,7 @@ impl Game {
             modules: Vec::new(),
             decks: Vec::new(),
             sideboards: Vec::new(),
+            supplements: Vec::new(),
             humans: vec![human.get()],
             agents: Vec::new(),
             stops,

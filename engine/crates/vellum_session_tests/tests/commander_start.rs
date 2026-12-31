@@ -115,6 +115,7 @@ fn request(deck: &str, opponents: u8) -> StartRequest {
         opponent_deck: None,
         work: None,
         ante: false,
+        supplements: Vec::new(),
     }
 }
 

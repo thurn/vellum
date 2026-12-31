@@ -62,6 +62,7 @@ impl Throwing {
             stops: StopsSetting::SMART,
             sideboards: Vec::new(),
             ante: false,
+            supplements: Vec::new(),
         };
         let budget = Budget {
             iterations: 8,

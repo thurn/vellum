@@ -36,6 +36,7 @@ fn start_screen(work: u64) -> Page {
         opponent_deck: Some(vellum_protocol::RANDOM_DECK.to_owned()),
         work: Some(work),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut page = Page::new(
         crate::test_data::data(),

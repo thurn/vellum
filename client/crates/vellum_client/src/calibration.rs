@@ -33,6 +33,7 @@ pub fn calibration_position() -> (GameTable, State) {
         stops: StopsSetting::default(),
         sideboards: vec![Vec::new(), Vec::new()],
         ante: false,
+        supplements: Vec::new(),
     };
     let (table, state) = ReplayFile::dealt(&start)
         .setup(&CARDS)

@@ -34,6 +34,7 @@ fn prepared() -> Game {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
         ante: false,
+        supplements: Vec::new(),
     };
     let mut game = Game::new(&vellum_cards::CARDS, &start, SessionId(0)).expect("the game deals");
     let mut set_up = false;
