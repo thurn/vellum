@@ -4,7 +4,7 @@
 //!
 //! Implements: CR 509.4
 
-use vellum_card::{Arrival, BlockingTokens, Objects, PutOnto};
+use vellum_card::{Arrival, BlockingTokens, Objects, Players, PutOnto};
 use vellum_kernel::reference::Permanent;
 
 use super::tokens;
@@ -53,6 +53,28 @@ pub(crate) fn create<L: Layout>(
     Ok(created)
 }
 
+/// [`Bring::CopiesBlocking`](vellum_card::Bring::CopiesBlocking): creates for each
+/// creature `attackers` names a token that's a copy of it and that's blocking it, under the rules
+/// of [`create`]. The tokens enter together (see [CR 608.2f]), and each blocks only the creature
+/// it copies, whether or not that creature has an evasion ability (see [CR 509.4b]). The outcome
+/// is the tokens.
+///
+/// [CR 509.4b]: https://yawgatog.com/resources/magic-rules/#R5094b
+/// [CR 608.2f]: https://yawgatog.com/resources/magic-rules/#R6082f
+#[cold]
+#[inline(never)]
+pub(crate) fn create_copies<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    attackers: Objects,
+) -> Result<Outcome<L>, Stop> {
+    let (created, copies) = tokens::create_copy_of_each(run, player, attackers)?;
+    for (attacker, tokens) in copies {
+        block_with(run, tokens, Some(attacker))?;
+    }
+    Ok(created)
+}
+
 /// Puts onto the battlefield what `put` says, blocking the creature `blocked` names
 /// ([`vellum_card::Bring::PutBlocking`]), under the same rules as the tokens of [`create`]. The
 /// outcome is the permanents that entered.
@@ -92,7 +114,23 @@ fn block_with<L: Layout>(
     let mut blockers = s.permanents_in(entered.filter(|slot| {
         s.controller(slot) == defender && s.derived(slot).types.contains(Types::CREATURE)
     }));
+    // A stack of identical attacking tokens is that many creatures, and each blocker blocks one
+    // of them, sharing them out if there are more blockers than creatures.
+    let mut blocked = Vec::new();
+    let mut next = 0;
     while let Some(blocker) = s.next_permanent(&mut blockers) {
+        let one = tokens::stack::split_one(s, game.sink, attacker.slot())?;
+        // Once the stack is down to one creature, it can't be split: go round them again.
+        let slot = if blocked.contains(&one) {
+            blocked[next % blocked.len()]
+        } else {
+            blocked.push(one);
+            one
+        };
+        next += 1;
+        let attacker = s
+            .permanent_at(slot)
+            .expect("an attacker split from its stack");
         combat::block_undeclared(s, game.table, game.sink, blocker, attacker)?;
     }
     Ok(())

@@ -3,11 +3,12 @@
 //! tapped and attacking".
 
 use super::Ctx;
+use super::filters::Kind;
 use super::words::{counted, list};
 use crate::characteristics::Supertypes;
 use crate::counter::CounterKind;
 use crate::definition::CardDef;
-use crate::effect::{Amount, Arrival, Attacking, Defenders, Players, PutOnto};
+use crate::effect::{Amount, Arrival, Attacking, Defenders, Objects, Players, PutOnto};
 
 /// The objects an optional creation prompt names, such as "a Treasure token".
 pub fn render_created_tokens(
@@ -136,6 +137,31 @@ impl Ctx {
         });
         self.plural = !matches!(kinds, [(_, 1)]);
         clause
+    }
+
+    /// "For each creature attacking you, create a token that's a copy of that creature and
+    /// that's blocking that creature" ([`crate::Bring::CopiesBlocking`]).
+    pub(super) fn create_blocking_copies(&mut self, player: Players, attackers: Objects) -> String {
+        let each = if let Objects::All { filter, .. } = attackers {
+            // "For each creature ...", which the noun for one of them says after its article.
+            let one = self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent);
+            one.split_once(' ')
+                .map_or(one.clone(), |(_, noun)| noun.to_owned())
+        } else {
+            self.objects(attackers)
+        };
+        let you = if player == Players::You {
+            String::new()
+        } else {
+            format!("{} creates ", self.player(player))
+        };
+        let create = if you.is_empty() { "create " } else { &you };
+        format!(
+            "for each {each}, {create}a token that's a copy of that creature and that's blocking \
+             that creature"
+        )
     }
 
     /// "Create a 1/1 white Cat Soldier creature token with vigilance that's blocking that

@@ -35,6 +35,18 @@ impl Ctx {
             };
             return format!("whenever a spell {have} cast is countered");
         }
+        if acts.is_only(Act::ShuffleLibraryByOwnEffect) {
+            if trigger.whose == Players::EachPlayer {
+                return "whenever a spell or ability causes its controller to shuffle their library"
+                    .to_owned();
+            }
+            let control = if third { "controls" } else { "control" };
+            let whose = if third { "their" } else { "your" };
+            return format!(
+                "whenever a spell or ability {who} {control} causes {who} to shuffle {whose} \
+                 library"
+            );
+        }
         if acts.is_only(Act::Milled) {
             return self.mills_trigger_text(trigger, who, third);
         }

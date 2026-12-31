@@ -83,6 +83,16 @@ pub const fn create_attacking_tokens(
     create_tokens_arriving(player, token, Amount::Fixed(count), arrival)
 }
 
+/// [`Bring::CopiesBlocking`](super::Bring::CopiesBlocking): "For each of these attackers, create a token that's a copy
+/// of it and that's blocking it" ([CR 509.4]): "A creature put onto the battlefield this way is
+/// “blocking” but, for the purposes of trigger events and effects, it never “blocked.”" Mirror
+/// Match.
+///
+/// [CR 509.4]: https://yawgatog.com/resources/magic-rules/#R5094
+pub const fn create_copies_blocking(player: Players, attackers: Objects) -> Effect {
+    Effect::Bring(crate::Bring::CopiesBlocking(player, attackers))
+}
+
 /// [`Effect::CreateTokensBlocking`]: "[player] creates [count] [token] tokens that are blocking
 /// [blocking]" ([CR 509.4]): "A creature put onto the battlefield this way is “blocking” but, for
 /// the purposes of trigger events and effects, it never “blocked.”" Brimaz, King of Oreskos.

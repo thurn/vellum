@@ -41,6 +41,9 @@ impl Ctx {
                 hit,
                 repeat_at,
             } => self.exile_until_to_hand(player, hit, repeat_at),
+            Bring::CopiesBlocking(player, attackers) => {
+                vec![self.create_blocking_copies(player, attackers)]
+            }
             Bring::PlayFromOutsideThisTurn => {
                 vec!["you may play a card you own from outside the game this turn".to_owned()]
             }

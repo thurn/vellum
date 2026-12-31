@@ -81,8 +81,12 @@ def exiles_as_target(source: str) -> bool:
 
 def chooses_put_back(source: str) -> bool:
     """Whether resolving `source` has its target opponent pick a card to put on their library
-    with `choose`, from the choice queue, as Chimney Imp's own effect does."""
-    return bool(source) and xmage_classes.uses(source, "targetOpponent.choose(")
+    with `choose`, from the choice queue, as Chimney Imp's own effect does, or has the player
+    who shuffled pick one so, as Widespread Panic's does."""
+    return bool(source) and (
+        xmage_classes.uses(source, "targetOpponent.choose(")
+        or xmage_classes.uses(source, "shuffler.choose(")
+    )
 
 
 def searches_a_target_library(exporter: Exporter, source: str) -> bool:

@@ -478,6 +478,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
     let mut active_opponent = 0;
     let mut targeted = 0;
     let mut seated_beside = 0;
+    let mut other_than_owner = 0;
     def.filters(&mut |filter| {
         // The walk visits this comparison before its amount. The supported count
         // contains one controller filter, which the casting rule reads for the caster.
@@ -520,6 +521,8 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
             chosen_among += 1;
         } else if let Filter::Whose(Players::NextSeated(..)) = filter {
             seated_beside += 1;
+        } else if let Filter::Whose(Players::EachOther(Players::OwnerOf(Objects::This))) = filter {
+            other_than_owner += 1;
         } else if let Filter::Whose(players) | Filter::Owned(players) = filter {
             read &= std::mem::take(&mut bound_casting_player)
                 || reads(players)
@@ -557,6 +560,7 @@ pub(crate) fn reads_players_of(def: &CardDef) -> bool {
         && (targeted == 0 || targeted == players::players_in_protections(def, true))
         && (active_opponent == 0 || active_opponent == players::active_opponent_targets(def))
         && (seated_beside == 0 || seated_beside == players::seated_beside_in_targets(def))
+        && (other_than_owner == 0 || other_than_owner == players::other_than_owner_targets(def))
         && (chosen_among == 0 || chosen_among == players::chosen_among_choices(def))
 }
 

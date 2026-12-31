@@ -481,6 +481,25 @@ pub(super) fn players_in_protections(def: &CardDef, targeted: bool) -> usize {
     found.get()
 }
 
+/// How many player targets of `def` say "other than this permanent's owner". A player target
+/// reads the source's owner itself, also when its legality is checked again; nothing else does.
+pub(super) fn other_than_owner_targets(def: &CardDef) -> usize {
+    let abilities = def
+        .faces
+        .iter()
+        .flat_map(|face| face.abilities.iter().chain(face.grants));
+    abilities
+        .flat_map(|ability| ability.targets().iter())
+        .filter(|spec| {
+            spec.kind == vellum_card::TargetKind::Player
+                && matches!(
+                    spec.filter,
+                    Filter::Whose(Players::EachOther(Players::OwnerOf(Objects::This)))
+                )
+        })
+        .count()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

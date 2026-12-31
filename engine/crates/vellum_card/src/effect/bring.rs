@@ -67,6 +67,9 @@ pub enum Bring {
     ///
     /// [CR 400.11b]: https://yawgatog.com/resources/magic-rules/#R40011b
     PlayFromOutsideThisTurn,
+    /// "For each of these attackers, create a token that's a copy of it and that's blocking it"
+    /// ([`super::build::create_copies_blocking`]).
+    CopiesBlocking(Players, Objects),
     /// "Cast any number of [spells `filter` accepts] from among cards you own outside the game
     /// without paying their mana costs", one after another as the ability resolves ([CR 608.2g]):
     /// "If an effect specifically instructs or allows a player to cast a spell during resolution,
@@ -168,6 +171,7 @@ impl Bring {
                 | Bring::ReturnCountedByType { .. }
                 | Bring::ReturnCountedByFilter { .. }
                 | Bring::PutBlocking { .. }
+                | Bring::CopiesBlocking(..)
                 | Bring::IntoCommandZone(_)
         )
     }
@@ -180,6 +184,7 @@ impl Bring {
                 | Bring::SizedTokensOfChosen(_)
                 | Bring::TokenWithStats { .. }
                 | Bring::TokenWithSizeArriving { .. }
+                | Bring::CopiesBlocking(..)
         )
     }
 
@@ -204,7 +209,8 @@ impl Bring {
             | Bring::CastAnyNumberFromOutsideFree { .. }
             | Bring::ExchangeHandAndLibrary(_)
             | Bring::TokenWithStats { .. }
-            | Bring::TokenWithSizeArriving { .. } => None,
+            | Bring::TokenWithSizeArriving { .. }
+            | Bring::CopiesBlocking(..) => None,
         }
     }
 
@@ -252,6 +258,10 @@ impl Bring {
             } => Operands {
                 size: Some(power),
                 ..Operands::of_players(&Players::You).amount(toughness)
+            },
+            Bring::CopiesBlocking(player, attackers) => Operands {
+                objects: Some(attackers),
+                ..Operands::of_players(player)
             },
             Bring::ExileUntilLeaves { objects, anchor } => Operands {
                 to: Some(anchor),

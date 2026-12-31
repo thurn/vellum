@@ -8,6 +8,7 @@
 use vellum_card::{Amount, Arrival, CardDef, Objects, Players, Subtype};
 use vellum_kernel::event::OwnEntry;
 use vellum_kernel::memos::Inherited;
+use vellum_kernel::reference::Permanent;
 use vellum_kernel::{Attachment, Number as _, UnsignedNumber as _};
 
 use super::{
@@ -244,7 +245,7 @@ pub(crate) fn create_copies_for_controllers<L: Layout>(
     for (controller, kinds) in &by {
         each.push(replaced(game, *controller, kinds.as_slice())?);
     }
-    let tokens = enter_together(game, &each, Entry::default(), true, Hosts::None)?;
+    let tokens = enter_together(game, &each, Entry::default(), true, Hosts::None, None)?;
     super::created(run, tokens)
 }
 
@@ -383,7 +384,14 @@ pub(super) fn create_each_count<L: Layout>(
         }
         each.push(replaced(game, controller, &[(what, count, kept)])?);
     }
-    Ok(enter_together(game, &each, entry, may_stack, Hosts::None)?)
+    Ok(enter_together(
+        game,
+        &each,
+        entry,
+        may_stack,
+        Hosts::None,
+        None,
+    )?)
 }
 
 /// Creates the tokens `kinds` says for each of `creators`, as many times as it says, entering
@@ -416,7 +424,7 @@ fn create_together<L: Layout>(
             replaced(game, controller, &kinds.repeat(times))?
         });
     }
-    enter_together(game, &each, entry, may_stack, hosts)
+    enter_together(game, &each, entry, may_stack, hosts, None)
 }
 
 /// Makes and moves all tokens in `each` onto the battlefield in one batch, then emits one
@@ -427,6 +435,8 @@ fn enter_together<L: Layout>(
     entry: Entry<L>,
     may_stack: bool,
     hosts: Hosts<'_, L>,
+    // Where given, gets the tokens of each kind of each creator, in order.
+    mut made_of: Option<&mut Vec<Bitboard<L::Slot>>>,
 ) -> Result<Bitboard<L::Slot>, Full> {
     let (s, t) = (&mut *game.state, game.table);
     let (mut tokens, mut added) = (Bitboard::EMPTY, Bitboard::EMPTY);
@@ -466,6 +476,9 @@ fn enter_together<L: Layout>(
                 controller: None,
             }));
             tokens |= made;
+            if let Some(made_of) = made_of.as_deref_mut() {
+                made_of.push(made);
+            }
         }
         if !player.added.is_empty() {
             let used = tokens | kept;
@@ -627,4 +640,52 @@ fn attached<L: Layout>(
         aura.of(copy.derived(token).subtypes) || may_equip_in(copy, t, token, host)
     })?;
     Ok(may.then_some(Attachment::Object(host)))
+}
+
+/// A permanent and the tokens that are copies of it.
+pub(crate) type CopiesOf<L> = (Permanent<L>, Bitboard<<L as Layout>::Slot>);
+
+/// Creates for each permanent `originals` names a token that's a copy of it (see [CR 707.2]),
+/// under the control of the one player `players` names, all in one event. Returns the tokens as
+/// the outcome, and for each original the copies of it. A token that a replacement effect adds
+/// beside them is a copy of none.
+///
+/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+#[cold]
+#[inline(never)]
+pub(crate) fn create_copy_of_each<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    originals: Objects,
+) -> Result<(Outcome<L>, Vec<CopiesOf<L>>), Full> {
+    let Some(player) = run.scene().players(players).sole() else {
+        return Ok((Outcome::NOTHING, Vec::new()));
+    };
+    let table = run.game().table;
+    // All read before any token is made, so no copy is copied.
+    let mut named = run.permanents(originals);
+    let (mut of, mut kinds) = (Vec::new(), Vec::new());
+    while let Some(original) = run.state().next_permanent(&mut named) {
+        let slot = original.slot();
+        let what = run.state().copiable(slot);
+        let kept = inherited(table, what, run.state().inherited(slot));
+        let copies = super::of_each(L::Count::ONE, run.state().multiplicity(slot))?;
+        of.push(original);
+        kinds.push((as_copied(table, what), copies, kept));
+    }
+    // See CR 800.4b: "If a token would be created under the control of a player who has left
+    // the game, no token is created."
+    if kinds.is_empty() || (run.state().has_departures() && !run.state().players().contains(player))
+    {
+        return Ok((Outcome::NOTHING, Vec::new()));
+    }
+    let game = run.game();
+    let creator = crate::replacement::creator(game, player)?;
+    let each = [replaced(game, creator, &kinds)?];
+    let mut made = Vec::with_capacity(of.len());
+    let entry = Entry::default();
+    let tokens = enter_together(game, &each, entry, false, Hosts::None, Some(&mut made))?;
+    let outcome = super::created(run, tokens)?;
+    run.keep_created(outcome.objects);
+    Ok((outcome, of.into_iter().zip(made).collect()))
 }

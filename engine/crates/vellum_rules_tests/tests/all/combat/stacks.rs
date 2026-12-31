@@ -26,6 +26,7 @@ use crate::facade::{
 mod all_block;
 mod all_but;
 mod beheld;
+mod blocking_copies;
 mod company;
 mod followed;
 mod may_prevent;

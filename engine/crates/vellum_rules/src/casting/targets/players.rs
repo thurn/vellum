@@ -6,7 +6,7 @@ use crate::card::{Players, TargetKind, TargetSpec};
 use crate::continuous::layers::controlling_more;
 use crate::filter::{self, Filter};
 use crate::ids::Seat;
-use vellum_card::{Amount, CarriedChoice, Condition, PlayerDamage, Span};
+use vellum_card::{Amount, CarriedChoice, Condition, Objects, PlayerDamage, Span};
 use vellum_kernel::Number as _;
 use vellum_kernel::trackers::Count;
 
@@ -37,6 +37,11 @@ pub(crate) fn player_matches<L: crate::layout::Layout>(
     match spec.kind {
         TargetKind::Player => match spec.filter {
             Filter::Any => true,
+            // "Target player other than this artifact's owner": the owner, not the controller.
+            // A token or card has the same owner once it has left (see CR 608.2h).
+            Filter::Whose(Players::EachOther(Players::OwnerOf(Objects::This))) => {
+                source.is_some_and(|source| s.object(source.slot).owner() != Some(player))
+            }
             Filter::Whose(Players::EachOther(Players::ThatPlayer)) => {
                 carried.is_some_and(|that| that != player)
             }

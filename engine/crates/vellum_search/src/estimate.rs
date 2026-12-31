@@ -535,6 +535,7 @@ const fn brings_a_card(bring: Bring) -> bool {
             | Bring::ExileUntilCastOne { .. }
             | Bring::ExileUntilToHand { .. }
             | Bring::PlayFromOutsideThisTurn
+            | Bring::CopiesBlocking(..)
             | Bring::CastAnyNumberFromOutsideFree { .. }
     )
 }

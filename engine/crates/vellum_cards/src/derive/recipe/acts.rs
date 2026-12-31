@@ -15,7 +15,7 @@ use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`]. Milling has a recipe of
 /// its own ([`recipes`]).
-const ALL: [Act; 38] = [
+const ALL: [Act; 39] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -37,6 +37,7 @@ const ALL: [Act; 38] = [
     Act::Discovers,
     Act::Proliferates,
     Act::ShuffleLibrary,
+    Act::ShuffleLibraryByOwnEffect,
     Act::ActivatesNinjutsu,
     Act::ActivatesLoyalty,
     Act::ActivatesBoast,
@@ -236,6 +237,7 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Discovers
         | Act::Proliferates
         | Act::ShuffleLibrary
+        | Act::ShuffleLibraryByOwnEffect
         | Act::CompletesDungeon
         | Act::Investigate
         | Act::Enlists
