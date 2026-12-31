@@ -59,7 +59,7 @@ pub mod scenarios {
                 .hand(P1, &[Card::LightningBolt])
                 .battlefield(P1, &[Card::Mountain])
                 .actions(&[
-                    ME.activates(Card::ResurrectionOrb, 0),
+                    ME.activates(Card::ResurrectionOrb, 2),
                     ME.chooses(DecisionKind::Target, Prop::GreenCreature),
                     Resolve,
                     ME.passes(),
