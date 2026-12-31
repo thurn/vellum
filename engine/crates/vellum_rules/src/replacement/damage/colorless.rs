@@ -67,7 +67,7 @@ pub(super) fn accepts<L: Layout>(
         Filter::ColorWords(_)
         | Filter::Colored
         | Filter::Multicolored
-        | Filter::ColorNotedInDraft
+        | Filter::ColorNotedInDraft(_)
         | Filter::SharesColorWith(_)
         | Filter::SharesColorWithObjects(_)
         | Filter::SharesColorWithThis
