@@ -45,7 +45,10 @@ def run(args: argparse.Namespace) -> int:
         over_the_pool(args.every, report), cwd=paths.ENGINE, env=env, check=False
     ).returncode
     if report.exists():
-        print(report.read_text(encoding="utf-8"), end="")
+        found = report.read_text(encoding="utf-8")
+        print(found, end="")
+        # `ignite run` exits 2 however its command failed.
+        return 0 if found.rstrip().endswith(" 0 differences") else 1
     elif status == STILL_RUNNING:
         print(f"card pairs: still playing; the differences will be in {report}")
     return status

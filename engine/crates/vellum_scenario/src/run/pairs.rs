@@ -222,6 +222,17 @@ fn read(runner: &Runner<Large>, d: &Decision<Large>, choice: Choice) -> String {
             ),
             None => format!("{option:?}"),
         },
+        // An ability on the stack is named likewise: a batch is one entry where alike
+        // abilities are several.
+        Opt::Ability(i) => match runner.s.stack().get(Into::<usize>::into(i)) {
+            Some(entry) => format!(
+                "{:?}'s ability {:?} of {} on the stack",
+                entry.controller(),
+                entry.ability_in(&runner.t),
+                runner.t.def(entry.card()).face_name(entry.face())
+            ),
+            None => format!("{option:?}"),
+        },
         // Each of several alike lenders gives the same ability under a number of its own.
         Opt::Activate {
             slot,
