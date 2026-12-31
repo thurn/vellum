@@ -123,8 +123,12 @@ pub(super) fn of_targeting(what: Governed, when: When) -> Result<RuleKind, Unche
     ) = (what, when)
     {
         let read = sources.accepts_qualities(Colors::NONE, Types::NONE, &Words::NONE);
+        // "Enchanted creature can't be the target of spells.": a static ability of an Aura, read
+        // for what it is attached to then.
+        let hosts = objects == Objects::AttachedTo
+            && matches!(what, Governed::CantBeTargetedBySpells { .. });
         return if read.is_some()
-            && (objects == Objects::This || of_battlefield_or_graveyard(objects))
+            && (objects == Objects::This || hosts || of_battlefield_or_graveyard(objects))
         {
             Ok(RuleKind::CantBeTargeted)
         } else {

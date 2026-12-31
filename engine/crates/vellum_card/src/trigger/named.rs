@@ -301,6 +301,14 @@ impl Trigger {
     pub const REFLEXIVE: Trigger =
         Trigger::of(TriggerEvent::Reflexive, Subject::A(Filter::Any)).next();
 
+    /// "At the beginning of the [step] of enchanted creature's controller, ... that creature": the
+    /// ability keeps what its source is attached to as it triggers, which the effect names as
+    /// [`crate::Objects::TriggeredOn`], so the Aura may move before it resolves. Aggression's.
+    pub const fn step_of_the_host(step: crate::TurnStep) -> Trigger {
+        Trigger::of(TriggerEvent::Step(step), Subject::AttachedTo)
+            .whose(Players::ControllerOf(crate::Objects::AttachedTo))
+    }
+
     /// `event` happening to `subject`, whoever the player.
     pub const fn of(event: TriggerEvent, subject: Subject) -> Trigger {
         Trigger {

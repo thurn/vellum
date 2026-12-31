@@ -27,9 +27,12 @@ pub(super) fn of(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             Governed::CantPhaseOut(Objects::This | Objects::Target(_) | Objects::Those),
             When::Never,
         ) => for_controller(RuleKind::CantPhaseOut),
-        // "It can't be regenerated this turn": a resolved effect, asked of each it names.
+        // "It can't be regenerated this turn", "that creature can't be regenerated this turn" of a
+        // trigger's object: a resolved effect, asked of each it names.
         (
-            Governed::Regenerate(Objects::This | Objects::Target(_) | Objects::Those),
+            Governed::Regenerate(
+                Objects::This | Objects::Target(_) | Objects::Those | Objects::TriggeredOn,
+            ),
             When::Never,
         ) => for_controller(RuleKind::CantBeRegenerated),
         // Asked of each creature marked as the target of the effect deals it damage.

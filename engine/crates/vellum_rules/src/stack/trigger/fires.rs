@@ -451,7 +451,16 @@ pub(super) fn fires<L: Layout>(
             } else {
                 whose(active)
             };
-            theirs.then(|| info(None, active, L::Count::ZERO))
+            theirs.then(|| {
+                // "That creature" is what the source is attached to as the ability triggers,
+                // though the source may have moved by the time it resolves (see CR 303.4b): "The
+                // object or player an Aura is attached to is called enchanted."
+                let host = matches!(trigger.subject, vellum_card::Subject::AttachedTo)
+                    .then(|| this.and_then(|slot| s.object(slot).attached_to()))
+                    .flatten()
+                    .map(|slot| s.object_ref(slot));
+                info(host, active, L::Count::ZERO)
+            })
         }
         MatchedEvent::Tokens { controller, tokens } => {
             let ClassifiedTrigger::Tokens = classified else {
