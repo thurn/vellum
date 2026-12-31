@@ -4,7 +4,8 @@ use vellum_cards::{CARDS, names};
 use vellum_engine::card::{Castings, FaceIx};
 use vellum_scenario::Live;
 use vellum_scenario::prelude::{
-    Action, Assertion, DecisionKind, ME, P0, P1, Resolve, Scenario, THEM, TurnStep, Zone, advance_to,
+    Action, Assertion, DecisionKind, ME, P0, P1, Resolve, Scenario, THEM, TurnStep, Zone,
+    advance_to,
 };
 use vellum_scenario::run;
 

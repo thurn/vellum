@@ -15688,5 +15688,6 @@ was not found and fixed in the same session. Newest first.
   the shared graveyard, which has no owner until it is cast. Casting it made the
   caster its owner, and the payment then refused that mana. Fixed by e64021b7d6,
   which judges such a card as its caster's both when it is offered and when it
-  is paid for. Guard: `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
+  is paid for. Guard:
+  `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
