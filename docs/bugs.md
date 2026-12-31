@@ -23,6 +23,16 @@ was not found and fixed in the same session. Newest first.
   a target of a spliced card alone, and with one beside the spell's own; no type
   stops new code from looking in the spell's own ability only.
 
+- **A mana token attacked though its mana was owed.** Under Propaganda with two
+  Llanowar Elves token copies stacked and no other mana, one of them was offered
+  as an attacker, though tapping to attack left only {1} for the {2}, and the
+  payment then had no plan. The test of the pick counted the whole stack's mana.
+  It now asks the cost of the game with that token split off, as picking it
+  does. Guard: the test
+  `a_token_of_a_mana_stack_attacks_only_if_the_others_can_pay`, and the debug
+  assertion that an attack offered is paid for; no type ties a test of a pick to
+  the split the pick makes.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the

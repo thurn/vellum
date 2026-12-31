@@ -53,6 +53,7 @@ static LAND: CardDef = CardDef {
     }],
     tokens: &[
         &SOLDIER,
+        &ELF_TOKEN,
         &sources::MITE,
         &KNIGHT_TOKEN,
         &BLOCKER_3_3,
@@ -74,6 +75,20 @@ static SOLDIER: CardDef = CardDef {
         power: Some(1),
         toughness: Some(1),
         has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static ELF_TOKEN: CardDef = CardDef {
+    name: "Elf Token",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::CREATURE,
+        power: Some(1),
+        toughness: Some(1),
+        has_mana_cost: true,
+        abilities: &[Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless))],
         ..Face::EMPTY
     }],
     tokens: &[],
@@ -295,6 +310,7 @@ static TO_AN_OPPONENT: DamageMatch = DamageMatch {
 static TABLE: CardTable = CardTable::new(&[
     &LAND,
     &SOLDIER,
+    &ELF_TOKEN,
     &KNIGHT_TOKEN,
     &BLOCKER_3_3,
     &BIG_BLOCKER_4_4,
@@ -736,6 +752,32 @@ fn attack_tax_scales_by_stack_multiplicity() {
     assert_eq!(g.s.player(a).mana()[ManaColor::Colorless], 0);
     assert_eq!(g.s.player(d_seat).life(), 20 - 1_000_000);
     assert!(outcome.is_some());
+}
+
+#[test]
+fn a_token_of_a_mana_stack_attacks_only_if_the_others_can_pay() {
+    // Under {2} per attacker, one of two mana tokens would leave only the other's {1}.
+    for (tokens, offered) in [(2, false), (3, true)] {
+        let mut g = LargeGame::new(7);
+        let a = g.attacker;
+        let d_seat = g.defender();
+        g.put_card(d_seat, "Tax Prison");
+        let elves = g.put_token_stack(a, &ELF_TOKEN, tokens);
+        // Its cost is payable by the Elves, so there is a decision either way.
+        let soldier = g.put_token_stack(a, &SOLDIER, 1);
+
+        g.pass_to_attackers();
+        let dec = g.expect(DecisionKind::Attacker);
+        let opts = LargeGame::options(&dec);
+        assert!(opts.contains(&Opt::attack(soldier)));
+        assert_eq!(opts.contains(&Opt::attack(elves)), offered);
+        if offered {
+            g.pick(DecisionKind::Attacker, Opt::attack(elves));
+            g.finish_attackers();
+            assert!(g.pass_until_end_of_combat_or_over().is_none());
+            assert_eq!(g.s.player(d_seat).life(), 19);
+        }
+    }
 }
 
 #[test]
