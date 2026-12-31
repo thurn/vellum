@@ -15,6 +15,26 @@ was not found and fixed in the same session. Newest first.
   `life_pays_for_no_symbol_that_a_reduction_took`; no type ties the offer to the
   payment.
 
+- **Vazi, Keen Negotiator gave away four Treasure tokens for two.** In a `Large`
+  game, where identical tokens share one slot, "the number of Treasure tokens
+  you created this turn" counted two new Treasures as four, and three as nine.
+  Every card that counts the tokens created this turn had the fault, such as
+  Thalisse, Reverent Medium. `count_created` in `zones/tokens/stack.rs` added up the
+  number of tokens in each stack with `State::each_token(..).sum`, which already
+  multiplies by that number. It now asks `each_token(..).count()`. Guard: Vazi's
+  scenarios, which each card's check also plays with token stacks and which
+  found this. No type can stop it, since the sum takes any number. Fixed in the
+  release train that carried its cause, `24f97f448a3`.
+
+- **Clockspinning did nothing to a suspended card.** Aimed at a suspended Rift
+  Bolt, it resolved without asking whether to put on or remove a time counter.
+  The instruction had been changed to look for one object with
+  `sole_permanent`, which tells a stack of tokens from one token but sees only
+  the battlefield, while a suspended card is in exile. It now uses
+  `sole_object`, which looks in every zone. Guard: Clockspinning's two scenarios
+  with a suspended card, which found this. No type can stop it, since only the
+  card's text says which zones an instruction reaches.
+
 - **Dark Impostor that exiled itself kept a +1/+1 counter in exile.** Its
   controller activated its ability with Dark Impostor as the target. The card
   went to exile and then got the counter that the ability puts on "this
@@ -15798,6 +15818,7 @@ was not found and fixed in the same session. Newest first.
   counters are now raised as the chosen opponent's. Guard: the tribute scenarios
   of those two cards; no type stops another entering counter that names its
   putter from being raised without one.
+
 - "That many" counters counted a stack of tokens once. With two new Soldiers in
   one token stack, Guinan, Ancient Advisor put a +1/+1 counter on each but drew
   no card, and removing counters from a stack reported one token's counters.
@@ -15812,6 +15833,7 @@ was not found and fixed in the same session. Newest first.
   no single toughness. The single-permanent effects now ask
   `State::each_token(..).sole()`. Guard:
   `an_exchange_with_two_stacked_tokens_does_nothing` in `counter_total_stacks`.
+
 - **One spell's damage to a target and to you was two events.** Pilgrim of
   Justice, naming Char, prevented the 4 damage to the target and let the 2
   damage to Char's controller through (CR 120.2b, CR 608.2h). Char and 42 other
@@ -15820,6 +15842,7 @@ was not found and fixed in the same session. Newest first.
   the rendered text of both forms is the same "and" sentence once the definition
   asks for `Join::And`. Guard for the next-damage effects: the test in
   `next_damage_event/by_source.rs`.
+
 - **A cost paid from a token stack took the whole stack, or could not be paid.**
   In the `Large` layout, "unless you sacrifice a creature" or ward's "blight"
   with a second creature beside a stack sacrificed every token of the stack, or

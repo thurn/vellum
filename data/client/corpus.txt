@@ -1248,6 +1248,7 @@ biblioplex-tomekeeper/prepares-a-creature-with-a-prepare-spell-0
 biblioplex-tomekeeper/preparing-a-prepared-creature-leaves-it-with-just-one-spell-copy
 biblioplex-tomekeeper/unprepares-a-prepared-creature
 black-knight/cant-be-targeted-by-a-white-spell
+black-knight/reanimate-putting-dread-cacodemon-back-does-not-destroy-or-tap-anything
 black-mana-battery/ability-0
 black-mana-battery/bounced
 black-mana-battery/generated-1-cast-from-hand
@@ -2087,6 +2088,7 @@ chaos-orb/two-mana-cast-the-artifact
 chaos-orb/two-mana-cast-the-artifact-next-turn
 charge/gives-your-creatures-11-for-the-turn
 charge/gives-your-creatures-11-for-the-turn-0
+charge/pumps-only-your-own-creatures-not-an-opponents-wood-elves
 charging-rhino/a-single-creature-blocks-charging-rhino
 charging-rhino/a-single-creature-blocks-charging-rhino-ask-2
 charging-rhino/only-one-of-two-creatures-blocks-charging-rhino
@@ -2165,6 +2167,7 @@ chromatic-lantern/a-forest-taps-for-white-mana-under-chromatic-lantern
 chromatic-lantern/a-land-keeps-its-own-activated-ability-under-chromatic-lantern
 chromatic-lantern/blood-moon-leaves-the-lanterns-granted-mana-ability-on-a-mountain
 chromatic-lantern/taps-for-white-mana-to-cast-a-white-spell
+chromatic-star/draws-when-natures-claim-destroys-it
 chromatic-star/draws-when-sacrificed-to-krark-clan-ironworks
 chromatic-star/the-star-pays-for-a-white-spell-and-its-controller-draws-once
 chrome-mox/a-copy-of-chrome-mox-imprints-and-reads-its-own-card-ask-2
@@ -2188,6 +2191,7 @@ circle-of-protection-red/can-choose-blood-moon
 circle-of-protection-red/can-choose-blood-moon-0
 circle-of-protection-red/lands-tapped
 circle-of-protection-red/prevents-damage-only-to-its-controller
+circle-of-protection-red/prevents-only-one-of-a-double-strikers-two-hits
 circle-of-protection-red/shields-against-the-permanent-a-spell-becomes
 circle-of-protection-red/stops-main
 circle-of-protection-red/stops-their-end
@@ -2399,6 +2403,7 @@ control-magic/a-player-who-leaves-the-game-takes-their-control-effects-with-them
 control-magic/a-player-who-leaves-the-game-takes-their-control-effects-with-them-0
 control-magic/a-stolen-blocker-returns-to-its-owner-when-its-controller-concedes-mid-declaration
 control-magic/doesnt-take-the-auras-on-the-creature
+control-magic/kozilek-under-control-magic-dies-and-shuffles-its-owners-graveyard
 control-magic/s-creature-cant-attack-until-its-new-controllers-turn
 control-magic/s-creature-cant-attack-until-its-new-controllers-turn-0
 control-magic/s-stolen-dandn-is-sacrificed-when-its-new-controller-has-no-island
@@ -2470,6 +2475,7 @@ counterspell-targets
 counterspell/a-counterspell-is-not-a-legal-target-for-itself
 counterspell/a-counterspell-offers-two-same-named-spells-with-different-targets
 counterspell/a-counterspell-offers-two-same-named-spells-with-different-targets-4
+counterspell/countering-ulamog-after-its-cast-trigger-destroyed-a-land-keeps-it-off-the-battlefield
 counterspell/counters-a-spell-into-its-owners-graveyard
 counterspell/counters-one-half-of-a-split-card
 counterspell/generated-3-respond-to-leonin-scimitar-spell-from-hand
@@ -4447,6 +4453,7 @@ gemstone-caverns/is-not-offered-to-the-starting-player-2
 gemstone-caverns/two-gemstone-caverns-beginning-on-the-battlefield-leave-one-before-any-mana
 gemstone-caverns/two-gemstone-caverns-beginning-on-the-battlefield-leave-one-before-any-mana-ask-4
 gemstone-caverns/under-blood-moon-taps-for-red-and-keeps-its-luck-counter
+gemstone-caverns/with-a-luck-counter-pays-a-colored-cost
 gemstone-mine/enters-with-three-mining-counters
 gemstone-mine/is-sacrificed-when-its-last-mining-counter-is-removed
 gemstone-mine/pays-a-white-symbol-and-loses-a-mining-counter
@@ -4552,6 +4559,7 @@ ghoulcallers-accomplice/generated-2-activate-ability-0-from-the-graveyard-bounce
 ghoulcallers-accomplice/generated-3-pay-exactly-for-ability-0-from-the-graveyard
 ghoulcallers-accomplice/generated-4-spend-one-mana-after-ability-0-from-the-graveyard
 ghoulcallers-accomplice/generated-4-spend-one-mana-after-ability-0-from-the-graveyard-0
+giant-growth/jhoira-draws-nothing-for-giant-growth
 giant-growth/s-bonus-ends-with-the-turn
 giant-growth/s-bonus-ends-with-the-turn-0
 gideon-ally-of-zendikar/ability-0
@@ -5293,6 +5301,8 @@ it-that-heralds-the-end/two-mana-value-discounts-make-x-payable-beyond-a-gap
 ixidron/a-copy-of-a-creature-ixidron-turned-face-down-is-a-nameless-22
 ixidron/a-copy-of-a-creature-ixidron-turned-face-down-is-a-nameless-22-0
 ixidron/a-creature-ixidron-turns-face-down-doesnt-see-it-enter
+ixidron/a-face-down-kozilek-turned-up-by-dying-to-wrath-of-god-shuffles-its-owners-graveyard
+ixidron/a-face-down-kozilek-turned-up-by-dying-to-wrath-of-god-shuffles-its-owners-graveyard-1
 ixidron/a-manifested-creature-is-still-manifested-after-ixidron-enters
 ixidron/an-elk-painters-servant-is-its-chosen-color-only-once-turned-down-and-up
 ixidron/an-elk-that-ixidron-turns-face-down-is-still-a-green-33
@@ -5387,6 +5397,7 @@ jeweled-bird/the-bird-replaces-every-card-you-had-in-the-ante
 jeweled-bird/the-bird-replaces-every-card-you-had-in-the-ante-next-turn
 jeweled-bird/the-bird-replaces-every-card-you-had-in-the-ante-pass
 jhoira-weatherlight-captain/a-legendary-artifact-is-historic-once
+jhoira-weatherlight-captain/jhoira-draws-for-an-artifact-spell-ornithopter
 jiang-yanggu-wildcrafter/ability-1
 jiang-yanggu-wildcrafter/bounced
 jiang-yanggu-wildcrafter/generated-1-cast-from-hand
@@ -5422,7 +5433,9 @@ jiang-yanggu-wildcrafter/generated-9-activate-ability-1-on-the-battlefield-with-
 join-forces-4-pay
 join-forces-4-watch
 juggernaut/a-summoning-sick-juggernaut-stays-out-of-combat
+juggernaut/a-tapped-juggernaut-stays-out-of-combat
 juggernaut/an-able-juggernaut-must-attack
+juggernaut/king-solomons-frogs-exiles-nothing-when-ghostly-flicker-returns-it
 juggernaut/need-not-pay-to-attack
 juggernaut/only-the-bear-can-block-juggernaut
 juggernaut/only-the-bear-can-block-juggernaut-ask-1
@@ -5671,14 +5684,7 @@ kill-switch/stops-main
 kill-switch/stops-their-end
 kill-switch/untapped-in-response-taps-without-locking
 kill-switch/untapped-later-ends-the-lock
-knight-of-grace/generated-1-cast-from-hand
-knight-of-grace/generated-2-cast-from-hand-with-filter-partners
-knight-of-grace/generated-3-cast-from-hand-with-contrasting-creatures-of-your-own
-knight-of-grace/generated-4-static-condition-with-0-counted
-knight-of-grace/generated-5-static-condition-with-1-counted
-knight-of-grace/generated-6-static-condition-with-1-hired-blade-under-0-on-the-battlefield
-knight-of-grace/generated-7-static-condition-with-1-hired-blade-under-1-on-the-battlefield
-knight-of-grace/generated-9-observe-the-ability-on-the-battlefield-with-1-counted-permanents
+knight-of-grace/gets-10-from-an-opponents-black-royal-assassin
 knight-of-grace/gets-one-extra-power-from-multiple-black-permanents
 knight-of-grace/has-printed-power-when-no-permanent-is-black
 knight-of-grace/snuff-out-can-target-two-other-creatures-but-not-knight-of-grace
@@ -5998,6 +6004,8 @@ lizard-blades/generated-4-reconfigure-with-ability-1-then-attack-on-the-battlefi
 lizard-blades/generated-7-reconfigure-with-ability-1-then-unattach-with-ability-2-on-the-battlefield-with-filter-partners-next-turn
 lizard-blades/generated-7-reconfigure-with-ability-1-then-unattach-with-ability-2-on-the-battlefield-with-filter-partners-pass
 llanowar-elves/pays-for-a-spell-on-its-controllers-next-turn
+llanowar-elves/pays-for-a-spell-on-its-controllers-next-turn-0
+llanowar-elves/voja-counts-each-elf-as-it-attacks
 llanowar-scout/ability-0
 llanowar-scout/bounced
 llanowar-scout/generated-1-cast-from-hand-next-turn
@@ -7144,6 +7152,9 @@ parallax-wave/leaving-returns-every-creature-it-exiled-to-its-owner
 parallax-wave/leaving-returns-every-creature-it-exiled-to-its-owner-0
 parallax-wave/leaving-returns-every-creature-it-exiled-to-its-owner-next-turn
 parallax-wave/leaving-returns-every-creature-it-exiled-to-its-owner-pass
+parallax-wave/returns-itself-but-not-the-creature-it-exiled-first
+parallax-wave/returns-itself-but-not-the-creature-it-exiled-first-next-turn
+parallax-wave/returns-itself-but-not-the-creature-it-exiled-first-pass
 parallax-wave/stops-main
 parallax-wave/stops-their-end
 parallax-wave/the-card-merged-with-a-token-is-exiled-with-what-exiled-them
@@ -7284,6 +7295,7 @@ plains/generated-4-cast-oust-paying-beside-plains
 plains/generated-5-spend-white-mana-on-the-battlefield
 plains/only-the-active-player-discards-down-to-seven
 plateau/blood-moon-takes-away-plateaus-plains-subtype
+plateau/last-breaths-controller-not-the-act-of-treason-thief-gains-the-life
 plateau/pays-for-white-and-red-spells
 plateau/wasteland-can-destroy-plateau
 platinum-angel/does-not-prevent-its-controller-from-winning-with-thassas-oracle
@@ -8243,7 +8255,31 @@ skycoach-waypoint/stops-main
 skycoach-waypoint/stops-their-end
 skyknight-squire/the-squires-own-entering-gives-it-no-counter
 skyknight-squire/the-third-counter-gives-the-squire-flying-and-the-knight-type
+skyshroud-ranger/ability-0
+skyshroud-ranger/generated-1-cast-from-hand
+skyshroud-ranger/generated-1-cast-from-hand-next-turn
+skyshroud-ranger/generated-1-cast-from-hand-pass
+skyshroud-ranger/generated-10-activate-ability-0-with-matching-card-in-hand-on-the-battlefield
+skyshroud-ranger/generated-11-activate-ability-0-with-matching-card-in-hand-on-the-battlefield
+skyshroud-ranger/generated-12-activate-ability-0-with-matching-card-in-hand-on-the-battlefield
+skyshroud-ranger/generated-13-choose-from-hand-with-only-p0-holding-permanent-cards-on-the-battlefield
+skyshroud-ranger/generated-14-choose-from-hand-with-only-p0-holding-permanent-cards-on-the-battlefield
+skyshroud-ranger/generated-15-choose-from-hand-with-only-p1-holding-permanent-cards-on-the-battlefield
+skyshroud-ranger/generated-15-choose-from-hand-with-only-p1-holding-permanent-cards-on-the-battlefield-bounced-0
+skyshroud-ranger/generated-15-choose-from-hand-with-only-p1-holding-permanent-cards-on-the-battlefield-pass
+skyshroud-ranger/generated-16-cannot-activate-targeted-ability-0-while-tapped-on-the-battlefield
+skyshroud-ranger/generated-2-activate-ability-0-on-the-battlefield
 skyshroud-ranger/generated-2-activate-ability-0-on-the-battlefield-bounced-0
+skyshroud-ranger/generated-2-activate-ability-0-on-the-battlefield-next-turn
+skyshroud-ranger/generated-2-activate-ability-0-on-the-battlefield-pass
+skyshroud-ranger/generated-3-activate-ability-0-on-the-battlefield
+skyshroud-ranger/generated-4-cast-from-hand-with-filter-partners
+skyshroud-ranger/generated-4-cast-from-hand-with-filter-partners-pass
+skyshroud-ranger/generated-5-activate-ability-0-on-the-battlefield-with-filter-partners
+skyshroud-ranger/generated-5-activate-ability-0-on-the-battlefield-with-filter-partners-pass
+skyshroud-ranger/generated-6-activate-ability-0-on-the-battlefield-with-filter-partners
+skyshroud-ranger/generated-7-pay-exactly-for-ability-0-on-the-battlefield
+skyshroud-ranger/generated-8-pay-exactly-for-ability-0-on-the-battlefield
 slickshot-show-off/gets-20-only-from-noncreature-spells
 slickshot-show-off/is-not-castable-in-the-turn-it-was-plotted
 slickshot-show-off/is-plotted-to-exile-not-castable-that-turn-and-cast-free-later
@@ -8837,7 +8873,9 @@ syndic-of-tithes/extorts-as-lightning-bolt-is-cast-ask-2
 syndic-of-tithes/extorts-as-lightning-bolt-is-cast-no-2
 syndic-of-tithes/gains-nothing-when-the-opponent-cant-lose-life
 syndic-of-tithes/the-opponents-lightning-bolt-does-not-trigger-extort
+taiga/misty-rainforest-can-find-taiga-as-a-forest
 taiga/pays-for-red-and-green-spells
+taiga/wandertale-mentor-counts-the-mana-spent-to-cast-it-toward-expending-4
 taiga/wasteland-can-destroy-taiga
 talon-gates-of-madara/an-aura-and-an-equipment-phase-out-and-back-in-with-the-creature
 talon-gates-of-madara/an-aura-and-an-equipment-phase-out-and-back-in-with-the-creature-2

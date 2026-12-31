@@ -54,9 +54,12 @@ fn corpus_never_changes() {
          reverting the change on this commit restores the old pins, and name that change here"
     );
     let (files, states) = pin(&commander);
+    // A game with a sunburst card, such as Pentad Prism, now records the mana spent on every spell,
+    // so that a permanent entering as a copy of one can count its colors. The positions are the
+    // same: when sunburst turns no recording on, the states hash to the previous pin.
     assert_eq!(
         (files, states),
-        (0xe330_a32b_de99_1421, 0x30df_a9a4_777f_e3a4),
+        (0xe330_a32b_de99_1421, 0x596b_6d68_7152_2eeb),
         "the Commander corpus moved: got files {files:#018x}, states {states:#018x}"
     );
 }

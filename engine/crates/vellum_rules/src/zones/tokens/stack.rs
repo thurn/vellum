@@ -207,11 +207,25 @@ pub(crate) fn bind_that_one<L: Layout>(
 /// of a stack counted. "That creature" may be one token of a stack that is still whole, so there the
 /// stack's slot is given.
 pub(crate) fn sole_permanent<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) -> Option<L::Slot> {
-    let permanents = run.permanents(objects).slots();
+    sole_among(run, objects, run.permanents(objects).slots())
+}
+
+/// The one object `objects` names, as [`sole_permanent`] gives it, in whatever zone it is: "target
+/// permanent or suspended card" may be a card in exile.
+pub(crate) fn sole_object<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) -> Option<L::Slot> {
+    sole_among(run, objects, run.scene().objects(objects))
+}
+
+/// The only one of `named`, which are what `objects` names or some of it.
+fn sole_among<L: Layout>(
+    run: &Run<'_, '_, L>,
+    objects: Objects,
+    named: Bitboard<L::Slot>,
+) -> Option<L::Slot> {
     if objects == Objects::TriggeredOn {
-        permanents.one_per_stack().sole()
+        named.one_per_stack().sole()
     } else {
-        run.state().each_token(permanents).sole()
+        run.state().each_token(named).sole()
     }
 }
 
@@ -303,7 +317,7 @@ fn count_created<L: Layout>(
     // A copy of an Aura with nothing to enchant was never created (see CR 303.4i).
     let made = tokens.filter(|slot| state.object(slot).zone() != Zone::Nowhere);
     let counted = |state: &State<L>, among: Bitboard<L::Slot>| {
-        let created = state.each_token(among).sum(|slot| state.multiplicity(slot));
+        let created = state.each_token(among).count();
         let created = usize::try_from(created).map_err(|_| Full::here())?;
         L::Count::try_from_usize(created).ok_or(Full::here())
     };

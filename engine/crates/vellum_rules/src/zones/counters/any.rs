@@ -580,7 +580,7 @@ pub(crate) fn add_or_remove_kind_instruction<L: Layout>(
     let you = run.resolution().entry.controller();
     let slot = match to {
         Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
-            crate::zones::tokens::stack::sole_permanent(run, objects)
+            crate::zones::tokens::stack::sole_object(run, objects)
         }
         Recipients::Players(_)
         | Recipients::PlayersWho(..)
