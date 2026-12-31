@@ -154,10 +154,8 @@ impl<L: Layout> State<L> {
             None
         };
         leave::<L, SHARED>(self, slot, to);
-        let lifted = self.keyed.contains(slot) && {
-            let parted = parts_to_public(sink, to, pile.as_ref());
-            self.forget_but_stickers(slot, to, parted)?
-        };
+        let lifted = self.keyed.contains(slot)
+            && self.forget_but_stickers(slot, to, parts_to_public(sink, to, pile.as_ref()))?;
         let o = self.object_mut(slot);
         o.incarnation = incarnation;
         o.zone = to;
