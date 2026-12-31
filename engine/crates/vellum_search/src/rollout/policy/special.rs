@@ -90,8 +90,6 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
     if p.t.can(Capability::AlternativeCostRule)
         && let Opt::Cast { slot, how } = o
         && !how.costs().is_free()
-        // No cast is both free and for what a permission asks beside the other costs.
-        && how.costs().added_way().is_none()
         && let Candidates::Options(options) = &d.candidates
     {
         let (face, costs) = how.parts();
@@ -123,7 +121,7 @@ fn priority_with_special_costs<L: Layout, const RESTRICTED: bool>(
     if p.t
         .can_either(Capability::LibraryTop, Capability::CastsExiled)
         && let Opt::Cast { slot, how } = o
-        && how.costs().is_free()
+        && how.costs().is_free_alone()
         && let Some(life) =
             vellum_engine::life_cost_for_mana(p.obs.shown(), p.t, p.me, slot, how.face())
         && p.obs.player(p.me).life().quantity_i64() - i64::from(life) <= 5

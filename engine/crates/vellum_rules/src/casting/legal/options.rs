@@ -131,7 +131,7 @@ pub(in crate::casting) fn cast_options<L: Layout, const TARGETS: bool, const SEA
             }
             granted::options(s, t, now, slot, f, face, ways, from, &in_own_hand, out)?;
             if free_rule || ways.has_extra() {
-                if free_rule && ways.may_be_free() {
+                if free_rule && (ways.may_be_free() || ways.added.any()) {
                     free_options(s, t, now, slot, f, ways, from, &in_own_hand, out)?;
                 }
                 if ways.casts_from_graveyard() {

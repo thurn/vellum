@@ -20,6 +20,8 @@ pub(super) fn act<L: Layout>(
     let given = granted
         .and_then(|number| t.keyed_grants().get(number))
         .map(|grant| CastingName::from(grant.option_on(cast)));
+    // A granted emerge is told from a printed one, which has the same name.
+    let given_by_code = granted.or(costs.has_granted_emerge().then_some(0));
     Act::Cast {
         card,
         back: face == FaceIx::BACK,
@@ -42,9 +44,7 @@ pub(super) fn act<L: Layout>(
             .chain(costs.has_granted_emerge().then_some(CastingName::Emerge))
             .chain(given)
             .collect(),
-        // A granted emerge is told from a printed one, which has the same name.
-        granted: granted
-            .or(costs.added_way())
-            .or(costs.has_granted_emerge().then_some(0)),
+        granted: given_by_code.or(costs.added_way()),
+        added: given_by_code.and(costs.added_way()),
     }
 }

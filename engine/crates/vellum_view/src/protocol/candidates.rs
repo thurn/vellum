@@ -617,7 +617,7 @@ fn cast_candidate<L: Layout>(
             let (cost, words) = for_life(face.cost.mana_value(), casting_options(options));
             casting_costs.push(cost);
             Some(words)
-        } else if costs.is_free()
+        } else if costs.is_free_alone()
             && let Some(life) =
                 vellum_engine::life_cost_for_mana(obs.shown(), t, obs.viewer(), slot, cast_face)
         {

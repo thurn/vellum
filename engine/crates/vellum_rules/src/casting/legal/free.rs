@@ -20,7 +20,8 @@ use super::{Situation, costs_life, given_conspire, library_top, refused};
 /// Appends the casts of `face` without paying its mana cost that a rule change in force or its
 /// permission allows ([`Castings::FREE`]), with any of the face's additional costs and none of its
 /// alternative costs (see [CR 118.9a]): "Only one alternative cost can be applied to any one spell
-/// as it's being cast." A cost increase is still paid, and X is 0 (see CR 107.3b). Out of
+/// as it's being cast." What a permission asks beside the other costs is paid with it, where a rule
+/// change gives the free cost: that of another permission is only for casts under it. A cost increase is still paid, and X is 0 (see CR 107.3b). Out of
 /// line: only a game with such a rule in force comes here.
 ///
 /// [CR 118.9a]: https://yawgatog.com/resources/magic-rules/#R1189a
@@ -42,6 +43,21 @@ pub(super) fn free_options<L: Layout, const TARGETS: bool>(
     in_own_hand: &dyn Fn() -> bool,
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
+    if ways.added.any() {
+        let def_face = s.copiable(slot).turned(t, face).face(t);
+        if ways::free_by_rule(s, t, now.player, slot, def_face) {
+            let from = From::Priority.without_paying();
+            let grants = t.keyed_grants();
+            for costs in (ways.added).casts_paying(def_face, grants, &Castings::with_free) {
+                if refused(s, t, now, slot, face, costs, from, 0).is_none() {
+                    given_conspire::push(s, t, now, slot, face, costs, from, 0, out)?;
+                }
+            }
+        }
+    }
+    if !ways.may_be_free() {
+        return Ok(());
+    }
     // A resolving effect that lets the card be cast is another permission, which asks no life.
     if !matches!(from, From::Resolution { .. })
         && super::super::life_for_mana::may_replace_mana(t)

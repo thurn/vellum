@@ -67,7 +67,7 @@ pub(super) fn chosen<L: Layout>(
     costs: Castings,
 ) -> bool {
     is_granted(t, costs)
-        || (costs.is_free()
+        || (costs.is_free_alone()
             && may_replace_mana(t)
             && super::legal::costs_life(s, t, player, slot, face))
 }
@@ -104,7 +104,7 @@ pub(super) fn payable<L: Layout>(
         match s.object(slot).zone() {
             Zone::Stack => s.has_cost_change(s.object_ref(slot), CostChange::LifeForMana),
             Zone::Library | Zone::Exile | Zone::Graveyard => {
-                super::legal::face_costs_life(s, t, player, slot, face)
+                costs.is_free_alone() && super::legal::face_costs_life(s, t, player, slot, face)
             }
             Zone::Hand
             | Zone::Battlefield

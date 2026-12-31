@@ -543,8 +543,9 @@ impl KeyedGrants {
         free.is_some()
     }
 
-    /// The most different [`AddedGrant`]s a game's cards may give.
-    pub const MOST_ADDED: usize = 16;
+    /// The most ways that a game's cards may give to pay for [`AddedGrant`]s, all grants together:
+    /// what an offered cast has room to number ([`super::FaceCosts`]).
+    pub const MOST_ADDED: usize = 15;
 
     /// Adds `grant` unless it is there already; whether there was room for it
     /// ([`KeyedGrants::MOST_ADDED`]).
@@ -553,10 +554,11 @@ impl KeyedGrants {
         if self.1.contains(&Some(grant)) {
             return true;
         }
-        let free = (self.1.iter_mut())
-            .find(|place| place.is_none())
-            .filter(|_| grant.ways().next().is_some());
-        let Some(place) = free else {
+        let ways = grant.ways().count();
+        if ways == 0 || self.added().count() + ways > KeyedGrants::MOST_ADDED {
+            return false;
+        }
+        let Some(place) = self.1.iter_mut().find(|place| place.is_none()) else {
             return false;
         };
         *place = Some(grant);

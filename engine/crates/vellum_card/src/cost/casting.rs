@@ -78,7 +78,8 @@ impl KeyedGrants {
 /// [`Castings::GRANTED_HARMONIZE`] for a cast with the ability an effect grants the card, and
 /// [`Castings::DISCARD_INSTEAD`] for a cast an effect lets its controller pay for by discarding a
 /// card, and [`Castings::GRANTED_EMERGE`] for a cast with the emerge a rule change gives the
-/// spell.
+/// spell. The second byte is what a permission asks beside the other costs
+/// ([`Castings::with_added_way`]), which is paid with any of those.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Castings(u8, u8);
 
@@ -102,8 +103,9 @@ impl Castings {
     /// such way, except that a granted keyword cost may be paid with a granted retrace.
     const UNLISTED: u8 = 0b1111_0000;
 
-    /// The places of what the code of a way that no face lists pays ([`Castings::given`]).
-    const WAYS: u8 = 2;
+    /// The places of what the code of a way that no face lists pays, and then of what a permission
+    /// asks beside the other costs ([`Castings::given`]).
+    const WAYS: u8 = 3;
 
     /// Cast without paying its mana cost, the alternative cost a rule change in force gives
     /// ([`crate::Governed::AlternativeCost`]), as Omniscience's "You may cast spells from your
@@ -214,7 +216,7 @@ impl Castings {
     #[must_use]
     pub const fn with_emerge(self) -> Castings {
         assert!(
-            self.0 & Castings::UNLISTED == 0 && self.1 == 0,
+            self.0 & Castings::UNLISTED == 0,
             "one way that no face lists at most"
         );
         Castings(self.0 | Castings::GRANTED_EMERGE.0, self.1)
@@ -251,6 +253,13 @@ impl Castings {
     /// and not [`Castings::GRANTED_RETRACE`], which sets that bit too.
     pub const fn is_free(self) -> bool {
         self.0 & Castings::UNLISTED == Castings::FREE.0
+    }
+
+    /// Whether it is a free cast that pays nothing a permission asks beside its other costs
+    /// ([`Castings::with_added_way`]). Only such a cast may be one that a permission has its caster
+    /// pay life for rather than the mana cost: a spell is cast under one permission (see CR 601.3).
+    pub const fn is_free_alone(self) -> bool {
+        self.is_free() && self.1 == 0
     }
 
     /// Whether it is a cast with the escape an effect grants ([`Castings::ESCAPE`]), and not
@@ -338,7 +347,8 @@ impl Castings {
     /// too ([`CostKeyword::Mayhem`], [`ReducingKeyword::Harmonize`]), the granted retrace, an
     /// additional cost ([`CastingOption::Retrace`]), or the granted keyword cost
     /// ([`KeyedGrant::option`]),
-    /// one of `grants`, the game's. Last are the options that a rule change gave the spell beside
+    /// one of `grants`, the game's. After it is what a permission asks beside the other costs
+    /// ([`AddedGrant::option`]). Last are the options that a rule change gave the spell beside
     /// those the face lists ([`Castings::granted`]).
     #[inline]
     pub fn paid<'a>(self, face: &'a Face, grants: &'a KeyedGrants) -> Paid<'a> {
@@ -354,8 +364,8 @@ impl Castings {
     }
 
     /// The options an effect gives the cast, by place: the granted escape, mayhem, harmonize,
-    /// retrace, discard or way from a graveyard ([`AddedGrant::option`]), and then the granted
-    /// keyword cost or emerge cost. The places from [`Castings::WAYS`] on are the options that a rule
+    /// retrace or discard, then the granted keyword cost or emerge cost, and then what a permission
+    /// asks beside the other costs ([`AddedGrant::option`]). The places from [`Castings::WAYS`] on are the options that a rule
     /// change gives beside those the face lists.
     #[cold]
     #[inline(never)]
@@ -364,6 +374,9 @@ impl Castings {
             self.granted(face)
                 .nth(usize::from(place - Castings::WAYS))
                 .map(|index| face.casting_option_with(index, grants))
+        } else if place == 2 {
+            let (grant, way) = grants.added_at(self.added_way()?)?;
+            grant.option(way)
         } else if place == 1 {
             if self.has_granted_emerge() {
                 Some(CastingOption::emerge(face.cost, GRANTED_EMERGE_PARTS))
@@ -384,9 +397,6 @@ impl Castings {
             Some(CastingOption::keyed(CostKeyword::Mayhem, face.cost))
         } else if self.has_granted_harmonize() {
             Some(CastingOption::harmonize(face.cost))
-        } else if let Some(way) = self.added_way() {
-            let (grant, way) = grants.added_at(way)?;
-            grant.option(way)
         } else {
             self.retraces().then_some(CastingOption::Retrace)
         }

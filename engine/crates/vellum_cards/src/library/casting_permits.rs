@@ -24,6 +24,8 @@ const ADJUDICATORS: &str = names::SPARAS_ADJUDICATORS;
 /// A sorcery that asks nothing: draw two cards and lose 2 life.
 const WHISPER: &str = names::NIGHTS_WHISPER;
 const BEAR: &str = props::GREEN_CREATURE.card;
+/// A creature that costs {4}{R}{R}.
+const DRAGON: &str = names::SHIVAN_DRAGON;
 const ELK: &str = props::VANILLA.card;
 const FLIER: &str = props::FLIER.card;
 /// A creature that costs {0}, so that its owner has something to do.
@@ -32,11 +34,16 @@ const COUNTERSPELL: &str = props::INSTANT.card;
 
 /// Player 0 casts `card` for what a permission asks beside its other costs.
 const fn casts_for_more(card: &'static str) -> Action {
+    casts_with(card, Castings::NONE.with_added_way(0))
+}
+
+/// Player 0 casts `card` paying `costs`.
+const fn casts_with(card: &'static str, costs: Castings) -> Action {
     Action::Cast {
         player: P0,
         card,
         face: FaceIx::FRONT,
-        costs: Castings::NONE.with_added_way(0),
+        costs,
     }
 }
 
@@ -226,6 +233,131 @@ const PACTWEAVER: &[Scenario] = &[
             Resolve,
             ME.face_down(names::WITNESS_OF_THE_AGES, 1),
         ]),
+    // Shivan Dragon costs {4}{R}{R}, which five lands with one Mountain can't pay.
+    Scenario::new("Falco Spara's counter is paid with one mana of each color for the mana cost")
+        .interaction(&[names::LEYLINE_OF_MUTATION, DRAGON])
+        .permanents(
+            P0,
+            &[Permanent::new(FALCO).counters(CounterKind::Shield, 1)],
+        )
+        .battlefield(
+            P0,
+            &[
+                names::LEYLINE_OF_MUTATION,
+                names::PLAINS,
+                names::ISLAND,
+                names::SWAMP,
+                names::MOUNTAIN,
+                names::FOREST,
+            ],
+        )
+        .library(P0, &[DRAGON, FLIER])
+        .actions(&[
+            casts_with(DRAGON, Castings::NONE.with_keyed(2).with_added_way(0)),
+            ME.counters(FALCO, CounterKind::Shield, 0),
+            ME.tapped(names::PLAINS, 1),
+            ME.tapped(names::FOREST, 1),
+            Resolve,
+            ME.controls(DRAGON, 1),
+        ]),
+    // The Citadel's permission costs life, and is not the one this cast uses.
+    Scenario::new("Falco Spara's counter alone pays for a creature that Aluren makes free")
+        .interaction(&[names::ALUREN, names::BOLASS_CITADEL])
+        .permanents(
+            P0,
+            &[Permanent::new(FALCO).counters(CounterKind::Shield, 1)],
+        )
+        .battlefield(P0, &[names::ALUREN, names::BOLASS_CITADEL])
+        .library(P0, &[BEAR, FLIER])
+        .actions(&[
+            casts_with(BEAR, Castings::NONE.with_free().with_added_way(0)),
+            ME.counters(FALCO, CounterKind::Shield, 0),
+            Resolve,
+            ME.controls(BEAR, 1),
+            ME.life(20),
+        ]),
+    Scenario::new("Falco Spara's counter is paid with the emerge that Herigast gives the spell")
+        .interaction(&[names::HERIGAST_ERUPTING_NULLKITE, names::HILL_GIANT])
+        .permanents(
+            P0,
+            &[Permanent::new(FALCO).counters(CounterKind::Shield, 1)],
+        )
+        .battlefield(
+            P0,
+            &[
+                names::HERIGAST_ERUPTING_NULLKITE,
+                BEAR,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .library(P0, &[names::HILL_GIANT, FLIER])
+        .actions(&[
+            casts_with(
+                names::HILL_GIANT,
+                Castings::NONE.with_emerge().with_added_way(0),
+            ),
+            ME.picks(BEAR),
+            ME.counters(FALCO, CounterKind::Shield, 0),
+            ME.has(Zone::Graveyard, BEAR, 1),
+            ME.tapped(names::MOUNTAIN, 2),
+            Resolve,
+            ME.controls(names::HILL_GIANT, 1),
+        ]),
+    // The game numbers the ways to pay: 0 is the sacrifice, 1 and 2 are the two ways to forage, and
+    // 3 is the counter. The creature sacrificed is one of the three cards that the last cast exiles.
+    Scenario::new("Falco Spara, Maestros Ascendancy and Osteomancer Adept each ask for their cost")
+        .interaction(&[ASCENDANCY, names::OSTEOMANCER_ADEPT, WHISPER])
+        .permanents(
+            P0,
+            &[Permanent::new(FALCO).counters(CounterKind::Shield, 1)],
+        )
+        .battlefield(
+            P0,
+            &[
+                ASCENDANCY,
+                names::OSTEOMANCER_ADEPT,
+                ELK,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::FOREST,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .graveyard(P0, &[BEAR, WHISPER, names::PLAINS, names::PLAINS])
+        .library(P0, &[THOPTER, FLIER, FLIER, FLIER])
+        .actions(&[
+            ME.activates(names::OSTEOMANCER_ADEPT, 0),
+            Resolve,
+            casts_with(THOPTER, Castings::NONE.with_added_way(3)),
+            ME.counters(FALCO, CounterKind::Shield, 0),
+            Resolve,
+            casts_with(WHISPER, Castings::NONE.with_added_way(0)),
+            ME.picks(ELK),
+            ME.has(Zone::Graveyard, ELK, 1),
+            Resolve,
+            ME.has(Zone::Exile, WHISPER, 1),
+            casts_with(BEAR, Castings::NONE.with_added_way(1)),
+            ME.has(Zone::Exile, ELK, 1),
+            Resolve,
+            ME.controls(THOPTER, 1),
+            ME.counters(BEAR, CounterKind::Finality, 1),
+        ]),
+    Scenario::new("Falco Spara lets no opponent cast the top card of their library")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .permanents(P0, &[Permanent::new(FALCO)])
+        .permanents(P1, &[Permanent::new(ELK).counters(CounterKind::PlusOne, 1)])
+        .battlefield(P1, &[names::FOREST, names::FOREST])
+        .hand(P1, &[names::ISLAND])
+        .library(P1, &[BEAR, FLIER])
+        .actions(&[Action::assert(Assertion::CastAvailable {
+            player: P1,
+            zone: Zone::Library,
+            card: BEAR,
+            available: false,
+        })]),
     Scenario::new("A counter on an opponent's creature or on no creature pays Falco Spara nothing")
         .permanents(P0, &[Permanent::new(FALCO)])
         .battlefield(P0, &[names::FOREST, names::FOREST])
