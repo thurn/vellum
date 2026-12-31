@@ -218,6 +218,8 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
             paid_life,
         ))
         || (t.can(Capability::Phyrexian)
+            // A cast with no options pays the face's own symbols, which few faces have.
+            && (face.cost.phyrexian() > 0 || !costs.is_empty())
             && phyrexian_cast_symbols(
                 s,
                 t,
