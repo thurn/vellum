@@ -517,11 +517,16 @@ fn record(
     update: Option<&vellum_protocol::GameUpdate>,
     slot: vellum_protocol::protocol::ObjectId,
 ) -> Option<&vellum_protocol::protocol::ObjectView> {
-    // Multiplayer seats can have gaps between their slots. A line from an
-    // offscreen blocker still needs its controller to find the right badge.
+    // Multiplayer seats can have gaps between their slots, and a line from an offscreen blocker
+    // still needs its controller to find the right badge. The view lists its objects by slot, so
+    // an object that is not at its slot's index is found by binary search: every effect looks
+    // one up each frame, and a scan of a large board costs millions of instructions.
     let objects = &update?.view.objects;
     objects
         .get(usize::from(slot.0))
         .filter(|object| object.slot == slot)
-        .or_else(|| objects.iter().find(|object| object.slot == slot))
+        .or_else(|| {
+            let at = objects.binary_search_by_key(&slot, |object| object.slot);
+            Some(&objects[at.ok()?])
+        })
 }

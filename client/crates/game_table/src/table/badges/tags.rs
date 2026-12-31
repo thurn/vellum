@@ -62,8 +62,14 @@ pub(super) struct Line {
 /// How many statuses a permanent can wear as a label in the copy label's style.
 const STATUSES: usize = 10;
 
-/// Whether `object` has each of those statuses, and the word its label says.
-fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
+/// Whether `object` has each of those statuses, and the word its label says. `None` when
+/// nothing any status reads is set, as for most permanents: every one on the board is asked
+/// each frame, and checking each status in turn costs a large board close to a million
+/// instructions. A status read from another field has to be checked here too.
+fn statuses(object: &ObjectView) -> Option<[(bool, fn() -> Msg); STATUSES]> {
+    if !object.renowned && object.paired_with.is_none() && object.designations.is_empty() {
+        return None;
+    }
     let designated = |designation| object.designations.contains(&designation);
     let in_sector = |sector| designated(DesignationView::Sector { sector });
     // A creature in a pile and the attacker that pile can block wear the same label.
@@ -71,7 +77,7 @@ fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
         designated(DesignationView::InPile { side })
             || designated(DesignationView::BlockedFromPile { side })
     };
-    [
+    Some([
         (object.renowned, Msg::hud_control_renowned),
         (object.paired_with.is_some(), Msg::hud_control_paired),
         (
@@ -92,7 +98,7 @@ fn statuses(object: &ObjectView) -> [(bool, fn() -> Msg); STATUSES] {
                 .any(|designation| matches!(designation, DesignationView::Sticker { .. })),
             Msg::hud_control_stickered,
         ),
-    ]
+    ])
 }
 
 /// A single color fits by name. For several, keep the badge as short as a copy label.
@@ -286,7 +292,8 @@ impl Tags {
                 self.lines.insert(said.to_owned(), line);
             }
             // A sticker is labelled in other zones too ([`Tags::stickered`]).
-            for ((shown, msg), slot) in statuses(object).into_iter().zip(&mut self.statuses) {
+            let worn = statuses(object).into_iter().flatten();
+            for ((shown, msg), slot) in worn.zip(&mut self.statuses) {
                 if shown && slot.is_none() {
                     let block = text
                         .unscaled_block(&words.format(&msg()), copy_style(tuning))
@@ -325,6 +332,10 @@ impl Tags {
 
     /// What `object` says and its shaped line, if it says something and the line is shaped.
     pub fn note(&self, object: &ObjectView) -> Option<(&str, &Line)> {
+        // Most games shape no line at all, and then what each card says need not be worked out.
+        if self.lines.is_empty() {
+            return None;
+        }
         let (said, line) = self.lines.get_key_value(said(
             object,
             &self.changed,
@@ -344,7 +355,7 @@ impl Tags {
 
     /// The changed color comes first, followed by the other battlefield statuses.
     pub fn statuses(&self, object: &ObjectView) -> impl Iterator<Item = &Line> {
-        let labels = (statuses(object).into_iter().zip(&self.statuses))
+        let labels = (statuses(object).into_iter().flatten().zip(&self.statuses))
             .filter_map(|((shown, _), line)| line.as_ref().filter(|_| shown));
         self.color(object).into_iter().chain(labels)
     }
@@ -352,7 +363,7 @@ impl Tags {
     /// The label of an object with a sticker, which it keeps on the stack and in every other public
     /// zone. It is the last of the [`statuses`].
     pub fn stickered(&self, object: &ObjectView) -> Option<&Line> {
-        let (shown, _) = statuses(object)[STATUSES - 1];
+        let (shown, _) = statuses(object)?[STATUSES - 1];
         self.statuses[STATUSES - 1].as_ref().filter(|_| shown)
     }
 
@@ -565,9 +576,9 @@ mod tests {
             (DesignationView::Commander, Some(8)),
         ] {
             let mut object = permanent(None);
-            assert!(statuses(&object).iter().all(|&(shown, _)| !shown));
+            assert!(statuses(&object).is_none());
             object.designations = vec![designation];
-            let shown = statuses(&object).map(|(shown, _)| shown);
+            let shown = statuses(&object).unwrap().map(|(shown, _)| shown);
             assert_eq!(shown, std::array::from_fn(|nth| Some(nth) == at));
         }
     }
