@@ -110,7 +110,6 @@ pub(crate) use enchant::{
     may_enter_attached, may_enter_attached_to, may_enter_enchanting,
 };
 pub(crate) use entering::copied_counters::enters_with_noted;
-pub(crate) use entering::enters_with_additional;
 pub use entering::life_to_enter;
 pub(crate) use entering::others::settle_entering_counters;
 pub(crate) use entering::{
@@ -119,6 +118,7 @@ pub(crate) use entering::{
     tokens_choose_whom, tokens_enter_as_named_copy, told_to_enter_untapped, values_copied,
 };
 use entering::{entering, entering_as, entering_destinations, selected_copy};
+pub(crate) use entering::{enters_with_additional, may_replace_token_entry};
 pub(crate) use entry_choice::{
     adding_counter, counter_question, for_each, holds_to_reveal, reveal_question, tribute,
     with_chosen_counters,

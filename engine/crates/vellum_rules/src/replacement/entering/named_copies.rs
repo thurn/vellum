@@ -15,7 +15,7 @@ use vellum_card::{
 use vellum_kernel::memos::Inherited;
 use vellum_kernel::query::Copiable;
 
-use super::super::{Move, answer, damage, lasting, replacements};
+use super::super::{Move, answer, damage, lasting, may_replace, replacements, statics_unread};
 use super::entering_player;
 use crate::bitboard::Bitboard;
 use crate::continuous::layers;
@@ -24,7 +24,7 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Entry, ReplacementKind, Sink};
+use crate::replacement::event::{Entry, ReplacementKind, Replaces, Sink};
 use crate::state::{LastingReplacementAt, ObjectRef, State, Zone};
 use crate::table::{Capability, GameTable};
 
@@ -47,6 +47,29 @@ pub(crate) fn tokens_enter_as_named_copy<L: Layout>(s: &State<L>, t: &GameTable)
             .filter_map(|at| copies(t, &at))
             .chain(statics(s, t).map(|(.., (objects, _))| objects)))
         .any(|objects| !refuses_tokens(objects))
+}
+
+/// Whether an effect in force may ask about a token as it enters, or put it elsewhere: one of a
+/// resolved spell or ability, or an entering replacement of a permanent on the battlefield other
+/// than one of "nontoken" objects, as Containment Priest's is. Its condition is not read, since
+/// the tokens of a batch may change it. The token's own abilities are not on the battlefield yet,
+/// so the caller asks its values for those.
+pub(crate) fn may_replace_token_entry<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    replaces: Replaces,
+) -> bool {
+    if !replaces.replaces(ReplacementKind::Entry) {
+        return false;
+    }
+    s.has_lasting_replacements()
+        || (s.battlefield().iter())
+            .filter(|&&p| may_replace(s, t, p, ReplacementKind::Entry))
+            .flat_map(|&p| statics_unread(s, t, p))
+            .any(|(_, _, r)| match r.replaces {
+                Replaced::Enters { objects, .. } => !refuses_tokens(objects),
+                _ => true,
+            })
 }
 
 /// Whether `filter` says "nontoken", alone or beside other qualities.

@@ -214,7 +214,7 @@ fn resolve_linear<L: Layout>(
                     of: Objects::This,
                     ..
                 }
-        ) || replaces.replaces(ReplacementKind::Entry))
+        ) || crate::replacement::may_replace_token_entry(s, t, replaces))
     {
         return Ok(BatchOutcome::PeelOne);
     }
@@ -486,7 +486,7 @@ fn resolve_linear<L: Layout>(
                 words,
             };
             let what: Copiable<L> = token.made(s, t)?;
-            if !tokens::stack::can_stack(t, &what) {
+            if !tokens::stack::can_stack(t, &what) || asks_entering(t, &what, may_ask) {
                 return Ok(BatchOutcome::PeelOne);
             }
             let (players, a) = with_run(s, t, sink, entry, ability, legal, |run| {
@@ -537,7 +537,7 @@ fn resolve_linear<L: Layout>(
                 .with_flipped_status(t, false);
                 Ok::<_, Full>((players, a, what))
             })?;
-            if !tokens::stack::can_stack(t, &what) {
+            if !tokens::stack::can_stack(t, &what) || asks_entering(t, &what, may_ask) {
                 return Ok(BatchOutcome::PeelOne);
             }
             let _ = s.pop_resolving_entry(t);
@@ -738,6 +738,12 @@ pub(super) fn pop_or_peel<L: Layout>(
         members::part_from_others(s, sink, &mut entry, ability)?;
     }
     Ok((entry, shares, popped))
+}
+
+/// Whether a token of `what` has an entering replacement of its own that a run which may ask
+/// would have to stop at.
+fn asks_entering<L: Layout>(t: &GameTable, what: &Copiable<L>, may_ask: bool) -> bool {
+    may_ask && what.may_replace(t).replaces(ReplacementKind::Entry)
 }
 
 /// Whether the copies' tokens may be created as one event: nothing replaces token creation,
