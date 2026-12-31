@@ -63,21 +63,18 @@ fn a_power_that_counts_a_keyword_is_read_off_the_battlefield() {
         .hand(P0, &[names::DAUTHI_WARLORD])
         .battlefield(P0, &[names::SOLTARI_EMISSARY, names::PLAINS])
         .battlefield(P1, &[names::DAUTHI_SLAYER]);
+    const PRINTED: Scenario = BOARD.actions(&[ME.controls(names::PLAINS, 1)]);
     const GAINED: Scenario = BOARD.actions(&[ME.activates(names::SOLTARI_EMISSARY, 0), Resolve]);
-    let power = |table: &GameTable, state: &State| {
+    for (scenario, expected) in [(PRINTED, 1), (GAINED, 2)] {
+        let (table, _) = vellum_scenario::position(&CARDS, &scenario).unwrap();
+        let mut last = None;
+        vellum_scenario::watch(&CARDS, &scenario, |state, _| last = Some(*state))
+            .unwrap_or_else(|error| panic!("{error}"));
+        let state = last.unwrap();
         let slot = (state.in_zone(Zone::Hand))
-            .filter(|slot| state.definition_name(table, slot) == names::DAUTHI_WARLORD)
+            .filter(|slot| state.definition_name(&table, slot) == names::DAUTHI_WARLORD)
             .sole()
             .expect("the hand holds the card");
-        i64::from(state.power(table, slot))
-    };
-
-    let (table, state) = vellum_scenario::position(&CARDS, &BOARD).unwrap();
-    assert_eq!(power(&table, &state), 1);
-
-    let (table, _) = vellum_scenario::position(&CARDS, &GAINED).unwrap();
-    let mut last = None;
-    vellum_scenario::watch(&CARDS, &GAINED, |state, _| last = Some(*state))
-        .unwrap_or_else(|error| panic!("{error}"));
-    assert_eq!(power(&table, &last.unwrap()), 2);
+        assert_eq!(i64::from(state.power(&table, slot)), expected);
+    }
 }
