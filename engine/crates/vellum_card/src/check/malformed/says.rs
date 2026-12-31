@@ -449,6 +449,9 @@ impl Malformed {
             Malformed::OtherOnSpell => {
                 "a spell has no source on the battlefield for `TargetSpec::other()` to exclude: for \"another target\" after an earlier target of the spell, use `TargetSpec::distinct()`"
             }
+            Malformed::UnreachedSpellAbility => {
+                "a face has one `Ability::spell()`, so a second never happens: join the paragraphs' instructions in one spell ability with `sequence`, or name the other in the casting option that uses it"
+            }
             Malformed::TooManyCastingOptions => {
                 "a cast names each casting option of its face by a bit, and has `Castings::MOST` of them: file a ticket for a card that lists more"
             }

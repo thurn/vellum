@@ -6,6 +6,12 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A card's second spell ability never happened.** `Clinging Mists` was drafted
+  with one spell ability for each paragraph, so its fateful hour "tap all
+  attacking creatures" did nothing at 5 life. A cast has only the first, and no
+  generated scenario noticed. Guard: the card definition check refuses a spell
+  ability that no cast reaches (`Malformed::UnreachedSpellAbility`).
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the
