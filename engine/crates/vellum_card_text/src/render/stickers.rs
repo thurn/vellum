@@ -35,7 +35,7 @@ impl Ctx {
     ) -> String {
         let name = sticker(spec.kind);
         // Each of several stickers goes on an object chosen for it.
-        if spec.limit > 1 {
+        if spec.limit > 1 && matches!(on, Objects::All { .. }) {
             let most = number(spec.limit);
             let among = self.stickered(on);
             let mut said = vec![format!(
@@ -44,7 +44,13 @@ impl Ctx {
             said.extend(then.iter().flat_map(|effect| self.effect(effect)));
             return said.join(". ");
         }
-        let what = with_article(name);
+        // Several on the one object that is named are put, as one is: "you may put up to two name
+        // stickers on it".
+        let what = if spec.limit > 1 {
+            format!("up to {} {name}s", number(spec.limit))
+        } else {
+            with_article(name)
+        };
         let object = if let Objects::All { zone, filter } = on {
             let kind = Kind::of_zone(zone);
             self.noun(filter, kind).indefinite(kind)
