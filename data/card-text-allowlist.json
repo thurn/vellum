@@ -26024,5 +26024,12 @@
       "stickered"
     ],
     "order": "sticker, exile, activate -> exile, activate"
+  },
+  "Sword of the Paruns": {
+    "reason": "wording",
+    "note": "The definition asks the \"may\" only while the Sword equips a creature: with nothing equipped there is nothing to tap or untap, so both texts do the same.",
+    "diff": [
+      "Sword of the Paruns: {3} : {+if ~ is attached to a creature ,+} you may tap or untap equipped creature ."
+    ]
   }
 }

@@ -7200,12 +7200,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Rogues' Gallery",
-    "scenario": "generated 7: cast from hand with exclusive partners",
-    "gap": "XMage takes the five cards as one target choice in which each card is assigned a color. The exporter answers five separate choices."
-  },
-  {
-    "oracle": "xmage",
     "card": "Ziatora's Envoy",
     "scenario": "Ziatora's Envoy casts a spell no greater than the damage for free",
     "gap": "XMage asks yes or no whether to play the land, and then offers the spell as a cast from among cards. The exporter has one answer for Vellum's one offer of both."
@@ -11468,30 +11462,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Rite of Ruin",
-    "scenario": "Rite of Ruin sacrifices each type before the next",
-    "gap": "Our script names the card type Artifact, and XMage's choice offers Artifacts."
-  },
-  {
-    "oracle": "forge",
-    "card": "Rite of Ruin",
-    "scenario": "Rite of Ruin sacrifices each type before the next",
-    "gap": "Forge asks for the whole order of the three types at once, and our script answers one type."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Rite of Ruin",
-    "scenario": "generated 10: cast from hand with names apart",
-    "gap": "Our script names the card type Artifact, and XMage's choice offers Artifacts."
-  },
-  {
-    "oracle": "forge",
-    "card": "Rite of Ruin",
-    "scenario": "generated 10: cast from hand with names apart",
-    "gap": "Forge asks for the whole order of the three types at once, and our script answers one type."
-  },
-  {
-    "oracle": "xmage",
     "card": "Sphere of the Suns",
     "scenario": "generated 4: spend White mana on the battlefield",
     "gap": "The exporter does not read \"enters tapped and with three charge counters\" as counters the card starts with, so XMage's enters-with effect adds three to the scripted ones."
@@ -13482,18 +13452,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Sword of the Paruns",
-    "scenario": "generated 14: activate ability 2 on the battlefield with exclusive partners",
-    "gap": "With nothing equipped XMage asks no may question, so the script's Yes is left over."
-  },
-  {
-    "oracle": "forge",
-    "card": "Sword of the Paruns",
-    "scenario": "generated 14: activate ability 2 on the battlefield with exclusive partners",
-    "gap": "Forge offers the tap-or-untap ability only while the Sword equips a creature, so the harness activates equip, which also costs {3}."
-  },
-  {
-    "oracle": "xmage",
     "card": "Plague Boiler",
     "scenario": "Plague Boiler removes its last counter, then can only add one",
     "gap": "The script cannot answer XMage's choice between putting and removing a plague counter in the form XMage asks it."
@@ -13989,24 +13947,6 @@
     "card": "Entrails Feaster",
     "scenario": "generated 24: wait for a step twice on the battlefield",
     "gap": "XMage asks whether to exile a card and then which one. The exporter queues only the card's name, so XMage's test player exiles nothing and taps the Feaster."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Choice of Damnations",
-    "scenario": "Choice of Damnations leaves the opponent only the number they chose",
-    "gap": "The script answers XMage's yes-or-no about losing the life with Vellum's choice between two instructions, so XMage never gets the answer it asks for."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Choice of Damnations",
-    "scenario": "Choice of Damnations makes the opponent lose the number they chose",
-    "gap": "The script answers XMage's yes-or-no about losing the life with Vellum's choice between two instructions, so XMage never gets the answer it asks for."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Choice of Damnations",
-    "scenario": "generated 4: cast from hand",
-    "gap": "The script answers XMage's yes-or-no about losing the life with Vellum's choice between two instructions, so XMage never gets the answer it asks for."
   },
   {
     "oracle": "xmage",
