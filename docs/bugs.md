@@ -32,6 +32,16 @@ was not found and fixed in the same session. Newest first.
   limit's filter now does. Guard: the scenario "Brisela allows a disturb spell
   whose front face has mana value 4" in her card file.
 
+- **A source that an effect had renamed got its printed name back once it
+  left.** With Tenth District Hero turned into Mileva, the Stalwart and gone
+  before the damage of its Sunfire Torch ability resolved, protection from a
+  card name still compared "Tenth District Hero" (see CR 608.2h). What is
+  remembered of a departed permanent held only its copiable values, and a name
+  set by an effect is not one. Its last-known row now keeps the changed name
+  apart from those values, so a copy still has the printed name. Guard:
+  `a_departed_source_keeps_the_name_an_effect_set` in `vellum_rules_tests`.
+  [Fix](https://github.com/thurn/vellum/commit/d6d2efa1a63e0bb3150936d505ed882cb744dd1b).
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR
