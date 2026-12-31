@@ -16,7 +16,9 @@ Read the [module rules](../../../modules/AGENTS.md) and the
    - **New module.** Choose an unused, stable lowercase ID and run
      `just module new <id>`. Add `--crate rules` or `--crate client` for a
      single crate. Add your name to `authors` in `modules/<id>/module.toml`
-     and leave `kind` empty until the rules crate exports a mode.
+     and leave `kind` empty until the rules crate exports `MODES`. List each mode
+     after the first in `modes` there, as
+     [registration](../../../docs/modules.md#registration-and-activation) says.
    - **Existing module.** Read `modules/<id>/module.toml` and edit the
      existing crate for the change. Use `rules/` for game rules and cards
      and `client/` for presentation and client contributions.
