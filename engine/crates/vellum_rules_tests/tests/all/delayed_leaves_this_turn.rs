@@ -54,10 +54,13 @@ fn marked() -> (Game, Slot, Slot, Slot) {
     let mount = g.give(g.me, "Test Mount", Zone::Battlefield);
     let bear = g.give(g.me, "Test Bear", Zone::Battlefield);
     let axe = g.give(g.me, "Test Axe", Zone::Battlefield);
+    let d = g.current();
+    eprintln!("DBG1 {d:?} {:?}", g.s.turn().step());
     g.pick(Opt::Activate {
         slot: mount,
         ability: ObjectAbility::own(0),
     });
+    eprintln!("DBG2 {:?}", g.s.turn().step());
     g.pick(Opt::Object(bear));
     g.pass_both();
     assert_eq!(g.s.delayed().len(), 1);
