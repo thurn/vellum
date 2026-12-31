@@ -1,0 +1,22 @@
+{
+ "id": "cards/fixtures/check_mid_turn.java::testGrowthWearsOff",
+ "hash": "95b894f61bbd",
+ "strict": true,
+ "seats": 2,
+ "keep_library": false,
+ "stop": {"turn": 2, "step": "PrecombatMain"},
+ "setup": [
+  {"player": "A", "zone": "battlefield", "card": "Forest", "count": 1, "tapped": false},
+  {"player": "A", "zone": "battlefield", "card": "Grizzly Bears", "count": 1, "tapped": false},
+  {"player": "A", "zone": "hand", "card": "Giant Growth", "count": 1, "tapped": false}
+ ],
+ "actions": [
+  {"player": "A", "turn": 1, "step": "PrecombatMain", "do": "cast", "card": "Giant Growth", "targets": ["Grizzly Bears"]},
+  {"player": "A", "turn": 1, "step": "PrecombatMain", "do": "wait"}
+ ],
+ "checks": [
+  {"check": "stack_size", "at": {"turn": 1, "step": "PrecombatMain"}, "after": 1, "player": "A", "value": 1},
+  {"check": "power_toughness", "at": {"turn": 1, "step": "PrecombatMain"}, "after": 2, "player": "A", "card": "Grizzly Bears", "value": [5, 5]},
+  {"check": "power_toughness", "player": "A", "card": "Grizzly Bears", "value": [2, 2]}
+ ]
+}

@@ -1,0 +1,19 @@
+{
+ "id": "cards/fixtures/unsupported_calls.java::testCustomCardLoopAndAlias",
+ "hash": "1ff22d7cad5f",
+ "strict": true,
+ "seats": 2,
+ "keep_library": false,
+ "stop": {"turn": 1, "step": "BeginningOfCombat"},
+ "setup": [
+  {"player": "A", "zone": "battlefield", "card": "Mountain", "count": 1, "tapped": false},
+  {"player": "A", "zone": "hand", "card": "Lightning Bolt", "count": 1, "tapped": false}
+ ],
+ "actions": [
+  {"player": "A", "turn": 1, "step": "PrecombatMain", "do": "cast", "card": "Lightning Bolt", "targets": [{"player": "B"}]}
+ ],
+ "checks": [
+  {"check": "life", "player": "B", "value": 17}
+ ],
+ "unsupported": ["custom card", "loop", "alias"]
+}

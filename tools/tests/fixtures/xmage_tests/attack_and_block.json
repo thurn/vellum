@@ -1,0 +1,23 @@
+{
+ "id": "cards/fixtures/attack_and_block.java::testBearsBlockGiant",
+ "hash": "7202422f63d7",
+ "strict": true,
+ "seats": 2,
+ "keep_library": false,
+ "stop": {"turn": 1, "step": "PostcombatMain"},
+ "setup": [
+  {"player": "A", "zone": "battlefield", "card": "Hill Giant", "count": 1, "tapped": false},
+  {"player": "B", "zone": "battlefield", "card": "Grizzly Bears", "count": 1, "tapped": false}
+ ],
+ "attacks": [
+  {"player": "A", "turn": 1, "card": "Hill Giant"}
+ ],
+ "blocks": [
+  {"player": "B", "turn": 1, "card": "Grizzly Bears", "attacker": "Hill Giant"}
+ ],
+ "checks": [
+  {"check": "graveyard_count", "player": "B", "card": "Grizzly Bears", "value": 1},
+  {"check": "permanent_count", "player": "A", "card": "Hill Giant", "value": 1},
+  {"check": "life", "player": "B", "value": 20}
+ ]
+}

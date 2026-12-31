@@ -1,0 +1,18 @@
+{
+ "id": "cards/fixtures/activated_ability.java::testPingThePlayer",
+ "hash": "905f15d2e666",
+ "strict": true,
+ "seats": 2,
+ "keep_library": false,
+ "stop": {"turn": 1, "step": "BeginningOfCombat"},
+ "setup": [
+  {"player": "A", "zone": "battlefield", "card": "Prodigal Sorcerer", "count": 1, "tapped": false}
+ ],
+ "actions": [
+  {"player": "A", "turn": 1, "step": "PrecombatMain", "do": "activate", "ability": "{T}: {this} deals", "targets": [{"player": "B"}]}
+ ],
+ "checks": [
+  {"check": "life", "player": "B", "value": 19},
+  {"check": "tapped", "card": "Prodigal Sorcerer"}
+ ]
+}

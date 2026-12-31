@@ -1,0 +1,22 @@
+{
+ "id": "cards/fixtures/cast_and_wait.java::testBoltTheLion",
+ "hash": "7e3a16e4b60c",
+ "strict": true,
+ "seats": 2,
+ "keep_library": false,
+ "stop": {"turn": 1, "step": "BeginningOfCombat"},
+ "setup": [
+  {"player": "A", "zone": "battlefield", "card": "Mountain", "count": 1, "tapped": false},
+  {"player": "A", "zone": "hand", "card": "Lightning Bolt", "count": 1, "tapped": false},
+  {"player": "B", "zone": "battlefield", "card": "Silvercoat Lion", "count": 1, "tapped": false}
+ ],
+ "actions": [
+  {"player": "A", "turn": 1, "step": "PrecombatMain", "do": "cast", "card": "Lightning Bolt", "targets": ["Silvercoat Lion"]},
+  {"player": "A", "turn": 1, "step": "PrecombatMain", "do": "wait"}
+ ],
+ "checks": [
+  {"check": "graveyard_count", "player": "A", "card": "Lightning Bolt", "value": 1},
+  {"check": "graveyard_count", "player": "B", "card": "Silvercoat Lion", "value": 1},
+  {"check": "permanent_count", "player": "B", "card": "Silvercoat Lion", "value": 0}
+ ]
+}
