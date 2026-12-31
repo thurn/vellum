@@ -476,7 +476,7 @@ pub(crate) trait Store<L: Layout>: Clone + Debug + Eq + Hash + Relayout {
 /// What the stores hold about one object, to compare two objects by
 /// ([`State::signature`]): its memos ([`crate::memos::MemosOf`]), the counters it keeps in
 /// no field ([`crate::counters::CounterRows`]) and the continuous effects on it
-/// ([`crate::effects::EffectsOn`]). Two objects with nothing stored about either, which is
+/// ([`crate::effects::EffectsOn`]), with the permanent that holds each. Two objects with nothing stored about either, which is
 /// nearly every pair, are told so by one bit of each.
 #[derive(Clone, Copy)]
 pub struct Stored<'a, L: Layout = Small> {
@@ -508,6 +508,7 @@ impl<L: Layout> Stored<'_, L> {
         s.memos(self.slot) == o.memos(other.slot)
             && s.counter_rows(self.slot) == o.counter_rows(other.slot)
             && s.effects_on(self.slot) == o.effects_on(other.slot)
+            && s.held_alike(self.slot, o, other.slot)
     }
 }
 

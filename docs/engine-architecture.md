@@ -366,11 +366,14 @@ object in a slot:
     Auras (`Subtype::Aura` / `Capability::ChoosesAsEnters`) allocate individual
     slots.
   - `split_token_stack` peels `take` tokens into a fresh pool slot whenever an
-    individual token is mutated, targeted, attached to, or named, cloning its
-    object fields, derived state, knowledge, trackers, memos, counters,
-    locked-in effect sets, and object-targeted continuous effects.
-    `coalesce_token_stacks` merges un-named, face-up battlefield token stacks
-    that share a `signature()` and timestamp.
+    individual token is mutated, targeted, attached to, or named. The two parts
+    are alike: every store says of the new slot what it says of the stack, both
+    where it is about the stack and where it names each of its tokens.
+    `coalesce_tokens` merges face-up battlefield tokens that share a
+    `signature()` and that nothing else in the state names. Both take `State`
+    apart with a pattern that names every field, so a new field doesn't compile
+    until it says what they do with it, and a debug build asserts that the parts
+    of a split are alike.
   - `Layout::Batch` (`Batch { count: NonZeroU64, per_member: bool }`) batches
     identical `PendingTrigger`s and `StackEntry` items in `Large`. Identical
     pending triggers coalesce on insertion into `State::triggers` (with

@@ -13,12 +13,9 @@ use std::num::NonZeroU64;
 use vellum_card::Zone;
 
 use crate::bitboard::Bitboard;
-use crate::event::{Event, Sink};
 use crate::fixed::Full;
 use crate::ids::{LargeSlot, Seat, SlotId};
-use crate::layout::{Layout, Queue, Small, Table};
-use crate::memos::Remembered;
-use crate::object::Object;
+use crate::layout::{Layout, Queue, Small};
 use crate::query::Copiable;
 use crate::stack::{
     AbilityTarget, PendingTrigger, Shares, StackEntry, StackItem, StackShares, Target,
@@ -292,6 +289,7 @@ const _: () = {
 
 mod coalesce;
 mod each_token;
+mod split;
 pub use coalesce::TokenMerge;
 pub use each_token::EachToken;
 
@@ -350,128 +348,6 @@ impl<L: Layout> State<L> {
             self.object_mut(slot).multiplicity = L::Multiplicity::ONE;
             self.stacked.remove(slot);
         }
-    }
-
-    /// Splits `take` tokens off the stacked battlefield token in `slot` into a newly allocated
-    /// pool slot, copying all object fields, derived characteristics, knowledge, trackers,
-    /// memos, counter rows, locked-in effect sets (see CR 611.2c), and object continuous
-    /// effects (including copy effects) onto the new slot.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `take < 1` or `take >= self.multiplicity(slot)`, or if `slot` is not a
-    /// battlefield token.
-    pub fn split_token_stack(
-        &mut self,
-        sink: &mut Sink<L>,
-        slot: L::Slot,
-        take: u64,
-    ) -> Result<L::Slot, Full> {
-        let current = self.multiplicity(slot);
-        assert!(
-            take >= 1 && take < current,
-            "split_token_stack requires 1 <= take ({take}) < multiplicity ({current})"
-        );
-        debug_assert!(self.object(slot).on_battlefield() && self.object(slot).is_token());
-
-        let new_slot = L::Slot::pool()
-            .find(|&s| self.object(s).zone == Zone::Nowhere)
-            .ok_or(Full::here())?;
-        let new_incarnation = self
-            .object(new_slot)
-            .incarnation
-            .checked_add(1)
-            .ok_or(Full::here())?;
-
-        let remain = current - take;
-        let remain_mult = L::Multiplicity::of(remain).ok_or(Full::here())?;
-        let take_mult = L::Multiplicity::of(take).ok_or(Full::here())?;
-
-        let old_bf_idx = self
-            .battlefield_position(slot)
-            .expect("stacked token on battlefield");
-        let derived = self.derived[old_bf_idx];
-
-        let mut cloned: Object<L> = self.object(slot).clone();
-        cloned.incarnation = new_incarnation;
-        cloned.multiplicity = take_mult;
-        cloned.battlefield_index = L::OFF_BATTLEFIELD;
-
-        self.object_mut(slot).multiplicity = remain_mult;
-        if remain == 1 {
-            self.stacked.remove(slot);
-        }
-
-        *self.object_mut(new_slot) = cloned;
-        if take > 1 {
-            self.stacked.insert(new_slot);
-        }
-
-        let owner_idx = self.object(new_slot).pile_seat().index();
-        self.zones.members[owner_idx][Zone::Battlefield.index()].insert(new_slot);
-        self.enter_battlefield(new_slot)?;
-        let new_bf_idx = self.battlefield.len() - 1;
-        self.derived[new_bf_idx] = derived;
-        self.split_base_power(old_bf_idx);
-
-        for known in self.knowledge.as_mut_slice() {
-            if known.contains(slot) {
-                known.insert(new_slot);
-            }
-        }
-
-        self.trackers.clone_slot(slot, new_slot);
-        let (from, to) = (self.object_ref(slot), self.object_ref(new_slot));
-        self.effects.split_damage_source(from, to)?;
-        // Each token of the stack dealt the damage that a permanent remembers it by.
-        for damaged in self.linked(crate::memos::LinkKind::Damaged, from).iter() {
-            self.remember_damaged_by(damaged, to)?;
-        }
-        for damaged in self
-            .linked(crate::memos::LinkKind::DamagedThisGame, from)
-            .iter()
-        {
-            self.remember_damaged_this_game(damaged, to)?;
-        }
-
-        if self.keyed.contains(slot) {
-            let mut any_keyed = false;
-            let memo_len = self.memos.entries.len();
-            for i in 0..memo_len {
-                let entry = self.memos.entries.as_slice()[i];
-                if entry.slot == slot {
-                    self.memos.entries.push(Remembered {
-                        slot: new_slot,
-                        memo: entry.memo,
-                    })?;
-                    any_keyed = true;
-                }
-            }
-            any_keyed |= self.counters.clone_slot(slot, new_slot)?;
-            any_keyed |= self.effects.clone_slot(slot, new_slot, new_incarnation)?;
-            if any_keyed {
-                self.keyed.insert(new_slot);
-            }
-        }
-
-        if !self.carried_objects.is_empty() {
-            self.carry_split(slot, new_slot)?;
-        }
-
-        // Shields that prevented the same damage still refer to all of its sources after a
-        // split (see CR 615.5). Keep the first `take` tokens before the rest in their order.
-        let parts = &mut sink.reflected_parts;
-        if let Some(i) = parts.iter().position(|&(_, part, _)| part == from) {
-            let source = parts[i].0;
-            parts[i].2 = remain;
-            parts.insert(i, (source, to, take));
-        }
-        sink.note(Event::TokenStackSplit {
-            from: self.object_ref(slot),
-            to: self.object_ref(new_slot),
-            multiplicity: take_mult,
-        });
-        Ok(new_slot)
     }
 
     /// Queues a waiting trigger in a batch-capable layout, coalescing it into an existing

@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads stored effects to compare objects.
 
-use super::{Affects, Effects, Payload};
+use super::{Affects, ContinuousEffect, Effects, Payload};
 use crate::layout::{Layout, Queue, Small};
 use crate::state::State;
 use crate::store::Duration;
@@ -23,6 +23,9 @@ use crate::store::Duration;
 /// one entry holding their sum ([`State::start_effect`]), so two creatures with the same
 /// total bonus from the same source and duration compare equal here whether it came from
 /// one effect or several.
+///
+/// Which permanent holds an effect that lasts only while that permanent stays as it is, the
+/// Memos store knows, so [`crate::store::Stored`] compares that beside these.
 #[derive(Clone, Copy, Debug)]
 pub struct EffectsOn<'a, L: Layout = Small> {
     /// The store, or none where no store has an entry about the object.
@@ -36,20 +39,32 @@ impl<L: Layout> EffectsOn<'_, L> {
     #[inline]
     pub fn iter(&self) -> impl Iterator<Item = (L::Card, Payload<L>, Duration)> + '_ {
         let slot = self.slot;
-        self.store.into_iter().flat_map(move |store| {
-            (store.entries.iter())
-                .filter(move |e| match e.affected {
-                    Affects::Object { slot: affected, .. } => affected == slot,
-                    Affects::Set(set) => store.sets.members(set).contains(slot),
-                    // A creature in a chosen pile is not one outside it.
-                    Affects::Player(_) => matches!(
-                        e.payload,
-                        Payload::RuleAmong(_, Some(set), _) if store.sets.members(set).contains(slot)
-                    ),
-                    Affects::Game => false,
-                })
-                .map(|e| (e.source, e.payload, e.duration))
+        (self.store.into_iter())
+            .flat_map(move |store| store.on(slot))
+            .map(|e| (e.source, e.payload, e.duration))
+    }
+}
+
+impl<L: Layout> Effects<L> {
+    /// The entries on the object in `slot`, in the order they began.
+    #[inline]
+    fn on(&self, slot: L::Slot) -> impl Iterator<Item = &ContinuousEffect<L>> + '_ {
+        (self.entries.iter()).filter(move |e| match e.affected {
+            Affects::Object { slot: affected, .. } => affected == slot,
+            Affects::Set(set) => self.sets.members(set).contains(slot),
+            // A creature in a chosen pile is not one outside it.
+            Affects::Player(_) => matches!(
+                e.payload,
+                Payload::RuleAmong(_, Some(set), _) if self.sets.members(set).contains(slot)
+            ),
+            Affects::Game => false,
         })
+    }
+
+    /// When each effect on the object in `slot` began, which names the effect to the permanent that
+    /// holds it ([`crate::memos::Memo::Holds`]).
+    pub(crate) fn timestamps_on(&self, slot: L::Slot) -> impl Iterator<Item = u16> + '_ {
+        self.on(slot).map(|e| e.timestamp)
     }
 }
 
@@ -60,7 +75,10 @@ impl<L: Layout> PartialEq for EffectsOn<'_, L> {
         if self.store.is_none() && other.store.is_none() {
             return true;
         }
-        self.iter().eq(other.iter())
+        let whats = self
+            .iter()
+            .map(|(card, what, lasts)| (card, what.of_itself(), lasts));
+        whats.eq((other.iter()).map(|(card, what, lasts)| (card, what.of_itself(), lasts)))
     }
 }
 

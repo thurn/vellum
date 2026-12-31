@@ -70,6 +70,7 @@ mod rule_partners;
 mod rules_text;
 mod sets;
 mod spell_names;
+mod split;
 mod state;
 mod stickers;
 mod store;
@@ -528,37 +529,6 @@ impl<L: Layout> Effects<L> {
             .as_mut_slice()
             .iter_mut()
             .map(|e| &mut e.timestamp)
-    }
-
-    /// Adds `to` to every locked-in set containing `from` and clones every `Affects::Object`
-    /// continuous effect (including copy effects) from `from` onto `to` with `to_incarnation`.
-    pub(crate) fn clone_slot(
-        &mut self,
-        from: L::Slot,
-        to: L::Slot,
-        to_incarnation: u16,
-    ) -> Result<bool, Full> {
-        let mut copied = self.sets.clone_slot(from, to);
-        let len = self.entries.len();
-        for i in 0..len {
-            let mut entry = self.entries.as_slice()[i];
-            if matches!(entry.affected, Affects::Object { slot, .. } if slot == from) {
-                entry.affected = Affects::Object {
-                    slot: to,
-                    incarnation: to_incarnation,
-                };
-                // Each token of the stack noted it.
-                if let Payload::TurnFact(damage_sources::TurnFact::GreatestExiled(noter, _)) =
-                    &mut entry.payload
-                {
-                    noter.slot = to;
-                    noter.incarnation = to_incarnation;
-                }
-                self.entries.push(entry)?;
-                copied = true;
-            }
-        }
-        Ok(copied)
     }
 
     /// The entries, if one of them has a payload of a kind in `kinds`; none otherwise.

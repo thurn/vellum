@@ -105,4 +105,21 @@ impl<L: Layout> State<L> {
         self.effects
             .end(|e| !(e.duration.bound_to_source() && memos.holds(slot, e.timestamp)))
     }
+    /// Whether the effects on the object in `slot` and those on `other` in the state `of` are held
+    /// by the same permanents, each in turn: one that lasts for as long as this permanent remains
+    /// tapped does not end with one that lasts for as long as that permanent does. With no effect
+    /// held, one AND for each state.
+    pub(crate) fn held_alike(&self, slot: L::Slot, of: &State<L>, other: L::Slot) -> bool {
+        let none_held = !self.memos.any_holds() && !of.memos.any_holds();
+        none_held || self.holders(slot).eq(of.holders(other))
+    }
+
+    /// The permanent that holds each effect on the object in `slot`, in the order they began, or
+    /// none for one whose duration is bound to no permanent.
+    fn holders(&self, slot: L::Slot) -> impl Iterator<Item = Option<L::Slot>> + '_ {
+        self.effects.timestamps_on(slot).map(|began| {
+            (self.memos.held())
+                .find_map(|(holder, timestamp)| (timestamp == began).then_some(holder))
+        })
+    }
 }

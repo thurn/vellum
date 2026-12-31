@@ -15,6 +15,29 @@ was not found and fixed in the same session. Newest first.
   `life_pays_for_no_symbol_that_a_reduction_took`; no type ties the offer to the
   payment.
 
+- **Two tokens became one stack although different permanents held their
+  effects.** Both faults here need a `Large` game, where identical tokens share
+  one slot.
+
+  - Two identical tokens each had an effect that lasts "for as long as" some
+    permanent remains tapped, such as Lwaxana Troi, Charming Guest and a copy of
+    it give. The tokens merged, and one of the two effects was dropped, so
+    untapping one permanent ended the effect for both or for neither.
+    `State::signature` compared the effects by card and duration, without the
+    permanent that holds each. It now compares that permanent too.
+  - A token taken off a stack lacked some of what the state said about the
+    stack: the damage it was dealt by one player's sources, its "do this only
+    once each turn" action, and links such as the card that a token was made
+    for. Its effects could also stand in another order than the stack's, and
+    then the token never joined its stack again.
+
+  Guard: `copy_split` and `named_to_a_merge` in `vellum_kernel` take `State`
+  apart with a pattern that names every field, and the effect payloads are
+  listed in one exhaustive match, so a new one doesn't compile until it says
+  what a split and a merge do with it. Debug builds assert after each split that
+  the two parts are alike. The tests are in `stacks/tests/alike.rs` and
+  `stacked_durations.rs`.
+
 - **Dark Impostor that exiled itself kept a +1/+1 counter in exile.** Its
   controller activated its ability with Dark Impostor as the target. The card
   went to exile and then got the counter that the ability puts on "this

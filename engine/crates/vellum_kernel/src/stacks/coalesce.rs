@@ -2,6 +2,7 @@
 //!
 //! Implements: none. Reclaims duplicate token slots while preserving observable timestamps.
 
+use crate::bitboard::Bitboard;
 use crate::layout::{Layout, Queue, Table};
 use crate::state::State;
 
@@ -41,12 +42,7 @@ impl<L: Layout> State<L> {
         if !L::Multiplicity::SUPPORTED || self.flags.derived_dirty {
             return;
         }
-        let mut excluded = self.named();
-        for row in self.grant_rows() {
-            if let Some(lender) = row.lender() {
-                excluded.insert(lender);
-            }
-        }
+        let excluded = self.named_to_a_merge();
         let mut eligible: Vec<(L::Slot, TokenMerge)> = Vec::new();
         for &slot in self.battlefield.iter() {
             let o = self.object(slot);
@@ -108,5 +104,91 @@ impl<L: Layout> State<L> {
             }
             self.flags.derived_dirty = false;
         }
+    }
+
+    /// The objects that something in the state names apart from what it says of the object itself,
+    /// which [`State::signature`] compares. Two tokens don't merge while either is named: the
+    /// record would then name both, or lose the one it named.
+    ///
+    /// The pattern names every field of the state, so a new field doesn't compile until it says
+    /// here how a merge tells two tokens apart by it.
+    fn named_to_a_merge(&self) -> Bitboard<L::Slot> {
+        let State {
+            // The signature compares these.
+            objects: _,
+            derived: _,
+            trackers: _,
+            counters: _,
+            keyed: _,
+            // The signature compares what they say of an object, and `named` has what they name
+            // beside it.
+            effects: _,
+            memos: _,
+            stack: _,
+            triggers: _,
+            delayed: _,
+            carried_objects: _,
+            // Named by the abilities that triggered on the event in progress.
+            fired_together,
+            // A permanent that lends an ability is named by the row for it.
+            grants: _,
+            // Follow the object: its place among the permanents, and how many it is.
+            zones: _,
+            battlefield: _,
+            base_pt: _,
+            stacked: _,
+            // Everyone knows a face-up token on the battlefield, and no other merges.
+            knowledge: _,
+            phased_out: _,
+            // The tokens that share damage are targets of an entry on the stack.
+            stack_damage: _,
+            captured_words: _,
+            // No question is open as tokens merge.
+            pending: _,
+            // Objects that have left. What they remember of a permanent is a memo.
+            last_known: _,
+            departed_spells: _,
+            // Found with the layer results, which a merge changes for no object. A permanent that
+            // reaches past the battlefield is no token that merges.
+            listening: _,
+            replacing: _,
+            static_rules: _,
+            elsewhere: _,
+            layer_inputs: _,
+            states_due: _,
+            flags: _,
+            // About the players, the turn or the game, and no object.
+            turn: _,
+            budgets: _,
+            outcome: _,
+            profile: _,
+            rng: _,
+            repeats: _,
+            turn_plan: _,
+            sideboard_taken: _,
+            subgame_turns: _,
+            restarted_turns: _,
+            player_counters: _,
+            player_marks: _,
+            turns_begun: _,
+            seating: _,
+            // Mana in a pool may name the permanent that made it.
+            players,
+            // Cards in their own zones, which no token is in.
+            command: _,
+            ante: _,
+            // Whole states, of another game or of this one before a cast.
+            outer: _,
+            before_cast: _,
+        } = self;
+        let makers = (players.iter())
+            .flat_map(|player| player.remembered.iter())
+            .filter_map(|mana| mana.maker)
+            .map(|maker| maker.slot)
+            .collect();
+        let lenders = (self.grant_rows().iter())
+            .filter_map(|row| row.lender())
+            .collect();
+        self.named() | self.named_by_effects() | fired_together.names() | makers | lenders
     }
 }

@@ -14,6 +14,7 @@
 
 use std::hash::{Hash, Hasher};
 
+use crate::bitboard::Bitboard;
 use crate::event::{EventKind, Listens};
 use crate::fit::{Misfit, room};
 use crate::fixed::Full;
@@ -21,7 +22,7 @@ use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Queue, Small};
 use crate::relayout::{Relayout, queue};
-use crate::state::{AbilityRef, State, TriggeredAbility};
+use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility};
 use crate::table::GameTable;
 
 /// The abilities [`Small`] has room for; one more continues the game in [`crate::Large`].
@@ -104,6 +105,14 @@ impl<L: Layout> FiredTogether<L> {
         .union(Listens::event(EventKind::DealtDamage))
         .union(Listens::event(EventKind::LifeLostExactly));
 
+    /// The sources of the abilities that triggered on the event in progress.
+    pub(crate) fn names(&self) -> Bitboard<L::Slot> {
+        (self.rows.iter())
+            .filter_map(|row| row.of.source)
+            .map(|source| source.slot)
+            .collect()
+    }
+
     pub(crate) fn fits<M: Layout>(&self) -> Result<(), Misfit> {
         room(
             "abilities that triggered on one event",
@@ -143,6 +152,23 @@ impl<L: Layout> State<L> {
         let rows = self.fired_together.rows.iter();
         rows.filter(|row| row.of == *of && row.player == player)
             .count()
+    }
+
+    /// Notes of `to`, the tokens split off the stack `from`, which abilities of the stack already
+    /// triggered on the event in progress: each token's did.
+    pub(crate) fn split_fired_together(
+        &mut self,
+        from: ObjectRef<L>,
+        to: ObjectRef<L>,
+    ) -> Result<(), Full> {
+        for i in 0..self.fired_together.rows.len() {
+            let mut row = self.fired_together.rows.as_slice()[i];
+            if row.of.source == Some(from) {
+                row.of.source = Some(to);
+                self.fired_together.rows.push(row)?;
+            }
+        }
+        Ok(())
     }
 
     /// Notes that the ability triggered on the event in progress, or on `player`'s part of it.
