@@ -83,11 +83,12 @@ def test_a_relative_count_can_build_a_base_with_an_engine_lock(
     )
 
 
-def test_lima_builds_with_one_job(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_lima_builds_with_two_jobs_whatever_ignite_granted(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(bench.vm_host, "NATIVE", False)
     monkeypatch.setattr(bench.system, "WINDOWS", False)
+    monkeypatch.setenv("IGNITE_CORES", "6")
     script = bench.count_script("", ["cargo", "bench"], "gate", "/repo", [])
-    assert "CARGO_BUILD_JOBS=1\n" in script
+    assert "CARGO_BUILD_JOBS=2\n" in script
 
 
 def test_a_linux_host_exports_the_cloud_pack_cargo_home_alias(

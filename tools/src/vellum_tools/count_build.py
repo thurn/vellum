@@ -22,6 +22,10 @@ VM_OWNER = ".vellum-checkout"
 # The gate shares a warm target among throwaway worktrees.
 GATE_NAME = "count-gate"
 COUNT_MIN_FREE_KIB = 10 * 1024 * 1024
+# Compilers run at once by a build in the Lima guest, whatever cores Ignite granted on the Mac.
+# A cold gate build takes 13 to 15 minutes with one and 6.3 with two. Four were no faster, since
+# the last compile, the benchmark binary's, runs alone and takes about 5.3 GiB.
+LIMA_BUILD_JOBS = 2
 # Cargo loads every workspace member's manifest and checks its targets even when the VM
 # builds only the engine benchmark. Include the client and module crates it resolves.
 COUNT_SOURCES = (
@@ -197,10 +201,8 @@ fi
             f"export CARGO_TARGET_DIR={target} CARGO_BUILD_BUILD_DIR={target}\n"
             f"export GUNGRAUN_HOME={home}\n{body}"
         )
-    # Parallel Rust compilers can exhaust the Lima guest's default 6 GiB on a cold build: one
-    # alone takes about 3.5 GiB.
     roomy = system.WINDOWS or vm_host.NATIVE
-    grant = os.environ.get("IGNITE_CORES") if roomy else "1"
+    grant = os.environ.get("IGNITE_CORES") if roomy else str(LIMA_BUILD_JOBS)
     jobs = f"export CARGO_BUILD_JOBS={shlex.quote(grant)}\n" if grant else ""
     home_env = f"export CARGO_HOME={shlex.quote(cargo_home)}\n" if cargo_home else ""
     script = f"{source}{home_env}{provision}{jobs}{prepare}{work}\n"

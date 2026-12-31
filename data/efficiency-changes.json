@@ -6255,5 +6255,10 @@
     "label": "A landing whose compiler error or lint points at a line the change wrote is refused without building `staging` to compare the failures. In the 24 hours to 8:35 PM Pacific on December 30, 2026, landings made 160 comparison builds for Clippy, with 3.2 CPU hours.",
     "metric": "ignite.landing-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The count gate builds with two compilers instead of one in the Macs' Lima VM, which grows from 6 to 8 GiB. A cold build in the VM on jarvis fell from 13 to 15 minutes to 6.3, and a run over the bar builds twice.",
+    "metric": "ignite.gate-wait-seconds",
+    "expect": "down"
   }
 ]

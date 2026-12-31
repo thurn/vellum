@@ -1198,7 +1198,7 @@ def test_the_gate_counts_the_current_files_from_the_guest_filesystem(
             ]
             *_, where, script = shlex.split(cmd[-1])
             assert where == "/"
-        jobs = 4 if windows else 1
+        jobs = 4 if windows else 2
         assert (
             script.index("flock -s 8")
             < script.index("tar -xf -")
@@ -1246,15 +1246,19 @@ def test_lima_starts_outside_the_worktree(
     starts: list[list[str]] = []
 
     def start(
-        cmd: list[str], *, cwd: str, check: bool
+        cmd: list[str], *, check: bool, cwd: str | None = None
     ) -> subprocess.CompletedProcess[str]:
-        assert cwd == "/"
+        assert cwd == "/" or cmd[1] == "edit"
         starts.append(cmd)
         return subprocess.CompletedProcess(cmd, 0)
 
     monkeypatch.setattr(subprocess, "run", start)
     assert bench.vm_ensure() == 0
-    assert [cmd[:2] for cmd in starts] == [["limactl", "start"]]
+    # A stopped machine made with 6 GiB grows to hold two compilers first.
+    grown = [["limactl", "edit"]] if status == "Stopped" else []
+    assert [cmd[:2] for cmd in starts] == [*grown, ["limactl", "start"]]
+    if status == "Stopped":
+        assert "--memory=8" in starts[0]
 
 
 def test_a_vm_that_stopped_mid_count_cannot_run(
