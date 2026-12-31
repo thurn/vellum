@@ -3429,22 +3429,30 @@
   },
   "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Explore_PhasedOutBeforeExploring": {
     "hash": "57384cea006e",
-    "failing": "An effect reads nothing, or the wrong power, from a permanent that has phased out: it must use last known information.",
+    "scenario": [
+      "Merfolk Branchwalker phased out before its trigger resolves still explores"
+    ],
     "bug": true
   },
   "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Power_PhasedOutSource_CardOwnLookup": {
     "hash": "fbdc940cbc3c",
-    "failing": "An effect reads nothing, or the wrong power, from a permanent that has phased out: it must use last known information.",
+    "scenario": [
+      "Spikeshot Elder phased out in response deals damage equal to its last power"
+    ],
     "bug": true
   },
   "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Power_PhasedOutSource_SourcePermanentOrLKI": {
     "hash": "55d48925eb61",
-    "failing": "An effect reads nothing, or the wrong power, from a permanent that has phased out: it must use last known information.",
+    "scenario": [
+      "Abyssal Hunter phased out in response destroys a creature with its last power"
+    ],
     "bug": true
   },
   "cards/abilities/keywords/PhasingLastKnownInformationTest.java::test_Power_PhasedOutTarget_FixedTarget": {
     "hash": "2344f7e0c7e1",
-    "failing": "An effect reads nothing, or the wrong power, from a permanent that has phased out: it must use last known information.",
+    "scenario": [
+      "Hamletback Goliath counts the last power of a creature that phased out"
+    ],
     "bug": true
   },
   "cards/abilities/keywords/PhasingTest.java::TestAbilitiesOfPhasedOutAreNotApplied": {
