@@ -88,6 +88,7 @@ def test_broken_card_and_fixture_references_fail_before_recording(
     data = root / "data/client"
     (data / "fixtures.json").write_text('{"fixtures":[{"name":"opening-hand"}]}')
     monkeypatch.setattr(refs.paths, "DATA", data)
+    monkeypatch.setattr(client_validation, "unmade_fixtures", lambda *_: [])
     assert refs.static_problems(root) == []
     (data / "corpus.txt").write_text("unknown/cast\nalpha/\nunknown-fixture\n")
     expected = [
@@ -115,6 +116,7 @@ def test_only_a_stale_generated_name_passes_both_validators(
     data: Path = root / "data/client"
     (data / "fixtures.json").write_text('{"fixtures":[{"name":"opening-hand"}]}')
     monkeypatch.setattr(refs.paths, "DATA", data)
+    monkeypatch.setattr(client_validation, "unmade_fixtures", lambda *_: [])
     current: str = "alpha/generated-2-new-words"
     monkeypatch.setattr(
         client_validation,

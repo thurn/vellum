@@ -107,10 +107,20 @@ fn windows(wanted: Option<&str>) -> Result<Vec<kit_base::geometry::Window>, Stri
 }
 
 /// Writes the corpus signature digests once for all the parts of a sweep.
+///
+/// A recording that could not be made has no signature, so it is left out. A signature only it
+/// covered is then missing, which fails whoever records that signature. The callers of the sweep
+/// report the recording itself.
 fn snapshot(path: &Path) -> Result<Printed, String> {
     corpus::read()?;
+    let unmade: HashSet<&str> = recordings::entries()?
+        .iter()
+        .filter(|entry| entry.messages.is_err())
+        .map(|entry| entry.name)
+        .collect();
     let shapes: HashSet<corpus::ShapeDigest> = corpus::shapes()?
         .into_iter()
+        .filter(|(name, _)| !unmade.contains(name))
         .map(|(_, shape)| shape.map(|s| corpus::shape_digest(&s)))
         .collect::<Result<_, _>>()?;
     let bytes = postcard::to_stdvec(&shapes).map_err(|error| error.to_string())?;

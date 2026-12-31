@@ -187,6 +187,27 @@ def tuning_problems(debug: Path) -> list[str]:
     return [message or f"client data: exit {done.returncode}"]
 
 
+def unmade_fixtures(debug: Path, text: str, listing: set[str]) -> list[str]:
+    """The fixtures that `text`, the corpus, names and the recorder cannot make.
+
+    No card crate owns a fixture, so no crate's check reports one. Recording them here refuses
+    the landing that breaks one, in any engine or client crate.
+    """
+    names = sorted(
+        {line for line in text.splitlines() if "/" not in line and line in listing}
+    )
+    if not names:
+        return []
+    record = exe(debug / "record")
+    with pack.pinned(lambda: pack.record(record, pack.RECORDINGS, *names)) as selected:
+        entries = pack.read_file(selected, lambda name, _seat: name in names)
+    return [
+        f"{entry.name} seat {entry.seat} cannot be recorded: {entry.why}"
+        for entry in entries
+        if entry.deflated is None
+    ]
+
+
 def run(debug: Path, requested: list[str]) -> list[Result]:
     results: list[Result] = []
     for name in asked(FAMILY, requested):
@@ -198,11 +219,15 @@ def run(debug: Path, requested: list[str]) -> list[Result]:
                 # names without the pack, on narrower inputs, so this does not.
                 text = (paths.DATA / "corpus.txt").read_text(encoding="utf-8")
                 listing = recording_manifest(debug, stop_on_missing=True)
-                found = pack.corpus_errors(text, {name for name, _ in listing})
+                listed_names = {name for name, _ in listing}
+                found = pack.corpus_errors(text, listed_names)
+                found += unmade_fixtures(debug, text, listed_names)
             else:
                 continue
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             found = [str(error)]
+            if isinstance(error, subprocess.CalledProcessError) and error.stderr:
+                found.append(error.stderr.strip())
         results.append(
             Result(f"{FAMILY}:{name}", "fail" if found else "pass", "\n".join(found))
         )

@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
@@ -14,7 +15,7 @@ import pytest
 from vellum_tools import progress
 from vellum_tools.client import cli, corpus, corpus_names, pack
 from vellum_tools.ignite import client as adapter
-from vellum_tools.ignite import client_corpus, recording_references
+from vellum_tools.ignite import client_corpus, client_validation, recording_references
 from vellum_tools.system import exe, file_lock
 from .test_client_pack import encode
 
@@ -1035,3 +1036,109 @@ def test_a_program_older_than_its_sources_stops_the_sweep(
         os.utime(exe(tmp_path / old), (3000, 3000))
     assert client_corpus.main(run, snapshot if use_snapshot else tmp_path) == 0
     assert len(list(tmp_path.glob("corpus-*.json"))) == 1
+
+
+def test_a_recording_that_cannot_be_made_fails_by_name_in_one_try(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    results: Path = tmp_path / "results.jsonl"
+    monkeypatch.setenv("IGNITE_RESULTS", str(results))
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    listed = tmp_path / "data" / "client" / "corpus.txt"
+    listed.parent.mkdir(parents=True)
+    listed.write_text("", encoding="utf-8")
+    monkeypatch.setattr(corpus.paths, "REPO", tmp_path)
+    cards = {"cards_a": ["Alpha"], "cards_b": ["Beta"], "cards_c": ["Gamma"]}
+    monkeypatch.setattr(
+        corpus, "cards_by_crate", lambda _crates: corpus.Cards(cards, {}, set())
+    )
+
+    def record(_binary: Path, *selection: str) -> Path:
+        # The corpus holds a board and Alpha's cast, and neither can be made.
+        names = [f"{corpus.slug(name)}/cast" for name in selection[1:]]
+        entries: list[tuple[str, int, str | None]] = [
+            (name, 0, None if name in ("alpha/cast", "board") else "[]")
+            for name in names or ["alpha/cast", "board"]
+        ]
+        path = tmp_path / f"{len(selection)}-{'-'.join(selection[1:])}.bin"
+        path.write_bytes(encode(entries))
+        return path
+
+    def inspect(
+        _binary: Path, selected: Path, operation: str, baseline: str, *_args: str
+    ) -> subprocess.CompletedProcess[str]:
+        if operation == "--snapshot":
+            Path(baseline).write_text("snapshot")
+            return subprocess.CompletedProcess[str]([], 0, "", "")
+        entries = pack.read(selected.read_bytes())
+        verdicts = {
+            "missing": [e.name for e in entries if e.name == "beta/cast"],
+            "faults": [
+                f"{e.name} seat {e.seat}: {e.why}"
+                for e in entries
+                if e.deflated is None
+            ],
+            "tests": 0,
+        }
+        return subprocess.CompletedProcess[str]([], 1, json.dumps(verdicts), "")
+
+    monkeypatch.setattr(pack, "record", record)
+    monkeypatch.setattr(corpus, "inspect", inspect)
+    checks = [f"client-corpus-coverage:{crate}" for crate in cards]
+    assert client_corpus.coverage_main(["run", *checks], tmp_path) == 1
+    reported = [json.loads(line) for line in results.read_text().splitlines()]
+    assert [entry["check"] for entry in reported] == checks
+    assert [entry["outcome"] for entry in reported] == ["fail", "fail", "pass"]
+    assert "alpha/cast seat 0: it panicked" in reported[0]["message"]
+    assert "beta/cast" in reported[1]["message"]
+    # A card's signature may be missing only because the baseline left a recording out.
+    assert "left out of the baseline: board seat 0: it panicked" in reported[1]["message"]
+
+
+def test_a_recorder_that_dies_fails_every_crate_with_its_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    results: Path = tmp_path / "results.jsonl"
+    monkeypatch.setenv("IGNITE_RESULTS", str(results))
+    with pytest.raises(subprocess.CalledProcessError) as raised:
+        pack.record(
+            Path(sys.executable),
+            "-c",
+            "import sys; sys.exit('record: the board `exile-cast-three` broke')",
+        )
+
+    def coverage(*_args: object) -> Iterator[tuple[str, corpus.Sweep]]:
+        yield "cards_a", corpus.Sweep([], [], 0)
+        raise raised.value
+
+    monkeypatch.setattr(corpus, "coverage", coverage)
+    checks = ["client-corpus-coverage:cards_a", "client-corpus-coverage:cards_b"]
+    assert client_corpus.coverage_main(["run", *checks], tmp_path) == 1
+    reported = [json.loads(line) for line in results.read_text().splitlines()]
+    assert [(entry["check"], entry["outcome"]) for entry in reported] == [
+        (checks[0], "pass"),
+        (checks[1], "fail"),
+    ]
+    assert "`exile-cast-three` broke" in reported[1]["message"]
+
+
+def test_validation_reports_a_fixture_that_cannot_be_recorded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    made = tmp_path / "pack.bin"
+    made.write_bytes(
+        encode([("board", 0, None), ("other", 0, None), ("sound", 0, "[]")])
+    )
+    asked: list[tuple[str, ...]] = []
+
+    def record(_binary: Path, *selection: str) -> Path:
+        asked.append(selection)
+        return made
+
+    monkeypatch.setattr(pack, "record", record)
+    # `other` is not in the corpus, and a card's moment is its crate's to report.
+    listing = {"board", "other", "sound", "alpha/cast"}
+    assert client_validation.unmade_fixtures(
+        tmp_path, "board\nsound\nalpha/cast\n", listing
+    ) == ["board seat 0 cannot be recorded: it panicked"]
+    assert asked == [(pack.RECORDINGS, "board", "sound")]

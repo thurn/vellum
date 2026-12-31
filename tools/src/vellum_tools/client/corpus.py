@@ -22,7 +22,7 @@ import sys
 import tempfile
 from collections.abc import Callable, Iterable
 from contextlib import AbstractContextManager, ExitStack, nullcontext
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from itertools import groupby
 from pathlib import Path
 
@@ -388,25 +388,44 @@ def baseline(
     *,
     keep_local: bool = False,
     measure: Measure = nullcontext,
+    unmade: list[str] | None = None,
 ) -> Path:
     """The signatures of the recordings `data/client/corpus.txt` names, recorded once and kept in
     the cache by pack and inspector. With `keep_local`, keep a copy in the caller's scratch
-    directory so cache pruning cannot remove it during verification."""
+    directory so cache pruning cannot remove it during verification.
+
+    A recording that cannot be made has no signature here. `unmade` gets a line for each."""
     try:
-        return _baseline(inspector, recorder, temp, keep_local, measure)
+        return _baseline(inspector, recorder, temp, keep_local, measure, unmade)
     except FileNotFoundError:
         if not keep_local:
             raise
         # Pruning can evict the shared snapshot before the copy opens it. Record the clean
         # pack again, since the same prune can evict it too.
-        return _baseline(inspector, recorder, temp, keep_local, measure)
+        return _baseline(inspector, recorder, temp, keep_local, measure, unmade)
+
+
+def _unmade(corpus_pack: Path) -> list[str]:
+    """The recordings of `corpus_pack` that could not be made, each with the recorder's reason."""
+    return [
+        f"{entry.name} seat {entry.seat}: {entry.why}"
+        for entry in pack.read_file(corpus_pack)
+        if entry.deflated is None
+    ]
 
 
 def _baseline(
-    inspector: Path, recorder: Path, temp: Path, keep_local: bool, measure: Measure
+    inspector: Path,
+    recorder: Path,
+    temp: Path,
+    keep_local: bool,
+    measure: Measure,
+    unmade: list[str] | None,
 ) -> Path:
     with measure("record"):
         corpus_pack = pack.record(recorder)
+        if unmade is not None:
+            unmade[:] = _unmade(corpus_pack)
         cached = _snapshot_cache_path(corpus_pack, inspector)
     # The copy keeps the shared name, which a sweep's checkpoints use to identify the baseline.
     local = temp / "baseline" / cached.name
@@ -695,7 +714,12 @@ def coverage(
     if not crate_list:
         return
     with tempfile.TemporaryDirectory(prefix="client-corpus-") as temp:
-        signatures = baseline(inspector, recorder, Path(temp), keep_local=True)
+        unmade: list[str] = []
+        signatures = baseline(
+            inspector, recorder, Path(temp), keep_local=True, unmade=unmade
+        )
+        for line in unmade:
+            progress.say(f"left out of the baseline: {line}")
         cards = cards_by_crate(set(crate_list)).audited
         for crate in crate_list:
             names = sorted(cards.get(crate, ()))
@@ -707,6 +731,10 @@ def coverage(
                 lambda: pack.record(recorder, "--cards", *names)
             ) as selected:
                 result = _coverage_signatures(inspector, selected, signatures)
+            # A missing signature may be one that only a left-out recording covered.
+            if result.missing and unmade:
+                notes = [f"left out of the baseline: {line}" for line in unmade]
+                result = replace(result, faults=[*result.faults, *notes])
             yield crate, result
 
 

@@ -8,6 +8,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from typing import cast
@@ -860,9 +861,5 @@ def test_a_failure_to_prune_the_cache_does_not_end_a_recording(
 
     monkeypatch.undo()
     monkeypatch.setattr(cache_prune, "prune_hourly", broken)
-    monkeypatch.setattr(
-        subprocess,
-        "run",
-        lambda args, **_: subprocess.CompletedProcess(args, 0, "made.bin\n", ""),
-    )
-    assert pack.record(tmp_path / "record") == Path("made.bin")
+    made = pack.record(Path(sys.executable), "-c", "print('made.bin')")
+    assert made == Path("made.bin")
