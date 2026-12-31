@@ -102,7 +102,10 @@ impl Ctx {
         // blocked unless defending player controls three or more creatures ..." is one too.
         if let Some(Condition::Not(lifted)) = condition
             && (rule.when == When::Never && is_combat_ban(rule.what)
-                || matches!(rule.what, Governed::BeBlocked(_)))
+                || matches!(
+                    rule.what,
+                    Governed::BeBlocked(_) | Governed::CantBeTargetedBySpells { .. }
+                ))
         {
             return (None, format!("{text} unless {}", self.condition(*lifted)));
         }

@@ -8267,14 +8267,6 @@
     ],
     "order": "exile, look, create -> exile, create"
   },
-  "Inferno Hellion": {
-    "reason": "wording",
-    "note": "The renderer says \"if this is a permanent that attacked or blocked this turn\" for the printed \"if this creature attacked or blocked this turn\"; the condition asks the same of the same object.",
-    "missing": [],
-    "extra": [
-      "permanent"
-    ]
-  },
   "Goreclaw, Terror of Qal Sisma": {
     "reason": "wording",
     "note": "Oracle says \"each creature you control with power 4 or greater\" where the renderer names the set together as \"creatures\". The same creatures get the same bonus and trample.",
@@ -13456,22 +13448,6 @@
     "note": "The token has the same two keywords, listed in the other order.",
     "diff": [
       "Thunderheads: create a 3/3 blue Weird creature token with {+flying and+} defender [-and flying-] . exile it at the beginning of the next end step ."
-    ]
-  },
-  "Ayumi, the Last Visitor": {
-    "reason": "wording",
-    "note": "Legendary landwalk is defined as not being blockable as long as the defending player controls a legendary land, which the renderer says in full.",
-    "missing": [
-      "landwalk"
-    ],
-    "extra": [
-      "blocked",
-      "can't",
-      "control",
-      "defending",
-      "land",
-      "long",
-      "player"
     ]
   },
   "Brothers Yamazaki": {

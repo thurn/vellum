@@ -18,6 +18,16 @@ class Phrases(unittest.TestCase):
             "if you lose the flip , an opponent gains control of ~ .",
         )
 
+    def test_the_damage_of_a_kind_of_permanent_is_its_sources(self) -> None:
+        self.assert_same_words(
+            "all damage that would be dealt to you by artifacts is dealt to ~ instead .",
+            "all damage that would be dealt to you by artifact sources is dealt to ~ instead .",
+        )
+        self.assert_same_words(
+            "prevent all damage that would be dealt to ~ by deserts .",
+            "prevent all damage that would be dealt to ~ by desert sources .",
+        )
+
     def test_you_skip_your_next_turn(self) -> None:
         self.assert_same_words(
             "~ gets +3/+3 until end of turn . you skip your next turn .",
