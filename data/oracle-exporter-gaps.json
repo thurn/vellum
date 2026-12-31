@@ -157,6 +157,13 @@
   },
   {
     "oracle": "xmage",
+    "card": "Bladebrand",
+    "scenario": "a deathtouch trampler assigns 1 damage to its blocker",
+    "gap": "The scenario leaves the damage assignment to the only division Vellum offers, and the exporter scripts none, so XMage's test player assigns the trampler's damage its own way and the defending player loses 1 life instead of 5. Forge plays it.",
+    "failure": "Life amounts are not equal for player PlayerB expected:<15> but was:<19>"
+  },
+  {
+    "oracle": "xmage",
     "card": "Borderland Explorer",
     "scenario": "generated 10: cast from hand",
     "gap": "XMage asks each player for the optional discard in a different way from the one the exporter answers, so the queued card is not used or a choice is missing."
@@ -358,6 +365,12 @@
     "card": "Croakid Amphibonaut",
     "scenario": "another player's stickered permanent doesn't give it flying",
     "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
+  },
+  {
+    "oracle": "forge",
+    "card": "Danitha, New Benalia's Light",
+    "scenario": "Danitha lets one Equipment a turn be cast from the graveyard",
+    "gap": "The Forge replay reaches the beginning of combat with the Kitesail spell still on the stack, so it has not resolved when the scenario asserts that it is on the battlefield. XMage plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -1097,6 +1110,12 @@
     "card": "Lodestone Bauble",
     "scenario": "generated 13: activate ability 0 on the battlefield with exclusive partners",
     "gap": "Forge's script for Lodestone Bauble targets the cards only and picks no target player, so the script's answer that targets the player has no counterpart and the ability is not activated as scripted."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lucius the Eternal",
+    "scenario": "Lucius the Eternal is exiled from the graveyard when it dies",
+    "gap": "The script records a pass in the first main phase where Forge's replay gives the player no priority. XMage plays the scenario."
   },
   {
     "oracle": "xmage",
@@ -1985,6 +2004,12 @@
     "card": "Sparkshaper Visionary",
     "scenario": "generated 100: reach P1's BeginningOfCombat on the battlefield",
     "gap": "On the way to the next beginning of combat XMage asks the test player for a target during the combat damage step, which the exporter does not answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spelleater Wolverine",
+    "scenario": "losing double strike after first strike damage stops the second damage",
+    "gap": "The script records a pass in the first strike damage step where Forge's replay gives the player no priority. XMage plays the scenario."
   },
   {
     "oracle": "forge",
