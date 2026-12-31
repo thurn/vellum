@@ -310,7 +310,7 @@ impl Ctx {
                 count: Amount::Fixed(1),
             },
             Effect::DoubleCounters {
-                objects: Objects::Those,
+                objects: Objects::Those | Objects::GotCounters,
                 kind: Some(CounterKind::PlusOne),
             },
         ] = effects
