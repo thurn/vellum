@@ -137,7 +137,7 @@
     const icon = (name, cls = "c-tool-icon") =>
         `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true">${ICONS[name]}</svg>`;
 
-    // A tool line is `<name>: <first line of input>`, or just `<name>`.
+    // A tool line is `<name>: <input>`, or just `<name>`. The input can have several lines.
     function splitTool(text) {
         const at = text.indexOf(": ");
         return at < 0 ? [text, ""] : [text.slice(0, at), text.slice(at + 2)];
@@ -153,14 +153,23 @@
         return text.charAt(0).toUpperCase() + text.slice(1);
     }
 
-    function callRow(call) {
+    // The closed row of a tool block: an icon, a name and the first line of an input.
+    const toolRow = (iconName, name, input) =>
+        `<summary class="c-tool-row">${icon(iconName)}<span class="c-tool-name">${esc(name)}</span>` +
+        `<span class="c-tool-input">${esc(input.split("\n", 1)[0])}</span>${icon("chevron", "c-tool-chevron")}</summary>`;
+
+    // What one call shows: its row, and when opened its whole input above its output.
+    function callParts(call) {
         const [name, input] = splitTool(call.line.text);
-        const row = `${icon(category(name).icon)}<span class="c-tool-name">${esc(name)}</span>` +
-            `<span class="c-tool-input">${esc(input)}</span>`;
-        if (call.result === undefined) return `<div class="c-tool-row">${row}</div>`;
-        return `<details class="c-tool-call" data-key="${call.line.index}"><summary class="c-tool-row">${row}` +
-            `${icon("chevron", "c-tool-chevron")}</summary><pre class="c-tool-result">${esc(call.result)}</pre></details>`;
+        return toolRow(category(name).icon, name, input) +
+            (input ? `<pre class="c-tool-command">${esc(input)}</pre>` : "") +
+            (call.result === undefined
+                ? '<p class="c-tool-none">No output yet.</p>'
+                : `<pre class="c-tool-result">${esc(call.result)}</pre>`);
     }
+
+    const callRow = (call) =>
+        `<details class="c-tool-call" data-key="${call.line.index}">${callParts(call)}</details>`;
 
     // ---- The conversation -----------------------------------------------------
 
@@ -208,19 +217,12 @@
             const el = document.createElement("details");
             el.className = "c-tools";
             if (block.calls.length === 1) {
-                // One call is its own row; opening it shows the result.
-                const [call] = block.calls;
-                const [name, input] = splitTool(call.line.text);
-                el.innerHTML = `<summary class="c-tool-row">${icon(category(name).icon)}<span class="c-tool-name">${esc(name)}</span>` +
-                    `<span class="c-tool-input">${esc(input)}</span>${icon("chevron", "c-tool-chevron")}</summary>` +
-                    (call.result === undefined
-                        ? '<p class="c-tool-none">No output yet.</p>'
-                        : `<pre class="c-tool-result">${esc(call.result)}</pre>`);
+                // One call is its own row, with no list around it.
+                el.innerHTML = callParts(block.calls[0]);
             } else {
                 const last = splitTool(block.calls[block.calls.length - 1].line.text)[1];
-                el.innerHTML = `<summary class="c-tool-row">${icon(category(splitTool(block.calls[0].line.text)[0]).icon)}` +
-                    `<span class="c-tool-name">${esc(summary(block.calls))}</span>` +
-                    `<span class="c-tool-input">${esc(last)}</span>${icon("chevron", "c-tool-chevron")}</summary>` +
+                const first = category(splitTool(block.calls[0].line.text)[0]);
+                el.innerHTML = toolRow(first.icon, summary(block.calls), last) +
                     `<div class="c-tool-list">${block.calls.map(callRow).join("")}</div>`;
             }
             return el;

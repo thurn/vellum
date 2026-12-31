@@ -10,7 +10,7 @@ use rusqlite::{Connection, OptionalExtension, params};
 
 use ignite_core::ids::{MachineId, SessionId, TicketId};
 use ignite_core::protocol::cli::{
-    DIGEST_LINE_CHARS, StoredTranscriptLine, TRANSCRIPT_KEEP_DAYS, TranscriptKind, TranscriptLine,
+    StoredTranscriptLine, TRANSCRIPT_KEEP_DAYS, TranscriptKind, TranscriptLine,
     TranscriptSession,
 };
 use ignite_core::protocol::tickets::cli_provider;
@@ -34,7 +34,8 @@ fn kind_from(name: &str) -> Option<TranscriptKind> {
 
 /// Stores `lines` that `machine` sent at `now` and returns how many were new. A line whose
 /// session, turn and index are already stored is left as it is, so sending a batch again
-/// changes nothing. Text longer than [`DIGEST_LINE_CHARS`] is cut.
+/// changes nothing. Text longer than its kind allows
+/// ([`TranscriptKind::max_chars`]) is cut.
 pub fn append(
     conn: &Connection,
     machine: &MachineId,
@@ -44,7 +45,7 @@ pub fn append(
     let tx = conn.unchecked_transaction()?;
     let mut stored = 0;
     for line in lines {
-        let text: String = line.text.chars().take(DIGEST_LINE_CHARS).collect();
+        let text: String = line.text.chars().take(line.kind.max_chars()).collect();
         stored += tx.execute(
             "INSERT OR IGNORE INTO transcript_lines
                (machine, session, ticket, turn, line_index, kind, text, at, stored_at,
@@ -381,6 +382,21 @@ mod tests {
             Some(run("claude-opus-5-5", "high"))
         );
         assert_eq!(session_run(&conn, "cli-claude-ffffffff").unwrap(), None);
+    }
+
+    #[test]
+    fn a_command_longer_than_other_lines_is_stored_whole() {
+        let conn = crate::hub::open_in_memory().unwrap();
+        let machine = MachineId::new("m-1").unwrap();
+        let now = Timestamp::parse("2026-11-20T06:00:00Z").unwrap();
+        let command = format!("Bash: {}", "echo hi\n".repeat(1000));
+        let call = TranscriptLine {
+            kind: TranscriptKind::Tool,
+            ..line(1, 0, &command)
+        };
+        append(&conn, &machine, &[call], now).unwrap();
+        let stored = after(&conn, "cli-claude-0a1b2c3d", 0).unwrap();
+        assert_eq!(stored[0].line.text, command);
     }
 
     #[test]

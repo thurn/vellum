@@ -532,6 +532,7 @@ details[open] > summary > .c-tool-chevron {
   border-left: 1px solid var(--hairline);
 }
 
+.c-tool-command,
 .c-tool-result {
   max-height: 16em;
   margin: var(--space-1) 0 var(--space-2) var(--space-5);
@@ -543,6 +544,14 @@ details[open] > summary > .c-tool-chevron {
   font: var(--text-xs) / 1.5 var(--font-mono);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* The command is written on the page at its full height, and what it printed is in a box below
+   it. A phone or tablet hides scrollbars, so a scrolling command would look cut off. */
+.c-tool-command {
+  max-height: none;
+  background: none;
+  color: var(--ink);
 }
 
 .c-tool-none {

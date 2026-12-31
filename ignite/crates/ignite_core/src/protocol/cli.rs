@@ -27,8 +27,14 @@ pub const TELL_NOW_KEY: &str = "tell_now";
 /// following it.
 pub const WATCH_NO_FOLLOW_FLAG: &str = "--no-follow";
 
-/// The most characters of one digest line; a longer one is cut.
+/// The most characters of one digest line that is not a tool call or its result; a longer one
+/// is cut.
 pub const DIGEST_LINE_CHARS: usize = 2000;
+
+/// The most characters of a tool call's line ([`TranscriptKind::Tool`]). A reader wants the
+/// whole command, which can be a script of many lines, so the limit only stops a call that
+/// carries a file's worth of text.
+pub const TOOL_CALL_CHARS: usize = 20_000;
 
 /// The most characters of a tool result's line ([`TranscriptKind::ToolResult`]). A reader only
 /// glances at a result, so it is cut much shorter than other lines.
@@ -43,7 +49,7 @@ pub const TRANSCRIPT_KEEP_DAYS: f64 = 7.0;
 pub enum TranscriptKind {
     /// Text the worker wrote.
     Assistant,
-    /// A tool call: the tool's name and the first line of its input.
+    /// A tool call: `<name>: <input>`, or just the name. The input can have several lines.
     Tool,
     /// How the turn ended.
     Result,
@@ -52,6 +58,19 @@ pub enum TranscriptKind {
     /// The start of what a tool call returned, at most [`TOOL_RESULT_CHARS`] characters. Its
     /// [`TranscriptLine::call`] names the call's line.
     ToolResult,
+}
+
+impl TranscriptKind {
+    /// The most characters of a line of this kind; a longer one is cut.
+    pub fn max_chars(self) -> usize {
+        match self {
+            TranscriptKind::Tool => TOOL_CALL_CHARS,
+            TranscriptKind::ToolResult => TOOL_RESULT_CHARS,
+            TranscriptKind::Assistant | TranscriptKind::Result | TranscriptKind::Prompt => {
+                DIGEST_LINE_CHARS
+            }
+        }
+    }
 }
 
 /// One line of a CLI worker's transcript digest.
@@ -64,7 +83,7 @@ pub struct TranscriptLine {
     /// The line's place in its turn's digest, from 0.
     pub index: u32,
     pub kind: TranscriptKind,
-    /// At most [`DIGEST_LINE_CHARS`] characters.
+    /// At most [`TranscriptKind::max_chars`] characters.
     pub text: String,
     #[serde(default)]
     pub at: Option<Timestamp>,

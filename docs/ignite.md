@@ -9404,8 +9404,10 @@ Messages, usage and repair:
   session this machine does not run, it reads the hub's copy of the digest
   instead (`GET /transcripts/<ticket or session>`), so it also follows a CLI
   worker on another machine. The digest of a turn is one line for each message
-  the worker wrote, each tool call (its name and the first line of its input)
-  and the turn's result, each cut to 2,000 characters. The daemon queues new
+  the worker wrote, each tool call (its name and its whole input, up to 20,000
+  characters), the first 400 characters of what the call returned and the turn's
+  result. Messages and results are cut to 2,000 characters. `pool watch` prints
+  only the first line of a call. The daemon queues new
   lines in its outbox, so a hub outage loses none. It forgets what it queued
   when it restarts and queues a running turn's lines again, which the hub stores
   once, keyed by session, turn and line number. `ignite pool list` shows each

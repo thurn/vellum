@@ -2,7 +2,7 @@
 //! hub through the outbox, including after a restart and as soon as the lines are queued.
 
 use ignite_core::fakes::FakeHub;
-use ignite_core::protocol::cli::{DIGEST_LINE_CHARS, TranscriptKind};
+use ignite_core::protocol::cli::{DIGEST_LINE_CHARS, TOOL_CALL_CHARS, TranscriptKind};
 
 use super::*;
 use crate::clid::transcript::digest;
@@ -80,6 +80,28 @@ fn a_long_line_is_cut_and_a_half_written_line_waits() {
     assert_eq!(lines.len(), 1);
     assert_eq!(lines[0].text.chars().count(), DIGEST_LINE_CHARS);
     assert!(lines[0].text.ends_with('…'));
+}
+
+#[test]
+fn a_long_command_is_kept_whole_up_to_its_own_limit() {
+    let session = SessionId::new("cli-claude-0a1b2c3d").unwrap();
+    let text_of = |command: &str| {
+        let event = serde_json::json!({
+            "type": "assistant",
+            "message": {"content": [
+                {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": command}}
+            ]}
+        });
+        digest("claude", &format!("{event}\n"), &session, None, 1)
+            .remove(0)
+            .text
+    };
+    let script = "echo a line of a script\n".repeat(200) + "echo last";
+    assert!(script.len() > DIGEST_LINE_CHARS);
+    assert_eq!(text_of(&script), format!("Bash: {script}"));
+    let cut = text_of(&"x".repeat(TOOL_CALL_CHARS + 1));
+    assert_eq!(cut.chars().count(), TOOL_CALL_CHARS);
+    assert!(cut.ends_with('…'));
 }
 
 /// Moves what the outbox holds to `hub`.

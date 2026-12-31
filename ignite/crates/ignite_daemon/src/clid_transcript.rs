@@ -3,7 +3,7 @@
 //!
 //! - [`digest`] turns the text of one turn's log into lines (what the worker said, each tool call
 //!   with the first line of its input and the start of its result, and how the turn ended),
-//!   each cut to [`DIGEST_LINE_CHARS`] characters. The reading itself is per app, in
+//!   each cut to [`TranscriptKind::max_chars`] characters. The reading itself is per app, in
 //!   `ignite_core::cli::digest`.
 //! - [`CliDaemon::send_digest`] queues the lines of a turn that were not queued yet in the
 //!   outbox, which sends them to the hub's `POST /transcripts/append` whenever it is reachable.
@@ -18,7 +18,7 @@
 use ignite_core::cli::digest as app_digest;
 use ignite_core::ids::{SessionId, TicketId};
 use ignite_core::protocol::cli::{
-    DIGEST_LINE_CHARS, TranscriptAppend, TranscriptKind, TranscriptLine, TranscriptSession,
+    TranscriptAppend, TranscriptKind, TranscriptLine, TranscriptSession,
 };
 use ignite_core::traits::Result;
 use ignite_store::local::cli_slots as store;
@@ -31,12 +31,12 @@ use super::{CliDaemon, lock, read};
 pub const CUT_FOR_MESSAGE: &str =
     "ended by Ignite to deliver an urgent message; the next turn opens with it";
 
-/// `text` cut to [`DIGEST_LINE_CHARS`] characters, with an ellipsis where it was cut.
-fn cut(text: &str) -> String {
-    if text.chars().count() <= DIGEST_LINE_CHARS {
+/// `text` cut to `limit` characters, with an ellipsis where it was cut.
+fn cut(text: &str, limit: usize) -> String {
+    if text.chars().count() <= limit {
         return text.to_string();
     }
-    let mut kept: String = text.chars().take(DIGEST_LINE_CHARS - 1).collect();
+    let mut kept: String = text.chars().take(limit - 1).collect();
     kept.push('…');
     kept
 }
@@ -59,7 +59,7 @@ pub fn digest(
             turn,
             index,
             kind: entry.kind,
-            text: cut(&entry.text),
+            text: cut(&entry.text, entry.kind.max_chars()),
             at: None,
             call: entry.call,
         })

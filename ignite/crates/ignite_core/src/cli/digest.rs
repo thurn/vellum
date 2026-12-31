@@ -4,7 +4,8 @@
 //! A digest line is one of:
 //!
 //! - what the worker said ([`TranscriptKind::Assistant`]), one line per message;
-//! - a tool call ([`TranscriptKind::Tool`]), written `<name>: <first line of its input>`;
+//! - a tool call ([`TranscriptKind::Tool`]), written `<name>: <input>`, where the
+//!   input is whole and can have several lines;
 //! - the start of what a tool call returned ([`TranscriptKind::ToolResult`]), cut to
 //!   [`TOOL_RESULT_CHARS`] characters, with [`Entry::call`] naming the call's line;
 //! - how the turn ended ([`TranscriptKind::Result`]).
@@ -395,11 +396,11 @@ fn agy_result(info: &Value) -> String {
 
 /// `name: input`, or just `name` for a call with no input.
 fn tool_line(name: &str, input: &str) -> String {
-    let first = input.lines().next().unwrap_or("").trim();
-    if first.is_empty() {
+    let input = input.trim();
+    if input.is_empty() {
         name.to_string()
     } else {
-        format!("{name}: {first}")
+        format!("{name}: {input}")
     }
 }
 
@@ -455,7 +456,7 @@ mod tests {
     }
 
     #[test]
-    fn a_claude_tool_call_is_its_name_and_the_first_line_of_its_input() {
+    fn a_claude_tool_call_is_its_name_and_its_whole_input() {
         let stream = r#"{"type":"assistant","parent_tool_use_id":null,"message":{"content":[{"type":"text","text":"Looking."},{"type":"tool_use","id":"toolu_a","name":"Bash","input":{"command":"ignite status\nls"}},{"type":"tool_use","id":"toolu_b","name":"Read","input":{"file_path":"/a/b.rs"}}]}}
 not json
 {"type":"assistant","parent_tool_use_id":"toolu_1","message":{"content":[{"type":"text","text":"a subagent"}]}}
@@ -464,7 +465,7 @@ not json
             rows(&claude(stream)),
             vec![
                 (TranscriptKind::Assistant, "Looking.", None),
-                (TranscriptKind::Tool, "Bash: ignite status", None),
+                (TranscriptKind::Tool, "Bash: ignite status\nls", None),
                 (TranscriptKind::Tool, "Read: /a/b.rs", None),
             ]
         );

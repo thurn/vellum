@@ -119,7 +119,7 @@ fn pool_watch_follows_a_session_the_hub_holds_when_the_pool_has_none() {
             machine: "cloud".parse().unwrap(),
             lines: vec![
                 at(0, TranscriptKind::Assistant, "starting"),
-                at(1, TranscriptKind::Tool, "Bash: ignite status"),
+                at(1, TranscriptKind::Tool, "Bash: ignite status\nls"),
                 at(2, TranscriptKind::Result, "success: done"),
             ],
             sessions: Vec::new(),
