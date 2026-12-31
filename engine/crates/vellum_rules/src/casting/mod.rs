@@ -103,8 +103,8 @@ pub use cost_choice::{cost_alternative, cost_alternatives};
 pub(crate) use costs::x_range_start;
 pub use costs::{
     activation_costs_nothing, activation_mana, cast_payable, changed_cost_with,
-    choosing_emerge_sacrifice, chosen_cost_being_paid, cost_being_cast, cost_from_exile,
-    cost_in_hand, costs_in_hand_change, objects_being_chosen,
+    choosing_emerge_sacrifice, chosen_cost_being_paid, cost_asked_elsewhere, cost_being_cast,
+    cost_from_exile, cost_in_hand, costs_in_hand_change, objects_being_chosen,
 };
 pub(crate) use counter_exile::exile_with_counters_as_resolves;
 pub(crate) use cycled::is_being_cycled;

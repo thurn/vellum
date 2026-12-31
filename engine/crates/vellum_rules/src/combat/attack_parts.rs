@@ -262,6 +262,23 @@ fn assigned<L: Layout>(owed: &[Owed<L>], picked: &[L::Slot]) -> Option<Vec<Optio
     })
 }
 
+/// What the attackers owe, when every part of it asks for the same thing (see CR 508.1h: "If
+/// any of the costs require paying mana ..." and the other costs to attack), or `None` when they
+/// differ and no one instruction names them.
+pub(crate) fn asked<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+) -> Option<(CostAction, &'static Chosen)> {
+    let owed = owed(s, t, attacking(s));
+    let first = owed.first()?;
+    let same = |other: &Owed<L>| {
+        other.action == first.action && other.chosen.filter == first.chosen.filter
+    };
+    owed.iter()
+        .all(same)
+        .then_some((first.action, first.chosen))
+}
+
 /// Goes on once any mana the attackers cost is paid: asks the active player for the permanents
 /// that `attackers` owe, or announces the attack when they owe none.
 ///

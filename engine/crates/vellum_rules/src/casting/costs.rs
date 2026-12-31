@@ -42,8 +42,8 @@ pub(super) use activations::{
     lock_reduction, with_aimed_increase,
 };
 pub use being_paid::{
-    cast_payable, choosing_emerge_sacrifice, chosen_cost_being_paid, cost_being_cast,
-    objects_being_chosen,
+    cast_payable, choosing_emerge_sacrifice, chosen_cost_being_paid, cost_asked_elsewhere,
+    cost_being_cast, objects_being_chosen,
 };
 pub use exiled::cost_from_exile;
 pub(super) use foretell::foretold_sets;

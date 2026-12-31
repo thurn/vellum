@@ -179,6 +179,20 @@ fn part_per_symbol(
     }
 }
 
+/// The one part that the cards of the game add to the costs of spells and abilities, or `None`
+/// when they add none or differ: what a question about an added cost asks for (see CR 601.2f:
+/// "The total cost is the mana cost or alternative cost ..., plus all additional costs and cost
+/// increases").
+pub(crate) fn only_added(t: &GameTable) -> Option<&'static Chosen> {
+    let mut added =
+        (t.rules_of(RuleKind::AbilityCostPart).iter()).filter_map(|id| match t.rule(id).what {
+            Governed::AbilityCostPart { part, .. } => Some(paid_with(part).0),
+            what => part_per_symbol(what).map(|(part, _)| paid_with(part).0),
+        });
+    let first = added.next()?;
+    added.all(|other| other == first).then_some(first)
+}
+
 /// [`of_any`] of the cards that add a part to spells.
 pub(crate) fn of_any_spell(t: &GameTable) -> Option<&'static Chosen> {
     (t.rules_of(RuleKind::AbilityCostPart).iter())

@@ -44,8 +44,9 @@ was not found and fixed in the same session. Newest first.
   argument, which every caller must give, and the scenario of Xenosquirrels
   raising a main phase's roll.
 
-- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed in
-  the library, such as a Darksteel Colossus shuffled back, because the mill
+- "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
+  in the library, such as a Darksteel Colossus shuffled back, because the mill
+
 - "Mill until a creature card" (Helm of Obedience) stopped at a card that stayed
   in the library, such as a Darksteel Colossus shuffled back, because the mill
   reports only the cards that left it. The process now stops only at an empty

@@ -3,7 +3,8 @@
 //!
 //! Implements: none. Reads the cast in progress for what shows its questions.
 
-use crate::card::{Chosen, CostAction, Words};
+use crate::card::{Chosen, CostAction, Purpose, Words};
+use crate::decision::Decision;
 use crate::layout::Layout;
 use crate::state::{CastKind, CastStep, Pending, StackEntry, State};
 use crate::table::{Capability, GameTable};
@@ -11,6 +12,25 @@ use vellum_kernel::layout::PaymentCost;
 
 use super::super::steps::top;
 use super::*;
+
+/// The cost that `d` asks for where [`chosen_cost_being_paid`] knows none: what attackers owe
+/// besides mana, and what another permanent adds to a spell or ability, which is asked while the
+/// action runs (see CR 508.1h and CR 601.2f).
+pub fn cost_asked_elsewhere<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    d: &Decision<L>,
+) -> Option<(CostAction, &'static Chosen, Words)> {
+    let (action, chosen) = if matches!(s.pending(), Pending::PayingPartsToAttack { .. }) {
+        crate::combat::attack_parts::asked(s, t)?
+    } else if d.prompt.purpose == Purpose::Sacrifice && d.filter.is_none() && !d.about.is_empty() {
+        let part = crate::continuous::ability_cost_part::only_added(t)?;
+        (CostAction::Sacrifice, part)
+    } else {
+        return None;
+    };
+    Some((action, chosen, Words::NONE))
+}
 
 /// The chosen-object cost the caster is paying and the words it reads through.
 pub fn chosen_cost_being_paid<L: Layout>(
