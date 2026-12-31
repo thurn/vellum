@@ -333,6 +333,7 @@ pub(crate) const fn layers_read(kind: ChosenKind) -> bool {
             | ChosenKind::CreatureType
             | ChosenKind::PlaneswalkerType
             | ChosenKind::BasicLandType
+            | ChosenKind::LandType
             | ChosenKind::CardType
             | ChosenKind::CardName
             | ChosenKind::Direction
