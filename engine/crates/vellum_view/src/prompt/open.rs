@@ -441,7 +441,12 @@ fn show_piles<L: Layout>(
             crate::prompt::wording::pile_option(option)
         }
     };
-    let places = d.prompt.places.map(PlaceName::of);
+    // Where both piles say exile only to mark them as face down, neither pile is the exile zone.
+    let places = if d.prompt.exiles_a_pile() {
+        [None, None]
+    } else {
+        d.prompt.places.map(PlaceName::of)
+    };
     let pile = |option: u8, cards, face_down| Pile {
         place: places[usize::from(option)],
         label: label(option),
@@ -646,8 +651,13 @@ fn worded(prompt: &Prompt, zone: Option<Zone>, holes: &Holes) -> PromptView {
             no: said.no,
             auto: said.auto,
             cancel: cancel_word(prompt.purpose),
-            piles: end_words(prompt)
-                .unwrap_or_else(|| prompt.places.map(|place| pile_word(prompt.purpose, place))),
+            piles: end_words(prompt).unwrap_or_else(|| {
+                if prompt.exiles_a_pile() {
+                    [Msg::default(), Msg::default()]
+                } else {
+                    prompt.places.map(|place| pile_word(prompt.purpose, place))
+                }
+            }),
         },
         count: (prompt.count > 0).then_some(prompt.count),
         about: Vec::new(),
