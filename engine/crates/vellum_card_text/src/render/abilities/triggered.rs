@@ -144,6 +144,16 @@ impl Ctx {
                         lead.push_str(if several { ", or " } else { " or " });
                         lead.push_str(rest);
                     }
+                    // "Whenever an artifact becomes tapped or a player activates an artifact's
+                    // ability without {T} in its activation cost".
+                    Some(rest)
+                        if trigger.event == TriggerEvent::BecomesTapped
+                            && matches!(other.event, TriggerEvent::Acts(acts)
+                                if acts.is_only(crate::Act::ActivatesWithoutTap)) =>
+                    {
+                        lead.push_str(" or ");
+                        lead.push_str(rest);
+                    }
                     // "When this creature becomes untapped or you lose control of this creature".
                     _ if trigger.waits_on_its_source()
                         && let Some(rest) = said.strip_prefix("when ") =>

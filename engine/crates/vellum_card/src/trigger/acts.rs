@@ -442,6 +442,14 @@ crate::bit_kinds! {
         ///
         /// [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
         ActivatesBySacrifice,
+        /// "A player activates an ability of enchanted artifact without {T} in its activation cost":
+        /// any activated ability of a permanent whose cost lacks the tap symbol ([CR 107.5]), "The
+        /// tap symbol is {T}.", a mana ability, a loyalty ability or an exhaust ability included.
+        /// Raised beside the act that says which kind it is. The permanent is the subject and
+        /// [`crate::Objects::TriggeredOn`], as it last was if its own sacrifice paid the cost.
+        ///
+        /// [CR 107.5]: https://yawgatog.com/resources/magic-rules/#R1075
+        ActivatesWithoutTap,
         /// A player casts a spell or activates an ability with mana from a permanent of some
         /// subtype (see CR 106.3), which "if mana from a Treasure was spent to cast it or activate
         /// it" names; never part of an [`Acts`] set. Vazi, Keen Negotiator's.
@@ -488,6 +496,7 @@ impl Act {
             | Act::ActivatesExhaustMana
             | Act::ActivatesAbility
             | Act::ActivatesBySacrifice
+            | Act::ActivatesWithoutTap
             | Act::SolvesCase
             | Act::ExploresLand
             | Act::ExploresNonland
@@ -563,6 +572,7 @@ impl Acts {
         .or(Acts::of(Act::ManifestsDread))
         .or(Acts::of(Act::ActivatesAbility))
         .or(Acts::of(Act::ActivatesBySacrifice))
+        .or(Acts::of(Act::ActivatesWithoutTap))
         .or(Acts::of(Act::SolvesCase))
         .or(Acts::of(Act::Discovers))
         .or(Acts::of(Act::Proliferates))
@@ -675,6 +685,7 @@ impl Acts {
         self.within(Acts::PLAYERS)
             && !self.has(Act::ActivatesAbility)
             && !self.has(Act::ActivatesBySacrifice)
+            && !self.has(Act::ActivatesWithoutTap)
             && !self.has(Act::ActivatesMana)
             && !self.has(Act::ActivatesOutlast)
     }

@@ -255,6 +255,7 @@ pub(crate) fn departed_matches_x<L: Layout>(
         | Filter::HasActivatedAbility
         | Filter::HasNonManaActivatedAbility
         | Filter::HasTapAbility
+        | Filter::HasRampage
         | Filter::HasManaAbility
         | Filter::CouldProduceColorless
         | Filter::NoAbilities => filter.matches(s, t, slot, you, words),

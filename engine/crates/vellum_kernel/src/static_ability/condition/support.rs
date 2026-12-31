@@ -103,6 +103,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::AttackingThatPlayerAlone(_)
         | Condition::DefenderAtMaxOpponentLife
         | Condition::FoughtAlone(_)
+        | Condition::Sacrificed(_)
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::HadToAttackThisCombat(_)
         | Condition::AttackedAlongside(..)

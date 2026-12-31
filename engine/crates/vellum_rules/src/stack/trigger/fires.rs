@@ -117,9 +117,13 @@ pub(super) fn fires<L: Layout>(
                 .matches(object, words)
                 .then(|| info(Some(object), you, count))
         }
-        MatchedEvent::DiscardedByOpponent { object, discarder } => (whose(discarder)
-            && subject.matches(object, words))
-        .then(|| info(Some(object), discarder, L::Count::ZERO)),
+        // "That player" is the opponent whose spell or ability caused the discard.
+        MatchedEvent::DiscardedByOpponent {
+            object,
+            discarder,
+            opponent,
+        } => (whose(discarder) && subject.matches(object, words))
+            .then(|| info(Some(object), opponent, L::Count::ZERO)),
         // The plotted card, whose ability its owner controls (see CR 113.8).
         MatchedEvent::BecomesPlotted { card } => {
             (subject.matches(card, words)).then(|| info(Some(card), you, L::Count::ZERO))

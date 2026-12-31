@@ -160,6 +160,7 @@ impl Ctx {
                 "another creature is attacking that player".to_owned()
             }
             Condition::FoughtAlone(objects) => self.fought_alone(objects, false),
+            Condition::Sacrificed(objects) => self.sacrificed(objects, false),
             Condition::AttackedOrBlockedThisCombat(objects) => {
                 self.combat_declaration(objects, false)
             }

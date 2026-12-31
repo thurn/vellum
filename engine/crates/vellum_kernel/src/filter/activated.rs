@@ -73,6 +73,11 @@ pub fn prints_one_with_tap(face: &Face) -> bool {
         || crate::table::land_mana(face, &Words::NONE) != 0
 }
 
+/// Whether a face prints a rampage ability ([`Ability::rampage_n`], see CR 702.23a).
+pub fn prints_rampage(face: &Face) -> bool {
+    face.abilities.iter().any(|a| a.rampage_n().is_some())
+}
+
 /// Whether `face` prints an activated ability, or has the mana ability of a basic land type (see
 /// CR 305.6).
 pub fn prints_one(face: &Face) -> bool {
@@ -201,6 +206,14 @@ impl<L: Layout> State<L> {
         self.abilities(t, slot)
             .any(|(_, a)| is_activated_with_tap(a))
             || self.given_activations(t, slot).any(is_activated_with_tap)
+    }
+
+    /// Whether the object in `slot` has rampage now (see CR 702.23a), printed or given to it.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn has_rampage(&self, t: &GameTable, slot: L::Slot) -> bool {
+        self.abilities(t, slot)
+            .any(|(_, a)| a.rampage_n().is_some())
     }
 
     /// Whether the object in `slot` has a mana ability now: a permanent after the layers. What

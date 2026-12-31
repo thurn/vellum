@@ -24911,5 +24911,110 @@
       "a card; this rule only applies to an 'if' that immediately follows a ",
       "trigger condition.)\""
     ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Artifact Possession",
+    "scenario": [
+      "An ability without {T} deals 2 damage to the artifact's controller"
+    ],
+    "reason": [
+      "The trigger listens for the event ACTIVATED_ABILITY, but checkTrigger ",
+      "finds the enchanted artifact only for ACTIVATE_ABILITY, a different ",
+      "event. The permanent stays null, so activating an ability without {T} ",
+      "never triggers it."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/a/ArtifactPossession.java",
+      "#AbilityActivatedTriggeredAbility.checkTrigger"
+    ],
+    "cr": [
+      "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): ",
+      "\"Whenever a game event or game state matches a triggered ability's ",
+      "trigger event, that ability automatically triggers. The ability ",
+      "doesn't do anything at this point.\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza's Miter",
+    "scenario": "A destroyed artifact lets its controller pay {3} for a card",
+    "reason": [
+      "UrzasMiterWatcher has PLAYER scope, so it is stored under its ",
+      "controller's id, but apply looks it up with getWatcher(Class), which ",
+      "finds only a watcher of GAME scope. It gets null and does nothing, so ",
+      "nobody is ever asked to pay {3}."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/u/UrzasMiter.java#UrzasMiterDoIfCostPaid.apply"
+    ],
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Urza's Miter",
+    "scenario": [
+      "Artifacts destroyed together trigger once each, the Miter among them"
+    ],
+    "reason": [
+      "UrzasMiterWatcher has PLAYER scope, so it is stored under its ",
+      "controller's id, but apply looks it up with getWatcher(Class), which ",
+      "finds only a watcher of GAME scope. It gets null and does nothing, so ",
+      "nobody is ever asked to pay {3}."
+    ],
+    "code": [
+      "Mage.Sets/src/mage/cards/u/UrzasMiter.java#UrzasMiterDoIfCostPaid.apply"
+    ],
+    "cr": [
+      "CR 603.4 (https://yawgatog.com/resources/magic-rules/#R6034): \"A ",
+      "triggered ability may read 'When/Whenever/At [trigger event], if ",
+      "[condition], [effect].' When the trigger event occurs, the ability ",
+      "checks whether the stated condition is true. The ability triggers only ",
+      "if it is; otherwise it does nothing. If the ability triggers, it ",
+      "checks the stated condition again as it resolves. If the condition ",
+      "isn't true at that time, the ability is removed from the stack and ",
+      "does nothing. Note that this mirrors the check for legal targets. This ",
+      "rule is referred to as the 'intervening 'if' clause' rule. (The word ",
+      "'if' has only its normal English meaning anywhere else in the text of ",
+      "a card; this rule only applies to an 'if' that immediately follows a ",
+      "trigger condition.)\""
+    ]
+  },
+  {
+    "oracle": "xmage",
+    "card": "Haunting Wind",
+    "scenario": [
+      "A mana ability without {T} deals damage to the artifact's controller"
+    ],
+    "reason": [
+      "playManaAbility activates and resolves a mana ability without firing ",
+      "the ACTIVATED_ABILITY event that Haunting Wind listens for. A mana ",
+      "ability is an activated ability, so one without {T} should trigger it, ",
+      "but in XMage nothing goes on the stack and no damage is dealt."
+    ],
+    "code": "Mage/src/main/java/mage/players/PlayerImpl.java#playManaAbility",
+    "cr": [
+      "CR 605.1a (https://yawgatog.com/resources/magic-rules/#R6051a): \"An ",
+      "activated ability is a mana ability if it meets all of the following ",
+      "criteria: it doesn't require a target (see rule 115.6), it could add ",
+      "mana to a player's mana pool when it resolves, it's not a loyalty ",
+      "ability (see rule 606, 'Loyalty Abilities'), and its cost and effect ",
+      "don't move any card to or from a library. Do not take into account ",
+      "replacement effects that may apply, other than self-replacement ",
+      "effects, when evaluating these criteria.\""
+    ]
   }
 ]

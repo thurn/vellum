@@ -675,6 +675,9 @@ impl Ctx {
         if let Some(counters) = counters_put(filter) {
             return format!("you haven't put {counters} on {what} this turn");
         }
+        if filter == Filter::HasRampage {
+            return format!("{what} doesn't have rampage");
+        }
         if filter == Filter::AttackedThisTurn {
             return format!("{what} didn't attack this turn");
         }

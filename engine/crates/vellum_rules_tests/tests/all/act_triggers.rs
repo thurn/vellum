@@ -295,3 +295,5 @@ fn paying_life_carries_how_much_was_paid() {
         assert_eq!(g.s.counters_of(theirs, CounterKind::Charge), 0);
     }
 }
+
+mod without_tap;

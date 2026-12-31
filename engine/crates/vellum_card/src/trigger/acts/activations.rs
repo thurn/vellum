@@ -52,6 +52,15 @@ impl Trigger {
         Trigger::of(TriggerEvent::Acts(acts), Subject::A(of)).whose(whose)
     }
 
+    /// "Whenever [whose] activate an ability of [a permanent `of` accepts] without {T} in its
+    /// activation cost" ([`Act::ActivatesWithoutTap`]), a mana ability or not: Haunting Wind's "a
+    /// player activates an artifact's ability without {T} in its activation cost", which
+    /// [`Trigger::also`] joins to the artifact becoming tapped.
+    pub const fn activates_without_tap_of(whose: Players, of: Filter) -> Trigger {
+        let activates = TriggerEvent::Acts(Acts::of(Act::ActivatesWithoutTap));
+        Trigger::of(activates, Subject::A(of)).whose(whose)
+    }
+
     /// "Whenever [whose] activate a ninjutsu ability" ([`Act::ActivatesNinjutsu`]): Satoru
     /// Umezawa's.
     pub const fn activates_ninjutsu(whose: Players) -> Trigger {

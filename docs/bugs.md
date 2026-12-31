@@ -28,6 +28,15 @@ was not found and fixed in the same session. Newest first.
   decided. `State::pause_run` now takes the random outcomes too. Guard: that
   argument, which every caller must give, and the scenario of Xenosquirrels
   raising a main phase's roll.
+- An ability that triggers on a player activating an ability of a permanent
+  missed the activation when another permanent's mana ability sacrificed that
+  permanent to pay for it, as Krark-Clan Ironworks can. Only the cost of the
+  activated ability itself kept what the permanent was, and an Aura attached to
+  the permanent never remembered it. Whatever takes the source of the ability on
+  top of the stack away now keeps both (`keep_activated_source` in
+  `vellum_rules`). Guard:
+  `an_artifact_sacrificed_for_mana_for_its_own_ability_counts` in
+  `vellum_rules_tests`.
 
 - In a game where a replacement effect may ask a player something as a card is
   drawn or moves (one with a commander or a dredge card), an effect "until your
@@ -76,6 +85,13 @@ was not found and fixed in the same session. Newest first.
   offered. CR 601.3e reads it off the spell, but the card check refused that
   bound in `CastTerms::spell`. Guard: the check now accepts it, and a scenario
   shows that the offer leaves out a spell of mana value 0.
+
+- A definition that delayed `that_card()` from a "dies" trigger, as Lifeline's
+  first one did, returned nothing at the next end step: the delayed ability
+  carried the permanent that had left, not the card in the graveyard (CR 400.7).
+  No card in the tree still did so. Guard: the card check refuses a delayed
+  ability that moves such a carried permanent (`Malformed::Departed`), and
+  scenarios play the delayed returns of Shirei, Daretti's emblem and
 
 - A definition that delayed `that_card()` from a "dies" trigger, as Lifeline's
   first one did, returned nothing at the next end step: the delayed ability

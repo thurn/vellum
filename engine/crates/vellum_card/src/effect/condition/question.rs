@@ -287,6 +287,8 @@ pub enum Condition {
     AttackingThatPlayerAlone(Objects),
     /// "If it was attacking or blocking alone." [Rules](super::combat_docs#foughtalone).
     FoughtAlone(Objects),
+    /// "If it was sacrificed." [Rules](super::casting_docs#sacrificed).
+    Sacrificed(Objects),
     /// "As long as it attacked a battle this turn."
     /// [Rules](super::combat_docs#attackedbattlethisturn).
     AttackedBattleThisTurn(Objects),

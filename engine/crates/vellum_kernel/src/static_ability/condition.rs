@@ -122,6 +122,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::AttackingThatPlayerAlone(_)
         | Condition::DefenderAtMaxOpponentLife
         | Condition::FoughtAlone(_)
+        | Condition::Sacrificed(_)
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::HadToAttackThisCombat(_)
         | Condition::AttackedAlongside(..)
@@ -271,6 +272,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::AttackingThatPlayerAlone(_)
         | Condition::DefenderAtMaxOpponentLife
         | Condition::FoughtAlone(_)
+        | Condition::Sacrificed(_)
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::HadToAttackThisCombat(_)
         | Condition::AttackedAlongside(..)
@@ -633,6 +635,7 @@ pub fn holds<L: Layout>(
         | Condition::AttackingThatPlayerAlone(_)
         | Condition::DefenderAtMaxOpponentLife
         | Condition::FoughtAlone(_)
+        | Condition::Sacrificed(_)
         | Condition::AttackedOrBlockedThisCombat(_)
         | Condition::HadToAttackThisCombat(_)
         | Condition::AttackedAlongside(..)

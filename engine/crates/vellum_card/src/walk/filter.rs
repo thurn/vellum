@@ -141,6 +141,7 @@ impl Filter {
             | Filter::HasActivatedAbility
             | Filter::HasNonManaActivatedAbility
             | Filter::HasTapAbility
+            | Filter::HasRampage
             | Filter::SharesColorWithLibraryTop
             | Filter::SharesMostCommonColor
             | Filter::SharesColorWithLastSpellCast

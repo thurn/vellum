@@ -644,7 +644,8 @@ pub enum TriggerEvent {
     /// "When a spell or ability an opponent controls causes you to discard this card"
     /// ([`Trigger::DISCARDED_BY_OPPONENT`]). [`Trigger::batched`], it is "whenever a spell or
     /// ability an opponent controls causes you to discard cards": once for all the cards of one
-    /// instruction, which the effect may name ([`crate::Objects::TriggeredOn`]).
+    /// instruction, which the effect may name ([`crate::Objects::TriggeredOn`]). For one card, the
+    /// player is the opponent who controls that spell or ability: "that player loses 5 life".
     DiscardedByOpponent,
     /// "Whenever you reveal [subject] this way", as the first card you draw in a turn.
     RevealFirstDraw,

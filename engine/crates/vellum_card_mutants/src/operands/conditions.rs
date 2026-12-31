@@ -198,6 +198,9 @@ fn parts_with(
         Condition::FoughtAlone(which) => {
             object_condition(which, Condition::FoughtAlone, rebuild, valid)
         }
+        Condition::Sacrificed(which) => {
+            object_condition(which, Condition::Sacrificed, rebuild, valid)
+        }
         Condition::AttackedOrBlockedThisCombat(which) => object_condition(
             which,
             Condition::AttackedOrBlockedThisCombat,

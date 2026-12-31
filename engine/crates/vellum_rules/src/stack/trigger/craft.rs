@@ -15,7 +15,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{Ability, Words};
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::EventKind;
+use crate::replacement::event::{EventKind, Reason};
 use crate::state::{State, Zone};
 use crate::table::GameTable;
 
@@ -72,7 +72,11 @@ pub(crate) fn craft_materials<L: Layout>(
                 let own = words.unwrap_or_else(|| {
                     (of.source).map_or(Words::NONE, |source| s.words_of(source.slot))
                 });
-                let left = Departure { object, to };
+                let left = Departure {
+                    object,
+                    to,
+                    reason: Reason::Exile,
+                };
                 look_back(s, t, trigger, of, &own, left, words.is_some())
             },
         )?;

@@ -17,6 +17,15 @@ impl Condition {
         )
     }
 
+    /// Whether this is [`Condition::Sacrificed`] or its opposite, which the rules answer as the
+    /// permanent leaves.
+    pub const fn asks_sacrificed(&self) -> bool {
+        matches!(
+            self,
+            Condition::Sacrificed(_) | Condition::Not(Condition::Sacrificed(_))
+        )
+    }
+
     /// Whether this asks only about the event that made an ability trigger, which nothing later
     /// changes. An intervening "if" is checked again as the ability resolves (see [CR 603.4]:
     /// "If the ability triggers, it checks the stated condition again as it resolves"), and the
@@ -34,6 +43,7 @@ impl Condition {
                 | Condition::EnteredOrCastFromYour(_)
                 | Condition::EnteredUncast
                 | Condition::FoughtAlone(_)
+                | Condition::Sacrificed(_)
                 | Condition::EnteredWithThisAbility
                 | Condition::ChoseOtherRingBearer
                 | Condition::ActivationCostHasX
@@ -56,6 +66,7 @@ impl Condition {
                         | Condition::EnteredOrCastFromYour(_)
                         | Condition::EnteredUncast
                         | Condition::FoughtAlone(_)
+                        | Condition::Sacrificed(_)
                         | Condition::EnteredWithThisAbility
                         | Condition::ChoseOtherRingBearer
                         | Condition::ActivationCostHasX

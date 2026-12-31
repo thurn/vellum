@@ -278,6 +278,7 @@ pub(crate) fn printed(
             vellum_kernel::filter::prints_non_mana_activated_ability(face)
         }
         Filter::HasTapAbility => vellum_kernel::filter::prints_tap_ability(face),
+        Filter::HasRampage => vellum_kernel::filter::prints_rampage(face),
         Filter::HasManaAbility => vellum_kernel::filter::prints_mana_ability(face),
         Filter::CouldProduceColorless => vellum_kernel::filter::prints_colorless_mana(face),
         Filter::HasDisturb => face.has_disturb(),

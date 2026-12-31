@@ -62,6 +62,7 @@ pub(crate) fn match_look_back<L: Layout>(
                 Capability::ReadsModified,
                 Capability::ReadsBlockingAtDeath,
                 Capability::ReadsDepartedConvokers,
+                Capability::WatchesActivations,
             ])
             .union(kept::MARKED_SOURCES)
         },
@@ -167,7 +168,7 @@ fn match_leaving_triggers<L: Layout>(
                             l.trigger,
                             AbilityRef { ability, ..of },
                             &words,
-                            Departure { object, to },
+                            Departure { object, to, reason },
                             false,
                         )?;
                     }
@@ -302,11 +303,12 @@ pub(super) fn look_back_kinds(to: Zone, reason: Reason) -> impl Iterator<Item = 
     .filter_map(|(kind, happened)| happened.then_some(kind))
 }
 
-/// A permanent about to leave the battlefield, and the zone it goes to.
+/// A permanent about to leave the battlefield, the zone it goes to and why it moves.
 #[derive(Clone, Copy)]
 pub(super) struct Departure<L: Layout> {
     pub(super) object: ObjectRef<L>,
     pub(super) to: Zone,
+    pub(super) reason: Reason,
 }
 
 /// Whether a permanent that leaves for `to` is one `trigger`, matched as it leaves, is about: "dies
@@ -355,6 +357,25 @@ fn leaving_info<L: Layout>(
     TriggerInfo::new(Some(object), leaving_player(s, trigger, left.slot), amount)
 }
 
+/// `info` of the ability `of`, which triggers on a permanent that moves because of `reason`. It
+/// says that the permanent is sacrificed if the ability asks
+/// ([`vellum_card::Condition::Sacrificed`]), since only the move knows.
+#[inline]
+fn noting_sacrifice<L: Layout>(
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    reason: Reason,
+    info: TriggerInfo<L>,
+) -> TriggerInfo<L> {
+    if reason == Reason::Sacrifice
+        && (ability(t, of).condition()).is_some_and(vellum_card::Condition::asks_sacrificed)
+    {
+        info.sacrificed()
+    } else {
+        info
+    }
+}
+
 /// Records the ability `of`, which looks back in time, if `left`, a permanent about to leave
 /// the battlefield, is its trigger's subject as it is now ([`MatchSubject`]; see CR 603.10a). `words`
 /// are those of its source. The trigger carries the permanent and the player who controls it,
@@ -370,7 +391,11 @@ pub(super) fn look_back<L: Layout>(
     trigger: &Trigger,
     mut of: AbilityRef<L, TriggeredAbility>,
     words: &Words,
-    Departure { object: left, to }: Departure<L>,
+    Departure {
+        object: left,
+        to,
+        reason,
+    }: Departure<L>,
     granted: bool,
 ) -> Result<(), Full> {
     // An exploit trigger is indexed under the sacrifice event too, but matches through
@@ -449,7 +474,8 @@ pub(super) fn look_back<L: Layout>(
     } else {
         x
     };
-    let mut info = leaving_info(s, trigger, left, x);
+    let info = leaving_info(s, trigger, left, x);
+    let mut info = noting_sacrifice(t, &of, reason, info);
     if t.can(Capability::Haunts)
         && s.has_piles()
         && ability(t, &of).is_haunt_permanent()

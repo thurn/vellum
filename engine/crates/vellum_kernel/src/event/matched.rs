@@ -69,11 +69,12 @@ pub enum MatchedEvent<L: Layout> {
         object: ObjectRef<L>,
         multiplicity: L::Multiplicity,
     },
-    /// `discarder` discarded `object` because of a spell or ability an opponent of theirs controls:
-    /// only from the rules, in a game where something listens for it.
+    /// `discarder` discarded `object` because of a spell or ability that `opponent`, one of their
+    /// opponents, controls: only from the rules, in a game where something listens for it.
     DiscardedByOpponent {
         object: ObjectRef<L>,
         discarder: Seat,
+        opponent: Seat,
     },
     /// `player` discarded `cards` together, each where the discard put it. `by` controls the
     /// resolving spell or ability that caused it, if one did ([`crate::event::Sink::moved_by`]).

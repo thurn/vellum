@@ -223,6 +223,7 @@ fn matches_printed(
             on_either(front, back, activated::prints_one_beyond_mana)
         }
         Filter::HasTapAbility => on_either(front, back, activated::prints_one_with_tap),
+        Filter::HasRampage => on_either(front, back, activated::prints_rampage),
         Filter::HasManaAbility => on_either(front, back, activated::prints_mana),
         Filter::Historic => on_either(front, back, combined::prints_historic),
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),

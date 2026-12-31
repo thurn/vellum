@@ -110,7 +110,12 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
     let activations = matches!(event, TriggerEvent::Acts(acts)
         if acts.has(Act::ActivatesAbility)
             || acts.has(Act::ActivatesBySacrifice)
+            || acts.has(Act::ActivatesWithoutTap)
             || acts.has(Act::ActivatesLoyalty));
+    // Any of them may be a mana ability, and its cost may sacrifice what an Aura that watches is
+    // attached to.
+    let without_tap =
+        matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesWithoutTap));
     let spending = matches!(event, TriggerEvent::Mana(ManaEvent::ActivatesSpending(_)));
     Capabilities::when(
         matches!(event, TriggerEvent::AbilityTriggers { .. }),
@@ -139,6 +144,8 @@ pub(super) fn abilities_watched(event: TriggerEvent) -> Capabilities {
             matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::ActivatesMana)),
             Capability::WatchesManaActivations,
         )
+        | Capabilities::when(without_tap, Capability::WatchesManaActivations)
+        | Capabilities::when(without_tap, Capability::ReadsDepartedHost)
         | Capabilities::when(
             matches!(event, TriggerEvent::Acts(acts) if acts.has(Act::PaysLife)),
             Capability::WatchesLifePaid,

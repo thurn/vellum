@@ -15,7 +15,7 @@ use crate::{names, props};
 
 /// Each act that some opening performs, here or in [`super::spells::act`]. Milling has a recipe of
 /// its own ([`recipes`]).
-const ALL: [Act; 39] = [
+const ALL: [Act; 40] = [
     Act::Scry,
     Act::Surveil,
     Act::SearchOwnLibrary,
@@ -31,6 +31,7 @@ const ALL: [Act; 39] = [
     Act::ActivatesExhaust,
     Act::ActivatesAbility,
     Act::ActivatesBySacrifice,
+    Act::ActivatesWithoutTap,
     Act::SolvesCase,
     Act::ExploresLand,
     Act::ExploresNonland,
@@ -151,6 +152,15 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
             let other = if player == P0 { P1 } else { P0 };
             out.permanent(other, props::VANILLA.card);
             out.aim(player, props::VANILLA.card);
+            Some(out)
+        }
+        // Dragon Engine is an artifact creature with "{2}: This creature gets +1/+0".
+        Act::ActivatesWithoutTap => {
+            let pumps = ("activate an ability without {T}", names::DRAGON_ENGINE, 0);
+            let mut out = activate_other(def, place, player, pumps);
+            for _ in 0..2 {
+                out.permanent(player, names::MOUNTAIN);
+            }
             Some(out)
         }
         // Higure, the Still Wind's first ability is ninjutsu {2}{U}{U}.

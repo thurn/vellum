@@ -170,7 +170,7 @@ pub(crate) fn activate<L: Layout>(
     let (card, face) = s.definition(slot).record(t);
     let source = s.object_ref(slot);
     if t.can(Capability::WatchesManaActivations) {
-        crate::stack::trigger::mana_ability_activated(s, t, player, slot)?;
+        crate::stack::trigger::mana_ability_activated(s, t, player, slot, false)?;
     }
     event::move_one_by(s, t, sink, player, slot, Zone::Exile, Reason::Exile)?;
     let activation = || PendingTrigger {

@@ -56,6 +56,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         Filter::HasActivatedAbility => s.has_activated_ability_so_far(t, slot),
         Filter::HasNonManaActivatedAbility => s.has_non_mana_activated_ability(t, slot),
         Filter::HasTapAbility => s.has_tap_ability_so_far(t, slot),
+        Filter::HasRampage => s.has_rampage(t, slot),
         Filter::HasManaAbility => s.has_mana_ability_so_far(t, slot),
         // Only a permanent could produce mana (see CR 106.7).
         Filter::CouldProduceColorless => false,

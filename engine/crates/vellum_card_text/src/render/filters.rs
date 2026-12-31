@@ -626,6 +626,7 @@ impl Ctx {
                 "that has an activated ability with {T} in its cost".to_owned(),
                 "that have activated abilities with {T} in their costs".to_owned(),
             ),
+            Filter::HasRampage => noun.suffix("with rampage".to_owned()),
             Filter::HasManaAbility => noun.numbered_suffix(
                 "with a mana ability".to_owned(),
                 "with mana abilities".to_owned(),

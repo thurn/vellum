@@ -306,6 +306,10 @@ impl Scope<'_> {
                 trigger::fought_alone(self.ability, objects),
                 self.objects(objects),
             ),
+            Condition::Sacrificed(objects) => both(
+                trigger::sacrificed(self.ability, objects),
+                self.objects(objects),
+            ),
             Condition::AttackingThatPlayerAlone(objects) => both(
                 self.players(&crate::Players::DefendingPlayer),
                 both(self.unmoved(objects), self.objects(objects)),

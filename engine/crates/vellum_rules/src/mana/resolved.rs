@@ -61,7 +61,7 @@ pub(super) fn begin<L: Layout>(
     tapped: bool,
 ) -> Result<Option<Box<Resolving<L>>>, Full> {
     if t.can(Capability::WatchesManaActivations) {
-        crate::stack::trigger::mana_ability_activated(s, t, player, slot)?;
+        crate::stack::trigger::mana_ability_activated(s, t, player, slot, tapped)?;
         if tapped {
             note_land_tapped(s, t, player, slot)?;
         }

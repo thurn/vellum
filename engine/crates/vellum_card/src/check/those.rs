@@ -155,6 +155,7 @@ impl super::Scope<'_> {
             | Condition::AttackingAlone(objects)
             | Condition::AttackingThatPlayerAlone(objects)
             | Condition::FoughtAlone(objects)
+            | Condition::Sacrificed(objects)
             | Condition::AttackedAlongside(objects, _)
             | Condition::AttackedBattleThisTurn(objects)
             | Condition::DealtCombatDamageToCreatureThisTurn(objects)

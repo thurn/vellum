@@ -81,6 +81,32 @@ pub(in crate::check) const fn fought_alone(ability: &Ability, objects: &Objects)
     }
 }
 
+/// "If it wasn't sacrificed" is about the permanent whose death made the ability trigger, and the
+/// rules say why it moves only as it leaves: it is the whole intervening "if" of an ability that
+/// triggers on each death.
+pub(in crate::check) const fn sacrificed(ability: &Ability, objects: &Objects) -> Checked {
+    let whole = match ability.condition() {
+        Some(condition) => condition.settled_by_event(),
+        None => false,
+    };
+    let each_death = match ability.trigger() {
+        Some(trigger) => {
+            matches!(trigger.event, TriggerEvent::Dies)
+                && trigger.alternative.is_none()
+                && !trigger.batched
+                && !trigger.delayed
+        }
+        None => false,
+    };
+    if whole && each_death && matches!(objects, Objects::TriggeredOn) {
+        Ok(())
+    } else {
+        Err(Malformed::NotYet(
+            "Condition::Sacrificed anywhere but as the whole `only_if` of an ability that triggers as each permanent dies",
+        ))
+    }
+}
+
 /// "If you chose a creature other than [this] as your Ring-bearer" is about the choice of the
 /// temptation that made the ability trigger: it is the whole intervening "if" of a "whenever the
 /// Ring tempts you" trigger.
