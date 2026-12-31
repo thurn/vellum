@@ -490,6 +490,11 @@ OWN_COMMANDS: tuple[Command, ...] = (
         "info, tree and check of every spec moment of several cards, as JSON",
     ),
     client_command(
+        "words",
+        "the English words each shape of prompt puts on screen",
+        single=True,
+    ),
+    client_command(
         "corpus",
         "one name and count for each distinct recording signature",
         shared=True,
