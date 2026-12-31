@@ -24862,5 +24862,24 @@
       "creates a replacement effect that protects the permanent the next time ",
       "it would be destroyed this turn.\""
     ]
+  },
+  {
+    "oracle": "forge",
+    "card": "Veteran's Voice",
+    "scenario": "Veteran's Voice moves onto its target in response",
+    "reason": [
+      "The script's ValidTgts is Creature.!EnchantedBy, which refuses ",
+      "whatever the Aura enchants when the target is checked. Moving the Aura ",
+      "onto the target in response makes it illegal, though the cost tapped ",
+      "another creature."
+    ],
+    "code": "forge-gui/res/cardsfolder/v/veterans_voice.txt#A:AB",
+    "cr": [
+      "CR 608.2k (https://yawgatog.com/resources/magic-rules/#R6082k): \"If ",
+      "an ability's effect refers to a specific untargeted object that has ",
+      "been previously referred to by that ability's cost or trigger ",
+      "condition, it still affects that object even if the object has changed ",
+      "characteristics.\""
+    ]
   }
 ]
