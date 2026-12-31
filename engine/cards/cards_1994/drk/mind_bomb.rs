@@ -23,3 +23,40 @@ pub static CARD: CardDef = Printed::MindBomb
         },
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Each card a player discards takes one from their damage")
+            .battlefield(P0, &[Card::Island])
+            .hand(P0, &[Card::MindBomb, Card::Plains, Card::Plains])
+            .hand(P1, &[Card::Plains, Card::Plains, Card::Plains, Card::Plains])
+            .actions(&[
+                ME.casts(Card::MindBomb),
+                Resolve,
+                ME.picks_up_to(Card::Plains),
+                ME.done_picking(),
+                THEM.picks_up_to(Card::Plains),
+                THEM.picks_up_to(Card::Plains),
+                THEM.picks_up_to(Card::Plains),
+                ME.has_life(18),
+                THEM.has_life(20),
+                THEM.has_cards(Zone::Hand, 1),
+            ]),
+        Scenario::new("A player who discards nothing takes 3 damage")
+            .battlefield(P0, &[Card::Island])
+            .hand(P0, &[Card::MindBomb, Card::Plains])
+            .hand(P1, &[Card::Plains])
+            .actions(&[
+                ME.casts(Card::MindBomb),
+                Resolve,
+                ME.done_picking(),
+                THEM.done_picking(),
+                ME.has_life(17),
+                THEM.has_life(17),
+                THEM.has_cards(Zone::Hand, 1),
+            ]),
+    ];
+}
