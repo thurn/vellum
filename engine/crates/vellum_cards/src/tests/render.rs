@@ -86,7 +86,8 @@ fn a_range_of_one_or_two_targets_renders_as_oracle_says_it() {
 
 /// Sheets 33 to 40 print these ticket counts and sizes: the two ability stickers, then the two
 /// power and toughness stickers. Their free stickers are three names and three pictures.
-const STICKERS: [([u8; 2], [(u8, i16, i16); 2]); 8] = [
+type Paid = ([u8; 2], [(u8, i16, i16); 2]);
+const STICKERS: [Paid; 8] = [
     ([2, 3], [(2, 5, 1), (4, 4, 7)]),
     ([2, 5], [(2, 3, 2), (6, 10, 10)]),
     ([2, 5], [(2, 3, 3), (4, 6, 5)]),

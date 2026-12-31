@@ -113,6 +113,9 @@ pub static TREASURE: CardDef = card(
     )])],
 );
 
+/// The 1/1 white Clown Robot artifact creature token, which sticker sheet 35 creates.
+pub static CLOWN_ROBOT: CardDef = Token::ClownRobotToken.card();
+
 /// The predefined Map artifact token. Its controller can sacrifice it at sorcery speed
 /// to have a creature they control explore.
 pub static MAP: CardDef = Token::MapToken

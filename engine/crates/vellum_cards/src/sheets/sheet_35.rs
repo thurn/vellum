@@ -5,8 +5,7 @@
 //! Robot artifact creature tokens.
 
 use super::prelude::*;
-
-static CLOWN_ROBOT: CardDef = cards_2022_h2::Token::ClownRobotToken.card();
+use vellum_card_shared::tokens::CLOWN_ROBOT;
 
 pub static SHEET: SheetEntry = SheetEntry::new(
     &[when_leaves(&discard(target_player(), 1)).target(&TargetSpec::player())],
