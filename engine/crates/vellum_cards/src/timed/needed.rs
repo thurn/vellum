@@ -1,7 +1,7 @@
 //! The load-bearing cards of a test that agrees: those it can't do without. This tells a test of
 //! how cards interact from one where all but one card are scenery.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
 use vellum_card::Supertypes;
@@ -63,10 +63,10 @@ fn holds_new_pair(names: &[&str]) -> bool {
 
 /// Every two cards that some hand-written scenario names, the lesser name first. The card a
 /// scenario is listed for counts as named.
-fn known_pairs() -> &'static HashSet<(&'static str, &'static str)> {
-    static PAIRS: OnceLock<HashSet<(&'static str, &'static str)>> = OnceLock::new();
+fn known_pairs() -> &'static BTreeSet<(&'static str, &'static str)> {
+    static PAIRS: OnceLock<BTreeSet<(&'static str, &'static str)>> = OnceLock::new();
     PAIRS.get_or_init(|| {
-        let mut pairs = HashSet::new();
+        let mut pairs = BTreeSet::new();
         for (listed, scenarios) in hand_written() {
             for scenario in scenarios {
                 let strings = scenario_strings(scenario);
