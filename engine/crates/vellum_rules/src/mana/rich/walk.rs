@@ -10,6 +10,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 
 use super::super::pool::pay_unit;
+use super::payability::exact_concrete_spend;
 use super::super::solver::RememberedSet;
 use super::super::sources::Sources;
 use super::super::{KINDS, Taps};
@@ -520,6 +521,39 @@ pub(super) fn after_restricted<L: Layout>(
         },
     );
     (cost, step_spend)
+}
+
+/// [`after_restricted`] for a payment that pays the rest from `pool`. A restricted unit pays
+/// the first hybrid symbol with a half of its color, which may leave two symbols to the one
+/// other source of a color. Where `pool` doesn't pay that rest, each hybrid symbol is tried as
+/// either of its colors (see [CR 107.4e]): "A hybrid symbol ... can be paid with one of two
+/// types of mana". Returns the first split that `pool` pays, else the first one.
+///
+/// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
+pub(super) fn after_restricted_for<L: Layout>(
+    cost: ManaCost<u64, u64>,
+    sources: &Sources<L>,
+    ch: &Chosen<L>,
+    extra_restricted: &[u32; KINDS],
+    pool: [L::Mana; KINDS],
+) -> (ManaCost<u64, u64>, [u32; KINDS]) {
+    let first = after_restricted(cost, sources, ch, extra_restricted);
+    if exact_concrete_spend::<L::Mana>(pool, first.0).is_some() {
+        return first;
+    }
+    let Some((colors, _)) = cost.hybrid.pairs().next() else {
+        return first;
+    };
+    let hybrid = cost.hybrid.without_one(colors);
+    for kind in (0..KINDS).filter(|&k| colors & (1 << k) != 0) {
+        let mut way = ManaCost { hybrid, ..cost };
+        way.symbols[kind] += 1;
+        let split = after_restricted_for(way, sources, ch, extra_restricted, pool);
+        if exact_concrete_spend::<L::Mana>(pool, split.0).is_some() {
+            return split;
+        }
+    }
+    first
 }
 
 fn avail_class<L: Layout>(sources: &Sources<L>, taps: &Taps<L>, i: usize) -> u8 {

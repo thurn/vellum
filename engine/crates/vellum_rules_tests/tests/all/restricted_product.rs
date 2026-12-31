@@ -6,7 +6,7 @@
 //!
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
-use vellum_card::prelude::{creature_you_control, permanents};
+use vellum_card::prelude::{creature_you_control, permanents, sequence};
 
 use super::cast::{Game, cast, index_of};
 use crate::facade::bitboard::Bitboard;
@@ -17,8 +17,8 @@ use crate::facade::mana::{self, Paying};
 use crate::facade::{CardTable, Choice, Opt, Payment, Profile, Replay, Scratch, State, apply};
 use vellum_card::{
     Ability, AbilityIx, AlsoPays, CardDef, Cost, CostPart, Face, FaceIx, Filter, Keywords,
-    LayerSpec, ManaChange, ManaColor, ManaRestriction, ManaSet, Modification, ObjectAbility,
-    Purpose, Term, Types, Zone, ZoneSet, mana as cost,
+    LayerSpec, ManaChange, ManaColor, ManaRestriction, ManaSet, Modification,
+    ObjectAbility, Purpose, Rider, Term, Trigger, Types, Zone, ZoneSet, mana as cost,
 };
 
 static FOR_SORCERIES: ManaRestriction = ManaRestriction {
@@ -425,4 +425,84 @@ fn a_granted_product_is_floated_unit_by_unit() {
         })
         .collect();
     assert_eq!(offered, [FIVE_COLORS.name], "the artifact is refused");
+}
+
+/// Mana that pays anything and does something more on a creature spell.
+static RIDING: ManaRestriction = ManaRestriction {
+    cast: Filter::Any,
+    from: ZoneSet::ALL,
+    also: AlsoPays::Everything,
+    rider: Some(Rider::Triggers {
+        spells: Filter::Types(Types::CREATURE),
+        ability: AbilityIx::new(1),
+    }),
+};
+
+const fn face(abilities: &'static [Ability]) -> [Face; 1] {
+    [Face {
+        types: Types::ARTIFACT,
+        abilities,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }]
+}
+
+static ORB_ABILITIES: &[Ability] = &[
+    Ability::tap_for_mana(ManaSet::one(ManaColor::Green)).spent_only(&RIDING),
+    Ability::triggered(&Trigger::REFLEXIVE).effect(&sequence(&[])),
+];
+static RED_ABILITIES: &[Ability] = &[Ability::tap_for_mana(ManaSet::one(ManaColor::Red))];
+static GREEN_ABILITIES: &[Ability] = &[Ability::tap_for_mana(ManaSet::one(ManaColor::Green))];
+static BLACK_ABILITIES: &[Ability] = &[Ability::tap_for_mana(ManaSet::one(ManaColor::Black))];
+static ORB_FACE: [Face; 1] = face(ORB_ABILITIES);
+static RED_FACE: [Face; 1] = face(RED_ABILITIES);
+static GREEN_FACE: [Face; 1] = face(GREEN_ABILITIES);
+static BLACK_FACE: [Face; 1] = face(BLACK_ABILITIES);
+static HYBRID_FACE: [Face; 1] = [Face {
+    types: Types::SORCERY,
+    cost: cost("{G/W}{G/U}{B/G}{R/G}"),
+    has_mana_cost: true,
+    ..Face::EMPTY
+}];
+static HYBRID: CardDef = vellum_card::definition::card("Test Hybrid", &HYBRID_FACE);
+/// Never on the battlefield: a mana ability with a price in the card list.
+static PRICED_ABILITIES: &[Ability] = &[Ability::mana(
+    Cost::mana(cost("{1}")),
+    ManaSet::one(ManaColor::Black),
+)];
+static PRICED_FACE: [Face; 1] = face(PRICED_ABILITIES);
+static PRICED: CardDef = vellum_card::definition::card("Test Priced", &PRICED_FACE);
+static ORB: CardDef = vellum_card::definition::card("Test Orb", &ORB_FACE);
+static RED: CardDef = vellum_card::definition::card("Test Red", &RED_FACE);
+static GREEN: CardDef = vellum_card::definition::card("Test Green", &GREEN_FACE);
+static BLACK: CardDef = vellum_card::definition::card("Test Black", &BLACK_FACE);
+
+#[test]
+fn plans_pay_hybrid_symbols_with_mana_that_has_a_rider() {
+    static CARDS: CardTable = CardTable::new(&[&ORB, &RED, &GREEN, &BLACK, &PRICED, &HYBRID]);
+    let mut g = Game::with(
+        &CARDS,
+        &[
+            (10, ORB.name),
+            (10, RED.name),
+            (10, GREEN.name),
+            (10, BLACK.name),
+            (1, PRICED.name),
+            (1, HYBRID.name),
+        ],
+        Profile {
+            payment: Payment::KeepMostPayable,
+            ..Profile::EXACT
+        },
+    );
+    for name in [RED.name, RED.name, GREEN.name, ORB.name, RED.name, BLACK.name] {
+        g.give(g.me, name, Zone::Battlefield);
+    }
+    let spell = g.give(g.me, HYBRID.name, Zone::Hand);
+    g.current();
+    crate::facade::reference::check_references(&g.s, &g.t).unwrap();
+    assert!(g.offers_cast(spell));
+    g.pick(cast(spell));
+    let tapped = g.s.battlefield().iter().filter(|&&p| g.s.object(p).is_tapped());
+    assert_eq!(tapped.count(), 4);
 }

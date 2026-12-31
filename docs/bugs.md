@@ -15139,3 +15139,13 @@ was not found and fixed in the same session. Newest first.
   structure, and the list of instructions that do so did not have the new one.
   Guard: `phases_after_the_first_combat_follow_it_until_it_has_ended`, whose
   game has no other card that changes a turn.
+
+- The payment reference check reported that a cost such as
+  `{G/W}{G/U}{B/G}{R/G}` could be paid while the payment solver offered no plan,
+  where mana with a rider or restriction (Jade Orb of Dragonkind) was one of two
+  green sources and the game had a priced mana ability. The search spent that
+  mana on the first hybrid symbol of its color, which left two symbols to the
+  other green source. Where that rest goes unpaid, each hybrid symbol is now
+  tried as either color. Guard:
+  `plans_pay_hybrid_symbols_with_mana_that_has_a_rider` in
+  `vellum_rules_tests`.
