@@ -26,6 +26,10 @@ const CHARM: &str = names::FUNERAL_CHARM;
 const ALARM: &str = names::RAISE_THE_ALARM;
 const BOLT: &str = names::LIGHTNING_BOLT;
 const COUNTER: &str = names::COUNTERSPELL;
+const VISIT: &str = names::SPIRITUAL_VISIT;
+const RAY: &str = names::GLACIAL_RAY;
+const OX: &str = names::PILLARFIELD_OX;
+const SPIRIT: &str = "Spirit Token";
 const PLUS: CounterKind = CounterKind::PlusOne;
 
 const ZADA_COPIES: &[Scenario] = &[
@@ -243,6 +247,56 @@ const ZADA_COPIES: &[Scenario] = &[
             Resolve,
             ME.counters(BEARS, PLUS, 1),
             ME.counters(ZADA, PLUS, 0),
+        ]),
+    Scenario::new("Zada copies a spell whose only target is that of a card spliced onto it")
+        .interaction(&[VISIT, RAY])
+        .battlefield(
+            P0,
+            &[ZADA, BEARS, names::PLAINS, names::MOUNTAIN, names::MOUNTAIN],
+        )
+        .hand(P0, &[VISIT, RAY])
+        .actions(&[
+            ME.casts(VISIT),
+            ME.picks_up_to(RAY),
+            ME.targets(ZADA),
+            stack(2),
+            Resolve,
+            stack(2),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.controls(SPIRIT, 1),
+            Resolve,
+            ME.controls(SPIRIT, 2),
+            ME.controls(ZADA, 1),
+        ]),
+    // The Ox has 4 toughness, so it dies only if both of the copy's 2 damage are dealt to it.
+    Scenario::new("each copy aims the spell's own target and the spliced one at the same creature")
+        .interaction(&[RAY, OX])
+        .battlefield(
+            P0,
+            &[
+                ZADA,
+                OX,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .hand(P0, &[RAY, RAY])
+        .actions(&[
+            ME.casts(RAY),
+            ME.picks_up_to(RAY),
+            ME.targets(ZADA),
+            ME.targets(ZADA),
+            stack(2),
+            Resolve,
+            stack(2),
+            Resolve,
+            ME.has(Zone::Graveyard, OX, 1),
+            ME.controls(ZADA, 1),
+            Resolve,
+            ME.has(Zone::Graveyard, ZADA, 1),
         ]),
 ];
 

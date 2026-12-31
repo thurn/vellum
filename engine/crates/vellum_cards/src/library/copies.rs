@@ -588,6 +588,71 @@ pub const COPIES_FOR_THE_CASTER: &[Scenario] = &[
             ME.controls(MIRRORWING, 1),
             ME.controls(BEARS, 1),
         ]),
+    Scenario::new("Mirrorwing copies a spell aimed at it only by a card spliced onto it")
+        .interaction(&[names::SPIRITUAL_VISIT, names::GLACIAL_RAY])
+        .battlefield(P0, &[MIRRORWING, BEARS])
+        // The second instant keeps its owner asked for priority before each object resolves.
+        .battlefield(
+            P1,
+            &[
+                BEARS,
+                names::PLAINS,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(
+            P1,
+            &[
+                names::SPIRITUAL_VISIT,
+                names::GLACIAL_RAY,
+                props::INSTANT.card,
+            ],
+        )
+        .actions(&[
+            THEM.casts(names::SPIRITUAL_VISIT),
+            THEM.picks_up_to(names::GLACIAL_RAY),
+            THEM.targets(MIRRORWING),
+            stack(2),
+            Resolve,
+            stack(2),
+            Resolve,
+            THEM.has(Zone::Graveyard, BEARS, 1),
+            THEM.controls("Spirit Token", 1),
+            Resolve,
+            THEM.controls("Spirit Token", 2),
+            ME.controls(MIRRORWING, 1),
+            ME.controls(BEARS, 1),
+        ]),
+    Scenario::new("Mirrorwing does not trigger on a spell that targets another creature too")
+        .interaction(&[names::SEEDS_OF_STRENGTH])
+        .battlefield(P0, &[MIRRORWING, BEARS, names::FOREST, names::PLAINS])
+        .hand(P0, &[names::SEEDS_OF_STRENGTH])
+        .actions(&[
+            ME.casts(names::SEEDS_OF_STRENGTH),
+            ME.targets(MIRRORWING),
+            ME.targets(MIRRORWING),
+            ME.targets(BEARS),
+            stack(1),
+            Resolve,
+            ME.pt(MIRRORWING, 6, 7),
+            ME.pt(BEARS, 3, 3),
+        ]),
+    Scenario::new("Mirrorwing does not trigger on a spell that targets only another creature")
+        .interaction(&[GROWTH])
+        .battlefield(P0, &[MIRRORWING, BEARS, WOLF, names::FOREST])
+        .hand(P0, &[GROWTH])
+        .actions(&[
+            ME.casts(GROWTH),
+            ME.targets(BEARS),
+            stack(1),
+            Resolve,
+            ME.counters(BEARS, CounterKind::PlusOne, 1),
+            ME.counters(WOLF, CounterKind::PlusOne, 0),
+            ME.counters(MIRRORWING, CounterKind::PlusOne, 0),
+        ]),
     Scenario::new("Mirrorwing makes no copy when its caster has no other legal creature")
         .interaction(&[names::LIGHTNING_BOLT, names::SILVER_KNIGHT])
         .battlefield(P0, &[MIRRORWING, BEARS])
