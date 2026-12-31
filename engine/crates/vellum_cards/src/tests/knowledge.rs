@@ -9,8 +9,11 @@
 
 use vellum_engine::rng::SplitMix64;
 use vellum_engine::{
-    CardIx, DecisionKind, GameTable, Observation, Seat, Slot, State, TurnStep, Zone, ZoneKey,
+    CardIx, Choice, DecisionKind, GameTable, Large, Observation, Profile, Replay, Scratch, Seat,
+    Slot, State, Step, TurnStep, Zone, ZoneKey, apply, next,
 };
+use vellum_kernel::ids::{LargeSlot, SlotId};
+use vellum_module_testing::teams::TWO_HEADED_GIANT;
 use vellum_scenario::prelude::{ME, Resolve, advance_to};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 
@@ -846,4 +849,59 @@ fn a_revealed_library_shows_only_the_card_ordered_onto_it() {
     let library = slots(&s, P0, Zone::Library);
     assert!(s.knows(P1, library[0]));
     assert!(!s.knows(P1, library[1]));
+}
+
+/// A player sees their teammate's hand (CR 808.5: "Teammates may review each other's hands and
+/// discuss strategies at any time."), so every world dealt from their view keeps it, and deals
+/// the enemies' hands anew.
+#[test]
+fn a_teammates_hand_is_kept_and_the_enemies_hands_are_dealt_anew() {
+    const DECK: &[(u8, &str)] = &[
+        (20, names::ISLAND),
+        (20, names::PLAINS),
+        (10, names::OUST),
+        (10, names::COUNTERSPELL),
+    ];
+    let t =
+        GameTable::for_seats(TWO_HEADED_GIANT, &CARDS, &[DECK; 4], &[[].as_slice(); 4]).unwrap();
+    let mut s = State::<Large>::deal(&t, 5, Profile::EXACT).unwrap();
+    let mut x = Scratch::new();
+    // Every player keeps.
+    loop {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        if d.kind == DecisionKind::Priority {
+            break;
+        }
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(0));
+    }
+    let hand = |player: Seat| -> Vec<_> {
+        let cards = s.zone(ZoneKey::Of(player, Zone::Hand));
+        <LargeSlot as SlotId>::all()
+            .filter(|&slot| cards.contains(slot))
+            .collect()
+    };
+    let [p0, p1, p2, p3, ..] = Seat::ALL;
+    let observation = Observation::new(&s, p0);
+    let worlds: Vec<State<Large>> = (0..WORLDS)
+        .map(|seed| observation.determinize(&t, &mut SplitMix64::new(seed)))
+        .collect();
+    let dealt = |world: &State<Large>, player: Seat| -> Vec<_> {
+        (hand(player).into_iter())
+            .map(|slot| world.card_behind(slot))
+            .collect()
+    };
+    for world in &worlds {
+        assert_eq!(dealt(world, p1), dealt(&s, p1), "P1's hand");
+    }
+    for enemy in [p2, p3] {
+        assert!(hand(enemy).iter().all(|&slot| !s.knows(p0, slot)));
+        assert!(
+            worlds
+                .iter()
+                .any(|w| dealt(w, enemy) != dealt(&worlds[0], enemy)),
+            "every world deals {enemy:?} the same hand"
+        );
+    }
 }

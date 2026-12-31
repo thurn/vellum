@@ -29,6 +29,8 @@ vellum_card_text = { path = "../vellum_card_text" }
 vellum_card_names = { path = "../vellum_card_names" }
 vellum_card_shared = { path = "../vellum_card_shared" }
 vellum_engine = { path = "../vellum_engine" }
+# The team formats of the Comprehensive Rules, which no module ships.
+vellum_module_testing = { path = "../vellum_module_testing" }
 vellum_kernel = { path = "../vellum_kernel" }
 vellum_card_mutants = { path = "../vellum_card_mutants" }
 serde = { version = "1", features = ["derive"] }

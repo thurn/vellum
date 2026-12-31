@@ -226,7 +226,7 @@ impl<L: Layout> State<L> {
         }
         self.see_moved(slot, to, owner, stays_down);
         if from == Zone::Hand && to == Zone::Library {
-            forget_hand(self, Seat::ALL[owner], slot);
+            self.forget_hand(Seat::ALL[owner], slot);
         }
         // Last, once the reveal of a face-down card, the hand it left and the knowledge of that
         // hand have read who owned it.
@@ -242,7 +242,7 @@ impl<L: Layout> State<L> {
 
     /// Who learns the card in `slot` as it moves to `to`, a zone of `owner`'s
     /// ([`State::move_object`]): every player in a public zone unless it stays face down, and
-    /// its owner in their hand.
+    /// in their hand its owner and the teammates who see it.
     #[allow(
         clippy::inline_always,
         reason = "part of each format's move, kept apart only for its length"
@@ -262,6 +262,9 @@ impl<L: Layout> State<L> {
             self.knowledge[owner].insert(slot);
             if let Some(sharer) = self.sharer(Seat::ALL[owner]) {
                 self.knowledge[sharer.index()].insert(slot);
+            }
+            if self.opens_hands() {
+                self.show_to_teammates(Seat::ALL[owner], Bitboard::single(slot));
             }
         }
     }
@@ -401,30 +404,14 @@ impl<L: Layout> State<L> {
         Ok(low)
     }
 
-    /// `owner`, and whoever sees their hidden zones as they do, forgets the cards `cards` of
+    /// `owner`, and whoever sees their hidden zones or hand as they do, forgets the cards `cards` of
     /// their library, which another player has arranged out of their sight: face-down piles of
     /// cards one of them knew say nothing of where that card went (see [CR 406.3]).
     ///
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     pub fn forget_library_cards(&mut self, owner: Seat, cards: Bitboard<L::Slot>) {
-        self.knowledge[owner.index()] &= !cards;
-        if let Some(sharer) = self.sharer(owner) {
-            self.knowledge[sharer.index()] &= !cards;
-        }
-    }
-
-    /// Every player but `owner`, and whoever sees `owner`'s hidden zones as they do (see
-    /// CR 724.4), forgets the cards `cards` of `owner`'s library, which `owner` is about to
-    /// arrange there unseen (see [CR 401.4]): "That library's owner doesn't reveal the order in
-    /// which the cards go into the library."
-    ///
-    /// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
-    pub fn hide_library_order(&mut self, owner: Seat, cards: Bitboard<L::Slot>) {
-        let sharer = self.sharer(owner);
-        for p in self.seated().in_seat_order() {
-            if p != owner && Some(p) != sharer {
-                self.knowledge[p.index()] &= !cards;
-            }
+        for p in self.hand_viewers(owner).in_seat_order() {
+            self.knowledge[p.index()] &= !cards;
         }
     }
 
@@ -671,7 +658,7 @@ impl<L: Layout> State<L> {
     /// unrevealed card to a library (see CR 402.3).
     pub fn hide_choice_from_hand(&mut self, moved: L::Slot) {
         let owner = self.object(moved).pile_seat();
-        forget_hand(self, owner, moved);
+        self.forget_hand(owner, moved);
     }
 
     /// The number of cards in a player's hand. A token returned there is not counted
@@ -691,24 +678,6 @@ fn parts_to_public<L: Layout>(sink: &Sink<L>, to: Zone, pile: Option<&Pile<L>>) 
         to == Zone::Nowhere
             || (pile.as_slice().iter()).any(|&card| sink.command_bound.contains(card))
     })
-}
-
-/// A card put from its owner's hand into their library unrevealed (see [CR 400.2], see [CR 402.3]):
-/// the other player forgets it and every card still in that hand.
-///
-/// [CR 400.2]: https://yawgatog.com/resources/magic-rules/#R4002
-/// [CR 402.3]: https://yawgatog.com/resources/magic-rules/#R4023
-fn forget_hand<L: Layout>(s: &mut State<L>, owner: Seat, moved: L::Slot) {
-    let hand = s.zones.members[owner.index()][Zone::Hand.index()];
-    // The player controlling the owner sees the hand as the owner does (see CR 724.4).
-    let sharer = s.sharer(owner);
-    for p in s.seated().in_seat_order() {
-        if p != owner && Some(p) != sharer {
-            let k = &mut s.knowledge[p.index()];
-            k.remove(moved);
-            *k &= !hand;
-        }
-    }
 }
 
 impl<L: Layout> State<L> {

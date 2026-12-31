@@ -296,6 +296,14 @@ impl<L: Layout> State<L> {
                 "a hand card its owner doesn't know",
                 at,
             )?;
+            if self.opens_hands() {
+                // See CR 808.5 and CR 811.5.
+                check(
+                    (self.sees_hand_of(o.pile_seat()).in_seat_order()).all(known_by),
+                    "a hand card a teammate doesn't know",
+                    at,
+                )?;
+            }
         }
         Ok(())
     }

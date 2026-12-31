@@ -18,7 +18,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Table};
 use crate::player_set::PlayerSet;
 use crate::players::seated_entries;
-use crate::state::State;
+use crate::state::{State, Zone};
 
 /// A face shown by an explicit look, with its audience and its place in that look.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -53,7 +53,7 @@ impl<L: Layout> State<L> {
         // The identity of the top card of a library may be settled as another card only now, and a
         // search deals the ones no player knows anew without marking anything stale.
         if self.layers_read_libraries()
-            && self.object(slot).zone == crate::state::Zone::Library
+            && self.object(slot).zone == Zone::Library
             && self
                 .library_cards_from_top(self.object(slot).pile_seat())
                 .next()
@@ -99,6 +99,87 @@ impl<L: Layout> State<L> {
                     object.face()
                 },
             });
+        }
+    }
+
+    /// Shows `cards`, in the hand of `owner`, to the teammates who may look at it
+    /// ([`State::sees_hand_of`], see CR 808.5 and CR 811.5) and to whoever controls one of them
+    /// (see CR 724.4). Call it only when [`State::opens_hands`].
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn show_to_teammates(&mut self, owner: Seat, cards: Bitboard<L::Slot>) {
+        for teammate in self.sees_hand_of(owner).in_seat_order() {
+            self.knowledge[teammate.index()] |= cards;
+            if let Some(sharer) = self.sharer(teammate) {
+                self.knowledge[sharer.index()] |= cards;
+            }
+        }
+    }
+
+    /// Shows every hand to the teammates who may look at it, after a player left and teammates
+    /// came to sit next to each other (see CR 811.5): "Teammates can't review each other's hands
+    /// unless they are sitting next to each other."
+    #[cold]
+    #[inline(never)]
+    pub fn open_hands(&mut self) {
+        if !self.opens_hands() {
+            return;
+        }
+        for owner in self.players().in_seat_order() {
+            let hand = self.zones.members[owner.index()][Zone::Hand.index()];
+            self.show_to_teammates(owner, hand);
+        }
+    }
+
+    /// The players who see the hand of `owner` as they do: `owner`, the teammates who may look
+    /// at it, and whoever controls one of them (see CR 724.4).
+    pub(crate) fn hand_viewers(&self, owner: Seat) -> PlayerSet {
+        let mut viewers = PlayerSet::only(owner);
+        if self.opens_hands() {
+            viewers = viewers.union(self.sees_hand_of(owner));
+        }
+        let sharers = viewers.in_seat_order().filter_map(|p| self.sharer(p));
+        viewers.union(PlayerSet::of(sharers))
+    }
+
+    /// A card put from its owner's hand into their library unrevealed (see CR 400.2 and
+    /// CR 402.3): whoever doesn't see that hand forgets it and every card still in the hand. A
+    /// teammate who sees the hand saw which card it was, and loses track of it when its owner
+    /// does.
+    pub(crate) fn forget_hand(&mut self, owner: Seat, moved: L::Slot) {
+        let hand = self.zones.members[owner.index()][Zone::Hand.index()];
+        let viewers = self.hand_viewers(owner);
+        for p in self.seated().in_seat_order() {
+            if !viewers.contains(p) {
+                let k = &mut self.knowledge[p.index()];
+                k.remove(moved);
+                *k &= !hand;
+            }
+        }
+    }
+
+    /// Every player but `owner` forgets the cards `cards` of `owner`'s library, which `owner`
+    /// is about to arrange there unseen (see [CR 401.4]): "That library's owner doesn't reveal
+    /// the order in which the cards go into the library." Whoever sees `owner`'s hand keeps
+    /// those that no one else knows: they saw them leave that hand. A card others know too, such
+    /// as one that was on the battlefield, they forget with everyone.
+    ///
+    /// [CR 401.4]: https://yawgatog.com/resources/magic-rules/#R4014
+    pub fn hide_library_order(&mut self, owner: Seat, cards: Bitboard<L::Slot>) {
+        let viewers = self.hand_viewers(owner);
+        let sharer = self.sharer(owner);
+        let known_outside = (self.seated().in_seat_order())
+            .filter(|&p| !viewers.contains(p))
+            .fold(Bitboard::EMPTY, |all, p| all | self.knowledge[p.index()]);
+        for p in self.seated().in_seat_order() {
+            if p != owner && Some(p) != sharer {
+                let forgotten = if viewers.contains(p) {
+                    cards & known_outside
+                } else {
+                    cards
+                };
+                self.knowledge[p.index()] &= !forgotten;
+            }
         }
     }
 
@@ -208,7 +289,7 @@ impl<L: Layout> State<L> {
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     /// [CR 702.143a]: https://yawgatog.com/resources/magic-rules/#R702143a
     pub fn turn_face_down_in_exile(&mut self, slot: L::Slot, knew: PlayerSet, from_hand: bool) {
-        debug_assert_eq!(self.object(slot).zone, crate::state::Zone::Exile);
+        debug_assert_eq!(self.object(slot).zone, Zone::Exile);
         self.object_mut(slot).face = FaceIx::DOWN;
         // A static ability may count the cards in exile by what they are, and may have been read
         // since this one arrived there face up.
@@ -231,7 +312,7 @@ impl<L: Layout> State<L> {
     ///
     /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
     pub fn turn_face_up_in_exile(&mut self, sink: &mut Sink<L>, by: Seat, slot: L::Slot) {
-        debug_assert_eq!(self.object(slot).zone, crate::state::Zone::Exile);
+        debug_assert_eq!(self.object(slot).zone, Zone::Exile);
         self.object_mut(slot).face = FaceIx::FRONT;
         self.reveal(sink, by, slot);
         // A static ability may count the cards in exile by what they are.
@@ -276,7 +357,7 @@ impl<L: Layout> State<L> {
             let gained = run.knowledge[p.index()] & !self.knowledge[p.index()];
             for slot in gained.iter() {
                 let (now, then) = (self.object(slot), run.object(slot));
-                if now.zone != crate::state::Zone::Nowhere
+                if now.zone != Zone::Nowhere
                     && now.card == then.card
                     && (!random
                         || now.incarnation == then.incarnation

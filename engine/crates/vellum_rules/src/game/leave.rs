@@ -242,6 +242,9 @@ pub(crate) fn leave<L: Layout>(
         Entry::default(),
     )?;
     layers::refresh(s, t, sink)?;
+    // Teammates who now sit next to each other see each other's hands (see CR 811.5): "Teammates
+    // can't review each other's hands unless they are sitting next to each other."
+    s.open_hands();
     // If they had priority, the next player in turn order still in the game gets it.
     if s.turn().priority() == player {
         s.give_priority(player);

@@ -8209,6 +8209,7 @@ dependencies = [
  "vellum_cards",
  "vellum_engine",
  "vellum_kernel",
+ "vellum_module_testing",
  "vellum_scenario",
  "vellum_scenario_facts",
  "vellum_scenario_types",
