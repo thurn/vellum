@@ -147,10 +147,8 @@ pub enum Effect {
     },
     /// "Regenerate [permanents]" (see CR 701.19a, quoted on `build::regenerate`).
     Regenerate(Objects),
-    /// "Regenerate [permanents]. When it regenerates this way, ..." or "You gain control of that
-    /// creature if it regenerates this way" (`build::regenerate_then`): `then` is the ability of the
-    /// face that says what follows, and it applies only when the shield made here is the one used.
-    RegenerateThen { objects: Objects, then: AbilityIx },
+    /// "Regenerate [permanents]", and what follows as this shield is used ([`super::RegenerateThen`]).
+    RegenerateThen(super::RegenerateThen),
     /// "All damage already dealt to [permanents] is healed" (`build::remove_all_damage`).
     RemoveAllDamage(Objects),
     /// "Tap [permanents]" ([CR 701.26a](https://yawgatog.com/resources/magic-rules/#R70126a)).

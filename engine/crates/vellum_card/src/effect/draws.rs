@@ -231,7 +231,7 @@ impl Effect {
             | Effect::PutOntoAttachedToPlayer { .. }
             | Effect::Reflexive { .. }
             | Effect::Regenerate(_)
-            | Effect::RegenerateThen { .. }
+            | Effect::RegenerateThen(_)
             | Effect::RemoveAllDamage(_)
             | Effect::RemoveAllCounters(_)
             | Effect::RemoveAllCountersFrom(_)

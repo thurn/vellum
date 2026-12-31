@@ -166,7 +166,7 @@ fn find_prevention<T>(
         | Effect::CopySpell { .. }
         | Effect::Destroy { .. }
         | Effect::Regenerate(_)
-        | Effect::RegenerateThen { .. }
+        | Effect::RegenerateThen(_)
         | Effect::RemoveAllDamage(_)
         | Effect::Tap(_)
         | Effect::Untap(_)

@@ -2,11 +2,12 @@ use vellum_card::Prompt;
 use vellum_card::prompt::Purpose;
 
 use super::*;
-use crate::decision::{Candidates, DecisionKind};
+use crate::decision::{Candidates, Decision, DecisionKind};
 use crate::event::Sink;
 use crate::fixed::Fixed;
 use crate::ids::{Slot, SlotId};
 use crate::profile::Profile;
+use crate::state::State;
 
 /// A paused resolution keeps what each player knew at its first pause through every
 /// later one, and resuming it gives exactly that back: a run of the body never starts

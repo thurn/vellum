@@ -20,7 +20,10 @@ use crate::store::{Duration, Ended, SeatBoundKind, Store};
 use crate::table::GameTable;
 
 use super::sets::Sets;
-use super::{Affects, Continuous, ContinuousEffect, EFFECTS, Effects, Kinds, LayerChange, Payload};
+use super::{
+    Affects, Continuous, ContinuousEffect, EFFECTS, Effects, Kinds, LayerChange, Payload,
+    RegenerationRider,
+};
 
 impl<L: Layout> Store<L> for Effects<L> {
     fn empty() -> Self {
@@ -58,8 +61,8 @@ impl<L: Layout> Store<L> for Effects<L> {
             | Kinds::STICKER;
         let mut named = Bitboard::EMPTY;
         for entry in self.of(NAMING) {
-            let one = if let Payload::ExtraTurn(Some(of), _) | Payload::Regeneration(Some(of)) =
-                entry.payload
+            let one = if let Payload::ExtraTurn(Some(of), _)
+            | Payload::Regeneration(Some(RegenerationRider { of, .. })) = entry.payload
             {
                 of.source
             } else if let Payload::RuleWith(_, other) = entry.payload {

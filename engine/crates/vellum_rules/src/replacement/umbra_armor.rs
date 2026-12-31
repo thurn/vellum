@@ -35,7 +35,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink};
-use crate::state::{CounterKind, State};
+use crate::state::{CounterKind, SavedBy, State};
 use crate::table::{Capability, GameTable};
 
 /// A destruction: whether its permanents can be regenerated, and whether it is the result of an
@@ -77,7 +77,7 @@ pub(super) fn destroyed<L: Layout>(
     sink: &mut Sink<L>,
     permanents: Permanents<L>,
     cause: Cause,
-    chosen: &[(L::Slot, Option<L::Slot>)],
+    chosen: &[(L::Slot, SavedBy<L>)],
 ) -> Result<Bitboard<L::Slot>, Full> {
     let proposed = permanents.slots();
     let (mut saved, mut auras) = (Bitboard::EMPTY, Bitboard::EMPTY);
@@ -163,7 +163,7 @@ pub(crate) fn destroyed_for_damage<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     lethal: Bitboard<L::Slot>,
-    chosen: &[(L::Slot, Option<L::Slot>)],
+    chosen: &[(L::Slot, SavedBy<L>)],
 ) -> Result<Bitboard<L::Slot>, Full> {
     let lethal = s.permanents_in(lethal);
     destroyed(s, t, sink, lethal, Cause::DAMAGE, chosen)
@@ -173,7 +173,8 @@ pub(crate) fn destroyed_for_damage<L: Layout>(
 /// umbra armor on it and each permanent with another such effect about it, one of each group of
 /// interchangeable ones, as that Aura or permanent; its shield
 /// counters, as the permanent itself; each shield that does something more as it is used, as the
-/// object whose spell or ability made it; and any other regeneration, by a shield or by the
+/// object whose spell or ability made it or the player it keeps
+/// ([`regeneration_shields::option`]); and any other regeneration, by a shield or by the
 /// permanent's own ability, as [`Opt::Done`].
 fn replacements<L: Layout>(
     s: &State<L>,
@@ -192,10 +193,10 @@ fn replacements<L: Layout>(
     if can_be_regenerated(s, t, permanent, cause.regeneration) {
         let mut plain = destroyed::regenerates_itself(s, t, slot);
         for then in s.regeneration_shields(permanent) {
-            match then.map(|then| regeneration_shields::shown(s, permanent, &then)) {
+            match then.map(|then| regeneration_shields::option(s, permanent, &then)) {
                 None => plain = true,
-                Some(by) if options.as_slice().contains(&Opt::Object(by)) => {}
-                Some(by) => options.push(Opt::Object(by))?,
+                Some(shield) if options.as_slice().contains(&shield) => {}
+                Some(shield) => options.push(shield)?,
             }
         }
         if plain {
@@ -224,30 +225,39 @@ pub(crate) fn saves_from_damage<L: Layout>(
     Ok(!replacements(s, t, permanent, Cause::DAMAGE)?.is_empty())
 }
 
-/// The object by which `option` of a permanent is remembered beside that permanent
-/// ([`Pending::ReplaceDestruction`](crate::state::Pending::ReplaceDestruction)): the one with the
-/// effect, or none for a regeneration that no object is named for ([`Opt::Done`]).
-pub(crate) fn named<L: Layout>(option: Opt<L>) -> Option<L::Slot> {
+/// How `option` of a permanent is remembered beside that permanent
+/// ([`Pending::ReplaceDestruction`](crate::state::Pending::ReplaceDestruction)).
+pub(crate) fn named<L: Layout>(option: Opt<L>) -> SavedBy<L> {
     if let Opt::Object(object) = option {
-        Some(object)
+        SavedBy::Object(object)
+    } else if let Opt::Player(player) = option {
+        SavedBy::Player(player)
     } else {
-        None
+        SavedBy::Regeneration
     }
 }
 
 /// The choice among `options` of the controller of the permanent in `slot`
-/// ([`Purpose::Replace`]).
+/// ([`Purpose::Replace`]). Shields that keep different players decide who benefits and are no mere
+/// order, so a choice with one is about the permanent, and a client that answers such orders itself
+/// still asks it.
 fn question<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
     options: L::Queue<Opt<L>, OPTIONS>,
 ) -> Decision<L> {
-    Decision::options(
+    let keeps_players = (options.iter()).any(|option| matches!(option, Opt::Player(_)));
+    let d = Decision::options(
         s.controller(slot),
         DecisionKind::ChooseObject,
         options,
         Prompt::new(Purpose::Replace),
-    )
+    );
+    if keeps_players {
+        d.about(Bitboard::single(slot))
+    } else {
+        d
+    }
 }
 
 /// A permanent whose destruction several effects would replace, and the choice among them.
@@ -264,7 +274,7 @@ pub(crate) fn unresolved_destruction<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     lethal: Bitboard<L::Slot>,
-    chosen: &[(L::Slot, Option<L::Slot>)],
+    chosen: &[(L::Slot, SavedBy<L>)],
 ) -> Result<Option<Unresolved<L>>, Full> {
     for player in s.players_in_turn_order(s.players()) {
         for &slot in s.battlefield() {

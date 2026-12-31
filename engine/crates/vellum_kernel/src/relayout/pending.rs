@@ -3,7 +3,7 @@
 //! Implements: none. Converts the open question between storage layouts.
 
 use crate::layout::{Layout, PaymentCost, Queue};
-use crate::pending::{LethalAssignment, OutletPayment};
+use crate::pending::{LethalAssignment, OutletPayment, SavedBy};
 use crate::state::{
     CastStep, Casting, ManaAction, ManaActionStart, PayingObjects, Pending, hidden_pick_answer,
     hidden_pick_of,
@@ -214,7 +214,12 @@ impl<L: Layout> Relayout for Pending<L> {
             },
             Pending::ReplaceDestruction { chosen } => Pending::ReplaceDestruction {
                 chosen: queue(chosen.as_slice(), |&(saved, by)| {
-                    (slot(saved), by.map(slot))
+                    let by = match by {
+                        SavedBy::Regeneration => SavedBy::Regeneration,
+                        SavedBy::Object(object) => SavedBy::Object(slot(object)),
+                        SavedBy::Player(player) => SavedBy::Player(player),
+                    };
+                    (slot(saved), by)
                 }),
             },
             &Pending::DeclareAttackers { attacker, most } => Pending::DeclareAttackers {

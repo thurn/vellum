@@ -16,7 +16,7 @@ use crate::decision::{Decision, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::replacement::{self, event::Sink};
-use crate::state::{Pending, State};
+use crate::state::{Pending, SavedBy, State};
 use crate::table::GameTable;
 
 /// The creatures with lethal damage, or damage from a source with deathtouch, that are not
@@ -36,7 +36,7 @@ pub(super) fn lethal<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot
 pub(super) fn ask<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    chosen: &[(L::Slot, Option<L::Slot>)],
+    chosen: &[(L::Slot, SavedBy<L>)],
 ) -> Result<bool, Full> {
     let lethal = lethal(s, t);
     let asks = replacement::unresolved_destruction(s, t, lethal, chosen)?.is_some();
@@ -56,7 +56,7 @@ pub(super) fn ask<L: Layout>(
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
     t: &GameTable,
-    chosen: &[(L::Slot, Option<L::Slot>)],
+    chosen: &[(L::Slot, SavedBy<L>)],
 ) -> Result<Decision<L>, Full> {
     let open = replacement::unresolved_destruction(s, t, lethal(s, t), chosen)?;
     Ok(open
@@ -64,14 +64,15 @@ pub(crate) fn decision<L: Layout>(
         .decision)
 }
 
-/// Answers the open choice with `option`: the permanent whose effect applies, or [`Opt::Done`] for a
-/// regeneration that no object is named for.
+/// Answers the open choice with `option`: the object whose effect applies, the player whom the
+/// regeneration shield that applies keeps, or [`Opt::Done`] for a regeneration that nothing is named
+/// for.
 /// The next choice opens, or the state-based actions are performed.
 pub(crate) fn answer<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    chosen: &[(L::Slot, Option<L::Slot>)],
+    chosen: &[(L::Slot, SavedBy<L>)],
     option: Option<Opt<L>>,
 ) -> Result<(), Full> {
     let open = replacement::unresolved_destruction(s, t, lethal(s, t), chosen)?;

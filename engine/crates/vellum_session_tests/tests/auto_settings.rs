@@ -441,3 +441,45 @@ fn auto_replacement_still_asks_which_target() {
     assert_eq!(offered, targets);
     replays(&play);
 }
+
+/// Which opponent's regeneration shield is used decides who may draw, so the session asks even
+/// while it chooses replacement effects itself. Soldevi Sentry has a shield for each opponent.
+#[test]
+fn auto_replacement_still_asks_which_players_shield() {
+    use crate::shortcuts::recorded_among;
+    use vellum_cards::names::{MURDER, SOLDEVI_SENTRY};
+
+    const BOARD: Scenario = Scenario::new("A regeneration shield for each of two opponents")
+        .seats(3)
+        .at(3, P0, TurnStep::Upkeep)
+        .battlefield(
+            P0,
+            &[SOLDEVI_SENTRY, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP],
+        )
+        .hand(P0, &[MURDER])
+        .library(P0, &[SWAMP; 4]);
+    let (game, view) = recorded_among(&BOARD, &[0], &[], |view| {
+        matches!(&view.status, Status::Deciding { decision }
+            if decision.candidates.iter().any(|c| matches!(c.option, Candidate::Cast { .. })))
+    });
+    let mut play = Play { game, view };
+    play.view = play.game.set_stops(StopsSetting::SMART).unwrap();
+    assert!(play.view.stops.auto_replacement);
+    let sentry = play.named(SOLDEVI_SENTRY, ZoneName::Battlefield, Side::YOU)[0];
+    let opponents = [1, 2].map(|k| Candidate::Player {
+        player: Side::new(k),
+    });
+    for opponent in &opponents {
+        play.choose(|c| matches!(c, Candidate::Activate { slot, .. } if *slot == sentry));
+        play.choose(|c| c == opponent);
+        resolve(&mut play);
+    }
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    play.choose(|c| *c == Candidate::Object { slot: sentry });
+    resolve(&mut play);
+    assert!(play.decision().prompt.is(Purpose::Replace));
+    let offered: Vec<_> = (play.decision().candidates.iter())
+        .map(|c| c.option.clone())
+        .collect();
+    assert_eq!(offered, opponents);
+}

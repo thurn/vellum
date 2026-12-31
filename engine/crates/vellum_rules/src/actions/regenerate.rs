@@ -13,7 +13,8 @@
 //!
 //! Implements: CR 701.19
 
-use vellum_card::{AbilityIx, Objects};
+use vellum_card::{Objects, RegenerateThen};
+use vellum_kernel::effects::RegenerationRider;
 
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
@@ -26,20 +27,44 @@ use crate::state::{Continuous, Duration};
 /// next time it would be destroyed this turn." The outcome is the permanents shielded.
 ///
 /// [CR 701.19a]: https://yawgatog.com/resources/magic-rules/#R70119a
-///
-/// `then` is the ability that [`Effect::RegenerateThen`](vellum_card::Effect::RegenerateThen) names:
-/// each shield made here keeps it, and it applies when that shield is used.
 pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
-    then: Option<AbilityIx>,
+) -> Result<Outcome<L>, Full> {
+    shield(run, objects, None)
+}
+
+/// [`Effect::RegenerateThen`](vellum_card::Effect::RegenerateThen): [`instruction`], where each
+/// shield keeps the ability that follows as it is used, and the one player that ability names. The
+/// player is settled now. Where they are an illegal target, nothing can follow for them (see
+/// CR 608.2b), so the shield only regenerates.
+pub(crate) fn then_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    RegenerateThen {
+        objects,
+        then,
+        player,
+    }: RegenerateThen,
+) -> Result<Outcome<L>, Full> {
+    let that_player = player.and_then(|player| run.one(player));
+    let rider = (player.is_none() || that_player.is_some()).then(|| RegenerationRider {
+        of: crate::stack::delayed_triggers::source(run.resolution(), then),
+        player: that_player,
+    });
+    shield(run, objects, rider)
+}
+
+/// A regeneration shield with `rider` on each of `objects`.
+fn shield<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    rider: Option<RegenerationRider<L>>,
 ) -> Result<Outcome<L>, Full> {
     let permanents = run.permanents(objects);
-    let then = then.map(|then| crate::stack::delayed_triggers::source(run.resolution(), then));
     let mut left = permanents;
     while let Some(permanent) = run.state().next_permanent(&mut left) {
         let (game, resolution) = run.resolving();
-        let shield = Continuous::Regeneration(permanent, then);
+        let shield = Continuous::Regeneration(permanent, rider);
         crate::continuous::start(game, resolution, shield, Duration::EndOfTurn)?;
     }
     Ok(Outcome::acted_on(run.state(), permanents.slots()))

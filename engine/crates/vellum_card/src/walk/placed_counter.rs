@@ -109,7 +109,7 @@ impl Effect {
             | Effect::CopySpell { .. }
             | Effect::Destroy { .. }
             | Effect::Regenerate(_)
-            | Effect::RegenerateThen { .. }
+            | Effect::RegenerateThen(_)
             | Effect::RemoveAllDamage(_)
             | Effect::PutOntoBattlefield(_)
             | Effect::PutOntoAttached { .. }
