@@ -16,7 +16,7 @@ pub static CARD: CardDef = Printed::Mindreaver
         Ability::triggered(&Trigger::casts(Players::You, targets_this()))
             .heroic()
             .target(&TargetSpec::player())
-            .effect(&exile(top_of_library(&target_player(), 3))),
+            .effect(&exile_linked(top_of_library(&target_player(), 3))),
         Ability::activated(Cost::of(mana("{U}{U}"), &[CostPart::SACRIFICE]))
             .target(&TargetSpec::one(
                 TargetKind::Spell,
