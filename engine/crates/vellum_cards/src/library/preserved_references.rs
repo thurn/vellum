@@ -9,7 +9,7 @@
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
-use vellum_scenario_types::{ME, Resolve, THEM, advance_to, wins};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack, wins};
 
 use crate::{names, props::Prop};
 
@@ -160,7 +160,9 @@ pub const RETURNED_AT_THE_END_STEP: &[Scenario] = &[
             ME.casts(THRILL),
             Resolve,
             advance_to(1, TurnStep::End),
+            // Nothing is asked, so the ability finishes resolving and leaves the stack.
             Resolve,
+            stack(0),
             ME.has(Zone::Graveyard, SCIMITAR, 1),
             ME.has(Zone::Hand, SCIMITAR, 0),
         ]),

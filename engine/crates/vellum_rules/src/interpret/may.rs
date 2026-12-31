@@ -423,6 +423,14 @@ pub(super) fn instruction<L: Layout>(
         Effect::CreateCopies { of, .. } if no_target_to_copy(run, of) => {
             return run.carry_out_or_nothing(None);
         }
+        // Nor about returning a card that is gone: a delayed ability's "you may return it to its
+        // owner's hand" after that card left the graveyard and came back as a new object (see CR
+        // 603.7c, see CR 608.2d).
+        Effect::ReturnToHand(objects) | Effect::ReturnToBattlefield(objects)
+            if run.scene().objects(objects).is_empty() =>
+        {
+            return run.carry_out_or_nothing(None);
+        }
         // Nor about a card to put into a library when there is none: "you may put that card on the
         // bottom of your library" after an empty library revealed no card (see CR 608.2d). Nor
         // about returning a card that has left the graveyard in the meantime.

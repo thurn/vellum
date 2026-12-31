@@ -90,6 +90,14 @@ was not found and fixed in the same session. Newest first.
   Guard: the scenario "Brisela allows an X spell whose X takes its mana value
   past 3" in her card file; no type makes a new mana value comparison read X.
 
+- **A player was asked to return a card that was gone.** Tiana's delayed ability
+  asked its controller "return it?" after the Equipment had left the graveyard
+  and come back as a new object (CR 603.7c), so either answer returned nothing.
+  An optional return with no card to return now asks nothing. Guard: the
+  scenario "a card that left the graveyard and came back stays there" in
+  `preserved_references.rs` now expects an empty stack; no type makes a new
+  optional instruction check that it has an object before asking.
+
 - **Damage from several sources was several life losses.** Rakdos Charm's third
   mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
   source's noncombat damage was matched as a life loss of its own, though the
