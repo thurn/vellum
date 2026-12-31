@@ -583,7 +583,8 @@ pub(crate) fn add_or_remove_kind_instruction<L: Layout>(
             // The target may also be a suspended card, which is in exile and so is no permanent
             // (see [CR 702.62b](https://yawgatog.com/resources/magic-rules/#R70262b)).
             crate::zones::tokens::stack::sole_permanent(run, objects).or_else(|| {
-                let card = run.scene().objects(objects).sole();
+                let scene = run.scene();
+                let card = scene.sole_of(objects, scene.objects(objects));
                 card.filter(|&slot| run.state().permanent_at(slot).is_none())
             })
         }
