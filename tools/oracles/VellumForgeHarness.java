@@ -826,6 +826,7 @@ public final class VellumForgeHarness {
                 applyRadSetup();
                 applyAnteSetup();
                 applyAttractionSetup();
+                applySheetSetup();
                 applyDraftSetup();
                 if (scenario.has("day_night")) {
                     // Forge keeps day and night as a Boolean that is true at night.
@@ -1127,6 +1128,30 @@ public final class VellumForgeHarness {
         private void applyAttractionSetup() {
             dealAttractions("attractions", ZoneType.AttractionDeck);
             dealAttractions("opened", ZoneType.Battlefield);
+        }
+
+        /**
+         * Gives each player exactly the sticker sheets of the scenario, in its order. Forge would
+         * choose three of a registered deck's sheets at random, so they go straight into the zone.
+         */
+        private void applySheetSetup() {
+            if (!scenario.has("sheets")) {
+                return;
+            }
+            JsonArray seats = scenario.getAsJsonArray("sheets");
+            for (int seat = 0; seat < seats.size(); seat++) {
+                Player owner = game.getRegisteredPlayers().get(seat);
+                for (JsonElement element : seats.get(seat).getAsJsonArray()) {
+                    String name = element.getAsString();
+                    forge.item.PaperCard paper = StaticData.instance().getVariantCards().getAllCards(name).stream()
+                            .filter(printed -> printed.getEdition().equals("SUNF"))
+                            .findFirst()
+                            .orElseThrow(() -> new Unsupported("Forge has no sticker sheet " + name));
+                    Card card = Card.fromPaperCard(paper, owner);
+                    card.setGameTimestamp(game.getNextTimestamp());
+                    owner.getZone(ZoneType.StickerSheets).add(card);
+                }
+            }
         }
 
         private void dealAttractions(String key, ZoneType zone) {
@@ -5893,6 +5918,31 @@ public final class VellumForgeHarness {
 
         /** The purpose the exporter gives a choice of the one counter an effect may remove. */
         private static final String REMOVE_ONE = "remove-one-counter";
+
+        @Override
+        public forge.game.card.sticker.Sticker chooseSticker(List<forge.game.card.sticker.Sticker> options,
+                Card target, SpellAbility sa, boolean isOptional) {
+            stopIfAbandoned();
+            JsonObject pick = isNextPurpose("choose-sticker")
+                    ? run.take(player, Set.of("Mode"), "a sticker for " + target.getName()) : null;
+            if (pick == null) {
+                return super.chooseSticker(options, target, sa, isOptional);
+            }
+            // Vellum numbers the stickers from 1 through the player's sheets in order, ten to a
+            // sheet in the order Forge's script lists them; 0 declines.
+            int n = pick.get("n").getAsInt();
+            if (n == 0) {
+                return null;
+            }
+            Card sheet = player.getCardsIn(ZoneType.StickerSheets).get((n - 1) / 10);
+            forge.game.card.sticker.Sticker wanted =
+                    forge.game.card.sticker.StickerSheet.getStickers(sheet).get((n - 1) % 10);
+            if (!options.contains(wanted)) {
+                throw new StepFailed("Forge does not offer sticker " + ((n - 1) % 10) + " of " + sheet.getName()
+                        + " for " + target.getName());
+            }
+            return wanted;
+        }
 
         /**
          * The kind of counter Vellum chose, to remove ("you may remove a counter from another

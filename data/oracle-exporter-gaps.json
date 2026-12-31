@@ -1658,12 +1658,6 @@
   },
   {
     "oracle": "forge",
-    "card": "Proficient Pyrodancer",
-    "scenario": "an art sticker is free and marks its creature for the Pyrodancer's ability",
-    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the creature, and Vellum's answer to that question has none to match."
-  },
-  {
-    "oracle": "forge",
     "card": "Psychic Paper",
     "scenario": "Two Psychic Papers that each name a card outside the game give no shared name",
     "gap": "Forge asks for one real card name. The harness answers every choice of \"Another card\" with Black Lotus, so both creatures get the same name there and Forge's legend rule takes one of them. A player would name two different cards."
@@ -2189,12 +2183,6 @@
     "card": "Big Winner",
     "scenario": "another player's stickered permanent gives Big Winner nothing",
     "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the permanent, and Vellum's answer to that question has none to match."
-  },
-  {
-    "oracle": "forge",
-    "card": "Ticketomaton",
-    "scenario": "a power and toughness sticker is paid for with tickets and sets both",
-    "gap": "The harness gives Forge no sticker sheets, so Forge never asks which sticker to put on the creature, and Vellum's answer to that question has none to match."
   },
   {
     "oracle": "forge",

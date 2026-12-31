@@ -1,4 +1,5 @@
-"""The Attraction decks of a scenario (CR 718), as Forge's harness deals them.
+"""The Attraction decks and sticker sheets of a scenario (CR 718, 123), as Forge's harness deals
+them.
 
 Vellum dumps each deck as the numbers of its printings, top first. A number is a row of
 data/supplements.json, whose set and collector number name the printing to Forge, since a name
@@ -16,10 +17,42 @@ type JsonObject = dict[str, object]
 
 
 @cache
+def catalog() -> JsonObject:
+    return cast(JsonObject, json.loads(CATALOG.read_text()))
+
+
 def printings() -> list[JsonObject]:
     """Every printing of an Attraction, each at its number."""
-    catalog = cast(JsonObject, json.loads(CATALOG.read_text()))
-    return cast(list[JsonObject], catalog["attractions"])
+    return cast(list[JsonObject], catalog()["attractions"])
+
+
+def printing(number: int) -> JsonObject:
+    if not 0 <= number < len(printings()):
+        raise Unsupported(f"an Attraction printing numbered {number}, which is none")
+    return printings()[number]
+
+
+def sheet_name(number: int) -> str:
+    sheets = cast(list[JsonObject], catalog()["sheets"])
+    for sheet in sheets:
+        if sheet["number"] == number:
+            return cast(str, sheet["name"])
+    raise Unsupported(f"a sticker sheet numbered {number}, which is none")
+
+
+def sheet_setup(setup: JsonObject) -> list[list[str]] | None:
+    """Each seat's sticker sheets by name, in the order given, or None if no seat has one."""
+    seats = [
+        [
+            sheet_name(number)
+            for number in cast(
+                list[int],
+                cast(JsonObject, player.get("supplement", {})).get("sheets", []),
+            )
+        ]
+        for player in cast(list[JsonObject], setup["players"])
+    ]
+    return seats if any(seats) else None
 
 
 def opened(player: JsonObject) -> list[JsonObject]:
@@ -59,11 +92,9 @@ def attraction_setup(setup: JsonObject) -> list[list[JsonObject]] | None:
         if player.get("visits") is not None:
             raise Unsupported("a visit to an Attraction with no roll of a die")
         supplement = cast(JsonObject, player.get("supplement", {}))
-        if supplement.get("sheets"):
-            raise Unsupported("sticker sheets")
         decks.append(
             [
-                named(printings()[number])
+                named(printing(number))
                 for number in cast(list[int], supplement.get("attractions", []))
             ]
         )
