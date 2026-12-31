@@ -14618,6 +14618,12 @@
   {
     "oracle": "forge",
     "card": "Read the Runes",
+    "scenario": "Read the Runes counts the card Quantum Riddler adds to its draw",
+    "gap": "Forge asks about each drawn card in turn, to sacrifice or discard, while Vellum asks for all the sacrifices at once, so the script's answers don't fit Forge's questions."
+  },
+  {
+    "oracle": "forge",
+    "card": "Read the Runes",
     "scenario": "Read the Runes takes a discard for each card not paid with a sacrifice",
     "gap": "Forge asks about each drawn card in turn, to sacrifice or discard, while Vellum asks for all the sacrifices at once, so the script's answers don't fit Forge's questions."
   },
