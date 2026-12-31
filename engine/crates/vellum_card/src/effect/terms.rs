@@ -332,7 +332,8 @@ pub struct CastTerms {
     /// effect resolves is made of each of them, one after another ([CR 607.3]): the ability
     /// "performs that action on each exiled card". Where the offer is made to the cards' owner,
     /// each owner is offered their own. Said only of [`Effect::MayCast`], and set by
-    /// [`crate::effect::build::may_cast_free`] and [`crate::effect::build::may_play_free`] for
+    /// [`crate::effect::build::may_cast_free`], [`crate::effect::build::may_cast_copy_free`] and
+    /// [`crate::effect::build::may_play_free`] for
     /// [`Objects::ExiledWithThis`](crate::effect::Objects::ExiledWithThis).
     ///
     /// [CR 607.3]: https://yawgatog.com/resources/magic-rules/#R6073
