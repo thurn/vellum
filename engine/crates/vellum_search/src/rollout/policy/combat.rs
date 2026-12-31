@@ -42,7 +42,7 @@ impl<L: Layout> Policy<'_, L> {
     /// with two Dandâns ready to attack threw away eight damage.
     pub(super) fn before_attacking(&self) -> bool {
         let turn = self.obs.turn();
-        if turn.active() != self.me
+        if !self.on_turn()
             || !matches!(
                 turn.step(),
                 TurnStep::Upkeep
@@ -153,12 +153,12 @@ impl<L: Layout> Policy<'_, L> {
         vellum_engine::assigned_combat_damage(self.obs.shown(), self.t, slot).quantity_i64()
     }
 
-    /// No untapped creature of the opponent that could block `attacker` would kill it, and
+    /// No untapped creature of an opponent that could block `attacker` would kill it, and
     /// it deals damage.
     pub(crate) fn safe_attack(&self, attacker: L::Slot) -> bool {
         self.assigns(attacker) > 0
             && !self.obs.battlefield().iter().any(|&b| {
-                self.obs.controller(b) != self.me
+                !self.ours(b)
                     && self.creature(b)
                     && !vellum_engine::tapped_bars_block(self.obs.shown(), self.t, b)
                     && !self.evades(attacker, b)
@@ -193,7 +193,7 @@ impl<L: Layout> Policy<'_, L> {
             .iter()
             .filter(|&&a| {
                 let o = self.obs.object(a);
-                self.obs.controller(a) == self.me && o.attacked_planeswalker() == Some(walker)
+                self.ours(a) && o.attacked_planeswalker() == Some(walker)
             })
             .map(|&a| {
                 let power = self.assigns(a);
@@ -227,8 +227,7 @@ impl<L: Layout> Policy<'_, L> {
             .battlefield()
             .iter()
             .filter(|&&a| {
-                self.obs.controller(a) == self.me
-                    && self.obs.attack_target(a) == Some(AttackTarget::Battle(battle))
+                self.ours(a) && self.obs.attack_target(a) == Some(AttackTarget::Battle(battle))
             })
             .map(|&a| power(a))
             .fold(0i64, i64::saturating_add);
@@ -236,7 +235,7 @@ impl<L: Layout> Policy<'_, L> {
             return -1;
         };
         let unblockable = !self.obs.battlefield().iter().any(|&b| {
-            self.obs.controller(b) != self.me
+            !self.ours(b)
                 && self.creature(b)
                 && !vellum_engine::tapped_bars_block(self.obs.shown(), self.t, b)
                 && !self.evades(aimed, b)
@@ -270,14 +269,14 @@ impl<L: Layout> Policy<'_, L> {
         }
     }
 
-    /// The power of our creatures that could connect with `seat`: those attacking it,
-    /// `aimed`, and the untapped ones not attacking that could attack safely
+    /// The power of our creatures that could connect with `seat`: those attacking it, a
+    /// teammate's included, `aimed`, and the untapped ones not attacking that could attack safely
     /// ([`Self::safe_attack`]) and have no defender ([`Self::defends`]).
     fn reach(&self, seat: Seat, aimed: Option<L::Slot>) -> i64 {
         self.obs
             .battlefield()
             .iter()
-            .filter(|&&a| self.obs.controller(a) == self.me && self.creature(a))
+            .filter(|&&a| self.ours(a) && self.creature(a))
             .filter(|&&a| {
                 let o = self.obs.object(a);
                 Some(a) == aimed
@@ -289,7 +288,12 @@ impl<L: Layout> Policy<'_, L> {
                             | AttackTarget::Removed
                             | AttackTarget::RemovedPlaneswalker(_),
                         ) => false,
-                        None => !o.is_tapped() && !self.defends(a) && self.safe_attack(a),
+                        None => {
+                            self.obs.controller(a) == self.me
+                                && !o.is_tapped()
+                                && !self.defends(a)
+                                && self.safe_attack(a)
+                        }
                     }
             })
             .map(|&a| {
@@ -304,7 +308,7 @@ impl<L: Layout> Policy<'_, L> {
     /// player blocks only those (see CR 802.4a). An attacker whose planeswalker left combat
     /// attacks nobody and still counts.
     pub(crate) fn attacking(&self, slot: L::Slot) -> bool {
-        self.obs.controller(slot) != self.me
+        !self.ours(slot)
             && self.obs.is_attacking(slot)
             && (self.obs.shown().defending_player(slot)).is_none_or(|p| p == self.me)
     }
@@ -385,13 +389,13 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// Whether to have the creatures a "you may have [first] fight [second]" is about fight:
-    /// yes unless the deciding player's creature would die and the other would survive, read
+    /// yes unless a creature of the deciding player's team would die and the other would survive, read
     /// from the power, toughness, marked damage and deathtouch of both, which the deciding
     /// player can see. A yes to every fight would throw a creature away into a bigger one.
     #[cold]
     #[inline(never)]
     pub(crate) fn fight_worth(&self, d: &Decision<L>) -> bool {
-        let ours = |slot| self.obs.controller(slot) == self.me;
+        let ours = |slot| self.ours(slot);
         let (Some(mine), Some(other)) = (
             d.about.filter(ours).one_per_stack().sole(),
             d.about.filter(|slot| !ours(slot)).one_per_stack().sole(),
@@ -402,14 +406,15 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// Whether to be dealt the damage of a creature instead of it (`Purpose::MayTakeDamage`): only
-    /// of one of ours that the damage would kill, and only while it leaves us more than 5 life.
+    /// of one of our team's that the damage would kill, and only while it leaves us more than 5 life.
     pub(crate) fn takes_damage(&self, d: &Decision<L>) -> bool {
         let count = i64::from(d.prompt.count);
         let life = self.obs.player(self.me).life().quantity_i64();
         life - count > 5
-            && d.about.one_per_stack().sole().is_some_and(|slot| {
-                self.obs.controller(slot) == self.me && count >= self.left_to_kill(slot)
-            })
+            && d.about
+                .one_per_stack()
+                .sole()
+                .is_some_and(|slot| self.ours(slot) && count >= self.left_to_kill(slot))
     }
 
     /// Whether the damage `by` deals in a fight is lethal to `slot`: its power, if more than 0,

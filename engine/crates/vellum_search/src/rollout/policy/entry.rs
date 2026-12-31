@@ -11,22 +11,19 @@ use vellum_engine::state::{CounterKind, Zone, ZoneKey};
 use vellum_engine::table::{Capability, GameTable};
 use vellum_engine::{Choice, Layout, Opt, Seat, TurnStep};
 
+use super::Policy;
 use crate::rollout::Pick;
 
-/// Whether `me` takes the additional counter the entering permanent `d` is about offers
+/// Whether the deciding player of `p` takes the additional counter the entering permanent `d` is about offers
 /// ([`vellum_engine::card::Purpose::EntryCounter`], [`vellum_engine::card::Purpose::Riot`]). The counter is taken, except that riot's
-/// haste is taken instead for a creature entering in `me`'s first main phase while no creature
+/// haste is taken instead for a creature entering in their first main phase while no creature
 /// of an opponent's is untapped to block it, so that it attacks this turn.
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the abilities printed on the face of the entering permanent"
 )]
-pub(in crate::rollout) fn take_counter<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    d: &Decision<L>,
-    me: Seat,
-) -> bool {
+pub(in crate::rollout) fn take_counter<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> bool {
+    let (t, obs) = (p.t, p.obs);
     let Some(slot) = d.about.one_per_stack().sole() else {
         return true;
     };
@@ -35,13 +32,12 @@ pub(in crate::rollout) fn take_counter<L: Layout>(
     };
     let face = t.def(card).face(obs.object(slot).face());
     let hasty = face.abilities.iter().any(gives_haste_instead)
-        || (t.can(Capability::GrantsEntryChoice) && riot_is_granted(t, obs, me));
-    let turn = obs.turn();
+        || (t.can(Capability::GrantsEntryChoice) && riot_is_granted(t, obs, p.me));
     let attacks_now = hasty
         && face.types.contains(Types::CREATURE)
-        && turn.active() == me
-        && turn.step() == TurnStep::PrecombatMain;
-    !attacks_now || blockers_untapped(t, obs, me)
+        && p.on_turn()
+        && obs.turn().step() == TurnStep::PrecombatMain;
+    !attacks_now || blockers_untapped(p)
 }
 
 /// The kinds of counter that the entering permanent `d` is about gives for the keywords of the cards
@@ -148,12 +144,12 @@ fn riot_is_granted<L: Layout>(t: &GameTable, obs: Observation<'_, L>, me: Seat) 
     })
 }
 
-/// Whether an opponent of `me` controls an untapped creature.
-fn blockers_untapped<L: Layout>(t: &GameTable, obs: Observation<'_, L>, me: Seat) -> bool {
-    obs.battlefield().iter().any(|&slot| {
-        obs.controller(slot) != me
-            && !vellum_engine::tapped_bars_block(obs.shown(), t, slot)
-            && obs.derived(slot).types.contains(Types::CREATURE)
+/// Whether an opponent of the deciding player of `p` controls an untapped creature.
+fn blockers_untapped<L: Layout>(p: &Policy<'_, L>) -> bool {
+    p.obs.battlefield().iter().any(|&slot| {
+        !p.ours(slot)
+            && !vellum_engine::tapped_bars_block(p.obs.shown(), p.t, slot)
+            && p.obs.derived(slot).types.contains(Types::CREATURE)
     })
 }
 

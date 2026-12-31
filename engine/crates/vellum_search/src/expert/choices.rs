@@ -93,7 +93,7 @@ impl<L: Layout> Expert<'_, L> {
             return 6 * gained.max(0) + 4 * (i32::from(f.cost.mana_value()) + x);
         }
         match self.name(slot) {
-            // Their Swift Reconfiguration on our creature: returning it frees the creature,
+            // Their Swift Reconfiguration on our team's creature: returning it frees the creature,
             // but it has flash and costs {W}, so with a white mana up they put it straight
             // back.
             Some(names::SWIFT_RECONFIGURATION) if self.colors_up(self.opp()).0 >= 1 => 0,
@@ -102,7 +102,7 @@ impl<L: Layout> Expert<'_, L> {
                     .obs()
                     .object(slot)
                     .attached_to()
-                    .filter(|&h| self.obs().controller(h) == self.me())
+                    .filter(|&h| self.p.ours(h))
                     .and_then(|h| self.obs().card(h));
                 v + host.map_or(0, |c| i32::from(self.p.values.get(c).value))
             }
@@ -305,7 +305,8 @@ impl<L: Layout> Expert<'_, L> {
         }
         let mill_self = self.their_jace_live();
         Some(best(d, |c| match c.option() {
-            Some(Opt::Player(p)) => Some(i32::from((p == self.me()) == mill_self)),
+            Some(Opt::Player(p)) if mill_self => Some(i32::from(p == self.me())),
+            Some(Opt::Player(p)) => Some(i32::from(self.p.enemies().contains(p))),
             _ => None,
         }))
     }
@@ -449,14 +450,15 @@ impl<L: Layout> Expert<'_, L> {
     /// revealed card into the graveyard only if it is not worth drawing.
     pub(super) fn yes_no(&self, d: &Decision<L>) -> Option<Choice> {
         let player = match d.prompt.purpose {
-            // The card looked at is the top of a library: ours, as a shared one is, or theirs.
+            // The card looked at is the top of a library: ours, as a shared one is, a teammate's
+            // or theirs.
             Purpose::Fateseal => self.whose(d.about.min(|slot| slot)?),
             Purpose::Explore => self.me(),
             _ => return None,
         };
         let &top = self.obs().library(player).last()?;
         let worth = self.p.in_hand(top);
-        let away = if player == self.me() {
+        let away = if self.p.friends.contains(player) {
             worth < DRAW_MIN
         } else {
             worth >= DRAW_MIN

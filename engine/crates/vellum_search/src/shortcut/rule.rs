@@ -335,7 +335,7 @@ fn opponent_wins_after<L: Layout>(
         let mut c = c;
         for _ in 0..MOST_AHEAD {
             let next = step_ahead(t, &mut copy, &mut own, c, seen)?;
-            let theirs = next.decider != me;
+            let theirs = s.are_opponents(me, next.decider);
             if theirs && next.kind == DecisionKind::Priority {
                 if winning_counted(t, &copy, &next, shortcuts, Some(policy), &mut own.counts)
                     .is_some()

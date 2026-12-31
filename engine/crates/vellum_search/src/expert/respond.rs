@@ -8,8 +8,8 @@ use vellum_engine::state::StackEntry;
 use vellum_engine::{Layout, Opt, Zone};
 
 impl<L: Layout> Expert<'_, L> {
-    /// With something on the stack, counter the opponent's spell if it is worth it, by
-    /// counterspell discipline; let everything else resolve.
+    /// With something on the stack, counter an opponent's spell if it is worth it, by
+    /// counterspell discipline; let everything else, a teammate's spells too, resolve.
     #[allow(
         clippy::disallowed_methods,
         reason = "the expert's card knowledge reads the printed face of a card it plans with, or of a stack entry"
@@ -19,7 +19,7 @@ impl<L: Layout> Expert<'_, L> {
             return 0;
         };
         let (face, costs) = how.parts();
-        if top.controller() == self.me() {
+        if self.p.friends.contains(top.controller()) {
             return 0;
         }
         if self.is(slot, names::SUBTLETY) {
@@ -132,7 +132,7 @@ impl<L: Layout> Expert<'_, L> {
     }
 
     /// What letting an opponent's spell resolve would cost us: its value, or for a spell
-    /// aimed at ours, the value of what it hits; for a wheel, what it gives them over us.
+    /// aimed at our team's, the value of what it hits; for a wheel, what it gives them over us.
     fn threat(&self, e: &StackEntry<L>) -> i32 {
         let def = self.p.t.def(e.card());
         let mut v = i32::from(self.p.values.get(e.card()).value);
@@ -170,7 +170,7 @@ impl<L: Layout> Expert<'_, L> {
             };
             let o = self.obs().object(r.slot);
             let ours = match o.zone() {
-                Zone::Battlefield | Zone::Stack => self.obs().controller(r.slot) == self.me(),
+                Zone::Battlefield | Zone::Stack => self.p.ours(r.slot),
                 _ => false,
             };
             if ours {

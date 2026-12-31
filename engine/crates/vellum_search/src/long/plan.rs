@@ -532,10 +532,11 @@ impl<L: Layout> LongSearch<L> {
         let me = d.player;
         let opponent = (obs.stack().iter().rev())
             .map(vellum_engine::state::StackEntry::controller)
-            .find(|&seat| seat != me)
+            .find(|&seat| obs.shown().are_opponents(me, seat))
             .or_else(|| {
                 let active = obs.turn().active();
-                (active != me && obs.turn().step() == TurnStep::End).then_some(active)
+                (obs.shown().are_opponents(me, active) && obs.turn().step() == TurnStep::End)
+                    .then_some(active)
             })?;
         self.table.has_win_goal(opponent).then_some(opponent)
     }

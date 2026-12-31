@@ -158,8 +158,7 @@ impl<L: Layout> Policy<'_, L> {
         }
         let theirs: Bitboard<L::Slot> = (self.obs.battlefield().iter().copied())
             .filter(|&other| {
-                self.obs.controller(other) != self.me
-                    && self.obs.derived(other).types.intersects(Types::CREATURE)
+                !self.ours(other) && self.obs.derived(other).types.intersects(Types::CREATURE)
             })
             .collect();
         let power = |other| self.obs.derived(other).power.quantity_i64().max(0);

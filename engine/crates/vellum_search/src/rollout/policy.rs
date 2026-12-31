@@ -11,8 +11,8 @@ use vellum_engine::filter::Filter;
 use vellum_engine::layout::Queue;
 use vellum_engine::table::Capability;
 use vellum_engine::{
-    Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, Seat,
-    TurnStep, Zone, ZoneKey,
+    Candidates, Choice, Decision, DecisionKind, GameTable, Layout, Observation, Opt, PlayerSet,
+    Seat, TurnStep, Zone, ZoneKey,
 };
 
 use super::{Candidate, LIBRARY_LOW, Pick, PolicyWeights, Rules};
@@ -29,6 +29,7 @@ mod mana;
 mod mounts;
 mod paid_action;
 mod sacrifice;
+pub(crate) mod sides;
 mod special;
 pub(super) mod untap;
 pub(super) use special::special_choice;
@@ -50,6 +51,8 @@ pub(crate) struct Policy<'a, L: Layout> {
     pub(crate) t: &'a GameTable,
     pub(crate) obs: Observation<'a, L>,
     pub(crate) me: Seat,
+    /// `me` and their teammates, whom the policy helps (`sides.rs`).
+    pub(crate) friends: PlayerSet,
     /// Whether permanents are valued as the expert values them ([`crate::expert`]).
     pub(crate) expert: bool,
     pub(super) rules: Rules,
@@ -59,13 +62,6 @@ pub(crate) struct Policy<'a, L: Layout> {
 }
 
 impl<L: Layout> Policy<'_, L> {
-    /// The opponent harmful effects and attacks aim at when nothing better decides
-    /// ([`crate::threat::leader`]): the only opponent in a game of two.
-    #[inline]
-    pub(crate) fn leader(&self) -> Seat {
-        crate::threat::leader(self.values, self.obs, self.me)
-    }
-
     pub(crate) fn info(&self, slot: L::Slot) -> Option<CardInfo> {
         self.obs.card(slot).map(|card| self.values.get(card))
     }
@@ -261,9 +257,11 @@ impl<L: Layout> Policy<'_, L> {
             return false;
         };
         let turn = self.obs.turn();
-        let ours = turn.active() == self.me;
+        let ours = self.on_turn();
         let step = turn.step();
-        if step == TurnStep::End && (!ours || self.hand_size() > 7) {
+        if step == TurnStep::End
+            && (self.enemies().contains(turn.active()) || (ours && self.hand_size() > 7))
+        {
             return false;
         }
         let top = self.obs.stack().last();
@@ -329,7 +327,7 @@ impl<L: Layout> Policy<'_, L> {
         } else {
             target
         };
-        if top.is_some_and(|e| e.controller() != self.me && e.spell().is_some())
+        if top.is_some_and(|e| !self.friends.contains(e.controller()) && e.spell().is_some())
             && response_target.is_some_and(|spec| spec.kind.spells())
         {
             return false;
@@ -684,7 +682,7 @@ impl<L: Layout> Policy<'_, L> {
             .obs
             .zone_owners(Zone::Exile)
             .in_seat_order()
-            .filter(|&seat| seat != self.me)
+            .filter(|&seat| self.enemies().contains(seat))
             .filter_map(|seat| {
                 self.obs
                     .zone(ZoneKey::Of(seat, Zone::Exile))
@@ -795,7 +793,7 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// The score of assigning `amount` combat damage to `recipient` in an exact division:
-    /// when `me` controls `recipient` (dividing opposing damage because of banding), absorb
+    /// when `me` or a teammate controls `recipient` (dividing opposing damage because of banding), absorb
     /// as much non-lethal damage as possible and avoid killing valuable creatures; when the
     /// opponent controls `recipient`, prefer exact lethal over overkill or partial damage.
     pub(super) fn damage_share(&self, recipient: Option<L::Slot>, amount: u8) -> i32 {
@@ -804,7 +802,7 @@ impl<L: Layout> Policy<'_, L> {
         };
         let lethal = self.left_to_kill(slot).max(0);
         let dealt = i64::from(amount);
-        if self.obs.controller(slot) == self.me {
+        if self.ours(slot) {
             if dealt < lethal {
                 100 + i32::from(amount)
             } else {

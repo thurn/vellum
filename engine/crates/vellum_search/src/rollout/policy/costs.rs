@@ -28,8 +28,7 @@ impl<L: Layout> Policy<'_, L> {
     #[cold]
     #[inline(never)]
     pub(super) fn wins_with(&self, f: &Face) -> bool {
-        let shown = self.obs.shown();
-        let Some(opponent) = shown.opponents_of(self.me).sole() else {
+        let Some(opponent) = self.enemies().sole() else {
             return false;
         };
         let life = self.obs.player(opponent).life().quantity_i64();

@@ -17,6 +17,10 @@ use super::policy::{Policy, index_of, whose};
 /// threatens most controls: above choosing none (500), below the leader's (1000).
 const OTHER_OPPONENT: i32 = 600;
 
+/// The base score of a helpful effect's candidate that a teammate controls: of two worth as
+/// much, the deciding player helps their own (1000).
+const TEAMMATE: i32 = 999;
+
 /// A return-to-hand cost can undo the untap if the permanent chosen for the cost is
 /// also the target. Recasting the returned permanent lets the same play repeat.
 pub(super) fn return_cost_untap(ability: &Ability) -> bool {
@@ -42,7 +46,9 @@ impl<L: Layout> Policy<'_, L> {
         let Some(threat) = self.obs.stack().last() else {
             return 0;
         };
-        if threat.controller() == self.me || derived.keywords.contains(Keywords::INDESTRUCTIBLE) {
+        if self.friends.contains(threat.controller())
+            || derived.keywords.contains(Keywords::INDESTRUCTIBLE)
+        {
             return 0;
         }
         let spec = match threat.ability_in(self.t).map(Ability::body) {
@@ -99,8 +105,8 @@ impl<L: Layout> Policy<'_, L> {
         }
     }
 
-    /// An untap alone is worth returning a permanent only if a tapped permanent we
-    /// control can benefit.
+    /// An untap alone is worth returning a permanent only if a tapped permanent of
+    /// ours or a teammate's can benefit.
     #[cold]
     #[inline(never)]
     pub(super) fn untap_worth(&self, source: L::Slot, index: u8, ability: &Ability) -> i32 {
@@ -112,7 +118,7 @@ impl<L: Layout> Policy<'_, L> {
             .ability_words(self.t, source, ObjectAbility::own(index));
         let only_payment = self.only_return_payment(source, ability, &words);
         let useful_target = self.obs.battlefield().iter().copied().any(|slot| {
-            self.obs.controller(slot) == self.me
+            self.ours(slot)
                 && Some(slot) != only_payment
                 && self.obs.object(slot).is_tapped()
                 && self.obs.matches(self.t, &spec.filter, slot, &words)
@@ -196,9 +202,7 @@ impl<L: Layout> Policy<'_, L> {
             self.only_return_payment(source.slot, ability, &self.obs.entry_words(entry));
         Some(move |candidate: Candidate<L>| {
             let worthwhile = candidate.object().is_some_and(|slot| {
-                Some(slot) != only_payment
-                    && self.obs.controller(slot) == self.me
-                    && self.obs.object(slot).is_tapped()
+                Some(slot) != only_payment && self.ours(slot) && self.obs.object(slot).is_tapped()
             });
             Some(self.target(candidate, true) + if worthwhile { 1000 } else { 0 })
         })
@@ -222,7 +226,8 @@ impl<L: Layout> Policy<'_, L> {
 
     /// `v`, or 0 when `spec`, the ability's first target, is not worth it: a harmful one needs an
     /// opponent's object worth the removal or counter threshold, unless it may target
-    /// nothing and `require_target` is false. A helpful one needs one of ours.
+    /// nothing and `require_target` is false. A helpful one needs one of ours
+    /// or of a teammate's.
     ///
     /// A spell that only `bounces` its target back to its owner's hand is worth nothing aimed
     /// at a spell its owner can cast again at once ([`Policy::recastable`]): it costs them
@@ -280,25 +285,27 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// The most valuable object a spec could target on the side it should: the opponent's
-    /// for a harmful effect, ours for a helpful one. Players count as 0.
+    /// for a harmful effect, our team's for a helpful one. Players count as 0.
     pub(crate) fn best_target(&self, spec: &TargetSpec, friendly: bool) -> Option<i32> {
         self.target_values(spec, friendly, false).max()
     }
 
     /// What each object a spec could target on the side it should is worth, as
     /// [`Policy::best_target`] weighs them, players as 0. A harmful effect's side is every
-    /// opponent's.
+    /// opponent's, and a helpful one's the whole team's, except that a card in a graveyard or exile
+    /// is our own.
     fn target_values<'s>(
         &'s self,
         spec: &'s TargetSpec,
         friendly: bool,
         bounces: bool,
     ) -> impl Iterator<Item = i32> + 's {
-        let me = self.me;
+        let (me, friends) = (self.me, self.friends);
         // A guess at the best target reads the spec as printed: it has no source at hand.
         let printed = &vellum_engine::card::Words::NONE;
         let ok = move |slot: L::Slot, controller: Seat| {
-            (controller == me) == friendly && self.obs.matches(self.t, &spec.filter, slot, printed)
+            friends.contains(controller) == friendly
+                && self.obs.matches(self.t, &spec.filter, slot, printed)
         };
         let permanents = matches!(
             spec.kind,
@@ -377,8 +384,11 @@ impl<L: Layout> Policy<'_, L> {
         let player = match spec.kind {
             TargetKind::Player | TargetKind::PermanentOrPlayer => true,
             // Only a player who was dealt damage this turn.
-            TargetKind::DamagedPermanentOrPlayer => (self.obs.players().in_seat_order())
-                .any(|player| (player == me) == friendly && self.was_dealt_damage(player)),
+            TargetKind::DamagedPermanentOrPlayer => {
+                (self.obs.players().in_seat_order()).any(|player| {
+                    friends.contains(player) == friendly && self.was_dealt_damage(player)
+                })
+            }
             _ => false,
         }
         .then_some(0);
@@ -405,7 +415,7 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// What hitting each permanent `spec`'s filter accepts gains a harmful effect: the value of
-    /// the opponent's, less that of ours.
+    /// the opponent's, less that of our team's.
     pub(crate) fn sweep(&self, spec: &TargetSpec) -> i32 {
         // As in `target_values`, the spec is read as printed.
         let printed = &vellum_engine::card::Words::NONE;
@@ -418,11 +428,7 @@ impl<L: Layout> Policy<'_, L> {
                 let v = i64::from(self.value(slot));
                 let mult = i64::try_from(self.obs.shown().multiplicity(slot)).unwrap_or(i64::MAX);
                 let weighted = v.saturating_mul(mult);
-                if self.obs.controller(slot) == self.me {
-                    -weighted
-                } else {
-                    weighted
-                }
+                if self.ours(slot) { -weighted } else { weighted }
             })
             .fold(0i64, i64::saturating_add);
         total.clamp(i64::from(i32::MIN), i64::from(i32::MAX)) as i32
@@ -432,12 +438,18 @@ impl<L: Layout> Policy<'_, L> {
     /// target of a spell or ability on the stack ("change the target of", where keeping it is
     /// not offered) aims it at an opponent's object, as removal would: such an effect usually
     /// turns a spell against its caster. Any other choice reads the ability on top of the
-    /// stack ([`Policy::targeting`]).
+    /// stack ([`Policy::targeting`]), in a game with teams for the very target being chosen: with
+    /// no teammate to hit by mistake, the first target's side serves for all of them.
     pub(crate) fn targeting_friendly(&self, d: &vellum_engine::Decision<L>) -> bool {
         if d.prompt.purpose == vellum_engine::card::Purpose::ChangeTarget {
             return false;
         }
-        self.targeting().is_some_and(|(_, friendly)| friendly)
+        let friendly = self.targeting().is_some_and(|(_, friendly)| friendly);
+        if self.friends.count() > 1 {
+            self.helps_this_target().unwrap_or(friendly)
+        } else {
+            friendly
+        }
     }
 
     /// The spec being targeted for and whether its effect helps its controller: the first
@@ -467,7 +479,8 @@ impl<L: Layout> Policy<'_, L> {
     /// A target's score: a candidate on the right side by its value, far above the wrong
     /// side; choosing none in between. A harmful effect's right side is the opponent who
     /// threatens most ([`Policy::leader`]); another opponent's candidate scores between none
-    /// and the leader's.
+    /// and the leader's. A helpful effect's right side is the deciding player, and a teammate's
+    /// candidate scores just below their own of the same value.
     pub(crate) fn target(&self, c: Candidate<L>, friendly: bool) -> i32 {
         let side = if friendly { self.me } else { self.leader() };
         let (controller, v) = match c {
@@ -485,10 +498,11 @@ impl<L: Layout> Policy<'_, L> {
         };
         let mut base = 1000;
         if controller != side {
-            if friendly || controller == self.me {
+            // A helpful effect on an enemy, or a harmful one on a friend.
+            if self.friends.contains(controller) != friendly {
                 return -v;
             }
-            base = OTHER_OPPONENT;
+            base = if friendly { TEAMMATE } else { OTHER_OPPONENT };
         }
         // Removal aimed at a permanent whose ward cost we can't pay is countered, so it scores
         // as the wrong side. No existing deck has a card that hears a targeting event.
@@ -616,9 +630,9 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// As many payments of a cost that may be paid any number of times as buy something. Where each
-    /// buys one more target ([`TargetSpec::counts_payments`]), those are other players' permanents
+    /// buys one more target ([`TargetSpec::counts_payments`]), those are opponents' permanents
     /// beside the first target and beside the ones earlier costs bought, so the spell takes none
-    /// of the caster's own.
+    /// of the caster's team.
     #[cold]
     #[inline(never)]
     #[allow(
@@ -642,8 +656,7 @@ impl<L: Layout> Policy<'_, L> {
                 // Each token of a stack is a target of its own.
                 let theirs = (self.obs.battlefield().iter())
                     .filter(|&&slot| {
-                        self.obs.controller(slot) != self.me
-                            && self.obs.matches(self.t, &spec.filter, slot, printed)
+                        !self.ours(slot) && self.obs.matches(self.t, &spec.filter, slot, printed)
                     })
                     .map(|&slot| self.obs.shown().multiplicity(slot))
                     .fold(0, u64::saturating_add);

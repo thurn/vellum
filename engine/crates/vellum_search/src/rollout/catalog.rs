@@ -62,7 +62,7 @@ impl Catalog {
             Purpose::NewWord => Catalog::NewWord {
                 ours: (L::Slot::all())
                     .filter(|&slot| d.about.contains(slot))
-                    .all(|slot| p.obs.controller(slot) == p.me),
+                    .all(|slot| p.ours(slot)),
                 present: presence(p),
             },
             Purpose::ReplaceCreatureType => {
@@ -75,13 +75,13 @@ impl Catalog {
             Purpose::CardType => {
                 Catalog::ByType(destroyed_types(p).or_else(|| untapping_types(p))?)
             }
-            // Whose life total a player gets: the most for the decider and the least for
-            // anyone else.
+            // Whose life total a player gets: the most for the decider or a teammate and the
+            // least for an opponent.
             Purpose::ChoosePlayer if d.prompt.count > 0 => {
                 Catalog::Opponent(life_total(p, d).map_or(PlayerSet::NOBODY, PlayerSet::only))
             }
             Purpose::ChoosePlayer => {
-                let opponents = p.obs.shown().opponents_of(d.player);
+                let opponents = p.enemies();
                 let several = opponents.sole().is_none() && !d.about.is_empty();
                 let one = several.then(|| most_valuable(p, d, opponents)).flatten();
                 Catalog::Opponent(one.map_or(opponents, PlayerSet::only))
@@ -144,11 +144,12 @@ fn most_valuable<L: Layout>(
 }
 
 /// Of the players whose life totals are offered, the one with the most life where the decider
-/// gets it, and with the least where another player does.
+/// or a teammate gets it, and with the least where an opponent does.
 #[cold]
 #[inline(never)]
 fn life_total<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Option<Seat> {
-    let mine = usize::from(d.prompt.count - 1) == d.player.index();
+    let to = usize::from(d.prompt.count - 1);
+    let ours = p.friends.any(|friend| friend.index() == to);
     let offered =
         (0..d.len()).filter_map(
             |i| match d.candidates.option(vellum_engine::Choice::at(i))? {
@@ -157,19 +158,19 @@ fn life_total<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Option<Seat> {
             },
         );
     let life = |seat: &Seat| p.obs.player(*seat).life().quantity();
-    if mine {
+    if ours {
         offered.max_by_key(life)
     } else {
         offered.min_by_key(life)
     }
 }
 
-/// How many permanents the player controls have the subtype numbered `n`, each token of a stack
+/// How many permanents `holder` controls have the subtype numbered `n`, each token of a stack
 /// counted.
-fn controlled_of_subtype<L: Layout>(p: &Policy<'_, L>, n: u8) -> u64 {
+fn controlled_of_subtype<L: Layout>(p: &Policy<'_, L>, holder: Seat, n: u8) -> u64 {
     (p.obs.battlefield().iter())
         .filter(|&&slot| {
-            p.obs.controller(slot) == p.me && p.obs.derived(slot).subtypes.has_numbered(n)
+            p.obs.controller(slot) == holder && p.obs.derived(slot).subtypes.has_numbered(n)
         })
         .map(|&slot| p.obs.shown().multiplicity(slot))
         .fold(0, u64::saturating_add)
@@ -183,7 +184,7 @@ fn controlled_of_subtype<L: Layout>(p: &Policy<'_, L>, n: u8) -> u64 {
 fn planeswalker_type<L: Layout>(p: &Policy<'_, L>) -> u8 {
     let mut best = ((0, 0), ANOTHER);
     for (n, _) in p.t.subtypes().planeswalker_types() {
-        let controlled = controlled_of_subtype(p, n);
+        let controlled = controlled_of_subtype(p, p.me, n);
         let in_deck = (p.t.deck::<L::Card>(p.me))
             .filter(|&card| p.t.face_subtypes(card, FaceIx::FRONT).has_numbered(n))
             .count();
@@ -205,15 +206,19 @@ fn replaced_creature_type<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
         .unwrap_or(ANOTHER)
 }
 
-/// The number of the creature type to put in a text: for the player's own objects, the one that
-/// most permanents they control have, so that they count together. For another's, one that no card
+/// The number of the creature type to put in a text: for an object of the
+/// player's team, the one that most permanents its controller has have, so that they count
+/// together. For an opponent's, one that no card
 /// of the game names, so that they don't ([`ANOTHER`]).
 #[cold]
 #[inline(never)]
 fn new_creature_type<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
-    let mut about = L::Slot::all().filter(|&slot| d.about.contains(slot));
-    if about.any(|slot| p.obs.controller(slot) != p.me) {
-        return ANOTHER;
+    let mut holder = p.me;
+    for slot in L::Slot::all().filter(|&slot| d.about.contains(slot)) {
+        if !p.ours(slot) {
+            return ANOTHER;
+        }
+        holder = p.obs.controller(slot);
     }
     let offered = |n: u8| {
         (d.candidates.options()).any(|option| {
@@ -222,7 +227,7 @@ fn new_creature_type<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> u8 {
     };
     let mut best = (0, ANOTHER);
     for (n, _) in p.t.subtypes().creature_types().filter(|&(n, _)| offered(n)) {
-        let controlled = controlled_of_subtype(p, n);
+        let controlled = controlled_of_subtype(p, holder, n);
         if controlled > best.0 {
             best = (controlled, n);
         }
@@ -244,12 +249,12 @@ fn named_subtypes<L: Layout>(p: &Policy<'_, L>, d: &Decision<L>) -> Subtypes {
 }
 
 /// For each of the ten text words ([`TextWord::of_number`]), how many permanents of that color
-/// or basic land type the player controls, then how many the opponent does.
+/// or basic land type the player's team controls, then how many the opponents do.
 fn presence<L: Layout>(p: &Policy<'_, L>) -> [[i32; 2]; TextWord::COUNT as usize] {
     let mut counts = [[0i32; 2]; TextWord::COUNT as usize];
     for &slot in p.obs.battlefield() {
         let derived = p.obs.derived(slot);
-        let side = usize::from(p.obs.controller(slot) != p.me);
+        let side = usize::from(!p.ours(slot));
         let mult = i32::try_from(p.obs.shown().multiplicity(slot)).unwrap_or(i32::MAX);
         for (n, count) in (0..TextWord::COUNT).zip(&mut counts) {
             let has = match TextWord::of_number(n) {
@@ -292,11 +297,7 @@ fn destroyed_types<L: Layout>(p: &Policy<'_, L>) -> Option<[i32; CARD_TYPES.len(
     for &slot in p.obs.battlefield() {
         let types = p.obs.derived(slot).types;
         let mult = i32::try_from(p.obs.shown().multiplicity(slot)).unwrap_or(i32::MAX);
-        let mult = if p.obs.controller(slot) == p.me {
-            -mult
-        } else {
-            mult
-        };
+        let mult = if p.ours(slot) { -mult } else { mult };
         for (&(card_type, _), score) in CARD_TYPES.iter().zip(&mut swing) {
             if types.intersects(card_type) {
                 *score = score.saturating_add(mult);

@@ -7,7 +7,7 @@ use vellum_engine::card::Types;
 use vellum_engine::{GameTable, Layout, Seat, State};
 
 use crate::combat::Judgments;
-use crate::rollout::Policy;
+use crate::rollout::{Policy, hostile};
 
 pub(super) struct ExpertCombat;
 
@@ -37,7 +37,7 @@ impl<L: Layout> Judgments<L> for ExpertCombat {
     /// the loyalty to survive it (at 2 she trades herself for it).
     fn tapped_risk(t: &GameTable, s: &State<L>, me: Seat, p: &Policy<'_, L>) -> i32 {
         let emperor = s.battlefield().iter().any(|&w| {
-            s.controller(w) != me
+            hostile(s, me, w)
                 && s.definition_name(t, w) == names::THE_WANDERING_EMPEROR
                 && s.object(w).counters().loyalty >= L::Count::from(3)
         });

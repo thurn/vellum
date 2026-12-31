@@ -133,7 +133,7 @@ impl<L: Layout> Policy<'_, L> {
     ) -> bool {
         let colors = produced_colors(ability);
         let turn = self.obs.turn();
-        let ours = turn.active() == self.me;
+        let ours = self.on_turn();
         let step = turn.step();
         let stack = self.obs.stack();
         let stack_empty = stack.is_empty();

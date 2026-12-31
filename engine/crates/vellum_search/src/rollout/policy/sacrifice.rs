@@ -17,12 +17,12 @@ use super::Policy;
 
 impl<L: Layout> Policy<'_, L> {
     /// The score of keeping `slot` when each player keeps one permanent of each of some types
-    /// and loses the rest. A seat keeps its own most valuable and, choosing for another player,
-    /// as Mythos of Snapdax's caster does, leaves them their least valuable. A land that stays
-    /// whether or not it is chosen saves nothing, so a seat picks its own last and another
-    /// player's first.
+    /// and loses the rest. A seat keeps its own and a teammate's most valuable and, choosing for
+    /// an opponent, as Mythos of Snapdax's caster does, leaves them their least valuable. A land that stays
+    /// whether or not it is chosen saves nothing, so a seat picks its team's last and an
+    /// opponent's first.
     pub(crate) fn keep_pick(&self, slot: L::Slot) -> i32 {
-        let own = self.obs.shown().controller(slot) == self.me;
+        let own = self.friends.contains(self.obs.shown().controller(slot));
         let saves_nothing = self.obs.derived(slot).types.contains(Types::LAND)
             && (self.obs.resolving_ability(self.t)).is_some_and(Ability::spares_unchosen_lands);
         match (own, saves_nothing) {

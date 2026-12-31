@@ -1,6 +1,6 @@
 //! How threatening each opponent is, for a game of more than two players: the AI attacks the
 //! opponent it can kill, or else the most threatening one, and aims harmful effects at that
-//! one. A game of two has one opponent, who is always the answer, and pays for nothing here.
+//! one. A teammate is no opponent, however strong their board. A game of two has one opponent, who is always the answer, and pays for nothing here.
 
 use crate::bounded::Quantity as _;
 use vellum_engine::{Layout, Observation, Seat, Zone, ZoneKey};
@@ -48,9 +48,14 @@ pub fn leader<L: Layout>(values: &CardValues, obs: Observation<'_, L>, me: Seat)
     leader_of_several(values, obs, me)
 }
 
+/// [`leader`] where `me` has several opponents, or none.
 #[cold]
 #[inline(never)]
-fn leader_of_several<L: Layout>(values: &CardValues, obs: Observation<'_, L>, me: Seat) -> Seat {
+pub(crate) fn leader_of_several<L: Layout>(
+    values: &CardValues,
+    obs: Observation<'_, L>,
+    me: Seat,
+) -> Seat {
     let shown = obs.shown();
     let mut best = (me, f64::NEG_INFINITY);
     for p in shown.players_in_turn_order_from(me, shown.opponents_of(me)) {

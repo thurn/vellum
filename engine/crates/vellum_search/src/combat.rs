@@ -33,7 +33,7 @@ use declare::{attacking, can_block, declare, follow_up, offered, option};
 use swing::{clock_damage, life, swing_back};
 
 use crate::AgentDecision;
-use crate::rollout::{Inline, Policy, RolloutPolicy};
+use crate::rollout::{Inline, Policy, RolloutPolicy, hostile};
 
 /// The decisions that can be answered by a combat plan.
 pub(super) fn handles(kind: DecisionKind) -> bool {
@@ -377,7 +377,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
         plans
     }
 
-    /// Whether an untapped creature of the opponent's could block `attacker`, kill it and
+    /// Whether an untapped creature of an opponent's could block `attacker`, kill it and
     /// survive.
     fn dies_for_nothing(&self, s: &State<L>, attacker: L::Slot) -> bool {
         let left = |slot: L::Slot| {
@@ -385,7 +385,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
                 - s.object(slot).damage().quantity_i64()
         };
         s.battlefield().iter().any(|&b| {
-            s.controller(b) != self.me
+            hostile(s, self.me, b)
                 && s.derived(b).types.intersects(Types::CREATURE)
                 && !vellum_engine::tapped_bars_block(s, self.t, b)
                 && can_block(s, b, attacker)
@@ -677,7 +677,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
         Some(self.score(&s, s.turn().active() == self.me))
     }
 
-    /// A position's score for us: the permanents' values on each side, other than lands,
+    /// A position's score for us: the permanents' values on each side, a teammate's on ours, other than lands,
     /// and life, which counts for more as it runs low; and the
     /// damage the opponent's creatures could swing back with next turn past our blockers.
     fn score(&self, s: &State<L>, ours: bool) -> i32 {
@@ -706,7 +706,7 @@ impl<'a, L: Layout, J: Judgments<L>> Sim<'a, L, J> {
             );
             let mult = i64::try_from(s.multiplicity(slot)).unwrap_or(i64::MAX);
             let weighted = v.saturating_mul(mult);
-            e = if s.controller(slot) == me {
+            e = if p.ours(slot) {
                 e.saturating_add(weighted)
             } else {
                 e.saturating_sub(weighted)
