@@ -92,7 +92,7 @@ pub mod scenarios {
                             types: vellum_card::Types(4),
                             subtypes: vellum_card::Subtypes([0, 0, 0, 2, 0, 0, 0, 0, 0]),
                             all_creature_types: false,
-                            keywords: vellum_card::Keywords(17592186046464),
+                            keywords: vellum_card::Keywords(17_592_186_046_464),
                             damage: 0,
                             attached_to: None,
                             enchanted_player: None,
