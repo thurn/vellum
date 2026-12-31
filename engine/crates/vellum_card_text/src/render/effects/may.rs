@@ -460,6 +460,11 @@ impl Ctx {
                     | Effect::ExchangeRulesText(..)
                     // "You may goad target creature": you are the one who goads it.
                     | Effect::Goad(_)
+                    // "You may shuffle it into its owner's library": you shuffle it yourself.
+                    | Effect::ShuffleInto {
+                        player: Players::OwnerOf(Objects::This),
+                        cards: Objects::This,
+                    }
                     | Effect::Dig {
                         player: Players::You,
                         ..
@@ -481,6 +486,13 @@ impl Ctx {
                 && let Some(first) = clauses.first_mut()
             {
                 *first = bare_verbs(first);
+            }
+            // "Look at the top card of target opponent's library. If you do, you may put that
+            // card on the bottom": what is put there is what the first "may" looked at.
+            if matches!(effect, Effect::Fateseal { .. })
+                && let Some(puts) = clauses.get_mut(1)
+            {
+                puts.insert_str(0, "if you do, ");
             }
         } else if player != Players::You
             && matches!(

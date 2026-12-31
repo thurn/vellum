@@ -16,6 +16,7 @@ pub static CARD: CardDef = Printed::BlossomingWreath
             Filter::Types(Types::CREATURE),
         )),
     })])
+    .wordings(&[Wording::of(0).says_number_of()])
     .card();
 
 #[cfg(feature = "scenarios")]
