@@ -44,6 +44,9 @@ pub struct LeaseHub {
     /// Where the hub keeps open regressions and comparisons for `comparisons`, which an older hub
     /// does not answer.
     pub comparison_db: Mutex<Option<rusqlite::Connection>>,
+    /// The ticket the hub files for a broken build. With none the hub does not answer.
+    pub broken_ticket: Mutex<Option<ignite_core::ids::TicketId>>,
+    pub broken: Mutex<Vec<ignite_core::protocol::hub::BrokenBuildReport>>,
     /// Where the hub keeps lost and protected landings, which an older hub does not.
     pub protection_db: Mutex<Option<rusqlite::Connection>>,
     /// Every request about a protected landing, in order.
@@ -96,6 +99,16 @@ pub struct LeaseHub {
 }
 
 impl LeaseHub {
+    /// Answers each report of a broken build with `ticket`.
+    pub fn file_broken_builds_as(&self, ticket: &str) {
+        *self.broken_ticket.lock().unwrap() = Some(ticket.parse().unwrap());
+    }
+
+    /// The reports of broken builds so far.
+    pub fn broken_builds(&self) -> Vec<ignite_core::protocol::hub::BrokenBuildReport> {
+        self.broken.lock().unwrap().clone()
+    }
+
     pub fn new(clock: Arc<FakeClock>) -> Self {
         Self {
             hub: FakeHub::default(),
@@ -105,6 +118,8 @@ impl LeaseHub {
             gate_reader: Mutex::default(),
             regression_db: Mutex::new(None),
             comparison_db: Mutex::default(),
+            broken_ticket: Mutex::default(),
+            broken: Mutex::default(),
             protection_db: Mutex::default(),
             protection_asks: Mutex::default(),
             leases: Mutex::new(HashMap::new()),
@@ -488,6 +503,15 @@ impl Hub for LeaseHub {
             ));
         }
         Ok(None)
+    }
+    fn broken_build(
+        &self,
+        report: &ignite_core::protocol::hub::BrokenBuildReport,
+    ) -> Result<ignite_core::protocol::hub::BrokenBuildFiled> {
+        self.broken.lock().unwrap().push(report.clone());
+        let ticket = self.broken_ticket.lock().unwrap().clone();
+        let ticket = ticket.ok_or_else(|| Error::NotFound("no answer".to_owned()))?;
+        Ok(ignite_core::protocol::hub::BrokenBuildFiled { ticket })
     }
     fn comparisons(&self, request: &ComparisonRequest) -> Result<ComparisonReply> {
         let mut db = self.comparison_db.lock().unwrap();

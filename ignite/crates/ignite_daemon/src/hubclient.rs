@@ -537,6 +537,10 @@ impl Hub for HubClient {
         Ok(())
     }
 
+    fn broken_build(&self, report: &hub::BrokenBuildReport) -> Result<hub::BrokenBuildFiled> {
+        self.post("/broken-builds", report)
+    }
+
     fn comparisons(&self, request: &hub::ComparisonRequest) -> Result<hub::ComparisonReply> {
         self.post("/comparisons", request)
     }

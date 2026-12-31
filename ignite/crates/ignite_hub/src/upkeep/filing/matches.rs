@@ -12,6 +12,7 @@ use ignite_core::time::Timestamp;
 use ignite_store::hub::tickets;
 use ignite_store::{Result, StoreError};
 
+use super::broken_build::ERRORS_KEY;
 use super::{
     AUTO_CLOSED_KEY, Author, BLOCKED_TIPS_KEY, CHECKS_KEY, CLEARED_SINCE_KEY, FILERS_KEY, Filing,
     PENDING_EXPLORATION_LIMIT, RETURNS_KEY, SIGHTINGS_KEPT, SIGHTINGS_KEY, SIGNATURE_KEY,
@@ -109,6 +110,22 @@ pub(in crate::upkeep) fn open_match(conn: &Connection, key: &str) -> Result<Opti
     Ok(matching(conn, key)?
         .into_iter()
         .find(|ticket| !ticket.closed))
+}
+
+/// The open broken-build ticket whose compiler errors include all of `errors`.
+pub(super) fn open_holding_errors(
+    conn: &Connection,
+    errors: &BTreeSet<String>,
+) -> Result<Option<Match>> {
+    let tickets = load_matches(
+        conn,
+        "json_extract(metadata, '$.ignite_fault.category') = ?1",
+        BUILD_FAILED_CATEGORY,
+    )?;
+    Ok(tickets.into_iter().find(|ticket| {
+        let held: BTreeSet<String> = strings(&ticket.metadata, ERRORS_KEY).into_iter().collect();
+        !ticket.closed && errors.is_subset(&held)
+    }))
 }
 
 /// The evidence to file for a fault that lasts, such as an overdue sweep, whose own evidence

@@ -310,6 +310,9 @@ pub fn handle(
         CloudRouteKind::Comparisons => {
             super::comparisons::cloud(conn, &grant.ticket, call.body, now)
         }
+        CloudRouteKind::BrokenBuild => {
+            super::broken_builds::cloud(conn, &grant.ticket, call.body, now)
+        }
         CloudRouteKind::LandingProtection => {
             // The hub published the landing's commit for the session, so it also deletes the ref.
             super::landing_protection::cloud(conn, &grant.ticket, call.body, now, || {

@@ -696,6 +696,10 @@ impl Hub for CloudHub {
         self.baseline(evidence).map(Some)
     }
 
+    fn broken_build(&self, report: &hub::BrokenBuildReport) -> Result<hub::BrokenBuildFiled> {
+        self.post("/broken-builds", report)
+    }
+
     fn comparisons(&self, request: &hub::ComparisonRequest) -> Result<hub::ComparisonReply> {
         self.post("/comparisons", request)
     }

@@ -507,6 +507,10 @@ pub use landing_attribution::{
     RegressionAttribution, Suspect,
 };
 
+#[path = "hub_broken_builds.rs"]
+mod broken_builds;
+pub use broken_builds::*;
+
 #[path = "hub_comparisons.rs"]
 mod comparisons;
 pub use comparisons::*;

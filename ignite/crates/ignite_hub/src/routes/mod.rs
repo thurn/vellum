@@ -7,6 +7,7 @@ pub mod attachments;
 mod audit_work;
 mod check_page;
 pub mod check_state;
+pub mod broken_builds;
 pub mod checks;
 pub mod cloud;
 pub mod commands;

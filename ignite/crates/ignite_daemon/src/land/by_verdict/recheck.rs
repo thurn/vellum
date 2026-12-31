@@ -10,6 +10,7 @@ use ignite_core::protocol::client::{Exit, Reply};
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::traits::Error;
 
+use super::super::broken_build;
 use super::super::base::{ConfirmError, file_confirmed_failures, verify_superseded};
 use super::super::build_errors::{Blame, blame};
 use super::super::comparison::{Compared, Question, Retry, fails_by_regression};
@@ -459,6 +460,11 @@ impl Landing {
             options,
             switch_on,
             lines,
+            &|base| {
+                let own = options.ticket.as_ref();
+                let filed = broken_build::report(ctx, own, &candidate.onto, base);
+                broken_build::filed_note(filed.as_ref(), own)
+            },
         )
         .map(|lines| Checked::Ready(lines, held, cleared_checks(checks, recheck.left, &replay)))
     }
@@ -493,6 +499,8 @@ fn report_recheck(
     options: &RunOptions,
     switch_on: &[CheckName],
     mut lines: Vec<(String, String)>,
+    // Reports a build that fails at staging, and notes the ticket filed for it.
+    report_broken: &dyn Fn(&CheckVerdict) -> String,
 ) -> Result<Vec<(String, String)>, Stop> {
     let mut failures = Vec::new();
     let mut needs_rebase = false;
@@ -520,17 +528,18 @@ fn report_recheck(
                 // `staging` does not compile. A replay that compiles may repair it. One that
                 // does not may land with the errors of `staging`, but with none of its own.
                 Ok(Some(Outcome::Fail)) if at_base.is_some_and(|base| base.build_failed) => {
+                    let filed = at_base.map(report_broken).unwrap_or_default();
                     let blamed = result
                         .filter(|v| v.build_failed)
                         .map_or(Blame::Staging, |v| blame(&v.compile_errors, at_base));
                     match blamed {
                         Blame::Staging => {
-                            lines.push(does_not_compile(check, &candidate.onto));
+                            lines.push(does_not_compile(check, &candidate.onto, &filed));
                             continue;
                         }
                         Blame::Change(why) => {
                             needs_rebase = true;
-                            why
+                            format!("{why}{filed}")
                         }
                     }
                 }

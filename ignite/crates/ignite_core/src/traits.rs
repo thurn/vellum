@@ -464,6 +464,14 @@ pub trait Hub: Send + Sync {
     ) -> Result<crate::protocol::hub::ComparisonReply> {
         Err(not_supported("share comparisons with staging"))
     }
+    /// Tells the hub that a build fails at `staging` (`POST /broken-builds`), which files the
+    /// ticket that repairs it. A hub older than the route is an error, and the landing goes on.
+    fn broken_build(
+        &self,
+        _report: &crate::protocol::hub::BrokenBuildReport,
+    ) -> Result<crate::protocol::hub::BrokenBuildFiled> {
+        Err(not_supported("file a ticket for a broken build"))
+    }
     /// Counts landings that ended in a rebase conflict, and protects the next landing of a ticket
     /// that lost several (`POST /landing-protection`). A hub older than the route is an error,
     /// and landings then protect nothing.
