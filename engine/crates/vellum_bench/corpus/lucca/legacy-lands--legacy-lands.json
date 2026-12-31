@@ -1,52 +1,59 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-lands",
     "legacy-lands"
   ],
   "positions": [
     {
-      "seed": 12640750,
-      "turn": 4,
+      "seed": 12635630,
+      "turn": 5,
       "kind": "turn",
       "board": {
-        "turn": 4,
+        "turn": 5,
         "active": 0,
         "players": [
           {
             "life": 20,
             "hand": [
-              "Boseiju, Who Endures",
-              "Life from the Loam",
-              "Life from the Loam",
-              "Maze of Ith",
-              "Mox Diamond",
-              "Thespian's Stage",
-              "Wasteland"
+              "Elvish Reclaimer",
+              "Exploration",
+              "Forest",
+              "Skateboard",
+              "Urza's Saga"
             ],
             "graveyard": [],
-            "library": 53
+            "library": 54,
+            "known": [
+              {
+                "depth": 53,
+                "card": "Yavimaya, Cradle of Growth",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
             "life": 20,
             "hand": [
               "Boseiju, Who Endures",
-              "Karakas"
+              "Dark Depths",
+              "Exploration",
+              "Exploration"
+            ],
+            "shown": [
+              "Boseiju, Who Endures",
+              "Dark Depths"
             ],
             "graveyard": [
-              "Crop Rotation",
-              "Yavimaya, Cradle of Growth",
-              "Ghost Quarter"
+              "Life from the Loam",
+              "Crop Rotation"
             ],
-            "library": 53
+            "library": 51
           }
         ],
         "battlefield": [
-          {
-            "card": "Mox Diamond",
-            "owner": 1,
-            "controller": 1
-          },
           {
             "card": "Dark Depths",
             "owner": 0,
@@ -59,61 +66,87 @@
             ]
           },
           {
-            "card": "Boseiju, Who Endures",
+            "card": "Expedition Map",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Talon Gates of Madara",
+            "card": "Thespian's Stage",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Wasteland",
             "owner": 1,
             "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Mox Diamond",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
             "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12640750,
-      "turn": 4,
+      "seed": 12635630,
+      "turn": 5,
       "kind": "reply",
       "board": {
-        "turn": 4,
+        "turn": 5,
         "active": 0,
         "players": [
           {
             "life": 20,
             "hand": [
-              "Boseiju, Who Endures",
-              "Life from the Loam",
-              "Life from the Loam",
-              "Maze of Ith",
-              "Mox Diamond",
-              "Thespian's Stage",
-              "Wasteland"
+              "Elvish Reclaimer",
+              "Exploration",
+              "Forest",
+              "Skateboard",
+              "Urza's Saga"
             ],
             "graveyard": [],
-            "library": 53
+            "library": 54,
+            "known": [
+              {
+                "depth": 53,
+                "card": "Yavimaya, Cradle of Growth",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
             "life": 20,
             "hand": [
               "Boseiju, Who Endures",
-              "Karakas"
+              "Dark Depths",
+              "Exploration",
+              "Exploration"
+            ],
+            "shown": [
+              "Boseiju, Who Endures",
+              "Dark Depths"
             ],
             "graveyard": [
-              "Crop Rotation",
-              "Yavimaya, Cradle of Growth",
-              "Ghost Quarter"
+              "Life from the Loam",
+              "Crop Rotation"
             ],
-            "library": 53
+            "library": 51
           }
         ],
         "battlefield": [
-          {
-            "card": "Mox Diamond",
-            "owner": 1,
-            "controller": 1
-          },
           {
             "card": "Dark Depths",
             "owner": 0,
@@ -126,14 +159,33 @@
             ]
           },
           {
-            "card": "Boseiju, Who Endures",
+            "card": "Expedition Map",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Talon Gates of Madara",
+            "card": "Thespian's Stage",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Wasteland",
             "owner": 1,
             "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Mox Diamond",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
             "sick": true
           }
         ]

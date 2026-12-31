@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-jeskai-control",
     "legacy-eldrazi-aggro"
   ],
   "positions": [
     {
-      "seed": 12644078,
+      "seed": 12642030,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -14,38 +14,55 @@
         "active": 1,
         "players": [
           {
-            "life": 18,
+            "life": 16,
             "hand": [
-              "City of Traitors",
-              "Eldrazi Obligator",
-              "Eldrazi Obligator",
-              "Glaring Fleshraker"
+              "Reality Smasher",
+              "Wastescape Battlemage"
             ],
-            "graveyard": [],
-            "exile": [
-              {
-                "card": "It That Heralds the End"
-              }
+            "graveyard": [
+              "Lotus Petal",
+              "Lotus Petal"
             ],
             "library": 52
           },
           {
-            "life": 20,
+            "life": 7,
             "hand": [
-              "Flame of Anor",
-              "Flooded Strand",
-              "Forth Eorlingas!",
-              "Island",
-              "Tamiyo, Inquisitive Student"
+              "Brainstorm",
+              "Flow State",
+              "Prismatic Vista",
+              "Thundertrap Trainer",
+              "Thundertrap Trainer",
+              "Tundra"
+            ],
+            "shown": [
+              "Brainstorm",
+              "Flow State",
+              "Prismatic Vista",
+              "Thundertrap Trainer",
+              "Thundertrap Trainer",
+              "Tundra"
             ],
             "graveyard": [
-              "Swords to Plowshares"
+              "Ponder"
             ],
-            "library": 53,
+            "exile": [
+              {
+                "card": "Forth Eorlingas!"
+              }
+            ],
+            "library": 51,
             "known": [
               {
-                "depth": 52,
-                "card": "Ponder",
+                "depth": 0,
+                "card": "Teferi, Time Raveler",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Flooded Strand",
                 "by": [
                   1
                 ]
@@ -61,28 +78,35 @@
             "tapped": true
           },
           {
-            "card": "Plains",
+            "card": "Eldrazi Linebreaker",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Eldrazi Temple",
+            "card": "Wasteland",
             "owner": 0,
             "controller": 0,
             "tapped": true,
             "sick": true
           },
           {
-            "card": "Glaring Fleshraker",
+            "card": "Thought-Knot Seer",
             "owner": 0,
             "controller": 0,
+            "tapped": true,
             "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12644078,
+      "seed": 12642031,
       "turn": 8,
       "kind": "reply",
       "board": {
@@ -90,53 +114,78 @@
         "active": 1,
         "players": [
           {
-            "life": 16,
+            "life": 27,
             "hand": [
-              "Chalice of the Void",
-              "City of Traitors",
-              "Eldrazi Obligator",
-              "Eldrazi Obligator"
-            ],
-            "graveyard": [],
-            "exile": [
-              {
-                "card": "Glaring Fleshraker"
-              },
-              {
-                "card": "It That Heralds the End"
-              }
-            ],
-            "library": 49
-          },
-          {
-            "life": 6,
-            "hand": [
-              "Flame of Anor",
-              "Island",
-              "Scalding Tarn",
-              "Tamiyo, Inquisitive Student"
+              "Kozilek's Command",
+              "Reality Smasher"
             ],
             "graveyard": [
-              "Forth Eorlingas!",
+              "Kozilek's Command",
+              "Lotus Petal",
+              "Lotus Petal"
+            ],
+            "exile": [
+              {
+                "card": "Eldrazi Linebreaker"
+              },
+              {
+                "card": "Glaring Fleshraker"
+              }
+            ],
+            "library": 49,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Thought-Knot Seer",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Wasteland",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 2,
+                "card": "Abundant Countryside",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 48,
+                "card": "Glaring Fleshraker",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 15,
+            "hand": [
+              "Flame of Anor",
+              "Force of Negation",
+              "Force of Will",
+              "Ponder",
+              "Thundertrap Trainer"
+            ],
+            "graveyard": [
               "Swords to Plowshares",
-              "Flooded Strand",
               "Swords to Plowshares"
             ],
-            "library": 49
+            "exile": [
+              {
+                "card": "Tamiyo, Inquisitive Student"
+              }
+            ],
+            "library": 50
           }
         ],
         "battlefield": [
-          {
-            "card": "Ancient Tomb",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true
-          },
-          {
-            "card": "Plains",
-            "owner": 1,
-            "controller": 1
-          },
           {
             "card": "Eldrazi Temple",
             "owner": 0,
@@ -144,21 +193,10 @@
             "tapped": true
           },
           {
-            "card": "Glaring Fleshraker",
+            "card": "Wastescape Battlemage",
             "owner": 0,
             "controller": 0,
             "tapped": true
-          },
-          {
-            "card": "Eye of Ugin",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Eldrazi Spawn Token",
-            "owner": 0,
-            "controller": 0,
-            "token": true
           },
           {
             "card": "Plateau",
@@ -166,28 +204,34 @@
             "controller": 1
           },
           {
-            "card": "Karakas",
+            "card": "Cavern of Souls",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Island",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Human Knight Token",
-            "owner": 1,
-            "controller": 1,
+            "card": "Eldrazi Spawn Token",
+            "owner": 0,
+            "controller": 0,
             "token": true
+          },
+          {
+            "card": "Eldrazi Temple",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
           },
           {
             "card": "Eldrazi Spawn Token",
             "owner": 0,
             "controller": 0,
             "token": true,
-            "sick": true
-          },
-          {
-            "card": "Reality Smasher",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true,
             "sick": true
           }
         ]

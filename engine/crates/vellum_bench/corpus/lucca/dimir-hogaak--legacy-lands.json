@@ -1,5 +1,5 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "dimir-hogaak",
     "legacy-lands"
@@ -7,27 +7,40 @@
   "positions": [
     {
       "seed": 12647150,
-      "turn": 4,
+      "turn": 5,
       "kind": "turn",
       "board": {
-        "turn": 4,
+        "turn": 5,
         "active": 1,
         "players": [
           {
             "life": 20,
             "hand": [
-              "Forest",
-              "Mox Diamond",
-              "Wasteland"
+              "Malevolent Rumble"
             ],
             "graveyard": [
-              "Thespian's Stage"
+              "Elvish Reclaimer",
+              "Ghost Quarter"
             ],
-            "library": 54,
+            "library": 55,
             "known": [
               {
+                "depth": 52,
+                "card": "Wasteland",
+                "by": [
+                  0
+                ]
+              },
+              {
                 "depth": 53,
-                "card": "Dark Depths",
+                "card": "Thespian's Stage",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 54,
+                "card": "Exploration",
                 "by": [
                   0
                 ]
@@ -35,26 +48,37 @@
             ]
           },
           {
-            "life": 19,
+            "life": 17,
             "hand": [
-              "Brainstorm",
               "Daze",
               "Daze",
-              "Force of Will",
-              "Stitcher's Supplier",
-              "Swamp",
-              "Verdant Catacombs"
-            ],
-            "graveyard": [
-              "Brainstorm",
               "Misty Rainforest"
             ],
-            "library": 50
+            "graveyard": [
+              "Misty Rainforest",
+              "Force of Will",
+              "Moonshadow",
+              "Brainstorm",
+              "Kaito, Bane of Nightmares",
+              "Verdant Catacombs"
+            ],
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 47
           }
         ],
         "battlefield": [
           {
-            "card": "Yavimaya, Cradle of Growth",
+            "card": "Forest",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Exploration",
             "owner": 0,
             "controller": 0
           },
@@ -64,14 +88,17 @@
             "controller": 0
           },
           {
-            "card": "Bojuka Bog",
-            "owner": 0,
-            "controller": 0,
-            "tapped": true,
-            "sick": true
+            "card": "Undercity Sewers",
+            "owner": 1,
+            "controller": 1
           },
           {
-            "card": "Undercity Sewers",
+            "card": "Stitcher's Supplier",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Underground Sea",
             "owner": 1,
             "controller": 1
           }
@@ -80,77 +107,97 @@
     },
     {
       "seed": 12647150,
-      "turn": 6,
+      "turn": 11,
       "kind": "reply",
       "board": {
-        "turn": 6,
+        "turn": 11,
         "active": 1,
         "players": [
           {
-            "life": 20,
+            "life": 4,
             "hand": [
-              "Disruptor Flute",
-              "Wasteland"
+              "Icetill Explorer"
+            ],
+            "shown": [
+              "Icetill Explorer"
             ],
             "graveyard": [
+              "Life from the Loam",
+              "Urza's Saga",
+              "Malevolent Rumble",
+              "Boseiju, Who Endures",
+              "Maze of Ith",
               "Mox Diamond",
-              "Thespian's Stage"
+              "Talon Gates of Madara",
+              "Elvish Reclaimer",
+              "Malevolent Rumble",
+              "Mox Diamond",
+              "Crop Rotation",
+              "Elvish Reclaimer",
+              "Ghost Quarter"
             ],
-            "library": 53,
-            "known": [
-              {
-                "depth": 52,
-                "card": "Dark Depths",
-                "by": [
-                  0
-                ]
-              }
-            ]
+            "library": 43
           },
           {
-            "life": 19,
+            "life": 14,
             "hand": [
               "Daze",
-              "Daze",
-              "Force of Will",
-              "Force of Will",
-              "Verdant Catacombs",
-              "Wasteland"
+              "Undercity Sewers"
+            ],
+            "shown": [
+              "Undercity Sewers"
             ],
             "graveyard": [
-              "Kaito, Bane of Nightmares",
+              "Daze",
+              "Dryad Arbor",
               "Thoughtseize",
-              "Stitcher's Supplier",
+              "Mockingbird",
+              "Dark Matter Manipulator",
+              "Mockingbird",
+              "Misty Rainforest",
+              "Wasteland",
+              "Daze",
+              "Verdant Catacombs",
+              "Misty Rainforest",
+              "Force of Will",
+              "Moonshadow",
               "Brainstorm",
-              "Brainstorm",
-              "Misty Rainforest"
+              "Kaito, Bane of Nightmares",
+              "Verdant Catacombs"
             ],
-            "library": 45
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 37
           }
         ],
         "battlefield": [
           {
-            "card": "Yavimaya, Cradle of Growth",
+            "card": "Forest",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Exploration",
             "owner": 0,
             "controller": 0
           },
           {
             "card": "Mox Diamond",
             "owner": 0,
-            "controller": 0
+            "controller": 0,
+            "tapped": true
           },
           {
-            "card": "Bojuka Bog",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Undercity Sewers",
+            "card": "Stitcher's Supplier",
             "owner": 1,
             "controller": 1
           },
           {
-            "card": "Swamp",
+            "card": "Underground Sea",
             "owner": 1,
             "controller": 1
           },
@@ -160,7 +207,25 @@
             "controller": 1
           },
           {
-            "card": "Forest",
+            "card": "Eldrazi Spawn Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Dark Matter Manipulator",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Construct Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true,
+            "tapped": true
+          },
+          {
+            "card": "Expedition Map",
             "owner": 0,
             "controller": 0,
             "sick": true

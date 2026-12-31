@@ -1,55 +1,54 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-lands",
     "legacy-badgermole-elves"
   ],
   "positions": [
     {
-      "seed": 12640494,
-      "turn": 4,
+      "seed": 12635374,
+      "turn": 5,
       "kind": "turn",
       "board": {
-        "turn": 4,
+        "turn": 5,
         "active": 1,
         "players": [
           {
             "life": 20,
             "hand": [
-              "Allosaurus Shepherd",
-              "Badgermole Cub",
-              "Elvish Mystic",
-              "Formidable Speaker"
+              "Formidable Speaker",
+              "Natural Order",
+              "Once Upon a Time",
+              "Verdant Catacombs"
             ],
-            "graveyard": [],
-            "library": 53,
-            "known": [
-              {
-                "depth": 52,
-                "card": "Fyndhorn Elves",
-                "by": [
-                  0
-                ]
-              }
-            ]
+            "graveyard": [
+              "Once Upon a Time"
+            ],
+            "library": 51
           },
           {
-            "life": 20,
+            "life": 19,
             "hand": [
-              "Ancient Tomb",
+              "Crop Rotation",
               "Crop Rotation",
               "Elvish Reclaimer",
-              "Forest",
-              "Icetill Explorer",
-              "Mox Diamond",
-              "Thespian's Stage"
+              "Exploration",
+              "Wasteland"
             ],
-            "graveyard": [],
-            "library": 54,
+            "shown": [
+              "Elvish Reclaimer"
+            ],
+            "graveyard": [
+              "Malevolent Rumble",
+              "Disruptor Flute",
+              "Malevolent Rumble",
+              "Mox Diamond"
+            ],
+            "library": 50,
             "known": [
               {
-                "depth": 53,
-                "card": "Dark Depths",
+                "depth": 49,
+                "card": "Yavimaya, Cradle of Growth",
                 "by": [
                   1
                 ]
@@ -59,13 +58,41 @@
         ],
         "battlefield": [
           {
-            "card": "Dryad Arbor",
+            "card": "Dark Depths",
+            "owner": 1,
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "ice",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "card": "Bayou",
             "owner": 0,
             "controller": 0,
             "tapped": true
           },
           {
-            "card": "Fyndhorn Elves",
+            "card": "Allosaurus Shepherd",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Yavimaya, Cradle of Growth",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true
+          },
+          {
+            "card": "Dryad Arbor",
             "owner": 0,
             "controller": 0,
             "sick": true
@@ -80,50 +107,49 @@
       }
     },
     {
-      "seed": 12640494,
-      "turn": 4,
+      "seed": 12635374,
+      "turn": 5,
       "kind": "reply",
       "board": {
-        "turn": 4,
+        "turn": 5,
         "active": 1,
         "players": [
           {
             "life": 20,
             "hand": [
-              "Allosaurus Shepherd",
-              "Badgermole Cub",
-              "Elvish Mystic",
-              "Formidable Speaker"
+              "Formidable Speaker",
+              "Natural Order",
+              "Once Upon a Time",
+              "Verdant Catacombs"
             ],
-            "graveyard": [],
-            "library": 53,
-            "known": [
-              {
-                "depth": 52,
-                "card": "Fyndhorn Elves",
-                "by": [
-                  0
-                ]
-              }
-            ]
+            "graveyard": [
+              "Once Upon a Time"
+            ],
+            "library": 51
           },
           {
-            "life": 20,
+            "life": 19,
             "hand": [
-              "Ancient Tomb",
+              "Crop Rotation",
               "Crop Rotation",
               "Elvish Reclaimer",
-              "Forest",
-              "Icetill Explorer",
-              "Mox Diamond",
-              "Thespian's Stage"
+              "Exploration",
+              "Wasteland"
             ],
-            "graveyard": [],
-            "library": 54,
+            "shown": [
+              "Elvish Reclaimer"
+            ],
+            "graveyard": [
+              "Malevolent Rumble",
+              "Disruptor Flute",
+              "Malevolent Rumble",
+              "Mox Diamond"
+            ],
+            "library": 50,
             "known": [
               {
-                "depth": 53,
-                "card": "Dark Depths",
+                "depth": 49,
+                "card": "Yavimaya, Cradle of Growth",
                 "by": [
                   1
                 ]
@@ -133,13 +159,41 @@
         ],
         "battlefield": [
           {
-            "card": "Dryad Arbor",
+            "card": "Dark Depths",
+            "owner": 1,
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "ice",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "card": "Bayou",
             "owner": 0,
             "controller": 0,
             "tapped": true
           },
           {
-            "card": "Fyndhorn Elves",
+            "card": "Allosaurus Shepherd",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Yavimaya, Cradle of Growth",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true
+          },
+          {
+            "card": "Dryad Arbor",
             "owner": 0,
             "controller": 0,
             "sick": true

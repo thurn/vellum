@@ -1,0 +1,163 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-eldrazi-aggro",
+    "legacy-beseech-storm"
+  ],
+  "positions": [
+    {
+      "seed": 12636655,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Chalice of the Void",
+              "Chalice of the Void",
+              "Eldrazi Linebreaker",
+              "Eldrazi Linebreaker",
+              "Kozilek's Command",
+              "Reality Smasher"
+            ],
+            "graveyard": [],
+            "library": 52
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Dark Ritual",
+              "Song of Creation"
+            ],
+            "graveyard": [],
+            "exile": [
+              {
+                "card": "Dark Ritual",
+                "with": 1
+              }
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Chrome Mox",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Eldrazi Temple",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Wastescape Battlemage",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12636655,
+      "turn": 4,
+      "kind": "reply",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Chalice of the Void",
+              "Chalice of the Void",
+              "Eldrazi Linebreaker",
+              "Eldrazi Linebreaker",
+              "Kozilek's Command",
+              "Reality Smasher"
+            ],
+            "graveyard": [],
+            "library": 52
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Dark Ritual",
+              "Song of Creation"
+            ],
+            "graveyard": [],
+            "exile": [
+              {
+                "card": "Dark Ritual",
+                "with": 1
+              }
+            ],
+            "library": 52
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Chrome Mox",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Eldrazi Temple",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Wastescape Battlemage",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

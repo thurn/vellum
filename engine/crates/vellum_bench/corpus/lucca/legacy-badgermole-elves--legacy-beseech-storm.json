@@ -1,0 +1,147 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-badgermole-elves",
+    "legacy-beseech-storm"
+  ],
+  "positions": [
+    {
+      "seed": 12633326,
+      "turn": 5,
+      "kind": "turn",
+      "board": {
+        "turn": 5,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Beseech the Mirror",
+              "Gaea's Will",
+              "Gamble",
+              "Giant's Boulder",
+              "Hexing Squelcher",
+              "Lotus Petal",
+              "Pyrite Spellbomb"
+            ],
+            "graveyard": [],
+            "library": 51
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Allosaurus Shepherd",
+              "Boseiju, Who Endures",
+              "Collector Ouphe",
+              "Quirion Ranger",
+              "Wirewood Symbiote"
+            ],
+            "graveyard": [],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Formidable Speaker",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Gaea's Cradle",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Windswept Heath",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Verdant Catacombs",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12633326,
+      "turn": 5,
+      "kind": "reply",
+      "board": {
+        "turn": 5,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Beseech the Mirror",
+              "Gaea's Will",
+              "Gamble",
+              "Giant's Boulder",
+              "Hexing Squelcher",
+              "Lotus Petal",
+              "Pyrite Spellbomb"
+            ],
+            "graveyard": [],
+            "library": 51
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Allosaurus Shepherd",
+              "Boseiju, Who Endures",
+              "Collector Ouphe",
+              "Quirion Ranger",
+              "Wirewood Symbiote"
+            ],
+            "graveyard": [],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Formidable Speaker",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Gaea's Cradle",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Windswept Heath",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Verdant Catacombs",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

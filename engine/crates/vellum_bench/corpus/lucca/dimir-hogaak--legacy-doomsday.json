@@ -1,5 +1,5 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "dimir-hogaak",
     "legacy-doomsday"
@@ -14,44 +14,70 @@
         "active": 1,
         "players": [
           {
-            "life": 16,
+            "life": 18,
             "hand": [
-              "Brainstorm",
+              "Cavern of Souls",
               "Dark Ritual",
               "Doomsday",
-              "Edge of Autumn",
-              "Marsh Flats",
-              "Thassa's Oracle"
-            ],
-            "graveyard": [
-              "Duress",
-              "Street Wraith",
-              "Ponder",
-              "Street Wraith"
-            ],
-            "library": 48
-          },
-          {
-            "life": 19,
-            "hand": [
-              "Dark Matter Manipulator",
-              "Mockingbird",
-              "Stitcher's Supplier",
-              "Stitcher's Supplier"
-            ],
-            "shown": [
-              "Dark Matter Manipulator",
-              "Mockingbird",
-              "Stitcher's Supplier",
-              "Stitcher's Supplier"
+              "Force of Will"
             ],
             "graveyard": [
               "Misty Rainforest"
             ],
-            "library": 53
+            "library": 52,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Underground Sea",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Dark Matter Manipulator",
+              "Dark Matter Manipulator",
+              "Stitcher's Supplier"
+            ],
+            "graveyard": [
+              "Wasteland",
+              "Verdant Catacombs",
+              "Hogaak, Arisen Necropolis",
+              "Hogaak, Arisen Necropolis"
+            ],
+            "library": 51,
+            "known": [
+              {
+                "depth": 49,
+                "card": "Brainstorm",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 50,
+                "card": "Daze",
+                "by": [
+                  1
+                ]
+              }
+            ]
           }
         ],
         "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Dark Matter Manipulator",
+            "owner": 1,
+            "controller": 1
+          },
           {
             "card": "Underground Sea",
             "owner": 0,
@@ -59,68 +85,74 @@
             "tapped": true
           },
           {
-            "card": "Verdant Catacombs",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Scalding Tarn",
+            "card": "Underground Sea",
             "owner": 0,
             "controller": 0,
+            "tapped": true,
             "sick": true
           },
           {
-            "card": "Underground Sea",
-            "owner": 1,
-            "controller": 1
+            "card": "Thassa's Oracle",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
           }
         ]
       }
     },
     {
-      "seed": 12646638,
-      "turn": 5,
+      "seed": 12646639,
+      "turn": 4,
       "kind": "reply",
       "board": {
-        "turn": 5,
+        "turn": 4,
         "active": 1,
         "players": [
           {
-            "life": 16,
+            "life": 20,
             "hand": [
-              "Brainstorm",
+              "Cavern of Souls",
               "Dark Ritual",
-              "Doomsday",
-              "Edge of Autumn",
-              "Marsh Flats",
+              "Daze",
               "Thassa's Oracle"
             ],
             "graveyard": [
-              "Duress",
-              "Street Wraith",
-              "Ponder",
-              "Street Wraith"
+              "Brainstorm",
+              "Daze",
+              "Lotus Petal"
             ],
-            "library": 48
+            "library": 51,
+            "known": [
+              {
+                "depth": 0,
+                "card": "Brainstorm",
+                "by": [
+                  0
+                ]
+              },
+              {
+                "depth": 1,
+                "card": "Dark Ritual",
+                "by": [
+                  0
+                ]
+              }
+            ]
           },
           {
-            "life": 19,
+            "life": 20,
             "hand": [
-              "Dark Matter Manipulator",
-              "Mockingbird",
+              "Brainstorm",
+              "Force of Will",
+              "Force of Will",
               "Stitcher's Supplier",
-              "Stitcher's Supplier"
-            ],
-            "shown": [
-              "Dark Matter Manipulator",
-              "Mockingbird",
-              "Stitcher's Supplier",
-              "Stitcher's Supplier"
+              "Verdant Catacombs",
+              "Wasteland"
             ],
             "graveyard": [
-              "Misty Rainforest"
+              "Moonshadow"
             ],
-            "library": 53
+            "library": 52
           }
         ],
         "battlefield": [
@@ -131,20 +163,15 @@
             "tapped": true
           },
           {
-            "card": "Verdant Catacombs",
+            "card": "Swamp",
             "owner": 1,
             "controller": 1
-          },
-          {
-            "card": "Scalding Tarn",
-            "owner": 0,
-            "controller": 0,
-            "sick": true
           },
           {
             "card": "Underground Sea",
-            "owner": 1,
-            "controller": 1
+            "owner": 0,
+            "controller": 0,
+            "sick": true
           }
         ]
       }

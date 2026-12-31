@@ -1,0 +1,301 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-lands",
+    "legacy-mystic-forge"
+  ],
+  "positions": [
+    {
+      "seed": 12634350,
+      "turn": 5,
+      "kind": "turn",
+      "board": {
+        "turn": 5,
+        "active": 1,
+        "players": [
+          {
+            "life": 17,
+            "hand": [
+              "Ancient Tomb",
+              "Tezzeret, Cruel Captain",
+              "Urza's Saga",
+              "Urza's Workshop"
+            ],
+            "graveyard": [],
+            "library": 51
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Disruptor Flute",
+              "Exploration"
+            ],
+            "graveyard": [
+              "Malevolent Rumble",
+              "Exploration",
+              "Crop Rotation",
+              "Thespian's Stage",
+              "Urza's Saga",
+              "Boseiju, Who Endures"
+            ],
+            "exile": [
+              {
+                "card": "Elvish Reclaimer",
+                "until": 5
+              }
+            ],
+            "library": 50,
+            "known": [
+              {
+                "depth": 49,
+                "card": "Urza's Saga",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Taiga",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mox Diamond",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Urza's Tower",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true
+          },
+          {
+            "card": "Planar Nexus",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Portable Hole",
+            "owner": 0,
+            "controller": 0,
+            "sick": true,
+            "cast": true
+          },
+          {
+            "card": "Grim Monolith",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true,
+            "cast": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 0,
+            "controller": 0,
+            "sick": true,
+            "cast": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12634350,
+      "turn": 11,
+      "kind": "reply",
+      "board": {
+        "turn": 11,
+        "active": 1,
+        "players": [
+          {
+            "life": 17,
+            "hand": [
+              "Ancient Tomb",
+              "Skateboard"
+            ],
+            "shown": [
+              "Skateboard"
+            ],
+            "graveyard": [
+              "Urza's Saga"
+            ],
+            "library": 45
+          },
+          {
+            "life": 12,
+            "hand": [],
+            "graveyard": [
+              "Taiga",
+              "Malevolent Rumble",
+              "Exploration",
+              "Crop Rotation",
+              "Thespian's Stage",
+              "Urza's Saga",
+              "Boseiju, Who Endures"
+            ],
+            "exile": [
+              {
+                "card": "Elvish Reclaimer",
+                "until": 3
+              }
+            ],
+            "library": 46
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Mox Diamond",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Urza's Tower",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Planar Nexus",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Portable Hole",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Grim Monolith",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Exploration",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Elvish Reclaimer",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Tezzeret, Cruel Captain",
+            "owner": 0,
+            "controller": 0,
+            "counters": [
+              {
+                "kind": "loyalty",
+                "count": 1
+              }
+            ],
+            "cast": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Thespian's Stage",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Urza's Workshop",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Eldrazi Spawn Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Voltaic Key",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Disruptor Flute",
+            "owner": 1,
+            "controller": 1,
+            "cast": true
+          },
+          {
+            "card": "Boseiju, Who Endures",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mishra's Research Desk",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Urza's Workshop",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Yavimaya, Cradle of Growth",
+            "owner": 1,
+            "controller": 1
+          }
+        ]
+      }
+    }
+  ]
+}

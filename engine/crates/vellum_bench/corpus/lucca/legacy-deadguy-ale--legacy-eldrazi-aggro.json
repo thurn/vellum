@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-deadguy-ale",
     "legacy-eldrazi-aggro"
   ],
   "positions": [
     {
-      "seed": 12642798,
+      "seed": 12639726,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -14,144 +14,34 @@
         "active": 0,
         "players": [
           {
-            "life": 18,
+            "life": 19,
             "hand": [
               "Ajani, Nacatl Pariah",
-              "Cabal Therapy",
-              "Scrubland",
-              "Thoughtseize"
-            ],
-            "shown": [
-              "Ajani, Nacatl Pariah",
-              "Cabal Therapy",
-              "Scrubland",
-              "Thoughtseize"
+              "Guide of Souls",
+              "Marsh Flats",
+              "Phelia, Exuberant Shepherd",
+              "Staff of the Storyteller",
+              "Wasteland"
             ],
             "graveyard": [
-              "Solitude",
-              "Thoughtseize"
-            ],
-            "exile": [
-              {
-                "card": "Guide of Souls"
-              },
-              {
-                "card": "Orcish Bowmasters"
-              }
+              "Arid Mesa"
             ],
             "library": 51
           },
           {
-            "life": 22,
+            "life": 20,
             "hand": [
+              "Ancient Tomb",
+              "Glaring Fleshraker",
+              "Glaring Fleshraker",
               "Reality Smasher",
-              "Thought-Knot Seer",
-              "Wasteland",
-              "Wasteland"
+              "Thought-Knot Seer"
             ],
-            "shown": [
-              "Reality Smasher",
-              "Thought-Knot Seer",
-              "Wasteland"
-            ],
-            "graveyard": [
-              "Reality Smasher"
-            ],
-            "exile": [
-              {
-                "card": "Thought-Knot Seer"
-              }
-            ],
+            "graveyard": [],
             "library": 52
           }
         ],
         "battlefield": [
-          {
-            "card": "Ancient Tomb",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Swamp",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Eldrazi Temple",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true,
-            "sick": true
-          }
-        ]
-      }
-    },
-    {
-      "seed": 12642798,
-      "turn": 12,
-      "kind": "reply",
-      "board": {
-        "turn": 12,
-        "active": 0,
-        "players": [
-          {
-            "life": 5,
-            "hand": [
-              "Orcish Bowmasters"
-            ],
-            "graveyard": [
-              "Scrubland",
-              "Thoughtseize",
-              "Marsh Flats",
-              "Guide of Souls",
-              "Solitude",
-              "Thoughtseize"
-            ],
-            "exile": [
-              {
-                "card": "Cabal Therapy"
-              },
-              {
-                "card": "Guide of Souls"
-              },
-              {
-                "card": "Orcish Bowmasters"
-              },
-              {
-                "card": "Staff of the Storyteller"
-              }
-            ],
-            "library": 45
-          },
-          {
-            "life": 16,
-            "hand": [],
-            "graveyard": [
-              "Wasteland",
-              "Thought-Knot Seer",
-              "Reality Smasher",
-              "Reality Smasher"
-            ],
-            "exile": [
-              {
-                "card": "Thought-Knot Seer"
-              }
-            ],
-            "library": 48
-          }
-        ],
-        "battlefield": [
-          {
-            "card": "Ancient Tomb",
-            "owner": 1,
-            "controller": 1
-          },
-          {
-            "card": "Swamp",
-            "owner": 0,
-            "controller": 0
-          },
           {
             "card": "Eldrazi Temple",
             "owner": 1,
@@ -164,53 +54,162 @@
             "controller": 0
           },
           {
-            "card": "Cavern of Souls",
+            "card": "Guide of Souls",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Eldrazi Temple",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12639724,
+      "turn": 10,
+      "kind": "reply",
+      "board": {
+        "turn": 10,
+        "active": 0,
+        "players": [
+          {
+            "life": 13,
+            "hand": [
+              "Wasteland"
+            ],
+            "graveyard": [
+              "Phelia, Exuberant Shepherd",
+              "Wasteland",
+              "Thoughtseize",
+              "Marsh Flats",
+              "Solitude"
+            ],
+            "exile": [
+              {
+                "card": "Cabal Therapy"
+              },
+              {
+                "card": "Guide of Souls"
+              }
+            ],
+            "library": 45
+          },
+          {
+            "life": 8,
+            "hand": [],
+            "graveyard": [
+              "It That Heralds the End",
+              "Reality Smasher",
+              "Reality Smasher",
+              "Reality Smasher",
+              "Thought-Knot Seer",
+              "Kozilek's Command"
+            ],
+            "exile": [
+              {
+                "card": "Glaring Fleshraker"
+              }
+            ],
+            "library": 48
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Ancient Tomb",
             "owner": 1,
             "controller": 1,
             "tapped": true
+          },
+          {
+            "card": "Chalice of the Void",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Ancient Tomb",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Shadowy Backstreet",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Swamp",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Scrubland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Overlord of the Balemurk",
+            "owner": 0,
+            "controller": 0,
+            "counters": [
+              {
+                "kind": "time",
+                "count": 3
+              }
+            ],
+            "impending": true
+          },
+          {
+            "card": "Glaring Fleshraker",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Karakas",
+            "owner": 0,
+            "controller": 0
           },
           {
             "card": "Ajani, Nacatl Pariah",
             "owner": 0,
-            "controller": 0
+            "controller": 0,
+            "face": "back",
+            "counters": [
+              {
+                "kind": "loyalty",
+                "count": 1
+              }
+            ]
           },
           {
-            "card": "Cat Warrior Token",
+            "card": "Ajani, Nacatl Pariah",
             "owner": 0,
             "controller": 0,
-            "token": true
+            "counters": [
+              {
+                "kind": "+1/+1",
+                "count": 1
+              }
+            ]
           },
           {
-            "card": "Snow-Covered Mountain",
+            "card": "Eldrazi Spawn Token",
             "owner": 1,
             "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Plains",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Reality Smasher",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Spirit Token",
-            "owner": 0,
-            "controller": 0,
-            "token": true
-          },
-          {
-            "card": "Wasteland",
-            "owner": 1,
-            "controller": 1,
+            "token": true,
             "sick": true
           },
           {
-            "card": "Wastescape Battlemage",
+            "card": "It That Heralds the End",
             "owner": 1,
             "controller": 1,
             "sick": true

@@ -1,0 +1,213 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-deadguy-ale",
+    "legacy-beseech-storm"
+  ],
+  "positions": [
+    {
+      "seed": 12638702,
+      "turn": 5,
+      "kind": "turn",
+      "board": {
+        "turn": 5,
+        "active": 0,
+        "players": [
+          {
+            "life": 5,
+            "hand": [
+              "Ajani, Nacatl Pariah",
+              "Scrubland",
+              "Staff of the Storyteller",
+              "Staff of the Storyteller",
+              "Swords to Plowshares",
+              "Wasteland"
+            ],
+            "shown": [
+              "Ajani, Nacatl Pariah"
+            ],
+            "graveyard": [
+              "Orcish Bowmasters",
+              "Karakas",
+              "Cabal Therapy",
+              "Arid Mesa"
+            ],
+            "library": 47
+          },
+          {
+            "life": 34,
+            "hand": [],
+            "graveyard": [
+              "Tendrils of Agony",
+              "Lotus Petal",
+              "Dark Ritual",
+              "Lotus Petal"
+            ],
+            "library": 52,
+            "known": [
+              {
+                "depth": 51,
+                "card": "Burning Wish",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Scrubland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Plains",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Overlord of the Balemurk",
+            "owner": 0,
+            "controller": 0,
+            "counters": [
+              {
+                "kind": "time",
+                "count": 4
+              }
+            ],
+            "impending": true
+          },
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Hexing Squelcher",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12638702,
+      "turn": 5,
+      "kind": "reply",
+      "board": {
+        "turn": 5,
+        "active": 0,
+        "players": [
+          {
+            "life": 5,
+            "hand": [
+              "Ajani, Nacatl Pariah",
+              "Scrubland",
+              "Staff of the Storyteller",
+              "Staff of the Storyteller",
+              "Swords to Plowshares",
+              "Wasteland"
+            ],
+            "shown": [
+              "Ajani, Nacatl Pariah"
+            ],
+            "graveyard": [
+              "Orcish Bowmasters",
+              "Karakas",
+              "Cabal Therapy",
+              "Arid Mesa"
+            ],
+            "library": 47
+          },
+          {
+            "life": 34,
+            "hand": [],
+            "graveyard": [
+              "Tendrils of Agony",
+              "Lotus Petal",
+              "Dark Ritual",
+              "Lotus Petal"
+            ],
+            "library": 52,
+            "known": [
+              {
+                "depth": 51,
+                "card": "Burning Wish",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Scrubland",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Plains",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Overlord of the Balemurk",
+            "owner": 0,
+            "controller": 0,
+            "counters": [
+              {
+                "kind": "time",
+                "count": 4
+              }
+            ],
+            "impending": true
+          },
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Hexing Squelcher",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-eldrazi-aggro",
     "legacy-badgermole-elves"
   ],
   "positions": [
     {
-      "seed": 12641262,
+      "seed": 12637166,
       "turn": 4,
       "kind": "turn",
       "board": {
@@ -18,50 +18,52 @@
             "hand": [
               "Abundant Countryside",
               "Ancient Tomb",
-              "Ancient Tomb",
-              "Eye of Ugin",
-              "Eye of Ugin",
-              "Glaring Fleshraker",
-              "Reality Smasher"
-            ],
-            "graveyard": [],
-            "library": 52
-          },
-          {
-            "life": 19,
-            "hand": [
-              "Allosaurus Shepherd",
-              "Bayou",
-              "Green Sun's Zenith",
-              "Natural Order",
-              "Wooded Foothills"
+              "Lotus Petal",
+              "Thought-Knot Seer",
+              "Wastescape Battlemage"
             ],
             "graveyard": [
-              "Misty Rainforest"
+              "Wasteland"
+            ],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Ancient Tomb",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Formidable Speaker",
+              "Green Sun's Zenith",
+              "Temur Sabertooth",
+              "Windswept Heath",
+              "Wirewood Symbiote",
+              "Wooded Foothills"
+            ],
+            "shown": [
+              "Temur Sabertooth"
+            ],
+            "graveyard": [
+              "Gaea's Cradle",
+              "Once Upon a Time"
             ],
             "library": 51
           }
         ],
         "battlefield": [
           {
-            "card": "Eldrazi Temple",
+            "card": "Lotus Petal",
             "owner": 0,
             "controller": 0
           },
           {
             "card": "Dryad Arbor",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Verdant Catacombs",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
-          },
-          {
-            "card": "Elvish Mystic",
             "owner": 1,
             "controller": 1,
             "sick": true
@@ -70,62 +72,70 @@
       }
     },
     {
-      "seed": 12641262,
-      "turn": 4,
+      "seed": 12637166,
+      "turn": 6,
       "kind": "reply",
       "board": {
-        "turn": 4,
+        "turn": 6,
         "active": 0,
         "players": [
           {
-            "life": 20,
+            "life": 18,
             "hand": [
               "Abundant Countryside",
-              "Ancient Tomb",
-              "Ancient Tomb",
-              "Eye of Ugin",
-              "Eye of Ugin",
-              "Glaring Fleshraker",
-              "Reality Smasher"
-            ],
-            "graveyard": [],
-            "library": 52
-          },
-          {
-            "life": 19,
-            "hand": [
-              "Allosaurus Shepherd",
-              "Bayou",
-              "Green Sun's Zenith",
-              "Natural Order",
-              "Wooded Foothills"
+              "Eldrazi Linebreaker",
+              "Thought-Knot Seer"
             ],
             "graveyard": [
-              "Misty Rainforest"
+              "Lotus Petal",
+              "Lotus Petal",
+              "Wasteland"
             ],
-            "library": 51
+            "library": 52,
+            "known": [
+              {
+                "depth": 51,
+                "card": "Ancient Tomb",
+                "by": [
+                  0
+                ]
+              }
+            ]
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Collector Ouphe",
+              "Formidable Speaker",
+              "Green Sun's Zenith",
+              "Temur Sabertooth",
+              "Windswept Heath",
+              "Wirewood Symbiote",
+              "Wooded Foothills"
+            ],
+            "shown": [
+              "Temur Sabertooth"
+            ],
+            "graveyard": [
+              "Gaea's Cradle",
+              "Once Upon a Time"
+            ],
+            "library": 50
           }
         ],
         "battlefield": [
           {
-            "card": "Eldrazi Temple",
+            "card": "Ancient Tomb",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Wastescape Battlemage",
             "owner": 0,
             "controller": 0
           },
           {
             "card": "Dryad Arbor",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Verdant Catacombs",
-            "owner": 1,
-            "controller": 1,
-            "sick": true
-          },
-          {
-            "card": "Elvish Mystic",
             "owner": 1,
             "controller": 1,
             "sick": true

@@ -1,0 +1,171 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-lands",
+    "legacy-beseech-storm"
+  ],
+  "positions": [
+    {
+      "seed": 12634863,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Burning Wish",
+              "Chrome Mox",
+              "Gamble",
+              "Tendrils of Agony"
+            ],
+            "graveyard": [
+              "Dark Ritual",
+              "Gamble",
+              "Bloodstained Mire"
+            ],
+            "library": 50
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Elvish Reclaimer",
+              "Elvish Reclaimer",
+              "Malevolent Rumble",
+              "Wasteland",
+              "Wasteland"
+            ],
+            "graveyard": [],
+            "library": 54,
+            "known": [
+              {
+                "depth": 53,
+                "card": "Crop Rotation",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Badlands",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Karakas",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Pithing Needle",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Raucous Theater",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12634861,
+      "turn": 4,
+      "kind": "reply",
+      "board": {
+        "turn": 4,
+        "active": 1,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Burning Wish",
+              "Dark Ritual",
+              "Echo of Eons",
+              "Hexing Squelcher"
+            ],
+            "graveyard": [],
+            "exile": [
+              {
+                "card": "Veil of Summer",
+                "with": 3
+              }
+            ],
+            "library": 52
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Crop Rotation",
+              "Exploration",
+              "Exploration",
+              "Ghost Quarter",
+              "Wasteland"
+            ],
+            "graveyard": [],
+            "library": 55,
+            "known": [
+              {
+                "depth": 53,
+                "card": "Icetill Explorer",
+                "by": [
+                  1
+                ]
+              },
+              {
+                "depth": 54,
+                "card": "Pithing Needle",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Dark Depths",
+            "owner": 1,
+            "controller": 1,
+            "counters": [
+              {
+                "kind": "ice",
+                "count": 10
+              }
+            ]
+          },
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Chrome Mox",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

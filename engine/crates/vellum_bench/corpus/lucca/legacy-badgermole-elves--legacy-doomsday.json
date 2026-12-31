@@ -1,12 +1,12 @@
 {
-  "fixture": "lucca-champion-decisions/v1",
+  "fixture": "lucca-champion-decisions/v2",
   "decks": [
     "legacy-badgermole-elves",
     "legacy-doomsday"
   ],
   "positions": [
     {
-      "seed": 12639726,
+      "seed": 12633582,
       "turn": 5,
       "kind": "turn",
       "board": {
@@ -16,93 +16,31 @@
           {
             "life": 19,
             "hand": [
-              "Badgermole Cub",
-              "Collector Ouphe",
-              "Craterhoof Behemoth",
-              "Elvish Mystic",
+              "Allosaurus Shepherd",
+              "Boseiju, Who Endures",
               "Forest",
-              "Green Sun's Zenith"
-            ],
-            "graveyard": [
-              "Wooded Foothills"
-            ],
-            "library": 51
-          },
-          {
-            "life": 19,
-            "hand": [
-              "Dark Ritual",
-              "Dark Ritual",
-              "Doomsday",
-              "Flow State",
-              "Flow State",
-              "Ponder",
-              "Thassa's Oracle"
-            ],
-            "graveyard": [
-              "Thoughtseize",
-              "Ponder",
-              "Polluted Delta"
-            ],
-            "library": 49
-          }
-        ],
-        "battlefield": [
-          {
-            "card": "Dryad Arbor",
-            "owner": 0,
-            "controller": 0
-          },
-          {
-            "card": "Island",
-            "owner": 1,
-            "controller": 1,
-            "tapped": true
-          },
-          {
-            "card": "Forest",
-            "owner": 0,
-            "controller": 0
-          }
-        ]
-      }
-    },
-    {
-      "seed": 12639727,
-      "turn": 4,
-      "kind": "reply",
-      "board": {
-        "turn": 4,
-        "active": 0,
-        "players": [
-          {
-            "life": 19,
-            "hand": [
-              "Atraxa, Grand Unifier",
-              "Badgermole Cub",
-              "Badgermole Cub",
-              "Quirion Ranger",
-              "Vibrance",
-              "Windswept Heath",
+              "Natural Order",
               "Wirewood Symbiote"
             ],
             "graveyard": [
-              "Wooded Foothills"
+              "Misty Rainforest"
             ],
             "library": 51
           },
           {
-            "life": 20,
+            "life": 18,
             "hand": [
-              "Daze",
-              "Force of Will",
-              "Island",
-              "Ponder",
-              "Ponder",
-              "Underground Sea"
+              "Dark Ritual",
+              "Doomsday",
+              "Doomsday",
+              "Flow State",
+              "Polluted Delta",
+              "Thassa's Oracle"
             ],
-            "graveyard": [],
-            "library": 52
+            "graveyard": [
+              "Street Wraith"
+            ],
+            "library": 50
           }
         ],
         "battlefield": [
@@ -112,13 +50,101 @@
             "controller": 1
           },
           {
-            "card": "Polluted Delta",
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Forest",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Llanowar Elves",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Swamp",
             "owner": 1,
             "controller": 1,
             "sick": true
           },
           {
+            "card": "Dryad Arbor",
+            "owner": 0,
+            "controller": 0
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12633582,
+      "turn": 5,
+      "kind": "reply",
+      "board": {
+        "turn": 5,
+        "active": 0,
+        "players": [
+          {
+            "life": 19,
+            "hand": [
+              "Allosaurus Shepherd",
+              "Boseiju, Who Endures",
+              "Forest",
+              "Natural Order",
+              "Wirewood Symbiote"
+            ],
+            "graveyard": [
+              "Misty Rainforest"
+            ],
+            "library": 51
+          },
+          {
+            "life": 18,
+            "hand": [
+              "Dark Ritual",
+              "Doomsday",
+              "Doomsday",
+              "Flow State",
+              "Polluted Delta",
+              "Thassa's Oracle"
+            ],
+            "graveyard": [
+              "Street Wraith"
+            ],
+            "library": 50
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Scalding Tarn",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
             "card": "Forest",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Llanowar Elves",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Swamp",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          },
+          {
+            "card": "Dryad Arbor",
             "owner": 0,
             "controller": 0
           }

@@ -1,0 +1,218 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "dimir-hogaak",
+    "legacy-cephalid-breakfast"
+  ],
+  "positions": [
+    {
+      "seed": 12646126,
+      "turn": 5,
+      "kind": "turn",
+      "board": {
+        "turn": 5,
+        "active": 1,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Cephalid Illusionist",
+              "Flooded Strand",
+              "Thassa's Oracle"
+            ],
+            "graveyard": [
+              "Nomads en-Kor",
+              "Flooded Strand",
+              "Force of Will"
+            ],
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 50
+          },
+          {
+            "life": 17,
+            "hand": [
+              "Hogaak, Arisen Necropolis",
+              "Wasteland",
+              "Wasteland"
+            ],
+            "graveyard": [
+              "Misty Rainforest",
+              "Force of Will",
+              "Moonshadow",
+              "Brainstorm",
+              "Verdant Catacombs"
+            ],
+            "exile": [
+              {
+                "card": "Kaito, Bane of Nightmares"
+              }
+            ],
+            "library": 49
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Tundra",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Tundra",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Tamiyo, Inquisitive Student",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12646126,
+      "turn": 7,
+      "kind": "reply",
+      "board": {
+        "turn": 7,
+        "active": 1,
+        "players": [
+          {
+            "life": 18,
+            "hand": [
+              "Loki, God of Mischief",
+              "Thassa's Oracle"
+            ],
+            "graveyard": [
+              "Nomads en-Kor",
+              "Flooded Strand",
+              "Force of Will"
+            ],
+            "exile": [
+              {
+                "card": "Brainstorm"
+              }
+            ],
+            "library": 49
+          },
+          {
+            "life": 17,
+            "hand": [
+              "Wasteland"
+            ],
+            "graveyard": [
+              "Brainstorm"
+            ],
+            "exile": [
+              {
+                "card": "Force of Will"
+              },
+              {
+                "card": "Kaito, Bane of Nightmares"
+              },
+              {
+                "card": "Misty Rainforest"
+              },
+              {
+                "card": "Moonshadow"
+              },
+              {
+                "card": "Ponder"
+              },
+              {
+                "card": "Verdant Catacombs"
+              }
+            ],
+            "library": 47
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Tundra",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Tundra",
+            "owner": 0,
+            "controller": 0,
+            "tapped": true
+          },
+          {
+            "card": "Tamiyo, Inquisitive Student",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Wasteland",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Orcish Bowmasters",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Orc Army Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
+            "counters": [
+              {
+                "kind": "+1/+1",
+                "count": 1
+              }
+            ]
+          },
+          {
+            "card": "Hogaak, Arisen Necropolis",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Cephalid Illusionist",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          },
+          {
+            "card": "Flooded Strand",
+            "owner": 0,
+            "controller": 0,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,303 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-cephalid-breakfast",
+    "legacy-goblin-welder"
+  ],
+  "positions": [
+    {
+      "seed": 12629486,
+      "turn": 15,
+      "kind": "turn",
+      "board": {
+        "turn": 15,
+        "active": 0,
+        "players": [
+          {
+            "life": 12,
+            "hand": [
+              "Dread Return",
+              "Force of Will",
+              "Force of Will",
+              "Nomads en-Kor",
+              "Swords to Plowshares"
+            ],
+            "graveyard": [
+              "Urza's Saga",
+              "Ponder",
+              "Urza's Saga",
+              "Loki, God of Mischief",
+              "Urza's Saga",
+              "Brainstorm",
+              "Flooded Strand",
+              "Ponder",
+              "Brainstorm",
+              "Polluted Delta"
+            ],
+            "exile": [
+              {
+                "card": "Shuko"
+              }
+            ],
+            "library": 39
+          },
+          {
+            "life": 14,
+            "hand": [
+              "Bloodstained Mire",
+              "Volcanic Island"
+            ],
+            "graveyard": [
+              "Melded Moxite",
+              "Mox Opal",
+              "Seat of the Synod",
+              "Haywire Mite",
+              "Agatha's Soul Cauldron",
+              "Urza's Saga",
+              "Lion's Eye Diamond",
+              "Lotus Petal",
+              "Lotus Petal",
+              "Mishra's Bauble"
+            ],
+            "library": 39
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Mountain",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Goblin Engineer",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Thundering Falls",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Goblin Welder",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Construct Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Volcanic Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Shuko",
+            "owner": 0,
+            "controller": 0,
+            "attachedTo": 12
+          },
+          {
+            "card": "Narcomoeba",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Arena of Glory",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Tamiyo, Inquisitive Student",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Seat of the Synod",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Robot Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
+            "tapped": true
+          },
+          {
+            "card": "Volcanic Island",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12629486,
+      "turn": 15,
+      "kind": "reply",
+      "board": {
+        "turn": 15,
+        "active": 0,
+        "players": [
+          {
+            "life": 12,
+            "hand": [
+              "Dread Return",
+              "Force of Will",
+              "Force of Will",
+              "Nomads en-Kor",
+              "Swords to Plowshares"
+            ],
+            "graveyard": [
+              "Urza's Saga",
+              "Ponder",
+              "Urza's Saga",
+              "Loki, God of Mischief",
+              "Urza's Saga",
+              "Brainstorm",
+              "Flooded Strand",
+              "Ponder",
+              "Brainstorm",
+              "Polluted Delta"
+            ],
+            "exile": [
+              {
+                "card": "Shuko"
+              }
+            ],
+            "library": 39
+          },
+          {
+            "life": 14,
+            "hand": [
+              "Bloodstained Mire",
+              "Volcanic Island"
+            ],
+            "graveyard": [
+              "Melded Moxite",
+              "Mox Opal",
+              "Seat of the Synod",
+              "Haywire Mite",
+              "Agatha's Soul Cauldron",
+              "Urza's Saga",
+              "Lion's Eye Diamond",
+              "Lotus Petal",
+              "Lotus Petal",
+              "Mishra's Bauble"
+            ],
+            "library": 39
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Mountain",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Island",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Goblin Engineer",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Underground Sea",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Thundering Falls",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Goblin Welder",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Construct Token",
+            "owner": 0,
+            "controller": 0,
+            "token": true
+          },
+          {
+            "card": "Volcanic Island",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Shuko",
+            "owner": 0,
+            "controller": 0,
+            "attachedTo": 12
+          },
+          {
+            "card": "Narcomoeba",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Arena of Glory",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Tamiyo, Inquisitive Student",
+            "owner": 0,
+            "controller": 0
+          },
+          {
+            "card": "Seat of the Synod",
+            "owner": 1,
+            "controller": 1
+          },
+          {
+            "card": "Robot Token",
+            "owner": 1,
+            "controller": 1,
+            "token": true,
+            "tapped": true
+          },
+          {
+            "card": "Volcanic Island",
+            "owner": 1,
+            "controller": 1,
+            "sick": true
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "fixture": "lucca-champion-decisions/v2",
+  "decks": [
+    "legacy-beseech-storm",
+    "legacy-mystic-forge"
+  ],
+  "positions": [
+    {
+      "seed": 12630511,
+      "turn": 4,
+      "kind": "turn",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Burning Wish",
+              "Dark Ritual",
+              "Echo of Eons"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 52
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Manifold Key",
+              "Mishra's Research Desk",
+              "Tezzeret, Cruel Captain"
+            ],
+            "graveyard": [],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Lotus Petal",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Urza's Tower",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Hexing Squelcher",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Urza's Workshop",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Grim Monolith",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true,
+            "cast": true
+          },
+          {
+            "card": "Grim Monolith",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "cast": true
+          }
+        ]
+      }
+    },
+    {
+      "seed": 12630511,
+      "turn": 4,
+      "kind": "reply",
+      "board": {
+        "turn": 4,
+        "active": 0,
+        "players": [
+          {
+            "life": 20,
+            "hand": [
+              "Burning Wish",
+              "Dark Ritual",
+              "Echo of Eons"
+            ],
+            "graveyard": [
+              "Lotus Petal"
+            ],
+            "library": 52
+          },
+          {
+            "life": 20,
+            "hand": [
+              "Manifold Key",
+              "Mishra's Research Desk",
+              "Tezzeret, Cruel Captain"
+            ],
+            "graveyard": [],
+            "library": 53,
+            "known": [
+              {
+                "depth": 52,
+                "card": "Lotus Petal",
+                "by": [
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "battlefield": [
+          {
+            "card": "Urza's Tower",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true
+          },
+          {
+            "card": "Mox Opal",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Lotus Petal",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Lion's Eye Diamond",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Hexing Squelcher",
+            "owner": 0,
+            "controller": 0,
+            "cast": true
+          },
+          {
+            "card": "Urza's Workshop",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true
+          },
+          {
+            "card": "Grim Monolith",
+            "owner": 1,
+            "controller": 1,
+            "tapped": true,
+            "sick": true,
+            "cast": true
+          },
+          {
+            "card": "Grim Monolith",
+            "owner": 1,
+            "controller": 1,
+            "sick": true,
+            "cast": true
+          }
+        ]
+      }
+    }
+  ]
+}
