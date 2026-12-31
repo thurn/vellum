@@ -452,7 +452,7 @@ fn clear_inspector(
             return false;
         }
         let mut clear = true;
-        layer.live_controls(id, |_, control| {
+        layer.live_controls(id, |_, control, _| {
             clear &= intersection(shifted, control).is_none();
         });
         clear

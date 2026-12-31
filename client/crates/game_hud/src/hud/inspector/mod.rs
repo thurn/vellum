@@ -691,6 +691,9 @@ impl StateUpdate<Inspector> for PrepareBackFace<'_> {
 /// toggle, a step of the phase bar, a prompt button like Next, or the FPS monitor float, and
 /// returns a hash of them that says when they change.
 ///
+/// `buttons` gets those a press would reach: each the last frame drew as interactive, and each
+/// that takes a press and was not in that frame.
+///
 /// Only controls still present in `layer` are included, so a panel that closed in this frame (such
 /// as the game log) does not block placement with its previous frame's box. For a control the last
 /// frame already drew, its visible (clipped) box is used; for one opening in this frame or waiting
@@ -702,12 +705,10 @@ fn gather_controls(
 ) -> u64 {
     boxes.clear();
     buttons.clear();
-    layer.live_controls(floats::INSPECTOR, |id, rest| {
-        let pressed = (frame.resolved.iter()).find(|element| {
-            element.id == id
-                && element.place == kit_frame::frame::Place::Layer
-                && element.interactive
-        });
+    layer.live_controls(floats::INSPECTOR, |id, rest, takes_press| {
+        let last = (frame.resolved.iter())
+            .find(|element| element.id == id && element.place == kit_frame::frame::Place::Layer);
+        let pressed = last.filter(|element| element.interactive);
         let rect = pressed.map_or(rest, |element| {
             let drawn = kit_scene::hit::visible_bounds(element)
                 .unwrap_or_else(|| kit_scene::hit::bounds(element));
@@ -718,7 +719,9 @@ fn gather_controls(
             }
         });
         boxes.push(rect);
-        if pressed.is_some() {
+        // A control that only now appears, such as a phase stop when a pile viewer closes, is
+        // a button already: no later frame may come to move a panel that was put over it.
+        if pressed.is_some() || (takes_press && last.is_none()) {
             buttons.push(rect);
         }
     });

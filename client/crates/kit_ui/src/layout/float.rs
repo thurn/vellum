@@ -228,15 +228,15 @@ impl Layer {
     /// `Display::None`, and `LayerDepth::Foreground` subtrees) in the current screen and in floats
     /// other than `skip_float`, plus laid-out text in the current screen (such as prompt titles)
     /// and the frame-rate readout float, passing its element ID and rest layout box in logical
-    /// points to `found`. An anchored element that has no place on the window is left out. A box
+    /// points to `found`, with whether it takes a press or focus. An anchored element that has no place on the window is left out. A box
     /// is where the layout puts the control at rest: it leaves out a transition's motion and a
     /// list's scroll. Lays out nothing and allocates nothing.
-    pub fn live_controls(&self, skip_float: FloatId, mut found: impl FnMut(ElementId, Rect)) {
+    pub fn live_controls(&self, skip_float: FloatId, mut found: impl FnMut(ElementId, Rect, bool)) {
         fn visit(
             node: &Node,
             shift: Vec2,
             include_text: bool,
-            found: &mut impl FnMut(ElementId, Rect),
+            found: &mut impl FnMut(ElementId, Rect, bool),
         ) {
             if node.element.style.display == crate::element::Display::None
                 || node.element.layer_depth == crate::element::LayerDepth::Foreground
@@ -252,9 +252,8 @@ impl Layer {
                 },
                 None => shift,
             };
-            if (node.element.press.is_some()
-                || node.element.focus
-                || (include_text && node.block.is_some()))
+            let takes_press = node.element.press.is_some() || node.element.focus;
+            if (takes_press || (include_text && node.block.is_some()))
                 && node.element.role != kit_frame::frame::Role::Card
                 && node.rect.width > 0.0
                 && node.rect.height > 0.0
@@ -266,6 +265,7 @@ impl Layer {
                         y: node.rect.y + shift.y,
                         ..node.rect
                     },
+                    takes_press,
                 );
             }
             for child in &node.children {
