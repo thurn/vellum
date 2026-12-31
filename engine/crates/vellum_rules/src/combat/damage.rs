@@ -422,10 +422,7 @@ fn apply<L: Layout, const GAIN: bool>(
     };
     if let (Some(lethal), vellum_kernel::event::Event::Damage { excess, .. }) = (hit_excess, &mut e)
     {
-        let tokens = match to {
-            Recipient::Permanent(r) => tokens_of(game.state, r),
-            Recipient::Player(_) => 1,
-        };
+        let tokens = tokens_of(game.state, lethal.permanent);
         let past = amount
             .to_u64()
             .saturating_sub(lethal.amount.saturating_mul(tokens));

@@ -440,8 +440,7 @@ fn deal_each_to_itself<L: Layout>(
             (dealt, to)
         };
         totals.push(of_source);
-        let all = damage::to_each_token(run.state(), to, dealt, false);
-        total = total.checked_add(all).ok_or_else(Full::here)?;
+        total = with_dealt(run.state(), total, (to, dealt))?;
         damage::note_player::<L>(&mut to_players, dealt, to);
         if let Recipient::Permanent(permanent) = to
             && !dealt.is_zero()
@@ -584,8 +583,7 @@ fn deal_from_each<L: Layout>(
         if let Some(gathered) = &mut gathered {
             let (dealt, to) = gathered.add(game, source.into(), to, n, tokens, Preventable::Yes)?;
             damage::note_player::<L>(&mut to_players, dealt, to);
-            let all = damage::to_each_token(run.state(), to, dealt, false);
-            total = total.checked_add(all).ok_or_else(Full::here)?;
+            total = with_dealt(run.state(), total, (to, dealt))?;
             let mut of_source = SourceTotal::new(source.into());
             gathered.note_total(&mut of_source, to, dealt)?;
             totals.push(of_source);
@@ -605,8 +603,7 @@ fn deal_from_each<L: Layout>(
         // What shield counters another permanent, dealt the damage instead, has lost is kept
         // with what was prevented.
         shielded |= shield && to == Recipient::Permanent(target.into());
-        let all = damage::to_each_token(run.state(), to, dealt, false);
-        total = total.checked_add(all).ok_or_else(Full::here)?;
+        total = with_dealt(run.state(), total, (to, dealt))?;
         let game = run.game();
         at_once.add(game.state, game.table, source.into(), to, dealt)?;
         deal_total(run, source.into(), dealers, (to, dealt))?;
@@ -638,6 +635,16 @@ fn sources_of<L: Layout>(
     } else {
         1
     }
+}
+
+/// `total` and the noncombat damage `dealt` to `to`, to each token of a stack.
+fn with_dealt<L: Layout>(
+    s: &crate::state::State<L>,
+    total: L::Count,
+    (to, dealt): (Recipient<L>, L::Count),
+) -> Result<L::Count, Full> {
+    let all = damage::to_each_token(s, to, dealt, false);
+    total.checked_add(all).ok_or_else(Full::here)
 }
 
 /// What [`damage::dealt`] returns, and which tokens of the source's stack dealt it.

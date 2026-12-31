@@ -83,7 +83,7 @@ impl<L: Layout> Excess<L> {
 /// How much damage was lethal to a permanent before some was dealt to it.
 #[derive(Clone, Copy)]
 pub(crate) struct Lethal<L: Layout> {
-    permanent: ObjectRef<L>,
+    pub(super) permanent: ObjectRef<L>,
     pub(super) amount: u64,
 }
 
