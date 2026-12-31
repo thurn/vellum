@@ -5,7 +5,7 @@ use super::filters::Kind;
 use crate::effect::{Amount, Effect, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::phrases::NONBASIC_LANDWALK_TYPES;
 use crate::{
-    ChosenKind, CombatSide, Condition, CostAction, CounterKind, Duration, Filter, Keywords, Modification,
+    Chosen, ChosenKind, CombatSide, Condition, CostAction, CostPart, Measure, CounterKind, Duration, Filter, Keywords, Modification,
     OpponentsChoice,
     Subtype, Supertypes, TargetSpec, Zone,
 };
@@ -37,6 +37,7 @@ impl Ctx {
             .or_else(|| self.sacrifice_kind_then(effects))
             .or_else(|| self.tap_and_give_away(effects))
             .or_else(|| self.tap_blockers_and_prevent(effects))
+            .or_else(|| self.unless_sacrificing_several(effects))
     }
 
     /// "Target creature gains landwalk of each of the land types of the sacrificed land until
@@ -374,6 +375,40 @@ impl Ctx {
                 .to_owned(),
         );
         Some(clauses)
+    }
+
+    /// "Destroy this enchantment unless you sacrifice two Islands": an offer to pay, and the
+    /// penalty if it isn't paid (CR 118.12a).
+    fn unless_sacrificing_several(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::MayPay {
+                player: Players::You,
+                cost,
+            },
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                then: then @ &Effect::Destroy { .. },
+                otherwise: None,
+            },
+        ] = *effects
+        else {
+            return None;
+        };
+        if !matches!(
+            cost.parts(),
+            [CostPart::Chosen(
+                CostAction::Sacrifice,
+                Chosen {
+                    measure: Measure::Count(2..),
+                    ..
+                },
+            )]
+        ) {
+            return None;
+        }
+        let penalty = self.effect(then).join(". ");
+        let paid = self.unless(Players::You, "you", cost);
+        Some(vec![format!("{penalty} unless {paid}")])
     }
 
     /// "You may sacrifice a Forest. If you sacrifice a snow Forest this way, ... If you don't

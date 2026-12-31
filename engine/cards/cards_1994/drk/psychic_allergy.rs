@@ -24,11 +24,13 @@ pub static CARD: CardDef = Printed::PsychicAllergy
                 amount: Amount::Count(&THEIRS_OF_THE_COLOR),
             },
         ),
-        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&unless(
-            &destroy(this()),
-            you(),
-            Cost::of_parts(&[CostPart::sacrifice_n(Filter::Subtype(Subtype::Island), 2)]),
-        )),
+        Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::You)).effect(&sequence(&[
+            may_pay_cost(
+                you(),
+                Cost::of_parts(&[CostPart::sacrifice_n(Filter::Subtype(Subtype::Island), 2)]),
+            ),
+            if_then(Condition::Not(&Condition::Did), &destroy(this())),
+        ])),
     ])
     .card();
 

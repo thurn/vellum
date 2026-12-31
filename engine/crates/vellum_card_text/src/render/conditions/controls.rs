@@ -249,8 +249,9 @@ impl Ctx {
             filter,
         } = objects
         {
-            let noun = self.noun_without_you(filter, Kind::Permanent)?;
-            let noun = noun.indefinite(Kind::Permanent);
+            let noun = self
+                .noun(filter, Kind::Permanent)
+                .indefinite(Kind::Permanent);
             return Some(format!("that player controls {noun}"));
         }
         let (pool, other) = if let Objects::Other(pool) = objects {
