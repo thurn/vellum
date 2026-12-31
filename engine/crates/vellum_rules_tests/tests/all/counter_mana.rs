@@ -458,4 +458,3 @@ fn a_battery_pays_the_price_of_coffers_among_tapped_swamps() {
         assert!(g.s.object(battery).is_tapped(), "{counters} counters");
     }
 }
-
