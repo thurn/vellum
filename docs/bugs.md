@@ -112,11 +112,11 @@ was not found and fixed in the same session. Newest first.
 
 - **Liberated Livestock offered an Aura for only one of its three tokens.** Its
   controller chose for the Cat, and the Bird and the Ox were never asked about.
-  "Attached to the token just created" takes one token where a replacement effect
-  made several, and "for each of those tokens" went through the same function. It
-  now takes every token. Guard: the card's scenarios, and `split_each_host` is a
-  function of its own, so an instruction for each token can't get the rule for
-  one.
+  "Attached to the token just created" takes one token where a replacement
+  effect made several, and "for each of those tokens" went through the same
+  function. It now takes every token. Guard: the card's scenarios, and
+  `split_each_host` is a function of its own, so an instruction for each token
+  can't get the rule for one.
 
 - **Floodtide Serpent attacked into Propaganda without returning an
   enchantment.** After Propaganda's mana was paid, the check of what else the
@@ -127,9 +127,9 @@ was not found and fixed in the same session. Newest first.
 
 - **Magmasaur that left the battlefield with its trigger waiting dealt no
   damage.** Its definition counted the counters on the permanent sacrificed, and
-  nothing is sacrificed then. "It" deals damage equal to the counters it last had
-  (CR 608.2h). Guard: a scenario that returns it in response. No type tells "it"
-  from "the permanent sacrificed" in a card definition.
+  nothing is sacrificed then. "It" deals damage equal to the counters it last
+  had (CR 608.2h). Guard: a scenario that returns it in response. No type tells
+  "it" from "the permanent sacrificed" in a card definition.
 
 - **Dark Impostor that exiled itself kept a +1/+1 counter in exile.** Its
   controller activated its ability with Dark Impostor as the target. The card
@@ -15930,7 +15930,6 @@ was not found and fixed in the same session. Newest first.
   is paid for. Guard:
   `mana_for_spells_you_dont_own_does_not_offer_a_card_from_the_shared_graveyard`
   in `vellum_cards`.
-
 - A creature that entered with tribute counters was treated as if its controller
   had put them there, so Sigardian Paladin had trample and lifelink after an
   opponent paid tribute, and Iridescent Hornbeetle counted the counters. The
@@ -15987,7 +15986,6 @@ was not found and fixed in the same session. Newest first.
   `may_replace_token_entry` whether such a replacement can meet a token. Guard:
   `a_nontoken_entry_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
-
 - **A token stack counted as one object outside combat.** In a `Large` game,
   identical tokens share one slot, and three places still read that slot as one
   token:
@@ -16012,7 +16010,6 @@ was not found and fixed in the same session. Newest first.
   twins. They now leave out one token (`State::others` and
   `State::each_other_token`). Guard: the `alike_others` scenarios in
   `vellum_cards`; no type stops code that removes a source's slot from a set.
-
 - **A second Saga's lore counter was worked out from stale layers.** A game of
   the Goblin Welder deck stopped a debug build with "derived read while dirty"
   as a main phase began. The step that puts a lore counter on each Saga placed
@@ -16023,7 +16020,6 @@ was not found and fixed in the same session. Newest first.
   assertion that found it, run by the scenario with two Sagas in
   `engine/cards/cards_2021_h1/mh2/urzas_saga.rs`; no type says whether the
   layers are fresh.
-
 - **A counter meant for one creature went on every token of a stack.** In a
   `Large` game, Sheltering Ancient's cumulative upkeep ("Put a +1/+1 counter on
   a creature an opponent controls") gave the counter to all of an opponent's
