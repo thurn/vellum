@@ -1,7 +1,7 @@
 //! Interactions translated from XMage's trigger tests: permanents entering and mana spent.
 
 use crate::names;
-use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
+use vellum_card::{Castings, CounterKind, DecisionKind, FaceIx, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Pick, Scenario};
 
 const SOUL_WARDEN: &[Scenario] =

@@ -2,7 +2,7 @@
 
 use crate::names;
 use vellum_card::{CounterKind, DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, P0, P1, P2, P3, Pick, Scenario};
+use vellum_scenario::{Action, Assertion, GameFormat, P0, P1, P2, P3, Pick, Scenario};
 
 const ROUSE_THE_MOB: &[Scenario] =
     &[
@@ -65,9 +65,9 @@ const ROUSE_THE_MOB: &[Scenario] =
                         subtypes: vellum_card::Subtypes([
                             0,
                             0,
-                            549755813888,
+                            549_755_813_888,
                             0,
-                            17179869184,
+                            17_179_869_184,
                             0,
                             0,
                             0,
@@ -98,7 +98,7 @@ const ROUSE_THE_MOB: &[Scenario] =
                     state: vellum_scenario_types::PermanentState {
                         colors: vellum_card::Colors(1),
                         types: vellum_card::Types(4),
-                        subtypes: vellum_card::Subtypes([0, 0, 0, 67108864, 0, 0, 0, 0, 0]),
+                        subtypes: vellum_card::Subtypes([0, 0, 0, 67_108_864, 0, 0, 0, 0, 0]),
                         all_creature_types: false,
                         keywords: vellum_card::Keywords(2048),
                         damage: 0,
