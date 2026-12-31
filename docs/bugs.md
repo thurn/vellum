@@ -11,9 +11,9 @@ was not found and fixed in the same session. Newest first.
   offer to the first willing player asked its own question before every
   instruction, also before a choice between two. It now offers both actions and
   declining in one prompt, as an optional choice of the controller already did.
-  Guard: the test
-  `every_decision_says_a_prompt_its_shape_and_part_allow` in `vellum_cards`,
-  which refuses a yes or no question that a choice follows directly.
+  Guard: the test `every_decision_says_a_prompt_its_shape_and_part_allow` in
+  `vellum_cards`, which refuses a yes or no question that a choice follows
+  directly.
 
 - A creature card cast face down while an ability resolved (Illusionary Mask)
   was never offered with an additional cost that a permanent gives creature
@@ -15072,12 +15072,14 @@ was not found and fixed in the same session. Newest first.
   what was noted. Guard:
   `each_card_of_a_merged_permanent_returns_with_the_counters_noted` in
   `vellum_rules_tests`.
+
 - **A copied ability believed what happened before the copy was made.** With a
   Ferris Wheel ability on the stack, its controller rolled a 2 to visit, so that
   ability did nothing (see CR 610.4c). A copy of it made afterwards did nothing
   either, because it kept the original's note that the roll had happened. A copy
   now starts without the note. Guard: the scenario "a copy of a Ferris Wheel
   ability made after the roll still starts a ride" in the rules library.
+
 - In a game whose only card that adds phases was Swinging Ship, its extra
   combat, while it was being added, was put into the turn's plan but never
   played. A game follows that plan only if a card in it can change the turn's
