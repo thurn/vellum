@@ -190,13 +190,11 @@ fn linked_cast(linked: &LinkedCast) -> Capabilities {
         | beside(linked.extra)
 }
 
-/// What an ability that lets a spell be cast from a graveyard for a cost beside its others needs: a
-/// permanent's permission each turn, or one the card itself was granted.
-pub(super) fn graveyard_casts(ability: &vellum_card::Ability) -> Capabilities {
+/// What `ability` asks beside a spell's other costs, if it lets the spell be cast from a graveyard
+/// for that: a permanent's permission each turn, or one the card itself was granted.
+pub(super) fn graveyard_cast_parts(ability: &vellum_card::Ability) -> Option<&'static [CostPart]> {
     let each_turn = ability.graveyard_cast_paying().map(|terms| terms.parts);
-    (each_turn.or_else(|| ability.cast_this_from_graveyard())).map_or(Capabilities::NONE, |parts| {
-        Capability::CastsFromGraveyard.bit() | beside(parts)
-    })
+    each_turn.or_else(|| ability.cast_this_from_graveyard())
 }
 
 /// What paying `parts` beside a spell's other costs needs, as a permission to cast the spell asks
