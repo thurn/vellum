@@ -635,19 +635,23 @@ impl<L: Layout> State<L> {
                 let player = self.player(p);
                 // A protected player may stay at zero life. A failed draw, however, must
                 // already have been cleared at the last check (see CR 704.5b).
+                let protected = |p: Seat| {
+                    self.rules_for(p)
+                        .common(table.rules_of(RuleKind::Player))
+                        .iter()
+                        .any(|id| {
+                            matches!(table.rule(id).what, Governed::Player(bits)
+                            if bits.intersects(
+                                PlayerRules::CANT_LOSE_GAME
+                                    .union(PlayerRules::DONT_LOSE_AT_ZERO_LIFE)
+                            ))
+                        })
+                };
+                // Where a team shares its totals, what protects one of them protects them all.
                 let life_ok = player.life > L::Life::from(losses.life)
                     || (!self.is_derived_stale()
-                        && self
-                            .rules_for(p)
-                            .common(table.rules_of(RuleKind::Player))
-                            .iter()
-                            .any(|id| {
-                                matches!(table.rule(id).what, Governed::Player(bits)
-                                if bits.intersects(
-                                    PlayerRules::CANT_LOSE_GAME
-                                        .union(PlayerRules::DONT_LOSE_AT_ZERO_LIFE)
-                                ))
-                            }));
+                        && (protected(p)
+                            || (self.shares_totals() && self.teammates_of(p).any(protected))));
                 check(
                     life_ok && !(losses.empty_library && player.drew_from_empty),
                     "a player who has lost has priority",

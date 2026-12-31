@@ -91,8 +91,13 @@ pub(crate) fn instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     let result = resolution.play_subgame(game)?;
     let players = game.state.players();
+    // The whole team of the winner wins (see [`State::winners`]).
+    let winners = match result {
+        Outcome::Win(winner) => game.state.team(winner),
+        Outcome::Draw | Outcome::Stalled(_) => crate::PlayerSet::NOBODY,
+    };
     Ok(InstructionOutcome {
-        players: players.filter(|player| result != Outcome::Win(player)),
+        players: players.without_all(winners),
         did: true,
         ..InstructionOutcome::NOTHING
     })

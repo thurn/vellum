@@ -7,9 +7,7 @@ use std::hash::{Hash, Hasher};
 use vellum_card::TurnStep;
 pub use vellum_card::{TeamHands, TeamRules};
 
-use crate::decision::Outcome;
 use crate::ids::Seat;
-use crate::player_set::PlayerSet;
 
 /// What a check of a format's rules returns: why it refuses them, if it does.
 type Refusal = Result<(), &'static str>;
@@ -597,29 +595,6 @@ impl Format {
             empty_library: true,
             poison: self.0.poison,
             commander_damage: self.0.commander_damage,
-        }
-    }
-
-    /// The result after a loss if at most one side is left, `remaining` being the players
-    /// still in the game who do not lose now (`State::players`, which leaves out those who
-    /// left earlier): none while more than one side is, and the game goes on without the
-    /// losers. Each seat is its own side, in a format between teams too (see [CR 104.2a]: "A player still in the game wins the game if that
-    /// player's opponents have all left the game."). No remaining side means a draw
-    /// (see [CR 104.4a]: "If all the players remaining in a game lose simultaneously, the
-    /// game is a draw.").
-    ///
-    /// [CR 104.2a]: https://yawgatog.com/resources/magic-rules/#R1042a
-    /// [CR 104.4a]: https://yawgatog.com/resources/magic-rules/#R1044a
-    #[inline]
-    pub fn outcome_after_loss(self, remaining: PlayerSet) -> Option<Outcome> {
-        debug_assert!(remaining.count() < u32::from(self.seats().max));
-        match self.teams() {
-            Teams::None | Teams::Of(_) => {
-                if remaining.count() > 1 {
-                    return None;
-                }
-                Some(remaining.sole().map_or(Outcome::Draw, Outcome::Win))
-            }
         }
     }
 }

@@ -249,7 +249,9 @@ pub(super) fn repeats<L: Layout>(
     layers::refresh(s, t, sink)?;
     let causes = reasons(s, t);
     for player in saved.in_seat_order() {
-        if causes[player.index()].is_none() {
+        // The loss may be that of a teammate they lose with.
+        let loses = |of: Seat| causes[of.index()].is_some() && s.lose_together(of).contains(player);
+        if !s.players().any(loses) {
             continue;
         }
         // An effect that waits for the next loss is used up by it.

@@ -1,6 +1,6 @@
 //! State-based actions (architecture §8.4).
 //!
-//! Implements: CR 104.2a, CR 104.3a, CR 104.4a, CR 704.3, CR 704.8, CR 704.5a, CR 704.5b, CR 704.5c, CR 704.5d, CR 704.5e, CR 704.5f, CR 704.5g, CR 704.5h, CR 704.5i, CR 704.5j, CR 704.5m, CR 704.5q, CR 704.5r, CR 704.5s, CR 704.6c
+//! Implements: CR 104.2a, CR 104.3a, CR 104.3g, CR 104.3i, CR 104.4a, CR 104.4d, CR 704.3, CR 704.8, CR 704.5a, CR 704.5b, CR 704.5c, CR 704.5d, CR 704.5e, CR 704.5f, CR 704.5g, CR 704.5h, CR 704.5i, CR 704.5j, CR 704.5m, CR 704.5q, CR 704.5r, CR 704.5s, CR 704.6c, CR 810.8a, CR 810.8b
 
 mod attachments;
 mod by_power;
@@ -339,10 +339,11 @@ fn go_on_without<L: Layout>(
     leaving: PlayerSet,
     causes: &Causes<L>,
 ) -> Result<(), Full> {
-    // The order is settled before anyone leaves: it borrows nothing of the state.
+    // They leave at once, so no designation of one of them passes to another. The order is
+    // settled before anyone leaves: it borrows nothing of the state.
     for player in s.players_in_turn_order(leaving) {
         let cause = causes[player.index()].expect("a player who loses has a cause");
-        crate::game::leave::leave(s, t, sink, player, cause)?;
+        crate::game::leave::leave(s, t, sink, player, leaving, cause)?;
     }
     Ok(())
 }
@@ -626,6 +627,11 @@ type Causes<L> = PerPlayer<L, Option<LossCause<L>>>;
 /// ([CR 104.3a](https://yawgatog.com/resources/magic-rules/#R1043a)): "A player can concede
 /// the game at any time. A player who concedes leaves the game immediately. That player loses
 /// the game."
+///
+/// Those who lose with them ([`State::lose_together`]) leave too
+/// ([CR 810.8b](https://yawgatog.com/resources/magic-rules/#R8108b)): "If a player concedes, their
+/// team leaves the game immediately." No effect replaces a loss by a concession, a teammate's
+/// included.
 pub(crate) fn end_game<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -633,17 +639,18 @@ pub(crate) fn end_game<L: Layout>(
     loser: Seat,
     cause: LossCause<L>,
 ) {
-    let mut causes: Causes<L> = Table::filled(None);
-    causes[loser.index()] = Some(cause);
     // Concessions run outside a replay. Any return that asks waits for the next check.
-    if end(s, t, sink, &causes).is_err() {
+    let ended = losses::conceding(s, t, sink, loser)
+        .and_then(|losers| lose_game(s, t, sink, losers, cause));
+    if ended.is_err() {
         s.end_game(Outcome::Stalled(StallReason::Capacity));
     }
 }
 
 /// Ends the game as an effect has each of `losers` lose it
 /// (see [CR 104.3e](https://yawgatog.com/resources/magic-rules/#R1043e)): "An effect may state
-/// that a player loses the game." With none of them, nothing ends.
+/// that a player loses the game." With none of them, nothing ends. `losers` holds each player who
+/// loses with a teammate already.
 pub(crate) fn lose_game<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -662,14 +669,24 @@ pub(crate) fn lose_game<L: Layout>(
     end(s, t, sink, &causes)
 }
 
-/// Ends the game as each player with a cause loses it. The one player left wins
+/// Ends the game as each player with a cause loses it. The one team left wins, which is the one
+/// player left in a game without teams
 /// ([CR 104.2a](https://yawgatog.com/resources/magic-rules/#R1042a)): "A player still in the
 /// game wins the game if that player's opponents have all left the game." With nobody left it
 /// is a draw ([CR 104.4a](https://yawgatog.com/resources/magic-rules/#R1044a)): "If all the
 /// players remaining in a game lose simultaneously, the game is a draw."
 ///
-/// The format determines whether the remaining players constitute one side. While it does
-/// not, the game goes on, and each loser leaves it, in turn order (see CR 800.4a; `leave`).
+/// While players of two teams remain, the game goes on, and each loser leaves it, in turn order
+/// (see CR 800.4a; `leave`). A player who loses alone leaves their teammates in the game
+/// ([CR 104.3g](https://yawgatog.com/resources/magic-rules/#R1043g)): "a team loses the game if all
+/// players on that team have lost the game." `causes` names those who lose with a teammate too, as
+/// where totals are shared
+/// ([CR 810.8a](https://yawgatog.com/resources/magic-rules/#R8108a)): "If either player on a team
+/// loses the game, the team loses the game." Or with a leader
+/// ([CR 104.3i](https://yawgatog.com/resources/magic-rules/#R1043i)): "a team loses the game if its
+/// emperor loses the game." No team left is a draw
+/// ([CR 104.4d](https://yawgatog.com/resources/magic-rules/#R1044d)): "the game is a draw if all
+/// remaining teams lose simultaneously."
 fn end<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -682,7 +699,7 @@ fn end<L: Layout>(
     let leaving = s
         .players()
         .filter(|player| causes[player.index()].is_some());
-    let Some(outcome) = t.format().outcome_after_loss(left) else {
+    let Some(outcome) = s.outcome_after_loss(left) else {
         return go_on_without(s, t, sink, leaving, causes);
     };
     // A designation a loser holds passes on as they leave (see CR 726.4, and see CR 727.4).
@@ -691,11 +708,13 @@ fn end<L: Layout>(
     s.end_game(outcome);
     // They lose at once: the events of one happening, by seat, kept as one group.
     sink.together();
+    // The outcome names one winner, who stands for their team.
     for player in s.players().in_seat_order() {
-        sink.push(match causes[player.index()] {
-            Some(cause) => Event::Lose { player, cause },
-            None => Event::Win { player },
-        });
+        if let Some(cause) = causes[player.index()] {
+            sink.push(Event::Lose { player, cause });
+        } else if outcome == Outcome::Win(player) {
+            sink.push(Event::Win { player });
+        }
     }
     sink.apart();
     Ok(())
