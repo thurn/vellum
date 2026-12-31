@@ -4,8 +4,8 @@
 
 use crate::LAND;
 use crate::facade::card::{
-    Ability, CardDef, Face, FaceIx, ManaCost, Players, Replacement, Subject, Subtype, SubtypeWords,
-    Subtypes, Trigger, TriggerEvent, Types,
+    Ability, CardDef, Face, FaceIx, ManaCost, Players, Purpose, Replacement, Subject, Subtype,
+    SubtypeWords, Subtypes, Trigger, TriggerEvent, Types,
 };
 use crate::facade::filter::Filter;
 use crate::facade::ids::{LargeCardIx, Seat};
@@ -18,7 +18,7 @@ use crate::facade::{
     Observation, Opt, Profile, Replay, Scratch, Small, State, Step, apply, bitboard::Bitboard,
     next,
 };
-use vellum_card::effect::build::{draw, gain_life, open_attractions, you};
+use vellum_card::effect::build::{destroy, draw, gain_life, open_attractions, permanents, you};
 use vellum_card::{
     AttractionCard, AttractionPrint, Lights, Supplement, phrases::visit as visit_ability,
 };
@@ -111,6 +111,18 @@ static GATE: CardDef = vellum_card::card(
     }],
 );
 
+/// "Destroy all artifacts."
+static WRECK: CardDef = vellum_card::card(
+    "Test Wreck",
+    &[Face {
+        types: Types::SORCERY,
+        cost: ManaCost::new(0, [0; 6]),
+        abilities: &[Ability::spell().effect(&destroy(permanents(Filter::Types(Types::ARTIFACT))))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CATALOG: &[AttractionCard] = &[
     printing("Test Booth", "1a", 0b00_0010),
     printing("Test Booth", "1b", 0b10_0000),
@@ -129,8 +141,10 @@ const fn printing(name: &'static str, number: &'static str, lights: u8) -> Attra
     }
 }
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BOOTH, &WHEEL, &OPENER, &WATCHER, &REST, &GATE])
-    .with_attractions(CATALOG);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &BOOTH, &WHEEL, &OPENER, &WATCHER, &REST, &GATE, &WRECK,
+])
+.with_attractions(CATALOG);
 
 const LIBRARY: &Decklist = &[
     (30, "Test Land"),
@@ -138,6 +152,7 @@ const LIBRARY: &Decklist = &[
     (1, "Test Watcher"),
     (1, "Test Rest"),
     (1, "Test Gate"),
+    (1, "Test Wreck"),
 ];
 
 /// A table whose first player brings `prints` and nobody else brings any.
@@ -198,17 +213,22 @@ fn give(t: &GameTable, s: &mut State<Large>, name: &str, zone: Zone) -> Slot {
     slot
 }
 
-/// The first player casts Test Opener, and everything resolves.
-fn open_two(t: &GameTable, s: &mut State<Large>) {
-    to_main(s);
-    let spell = give(t, s, OPENER.name, Zone::Hand);
+/// The first player casts the card in `spell`.
+fn cast_card(t: &GameTable, s: &mut State<Large>, spell: Slot) {
     let d = decide(t, s);
     let cast = Opt::cast(spell, FaceIx::FRONT, crate::facade::card::Castings::NONE);
     let choice = (0..d.len())
         .map(|i| Choice(i as u16))
         .find(|&c| d.candidates.option(c) == Some(cast))
-        .expect("the opener can be cast");
+        .expect("the card can be cast");
     apply(s, t, &mut Scratch::new(), &mut Replay, choice);
+}
+
+/// The first player casts Test Opener, and everything resolves.
+fn open_two(t: &GameTable, s: &mut State<Large>) {
+    to_main(s);
+    let spell = give(t, s, OPENER.name, Zone::Hand);
+    cast_card(t, s, spell);
     while !s.stack().is_empty() || !s.triggers().is_empty() {
         decide(t, s);
         apply(s, t, &mut Scratch::new(), &mut Replay, Choice(0));
@@ -361,15 +381,51 @@ fn an_exiled_attraction_stays_exiled_and_returns_with_its_own_lights() {
     assert_eq!(s.junkyard(Seat::P0), [slot]);
 }
 
+/// The controller chooses between exile and the junkyard (CR 616.1), and either settles the move,
+/// since exile is a zone that such a card may go to (CR 718.6).
 #[test]
 fn another_replacement_competes_with_the_junkyard() {
-    let (t, mut s) = game(&[SIX, TWO]);
-    open_two(&t, &mut s);
-    give(&t, &mut s, REST.name, Zone::Battlefield);
-    let slot = s.battlefield()[0];
-    // Exile is a zone that such a card may go to (CR 718.6), so either effect settles the move.
-    put(&t, &mut s, slot, Zone::Graveyard, Reason::Destroy);
-    assert!(matches!(s.object(slot).zone(), Zone::Exile | Zone::Command));
+    for choice in [0, 1] {
+        let (t, mut s) = game(&[SIX]);
+        open_two(&t, &mut s);
+        let slot = s.battlefield()[0];
+        give(&t, &mut s, REST.name, Zone::Battlefield);
+        to_main(&mut s);
+        let spell = give(&t, &mut s, WRECK.name, Zone::Hand);
+        cast_card(&t, &mut s, spell);
+        let mut asked = 0;
+        while !s.stack().is_empty() {
+            let d = decide(&t, &mut s);
+            let replacing = d.prompt.purpose == Purpose::Replace;
+            if replacing {
+                assert_eq!((d.player, d.len()), (Seat::P0, 2));
+                asked += 1;
+            }
+            let answer = Choice(if replacing { choice } else { 0 });
+            apply(&mut s, &t, &mut Scratch::new(), &mut Replay, answer);
+        }
+        assert_eq!(asked, 1);
+        let expected = [Zone::Exile, Zone::Command][usize::from(choice)];
+        assert_eq!(s.object(slot).zone(), expected);
+        assert_eq!(s.junkyard(Seat::P0).is_empty(), expected == Zone::Exile);
+    }
+}
+
+#[test]
+fn a_leaving_player_takes_both_piles() {
+    let t = table(3, &[SIX, TWO, BOTH]);
+    let mut s = State::<Large>::deal(&t, 7, Profile::EXACT).unwrap();
+    while decide(&t, &mut s).kind != DecisionKind::Priority {
+        apply(&mut s, &t, &mut Scratch::new(), &mut Replay, Choice(0));
+    }
+    let top = s.attraction_deck(Seat::P0)[0];
+    put(&t, &mut s, top, Zone::Battlefield, Reason::Effect);
+    put(&t, &mut s, top, Zone::Graveyard, Reason::Destroy);
+    assert_eq!(s.junkyard(Seat::P0), [top]);
+    crate::facade::concede(&mut s, &t, &mut Scratch::new(), Seat::P0);
+    assert!(s.command_zone().is_empty());
+    assert!(s.attraction_deck(Seat::P0).is_empty() && s.junkyard(Seat::P0).is_empty());
+    s.check_invariants(&t).unwrap();
 }
 
 #[test]

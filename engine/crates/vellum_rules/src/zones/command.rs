@@ -218,7 +218,7 @@ pub(crate) fn parts<L: Layout>(
     for &(leader, to, chosen) in parted.iter() {
         for card in std::iter::once(leader).chain(s.pile(leader)) {
             let commander = chosen && s.is_commander(card);
-            let zone = if commander || super::attractions::replaces(s, card, to) {
+            let zone = if commander || super::attractions::sends(s, card, to) {
                 Zone::Command
             } else {
                 to

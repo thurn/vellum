@@ -127,30 +127,45 @@ pub(crate) fn may_replace<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> b
         && (replaces(s, slot, to) || carries_one(s, slot, to))
 }
 
-/// Whether the replacement sends the object in `slot` itself to the command zone instead of `to`.
+/// Whether the replacement sends the object in `slot`, which is one card, to the command zone
+/// instead of `to`. It competes there with the other replacements of the move (see CR 616.1).
 #[inline]
 pub(crate) fn replaces<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> bool {
+    sends(s, slot, to) && !is_merged(s, slot)
+}
+
+/// Whether the card in `slot` goes to the command zone instead of `to`.
+pub(crate) fn sends<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> bool {
     turned_away(to) && s.is_attraction_card(slot)
 }
 
-/// Whether a card under the merged permanent in `slot` goes to the command zone instead of `to`,
-/// where the permanent goes.
+fn is_merged<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
+    s.has_piles() && s.pile(slot).next().is_some()
+}
+
+/// Whether the merged permanent in `slot`, which goes to `to`, has a card that goes to the command
+/// zone instead. The permanent itself still goes to `to`, with the replacements and the triggers of
+/// that move, since the rule is about the one card (see CR 718.6): a creature card that was merged
+/// with an Attraction dies.
 #[inline]
 pub(crate) fn carries_one<L: Layout>(s: &State<L>, slot: L::Slot, to: Zone) -> bool {
-    turned_away(to) && s.has_piles() && s.pile(slot).any(|card| s.is_attraction_card(card))
+    turned_away(to)
+        && is_merged(s, slot)
+        && std::iter::once(slot)
+            .chain(s.pile(slot))
+            .any(|card| s.is_attraction_card(card))
 }
 
 /// Notes that the cards of the merged permanent in `slot` go to `to` but for each with an
-/// Astrotorium back, which goes to the command zone ([`super::command::parts`]). A permanent of one
-/// card needs no note.
+/// Astrotorium back, which goes on to the command zone ([`super::command::parts`]), unless a
+/// commander's owner had them noted already.
 pub(crate) fn part<L: Layout>(
     s: &State<L>,
     sink: &mut Sink<L>,
     slot: L::Slot,
     to: Zone,
 ) -> Result<(), Full> {
-    let noted = sink.parted.iter().any(|&(leader, ..)| leader == slot);
-    if !noted && s.has_piles() && s.pile(slot).next().is_some() {
+    if carries_one(s, slot, to) && !sink.parted.iter().any(|&(leader, ..)| leader == slot) {
         sink.parted.push((slot, to, false))?;
     }
     Ok(())

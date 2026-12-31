@@ -196,6 +196,12 @@ pub(super) fn timely_cards<L: Layout, const TARGETS: bool, const SEARCH: bool>(
     special: bool,
 ) -> super::Bitboard<L::Slot> {
     let player = now.player;
+    // The printed faces below do not say that a card can't be put onto the stack ([`in_time`]).
+    let cards = if State::<L>::KEEPS_COMMAND_ZONE && s.has_attraction_cards() {
+        cards.filter(|slot| !s.is_attraction_card(slot))
+    } else {
+        cards
+    };
     let priority = matches!(from, From::Priority | From::PriorityFree);
     let sorcery = priority && sorcery_timing(s, player);
     // At sorcery timing only the printed faces matter. At instant speed they suffice

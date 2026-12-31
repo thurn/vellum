@@ -445,9 +445,6 @@ fn moving_with_replacements<L: Layout>(
             }
             continue;
         }
-        if instead.zone == Zone::Command {
-            attractions::part(s, sink, slot, to)?;
-        }
         for &(source, zone) in found.iter().flatten() {
             // See CR 718.6: "This replacement effect may apply more than once to the same event.
             // This is an exception to rule 614.5."
@@ -475,9 +472,7 @@ fn moving_with_replacements<L: Layout>(
             whose_exile::note(s, sink, slot, &found, instead);
         }
     }
-    if attractions::carries_one(s, slot, proposal.to) {
-        attractions::part(s, sink, slot, proposal.to)?;
-    }
+    attractions::part(s, sink, slot, proposal.to)?;
     if proposal.to == Zone::Battlefield {
         proposal.entry = entering(s, t, sink, proposal.slot, proposal.entry, copied)?;
     }

@@ -654,6 +654,9 @@ pub(crate) fn spells_in_exile<L: Layout>(
             |all, (cards, _)| all | cards,
         )
         .filter(|slot| {
-            s.object(slot).zone() == Zone::Exile && castable_faces(s, t, slot).next().is_some()
+            s.object(slot).zone() == Zone::Exile
+                && castable_faces(s, t, slot).next().is_some()
+                // It would go to the command zone instead of onto the stack (see CR 718.6).
+                && !s.is_attraction_card(slot)
         })
 }
