@@ -183,8 +183,8 @@ pub(crate) fn leave<L: Layout>(
     // before the batch collects cards to return from exile.
     //
     // [CR 702.26b]: https://yawgatog.com/resources/magic-rules/#R70226b
-    for source in phased.sorted(|slot| slot) {
-        for slot in s.exiled_until(source).sorted(|slot| slot) {
+    for source in phased.one_per_stack().sorted(|slot| slot) {
+        for slot in s.unstacked(s.exiled_until(source)).sorted(|slot| slot) {
             if let Some(card) = s.card_in(s.object_ref(slot), Exile) {
                 s.end_exiled_until(card);
                 s.unmark(

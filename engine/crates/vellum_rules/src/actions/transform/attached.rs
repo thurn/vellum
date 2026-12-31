@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Coordinates with its parent module, which declares transformed entries.
 
-use vellum_card::{Recipients, TransformedAttached};
+use vellum_card::{Objects, Recipients, TransformedAttached};
 use vellum_kernel::Attachment;
 
 use super::{enter, turned_entry};
@@ -72,6 +72,11 @@ fn host<L: Layout>(run: &Run<'_, '_, L>, to: Recipients) -> Option<Attachment<L:
     if let Some(player) = player {
         return Some(Attachment::Player(player));
     }
-    let object = scene.objects(objects?).sole()?;
+    let object = scene.objects(objects?);
+    let object = if objects? == Objects::TriggeredOn {
+        object.one_per_stack().sole()?
+    } else {
+        run.state().each_token(object).sole()?
+    };
     (run.state().object(object).zone() == Zone::Battlefield).then_some(Attachment::Object(object))
 }

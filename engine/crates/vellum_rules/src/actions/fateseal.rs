@@ -43,7 +43,7 @@ pub fn fateseal<L: Layout>(
         return Ok(looked);
     }
     zones::look_at(game, player, looked);
-    let Some(top) = looked.sole() else {
+    let Some(top) = game.state.unstacked(looked).sole() else {
         scry::split(game, resolution, player, looked)?;
         for &slot in game.state.in_game_order(game.table, looked)?.iter() {
             for other in game.state.players().in_seat_order() {

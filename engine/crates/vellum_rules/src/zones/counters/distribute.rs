@@ -72,7 +72,7 @@ pub(crate) fn instruction<L: Layout>(
     // Tokens of one stack are recipients apart, and no more of them than there are counters
     // can get one.
     let mut recipients = Bitboard::EMPTY;
-    for slot in named.sorted(|slot| slot) {
+    for slot in named.one_per_stack().sorted(|slot| slot) {
         if game.state.permanent_at(slot).is_none() {
             continue;
         }
@@ -103,7 +103,7 @@ pub(crate) fn instruction<L: Layout>(
     while left > 0
         && let Some(slot) = waiting.min(|slot| slot)
     {
-        let share = if waiting.count() == 1 {
+        let share = if game.state.each_token(waiting).count() == 1 {
             left
         } else {
             let prompt = Prompt::new(Purpose::DistributeCounters)

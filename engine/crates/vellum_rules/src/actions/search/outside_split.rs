@@ -77,7 +77,7 @@ pub(crate) fn outside_split<L: Layout>(
         shuffle::shuffle(game, player)?;
         return Ok(Outcome::NOTHING);
     }
-    if found.count() < u32::from(count) {
+    if game.state.unstacked(found).count() < u32::from(count) {
         game.state.withdraw_offered()?;
         if searches {
             shuffle::shuffle(game, player)?;
@@ -174,7 +174,7 @@ fn find<L: Layout>(
     };
     let count = u32::from(count);
     let mut chosen = Bitboard::EMPTY;
-    while chosen.count() < count {
+    while game.state.unstacked(chosen).count() < count {
         let library = if searches {
             within(game.state.zone(ZoneKey::Of(player, Zone::Library)), portion)
         } else {
@@ -184,7 +184,7 @@ fn find<L: Layout>(
         let words = resolution.words(game);
         let cards = Described::<L>::by_x(x).among(game, filter, library, player, &words) | outside;
         let left = (cards & !chosen).filter(|card| !chosen.any(|old| !differ(game, card, old)));
-        let need = count - chosen.count() - 1;
+        let need = count - game.state.unstacked(chosen).count() - 1;
         let offered = left
             .filter(|card| completes(game, left.filter(|other| differ(game, card, other)), need));
         let must_find = !chosen.is_empty() && !offered.is_empty();
@@ -199,7 +199,8 @@ fn find<L: Layout>(
         } else if offered.is_empty() {
             Opt::Done
         } else {
-            let remaining = u16::try_from(count - chosen.count()).unwrap_or(u16::MAX);
+            let remaining =
+                u16::try_from(count - game.state.unstacked(chosen).count()).unwrap_or(u16::MAX);
             let prompt = Prompt::new(Purpose::Search).most(remaining);
             let slot = if must_find {
                 Some(choices::pick(game, resolution, player, offered, prompt)?)

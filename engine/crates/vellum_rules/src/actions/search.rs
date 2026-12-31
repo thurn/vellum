@@ -128,7 +128,7 @@ fn library_picks<L: Layout>(
         zones::look_at(game, player, library);
         let words = resolution.words(game);
         let found = described.among(game, filter, library, player, &words);
-        let limit = n.min(found.count());
+        let limit = n.min(game.state.unstacked(found).count());
         choices::pick_up_to(
             game,
             resolution,
@@ -307,14 +307,14 @@ fn search_one_at_a_time<L: Layout>(
                 })
                 .collect();
             let mut chosen = first;
-            while (chosen.count() as usize) < groups.len() {
+            while (game.state.unstacked(chosen).count() as usize) < groups.len() {
                 let left = (found & !chosen)
                     .filter(|candidate| each_fills_a_place(&groups, chosen, candidate));
                 if left.is_empty() {
                     break;
                 }
                 let remaining = u16::try_from(groups.len()).unwrap_or(u16::MAX)
-                    - u16::try_from(chosen.count()).unwrap_or(u16::MAX);
+                    - u16::try_from(game.state.unstacked(chosen).count()).unwrap_or(u16::MAX);
                 let Some(next) =
                     choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
                 else {
@@ -325,12 +325,11 @@ fn search_one_at_a_time<L: Layout>(
             return Ok(chosen);
         }
         if prompt.purpose == Purpose::SearchDifferentPowers {
-            use crate::casting::targets::different;
             let mut chosen = first;
-            while chosen.count() < n {
+            while game.state.unstacked(chosen).count() < n {
                 let left = (found & !chosen).filter(|candidate| {
                     !chosen.any(|old| {
-                        !different::differ(
+                        !crate::casting::targets::different::differ(
                             game.state,
                             game.table,
                             vellum_card::Quality::Power,
@@ -342,7 +341,8 @@ fn search_one_at_a_time<L: Layout>(
                 if left.is_empty() {
                     break;
                 }
-                let remaining = u16::try_from(n - chosen.count()).unwrap_or(u16::MAX);
+                let remaining =
+                    u16::try_from(n - game.state.unstacked(chosen).count()).unwrap_or(u16::MAX);
                 let Some(next) =
                     choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
                 else {

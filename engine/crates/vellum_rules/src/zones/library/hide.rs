@@ -41,7 +41,7 @@ pub(super) fn hide<L: Layout>(
             break;
         }
         let pick = Prompt::new(Purpose::Look)
-            .count(u16::try_from(left.count()).unwrap_or(u16::MAX))
+            .count(u16::try_from(game.state.unstacked(left).count()).unwrap_or(u16::MAX))
             .most(more.into())
             .places(prompt::Place::Exile, rest_place);
         left.remove(choices::pick(game, resolution, player, left, pick)?);

@@ -79,7 +79,7 @@ pub(crate) fn open<L: Layout>(s: &mut State<L>, cards: Bitboard<L::Slot>) {
     for player in s.players_in_turn_order(s.players()) {
         for zone in ZONES {
             let theirs = owned_in(s, cards, player, zone);
-            if theirs.count() < 2 {
+            if s.unstacked(theirs).count() < 2 {
                 continue;
             }
             group |= theirs;
@@ -142,7 +142,7 @@ pub(crate) fn pick<L: Layout>(
     let lowest = s.arrange_lowest(picked, theirs, s.turn().active())?;
     let mut left = group;
     left.remove(lowest);
-    if (left & theirs).count() < 2 {
+    if s.unstacked(left & theirs).count() < 2 {
         left &= !theirs;
     }
     if left.is_empty() {
@@ -162,7 +162,7 @@ pub(crate) fn settle<L: Layout>(s: &mut State<L>, group: Bitboard<L::Slot>) {
     for player in s.players().in_seat_order() {
         for zone in ZONES {
             let theirs = owned_in(s, group, player, zone);
-            if theirs.count() > 1 {
+            if s.unstacked(theirs).count() > 1 {
                 left |= theirs;
             }
         }

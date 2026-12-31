@@ -145,14 +145,14 @@ pub(super) fn manifest_together<L: Layout>(
         .in_seat_order()
     {
         let unseen = entered.filter(|card| !knew[p.index()].contains(card));
-        unseen.fold(&mut *s, |s, card| {
+        unseen.one_per_stack().fold(&mut *s, |s, card| {
             s.forget(p, card);
             s
         });
     }
     let hidden = entered & from_hand;
     if !hidden.is_empty() {
-        hidden.fold(&mut *s, |s, card| {
+        hidden.one_per_stack().fold(&mut *s, |s, card| {
             s.hide_choice_from_hand(card);
             s
         });
@@ -224,7 +224,7 @@ pub(crate) fn instruction<L: Layout>(
             for _ in 0..count {
                 let (game, _) = run.resolving();
                 let top = library::top(game.state, owner, 1);
-                let Some(card) = top.sole() else {
+                let Some(card) = game.state.unstacked(top).sole() else {
                     break;
                 };
                 if allowed(game, top, player, m.way.face())?.is_empty() {

@@ -31,7 +31,7 @@ pub fn exile_face_down_by<L: Layout>(
     reason: Reason,
 ) -> Result<(), Full> {
     let s = &*game.state;
-    let before = cards.fold(Vec::new(), |mut before, slot| {
+    let before = cards.one_per_stack().fold(Vec::new(), |mut before, slot| {
         let from_hand = s.object(slot).zone() == Zone::Hand;
         before.push((s.object_ref(slot), s.who_knows(slot), from_hand));
         before
@@ -62,7 +62,7 @@ pub fn exile_face_down_by<L: Layout>(
 #[inline(never)]
 fn keep_as_a_pile<L: Layout>(s: &mut State<L>, cards: Bitboard<L::Slot>) -> Result<(), Full> {
     let pile = (cards & s.in_zone(Zone::Exile)).filter(|slot| s.object(slot).face().is_face_down());
-    if pile.count() < 2 {
+    if s.each_token(pile).count() < 2 {
         return Ok(());
     }
     let Some(first) = pile.min(|slot| slot) else {

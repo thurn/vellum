@@ -224,7 +224,10 @@ pub(crate) fn remove_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let permanents = run.permanents(objects);
-    let total = |s: &State<L>| permanents.slots().sum(|slot| on(s, slot, kind));
+    let total = |s: &State<L>| {
+        s.each_token(permanents.slots())
+            .sum(|slot| on(s, slot, kind))
+    };
     let before = total(run.state());
     let mut left = permanents;
     while let Some(object) = run.state().next_permanent(&mut left) {
@@ -374,9 +377,7 @@ pub(crate) fn remove_any_kinds_among_instruction<L: Layout>(
         if with.is_empty() {
             break;
         }
-        let (slot, chosen) = if let Some(only) = with.sole()
-            && s.multiplicity(only) == 1
-        {
+        let (slot, chosen) = if let Some(only) = s.each_token(with).sole() {
             let (game, resolution) = run.resolving();
             let Some(d) = question(game.state, player, only, None, true)? else {
                 break;
@@ -472,7 +473,7 @@ pub(crate) fn duplicate_kind_instruction<L: Layout>(
     let you = run.resolution().entry.controller();
     let permanent = match to {
         Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
-            run.permanents(objects).slots().sole()
+            crate::zones::tokens::stack::sole_permanent(run, objects)
         }
         Recipients::Players(_)
         | Recipients::PlayersWho(..)
@@ -579,7 +580,7 @@ pub(crate) fn add_or_remove_kind_instruction<L: Layout>(
     let you = run.resolution().entry.controller();
     let slot = match to {
         Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
-            run.scene().objects(objects).sole()
+            crate::zones::tokens::stack::sole_permanent(run, objects)
         }
         Recipients::Players(_)
         | Recipients::PlayersWho(..)
@@ -728,7 +729,7 @@ fn kind_on<L: Layout>(
     objects: Objects,
     player: crate::ids::Seat,
 ) -> Result<Option<CounterKind>, Stop> {
-    let Some(slot) = run.permanents(objects).slots().sole() else {
+    let Some(slot) = crate::zones::tokens::stack::sole_permanent(run, objects) else {
         return Ok(None);
     };
     let (game, resolution) = run.resolving();

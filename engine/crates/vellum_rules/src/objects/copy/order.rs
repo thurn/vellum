@@ -305,7 +305,12 @@ pub(super) fn next_target<L: Layout>(
         };
         return Ok(NextAim::Permanent(slot));
     }
-    let candidates = if !differ && crate::engine::collapse(run.state(), left).count() < 2 {
+    let candidates = if !differ
+        && crate::engine::collapse(run.state(), left)
+            .one_per_stack()
+            .count()
+            < 2
+    {
         (run.state().battlefield().iter().rev().copied())
             .find(|&slot| left.contains(slot))
             .map_or(left, Bitboard::single)

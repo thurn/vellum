@@ -86,7 +86,7 @@ fn shuffle<L: Layout>(
     t: &GameTable,
     cards: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
-    if cards.count() < 2 {
+    if s.each_token(cards).count() < 2 {
         return Ok(());
     }
     let ordered = s.in_game_order(t, cards)?;

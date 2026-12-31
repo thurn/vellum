@@ -28,3 +28,28 @@ pub static CARD: CardDef = Printed::GuinanAncientAdvisor
         ])),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const GUINAN: &str = Card::GuinanAncientAdvisor;
+    const RAISE: &str = Card::RaiseTheAlarm;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Two Soldiers are one token stack in the `Large` layout, and each gets a counter.
+        Scenario::new("Guinan counts the counter on each of two new tokens")
+            .interaction(&[RAISE])
+            .permanents(P0, &[Permanent::new(GUINAN)])
+            .battlefield(P0, &[Card::Plains; 3])
+            .hand(P0, &[RAISE])
+            .library(P0, &[Card::Forest])
+            .actions(&[
+                ME.casts(RAISE),
+                Resolve,
+                ME.activates(GUINAN, 0),
+                Resolve,
+                ME.has(Zone::Hand, Card::Forest, 1),
+            ]),
+    ];
+}

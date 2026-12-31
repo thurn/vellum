@@ -269,7 +269,7 @@ pub(crate) fn wish_two_opponent_chooses<L: Layout>(
         let offered = game
             .state
             .offer_from_sideboard(game.table, player, &|c| c == card)?;
-        if let Some(&slot) = offered.sorted(|slot| slot).first() {
+        if let Some(&slot) = game.state.unstacked(offered).sorted(|slot| slot).first() {
             reveal::reveal(game, player, slot);
             shown.insert(slot);
             objects.push((index, slot));

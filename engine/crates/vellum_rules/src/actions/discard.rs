@@ -184,7 +184,8 @@ pub fn discard_cards<L: Layout>(
             if hand.is_empty() {
                 break;
             }
-            let left = u16::try_from(remaining.min(hand.count())).unwrap_or(u16::MAX);
+            let left = u16::try_from(remaining.min(game.state.unstacked(hand).count()))
+                .unwrap_or(u16::MAX);
             let Some(card) = discard_of(game, resolution, player, hand, left)? else {
                 break;
             };
@@ -504,7 +505,7 @@ pub(crate) fn choose_cards<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut hand = game.state.cards_in(player, Hand).slots() & !except;
     let mut chosen = Bitboard::EMPTY;
-    for remaining in (1..=n.min(hand.count())).rev() {
+    for remaining in (1..=n.min(game.state.unstacked(hand).count())).rev() {
         let left = u16::try_from(remaining).unwrap_or(u16::MAX);
         let prompt = Prompt::new(Purpose::Discard).most(left);
         let slot = choices::pick_shown(game, resolution, player, hand, prompt)?;
@@ -576,7 +577,7 @@ fn up_to_move_cards<L: Layout>(
         }
         let (game, resolution) = run.resolving();
         let hand = game.state.cards_in(player, Hand).slots();
-        let limit = count.min(hand.count());
+        let limit = count.min(game.state.unstacked(hand).count());
         let shown = u16::try_from(limit).unwrap_or(u16::MAX);
         let prompt = Prompt::new(Purpose::Discard).count(shown).most(shown);
         chosen |= choices::pick_up_to(game, resolution, player, hand, 0, limit, prompt)?;
@@ -623,7 +624,10 @@ pub(crate) fn any_number_at_random_instruction<L: Layout>(
         let mut counts = [0; Seat::MAX];
         for player in run.in_turn_order(players) {
             let (game, resolution) = run.resolving();
-            let held = game.state.cards_in(player, Hand).slots().count();
+            let held = game
+                .state
+                .unstacked(game.state.cards_in(player, Hand).slots())
+                .count();
             if held == 0 {
                 continue;
             }
@@ -669,7 +673,7 @@ fn at_random_move_cards<L: Layout>(
         crate::chance::track_discard_candidates(
             game.state, game.table, game.sink, player, hand, count,
         );
-        let picked = count.min(i64::from(hand.count()));
+        let picked = count.min(i64::from(game.state.unstacked(hand).count()));
         if picked > 0 {
             discarders.insert(player);
         }

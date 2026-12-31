@@ -135,7 +135,9 @@ pub(crate) fn cards_instruction<L: Layout>(
     // other cards in that hand, which changes which ones are alike.
     let found = if player != you && from_hand.is_empty() {
         let mut found = Bitboard::EMPTY;
-        while found.count() < count && !(candidates & !found).is_empty() {
+        while game.state.each_token(found).count() < u64::from(count)
+            && !(candidates & !found).is_empty()
+        {
             let left = candidates & !found;
             found.insert(choices::pick_shown(game, resolution, player, left, prompt)?);
         }
@@ -211,7 +213,7 @@ pub(crate) fn most_of_each<L: Layout>(
         .map(|&kind| run.scene().passing(candidates, kind))
         .collect();
     let mut most = Bitboard::EMPTY;
-    for slot in candidates.sorted(|slot| slot) {
+    for slot in run.state().unstacked(candidates).sorted(|slot| slot) {
         if each_fills_a_place(&groups, most, slot) {
             most.insert(slot);
         }
@@ -219,10 +221,13 @@ pub(crate) fn most_of_each<L: Layout>(
     let (game, resolution) = run.resolving();
     let mut chosen = Bitboard::EMPTY;
     let mut picked = Vec::new();
-    while chosen.count() < most.count() {
+    while game.state.unstacked(chosen).count() < game.state.unstacked(most).count() {
         let offered = candidates
             .filter(|more| !chosen.contains(more) && each_fills_a_place(&groups, chosen, more));
-        let left = u16::try_from(most.count() - chosen.count()).unwrap_or(u16::MAX);
+        let left = u16::try_from(
+            game.state.unstacked(most).count() - game.state.unstacked(chosen).count(),
+        )
+        .unwrap_or(u16::MAX);
         let slot = choices::pick(game, resolution, player, offered, prompt.most(left))?;
         chosen.insert(slot);
         picked.push(slot);
@@ -249,7 +254,7 @@ fn one_per_value<L: Layout>(
         candidates.all(|b| a == b || differ(s, t, quality, a, b))
             && s.count_objects(Bitboard::single(a)) == 1
     });
-    let mut picked: Vec<L::Slot> = alone.fold(Vec::new(), |mut picked, slot| {
+    let mut picked: Vec<L::Slot> = alone.one_per_stack().fold(Vec::new(), |mut picked, slot| {
         picked.push(slot);
         picked
     });
@@ -257,12 +262,14 @@ fn one_per_value<L: Layout>(
     while !left.is_empty() {
         // The first object of each value left, to count the picks still to make.
         let (s, t) = (&*game.state, game.table);
-        let firsts = left.fold(Vec::new(), |mut firsts: Vec<L::Slot>, slot| {
-            if (firsts.iter()).all(|&first| differ(s, t, quality, first, slot)) {
-                firsts.push(slot);
-            }
-            firsts
-        });
+        let firsts = left
+            .one_per_stack()
+            .fold(Vec::new(), |mut firsts: Vec<L::Slot>, slot| {
+                if (firsts.iter()).all(|&first| differ(s, t, quality, first, slot)) {
+                    firsts.push(slot);
+                }
+                firsts
+            });
         let prompt = prompt.most(u16::try_from(firsts.len()).unwrap_or(u16::MAX));
         let slot = choices::pick(game, resolution, player, left, prompt)?;
         left.remove(slot);

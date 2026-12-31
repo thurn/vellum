@@ -81,7 +81,7 @@ pub(crate) fn move_chosen<L: Layout>(
     };
     loop {
         let mut available = Bitboard::EMPTY;
-        for slot in sources.sorted(|slot| slot) {
+        for slot in sources.one_per_stack().sorted(|slot| slot) {
             if !left(run, &taken, slot).is_empty() {
                 available.insert(slot);
             }
@@ -96,7 +96,7 @@ pub(crate) fn move_chosen<L: Layout>(
                 Some(picked) => picked,
                 None => break,
             }
-        } else if let Some(only) = available.sole() {
+        } else if let Some(only) = available.one_per_stack().sole() {
             only
         } else {
             choices::pick(game, resolution, you, available, prompt)?
@@ -211,7 +211,7 @@ pub(crate) fn spread<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let (game, resolution) = run.resolving();
-    let picked = match having.sole() {
+    let picked = match having.one_per_stack().sole() {
         Some(only) => only,
         None => choices::pick(game, resolution, you, having, Prompt::new(Purpose::Choose))?,
     };
@@ -235,7 +235,7 @@ pub(crate) fn spread<L: Layout>(
     let mut onto = run.permanents(to).slots();
     onto.remove(chosen);
     let mut placed = Vec::new();
-    for slot in onto.sorted(|slot| slot) {
+    for slot in onto.one_per_stack().sorted(|slot| slot) {
         if absent_only && any::on(run.state(), slot, Some(kind)) > 0 {
             continue;
         }
@@ -272,7 +272,12 @@ pub(crate) fn substitute<L: Layout>(
     let having = run.permanents(among).slots();
     let state = run.state();
     let kinds: Vec<CounterKind> = (CounterKind::ALL.iter().copied())
-        .filter(|&kind| having.sum(|slot| any::on(state, slot, Some(kind))) > 0)
+        .filter(|&kind| {
+            having
+                .one_per_stack()
+                .sum(|slot| any::on(state, slot, Some(kind)))
+                > 0
+        })
         .collect();
     let mut placed = Vec::new();
     for kind in kinds {

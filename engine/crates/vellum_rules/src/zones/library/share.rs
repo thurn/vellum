@@ -56,7 +56,7 @@ pub(super) fn instruction<L: Layout>(
         }
         if let Some(chooser) = choices::choose_a_player(run, player, chooser)? {
             let offer = Prompt::new(Purpose::Look)
-                .count(u16::try_from(rest.count()).unwrap_or(u16::MAX))
+                .count(u16::try_from(run.state().each_token(rest).count()).unwrap_or(u16::MAX))
                 .most(1)
                 .places(prompt::Place::Battlefield, prompt::Place::None);
             let (game, resolution) = run.resolving();

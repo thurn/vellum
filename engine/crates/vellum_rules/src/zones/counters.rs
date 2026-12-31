@@ -664,7 +664,10 @@ fn off_the_battlefield<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let count = run.scene().amount(count)?;
-    let total = |s: &State<L>| cards.sum(|slot| s.counters_of(slot, kind).to_i64().unsigned_abs());
+    let total = |s: &State<L>| {
+        s.each_token(cards)
+            .sum(|slot| s.counters_of(slot, kind).to_i64().unsigned_abs())
+    };
     let before = total(run.state());
     let mut got = Bitboard::EMPTY;
     let by = run.you();
@@ -740,7 +743,7 @@ fn counters_on<L: Layout>(
     kind: Option<CounterKind>,
 ) -> u64 {
     let s = run.state();
-    permanents.slots().sum(|slot| match kind {
+    s.each_token(permanents.slots()).sum(|slot| match kind {
         Some(kind) => s.counters_of(slot, kind).to_i64().unsigned_abs(),
         None => s
             .counters(slot)

@@ -166,7 +166,7 @@ pub(crate) fn that_one<L: Layout>(
     if !L::Multiplicity::SUPPORTED || objects != Objects::TriggeredOn {
         return Ok(None);
     }
-    let Some(slot) = run.permanents(objects).slots().sole() else {
+    let Some(slot) = run.permanents(objects).slots().one_per_stack().sole() else {
         return Ok(None);
     };
     if run.state().multiplicity(slot) < 2 {
@@ -191,7 +191,7 @@ pub(crate) fn bind_that_one<L: Layout>(
         return Ok(());
     }
     let copies = resolving.entry.batch.count();
-    let Some(slot) = run.permanents(objects).slots().sole() else {
+    let Some(slot) = run.permanents(objects).slots().one_per_stack().sole() else {
         return Ok(());
     };
     if run.state().multiplicity(slot) <= copies {
@@ -201,6 +201,18 @@ pub(crate) fn bind_that_one<L: Layout>(
         run.set_triggered_on(one);
     }
     Ok(())
+}
+
+/// The one permanent `objects` names, and none where it names any other number of them, each token
+/// of a stack counted. "That creature" may be one token of a stack that is still whole, so there the
+/// stack's slot is given.
+pub(crate) fn sole_permanent<L: Layout>(run: &Run<'_, '_, L>, objects: Objects) -> Option<L::Slot> {
+    let permanents = run.permanents(objects).slots();
+    if objects == Objects::TriggeredOn {
+        permanents.one_per_stack().sole()
+    } else {
+        run.state().each_token(permanents).sole()
+    }
 }
 
 /// [`split_one`] for a validated battlefield [`Permanent`], returning the peeled single-token
@@ -291,7 +303,7 @@ fn count_created<L: Layout>(
     // A copy of an Aura with nothing to enchant was never created (see CR 303.4i).
     let made = tokens.filter(|slot| state.object(slot).zone() != Zone::Nowhere);
     let counted = |state: &State<L>, among: Bitboard<L::Slot>| {
-        let created = among.sum(|slot| state.multiplicity(slot));
+        let created = state.each_token(among).sum(|slot| state.multiplicity(slot));
         let created = usize::try_from(created).map_err(|_| Full::here())?;
         L::Count::try_from_usize(created).ok_or(Full::here())
     };

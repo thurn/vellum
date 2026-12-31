@@ -121,7 +121,7 @@ pub(super) fn split_by<L: Layout>(
     for &slot in run.in_game_order(cards)?.iter() {
         reveal::reveal(run.game(), player, slot);
     }
-    let chosen = if cards.count() <= u32::from(count) {
+    let chosen = if run.state().unstacked(cards).count() <= u32::from(count) {
         cards
     } else if let Some(chooser) = choices::choose_opponent(run, player, choosers)? {
         let (game, resolution) = run.resolving();

@@ -194,7 +194,7 @@ fn exiled_instead<L: Layout>(
     let slot = Bitboard::single(spell.slot());
     super::exile::exile(game, you, slot)?;
     let exiled = run.now_exiled(slot)?.objects;
-    if let Some(card) = exiled.sole()
+    if let Some(card) = run.state().each_token(exiled).sole()
         && run.state().card_behind(card).is_some()
     {
         let (game, resolution) = run.resolving();

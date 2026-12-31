@@ -111,7 +111,7 @@ pub(crate) fn zones_instruction<L: Layout>(
     let s = &*game.state;
     let hidden = looked_through.filter(|slot| !s.object(slot).zone().is_public());
     zones::look_at(game, searcher, hidden);
-    let limit = count.min(candidates.count());
+    let limit = count.min(game.state.unstacked(candidates).count());
     let min = if filter == Filter::Any { limit } else { 0 };
     // The prompt says where the cards found go where that is exile, which a UI words as its
     // own browser (Arena's "Exile").
@@ -190,7 +190,7 @@ pub(crate) fn zones_instruction<L: Layout>(
     } else if found == Found::ExileAll {
         // "All cards": only those in a hidden zone may be left (see CR 701.23b).
         let may_leave = candidates & hidden;
-        let most = may_leave.count();
+        let most = game.state.unstacked(may_leave).count();
         let found = resolution.described_by(filter, |resolution| {
             choices::pick_up_to(game, resolution, searcher, may_leave, 0, most, prompt)
         })?;
@@ -203,9 +203,9 @@ pub(crate) fn zones_instruction<L: Layout>(
         };
         resolution.described_by(filter, |resolution| {
             let mut chosen = Bitboard::EMPTY;
-            while chosen.count() < limit {
+            while game.state.unstacked(chosen).count() < limit {
                 let left = candidates & !chosen;
-                let picked = if chosen.count() < min {
+                let picked = if game.state.unstacked(chosen).count() < min {
                     Some(choices::pick(game, resolution, searcher, left, prompt)?)
                 } else {
                     pick_or_must(game, resolution, searcher, left, due, prompt)?
@@ -374,7 +374,8 @@ fn one_of_each<L: Layout>(
         if left.is_empty() {
             return Ok(chosen);
         }
-        let most = groups.len() - usize::try_from(chosen.count()).unwrap_or(groups.len());
+        let most = groups.len()
+            - usize::try_from(run.state().unstacked(chosen).count()).unwrap_or(groups.len());
         let prompt = Prompt::new(Purpose::SearchPair).most(u16::try_from(most).unwrap_or(u16::MAX));
         let (game, resolution) = run.resolving();
         let picked = resolution.described_by(Filter::AnyOf(kinds), |resolution| {

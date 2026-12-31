@@ -127,10 +127,14 @@ pub(crate) fn noting_instruction<L: Layout>(
     objects: Objects,
 ) -> Result<Outcome<L>, Full> {
     let s = run.state();
-    let had: Vec<_> = (run.to_exile(objects).sorted(|slot| slot).into_iter())
-        .filter(|&slot| s.object(slot).on_battlefield())
-        .map(|slot| (slot, s.counters(slot).iter().collect::<Vec<_>>()))
-        .collect();
+    let had: Vec<_> = (run
+        .to_exile(objects)
+        .one_per_stack()
+        .sorted(|slot| slot)
+        .into_iter())
+    .filter(|&slot| s.object(slot).on_battlefield())
+    .map(|slot| (slot, s.counters(slot).iter().collect::<Vec<_>>()))
+    .collect();
     let outcome = instruction(run, objects)?;
     for (slot, counters) in had {
         if outcome.objects.contains(slot) {
@@ -192,10 +196,9 @@ pub(crate) fn until_instruction<L: Layout>(
         }
         ExileMatch::SharesTypeWithTriggeringSpell => {
             let types = triggering_spell_types(run);
-            original = instruction(run, Objects::TriggeredOnIn(Zone::Stack))?
-                .objects
-                .sole()
-                .map(|slot| run.state().object_ref(slot));
+            let spell = instruction(run, Objects::TriggeredOnIn(Zone::Stack))?.objects;
+            original =
+                (run.state().each_token(spell).sole()).map(|slot| run.state().object_ref(slot));
             from_top_until(run.game(), player, Reason::Exile, |game, slot| {
                 game.state.types(game.table, slot).intersects(types)
             })?

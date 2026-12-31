@@ -39,7 +39,12 @@ pub(crate) fn instruction<L: Layout>(
     let having = run.permanents(among).slots();
     let s = run.state();
     let kinds: Vec<CounterKind> = (CounterKind::ALL.iter().copied())
-        .filter(|&kind| having.sum(|slot| any::on(s, slot, Some(kind))) > 0)
+        .filter(|&kind| {
+            having
+                .one_per_stack()
+                .sum(|slot| any::on(s, slot, Some(kind)))
+                > 0
+        })
         .collect();
     let named = run.permanents(onto).slots();
     let (game, resolution) = run.resolving();
@@ -47,7 +52,7 @@ pub(crate) fn instruction<L: Layout>(
     // Tokens of one stack are apart, and no more of them than there are kinds can get one.
     let mut fresh = Bitboard::EMPTY;
     let most = u64::try_from(kinds.len()).unwrap_or(u64::MAX);
-    for slot in named.sorted(|slot| slot) {
+    for slot in named.one_per_stack().sorted(|slot| slot) {
         for _ in 0..game.state.multiplicity(slot).min(most) {
             fresh.insert(split_one(game.state, game.sink, slot)?);
         }

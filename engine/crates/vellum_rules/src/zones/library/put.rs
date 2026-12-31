@@ -220,7 +220,7 @@ pub(super) fn choose_from_look<L: Layout>(
     choose: Choose,
     may_enter: bool,
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
+    let count = u16::try_from(run.state().unstacked(looked).count()).unwrap_or(u16::MAX);
     if choose.is_may_reveal_into_hand() {
         return may_take_from_look(run, player, looked, count, choose.filter, true);
     }
@@ -233,7 +233,9 @@ pub(super) fn choose_from_look<L: Layout>(
     };
     let (game, resolution) = run.resolving();
     let most = u16::from(choose.count);
-    let taken = if !choose.up_to && u16::try_from(eligible.count()).unwrap_or(u16::MAX) <= most {
+    let taken = if !choose.up_to
+        && u16::try_from(game.state.unstacked(eligible).count()).unwrap_or(u16::MAX) <= most
+    {
         game.state.record_automatic_look(game.sink, player, looked);
         eligible
     } else if !choose.up_to {
@@ -406,11 +408,11 @@ pub(super) fn choose_total<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut left = run.scene().passing(looked, choose.filter);
     let (game, resolution) = run.resolving();
-    let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
+    let count = u16::try_from(game.state.unstacked(looked).count()).unwrap_or(u16::MAX);
     let prompt = Prompt::new(Purpose::Look)
         .count(count)
         .most(
-            u16::try_from(left.count())
+            u16::try_from(game.state.unstacked(left).count())
                 .unwrap_or(u16::MAX)
                 .min(u16::from(choose.count)),
         )
@@ -425,7 +427,7 @@ pub(super) fn choose_total<L: Layout>(
     let taken = resolution.described_by(choose.filter, |resolution| {
         let mut taken = Bitboard::EMPTY;
         let mut spent = 0_i64;
-        while taken.count() < u32::from(choose.count) {
+        while game.state.unstacked(taken).count() < u32::from(choose.count) {
             left = left.filter(|slot| {
                 let number = game.state.filter_stat(game.table, slot, choose.stat);
                 spent.saturating_add(number) <= choose.total
@@ -490,7 +492,7 @@ pub(super) fn choose_each<L: Layout>(
         &one
     };
     let look = Prompt::new(Purpose::Look)
-        .count(u16::try_from(looked.count()).unwrap_or(u16::MAX))
+        .count(u16::try_from(run.state().unstacked(looked).count()).unwrap_or(u16::MAX))
         .most(1)
         .places(place_of(to), prompt::Place::None);
     let mut taken = Bitboard::EMPTY;
@@ -535,7 +537,7 @@ pub(super) fn choose_color_pairs<L: Layout>(
     super::revealed::reveal_dig(run.resolving().0, owner, looked)?;
     let to = PutTo::Hand { reveal: false };
     let look = Prompt::new(Purpose::Look)
-        .count(u16::try_from(looked.count()).unwrap_or(u16::MAX))
+        .count(u16::try_from(run.state().unstacked(looked).count()).unwrap_or(u16::MAX))
         .most(1)
         .places(place_of(to), prompt::Place::None);
     let mut taken = Bitboard::EMPTY;
@@ -636,7 +638,7 @@ fn order_selected_on_top<L: Layout>(
         .places(prompt::Place::Top, rest_place)
         .part(Part::First);
     while !cards.is_empty() {
-        let count = u16::try_from(cards.count()).unwrap_or(u16::MAX);
+        let count = u16::try_from(game.state.unstacked(cards).count()).unwrap_or(u16::MAX);
         let slot = choices::pick(game, resolution, player, cards, top.count(count))?;
         cards.remove(slot);
         order.push(slot)?;
@@ -707,7 +709,7 @@ pub(crate) fn put_rest<L: Layout>(
     match rest {
         LibraryRest::Bottom(LibraryOrder::Any) => {
             while !left.is_empty() {
-                let count = u16::try_from(left.count()).unwrap_or(u16::MAX);
+                let count = u16::try_from(game.state.unstacked(left).count()).unwrap_or(u16::MAX);
                 let bottom = bottom.count(count).part(Part::Second);
                 let slot = choices::pick(game, resolution, player, left, bottom)?;
                 put_into(game, player, game.state.object_ref(slot), Place::Bottom)?;
@@ -774,7 +776,7 @@ fn pick_different<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let mut taken = Bitboard::EMPTY;
     let mut left = eligible;
-    while !left.is_empty() && taken.count() < u32::from(most) {
+    while !left.is_empty() && game.state.unstacked(taken).count() < u32::from(most) {
         let Some(slot) = choices::pick_or_end(game, resolution, player, left, prompt)? else {
             break;
         };
@@ -804,7 +806,7 @@ pub(super) fn up_to_on_top<L: Layout>(
 ) -> Result<(), Stop> {
     let mut order: L::Queue<L::Slot, 64> = Default::default();
     for rem in (1..=u16::from(most)).rev() {
-        let count = u16::try_from(left.count()).unwrap_or(u16::MAX);
+        let count = u16::try_from(game.state.unstacked(*left).count()).unwrap_or(u16::MAX);
         let look = Prompt::new(Purpose::Look)
             .count(count)
             .most(rem)

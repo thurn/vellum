@@ -37,7 +37,7 @@ pub fn put_back<L: Layout>(
         .only_cards(game.state.zone(ZoneKey::Of(player, Zone::Hand)));
     let mut put = Bitboard::EMPTY;
     let mut order: L::Queue<L::Slot, 64> = Default::default();
-    let limit = n.min(hand.count());
+    let limit = n.min(game.state.unstacked(hand).count());
     for left in (1..=limit).rev() {
         if (hand & !put).is_empty() {
             break;

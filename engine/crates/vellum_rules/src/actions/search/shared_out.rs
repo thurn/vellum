@@ -35,7 +35,7 @@ pub(super) fn opponent_shuffles<L: Layout>(
     for &slot in order.iter() {
         reveal::reveal(run.game(), player, slot);
     }
-    if cards.count() <= u32::from(count) {
+    if run.state().unstacked(cards).count() <= u32::from(count) {
         return Ok(());
     }
     let chosen = match choices::choose_opponent(run, player, Players::EachOpponent)? {
@@ -71,7 +71,7 @@ pub(in crate::actions) fn opponent_shuffles_in<L: Layout>(
     for &slot in run.in_game_order(cards)?.iter() {
         reveal::reveal(run.game(), player, slot);
     }
-    let chosen = if cards.count() <= u32::from(count) {
+    let chosen = if run.state().unstacked(cards).count() <= u32::from(count) {
         cards
     } else if let Some(chooser) = choices::choose_opponent(run, player, Players::EachOpponent)? {
         let (game, resolution) = run.resolving();
@@ -104,7 +104,7 @@ pub(super) fn exiled_opponent_shuffles<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     zones::move_all_by(run.game(), player, cards, Zone::Exile, Reason::Effect)?;
     let exiled = cards.filter(|slot| run.state().object(slot).zone() == Zone::Exile);
-    let chosen = if exiled.count() <= u32::from(count) {
+    let chosen = if run.state().unstacked(exiled).count() <= u32::from(count) {
         exiled
     } else if let Some(chooser) = choices::choose_opponent(run, player, Players::EachOpponent)? {
         let (game, resolution) = run.resolving();

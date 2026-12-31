@@ -53,7 +53,7 @@ pub fn scry<L: Layout>(
         }
     };
     let left = library::top(game.state, player, n);
-    let looked = left.count();
+    let looked = game.state.unstacked(left).count();
     game.state.look(game.sink, player, left);
     let (top, bottom) = split(game, resolution, player, left)?;
     if n > 0 {
@@ -106,12 +106,12 @@ pub(super) fn split<L: Layout>(
     mut left: Bitboard<L::Slot>,
 ) -> Result<(L::Count, u32), Stop> {
     let scry = Prompt::new(Purpose::Scry)
-        .count(u16::try_from(left.count()).unwrap_or(u16::MAX))
+        .count(u16::try_from(game.state.unstacked(left).count()).unwrap_or(u16::MAX))
         .places(prompt::Place::Bottom, prompt::Place::Top);
     let mut bottom = 0u32;
     while !left.is_empty() {
         let bottom_pick = scry
-            .most(u16::try_from(left.count()).unwrap_or(u16::MAX))
+            .most(u16::try_from(game.state.unstacked(left).count()).unwrap_or(u16::MAX))
             .part(Part::First);
         let Some(slot) = choices::pick_or_end(game, resolution, player, left, bottom_pick)? else {
             break;
@@ -137,12 +137,12 @@ pub(super) fn order_on_top<L: Layout>(
     prompt: Prompt,
 ) -> Result<L::Count, Stop> {
     let mut order: L::Queue<L::Slot, 60> = Default::default();
-    while left.count() > 1 {
+    while game.state.unstacked(left).count() > 1 {
         let slot = choices::pick(game, resolution, player, left, prompt.part(Part::Second))?;
         left.remove(slot);
         order.push(slot)?;
     }
-    if let Some(slot) = left.sole() {
+    if let Some(slot) = game.state.unstacked(left).sole() {
         order.push(slot)?;
     }
     for &slot in order.iter().rev() {

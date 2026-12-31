@@ -139,7 +139,7 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                 && crate::casting::objects_being_chosen(s, t).is_some())
             && profile.asks_targets.contains(d.player)
             && matches!(d.candidates, Candidates::Objects(able)
-                if able.sole().is_some_and(|slot| s.object(slot).zone() == Zone::Hand))
+                if able.one_per_stack().sole().is_some_and(|slot| s.object(slot).zone() == Zone::Hand))
         // The only player who could help to pay, whom the caster still chooses to ask.
         || d.prompt.purpose == Purpose::AssistHelper && profile.asks_targets.contains(d.player)
         || d.kind == DecisionKind::Target
@@ -175,7 +175,7 @@ pub(crate) fn asks_revealed_pick<L: Layout>(s: &State<L>, d: &Decision<L>) -> bo
         && d.prompt.places == [vellum_card::Place::Hand, vellum_card::Place::Exile]
         && s.profile().asks_targets.contains(s.decider(d.player))
         && matches!(d.candidates, Candidates::Objects(able)
-        if able.sole().is_some_and(|slot| {
+        if able.one_per_stack().sole().is_some_and(|slot| {
             let card = s.object(slot);
             card.zone() == Zone::Library && card.owner() != Some(d.player)
         }))

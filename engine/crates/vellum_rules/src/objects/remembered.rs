@@ -32,7 +32,7 @@ pub(crate) fn exile_instruction<L: Layout>(
 ) -> Result<Outcome<L>, Full> {
     let count = run.scene().amount(count)?;
     let named = run.to_exile(spell);
-    let Some(slot) = named.sole() else {
+    let Some(slot) = run.state().each_token(named).sole() else {
         return Ok(Outcome::NOTHING);
     };
     let Some(spell) = run.state().spell(run.state().object_ref(slot)) else {
@@ -92,8 +92,10 @@ pub(crate) fn put_instruction<L: Layout>(
     player: Players,
 ) -> Result<Outcome<L>, Full> {
     let scene = run.scene();
-    let (Some(slot), Some(player)) = (scene.objects(card).sole(), scene.players(player).sole())
-    else {
+    let (Some(slot), Some(player)) = (
+        run.state().each_token(scene.objects(card)).sole(),
+        scene.players(player).sole(),
+    ) else {
         return Ok(Outcome::NOTHING);
     };
     let game = run.game();

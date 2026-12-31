@@ -100,10 +100,10 @@ pub(crate) fn may_free_mulligan<L: Layout>(s: &State<L>, t: &GameTable, player: 
         return false;
     }
     let hand = s.zone(ZoneKey::Of(player, Zone::Hand));
-    let lands = hand
-        .filter(|slot| s.copiable(slot).types(t).contains(Types::LAND))
+    let lands = s
+        .unstacked(hand.filter(|slot| s.copiable(slot).types(t).contains(Types::LAND)))
         .count();
-    let nonlands = hand.count() - lands;
+    let nonlands = s.unstacked(hand).count() - lands;
     lands < 2 || nonlands < 2
 }
 

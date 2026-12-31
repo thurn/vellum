@@ -127,7 +127,7 @@ fn note_destroyed<L: Layout>(
         if theirs.is_empty() {
             continue;
         }
-        let tokens: u64 = theirs.sum(|slot| s.multiplicity(slot).max(1));
+        let tokens = s.each_token(theirs).count();
         let n = L::Count::try_from_u64(tokens).ok_or(Full::here())?;
         let count = Count::NoncreaturesDestroyedByOpponents;
         s.count_by(game.table, count, player, n)?;

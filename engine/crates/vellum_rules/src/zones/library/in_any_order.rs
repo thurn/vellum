@@ -87,7 +87,7 @@ pub(super) fn arrange_in_place<L: Layout>(
     cards: Bitboard<L::Slot>,
     place: Place,
 ) -> Result<(), Stop> {
-    let alike = |s: &State<L>, cards| crate::engine::collapse(s, cards).count() < 2;
+    let alike = |s: &State<L>, cards| crate::engine::collapse(s, cards).one_per_stack().count() < 2;
     if !alike(game.state, cards) {
         game.state.hide_library_order(owner, cards);
     }
@@ -113,11 +113,13 @@ pub(super) fn arrange_in_place<L: Layout>(
     debug_assert!(
         alike(game.state, left) || left.all(|slot| game.state.knows(owner, slot)),
         "{owner:?} is asked to order cards they don't know: {:?}",
-        left.sorted(|slot| (slot, game.state.knows(owner, slot)))
+        game.state
+            .unstacked(left)
+            .sorted(|slot| (slot, game.state.knows(owner, slot)))
     );
     let mut order: L::Queue<L::Slot, 64> = Default::default();
     while !alike(game.state, left) {
-        let count = u16::try_from(left.count()).unwrap_or(u16::MAX);
+        let count = u16::try_from(game.state.unstacked(left).count()).unwrap_or(u16::MAX);
         let pick = arrange.count(count).part(Part::Second);
         let slot = choices::pick(game, resolution, owner, left, pick)?;
         left.remove(slot);

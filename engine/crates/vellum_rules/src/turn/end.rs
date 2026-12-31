@@ -234,7 +234,11 @@ fn state_based_actions<L: Layout>(
                 .candidates
                 .option(resolution.answer(game, &decision)?)
                 == Some(Opt::Yes);
-            let slot = decision.about.sole().expect("the commander asked about");
+            let slot = game
+                .state
+                .each_token(decision.about)
+                .sole()
+                .expect("the commander asked about");
             crate::zones::command::answer(game.state, game.table, game.sink, chosen, slot, yes)?;
         }
     }

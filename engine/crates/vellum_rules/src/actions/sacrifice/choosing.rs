@@ -26,8 +26,9 @@ pub(crate) fn pick_to_sacrifice<L: Layout>(
     }
     let (game, resolution) = run.resolving();
     let mut theirs = Bitboard::EMPTY;
-    while theirs.count() < count {
-        let left = u16::try_from(count - theirs.count()).unwrap_or(u16::MAX);
+    while game.state.each_token(theirs).count() < u64::from(count) {
+        let left = u16::try_from(u64::from(count) - game.state.each_token(theirs).count())
+            .unwrap_or(u16::MAX);
         let prompt = Prompt::new(Purpose::Sacrifice).most(left);
         // The question names what is sacrificed: "Sacrifice an artifact or creature."
         let slot = resolution.described_by(filter, |resolution| {
