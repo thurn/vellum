@@ -584,6 +584,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     x_costs::BY_CARD,
     x_counters::BY_CARD,
     zone_triggers::BY_CARD,
+    xmage_becomes::BY_CARD,
     xmage_continuous::BY_CARD,
     zones::BY_CARD,
     duskmourn_clauses::BY_CARD,

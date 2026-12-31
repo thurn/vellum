@@ -207,6 +207,10 @@
     "hash": "2ac7c1608f2d",
     "unsupported": "unknown card Clue Token"
   },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeArtifactCreature_WelcomeTo": {
+    "hash": "ec7eca961517",
+    "harness": "the setup puts a Saga onto the battlefield without its first lore counter, so chapter I never triggers"
+  },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_BecomeInAddition_DoesMachines": {
     "hash": "d8d9897ff0f4",
     "scenario": [
@@ -240,6 +244,10 @@
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_CustomLandType_2": {
     "hash": "f2a7f51013f9",
     "unsupported": "unsupported: local variable, call ability.addTarget, custom card"
+  },
+  "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_MetamorphicBlast": {
+    "hash": "32d1a0f03f09",
+    "harness": "only one mode can be paid for, so Vellum takes it without asking and the answer goes unused"
   },
   "cards/continuous/BecomesCreatureTargetEffectTest.java::test_Become_Omnibian": {
     "hash": "cd2ae56b9acc",
@@ -612,6 +620,10 @@
   "cards/continuous/GideonJuraAndRowanKenrithNextTurnTest.java::test_SingleOpponentMustAttackGideonJura": {
     "hash": "0bec75a87487",
     "passes": true
+  },
+  "cards/continuous/GideonJuraAndRowanKenrithNextTurnTest.java::test_SingleOpponentMustAttackRowanKenrith": {
+    "hash": "54334e202130",
+    "harness": "there is one defender, so Vellum asks no attack target and the answer goes unused"
   },
   "cards/continuous/GoblinBushwhackerTest.java::testDoesntWorkFromHand": {
     "hash": "1ed1f424bb6c",

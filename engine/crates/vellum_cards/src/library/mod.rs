@@ -607,6 +607,7 @@ mod winning_and_losing;
 mod x_computations;
 pub mod x_costs;
 mod x_counters;
+mod xmage_becomes;
 mod xmage_continuous;
 pub mod you_tap;
 pub mod your_cards_exiled;
