@@ -101,5 +101,25 @@ pub mod scenarios {
                 Resolve,
                 ME.controls(Card::GrizzlyBears, 0),
             ]),
+        Scenario::new("a spell that targets it and another creature damages only the other")
+            .interaction(&[Card::ForkedBolt, Card::LlanowarElves])
+            .battlefield(
+                P0,
+                &[
+                    Card::BronzeHorse,
+                    Card::LlanowarElves,
+                    Card::Mountain,
+                    Card::Mountain,
+                ],
+            )
+            .hand(P0, &[Card::ForkedBolt])
+            .actions(&[
+                ME.casts(Card::ForkedBolt),
+                ME.target_count(2),
+                ME.targets(Card::BronzeHorse),
+                ME.targets(Card::LlanowarElves),
+                Resolve,
+                ME.controls(Card::LlanowarElves, 0),
+            ]),
     ];
 }
