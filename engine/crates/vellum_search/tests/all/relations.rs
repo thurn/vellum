@@ -305,6 +305,7 @@ fn swap_fact(fact: &mut Assertion) {
         | Assertion::RingLevel { player, .. }
         | Assertion::RingBearer { player, .. }
         | Assertion::Speed { player, .. }
+        | Assertion::TeamWon { player }
         | Assertion::Designation { player, .. }
         | Assertion::Count { player, .. }
         | Assertion::Tapped { player, .. }

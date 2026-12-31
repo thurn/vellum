@@ -201,10 +201,10 @@ impl Trigger {
     /// Life lost to an effect ([CR 119.3]), to damage ([CR 119.2]): "Damage dealt to a player
     /// normally causes that player to lose that much life.", and to paying life ([CR 119.4]):
     /// "If a player pays life, the payment is subtracted from their life total; in other words,
-    /// the player loses that much life." all count. A source's noncombat damage to a player is
-    /// one event, and all the combat damage a player is dealt in one step is one, since it is
-    /// dealt at once ([CR 510.2]): "all combat damage that's been assigned is dealt
-    /// simultaneously." Losing 0 life is no event. No subject. The player is the one who lost
+    /// the player loses that much life." all count. All the noncombat damage a player is dealt by
+    /// one instruction, however many sources deal it at once, is one event, and so is all the
+    /// combat damage a player is dealt in one step, since it is dealt at once ([CR 510.2]): "all
+    /// combat damage that's been assigned is dealt simultaneously." Losing 0 life is no event. No subject. The player is the one who lost
     /// life ("that player"), and the amount how much ("that much", [`crate::Amount::Carried`]).
     /// Exquisite Blood's and Bloodthirsty Conqueror's "Whenever an opponent loses life".
     ///

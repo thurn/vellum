@@ -38,34 +38,49 @@ pub static CARD: CardDef = Printed::RakdosCharm
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "Rakdos Charm's creatures deal their damage at once, so Angelheart Vial triggers once",
-    )
-    .interaction(&[Card::AngelheartVial])
-    .battlefield(
-        P0,
-        &[
-            Card::AngelheartVial,
-            Prop::Vanilla,
-            Prop::Vanilla,
-            Card::Swamp,
-            Card::Mountain,
-        ],
-    )
-    .hand(P0, &[Card::RakdosCharm])
-    .actions(&[
-        Action::cast(P0, Card::RakdosCharm),
-        Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 2 }),
-        Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
-        Action::assert(Assertion::Life {
-            player: P0,
-            life: 18,
-        }),
-        Action::assert(Assertion::Counters {
-            player: P0,
-            card: Card::AngelheartVial,
-            kind: CounterKind::Charge,
-            count: 2,
-        }),
-    ])];
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new(
+            "Rakdos Charm's creatures deal their damage at once, so Angelheart Vial triggers once",
+        )
+        .interaction(&[Card::AngelheartVial])
+        .battlefield(
+            P0,
+            &[
+                Card::AngelheartVial,
+                Prop::Vanilla,
+                Prop::Vanilla,
+                Card::Swamp,
+                Card::Mountain,
+            ],
+        )
+        .hand(P0, &[Card::RakdosCharm])
+        .actions(&[
+            Action::cast(P0, Card::RakdosCharm),
+            Action::answer(P0, DecisionKind::Mode, Pick::Number { n: 2 }),
+            Action::answer(P0, DecisionKind::YesNo, Pick::Yes),
+            Action::assert(Assertion::Life {
+                player: P0,
+                life: 18,
+            }),
+            Action::assert(Assertion::Counters {
+                player: P0,
+                card: Card::AngelheartVial,
+                kind: CounterKind::Charge,
+                count: 2,
+            }),
+        ]),
+        Scenario::new("each creature's damage is one life loss for its controller")
+            .interaction(&[Card::VampireScrivener])
+            .battlefield(P0, &[Card::VampireScrivener, Card::Swamp, Card::Mountain])
+            .permanents(P0, &[Permanent::new(Prop::Vanilla)])
+            .hand(P0, &[Card::RakdosCharm])
+            .actions(&[
+                ME.casts(Card::RakdosCharm),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                Resolve,
+                Resolve,
+                Player(P0).life(18),
+                Player(P0).counters(Card::VampireScrivener, CounterKind::PlusOne, 1),
+            ]),
+    ];
 }

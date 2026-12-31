@@ -5,7 +5,6 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (CR 603.2).
 
-use vellum_kernel::Number as _;
 use vellum_kernel::memos::Met;
 
 use super::{match_delayed_event, match_kind};
@@ -31,6 +30,13 @@ pub(super) fn secondary<L: Layout>(
         && t.listens_anywhere().hears(EventKind::TappedTogether)
     {
         super::batches::tapped_together(s, t, object)?;
+    }
+    // Life an effect takes while an instruction deals damage is in the total that the damage's
+    // life loss is matched from ([`State::set_losses_summed`]).
+    if let Event::LifeLoss { .. } = e
+        && s.losses_summed()
+    {
+        return Ok(());
     }
     if let &Event::LifeLoss { player, amount } = e
         && t.listens_anywhere().hears(EventKind::LifeLostExactly)
@@ -68,7 +74,9 @@ pub(super) fn secondary<L: Layout>(
 
 /// Matches `player` losing `amount` life to damage against the "whenever a player loses life"
 /// triggers. Damage is not an [`Event::LifeLoss`], so the damage rules call this for the life
-/// it made a player lose, in a game whose abilities listen for it.
+/// it made a player lose, in a game whose abilities listen for it. While an instruction deals
+/// damage, what each source takes is no loss of its own: the total is matched after all of it
+/// ([`State::set_losses_summed`]).
 #[cold]
 #[inline(never)]
 pub(crate) fn life_lost<L: Layout>(
@@ -77,6 +85,9 @@ pub(crate) fn life_lost<L: Layout>(
     player: Seat,
     amount: L::Life,
 ) -> Result<(), Full> {
+    if s.losses_summed() {
+        return Ok(());
+    }
     if t.listens_anywhere().hears(EventKind::LifeLost) {
         match_kind(s, t, &MatchedEvent::LifeLost { player, amount })?;
     }
@@ -99,19 +110,4 @@ pub(crate) fn life_lost_to_effect<L: Layout>(
     by: Seat,
 ) -> Result<(), Full> {
     match_kind(s, t, &MatchedEvent::LifeLostToEffect { player, amount, by })
-}
-
-/// Matches what `player` lost in all to the damage that several sources dealt at once, which the
-/// "whenever a player loses life" triggers saw source by source, against the abilities that ask
-/// who lost exactly so much.
-#[cold]
-#[inline(never)]
-pub(crate) fn life_lost_in_all<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    amount: i64,
-) -> Result<(), Full> {
-    let amount = L::Life::try_from_i64(amount).ok_or(Full::here())?;
-    super::batches::lost_together(s, t, player, amount)
 }

@@ -6865,7 +6865,9 @@
   },
   "cards/single/snc/VampireScrivenerTest.java::test_RakdosCharm": {
     "hash": "ae66903cb910",
-    "failing": "Creatures that deal damage to one player at once make that player lose life once for each creature, so Vampire Scrivener gets a counter for each (CR 120.3a).",
+    "scenario": [
+      "each creature's damage is one life loss for its controller"
+    ],
     "bug": true
   },
   "cards/single/soc/SpiritOfResilienceTest.java::test_CardsLeaveGraveyard_BecomeCopy": {

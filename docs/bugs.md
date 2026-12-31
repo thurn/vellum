@@ -6,6 +6,14 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Damage from several sources was several life losses.** Rakdos Charm's third
+  mode with two creatures put two +1/+1 counters on Vampire Scrivener. Each
+  source's noncombat damage was matched as a life loss of its own, though the
+  damage was dealt at once. One instruction's damage is now one life loss for
+  each player. Guard: the scenario "each creature's damage is one life loss for
+  its controller" on Rakdos Charm; no type stops a new way of dealing damage
+  from matching each source's life loss by itself.
+
 - **Erg Raiders dealt damage after leaving the turn it arrived.** Returned to
   its owner's hand in response to its end step ability, it still dealt 2 damage
   to its controller, though it had come under their control that turn (see CR
