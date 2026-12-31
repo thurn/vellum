@@ -7003,14 +7003,18 @@ generation it has passed.
   sweep short after a few minutes, which large portable families with new checks
   used to fill.
 - The cheapest families that have waited more than half the bound run before the
-  one that has waited longest, as long as they cost at most a tenth of all the
-  overdue work together, or two CPU-hours where that is more. They delay that
-  family little, and a train that ends the sweep no longer leaves them unrun. On
+  one that has waited longest, as long as they cost at most half of all the
+  overdue work together, or two CPU-hours where that is more. They seldom delay
+  that family twice, because a family that ran is not overdue again for half the
+  bound, and a train that ends the sweep no longer leaves them unrun. On
   December 30, 2026 the sweeps of three machines ran `oracle` (139,532 checks)
   and `client-interface` (452,566) until trains ended them.
   `client-corpus-coverage` (43 checks), `client-test` (1,903) and `rust`
   (10,211) had waited an hour or two less, never had a turn, and all five
-  families went over 24 hours without a verdict.
+  families went over 24 hours without a verdict. The share was a tenth until
+  that evening, and two smaller families used it up. `rust`, which owed 6,700
+  CPU seconds, then still waited behind `oracle` and `client-interface`, which
+  owed 26,000, more than a sweep between two trains can run.
 - A sweep orders the families by upkeep's hourly measure, and reads the hub's
   check record of a family, and its costs, only when the family's turn comes.
   The record orders the family's batches, so a family with one batch needs none.

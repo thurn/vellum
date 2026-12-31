@@ -43,12 +43,17 @@ use crate::server::Context;
 
 /// How much of the cost of the overdue families may run before the family that has waited
 /// longest (see [`quick_families`]). It delays that family by at most this share of the work, or
-/// by [`QUICK_CPU_S`] where that is more.
-const QUICK_SHARE: f64 = 0.1;
+/// by [`QUICK_CPU_S`] where that is more, and seldom twice: a family that ran is not overdue again
+/// for half the verdict bound, so the sweeps until then belong to the large ones.
+///
+/// It was a tenth until the evening of December 30, 2026. `rust` then owed 6,700 CPU seconds of
+/// the 38,700 overdue, and `client-platform-test` and `card-scenarios` had used up the room before
+/// it. It waited behind `oracle` and `client-interface`, whose 26,000 CPU seconds no sweep between
+/// two trains finishes, and went 30 hours without a verdict.
+const QUICK_SHARE: f64 = 0.5;
 
-/// The CPU seconds of overdue families that may always run first, however little is overdue. On
-/// December 30, 2026 `client-corpus-coverage` needed about 62 CPU-minutes, and `oracle` and
-/// `client-interface` together 524, so a tenth of the work was too little for it to go first.
+/// The CPU seconds of overdue families that may always run first, however little is overdue. With
+/// so little work, the families run in the order of their waits.
 const QUICK_CPU_S: f64 = 7_200.0;
 
 /// A family's or check's place in a sweep; the lowest runs first.

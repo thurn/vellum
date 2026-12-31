@@ -567,11 +567,10 @@ fn a_family_that_waited_longer_runs_before_a_costly_family_is_listed() {
 fn a_cheap_overdue_family_runs_before_an_expensive_one_that_waited_longer() {
     for (unit_seconds, unit_h, unit_first) in [
         (5.0, 14.0, true),
-        // Over a tenth of the work, but under two CPU-hours: what `client-corpus-coverage` needed
-        // beside `oracle` and `client-interface` that day.
-        (3_720.0, 14.0, true),
+        // Over two CPU-hours, but under half of the work.
+        (10_000.0, 14.0, true),
         // Too much of the work to run ahead of the family that has waited longest.
-        (10_000.0, 14.0, false),
+        (40_000.0, 14.0, false),
         // Within half the bound, so nothing hurries it.
         (5.0, 8.0, false),
     ] {
