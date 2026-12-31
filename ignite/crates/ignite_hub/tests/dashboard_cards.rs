@@ -316,11 +316,7 @@ fn the_goal_is_counted_on_its_schedule_and_outlives_a_failed_run() {
 
     // New cards are released, and count once the next run is due. One of the two implemented
     // cards is not in the goal, so neither the headline nor the chart counts it.
-    fs::write(
-        repo.0.join("goal.json"),
-        r#"{"count": 1300, "outside": 1}"#,
-    )
-    .unwrap();
+    fs::write(repo.0.join("goal.json"), r#"{"count": 1300, "outside": 1}"#).unwrap();
     repo.land("2026-12-06T11:00:00Z");
     assert!(after(23.0).contains("/ 1,200<"));
     let next = after(24.0);
