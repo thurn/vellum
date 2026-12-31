@@ -25569,5 +25569,35 @@
       "player"
     ],
     "extra": []
+  },
+  "Guiding Spirit": {
+    "reason": "wording",
+    "note": "A card in a graveyard is owned by that graveyard's player, so putting the top card on top of its owner's library is the same instruction.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Seraph": {
+    "reason": "wording",
+    "note": "Both return the dead creature's card at the next end step and have its controller sacrifice it on losing control of Seraph.",
+    "missing": [
+      "battlefield"
+    ],
+    "extra": [],
+    "order": "sacrifice, lose -> lose, sacrifice"
+  },
+  "Yare": {
+    "reason": "wording",
+    "note": "Without an attacking creature there is no defending player and so no legal target, which is all the added casting restriction says; the block clause allows two more blocks either way.",
+    "missing": [
+      "up"
+    ],
+    "extra": [
+      "attacking",
+      "cast",
+      "only",
+      "permanent"
+    ]
   }
 }
